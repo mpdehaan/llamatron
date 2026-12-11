@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
@@ -13,13 +14,14 @@ use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 
 use super::*;
+use crate::document::Document;
 use crate::fields::field_page::FieldPage;
-use crate::fields::pickers::AS_WRITTEN;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
+use crate::testing::sets::read_set;
 use crate::testing::{test_names, type_name, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
@@ -31,7 +33,7 @@ fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does()
     let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKindWords::INTRO);
     go_to(&mut tracker, &[labels::MSG_TEMPO_LABEL]);
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_TEMPO_LABEL).unwrap_or_default();
-    assert!(shown.starts_with(&percent(AS_WRITTEN)), "{shown}");
+    assert!(shown.starts_with(&percent(UNCHANGED_PERCENT)), "{shown}");
     assert!(!shown.ends_with(marks::MSG_FROM_SONG_SHOWN), "{shown}");
 }
 
@@ -131,12 +133,30 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_VELOCITY_TAB);
     go_down_to(&mut tracker, labels::MSG_VELOCITY_PERCENT_LABEL);
     press(&mut tracker, &ValueKeys::MORE);
-    let stepped = AS_WRITTEN + 1;
+    let stepped = UNCHANGED_PERCENT + 1;
     let scene_velocity =
         |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::VELOCITY);
     assert_eq!(scene_velocity(&tracker), Some(stepped));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(scene_velocity(&tracker), None);
+}
+
+#[test]
+fn a_draws_switch_on_the_reset_draws_tab_stores_its_name_and_a_draw_without_values_has_none() {
+    let document = Document::new(read_set("pages/draw_uses.yml"), None);
+    let mut tracker = Tracker::new(document);
+    tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
+    tracker.process_requests();
+    turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_RESET_DRAWS_TAB);
+    let label = |draw: &str| named(labels::MSG_RESET_LABEL, &[(fill::NAME, draw.into())]);
+    assert!(Screen::of(&tracker).row_with(&label("BD")).is_none(), "BD holds no values");
+    go_down_to(&mut tracker, &label("AD"));
+    press(&mut tracker, &ValueKeys::TOGGLE);
+    let reset =
+        |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::RESET_DRAWS);
+    assert_eq!(reset(&tracker), Some(vec!["AD".to_string()]));
+    press(&mut tracker, &ValueKeys::TOGGLE);
+    assert_eq!(reset(&tracker), None);
 }
 
 #[test]

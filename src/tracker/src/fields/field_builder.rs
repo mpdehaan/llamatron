@@ -194,15 +194,15 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn current_text(&self) -> Option<String> {
-        self.choice_word(self.current.as_ref()?)
+        Self::choice_word(self.current.as_ref()?)
     }
 
-    /// A value as the field's choices name it: a word as it is, and a number in its digits where the setting is one
-    /// of a list of numbers.
-    fn choice_word(&self, value: &Data) -> Option<String> {
+    /// A value as the field's choices name it: a word as it is, and a number in its digits, such as one of a list of
+    /// numbers or a length of whole bars.
+    fn choice_word(value: &Data) -> Option<String> {
         match value {
             Data::Text(text) => Some(text.clone()),
-            Data::Whole(whole) if self.writer.chooses_numbers => Some(whole.to_string()),
+            Data::Whole(whole) => Some(whole.to_string()),
             _ => None,
         }
     }
@@ -272,15 +272,17 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let resting = self.facts.as_ref().and_then(|facts| facts.resting.clone());
         let left_out = above.clone().map(|(_, value)| value).or(self.default_value()).or(resting);
         let held = own.clone().or(left_out.clone());
-        let shown = match (&own, &above) {
-            (None, Some((source, value))) => {
-                let value = shown_value(&format, value, setlist).unwrap_or_default();
+        let measured = self.facts.as_ref().and_then(|facts| facts.measured);
+        let shown_as_row =
+            |value: &plain::PlainValue| shown_value(&format, value, measured, setlist);
+        let row_left_out = self.facts.as_ref().and_then(|facts| facts.left_out_text);
+        let shown = match (&own, &above, row_left_out) {
+            (None, Some((source, value)), _) => {
+                let value = shown_as_row(value).unwrap_or_default();
                 InheritedLabel { value: &value, above: *source }.shown()
             }
-            _ => held
-                .as_ref()
-                .and_then(|held| shown_value(&format, held, setlist))
-                .unwrap_or_default(),
+            (None, None, Some(text)) => text.to_string(),
+            _ => held.as_ref().and_then(shown_as_row).unwrap_or_else(|| self.left_out_text()),
         };
         let held_number = held.as_ref().and_then(whole_part);
         let start = left_out.as_ref().and_then(whole_part).or(lowest);
@@ -290,7 +292,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
             start: numbered(start.unwrap_or(0)),
-            shown: Some(held_number.map_or_else(|| self.left_out_text(), |_| shown)),
+            shown: Some(shown),
             typed_with: self.typed_with(),
             prompt: self.number_prompt(),
             ..NumberField::default()
@@ -451,8 +453,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn default_text(&self) -> String {
-        let default =
-            self.writer.omitted_default.as_ref().and_then(|value| self.choice_word(value));
+        let default = self.writer.omitted_default.as_ref().and_then(Self::choice_word);
         default.unwrap_or_default()
     }
 
@@ -537,6 +538,41 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
+    }
+
+    /// The setting's fields: a switch for each name a multi picker offers, else its one field.
+    fn fields(&self) -> Vec<field::Field> {
+        match self.facts.as_ref().filter(|facts| facts.control == ControlKind::MultiPicker) {
+            Some(facts) => self.switches(facts),
+            None => vec![self.field()],
+        }
+    }
+
+    /// A switch, under its choice's name, for each name the row offers that can be taken, on where the object holds the
+    /// name; pressing it stores the names then on, in the order offered.
+    fn switches(&self, facts: &ResolvedRow) -> Vec<field::Field> {
+        let held = match &facts.own {
+            plain::PlainValue::Names(names) => names.clone(),
+            _ => Vec::new(),
+        };
+        let offered = facts.choices.clone().unwrap_or_default();
+        let names: Vec<String> =
+            offered.iter().filter_map(|choice| choice.value.choice_text()).collect();
+        let takeable = offered.iter().filter(|choice| !facts.unavailable.contains(&choice.value));
+        let mut switches = Vec::new();
+        for (choice, name) in
+            takeable.filter_map(|choice| Some((choice, choice.value.choice_text()?)))
+        {
+            let on = held.contains(&name);
+            let is_on_after = |each: &&String| (**each == name) != held.contains(each);
+            let after: Vec<Data> =
+                names.iter().filter(is_on_after).map(|each| Data::text(each)).collect();
+            let stored = (!after.is_empty()).then_some(Data::List(after));
+            let mut switch = field::Field::toggle(&choice.shown, on);
+            switch.handlers.press = Some(self.writer.on_event(stored));
+            switches.push(switch);
+        }
+        switches
     }
 
     /// The setting's field, labeled as its target says.
@@ -643,10 +679,24 @@ fn shown_fields<T: SettingsTarget>(
     for field in fields {
         let bound = BoundSetting::of(field, context);
         if bound.facts.as_ref().is_none_or(|facts| facts.is_shown) {
-            shown.push(bound.field());
+            shown.extend(bound.fields());
         }
     }
     shown
+}
+
+/// The remarks under a tab: the text each multi picker of its own shows in place of the names it leaves out, where it
+/// has one, such as that there are no draws to start again.
+fn multi_picker_remarks<T: SettingsTarget>(
+    fields: &[&FieldLayout<T::SettingId>],
+    context: &TargetContext<'_, T>,
+) -> Vec<String> {
+    let remark = |field: &&FieldLayout<T::SettingId>| {
+        let facts = BoundSetting::of(field, context).facts?;
+        let text = facts.left_out_text.filter(|_| facts.control == ControlKind::MultiPicker)?;
+        Some(text.to_string())
+    };
+    fields.iter().filter_map(remark).collect()
 }
 
 pub(crate) fn build_tab<T: SettingsTarget>(
@@ -661,6 +711,9 @@ pub(crate) fn build_tab<T: SettingsTarget>(
             };
             let mut built = tab_box::FieldTab::new(label, columns.iter().map(column).collect());
             built.top = shown_fields(&top, context);
+            let placed: Vec<_> =
+                top.iter().chain(columns.iter().flat_map(|column| &column.fields)).collect();
+            built.remarks = multi_picker_remarks(&placed, context);
             built
         }
     }

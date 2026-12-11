@@ -92,7 +92,7 @@ impl HasLayout for LfoModulator {
             // and a Rate across the Speed otherwise.
             ObjectSetting::of(&DIVISION).when(|lfo: &LfoModulator| lfo.get(&SYNC)),
             ObjectSetting::of(&RATE)
-                .measured(LfoModulator::hertz)
+                .measured(|lfo: &LfoModulator, _| lfo.hertz())
                 .when(LfoModulator::runs_at_its_rate),
             ObjectSetting::of(&RATIO).when(LfoModulator::follows_the_key),
             ObjectSetting::of(&KEY).when(LfoModulator::is_free_at_audio_rate),

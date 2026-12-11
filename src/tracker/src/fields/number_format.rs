@@ -58,6 +58,7 @@ fn measure_value(
 ) -> Option<(&'static str, TemplateValue)> {
     let value: TemplateValue = match measure.kind {
         ReadoutKind::Hertz => hertz_text(number.measured?).into(),
+        ReadoutKind::Exact => exact_text(Rational::from_float(number.measured?)).into(),
         ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
         ReadoutKind::NoteName => note_name(setlist, shown).into(),
     };
@@ -72,35 +73,58 @@ fn divided(format: &Format, number: i64) -> TemplateValue {
     }
 }
 
-/// A value as the field shows it: a whole number as its format shows it, an exact one in full filled into the format's
-/// text; None for a value that is not a number.
+/// A value as the field shows it, with the measure its row works out beside it: a whole number as its format shows it,
+/// an exact one filled into the format's text; None for a value that is not a number.
 pub(crate) fn shown_value(
     format: &Format,
     value: &PlainValue,
+    measured: Option<f64>,
     setlist: &Setlist,
 ) -> Option<String> {
     match value {
-        PlainValue::Whole(whole) => Some(shown_number(format, *whole, setlist)),
-        PlainValue::Exact(exact) => Some(shown_exact(format, *exact)),
+        PlainValue::Whole(whole) => {
+            Some(shown_measured(format, ReadoutNumber { held: *whole, measured }, setlist))
+        }
+        PlainValue::Exact(exact) => Some(shown_exact(format, *exact, measured, setlist)),
         _ => None,
     }
 }
 
-/// An exact number shown in full, filled into the format's text where it has one.
-fn shown_exact(format: &Format, exact: Rational) -> String {
-    let text = exact_text(exact);
-    match format.template() {
-        Some(template) => named(template.text, &[(template.field, text.as_str().into())]),
-        None => text,
-    }
+/// An exact number, whole as it is and to two places where it is not, filled into the format's text with its measure
+/// beside it where the format has one.
+fn shown_exact(
+    format: &Format,
+    exact: Rational,
+    measured: Option<f64>,
+    setlist: &Setlist,
+) -> String {
+    let text = if exact.is_whole() {
+        exact.numerator().to_string()
+    } else {
+        named(marks::MSG_FRACTION_SHOWN, &[(fill::NUMBER, exact.to_float().into())])
+    };
+    let Some(template) = format.template() else {
+        return text;
+    };
+    let mut fields = vec![(template.field, text.as_str().into())];
+    let number = ReadoutNumber { held: whole_number(exact), measured };
+    fields.extend(
+        format.measure().and_then(|field| measure_value(field, number.held, number, setlist)),
+    );
+    named(template.text, &fields)
 }
 
-/// The whole number a field steps from for a value: an exact one down to the whole number below it; None for a value that is not
-/// a number.
+/// The whole number nearest an exact one, a half going up, as a field steps from it.
+fn whole_number(exact: Rational) -> i64 {
+    exact.to_float().round() as i64
+}
+
+/// The whole number a field steps from for a value: an exact one to the nearest whole number; None for a value that is
+/// not a number.
 pub(crate) fn whole_part(value: &PlainValue) -> Option<i64> {
     match value {
         PlainValue::Whole(whole) => Some(*whole),
-        PlainValue::Exact(exact) => i64::try_from(exact.floor()).ok(),
+        PlainValue::Exact(exact) => Some(whole_number(*exact)),
         _ => None,
     }
 }

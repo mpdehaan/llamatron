@@ -6,15 +6,18 @@
 //! after, the Density and the Articulate under the scene's own declarations; and the Swell's accent. Its layout lists
 //! them in its file's order, its page showing each shape under its heading.
 
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::shown::LockRule;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::generator_texts::shapes;
 use llamatron_strings::{labels, marks};
 
-use crate::file::constants::file_format::ShapeWords;
-use crate::objects::choices::shape::ShapeSettings;
+use crate::kinds::written_length::WrittenLengthKind;
+use crate::objects::choices::shape::{Shape, ShapeSettings};
+use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
 use crate::objects::scene::{ARTICULATE, DENSITY};
@@ -38,30 +41,43 @@ pub static SWELL_ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new
 )
 .shown_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
 
-/// A shape's declarations by its word, the Density and the Articulate the scene's; None for a word no shape has.
+/// Each shape's declarations, in the order of the shapes, the Density and the Articulate the scene's.
+static SHAPE_SETTINGS: [&ShapeSettings; 3] = [&DENSITY, &SWELL, &ARTICULATE];
+
+/// A shape's declarations by its word; None for a word no shape has.
 pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
-    match shape {
-        ShapeWords::DENSITY => Some(&DENSITY),
-        ShapeWords::SWELL => Some(&SWELL),
-        ShapeWords::ARTICULATE => Some(&ARTICULATE),
-        _ => None,
-    }
+    Shape::from_word(shape).map(|shape| SHAPE_SETTINGS[shape as usize])
+}
+
+/// The entries of the shape of a place among the shapes, in the file's order: its start and end showing none while left
+/// out, and its length chosen among the plain lengths and the one it holds.
+pub fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
+    let shape = SHAPE_SETTINGS[SHAPE];
+    let none: LockRule<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN);
+    vec![
+        ObjectSetting::of(&shape.start).left_out_shown_as(none),
+        ObjectSetting::of(&shape.end).left_out_shown_as(none),
+        ObjectSetting::of(&shape.over).offering(|object, _| {
+            let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
+            time_choices(held.as_ref().map(WrittenLengthKind::as_written))
+        }),
+        ObjectSetting::of(&shape.then),
+    ]
 }
 
 /// A Shapes generator's settings in its file's order, each shape's parts and then the Swell's accent; its page showing
 /// each shape under its heading, the accent after the Swell's parts, and its Restart after them all.
 pub fn layout() -> ObjectLayout<GeneratorSettings> {
     let shown = [
-        (labels::MSG_DENSITY_SHAPE, &DENSITY, None),
-        (labels::MSG_SWELL_SHAPE, &SWELL, Some(SWELL_ACCENT.id())),
-        (labels::MSG_ARTICULATE_SHAPE, &ARTICULATE, None),
+        (Shape::Density, shape_entries::<_, _, { Shape::Density as usize }>(), None),
+        (Shape::Swell, shape_entries::<_, _, { Shape::Swell as usize }>(), Some(SWELL_ACCENT.id())),
+        (Shape::Articulate, shape_entries::<_, _, { Shape::Articulate as usize }>(), None),
     ];
     let mut entries = vec![ObjectSetting::of(&ENABLED)];
     let mut columns = Vec::new();
-    for (heading, shape, accent) in shown {
-        let parts = shape.entries();
+    for (shape, parts, accent) in shown {
         let ids: Vec<SettingId> = parts.iter().map(ObjectSetting::id).collect();
-        columns.push((Some(heading), ids));
+        columns.push((Some(shape.shown_name()), ids));
         columns.extend(accent.map(|accent| (None, vec![accent])));
         entries.extend(parts);
     }

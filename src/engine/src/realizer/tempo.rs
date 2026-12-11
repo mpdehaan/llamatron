@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 
 use crate::error::Rendered;
 use crate::realizer::{SceneRepeat, SongRealizer};
-use crate::units::{percent_of, DEFAULT_TEMPO};
+use crate::units::DEFAULT_TEMPO;
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
@@ -21,7 +21,7 @@ pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
 fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
-    let scaled = percent_of(tempo, percent);
+    let scaled = tempo.percent_of(percent);
     Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
 }
 

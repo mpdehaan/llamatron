@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
-use llamatron_core::editing::described::{HasSettings, ObjectSetting};
+use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
@@ -53,48 +55,6 @@ impl Shape {
     }
 }
 
-/// A part of a shape: where it starts and ends, how long it takes and what it does after.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShapePart {
-    Start,
-    End,
-    Over,
-    Then,
-}
-
-impl ClosedSet for ShapePart {
-    const ALL: &'static [ShapePart] =
-        &[ShapePart::Start, ShapePart::End, ShapePart::Over, ShapePart::Then];
-    const WORDS: &'static [&'static str] = &[
-        file_format::RampPartWords::START,
-        file_format::RampPartWords::END,
-        file_format::RampPartWords::OVER,
-        file_format::ShapePartWords::THEN,
-    ];
-}
-
-impl ShapePart {
-    /// The name a page shows the value by.
-    pub fn shown_name(self) -> &'static str {
-        match self {
-            ShapePart::Start => labels::MSG_START_SHAPE_PART,
-            ShapePart::End => labels::MSG_END_SHAPE_PART,
-            ShapePart::Over => labels::MSG_OVER_SHAPE_PART,
-            ShapePart::Then => labels::MSG_THEN_SHAPE_PART,
-        }
-    }
-
-    /// The label of the part's field, a template filled with the shape's name.
-    pub fn field_label(self) -> &'static str {
-        match self {
-            ShapePart::Start => labels::MSG_START_SHAPE_FIELD,
-            ShapePart::End => labels::MSG_END_SHAPE_FIELD,
-            ShapePart::Over => labels::MSG_OVER_SHAPE_FIELD,
-            ShapePart::Then => labels::MSG_THEN_SHAPE_FIELD,
-        }
-    }
-}
-
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
 pub struct ShapeSettings {
     pub start: SettingDeclaration<WholeKind>,
@@ -113,32 +73,28 @@ impl ShapeSettings {
         percent: WholeKind,
     ) -> ShapeSettings {
         ShapeSettings {
-            start: SettingDeclaration::optional(start.0, start.1, percent),
-            end: SettingDeclaration::optional(end.0, end.1, percent),
-            over: SettingDeclaration::optional(over.0, over.1, CheckedKind::by(Check::TimeLength)),
-            then: SettingDeclaration::optional(
-                then.0,
-                then.1,
-                WordListKind::as_written(SHAPE_THENS),
-            ),
+            start: shape_percent(start, percent).short(labels::MSG_START_SHAPE_PART),
+            end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
+            over: SettingDeclaration::optional(over.0, over.1, CheckedKind::by(Check::TimeLength))
+                .short(labels::MSG_OVER_SHAPE_PART),
+            then: SettingDeclaration::new(then.0, then.1, WordListKind::as_written(SHAPE_THENS))
+                .defaulting_to(file_format::ShapeThen::HOLD)
+                .short(labels::MSG_THEN_SHAPE_PART),
         }
     }
 
-    /// The key of a part, by the file's word for it.
-    pub fn id_of(&self, part: &str) -> Option<SettingId> {
-        let parts = [
-            (file_format::RampPartWords::START, self.start.id()),
-            (file_format::RampPartWords::END, self.end.id()),
-            (file_format::RampPartWords::OVER, self.over.id()),
-            (file_format::ShapePartWords::THEN, self.then.id()),
-        ];
-        parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
+    /// The keys of its parts, in the file's order.
+    pub fn ids(&self) -> Vec<SettingId> {
+        vec![self.start.id(), self.end.id(), self.over.id(), self.then.id()]
     }
+}
 
-    /// The shape's entries, in the file's order.
-    pub fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
-        let start_and_end = [ObjectSetting::of(&self.start), ObjectSetting::of(&self.end)];
-        let over_and_then = [ObjectSetting::of(&self.over), ObjectSetting::of(&self.then)];
-        start_and_end.into_iter().chain(over_and_then).collect()
-    }
+/// A shape's start or end, in percent, stepped from where it leaves the music as it is.
+const fn shape_percent(
+    (name, label): (&'static str, &'static str),
+    percent: WholeKind,
+) -> SettingDeclaration<WholeKind> {
+    SettingDeclaration::optional(name, label, percent)
+        .resting(UNCHANGED_PERCENT)
+        .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT))
 }

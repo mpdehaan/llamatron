@@ -26,10 +26,12 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
+use crate::objects::choices::shape::Shape;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use crate::objects::generators::shapes::shape_entries;
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
-use crate::objects::scene;
+use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
 pub use crate::objects::scene::{
     ARTICULATE, CHAINS, DENSITY, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
@@ -168,11 +170,19 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
         ];
         entries.extend(ramp_from_scene::<RAMP_IN>());
         entries.extend(ramp_from_scene::<RAMP_OUT>());
-        entries.extend(DENSITY.entries());
-        entries.extend(ARTICULATE.entries());
+        entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
+        entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
         entries.push(ObjectSetting::of(&BUILT_IN));
-        entries.push(ObjectSetting::of(&RESET_DRAWS));
-        ObjectLayout::filed(entries).with_tab(scene::velocity_tab())
+        entries.push(
+            ObjectSetting::of(&RESET_DRAWS)
+                .offering(resettable_draws)
+                .unavailable(|_, around: &ClipContext<'_>| draws_without_values(around.song))
+                .left_out_shown_as(|_, around: &ClipContext<'_>| no_draws(around.song)),
+        );
+        ObjectLayout::filed(entries)
+            .with_tab(scene::velocity_tab())
+            .with_tab(scene::shapes_tab())
+            .with_tab(scene::reset_draws_tab())
     }
 }
 

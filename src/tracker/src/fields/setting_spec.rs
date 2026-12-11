@@ -76,6 +76,11 @@ impl<T: SettingsTarget> SettingSpec<T> {
         }
     }
 
+    /// The spec of a shape's length, its first choice the whole span it takes with the length left out.
+    pub const fn whole_span(setting: T::SettingId) -> SettingSpec<T> {
+        SettingSpec { none_label: Some(labels::MSG_WHOLE_SPAN), ..SettingSpec::hints(setting) }
+    }
+
     /// None removes the setting.
     pub fn store(&self, app: &mut App, target: &T, value: Option<Data>) {
         match self.store_with {

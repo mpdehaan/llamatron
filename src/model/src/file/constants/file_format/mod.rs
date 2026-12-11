@@ -30,9 +30,9 @@ pub use draws::{
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, Approach, ChordColor, ChordQualityWords,
     DriftDirection, DriftValue, GeneratorKind, GeneratorRestart, NamedProgressionWords,
-    ReadyBarWords, ShapePartWords, ShapeThen, ShapeWords, SingleNotes, StrokeWords, StrumDirection,
-    TuningWords, APPROACHES, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
-    SHAPE_THENS, SINGLE_NOTES, STROKES,
+    ReadyBarWords, ShapeThen, ShapeWords, SingleNotes, StrokeWords, StrumDirection, TuningWords,
+    APPROACHES, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES, SHAPE_THENS,
+    SINGLE_NOTES, STROKES,
 };
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,

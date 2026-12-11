@@ -16,13 +16,6 @@ pub const QUARTERS_A_WHOLE_NOTE: i128 =
 pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// The two halves a thing is cut into, in the exact numbers the engine reckons in.
 pub const HALVES: i128 = units::HALVES as i128;
-/// A percentage of a value, such as a scene's tempo of its song's.
-pub fn percent_of(
-    value: llamatron_math::Rational,
-    percent: llamatron_math::Rational,
-) -> llamatron_math::Rational {
-    value * percent / llamatron_math::Rational::whole(PERCENT)
-}
 
 /// The tempo a song plays at where it names none, in quarter notes a minute.
 pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::tables::defaults::DEFAULT_TEMPO as i128;

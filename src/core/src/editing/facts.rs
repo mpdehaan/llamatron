@@ -90,7 +90,7 @@ impl ResolvedRow {
             longest: row.longest,
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
-            measured: row.measured.as_ref().map(|measured| measured(object)),
+            measured: row.measured.as_ref().map(|measured| measured(object, context)),
             prompt: row.prompt.clone(),
         }
     }

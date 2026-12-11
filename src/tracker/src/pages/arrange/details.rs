@@ -9,7 +9,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::shapes::{ShapeParts, StoredLoudness, StoredRampParts};
-use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords, PLACED_SHAPES};
@@ -25,9 +24,9 @@ use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::shown;
-use llamatron_strings::template::shortest_float;
 use llamatron_strings::utils::pairs::lookup;
 
+use crate::document::settings::exact_text;
 use crate::pages::arrange::arrange_page::shown_name;
 use crate::prelude::*;
 use crate::screen::drawing::fit;
@@ -235,20 +234,12 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
     lines
 }
 
-fn tempo_text(tempo: Rational) -> String {
-    if tempo.denominator() == 1 {
-        tempo.numerator().to_string()
-    } else {
-        shortest_float(tempo.to_float())
-    }
-}
-
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(scene.get(&scene::CHAINS));
     lines.extend(scale_lines(song, scene.own(&scene::SCALE)));
     let song_tempo = song.get(&song::TEMPO);
     let own = scene.own(&scene::TEMPO);
-    let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
+    let tempo = exact_text(own.map_or(song_tempo, |percent| song_tempo.percent_of(percent)));
     let ramps = ramps_tempo_in(scene) || ramps_tempo_out(scene);
     if ramps {
         lines.push(plain(named(

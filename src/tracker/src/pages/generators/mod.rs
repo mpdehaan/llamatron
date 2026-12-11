@@ -15,5 +15,4 @@ pub mod guitar_bar_editor;
 mod musician_sections;
 pub mod offsets_editor;
 pub(crate) mod progression_field;
-pub mod shape_fields;
 pub mod step_row_editor;

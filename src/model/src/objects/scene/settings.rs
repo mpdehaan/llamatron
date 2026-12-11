@@ -11,7 +11,8 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
-use llamatron_core::editing::format::{Format, Zone};
+use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -19,18 +20,21 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages};
+use llamatron_strings::{errors, labels, marks, messages, named};
 
 use super::Scene;
 use crate::file::constants::file_format::{
-    RampWayWords, SceneWords, TrackWords, VelocityWords, SECTION_KINDS,
+    SceneWords, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES, SECTION_KINDS,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
 use crate::objects::choices::ramp::RampSettings;
-use crate::objects::choices::shape::ShapeSettings;
+use crate::objects::choices::shape::{Shape, ShapeSettings};
+use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
@@ -53,6 +57,8 @@ const TEMPO_PERCENT: ExactKind = ExactKind::between(MIN_TEMPO_PERCENT, MAX_TEMPO
 const RAMP_BARS: WholeKind = WholeKind::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
 const VELOCITY_PERCENT: WholeKind = WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
 const PERCENT_SHOWN: Format = Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT);
+const TEMPO_SHOWN: Format = Format::filled(marks::MSG_TEMPO_PERCENT_SHOWN, fill::PERCENT)
+    .measured(fill::TEMPO, ReadoutKind::Exact);
 /// A ramp of one bar is said in the singular.
 static BARS_ZONES: [Zone; 2] = [
     Zone::from(MIN_RAMP_BARS, marks::MSG_RAMP_ONE_BAR_SHOWN),
@@ -94,24 +100,28 @@ pub static GROOVE: SettingDeclaration<CheckedKind<GrooveChoice>> = SettingDeclar
     CheckedKind::by(Check::GrooveChoice),
 )
 .drawn(ControlKind::Chosen);
-pub static TEMPO: SettingDeclaration<ExactKind> =
-    SettingDeclaration::optional(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL, TEMPO_PERCENT)
-        .refused_with(errors::ERR_BAD_TEMPO_PERCENT);
+pub static TEMPO: SettingDeclaration<ExactKind> = tempo(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL);
 pub static TEMPO_IN: RampSettings<ExactKind> = RampSettings {
-    start: tempo(SceneWords::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL),
-    end: tempo(SceneWords::TEMPO_IN_END, labels::MSG_TEMPO_IN_END_LABEL),
+    start: tempo(SceneWords::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: tempo(SceneWords::TEMPO_IN_END, labels::MSG_TEMPO_IN_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
     over: bars(SceneWords::TEMPO_IN_OVER, labels::MSG_TEMPO_IN_OVER_LABEL),
 };
 pub static TEMPO_OUT: RampSettings<ExactKind> = RampSettings {
-    start: tempo(SceneWords::TEMPO_OUT_START, labels::MSG_TEMPO_OUT_START_LABEL),
-    end: tempo(SceneWords::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL),
+    start: tempo(SceneWords::TEMPO_OUT_START, labels::MSG_TEMPO_OUT_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: tempo(SceneWords::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
     over: bars(SceneWords::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
 };
-pub static RESET_DRAWS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
-    SceneWords::RESET_DRAWS,
-    labels::MSG_RESET_DRAWS_TAB,
-    CheckedKind::by(Check::ResetDraws),
-);
+pub static RESET_DRAWS: SettingDeclaration<CheckedKind<Vec<String>>> =
+    SettingDeclaration::optional(
+        SceneWords::RESET_DRAWS,
+        labels::MSG_RESET_DRAWS_TAB,
+        CheckedKind::by(Check::ResetDraws),
+    )
+    .drawn(ControlKind::MultiPicker);
 pub static CHAINS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
     SceneWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
@@ -157,10 +167,13 @@ pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
     WholeKind::between(MIN_ARTICULATE, MAX_ARTICULATE),
 );
 
-/// A part of a tempo ramp, as a percentage of the song's tempo.
+/// A tempo as a percentage, the scene's of its song's and a ramp's of the scene's, unchanged while it is left out and
+/// shown with the tempo it comes to.
 const fn tempo(name: &'static str, label: &'static str) -> SettingDeclaration<ExactKind> {
     SettingDeclaration::optional(name, label, TEMPO_PERCENT)
         .refused_with(errors::ERR_BAD_TEMPO_PERCENT)
+        .resting(UNCHANGED_PERCENT)
+        .shown_as(TEMPO_SHOWN)
 }
 
 /// The bars a ramp takes.
@@ -180,15 +193,101 @@ const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration
 
 /// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
 pub fn velocity_tab() -> SettingsTab {
-    let ramp = |heading: &'static str, ramp: &RampSettings<WholeKind>| (Some(heading), ramp.ids());
+    ramps_tab(labels::MSG_VELOCITY_TAB, vec![VELOCITY.id()], [&VELOCITY_IN, &VELOCITY_OUT])
+}
+
+/// The tab of the draws a scene and a clip start again.
+pub fn reset_draws_tab() -> SettingsTab {
     SettingsTab {
-        label: labels::MSG_VELOCITY_TAB,
-        top: vec![VELOCITY.id()],
+        label: labels::MSG_RESET_DRAWS_TAB,
+        top: Vec::new(),
+        columns: vec![(None, vec![RESET_DRAWS.id()])],
+    }
+}
+
+/// The draws a scene or a clip may start again, each under its switch's label.
+pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<ShownChoice> {
+    let choice = |name: &&str| {
+        ShownChoice::word(name, named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]))
+    };
+    DRAW_NAMES.iter().map(choice).collect()
+}
+
+/// The draws of a song that hold no values, which there is nothing to start again of.
+pub(crate) fn draws_without_values(song: &Song) -> Vec<PlainValue> {
+    let empty = DRAW_NAMES.iter().filter(|name| !has_values(song, name));
+    empty.map(|name| PlainValue::Text(name.to_string())).collect()
+}
+
+/// What the draws a scene or a clip starts again show where no draw of the song holds values.
+pub(crate) fn no_draws(song: &Song) -> Option<&'static str> {
+    let none = DRAW_NAMES.iter().all(|name| !has_values(song, name));
+    none.then_some(labels::MSG_NO_DRAWS_CONFIGURED)
+}
+
+/// Whether the song's draw of a name holds values.
+fn has_values(song: &Song, name: &str) -> bool {
+    song.draws().iter().any(|(found, draw)| found == name && draw.has_filled_slot())
+}
+
+/// The shapes tab a scene and a clip share: a column of each shape they place, under its name.
+pub fn shapes_tab() -> SettingsTab {
+    let column = |word: &&str| {
+        Some((Some(Shape::from_word(word)?.shown_name()), shape_settings(word)?.ids()))
+    };
+    SettingsTab {
+        label: labels::MSG_SHAPES_TAB,
+        top: Vec::new(),
+        columns: PLACED_SHAPES.iter().filter_map(column).collect(),
+    }
+}
+
+/// A tab of a ramp in and a ramp out, each a column under its heading, below the keys above them.
+fn ramps_tab<K: ValueKind>(
+    label: &'static str,
+    top: Vec<SettingId>,
+    [ramp_in, ramp_out]: [&RampSettings<K>; RAMPS_IN_A_TAB],
+) -> SettingsTab {
+    SettingsTab {
+        label,
+        top,
         columns: vec![
-            ramp(labels::MSG_RAMP_IN_HEADING, &VELOCITY_IN),
-            ramp(labels::MSG_RAMP_OUT_HEADING, &VELOCITY_OUT),
+            (Some(labels::MSG_RAMP_IN_HEADING), ramp_in.ids()),
+            (Some(labels::MSG_RAMP_OUT_HEADING), ramp_out.ids()),
         ],
     }
+}
+
+/// A tab's ramps: the ramp in and the ramp out.
+const RAMPS_IN_A_TAB: usize = 2;
+/// The tempo ramps in and out, by their place.
+const TEMPO_RAMPS: [&RampSettings<ExactKind>; RAMPS_IN_A_TAB] = [&TEMPO_IN, &TEMPO_OUT];
+const RAMP_IN: usize = 0;
+const RAMP_OUT: usize = 1;
+
+/// The entries of a tempo ramp of the scene, each end measured by the tempo it comes to.
+fn tempo_ramp<'a, const RAMP: usize>() -> Vec<ObjectSetting<Scene, SceneContext<'a>>> {
+    let ramp = TEMPO_RAMPS[RAMP];
+    vec![
+        ObjectSetting::of(&ramp.start).measured(|scene, around| {
+            percent_tempo(played_tempo(scene, around), scene.own(&TEMPO_RAMPS[RAMP].start))
+        }),
+        ObjectSetting::of(&ramp.end).measured(|scene, around| {
+            percent_tempo(played_tempo(scene, around), scene.own(&TEMPO_RAMPS[RAMP].end))
+        }),
+        ObjectSetting::of(&ramp.over),
+    ]
+}
+
+/// The tempo the scene plays at: its song's at the scene's own percent of it.
+fn played_tempo(scene: &Scene, around: &SceneContext<'_>) -> Rational {
+    let song = around.song.get(&song::TEMPO);
+    scene.own(&TEMPO).map_or(song, |percent| song.percent_of(percent))
+}
+
+/// The tempo a percent of a tempo comes to, as a page measures it: the tempo itself where the percent is left out.
+fn percent_tempo(tempo: Rational, percent: Option<Rational>) -> f64 {
+    percent.map_or(tempo, |percent| tempo.percent_of(percent)).to_float()
 }
 
 impl HasSettings for Scene {
@@ -217,18 +316,26 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(
             ObjectSetting::of(&SCALE).offering(scales).from_above(InheritedFrom::Song, song_scale),
         );
-        entries.push(ObjectSetting::of(&TEMPO));
-        entries.extend(TEMPO_IN.entries());
-        entries.extend(TEMPO_OUT.entries());
-        entries.push(ObjectSetting::of(&RESET_DRAWS));
+        entries.push(
+            ObjectSetting::of(&TEMPO)
+                .measured(|scene, around| played_tempo(scene, around).to_float()),
+        );
+        entries.extend(tempo_ramp::<RAMP_IN>());
+        entries.extend(tempo_ramp::<RAMP_OUT>());
+        entries.push(
+            ObjectSetting::of(&RESET_DRAWS)
+                .offering(resettable_draws)
+                .unavailable(|_, around: &SceneContext<'_>| draws_without_values(around.song))
+                .left_out_shown_as(|_, around: &SceneContext<'_>| no_draws(around.song)),
+        );
         entries.push(ObjectSetting::of(&GROOVE).offering(grooves));
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
         entries.push(ObjectSetting::of(&CHAINS));
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
-        entries.extend(DENSITY.entries());
-        entries.extend(ARTICULATE.entries());
+        entries.extend(shape_entries::<_, _, { Shape::Density as usize }>());
+        entries.extend(shape_entries::<_, _, { Shape::Articulate as usize }>());
         let playing =
             [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
         ObjectLayout::filed(entries)
@@ -237,15 +344,9 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
             )
             .with_tab(velocity_tab())
-    }
-}
-
-/// The key of one part of the scene's tempo ramp in or out, by the file's way and part.
-pub fn tempo_ramp_key(way: &str, part: &str) -> Option<SettingId> {
-    match way {
-        RampWayWords::IN => TEMPO_IN.id_of(part),
-        RampWayWords::OUT => TEMPO_OUT.id_of(part),
-        _ => None,
+            .with_tab(ramps_tab(labels::MSG_TEMPO_RAMPS_TAB, Vec::new(), TEMPO_RAMPS))
+            .with_tab(shapes_tab())
+            .with_tab(reset_draws_tab())
     }
 }
 

@@ -87,10 +87,6 @@ impl SettingsPage for ClipPage {
             TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, top: Vec::new(), columns };
         let mut tabs = vec![settings];
         tabs.extend(ClipSlot::placed().into_iter().map(TabLayout::placed));
-        tabs.extend([
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
-            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
-        ]);
         for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }

@@ -3,19 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scene.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::units::percent_of;
-use llamatron_math::rational::Rational;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::{self, Song};
-use llamatron_model::schema::validation::number;
-use llamatron_strings::template::shortest_float;
-use llamatron_strings::{legends, messages, names, shown};
+use llamatron_strings::{legends, messages, names};
 
-use crate::fields::field::{Clearing, Edit, Field, NumberField};
-use crate::fields::pickers::{groove_answer, groove_question, AS_WRITTEN};
+use crate::fields::field::{Clearing, Edit, Field};
+use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{SceneRef, SettingsTarget};
@@ -42,7 +37,8 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         ..SettingSpec::hints(scene::SCALE.id())
     },
     SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(scene::GROOVE.id()) },
-    SettingSpec { build_with: Some(tempo_field), ..SettingSpec::hints(scene::TEMPO.id()) },
+    SettingSpec::whole_span(scene::DENSITY.over.id()),
+    SettingSpec::whole_span(scene::ARTICULATE.over.id()),
 ];
 
 pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
@@ -92,80 +88,4 @@ fn groove_field(app: &App, scene: &SceneRef) -> Field {
         .with_stepped_question(move |app| scene_groove_question(app, &scene))
         .on_change(move |app, change| change_groove(app, &scene, change))
         .on_clear(move |app| scene.write(app, scene::GROOVE.id(), None))
-}
-
-pub(crate) fn tempo_text(tempo: Rational) -> String {
-    if tempo.denominator() == 1 {
-        tempo.numerator().to_string()
-    } else {
-        shortest_float(tempo.to_float())
-    }
-}
-
-pub(crate) fn rational(value: Option<&Data>) -> Option<Rational> {
-    let value = value.filter(|value| !value.is_null())?;
-    number(value).ok()
-}
-
-pub(crate) fn percent_text(percent: Rational) -> String {
-    if percent.denominator() == 1 {
-        return shown::percent(percent.numerator() as i64);
-    }
-    let words = [(fill::PERCENT, percent.to_float().into())];
-    named(marks::MSG_PART_PERCENT_SHOWN, &words)
-}
-
-fn song_tempo(app: &App) -> Rational {
-    app.document.song().get(&song::TEMPO)
-}
-
-pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {
-    let song = song_tempo(app);
-    let percent = scene.own(&scene::TEMPO);
-    percent.map_or(song, |percent| percent_of(song, percent))
-}
-
-pub(crate) fn percent_and_tempo(percent: &str, tempo: Rational) -> String {
-    let words = [(fill::PERCENT, percent.into()), (fill::TEMPO, tempo_text(tempo).as_str().into())];
-    named(marks::MSG_TEMPO_PERCENT_SHOWN, &words)
-}
-
-fn scene_tempo_text(app: &App, percent: Option<Rational>) -> String {
-    let song = song_tempo(app);
-    // A scene with no tempo of its own plays the song's, which is its percent as written; shown as a set one is, so
-    // that the number ENTER opens on is the one shown. A percentage of the song's tempo needs no mark that it comes from
-    // the song.
-    let Some(percent) = percent else {
-        let as_written = percent_text(Rational::whole(AS_WRITTEN.into()));
-        return percent_and_tempo(&as_written, song);
-    };
-    percent_and_tempo(&percent_text(percent), percent_of(song, percent))
-}
-
-fn change_tempo(app: &mut App, scene: &SceneRef, change: &Edit) {
-    if let Edit::Number(percent) = change {
-        scene.write(app, scene::TEMPO.id(), Some(Data::whole(*percent)));
-    }
-}
-
-fn tempo_field(app: &App, scene: &SceneRef) -> Field {
-    let Some(facts) = scene.row_facts(&app.document, scene::TEMPO.id()) else {
-        return Field::fixed("", "");
-    };
-    let value = scene.stored_value(&app.document, scene::TEMPO.id());
-    let percent = rational(value.as_ref());
-    let scene = *scene;
-    let made = NumberField {
-        label: facts.label,
-        number: percent.map(|percent| percent.to_float().round() as i64),
-        lowest: facts.range.map(|(lowest, _)| lowest),
-        highest: facts.range.map(|(_, highest)| highest),
-        start: AS_WRITTEN,
-        shown: Some(scene_tempo_text(app, percent)),
-        ..NumberField::default()
-    };
-    Field::number(made)
-        .with_clear(Clearing::Reset)
-        .on_change(move |app, change| change_tempo(app, &scene, change))
-        .on_clear(move |app| scene.write(app, scene::TEMPO.id(), None))
 }

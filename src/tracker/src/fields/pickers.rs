@@ -18,8 +18,6 @@ pub const FROM_ABOVE: &str = "";
 /// Not a name that a groove can have.
 const GROOVE_OFF: &str = "\0off";
 
-pub const AS_WRITTEN: i64 = 100;
-
 pub fn groove_names(app: &App) -> Vec<String> {
     let mut names = Vec::new();
     for (name, _, _) in FACTORY_GROOVES {

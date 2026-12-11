@@ -86,7 +86,7 @@ fn plays_the_note<const PLACE: usize>(asheville: &AshevilleOscillators) -> bool 
 }
 
 /// The hertz the Rate of the oscillator of a place gives, as its page measures it.
-fn rate_hertz<const PLACE: usize>(asheville: &AshevilleOscillators) -> f64 {
+fn rate_hertz<const PLACE: usize>(asheville: &AshevilleOscillators, _: &()) -> f64 {
     asheville.rate_hertz(PLACE)
 }
 

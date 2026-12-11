@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
-use llamatron_model::objects::choices::shape::{Shape, ShapePart};
+use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::accompaniment::{
     self as accompaniment_settings, AccompanimentMode, MODE, POSITION, STYLE,
 };
@@ -64,7 +64,7 @@ fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {
 #[test]
 fn a_shapes_start_can_be_nothing_at_all() {
     let mut tracker = open_density();
-    let start = ShapePart::Start.shown_name();
+    let start = labels::MSG_START_SHAPE_PART;
     go_to(&mut tracker, &[start]);
     press_until_visible(&mut tracker, first_key(&Keys::LESS), &shown::percent(1));
     press(&mut tracker, &Keys::LESS);
@@ -77,7 +77,7 @@ fn a_shapes_start_can_be_nothing_at_all() {
 #[test]
 fn a_shape_over_its_whole_span_writes_no_length() {
     let mut tracker = open_density();
-    let over = ShapePart::Over.shown_name();
+    let over = labels::MSG_OVER_SHAPE_PART;
     go_to(&mut tracker, &[over]);
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));

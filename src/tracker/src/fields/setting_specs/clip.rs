@@ -70,6 +70,8 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         store_with: Some(store_grab_track),
         ..SettingSpec::hints(clip::GRAB_TRACK.id())
     },
+    SettingSpec::whole_span(clip::DENSITY.over.id()),
+    SettingSpec::whole_span(clip::ARTICULATE.over.id()),
 ];
 
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {

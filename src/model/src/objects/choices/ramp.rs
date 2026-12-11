@@ -71,16 +71,6 @@ pub struct RampSettings<K: ValueKind> {
 }
 
 impl<K: ValueKind> RampSettings<K> {
-    /// The key of a part, by the file's word for it.
-    pub fn id_of(&self, part: &str) -> Option<SettingId> {
-        let parts = [
-            (file_format::RampPartWords::START, self.start.id()),
-            (file_format::RampPartWords::END, self.end.id()),
-            (file_format::RampPartWords::OVER, self.over.id()),
-        ];
-        parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
-    }
-
     /// The keys of its parts, in the file's order.
     pub fn ids(&self) -> Vec<SettingId> {
         vec![self.start.id(), self.end.id(), self.over.id()]

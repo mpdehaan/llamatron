@@ -356,12 +356,6 @@ pub static SHAPES: &[&str] = &["density", "swell", "articulate"];
 
 pub static PLACED_SHAPES: &[&str] = &["density", "articulate"];
 
-pub struct ShapePartWords;
-
-impl ShapePartWords {
-    pub const THEN: &'static str = "then";
-}
-
 pub struct ShapeThen;
 
 impl ShapeThen {

@@ -18,8 +18,8 @@ use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{clip, scene};
-use llamatron_strings::template::shortest_float;
 
+use crate::document::settings::exact_text;
 use crate::music::chord_text::ChordScale;
 use crate::music::patterns::scale_root;
 use crate::prelude::*;
@@ -242,17 +242,9 @@ pub struct SceneInEffect {
     pub clip_scales: Vec<(String, String)>,
 }
 
-fn tempo_text(tempo: Rational) -> String {
-    if tempo.denominator() == 1 {
-        tempo.numerator().to_string()
-    } else {
-        shortest_float(tempo.to_float())
-    }
-}
-
 pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
     let scene = song.scenes().get(index)?;
-    let mut tempo = tempo_text(tempo_in(scene, song));
+    let mut tempo = exact_text(tempo_in(scene, song));
     let mut tempo_source = if scene.own(&scene::TEMPO).is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {

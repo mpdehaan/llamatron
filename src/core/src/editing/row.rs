@@ -12,8 +12,8 @@ use crate::editing::plain::PlainValue;
 use crate::editing::shown::{LockRule, Visibility};
 use crate::editing::value::ValueAccess;
 
-/// How a row works out the measure its format shows beside its value, from its object.
-pub type Readout<O> = Box<dyn Fn(&O) -> f64>;
+/// How a row works out the measure its format shows beside its value, from its object where it stands.
+pub type Readout<O, C> = fn(&O, &C) -> f64;
 
 /// A line of cells a row is drawn in, beside the other rows of its line: the line's label and the shorter one its
 /// column shows, each filled with the line's place among its kind's lines, counted from 1, and the width the row's
@@ -44,8 +44,9 @@ pub struct SettingRow<O, C> {
     pub control: ControlKind,
     /// How a page shows the value where it is a whole number.
     pub format: Format,
-    /// The measure the format's second field shows, worked out from the object, such as the hertz of an LFO's Rate.
-    pub measured: Option<Readout<O>>,
+    /// The measure the format's second field shows, worked out from the object where it stands, such as the hertz of an
+    /// LFO's Rate.
+    pub measured: Option<Readout<O, C>>,
     /// The title of the prompt a prompted row opens.
     pub prompt: Option<String>,
     pub shown: Visibility<O, C>,

@@ -66,10 +66,12 @@ pub trait SettingsTarget: Clone + 'static {
     /// no such row.
     fn row_facts(&self, document: &Document, setting: Self::SettingId) -> Option<ResolvedRow>;
 
-    /// The labels a setting's field shows, where its target names its fields its own way, such as a part of a sound's
-    /// by the part; None for a field that shows its row's label.
-    fn field_labels(&self, _facts: &ResolvedRow) -> Option<FieldLabels> {
-        None
+    /// The labels a setting's field shows: its row's short label where it has one, its full label titling its prompt;
+    /// None for a field that shows its row's label. A target that names its fields its own way, such as a part of a
+    /// sound's by the part, says so.
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
+        let shown = facts.short_label?.to_string();
+        Some(FieldLabels { full: facts.label.to_string(), shown })
     }
 
     /// How the target draws a row's gauge, where its columns are narrow or its gauges small; None for a full field.
@@ -191,12 +193,6 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
         let row = layout_row::<T>(setting)?;
         let settings_only = <T::Object as HasLayout<T::Context<'_>>>::of(object.settings().clone());
         Some(ResolvedRow::of(&row, &object, &context, &settings_only))
-    }
-
-    /// A field shows its row's short label where it has one, its full label titling its prompt.
-    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
-        let shown = facts.short_label?.to_string();
-        Some(FieldLabels { full: facts.label.to_string(), shown })
     }
 }
 
@@ -559,28 +555,6 @@ impl GeneratorOwner {
             GeneratorOwner::Track(held) => held.write(app, track::CHAINS.id(), chains),
             GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
             GeneratorOwner::Clip(held) => held.write(app, clip::CHAINS.id(), chains),
-        }
-    }
-
-    /// The draws the holder starts again, where the holder can; None for a track.
-    pub fn draws_reset(&self, document: &Document) -> Option<Data> {
-        match self {
-            GeneratorOwner::Track(_) => None,
-            GeneratorOwner::Scene(held) => held.stored_value(document, scene::RESET_DRAWS.id()),
-            GeneratorOwner::Clip(held) => held.stored_value(document, clip::RESET_DRAWS.id()),
-        }
-    }
-
-    /// Whether the holder can start draws again: a scene or a clip.
-    pub fn resets_draws(&self) -> bool {
-        !matches!(self, GeneratorOwner::Track(_))
-    }
-
-    pub fn set_draws_reset(&self, app: &mut App, draws: Option<Data>) {
-        match self {
-            GeneratorOwner::Track(_) => {}
-            GeneratorOwner::Scene(held) => held.write(app, scene::RESET_DRAWS.id(), draws),
-            GeneratorOwner::Clip(held) => held.write(app, clip::RESET_DRAWS.id(), draws),
         }
     }
 

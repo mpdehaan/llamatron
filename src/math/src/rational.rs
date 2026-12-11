@@ -11,7 +11,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use crate::constants::characters;
+use crate::constants::{characters, units};
 
 /// A double's layout, by IEEE 754: its sign's place, its fraction's bits and its exponent's mask and bias; and the power
 /// of two a subnormal's fraction stands over.
@@ -173,6 +173,11 @@ impl Rational {
             Ordering::Equal if whole % TWO == 0 => whole,
             Ordering::Equal => whole + 1,
         }
+    }
+
+    /// A percentage of it, such as a scene's tempo of its song's.
+    pub fn percent_of(self, percent: Rational) -> Rational {
+        self * percent / Rational::whole(units::PERCENT.into())
     }
 
     /// Its size without its sign.

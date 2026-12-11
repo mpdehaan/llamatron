@@ -41,6 +41,9 @@ pub enum ReadoutKind {
     Listed(&'static [i64]),
     /// The name of the MIDI note the number is, in the set's numbering of octaves, such as a drum voice's note.
     NoteName,
+    /// A number the object works out, written whole where it is whole and in its fewest decimals where it is not, such
+    /// as the tempo a scene's percent comes to.
+    Exact,
 }
 
 /// The template's second field, which a measure beside the number fills, and what that measure is.

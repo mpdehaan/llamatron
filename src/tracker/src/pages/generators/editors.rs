@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
 //! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
-//! length chosen from the plain lengths, a Drift's row of a value's two versions, a Shapes generator's parts, a word
-//! taken from above where the generator leaves it out, and, by the generator's kind, the settings drawn at the top of its
+//! length chosen from the plain lengths, a Drift's row of a value's two versions, a shape's length, a word taken from
+//! above where the generator leaves it out, and, by the generator's kind, the settings drawn at the top of its
 //! tab and those drawn as a table of rows of their own.
 
 use llamatron_core::data::Data;
@@ -13,7 +13,6 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_model::file::constants::file_format::TIME_CHOICES;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
-use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::choices::time_lengths::time_name;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
@@ -34,7 +33,6 @@ use crate::pages::generators::guitar_bar_editor::guitar_bar_field;
 use crate::pages::generators::musician_sections::section_rows;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::generators::progression_field::progression_field;
-use crate::pages::generators::shape_fields::shape_part_field;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::prelude::*;
@@ -159,42 +157,9 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     built(drift::ROOT_PROBABILITY.a.id(), |app, drift| {
         drift_row(app, drift, DriftedValue::RootProbability)
     }),
-    built(DENSITY.start.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Density, ShapePart::Start)
-    }),
-    built(DENSITY.end.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Density, ShapePart::End)
-    }),
-    built(DENSITY.over.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Density, ShapePart::Over)
-    }),
-    built(DENSITY.then.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Density, ShapePart::Then)
-    }),
-    built(SWELL.start.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Swell, ShapePart::Start)
-    }),
-    built(SWELL.end.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Swell, ShapePart::End)
-    }),
-    built(SWELL.over.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Swell, ShapePart::Over)
-    }),
-    built(SWELL.then.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Swell, ShapePart::Then)
-    }),
-    built(ARTICULATE.start.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Start)
-    }),
-    built(ARTICULATE.end.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Articulate, ShapePart::End)
-    }),
-    built(ARTICULATE.over.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Over)
-    }),
-    built(ARTICULATE.then.id(), |app, shapes| {
-        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Then)
-    }),
+    SettingSpec::whole_span(DENSITY.over.id()),
+    SettingSpec::whole_span(SWELL.over.id()),
+    SettingSpec::whole_span(ARTICULATE.over.id()),
 ];
 
 /// A field that chooses a length from the plain lengths, showing the length written, else the first choice, which

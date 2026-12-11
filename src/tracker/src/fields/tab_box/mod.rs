@@ -233,22 +233,3 @@ impl TabBox {
         self.tabs.iter().position(|tab| Some(tab.label.as_str()) == name).unwrap_or(0)
     }
 }
-
-pub fn columns_of_sections(fields: Vec<Field>) -> Vec<TabColumn> {
-    let mut columns = Vec::new();
-    let mut current = TabColumn::new(None, Vec::new());
-    for field in fields {
-        if field.is_heading() {
-            if !current.fields.is_empty() {
-                columns.push(current);
-            }
-            current = TabColumn::new(Some(&field.label), Vec::new());
-        } else {
-            current.fields.push(field);
-        }
-    }
-    if !current.fields.is_empty() {
-        columns.push(current);
-    }
-    columns
-}
