@@ -24,11 +24,11 @@ use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use crate::audio::clock;
-use crate::engine::{Engine, Event, MidiEvent, Trash};
+use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
-use crate::protocol::answers::FailureKind;
+use crate::protocol::answers::BackendErrorKind;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -109,7 +109,7 @@ fn push_waiting(queue: &mut rtrb::Producer<Command>, mut command: Command) {
 
 /// Why the stream could not start.
 #[derive(Debug, thiserror::Error)]
-pub enum StartProblem {
+pub enum StreamStartError {
     /// No output by the name asked for, or no default output; it holds the text that says which.
     #[error("{0}")]
     NoDevice(String),
@@ -121,14 +121,14 @@ pub enum StartProblem {
     TooSlow,
 }
 
-impl StartProblem {
+impl StreamStartError {
     /// What failed, as the sender answers the tracker.
-    pub fn failure_kind(&self) -> FailureKind {
+    pub fn failure_kind(&self) -> BackendErrorKind {
         match self {
-            StartProblem::NoDevice(_) => FailureKind::NoDevice,
-            StartProblem::Settings(_) => FailureKind::Settings,
-            StartProblem::Stream(_) => FailureKind::Stream,
-            StartProblem::TooSlow => FailureKind::TooSlow,
+            StreamStartError::NoDevice(_) => BackendErrorKind::NoDevice,
+            StreamStartError::Settings(_) => BackendErrorKind::Settings,
+            StreamStartError::Stream(_) => BackendErrorKind::Stream,
+            StreamStartError::TooSlow => BackendErrorKind::TooSlow,
         }
     }
 }
@@ -199,7 +199,7 @@ impl Statistics {
 }
 
 /// The playing stream and the ends of its queues.
-pub struct Player {
+pub struct AudioStream {
     _stream: cpal::Stream,
     /// The sender's queue, handed to its ports, and the reader's own.
     pub commands: Commands,
@@ -212,21 +212,21 @@ pub struct Player {
     housekeeper: Option<std::thread::JoinHandle<()>>,
 }
 
-impl Player {
+impl AudioStream {
     /// Open the output stream and wait for its first chunk, which tells the delay.
-    pub fn start(block: usize, device_name: Option<&str>) -> Result<Player, StartProblem> {
+    pub fn start(block: usize, device_name: Option<&str>) -> Result<AudioStream, StreamStartError> {
         let host = cpal::default_host();
         let device = match device_name {
             Some(name) => host
                 .output_devices()
-                .map_err(|problem| StartProblem::Settings(problem.to_string()))?
+                .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
                 .find(|device| is_named(device, name)),
             None => host.default_output_device(),
         }
-        .ok_or_else(|| StartProblem::NoDevice(no_device_text(device_name)))?;
+        .ok_or_else(|| StreamStartError::NoDevice(no_device_text(device_name)))?;
         let supported = device
             .default_output_config()
-            .map_err(|problem| StartProblem::Settings(problem.to_string()))?;
+            .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
         let rate = f64::from(supported.sample_rate());
         let channels = supported.channels() as usize;
         let format = supported.sample_format();
@@ -236,7 +236,7 @@ impl Player {
         let (orders, order_inbox) = rtrb::RingBuffer::new(ORDERS);
         let (bin, trash) = rtrb::RingBuffer::new(TRASH);
         let statistics = Arc::new(Statistics::new());
-        let engine = Engine::new(rate, Some(bin));
+        let engine = AudioEngine::new(rate, Some(bin));
         let callback = Callback {
             engine,
             inbox,
@@ -248,13 +248,13 @@ impl Player {
             right: vec![0.0; MOST_FRAMES],
             channels,
         };
-        let output = Output { device: &device, config, format };
+        let output = AudioDevice { device: &device, config, format };
         let stream = open_stream(output, callback, statistics.clone())?;
-        stream.play().map_err(|problem| StartProblem::Stream(problem.to_string()))?;
+        stream.play().map_err(|problem| StreamStartError::Stream(problem.to_string()))?;
         let latency = wait_for_first_chunk(&statistics)?;
         let running = Arc::new(AtomicBool::new(true));
         let housekeeper = Some(start_housekeeper(trash, running.clone()));
-        Ok(Player {
+        Ok(AudioStream {
             _stream: stream,
             commands: Arc::new(Mutex::new(commands)),
             orders,
@@ -281,11 +281,11 @@ impl Player {
     }
 }
 
-fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StartProblem> {
+fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StreamStartError> {
     let began = Instant::now();
     while !statistics.started.load(Ordering::Acquire) {
         if began.elapsed().as_secs_f64() > FIRST_CALLBACK_SECONDS {
-            return Err(StartProblem::TooSlow);
+            return Err(StreamStartError::TooSlow);
         }
         std::thread::sleep(Duration::from_millis(IDLE_MILLISECONDS));
     }
@@ -320,7 +320,7 @@ fn no_device_text(device_name: Option<&str>) -> String {
     }
 }
 
-/// The names of the sound outputs a stream can be opened on, as `Player::start` finds them by name: the outputs whose
+/// The names of the sound outputs a stream can be opened on, as `AudioStream::start` finds them by name: the outputs whose
 /// settings can be read, in the system's order.
 pub fn output_names() -> Vec<String> {
     let Ok(devices) = cpal::default_host().output_devices() else {
@@ -336,18 +336,18 @@ pub fn output_names() -> Vec<String> {
 
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
 #[derive(Clone, Copy)]
-struct Output<'d> {
+struct AudioDevice<'d> {
     device: &'d cpal::Device,
     config: cpal::StreamConfig,
     format: cpal::SampleFormat,
 }
 
 fn open_stream(
-    output: Output<'_>,
+    output: AudioDevice<'_>,
     mut callback: Callback,
     statistics: Arc<Statistics>,
-) -> Result<cpal::Stream, StartProblem> {
-    let Output { device, config, format } = output;
+) -> Result<cpal::Stream, StreamStartError> {
+    let AudioDevice { device, config, format } = output;
     let on_error = move |problem: cpal::Error| {
         statistics.stream_errors.fetch_add(1, Ordering::Relaxed);
         log::warn!("sound output stream: {problem}");
@@ -378,18 +378,18 @@ fn open_stream(
             None,
         ),
         other => {
-            return Err(StartProblem::Settings(named(
+            return Err(StreamStartError::Settings(named(
                 errors::ERR_SAMPLE_FORMAT_NOT_PLAYED,
                 &[(fill::FORMAT, (other).to_string().into())],
             )))
         }
     };
-    stream.map_err(|problem| StartProblem::Stream(problem.to_string()))
+    stream.map_err(|problem| StreamStartError::Stream(problem.to_string()))
 }
 
 /// What the audio callback owns.
 struct Callback {
-    engine: Engine,
+    engine: AudioEngine,
     /// The sender's queue and the reader's.
     inbox: rtrb::Consumer<Command>,
     order_inbox: rtrb::Consumer<Command>,
@@ -485,7 +485,7 @@ impl Callback {
         match command {
             Command::Note { when, kind, instrument, pitch, velocity, hit } => {
                 let sample = sample_of(when, self.played, self.delay);
-                self.engine.schedule(Event {
+                self.engine.schedule(EngineEvent {
                     sample,
                     order: 0,
                     kind,
@@ -504,7 +504,13 @@ impl Callback {
             Command::Fluid(fluid) => self.engine.set_fluid(fluid),
             Command::Midi { when, status, first, second } => {
                 let sample = sample_of(when, self.played, self.delay);
-                self.engine.schedule_midi(MidiEvent { sample, order: 0, status, first, second });
+                self.engine.schedule_midi(FluidMidiEvent {
+                    sample,
+                    order: 0,
+                    status,
+                    first,
+                    second,
+                });
             }
             Command::ForgetMidi { when } => {
                 let sample = sample_of(when, self.played, self.delay);
@@ -539,9 +545,9 @@ mod tests {
     #[test]
     fn a_missing_output_is_named_in_the_reason() {
         let name = "made-up output";
-        let missing = StartProblem::NoDevice(no_device_text(Some(name)));
+        let missing = StreamStartError::NoDevice(no_device_text(Some(name)));
         assert!(missing.to_string().contains(name), "{missing}");
-        let no_default = StartProblem::NoDevice(no_device_text(None));
+        let no_default = StreamStartError::NoDevice(no_device_text(None));
         assert_eq!(no_default.to_string(), errors::ERR_NO_DEFAULT_OUTPUT);
     }
 }

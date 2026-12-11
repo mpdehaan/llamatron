@@ -24,7 +24,7 @@ use llamatron_synthesis::dsp::HIGHEST_NOTE;
 
 use crate::audio::clock;
 use crate::constants::wire::NO_VELOCITY;
-use crate::sender::outputs::Output;
+use crate::sender::outputs::PortOutput;
 
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
 pub const HORIZON_SECONDS: f64 = 0.1;
@@ -41,12 +41,12 @@ const PROGRAM_CHANGE_BYTES: usize = 2;
 /// An event's bytes as they are sent: held in place, with how many of them count, so that sending an event asks the
 /// heap for nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SentBytes {
+pub struct EventBytes {
     bytes: [u8; MOST_BYTES],
     count: usize,
 }
 
-impl SentBytes {
+impl EventBytes {
     /// The bytes that count, in the order they are sent.
     pub fn as_slice(&self) -> &[u8] {
         &self.bytes[..self.count]
@@ -55,7 +55,7 @@ impl SentBytes {
 
 /// One event: its seconds on the timeline, its play's tag, its port's place, and its channel, kind, number and value.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Sent {
+pub struct TimedEvent {
     pub seconds: f64,
     pub tag: u32,
     pub port: usize,
@@ -65,11 +65,11 @@ pub struct Sent {
     pub value: u8,
 }
 
-impl Sent {
+impl TimedEvent {
     /// The event's bytes: two for a program change, which has no value, three for the rest.
-    pub fn data(&self) -> SentBytes {
+    pub fn data(&self) -> EventBytes {
         let count = if self.kind == PROGRAM_CHANGE { PROGRAM_CHANGE_BYTES } else { MOST_BYTES };
-        SentBytes { bytes: [self.kind | self.channel, self.number, self.value], count }
+        EventBytes { bytes: [self.kind | self.channel, self.number, self.value], count }
     }
 
     fn order(&self) -> u8 {
@@ -85,33 +85,33 @@ impl Sent {
     }
 }
 
-struct Pending {
+struct QueuedEvent {
     order: u8,
     count: u64,
-    event: Sent,
+    event: TimedEvent,
 }
 
-impl Pending {
+impl QueuedEvent {
     fn key(&self) -> (f64, u8, u64) {
         (self.event.seconds, self.order, self.count)
     }
 }
 
-impl PartialEq for Pending {
+impl PartialEq for QueuedEvent {
     fn eq(&self, other: &Self) -> bool {
         self.cmp(other) == Ordering::Equal
     }
 }
 
-impl Eq for Pending {}
+impl Eq for QueuedEvent {}
 
-impl PartialOrd for Pending {
+impl PartialOrd for QueuedEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for Pending {
+impl Ord for QueuedEvent {
     // Reversed, so that the heap's top is the next event to send.
     fn cmp(&self, other: &Self) -> Ordering {
         let (mine, theirs) = (self.key(), other.key());
@@ -120,27 +120,27 @@ impl Ord for Pending {
 }
 
 /// An event handed to its port, with the tag that sounded on its note before it, to undo the handing.
-struct Handed {
-    event: Sent,
+struct DeliveredEvent {
+    event: TimedEvent,
     before: Option<u32>,
 }
 
-pub struct SenderEngine {
-    outputs: Vec<Output>,
+pub struct SenderLoop {
+    outputs: Vec<PortOutput>,
     scheduled: bool,
-    pending: BinaryHeap<Pending>,
+    pending: BinaryHeap<QueuedEvent>,
     count: u64,
     started: Option<f64>,
     sounding: HashMap<(usize, u8, u8), u32>,
     channels_used: BTreeSet<(usize, u8)>,
-    handed: Vec<Handed>,
+    handed: Vec<DeliveredEvent>,
     heard_channels: BTreeSet<(usize, u8)>,
 }
 
-impl SenderEngine {
+impl SenderLoop {
     /// An engine sending through its outputs, scheduled or immediate.
-    pub fn new(outputs: Vec<Output>, scheduled: bool) -> SenderEngine {
-        SenderEngine {
+    pub fn new(outputs: Vec<PortOutput>, scheduled: bool) -> SenderLoop {
+        SenderLoop {
             outputs,
             scheduled,
             pending: BinaryHeap::new(),
@@ -168,10 +168,10 @@ impl SenderEngine {
     }
 
     /// Queue events, in any order, to be sent at their seconds.
-    pub fn add(&mut self, events: Vec<Sent>) {
+    pub fn add(&mut self, events: Vec<TimedEvent>) {
         for event in events {
             self.count += 1;
-            self.pending.push(Pending { order: event.order(), count: self.count, event });
+            self.pending.push(QueuedEvent { order: event.order(), count: self.count, event });
         }
     }
 
@@ -284,7 +284,7 @@ impl SenderEngine {
         }
         if self.scheduled {
             let now = self.elapsed();
-            let later: Vec<Sent> = self
+            let later: Vec<TimedEvent> = self
                 .handed
                 .iter()
                 .filter(|handed| {
@@ -309,12 +309,13 @@ impl SenderEngine {
 
     /// What each recording output was given, in the order of the ports: every (seconds, bytes).
     pub fn recordings(&self) -> Vec<Vec<(f64, Vec<u8>)>> {
-        self.outputs.iter().map(Output::recorded).collect()
+        self.outputs.iter().map(PortOutput::recorded).collect()
     }
 
-    fn send(&mut self, event: Sent) {
+    fn send(&mut self, event: TimedEvent) {
         if self.scheduled {
-            self.handed.push(Handed { event, before: self.sounding.get(&event.key()).copied() });
+            self.handed
+                .push(DeliveredEvent { event, before: self.sounding.get(&event.key()).copied() });
             self.note_sounding(&event);
             let at = self.started.unwrap_or(0.0) + event.seconds;
             self.outputs[event.port].send_at(event.data().as_slice(), at);
@@ -325,7 +326,7 @@ impl SenderEngine {
         self.outputs[event.port].send(event.data().as_slice());
     }
 
-    fn note_sounding(&mut self, event: &Sent) {
+    fn note_sounding(&mut self, event: &TimedEvent) {
         if event.kind == NOTE_ON {
             self.sounding.insert(event.key(), event.tag);
         } else if event.kind == NOTE_OFF {
@@ -354,10 +355,10 @@ impl SenderEngine {
 
     /// Flush the ports holding a handed event dropped, hand back again what is kept there, and undo, latest first, what
     /// handing the dropped events did.
-    fn take_back(&mut self, drops: impl Fn(&Sent) -> bool) {
+    fn take_back(&mut self, drops: impl Fn(&TimedEvent) -> bool) {
         let now = self.elapsed();
         self.let_go_before(now);
-        let (dropped, kept): (Vec<Handed>, Vec<Handed>) =
+        let (dropped, kept): (Vec<DeliveredEvent>, Vec<DeliveredEvent>) =
             self.handed.drain(..).partition(|handed| drops(&handed.event));
         self.handed = kept;
         if dropped.is_empty() {
@@ -384,7 +385,7 @@ impl SenderEngine {
 
     /// Undo what handing a dropped event did to the notes sounding, and send a note off for a note on or off of the
     /// uncertain instant.
-    fn undo(&mut self, handed: &Handed, now: f64) {
+    fn undo(&mut self, handed: &DeliveredEvent, now: f64) {
         let event = handed.event;
         let key = event.key();
         // A forgotten note on that still counts as sounding, or a forgotten note off whose note no longer does and whose moment

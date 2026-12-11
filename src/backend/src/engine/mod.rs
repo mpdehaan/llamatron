@@ -22,7 +22,7 @@ use std::collections::BinaryHeap;
 
 use safety::OutputGuard;
 
-pub use self::events::{Bin, Event, MidiEvent, Trash};
+pub use self::events::{Bin, EngineEvent, FluidMidiEvent, Trash};
 use crate::constants::wire;
 use crate::fluid::{Fluid, FluidBlock};
 use crate::instrument::patch::Patch;
@@ -46,14 +46,14 @@ pub struct Counts {
     pub voices: u64,
 }
 
-pub struct Engine {
+pub struct AudioEngine {
     pub rate: f64,
     instruments: Vec<Option<Box<Patch>>>,
     /// The song's submixers and master, which every built-in instrument plays into.
     mixers: Box<Mixers>,
-    events: BinaryHeap<Event>,
+    events: BinaryHeap<EngineEvent>,
     fluid: Option<Box<Fluid>>,
-    midi: BinaryHeap<MidiEvent>,
+    midi: BinaryHeap<FluidMidiEvent>,
     /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer, and its own effects'.
     fluid_block: FluidBlock,
     pub right_guard: OutputGuard,
@@ -90,9 +90,9 @@ const SHARED_FROM_SHARE: f64 = 0.25;
 const SHARED_FOR_SECONDS: f64 = 1.0;
 const FEWEST_SHARED: usize = 2;
 
-impl Engine {
-    pub fn new(rate: f64, bin: Bin) -> Engine {
-        Engine {
+impl AudioEngine {
+    pub fn new(rate: f64, bin: Bin) -> AudioEngine {
+        AudioEngine {
             rate,
             instruments: (0..MOST_INSTRUMENTS).map(|_| None).collect(),
             mixers: Box::new(Mixers::plain(rate)),
@@ -116,8 +116,8 @@ impl Engine {
 
     /// An engine for a render to a file: its instruments always shared among the helper threads, since a render runs
     /// as fast as it can; the mix is the same as one thread's, the instruments mixed in their order.
-    pub fn offline(rate: f64) -> Engine {
-        Engine { sharing: Sharing::Always, ..Engine::new(rate, None) }
+    pub fn offline(rate: f64) -> AudioEngine {
+        AudioEngine { sharing: Sharing::Always, ..AudioEngine::new(rate, None) }
     }
 
     fn throw_away(&mut self, trash: Trash) {

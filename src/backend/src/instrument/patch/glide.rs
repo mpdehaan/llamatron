@@ -10,7 +10,7 @@ use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
 use llamatron_synthesis::values::{number, word};
 
 #[derive(Clone, Copy, PartialEq)]
-enum Shape {
+enum GlideCurve {
     /// A capacitor charging: fast at first, then settling.
     FixedLog,
     /// A straight line that takes the glide's time whatever the distance.
@@ -22,16 +22,16 @@ enum Shape {
 /// An instrument's glide, its time in samples.
 #[derive(Clone, Copy)]
 pub(crate) struct Glide {
-    shape: Shape,
+    shape: GlideCurve,
     samples: f64,
 }
 
 impl Glide {
     pub(crate) fn compiled(spec: &Data, rate: f64) -> Self {
         let shape = match word(spec, GLIDE_SHAPE, GlideShape::FIXED_LOG) {
-            GlideShape::FIXED_LINEAR => Shape::FixedLinear,
-            GlideShape::LINEAR => Shape::Linear,
-            _ => Shape::FixedLog,
+            GlideShape::FIXED_LINEAR => GlideCurve::FixedLinear,
+            GlideShape::LINEAR => GlideCurve::Linear,
+            _ => GlideCurve::FixedLog,
         };
         Self { shape, samples: number(spec, GLIDE, 0.0) * rate }
     }
@@ -44,9 +44,9 @@ impl Glide {
     pub(crate) fn remaining(self, distance: f64, elapsed: f64) -> f64 {
         let share = elapsed.max(0.0) / self.samples;
         match self.shape {
-            Shape::FixedLog => distance * (-share).exp(),
-            Shape::FixedLinear => distance * (1.0 - share).max(0.0),
-            Shape::Linear => {
+            GlideCurve::FixedLog => distance * (-share).exp(),
+            GlideCurve::FixedLinear => distance * (1.0 - share).max(0.0),
+            GlideCurve::Linear => {
                 let left = (distance.abs() - SEMITONES_AN_OCTAVE * share).max(0.0);
                 left.copysign(distance)
             }

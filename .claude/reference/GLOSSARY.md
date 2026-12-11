@@ -74,4 +74,4 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage::play_song`, `play_scene`, `Transport::play_clips`, `stop_all`, `stop_clip`, `on_corner` |
 | listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons | `listen`, `listen_to_pattern` in `src/tracker/src/pages/listening/mod.rs` |
 | the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` | `Style::PLAYING`, `Style::SOUNDING`, `LengthBar`, `MSG_PLAYING_CLOCK` |
-| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `Engine::silence` |
+| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `AudioEngine::silence` |

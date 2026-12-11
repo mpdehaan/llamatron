@@ -4,7 +4,7 @@
 //! What the synths' tests share, those of every control and those of one part: an instrument of a sound, its notes
 //! played, the energy of what it plays, and a Mod Matrix route.
 
-use llamatron_backend::instrument::patch::voice::{Struck, Voice};
+use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
@@ -21,8 +21,8 @@ pub(crate) const PITCH: f64 = 45.0;
 pub(crate) const VELOCITY: f64 = 0.9;
 
 /// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
-pub(crate) fn first_note() -> Struck {
-    Struck { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
+pub(crate) fn first_note() -> NoteStart {
+    NoteStart { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
 }
 
 pub(crate) const HELD_SECONDS: f64 = 0.5;
@@ -97,7 +97,7 @@ pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32>
     let mut out = Vec::new();
     for (number, pitch) in pitches.iter().enumerate() {
         let begins = number as i64 * note_samples;
-        let mut voice = Voice::new(Struck {
+        let mut voice = Voice::new(NoteStart {
             id: number as u64 + 1,
             pitch: *pitch,
             start: begins,

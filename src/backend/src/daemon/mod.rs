@@ -9,7 +9,7 @@
 //! - Sending: the real-time sender (sending.rs), sending llamatron's events on time through MIDI and the built-in
 //!   synths alike.
 
-use crate::audio::player::Player;
+use crate::audio::player::AudioStream;
 use crate::audio::wav;
 
 pub mod sending;
@@ -27,16 +27,16 @@ use llamatron_synthesis::dsp::{
 };
 
 use crate::constants::wire::event;
-use crate::engine::{Engine, Event, MidiEvent};
-use crate::fluid::{Fluid, FluidProblem};
+use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent};
+use crate::fluid::{Fluid, FluidError};
 use crate::instrument::patch::kit::Drums;
 use crate::instrument::patch::{Patch, VELOCITY_STEP};
 use crate::mixers::Mixers;
 use crate::protocol::answers::{
-    BackendAnswer, Failure, FailureKind, LoadReport, PlayStatistics, RenderReport,
+    BackendAnswer, BackendError, BackendErrorKind, LoadReport, PlayStatistics, RenderReport,
 };
 use crate::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
-use crate::protocol::FluidSettings;
+use crate::protocol::FluidSetup;
 
 const REPORT_EVERY: Duration = Duration::from_millis(500);
 const OFFLINE_CHUNK: usize = 128;
@@ -45,15 +45,15 @@ const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 
 /// Where answers to the tracker go, shared by the reader and the reporter: handed to the front end running the
 /// backend in its own process.
-pub type AnswerCallback = Arc<dyn Fn(BackendAnswer) + Send + Sync>;
+pub type OnBackendAnswer = Arc<dyn Fn(BackendAnswer) + Send + Sync>;
 
 /// Hand an answer to the tracker.
-pub fn tell(answers: &AnswerCallback, answer: BackendAnswer) {
+pub fn tell(answers: &OnBackendAnswer, answer: BackendAnswer) {
     answers(answer);
 }
 
 /// A drum struck: the instrument's number, the note's pitch and its velocity.
-pub struct Struck {
+pub struct DrumHitRequest {
     pub instrument: usize,
     pub pitch: f64,
     pub velocity: f64,
@@ -81,8 +81,8 @@ impl HitStore {
 
     /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument of no
     /// drums and a note that no voice of a kit answers.
-    pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<HitSamples> {
-        let Struck { instrument, pitch, velocity } = *struck;
+    pub fn hit(&mut self, struck: &DrumHitRequest, rate: f64) -> Option<HitSamples> {
+        let DrumHitRequest { instrument, pitch, velocity } = *struck;
         let drum = self.drums.get(&instrument)?.drum(pitch)?;
         let step = velocity as i64 / VELOCITY_STEP;
         let key = (instrument, pitch.round() as i64, step);
@@ -110,26 +110,23 @@ pub(crate) fn compiled_mixers(mixers: &Data, rate: f64) -> Box<Mixers> {
 }
 
 /// FluidSynth loaded as the tracker asks, for a rate.
-pub(crate) fn loaded_fluid(
-    settings: &FluidSettings,
-    rate: f64,
-) -> Result<Box<Fluid>, FluidProblem> {
+pub(crate) fn loaded_fluid(settings: &FluidSetup, rate: f64) -> Result<Box<Fluid>, FluidError> {
     let fluid = Fluid::load(&settings.library, &settings.soundfont, rate, settings.gain)?;
     log::info!("FluidSynth ready with {}", settings.soundfont);
     Ok(Box::new(fluid))
 }
 
 /// The answer that FluidSynth could not be loaded, and why.
-pub(crate) fn fluid_failure(problem: &FluidProblem) -> Failure {
+pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
     log::error!("{problem}");
-    Failure { kind: FailureKind::FluidSynth, reason: problem.to_string() }
+    BackendError { kind: BackendErrorKind::FluidSynth, reason: problem.to_string() }
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
 /// and what the tracker's screen shows of dropouts.
 pub(crate) fn start_reporter(
-    player: &Player,
-    answers: AnswerCallback,
+    player: &AudioStream,
+    answers: OnBackendAnswer,
     reporting: Arc<AtomicBool>,
 ) -> std::thread::JoinHandle<()> {
     let statistics = player.statistics.clone();
@@ -163,7 +160,7 @@ pub(crate) fn start_reporter(
 }
 
 /// The audio callback's timing over the whole run.
-pub(crate) fn statistics_of(player: &Player) -> PlayStatistics {
+pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     let statistics = &player.statistics;
     let count = |counter: &std::sync::atomic::AtomicU64| counter.load(Ordering::Relaxed);
     PlayStatistics {
@@ -185,10 +182,10 @@ pub(crate) fn statistics_of(player: &Player) -> PlayStatistics {
 
 /// Render notes timed from zero into WAV files as the tracker asks, with no sound card, until told to close or the
 /// tracker's side of the channel goes.
-pub fn render(rate: f64, answers: &AnswerCallback, requests: &Receiver<RenderRequest>) -> i32 {
+pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRequest>) -> i32 {
     log::info!("rendering at {rate} Hz");
     let mut renderer =
-        OfflineRenderer { rate, engine: Engine::offline(rate), hits: HitStore::default() };
+        OfflineRenderer { rate, engine: AudioEngine::offline(rate), hits: HitStore::default() };
     while let Ok(request) = requests.recv() {
         match request {
             RenderRequest::Close => return 0,
@@ -208,7 +205,7 @@ pub fn render(rate: f64, answers: &AnswerCallback, requests: &Receiver<RenderReq
 /// The engine that renders offline, its drums' hits and its sample rate, taking the tracker's requests one by one.
 struct OfflineRenderer {
     rate: f64,
-    engine: Engine,
+    engine: AudioEngine,
     hits: HitStore,
 }
 
@@ -229,7 +226,7 @@ impl OfflineRenderer {
     fn schedule_notes(&mut self, notes: &[ScheduledNote]) {
         for note in notes {
             let hit = if note.kind == event::NOTE_ON {
-                let struck = Struck {
+                let struck = DrumHitRequest {
                     instrument: note.instrument,
                     pitch: note.pitch,
                     velocity: note.velocity,
@@ -238,7 +235,7 @@ impl OfflineRenderer {
             } else {
                 None
             };
-            self.engine.schedule(Event {
+            self.engine.schedule(EngineEvent {
                 sample: (note.seconds * self.rate).round() as i64,
                 order: 0,
                 kind: note.kind,
@@ -251,7 +248,7 @@ impl OfflineRenderer {
     }
 
     /// The SoundFont player, answering whether it is ready.
-    fn set_soundfont(&mut self, settings: &FluidSettings) -> BackendAnswer {
+    fn set_soundfont(&mut self, settings: &FluidSetup) -> BackendAnswer {
         match loaded_fluid(settings, self.rate) {
             Ok(fluid) => {
                 self.engine.set_fluid(fluid);
@@ -264,7 +261,7 @@ impl OfflineRenderer {
     /// MIDI messages timed from zero, for the SoundFont player.
     fn schedule_midi(&mut self, midi: &[ScheduledMidi]) {
         for message in midi {
-            self.engine.schedule_midi(MidiEvent {
+            self.engine.schedule_midi(FluidMidiEvent {
                 sample: (message.seconds * self.rate).round() as i64,
                 order: 0,
                 status: message.status,
@@ -277,12 +274,12 @@ impl OfflineRenderer {
     /// Everything scheduled rendered into a WAV file, answering what was written; the engine then starts afresh.
     fn render_wav(&mut self, path: &str, seconds: f64) -> BackendAnswer {
         let answer = render_file(&mut self.engine, path, seconds);
-        self.engine = Engine::new(self.rate, None);
+        self.engine = AudioEngine::new(self.rate, None);
         answer
     }
 }
 
-fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> BackendAnswer {
+fn render_file(engine: &mut AudioEngine, path: &str, seconds: f64) -> BackendAnswer {
     let frames = (seconds * engine.rate).ceil() as usize;
     let (mut left, mut right) = (Vec::with_capacity(frames), Vec::with_capacity(frames));
     let (mut chunk_left, mut chunk_right) = (vec![0.0; OFFLINE_CHUNK], vec![0.0; OFFLINE_CHUNK]);
@@ -297,8 +294,8 @@ fn render_file(engine: &mut Engine, path: &str, seconds: f64) -> BackendAnswer {
     let peak = left.iter().chain(right.iter()).fold(0.0_f32, |most, sample| most.max(sample.abs()));
     if let Err(problem) = wav::write_stereo(path, engine.rate as u32, &left, &right) {
         log::error!("could not write the rendered file: {problem}");
-        return BackendAnswer::Failed(Failure {
-            kind: FailureKind::Write,
+        return BackendAnswer::Failed(BackendError {
+            kind: BackendErrorKind::Write,
             reason: problem.to_string(),
         });
     }

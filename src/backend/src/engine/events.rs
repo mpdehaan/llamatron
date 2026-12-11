@@ -21,7 +21,7 @@ pub enum Trash {
 }
 
 /// A MIDI message for FluidSynth at its sample.
-pub struct MidiEvent {
+pub struct FluidMidiEvent {
     pub sample: i64,
     pub order: u64,
     pub status: u8,
@@ -29,21 +29,21 @@ pub struct MidiEvent {
     pub second: u8,
 }
 
-impl PartialEq for MidiEvent {
+impl PartialEq for FluidMidiEvent {
     fn eq(&self, other: &Self) -> bool {
         (self.sample, self.order) == (other.sample, other.order)
     }
 }
 
-impl Eq for MidiEvent {}
+impl Eq for FluidMidiEvent {}
 
-impl PartialOrd for MidiEvent {
+impl PartialOrd for FluidMidiEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for MidiEvent {
+impl Ord for FluidMidiEvent {
     // Reversed, so that the heap's top is the earliest message, those of one sample in the order they came.
     fn cmp(&self, other: &Self) -> Ordering {
         (other.sample, other.order).cmp(&(self.sample, self.order))
@@ -54,7 +54,7 @@ impl Ord for MidiEvent {
 pub type Bin = Option<rtrb::Producer<Trash>>;
 
 /// One event at its sample.
-pub struct Event {
+pub struct EngineEvent {
     pub sample: i64,
     pub order: u64,
     pub kind: i64,
@@ -64,28 +64,28 @@ pub struct Event {
     pub hit: Option<HitSamples>,
 }
 
-impl Event {
+impl EngineEvent {
     /// A note's end comes before a note's start on one sample, then the order they arrived in.
     fn key(&self) -> (i64, bool, u64) {
         (self.sample, self.kind != NOTE_OFF, self.order)
     }
 }
 
-impl PartialEq for Event {
+impl PartialEq for EngineEvent {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
     }
 }
 
-impl Eq for Event {}
+impl Eq for EngineEvent {}
 
-impl PartialOrd for Event {
+impl PartialOrd for EngineEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for Event {
+impl Ord for EngineEvent {
     // Reversed, so that the heap's top is the earliest event.
     fn cmp(&self, other: &Self) -> Ordering {
         other.key().cmp(&self.key())

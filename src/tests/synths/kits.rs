@@ -8,8 +8,8 @@ use std::collections::HashSet;
 
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::constants::wire::event;
-use llamatron_backend::daemon::{HitStore, Struck};
-use llamatron_backend::engine::{Engine, Event};
+use llamatron_backend::daemon::{DrumHitRequest, HitStore};
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, ShownRow};
@@ -97,12 +97,12 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
     let instrument = 0;
     hits.set_instrument(instrument, &patch);
     let no_bin = None;
-    let mut engine = Engine::new(RATE, no_bin);
+    let mut engine = AudioEngine::new(RATE, no_bin);
     engine.set_instrument(instrument, patch);
     for (seconds, note) in notes {
         let pitch = *note as f64;
-        let struck = Struck { instrument, pitch, velocity: VELOCITY };
-        engine.schedule(Event {
+        let struck = DrumHitRequest { instrument, pitch, velocity: VELOCITY };
+        engine.schedule(EngineEvent {
             sample: (seconds * RATE) as i64,
             order: 0,
             kind: event::NOTE_ON,

@@ -9,7 +9,7 @@ use std::ops::{Index, IndexMut};
 
 use llamatron_synthesis::drums::HitSamples;
 
-use crate::instrument::patch::voice::{Struck, Voice};
+use crate::instrument::patch::voice::{NoteStart, Voice};
 
 /// The empty list, with no boxes, which is made without allocating.
 #[derive(Default)]
@@ -116,7 +116,7 @@ impl IndexMut<usize> for VoiceList {
 
 /// What a spare box holds until a note is struck in it.
 fn resting_voice() -> Voice {
-    Voice::new(Struck { id: 0, instrument: 0, pitch: 0.0, start: 0, level: 0.0, hit: None })
+    Voice::new(NoteStart { id: 0, instrument: 0, pitch: 0.0, start: 0, level: 0.0, hit: None })
 }
 
 #[cfg(test)]
@@ -125,7 +125,7 @@ mod tests {
 
     /// A voice for a note of a pitch, numbered by it.
     fn voice(pitch: f64) -> Voice {
-        Voice::new(Struck {
+        Voice::new(NoteStart {
             id: pitch as u64,
             instrument: 0,
             pitch,

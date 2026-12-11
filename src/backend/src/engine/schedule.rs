@@ -5,12 +5,12 @@
 
 use std::collections::BinaryHeap;
 
-use super::{Engine, Event, MidiEvent, Trash, MOST_EVENTS};
+use super::{AudioEngine, EngineEvent, FluidMidiEvent, Trash, MOST_EVENTS};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 
-impl Engine {
+impl AudioEngine {
     /// Put an instrument in place, its old self thrown away; its sounding notes play on with the new one.
     pub fn set_instrument(&mut self, number: usize, mut patch: Box<Patch>) {
         let Some(slot) = self.instruments.get_mut(number) else {
@@ -47,7 +47,7 @@ impl Engine {
     }
 
     /// Schedule a MIDI message for FluidSynth at an exact sample.
-    pub fn schedule_midi(&mut self, mut event: MidiEvent) {
+    pub fn schedule_midi(&mut self, mut event: FluidMidiEvent) {
         if self.midi.len() >= MOST_EVENTS {
             self.counts.dropped_notes += 1;
             return;
@@ -69,7 +69,7 @@ impl Engine {
     }
 
     /// Schedule an event at an exact sample.
-    pub fn schedule(&mut self, mut event: Event) {
+    pub fn schedule(&mut self, mut event: EngineEvent) {
         if self.events.len() >= MOST_EVENTS {
             self.counts.dropped_notes += 1;
             if let Some(hit) = event.hit.take() {

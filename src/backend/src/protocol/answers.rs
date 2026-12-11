@@ -12,7 +12,7 @@ pub enum BackendAnswer {
         rate: f64,
         delay: f64,
     },
-    Failed(Failure),
+    Failed(BackendError),
     Load(LoadReport),
     Closed(ClosingReport),
     SoundFontReady,
@@ -21,15 +21,15 @@ pub enum BackendAnswer {
 
 /// Why the backend could not do what it was asked: what failed and what it said.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Failure {
-    pub kind: FailureKind,
+pub struct BackendError {
+    pub kind: BackendErrorKind,
     pub reason: String,
 }
 
 /// What failed: the sound output (no such device, its settings, its stream, too slow to start), a MIDI port,
 /// FluidSynth, or writing a rendered file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FailureKind {
+pub enum BackendErrorKind {
     NoDevice,
     Settings,
     Stream,

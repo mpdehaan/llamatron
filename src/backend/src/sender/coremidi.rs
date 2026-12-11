@@ -17,7 +17,7 @@ const NOW: u64 = 0;
 
 /// Why a destination could not be opened.
 #[derive(Debug, thiserror::Error)]
-pub enum OpenProblem {
+pub enum PortOpenError {
     #[error("CoreMIDI would not make its client: status {0}")]
     Client(i32),
     #[error("no MIDI destination is called {0}")]
@@ -27,8 +27,8 @@ pub enum OpenProblem {
 }
 
 /// The process's one CoreMIDI client.
-pub fn client() -> Result<Arc<Client>, OpenProblem> {
-    Client::new(wire::LLAMATRON).map(Arc::new).map_err(OpenProblem::Client)
+pub fn client() -> Result<Arc<Client>, PortOpenError> {
+    Client::new(wire::LLAMATRON).map(Arc::new).map_err(PortOpenError::Client)
 }
 
 /// Every MIDI destination's shown name, as the tracker lists the computer's ports.
@@ -48,7 +48,7 @@ pub struct CoreMidiOutput {
 
 impl CoreMidiOutput {
     /// Open the destination a name picks as the tracker lists it: the first whose name or shown name is it, or starts with it.
-    pub fn open(client: Arc<Client>, name: &str) -> Result<CoreMidiOutput, OpenProblem> {
+    pub fn open(client: Arc<Client>, name: &str) -> Result<CoreMidiOutput, PortOpenError> {
         let destination = (0..Destinations::count())
             .filter_map(Destination::from_index)
             .find(|destination| {
@@ -57,10 +57,10 @@ impl CoreMidiOutput {
                     .flatten()
                     .any(|found| found == name || found.starts_with(name))
             })
-            .ok_or_else(|| OpenProblem::NoDestination(name.to_string()))?;
+            .ok_or_else(|| PortOpenError::NoDestination(name.to_string()))?;
         let port = client
             .output_port(name)
-            .map_err(|status| OpenProblem::Port { name: name.to_string(), status })?;
+            .map_err(|status| PortOpenError::Port { name: name.to_string(), status })?;
         Ok(CoreMidiOutput { client, name: name.to_string(), port: Some(port), destination })
     }
 

@@ -11,7 +11,7 @@
 use std::time::Instant;
 
 use llamatron_backend::constants::wire::event::{NOTE_OFF, NOTE_ON};
-use llamatron_backend::engine::{Engine, Event};
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_engine::units;
@@ -270,13 +270,13 @@ fn voices_of(sound: &Data) -> Result<usize, String> {
 
 /// The notes one voice of an instrument plays, on and off, up and down the scale from the voice's own pitch, each
 /// note a given number of samples long, in the order they sound and not yet numbered.
-fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Event> {
+fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<EngineEvent> {
     let base = LOWEST_PITCH + PITCH_STEP * voice as f64;
     let mut events = Vec::new();
     for (place, step) in run().enumerate() {
         let start = place as i64 * note_samples;
         for (sample, kind) in [(start, NOTE_ON), (start + note_samples - 1, NOTE_OFF)] {
-            events.push(Event {
+            events.push(EngineEvent {
                 sample,
                 order: 0,
                 kind,
@@ -293,7 +293,7 @@ fn voice_events(instrument: usize, voice: usize, note_samples: i64) -> Vec<Event
 /// Play instruments of a sound, each voice running up and down a scale, every voice sounding at once, and return a
 /// block's mean, nearly slowest and slowest time, in seconds.
 fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String> {
-    let mut engine = Engine::new(rate, None);
+    let mut engine = AudioEngine::new(rate, None);
     let note_samples = (NOTE_SECONDS * rate) as i64;
     let voices = voices_of(sound)?;
     let mut order = 0;
@@ -302,7 +302,7 @@ fn played(sound: &Data, instruments: usize, rate: f64) -> Result<Timing, String>
         for voice in 0..voices {
             for event in voice_events(instrument, voice, note_samples) {
                 order += 1;
-                engine.schedule(Event { order, ..event });
+                engine.schedule(EngineEvent { order, ..event });
             }
         }
     }

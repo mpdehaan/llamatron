@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 
-use crate::protocol::FluidSettings;
+use crate::protocol::FluidSetup;
 
 /// One request the tracker hands the offline renderer.
 #[derive(Clone, Debug, PartialEq)]
@@ -17,7 +17,7 @@ pub enum RenderRequest {
     },
     Mixers(Data),
     Notes(Vec<ScheduledNote>),
-    SoundFont(FluidSettings),
+    SoundFont(FluidSetup),
     Midi(Vec<ScheduledMidi>),
     /// Render everything scheduled into a WAV file at a path, for a number of seconds.
     Render {

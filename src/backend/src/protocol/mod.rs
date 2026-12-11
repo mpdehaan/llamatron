@@ -12,7 +12,7 @@ pub mod offline;
 
 /// FluidSynth as the backend loads it: its library, its SoundFont and how loud it plays.
 #[derive(Clone, Debug, PartialEq)]
-pub struct FluidSettings {
+pub struct FluidSetup {
     pub library: String,
     pub soundfont: String,
     pub gain: f64,

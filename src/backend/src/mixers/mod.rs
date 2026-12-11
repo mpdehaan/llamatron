@@ -37,7 +37,7 @@ pub struct Mixers {
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
 /// volume.
 #[derive(Clone, Copy)]
-pub struct Placing {
+pub struct MixerSend {
     pub submixer: usize,
     pub pan: f64,
     pub volume: f64,
@@ -70,8 +70,8 @@ impl Mixers {
 
     /// Where a FluidSynth channel, counted from 0, plays: into its submixer, in the middle, since FluidSynth pans its
     /// own channels, at full level.
-    pub fn fluid_placing(&self, channel: usize) -> Placing {
-        Placing {
+    pub fn fluid_placing(&self, channel: usize) -> MixerSend {
+        MixerSend {
             submixer: self.fluid_submixers.get(channel).copied().unwrap_or(0),
             pan: CENTER,
             volume: 1.0,
@@ -91,7 +91,7 @@ impl Mixers {
     }
 
     /// Add an instrument's two sides into its submixer, at its volume and its pan.
-    pub fn add(&mut self, sides: (&[f32], &[f32]), placing: Placing) {
+    pub fn add(&mut self, sides: (&[f32], &[f32]), placing: MixerSend) {
         let place = placing.submixer.min(SUBMIXERS - 1);
         let (left, right) = balance(placing.pan);
         let volume = placing.volume as f32;
@@ -182,14 +182,14 @@ mod tests {
     const LEVEL: f64 = 0.5;
     /// How near two levels count as the same, beyond single-precision rounding.
     const EXACT: f64 = 1e-5;
-    const MIDDLE: Placing = Placing { submixer: 0, pan: CENTER, volume: 1.0 };
+    const MIDDLE: MixerSend = MixerSend { submixer: 0, pan: CENTER, volume: 1.0 };
 
     fn tone() -> Vec<f32> {
         (0..TENTH_SECOND).map(|place| sine(NOTE, LEVEL, place) as f32).collect()
     }
 
     /// The mix of one tone added at a placing, through mixers of a spec.
-    fn mixed(spec: &Data, placings: &[Placing]) -> (Vec<f32>, Vec<f32>) {
+    fn mixed(spec: &Data, placings: &[MixerSend]) -> (Vec<f32>, Vec<f32>) {
         let mut mixers = Mixers::compiled(spec, RATE);
         let played = tone();
         mixers.clear(TENTH_SECOND);
@@ -214,12 +214,12 @@ mod tests {
 
     #[test]
     fn pan_turns_the_far_side_down_and_leaves_the_near_side_whole() {
-        let hard_left = Placing { pan: 0.0, ..MIDDLE };
+        let hard_left = MixerSend { pan: 0.0, ..MIDDLE };
         let (left, right) = mixed(&Data::Null, &[hard_left]);
         assert_eq!(left, tone());
         assert_eq!(rms(&right), 0.0);
         let (three_quarters, half) = (0.75, 0.5);
-        let leaning = Placing { pan: three_quarters, ..MIDDLE };
+        let leaning = MixerSend { pan: three_quarters, ..MIDDLE };
         let (left, right) = mixed(&Data::Null, &[leaning]);
         assert!((rms(&left) / rms(&right) - half).abs() < EXACT);
     }
@@ -234,11 +234,11 @@ mod tests {
             })
             .collect();
         let spec = map(vec![(MIXERS, Data::List(submixers))]);
-        let second = Placing { submixer: 1, ..MIDDLE };
+        let second = MixerSend { submixer: 1, ..MIDDLE };
         let (left, _) = mixed(&spec, &[second]);
         let expected = rms(&tone()) * quiet;
         assert!((rms(&left) - expected).abs() < EXACT, "{}", rms(&left));
-        let third = Placing { submixer: SUBMIXERS - 1, ..MIDDLE };
+        let third = MixerSend { submixer: SUBMIXERS - 1, ..MIDDLE };
         let (both, _) = mixed(&spec, &[MIDDLE, third]);
         let (one, _) = mixed(&spec, &[MIDDLE]);
         assert!((rms(&both) - rms(&one) - rms(&one)).abs() < EXACT);

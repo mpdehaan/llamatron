@@ -32,12 +32,14 @@ use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
-use crate::instrument::patch::modular::Modular;
+use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{FILTER_GATE, GATE_COUNT};
 use crate::instrument::patch::voice_list::VoiceList;
-use crate::instrument::patch::{Patch, Sound, Worked, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT};
-use crate::mixers::{submixer_of, Placing, CENTER};
+use crate::instrument::patch::{
+    BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT,
+};
+use crate::mixers::{submixer_of, MixerSend, CENTER};
 
 /// The level an instrument plays at where its spec names none.
 const DEFAULT_VOLUME: f64 = 0.9;
@@ -55,7 +57,7 @@ fn percussion_cents(spec: &Data, oscillator: &CompiledOscillators) -> f64 {
     }
 }
 
-pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
+pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> PartsVoice {
     let empty = Data::Null;
     let oscillator = oscillators::compiled(oscillators, rate);
     let tuning_cents = oscillators::tuning_cents(oscillators) + percussion_cents(spec, &oscillator);
@@ -79,7 +81,7 @@ pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
     let can_accent = envelopes.iter().any(CompiledEnvelope::accents);
     let env2_sweeps =
         env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0 || can_accent);
-    Modular {
+    PartsVoice {
         oscillator,
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
@@ -122,7 +124,7 @@ enum DrumPath {
 
 /// The voice of parts a drum's hits play through. Env 1 opens the Amp only where an envelope stands in its slot, so
 /// that a hit with no envelope plays whole at its velocity, as it rings out on its own.
-fn drum_voice(spec: &Data, oscillators: &Data, rate: f64, path: DrumPath) -> Modular {
+fn drum_voice(spec: &Data, oscillators: &Data, rate: f64, path: DrumPath) -> PartsVoice {
     let mut voice = modular(spec, oscillators, rate);
     if path == DrumPath::WholeKit {
         voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
@@ -134,21 +136,25 @@ fn drum_voice(spec: &Data, oscillators: &Data, rate: f64, path: DrumPath) -> Mod
     voice
 }
 
-fn chain_input(sound: &Sound) -> ChainInput {
+fn chain_input(sound: &CompiledSound) -> ChainInput {
     match sound {
-        Sound::Modular(modular) if modular.oscillator.is_stereo() => ChainInput::Stereo,
-        Sound::Drums(drums, _) if drums.is_stereo() => ChainInput::Stereo,
-        Sound::Modular(_) | Sound::Drums(..) => ChainInput::Mono,
+        CompiledSound::Modular(modular) if modular.oscillator.is_stereo() => ChainInput::Stereo,
+        CompiledSound::Drums(drums, _) if drums.is_stereo() => ChainInput::Stereo,
+        CompiledSound::Modular(_) | CompiledSound::Drums(..) => ChainInput::Mono,
     }
 }
 
-fn right_channel(sound: &Sound, effects: &EffectChain, rate: f64) -> Option<Box<RightChannel>> {
+fn right_channel(
+    sound: &CompiledSound,
+    effects: &EffectChain,
+    rate: f64,
+) -> Option<Box<RightChannel>> {
     if !effects.is_stereo() {
         return None;
     }
     let depth = match sound {
-        Sound::Modular(modular) => modular.oscillator.chorus(),
-        Sound::Drums(..) => None,
+        CompiledSound::Modular(modular) => modular.oscillator.chorus(),
+        CompiledSound::Drums(..) => None,
     };
     let chorus = depth.map(|depth| StereoChorus::new(depth, rate));
     Some(Box::new(RightChannel::new(chain_input(sound), chorus)))
@@ -165,17 +171,17 @@ impl Patch {
             oscillators::Polyphony::Hits => {
                 let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
                 let drum = DrumOscillators::from_data(oscillators);
-                Sound::Drums(
+                CompiledSound::Drums(
                     Drums::One(Drum::compiled(drum.voice(), tuned_from)),
                     Box::new(drum_voice(spec, oscillators, rate, DrumPath::EachHit)),
                 )
             }
-            oscillators::Polyphony::Kit => Sound::Drums(
+            oscillators::Polyphony::Kit => CompiledSound::Drums(
                 Drums::kit(oscillators),
                 Box::new(drum_voice(spec, oscillators, rate, DrumPath::WholeKit)),
             ),
             oscillators::Polyphony::Voices | oscillators::Polyphony::OneVoice => {
-                Sound::Modular(Box::new(modular(spec, oscillators, rate)))
+                CompiledSound::Modular(Box::new(modular(spec, oscillators, rate)))
             }
         };
         let voices = match plays {
@@ -192,7 +198,7 @@ impl Patch {
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
-            placing: Placing {
+            placing: MixerSend {
                 submixer: submixer_of(field(spec, spec::MIXER)),
                 pan: number(spec, spec::PAN, CENTER),
                 volume: number(spec, VOLUME, DEFAULT_VOLUME),
@@ -214,7 +220,7 @@ impl Patch {
             tempo_coarse: 0.0,
             playing: VoiceList::with_room(MOST_VOICES_AN_INSTRUMENT),
             spent: Vec::with_capacity(MOST_VOICES_AN_INSTRUMENT),
-            worked: Worked::Silent,
+            worked: BlockOutcome::Silent,
             work_seconds: 0.0,
             rate,
         }

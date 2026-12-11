@@ -50,7 +50,7 @@ use crate::constants::wav::STEREO;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]
-pub enum FluidProblem {
+pub enum FluidError {
     #[error("the FluidSynth library could not be loaded from {path}: {reason}")]
     Library { path: String, reason: String },
     #[error("the FluidSynth library has no {name}: {reason}")]
@@ -106,18 +106,18 @@ pub struct Fluid {
 unsafe impl Send for Fluid {}
 
 /// Look up one call in the library.
-fn call<T: Copy>(library: &Library, name: &'static str) -> Result<T, FluidProblem> {
+fn call<T: Copy>(library: &Library, name: &'static str) -> Result<T, FluidError> {
     let symbol = format!("{name}\0");
     // SAFETY: the type each call is read as is the one FluidSynth's public header declares for that name.
     unsafe {
         library
             .get::<T>(symbol.as_bytes())
             .map(|found| *found)
-            .map_err(|problem| FluidProblem::Missing { name, reason: problem.to_string() })
+            .map_err(|problem| FluidError::Missing { name, reason: problem.to_string() })
     }
 }
 
-fn calls_of(library: &Library) -> Result<Calls, FluidProblem> {
+fn calls_of(library: &Library) -> Result<Calls, FluidError> {
     Ok(Calls {
         new_settings: call(library, constants::fluid_calls::NEW_FLUID_SETTINGS)?,
         set_number: call(library, constants::fluid_calls::FLUID_SETTINGS_SETNUM)?,
@@ -157,10 +157,10 @@ impl Fluid {
         soundfont: &str,
         rate: f64,
         gain: f64,
-    ) -> Result<Fluid, FluidProblem> {
+    ) -> Result<Fluid, FluidError> {
         // SAFETY: loading a library runs its initializers; FluidSynth's do nothing but set up its own tables.
         let library = unsafe { Library::new(library_path) }.map_err(|problem| {
-            FluidProblem::Library { path: library_path.to_string(), reason: problem.to_string() }
+            FluidError::Library { path: library_path.to_string(), reason: problem.to_string() }
         })?;
         let calls = calls_of(&library)?;
         // SAFETY: every call below is made with the pointers FluidSynth itself returned, checked for null, and with C strings
@@ -168,7 +168,7 @@ impl Fluid {
         unsafe {
             let settings = (calls.new_settings)();
             if settings.is_null() {
-                return Err(FluidProblem::NoSynth);
+                return Err(FluidError::NoSynth);
             }
             (calls.set_number)(settings, text(SAMPLE_RATE).as_ptr(), rate);
             (calls.set_number)(settings, text(GAIN).as_ptr(), gain);
@@ -179,11 +179,11 @@ impl Fluid {
             let synth = (calls.new_synth)(settings);
             if synth.is_null() {
                 (calls.delete_settings)(settings);
-                return Err(FluidProblem::NoSynth);
+                return Err(FluidError::NoSynth);
             }
             let fluid = Fluid { calls, settings, synth, _library: library };
             if (fluid.calls.load_soundfont)(synth, text(soundfont).as_ptr(), 1) == FAILED {
-                return Err(FluidProblem::SoundFont { path: soundfont.to_string() });
+                return Err(FluidError::SoundFont { path: soundfont.to_string() });
             }
             Ok(fluid)
         }

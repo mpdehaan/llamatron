@@ -14,7 +14,7 @@ pub mod coremidi;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
-use engine::{SenderEngine, Sent};
+use engine::{SenderLoop, TimedEvent};
 
 use crate::audio::clock;
 
@@ -25,7 +25,7 @@ const SLEEP_SLICE_SECONDS: f64 = 0.0005;
 /// What the reader asks of the sender's thread.
 pub enum SenderCommand {
     Start(Option<f64>),
-    Add(Vec<Sent>),
+    Add(Vec<TimedEvent>),
     Forget { tag: u32, after: f64 },
     StopTag(u32),
     StopAll,
@@ -42,7 +42,7 @@ pub struct Closed {
 /// Spin until the engine's clock reaches a time, for the last moments before an event is due, which a sleep would
 /// overshoot.
 #[inline]
-fn spin_until(engine: &SenderEngine, due: f64) {
+fn spin_until(engine: &SenderLoop, due: f64) {
     while engine.elapsed() < due {
         std::hint::spin_loop();
     }
@@ -50,7 +50,7 @@ fn spin_until(engine: &SenderEngine, due: f64) {
 
 /// The sender's thread: send each event when its time comes, taking the reader's commands as they arrive, until told to
 /// close or the reader goes, when every sounding note is stopped first, so that nothing is left stuck on a synthesizer.
-pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: f64) {
+pub fn run(mut engine: SenderLoop, commands: &Receiver<SenderCommand>, delay: f64) {
     let mut started = None;
     loop {
         let due = engine.next_action();
@@ -108,7 +108,7 @@ pub fn run(mut engine: SenderEngine, commands: &Receiver<SenderCommand>, delay: 
 #[cfg(test)]
 mod tests {
     use llamatron_midi::{NOTE_OFF, NOTE_ON};
-    use outputs::Output;
+    use outputs::PortOutput;
 
     use super::*;
 
@@ -118,12 +118,12 @@ mod tests {
 
     #[test]
     fn a_stop_silences_a_sounding_note_and_forgets_what_is_still_to_come() {
-        let mut engine = SenderEngine::new(
-            vec![Output::Recording { sent: Vec::new(), scheduled: false }],
+        let mut engine = SenderLoop::new(
+            vec![PortOutput::Recording { sent: Vec::new(), scheduled: false }],
             false,
         );
         engine.start(clock::now() - 1.0);
-        engine.add(vec![Sent {
+        engine.add(vec![TimedEvent {
             seconds: 0.0,
             tag: 1,
             port: 0,
@@ -133,7 +133,7 @@ mod tests {
             value: VELOCITY,
         }]);
         let long_after = 50.0;
-        engine.add(vec![Sent {
+        engine.add(vec![TimedEvent {
             seconds: long_after,
             tag: 1,
             port: 0,

@@ -44,12 +44,12 @@ use llamatron_synthesis::synth::oscillators::{
 
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
-use crate::instrument::patch::kit::{Drums, Sides};
-use crate::instrument::patch::modular::Modular;
+use crate::instrument::patch::kit::{Drums, StereoGains};
+use crate::instrument::patch::modular::PartsVoice;
 use crate::instrument::patch::right::RightChannel;
 use crate::instrument::patch::voice::{Voice, AMP_GATE, FILTER_GATE};
 use crate::instrument::patch::voice_list::VoiceList;
-use crate::mixers::Placing;
+use crate::mixers::MixerSend;
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
@@ -57,31 +57,31 @@ pub const LONGEST_RING_SECONDS: f64 = 30.0;
 pub const VELOCITY_STEP: i64 = 8;
 
 /// What an instrument plays: a voice of parts, or drums whose hits stand in for its oscillators in a voice of parts.
-pub enum Sound {
-    Modular(Box<Modular>),
-    Drums(Drums, Box<Modular>),
+pub enum CompiledSound {
+    Modular(Box<PartsVoice>),
+    Drums(Drums, Box<PartsVoice>),
 }
 
-impl Sound {
+impl CompiledSound {
     /// The voice of parts its notes or its hits play through.
-    pub(crate) fn modular(&self) -> &Modular {
+    pub(crate) fn modular(&self) -> &PartsVoice {
         match self {
-            Sound::Modular(modular) | Sound::Drums(_, modular) => modular,
+            CompiledSound::Modular(modular) | CompiledSound::Drums(_, modular) => modular,
         }
     }
 
-    pub(crate) fn modular_mut(&mut self) -> &mut Modular {
+    pub(crate) fn modular_mut(&mut self) -> &mut PartsVoice {
         match self {
-            Sound::Modular(modular) | Sound::Drums(_, modular) => modular,
+            CompiledSound::Modular(modular) | CompiledSound::Drums(_, modular) => modular,
         }
     }
 }
 
 /// A compiled instrument.
 pub struct Patch {
-    pub sound: Sound,
+    pub sound: CompiledSound,
     /// Its volume, and the submixer and pan it plays into.
-    pub placing: Placing,
+    pub placing: MixerSend,
     pub voices: usize,
     /// Whether a one-voice instrument slides into a note that overlaps the last, as a glided step does; when off, every
     /// note is struck afresh.
@@ -108,7 +108,7 @@ pub struct Patch {
     /// instrument may be worked out on another thread.
     pub spent: Vec<HitSamples>,
     /// What the instrument's last block came to, and how long it took, in seconds.
-    pub worked: Worked,
+    pub worked: BlockOutcome,
     pub work_seconds: f64,
     rate: f64,
 }
@@ -116,7 +116,7 @@ pub struct Patch {
 /// What an instrument's block came to: nothing sounded and nothing rang, it ran away and must be recovered, or it
 /// sounded and is mixed in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Worked {
+pub enum BlockOutcome {
     #[default]
     Silent,
     RanAway,
@@ -174,15 +174,15 @@ impl Patch {
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
     pub fn rings_out(&self) -> bool {
         match &self.sound {
-            Sound::Modular(modular) => modular.rings_out(),
-            Sound::Drums(..) => false,
+            CompiledSound::Modular(modular) => modular.rings_out(),
+            CompiledSound::Drums(..) => false,
         }
     }
 
     pub fn drums(&self) -> Option<&Drums> {
         match &self.sound {
-            Sound::Drums(drums, _) => Some(drums),
-            Sound::Modular(_) => None,
+            CompiledSound::Drums(drums, _) => Some(drums),
+            CompiledSound::Modular(_) => None,
         }
     }
 
@@ -295,7 +295,7 @@ impl Patch {
             return true;
         }
         let offset = offset.max(0) as usize;
-        let chunk = Chunk { first: start + offset as i64, offset, count: frames - offset };
+        let chunk = BlockSpan { first: start + offset as i64, offset, count: frames - offset };
         self.follow_release(voice, start);
         self.used = true;
         let sounds = match voice.cut_at {
@@ -323,20 +323,20 @@ impl Patch {
 
     /// Add a voice's part of a chunk to the buffer, a drum's hit played through the voice's parts as an oscillator's
     /// wave is, and return whether it goes on; a hit that has played to its end leaves its voice silent.
-    fn add_voice(&mut self, voice: &mut Voice, chunk: Chunk) -> bool {
+    fn add_voice(&mut self, voice: &mut Voice, chunk: BlockSpan) -> bool {
         self.sound_voice(voice, chunk);
         voice.age += chunk.count;
         true
     }
 
     /// How loud a note's hit is on each side of a kit, or none for any other sound.
-    fn sides(&self, pitch: f64) -> Option<Sides> {
+    fn sides(&self, pitch: f64) -> Option<StereoGains> {
         self.drums()?.sides(pitch)
     }
 
     /// Add a voice's part of a chunk as it fades out from the sample it was cut at, and return whether it still sounds.
     /// It is worked out apart from the other voices, so that only it fades.
-    fn add_faded(&mut self, voice: &mut Voice, chunk: Chunk, cut: i64) -> bool {
+    fn add_faded(&mut self, voice: &mut Voice, chunk: BlockSpan, cut: i64) -> bool {
         let began = voice.age;
         self.swap_buffers();
         let goes_on = self.add_voice(voice, chunk);
@@ -365,7 +365,7 @@ impl Patch {
     }
 
     /// Take back what was set aside, with the one voice's chunk added to it.
-    fn add_set_aside(&mut self, chunk: Chunk) {
+    fn add_set_aside(&mut self, chunk: BlockSpan) {
         std::mem::swap(&mut self.buffer, &mut self.set_aside);
         add_chunk(&mut self.buffer, &self.set_aside, chunk);
         if let Some(channel) = self.right.as_deref_mut() {
@@ -382,12 +382,12 @@ impl Patch {
         clippy::too_many_lines,
         reason = "the audio thread's per-sample loop, whose state stays in locals across the voice's chunk for speed"
     )]
-    fn sound_voice(&mut self, voice: &mut Voice, chunk: Chunk) {
-        let Chunk { first, offset, count } = chunk;
+    fn sound_voice(&mut self, voice: &mut Voice, chunk: BlockSpan) {
+        let BlockSpan { first, offset, count } = chunk;
         let rate = self.rate;
         let glide = self.glide;
         // A drum's hit stands in for the oscillators, on each side of a kit as loud as its drum's place there.
-        let hit_sides = self.sides(voice.pitch).unwrap_or(Sides { left: 1.0, right: 1.0 });
+        let hit_sides = self.sides(voice.pitch).unwrap_or(StereoGains { left: 1.0, right: 1.0 });
         let hit = voice.hit.clone();
         let modular = self.sound.modular_mut();
         // A hit rings out on its own past its note's end, as an oscillator with an envelope of its own does.
@@ -440,7 +440,7 @@ impl Patch {
                 age: (sample - voice.start) as f64 / rate,
                 released: voice.release_at.map(|released| (released - voice.start) as f64 / rate),
             };
-            let read = EnvelopesRead { note, wants_env2 };
+            let read = EnvelopeQuery { note, wants_env2 };
             envelope_levels(modular, voice, read, &mut sources.envelopes);
             sources.oscillator = voice.last_wave;
             sources.oscs = voice.oscillator.sides;
@@ -526,7 +526,7 @@ impl Patch {
             } else if modular.filter.is_some() {
                 let env2 = sources.envelopes[ENV2_PLACE];
                 let unfiltered =
-                    Unfiltered { wave, moved: &moved, env2, at: offset + place, is_newest };
+                    PreFilterSample { wave, moved: &moved, env2, at: offset + place, is_newest };
                 wave = filter_stage(modular, voice, unfiltered);
             }
             let moved_amp =
@@ -563,7 +563,7 @@ impl Patch {
             };
             buffer[offset + place] += out as f32;
             if let Some(channel) = right_channel.as_deref_mut() {
-                let side = RightSide {
+                let side = RightSample {
                     wave: right_wave,
                     moved: &moved,
                     lit: lit_of(&sources.envelopes),
@@ -691,15 +691,15 @@ impl Patch {
         self.play_voices(start, frames);
         // An instrument with no voice playing still runs while its effects ring, so that a delay's echoes are heard.
         self.worked = if !self.used && !self.rings() {
-            Worked::Silent
+            BlockOutcome::Silent
         } else if self.is_runaway(frames) {
-            Worked::RanAway
+            BlockOutcome::RanAway
         } else {
             self.finish(frames);
             if self.is_runaway(frames) {
-                Worked::RanAway
+                BlockOutcome::RanAway
             } else {
-                Worked::Sounded
+                BlockOutcome::Sounded
             }
         };
     }
@@ -767,13 +767,13 @@ const CENTS_A_SEMITONE: f64 = 100.0;
 /// The part of a block a voice sounds: the song's sample its first sample is, where in the instrument's buffer it
 /// starts, and how many samples it lasts.
 #[derive(Clone, Copy)]
-struct Chunk {
+struct BlockSpan {
     first: i64,
     offset: usize,
     count: usize,
 }
 
-fn add_chunk(to: &mut [f32], from: &[f32], chunk: Chunk) {
+fn add_chunk(to: &mut [f32], from: &[f32], chunk: BlockSpan) {
     let span = chunk.offset..chunk.offset + chunk.count;
     for (out, sample) in to[span.clone()].iter_mut().zip(&from[span]) {
         *out += sample;
@@ -782,7 +782,7 @@ fn add_chunk(to: &mut [f32], from: &[f32], chunk: Chunk) {
 
 /// What a sample asks of a voice's envelopes: the note's time, and whether anything reads Env 2.
 #[derive(Clone, Copy)]
-struct EnvelopesRead {
+struct EnvelopeQuery {
     note: NoteTime,
     wants_env2: bool,
 }
@@ -790,7 +790,7 @@ struct EnvelopesRead {
 /// A sample on its way into the filter: the wave, what the Mod Matrix moves, Env 2's level, the sample's place in the
 /// instrument's buffer, and whether the voice is the instrument's newest, which a shared filter follows.
 #[derive(Clone, Copy)]
-struct Unfiltered<'m> {
+struct PreFilterSample<'m> {
     wave: f64,
     moved: &'m DestinationSums,
     env2: f64,
@@ -802,12 +802,12 @@ struct Unfiltered<'m> {
 /// and Env 3 where the matrix reads it. Inlined into the voice's per-sample loop.
 #[inline]
 fn envelope_levels(
-    modular: &Modular,
+    modular: &PartsVoice,
     voice: &mut Voice,
-    read: EnvelopesRead,
+    read: EnvelopeQuery,
     levels: &mut [f64; ENVELOPE_COUNT],
 ) {
-    let EnvelopesRead { note, wants_env2 } = read;
+    let EnvelopeQuery { note, wants_env2 } = read;
     levels[ENV1_PLACE] =
         modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
     if wants_env2 {
@@ -827,8 +827,12 @@ fn envelope_levels(
 /// note's accent, and key tracking; filtered by the voice's own filter, or, for a filter the voices share, its cutoff
 /// and resonance kept by the newest voice for the shared filter to read. Inlined into the voice's per-sample loop.
 #[inline]
-fn filter_stage(modular: &mut Modular, voice: &mut Voice, unfiltered: Unfiltered<'_>) -> f64 {
-    let Unfiltered { wave, moved, env2, at, is_newest } = unfiltered;
+fn filter_stage(
+    modular: &mut PartsVoice,
+    voice: &mut Voice,
+    unfiltered: PreFilterSample<'_>,
+) -> f64 {
+    let PreFilterSample { wave, moved, env2, at, is_newest } = unfiltered;
     let Some(filter) = &modular.filter else {
         return wave;
     };
@@ -846,7 +850,7 @@ fn filter_stage(modular: &mut Modular, voice: &mut Voice, unfiltered: Unfiltered
 
 /// How far Env 2, the note's accent and its key move a filter's cutoff, in octaves.
 #[inline]
-fn cutoff_octaves(modular: &Modular, voice: &Voice, env2: f64) -> f64 {
+fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, env2: f64) -> f64 {
     let Some(filter) = &modular.filter else {
         return 0.0;
     };
@@ -861,7 +865,7 @@ fn cutoff_octaves(modular: &Modular, voice: &Voice, env2: f64) -> f64 {
 }
 
 /// A sample of a stereo instrument's right channel, and what the left one worked out that it shares.
-struct RightSide<'m> {
+struct RightSample<'m> {
     wave: f64,
     moved: &'m DestinationSums,
     lit: [f64; ENVELOPE_COUNT],
@@ -872,7 +876,7 @@ struct RightSide<'m> {
 }
 
 /// The right channel through a filter, a gate and an amp like the left's, with memories of their own.
-fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f64 {
+fn right_stage(modular: &PartsVoice, voice: &mut Voice, side: &RightSample<'_>) -> f64 {
     let mut wave = side.wave;
     if let Some(gate) = &modular.gates[FILTER_GATE] {
         let light = gate.light(&mut voice.right_gates[FILTER_GATE], side.note, &side.lit);
@@ -897,7 +901,7 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
 }
 
 /// Tell a sound's modulators that keep a memory of the notes when a note began and was released, in seconds.
-fn tell_release(sound: &mut Sound, began: f64, ended: f64) {
+fn tell_release(sound: &mut CompiledSound, began: f64, ended: f64) {
     let modular = sound.modular_mut();
     let memories = modular.memory.iter_mut().chain(modular.gate_memory.iter_mut());
     for memory in memories {

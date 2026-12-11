@@ -18,7 +18,7 @@ use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 use crate::instrument::patch::voice::GATE_COUNT;
 
 /// A voice of parts.
-pub struct Modular {
+pub struct PartsVoice {
     pub(super) oscillator: CompiledOscillators,
     pub(super) envelopes: [CompiledEnvelope; ENVELOPE_COUNT],
     pub(super) memory: [EnvelopeMemory; ENVELOPE_COUNT],
@@ -62,7 +62,7 @@ pub struct Modular {
     pub(super) random: Random,
 }
 
-impl Modular {
+impl PartsVoice {
     /// Filter a chunk that every note was summed into, where the notes share one filter.
     pub(super) fn filter_shared(&self, state: &mut FilterState, buffer: &mut [f32]) {
         let (Some(filter), false) = (&self.filter, self.own_filter) else {

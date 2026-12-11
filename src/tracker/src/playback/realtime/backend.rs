@@ -13,15 +13,15 @@ use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use llamatron_backend::daemon::sending::serve;
-use llamatron_backend::daemon::AnswerCallback;
+use llamatron_backend::daemon::OnBackendAnswer;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
-    Driver, LiveRequest, OpenedPort, PortKind, PortSound, SenderSetup,
+    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
 };
-use llamatron_backend::protocol::FluidSettings;
+use llamatron_backend::protocol::FluidSetup;
 use llamatron_backend::sender::coremidi::destination_names;
-use llamatron_backend::sender::engine::Sent;
+use llamatron_backend::sender::engine::TimedEvent;
 use llamatron_core::data::Data;
 use llamatron_strings::errors;
 
@@ -152,7 +152,7 @@ impl BackendSender {
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
         let (answers, answered) = mpsc::channel::<BackendAnswer>();
         let answers = Mutex::new(answers);
-        let callback: AnswerCallback = Arc::new(move |answer: BackendAnswer| {
+        let callback: OnBackendAnswer = Arc::new(move |answer: BackendAnswer| {
             if let Ok(answers) = answers.lock() {
                 let _ = answers.send(answer);
             }
@@ -276,16 +276,15 @@ impl BackendSender {
     /// where its port is among them.
     fn setup(ports: &[OpenedPort]) -> SenderSetup {
         let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
-        let fluid =
-            fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSettings {
-                library: library.display().to_string(),
-                soundfont: soundfont_path().display().to_string(),
-                gain: FLUIDSYNTH_GAIN,
-            });
+        let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
+            library: library.display().to_string(),
+            soundfont: soundfont_path().display().to_string(),
+            gain: FLUIDSYNTH_GAIN,
+        });
         SenderSetup {
             ports: ports.to_vec(),
             recording: false,
-            driver: Driver::Timestamped,
+            driver: SendTiming::Timestamped,
             device: SOUND_OUTPUT.get().cloned(),
             fluid,
         }
@@ -314,7 +313,7 @@ impl Sender for BackendSender {
             let Some(port) = self.places.get(&event.port).copied() else {
                 continue;
             };
-            sent.push(Sent {
+            sent.push(TimedEvent {
                 seconds: event.seconds,
                 tag: self.tag_number(&event.tag),
                 port,
@@ -376,7 +375,7 @@ pub fn send_sound_to(output: &str) {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_backend::protocol::answers::{Failure, FailureKind};
+    use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
     use llamatron_math::Rational;
 
     use super::*;
@@ -386,7 +385,7 @@ mod tests {
     #[test]
     fn a_failed_start_says_the_backends_reason() {
         let reason = "no sound output device called (made-up output)";
-        let failure = Failure { kind: FailureKind::NoDevice, reason: reason.to_string() };
+        let failure = BackendError { kind: BackendErrorKind::NoDevice, reason: reason.to_string() };
         let said = start_refusal(Some(&BackendAnswer::Failed(failure)));
         assert!(said.contains(reason), "{said}");
         assert_eq!(start_refusal(None), errors::ERR_SENDER_DID_NOT_START);

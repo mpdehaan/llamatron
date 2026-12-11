@@ -13,10 +13,10 @@ use llamatron_backend::constants::wav::STEREO;
 use llamatron_backend::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_backend::daemon::{render, AnswerCallback};
-use llamatron_backend::protocol::answers::{BackendAnswer, Failure};
+use llamatron_backend::daemon::{render, OnBackendAnswer};
+use llamatron_backend::protocol::answers::{BackendAnswer, BackendError};
 use llamatron_backend::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
-use llamatron_backend::protocol::FluidSettings;
+use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
@@ -298,7 +298,7 @@ fn offline_requests(song: &OfflineSong, path: &Path) -> Vec<RenderRequest> {
         requests.push(RenderRequest::Notes(offline_notes(number, timed)));
     }
     if let Some(fluid) = &song.fluid {
-        requests.push(RenderRequest::SoundFont(FluidSettings {
+        requests.push(RenderRequest::SoundFont(FluidSetup {
             library: fluid.library.display().to_string(),
             soundfont: soundfont_path().display().to_string(),
             gain: FLUIDSYNTH_GAIN,
@@ -324,7 +324,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     drop(to_renderer);
     let answers = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let kept = answers.clone();
-    let callback: AnswerCallback = std::sync::Arc::new(move |answer: BackendAnswer| {
+    let callback: OnBackendAnswer = std::sync::Arc::new(move |answer: BackendAnswer| {
         if let Ok(mut kept) = kept.lock() {
             kept.push(answer);
         }
@@ -343,7 +343,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
 }
 
 /// The failure an answer of the renderer reports, or None for an answer that reports none.
-fn failure_of(answer: &BackendAnswer) -> Option<&Failure> {
+fn failure_of(answer: &BackendAnswer) -> Option<&BackendError> {
     match answer {
         BackendAnswer::Failed(failure) => Some(failure),
         _ => None,

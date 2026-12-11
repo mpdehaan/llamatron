@@ -120,11 +120,11 @@ fn trials() -> Vec<(String, Data, Data)> {
 fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
-    let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
+    let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     let held = (HELD_SECONDS * RATE) as i64;
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
-    let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::Event {
+    let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::EngineEvent {
         sample,
         order: 0,
         kind,
@@ -732,9 +732,9 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             &Sound::of(&instrument),
             DRUMS_FROM,
         );
-        let mut engine = llamatron_backend::engine::Engine::new(RATE, None);
+        let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
         engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
-        let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::Event {
+        let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::EngineEvent {
             sample,
             order: 0,
             kind,

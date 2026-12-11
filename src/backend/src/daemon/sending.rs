@@ -18,46 +18,47 @@ use llamatron_core::data::Data;
 use llamatron_midi::NOTE_ON;
 use llamatron_synthesis::dsp::MILLISECONDS_A_SECOND;
 
-use crate::audio::player::{Command, Player};
+use crate::audio::player::{AudioStream, Command};
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::daemon::{
     compiled_mixers, compiled_patch, fluid_failure, loaded_fluid, start_reporter, statistics_of,
-    tell, AnswerCallback, HitStore, Struck,
+    tell, DrumHitRequest, HitStore, OnBackendAnswer,
 };
 use crate::protocol::answers::{
-    BackendAnswer, ClosingReport, Failure, FailureKind, PlayStatistics, PortRecording,
+    BackendAnswer, BackendError, BackendErrorKind, ClosingReport, PlayStatistics, PortRecording,
 };
-use crate::protocol::live::{Driver, LiveRequest, OpenedPort, PortKind, PortSound, SenderSetup};
-use crate::protocol::FluidSettings;
-use crate::sender::engine::{SenderEngine, Sent};
-use crate::sender::outputs::{Output, Shared};
+use crate::protocol::live::{
+    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
+};
+use crate::protocol::FluidSetup;
+use crate::sender::engine::{SenderLoop, TimedEvent};
+use crate::sender::outputs::{PortOutput, Shared};
 use crate::sender::{self, Closed, SenderCommand};
 
 /// The sound card's chunk, in frames, that the sender's stream asks for.
 const BLOCK: usize = 128;
 
 /// What opening made: the player, where a port needs sound, and the sender's engine.
-struct Opened {
-    player: Option<Player>,
+struct OpenResult {
+    player: Option<AudioStream>,
     hits: Arc<Mutex<HitStore>>,
-    engine: SenderEngine,
+    engine: SenderLoop,
     rate: f64,
     delay: f64,
 }
 
 /// The answer that a MIDI port could not be opened, and why.
-fn port_failure(problem: &impl ToString) -> Failure {
-    Failure { kind: FailureKind::Port, reason: problem.to_string() }
+fn port_failure(problem: &impl ToString) -> BackendError {
+    BackendError { kind: BackendErrorKind::Port, reason: problem.to_string() }
 }
 
-fn open(setup: &SenderSetup) -> Result<Opened, Failure> {
+fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     let wants_sound =
         !setup.recording && setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = if wants_sound {
-        let started = Player::start(BLOCK, setup.device.as_deref()).map_err(|problem| Failure {
-            kind: problem.failure_kind(),
-            reason: problem.to_string(),
+        let started = AudioStream::start(BLOCK, setup.device.as_deref()).map_err(|problem| {
+            BackendError { kind: problem.failure_kind(), reason: problem.to_string() }
         })?;
         Some(started)
     } else {
@@ -75,7 +76,7 @@ fn open(setup: &SenderSetup) -> Result<Opened, Failure> {
         rate,
     });
     // The tracker chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
-    let scheduled = setup.driver != Driver::Immediate;
+    let scheduled = setup.driver != SendTiming::Immediate;
     let mut maker = OutputMaker {
         recording: setup.recording,
         scheduled,
@@ -83,9 +84,9 @@ fn open(setup: &SenderSetup) -> Result<Opened, Failure> {
         #[cfg(target_os = "macos")]
         client: None,
     };
-    let outputs: Result<Vec<Output>, Failure> =
+    let outputs: Result<Vec<PortOutput>, BackendError> =
         setup.ports.iter().map(|port| maker.output(port)).collect();
-    Ok(Opened { player, hits, engine: SenderEngine::new(outputs?, scheduled), rate, delay })
+    Ok(OpenResult { player, hits, engine: SenderLoop::new(outputs?, scheduled), rate, delay })
 }
 
 /// What turns each opened port into the output the sender sends through: whether the sender only records, whether it
@@ -101,22 +102,25 @@ struct OutputMaker {
 
 impl OutputMaker {
     /// The output a port sends through, or why it could not be opened.
-    fn output(&mut self, port: &OpenedPort) -> Result<Output, Failure> {
+    fn output(&mut self, port: &OpenedPort) -> Result<PortOutput, BackendError> {
         if self.recording {
-            return Ok(Output::Recording { sent: Vec::new(), scheduled: self.scheduled });
+            return Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled });
         }
         match (port.kind, &self.shared) {
-            (PortKind::BuiltIn { group }, Some(shared)) => {
-                Ok(Output::BuiltIn { first: group * INSTRUMENTS_PER_PORT, shared: shared.clone() })
+            (PortKind::BuiltIn { group }, Some(shared)) => Ok(PortOutput::BuiltIn {
+                first: group * INSTRUMENTS_PER_PORT,
+                shared: shared.clone(),
+            }),
+            (PortKind::FluidSynth, Some(shared)) => {
+                Ok(PortOutput::Fluid { shared: shared.clone() })
             }
-            (PortKind::FluidSynth, Some(shared)) => Ok(Output::Fluid { shared: shared.clone() }),
             _ => self.midi_output(&port.name),
         }
     }
 
     /// A MIDI port through CoreMIDI, its client made once for every port.
     #[cfg(target_os = "macos")]
-    fn midi_output(&mut self, name: &str) -> Result<Output, Failure> {
+    fn midi_output(&mut self, name: &str) -> Result<PortOutput, BackendError> {
         let client = match &self.client {
             Some(client) => client.clone(),
             None => {
@@ -127,18 +131,18 @@ impl OutputMaker {
         };
         let opened = sender::coremidi::CoreMidiOutput::open(client, name)
             .map_err(|problem| port_failure(&problem))?;
-        Ok(Output::CoreMidi(opened))
+        Ok(PortOutput::CoreMidi(opened))
     }
 
     /// A MIDI port through midir, a generic path for systems without CoreMIDI.
     #[cfg(not(target_os = "macos"))]
-    fn midi_output(&mut self, name: &str) -> Result<Output, Failure> {
-        Ok(Output::Midir(midir_port(name)?))
+    fn midi_output(&mut self, name: &str) -> Result<PortOutput, BackendError> {
+        Ok(PortOutput::Midir(midir_port(name)?))
     }
 }
 
 #[cfg(not(target_os = "macos"))]
-fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failure> {
+fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, BackendError> {
     use llamatron_strings::text::fill;
     use llamatron_strings::{errors, named};
 
@@ -162,10 +166,10 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, Failure> {
 
 /// FluidSynth loaded where the tracker gave its settings, and handed to the player.
 fn load_fluid(
-    settings: Option<&FluidSettings>,
-    player: &mut Player,
+    settings: Option<&FluidSetup>,
+    player: &mut AudioStream,
     rate: f64,
-) -> Result<(), Failure> {
+) -> Result<(), BackendError> {
     let Some(settings) = settings else {
         return Ok(());
     };
@@ -175,7 +179,7 @@ fn load_fluid(
 }
 
 /// Serve as the sender until told to close or the tracker's side of the channel goes.
-pub fn serve(answers: &AnswerCallback, requests: &Receiver<LiveRequest>) -> i32 {
+pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32 {
     let Ok(LiveRequest::Open(setup)) = requests.recv() else {
         log::error!("the sender was not opened");
         return 1;
@@ -194,14 +198,14 @@ pub fn serve(answers: &AnswerCallback, requests: &Receiver<LiveRequest>) -> i32 
         opened.delay * MILLISECONDS_A_SECOND
     );
     tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
-    let Opened { mut player, hits, engine, rate, delay } = opened;
+    let OpenResult { mut player, hits, engine, rate, delay } = opened;
     let reporting = Arc::new(AtomicBool::new(true));
     let reporter =
         player.as_ref().map(|player| start_reporter(player, answers.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
-    let mut sender = OpenSender { ports: &setup.ports, player: &mut player, hits: &hits, rate };
+    let mut sender = SenderSession { ports: &setup.ports, player: &mut player, hits: &hits, rate };
     while let Ok(request) = requests.recv() {
         if matches!(request, LiveRequest::Close) {
             let (answered, answer_inbox) = mpsc::channel();
@@ -230,15 +234,19 @@ pub fn serve(answers: &AnswerCallback, requests: &Receiver<LiveRequest>) -> i32 
 }
 
 /// What the daemon's reader keeps of an open sender: its ports, its player, the drums' hits and the sample rate.
-struct OpenSender<'a> {
+struct SenderSession<'a> {
     ports: &'a [OpenedPort],
-    player: &'a mut Option<Player>,
+    player: &'a mut Option<AudioStream>,
     hits: &'a Arc<Mutex<HitStore>>,
     rate: f64,
 }
 
 /// Act on one request from the tracker to an open sender, handing its thread what it is to do.
-fn take(request: LiveRequest, commands: &mpsc::Sender<SenderCommand>, sender: &mut OpenSender<'_>) {
+fn take(
+    request: LiveRequest,
+    commands: &mpsc::Sender<SenderCommand>,
+    sender: &mut SenderSession<'_>,
+) {
     let command = match request {
         LiveRequest::Start => SenderCommand::Start(None),
         LiveRequest::Add(events) => {
@@ -267,7 +275,7 @@ fn take(request: LiveRequest, commands: &mpsc::Sender<SenderCommand>, sender: &m
 
 /// Render now, on the reader, the drum hits a batch's notes on built-in ports will need, so that the sender's thread finds
 /// each kept and never waits for one.
-fn warm_hits(events: &[Sent], ports: &[OpenedPort], hits: &Arc<Mutex<HitStore>>, rate: f64) {
+fn warm_hits(events: &[TimedEvent], ports: &[OpenedPort], hits: &Arc<Mutex<HitStore>>, rate: f64) {
     let Ok(mut hits) = hits.lock() else { return };
     for event in events {
         let Some(first) = ports.get(event.port).and_then(OpenedPort::first_instrument) else {
@@ -275,15 +283,18 @@ fn warm_hits(events: &[Sent], ports: &[OpenedPort], hits: &Arc<Mutex<HitStore>>,
         };
         if event.kind == NOTE_ON && event.value > 0 {
             let instrument = first + event.channel as usize;
-            let struck =
-                Struck { instrument, pitch: event.number as f64, velocity: event.value as f64 };
+            let struck = DrumHitRequest {
+                instrument,
+                pitch: event.number as f64,
+                velocity: event.value as f64,
+            };
             hits.hit(&struck, rate);
         }
     }
 }
 
 /// Give the song's mixers their settings, compiled here and handed to the player.
-fn set_mixers(mixers: &Data, sender: &mut OpenSender<'_>) {
+fn set_mixers(mixers: &Data, sender: &mut SenderSession<'_>) {
     let Some(player) = sender.player.as_mut() else {
         return;
     };
@@ -291,8 +302,8 @@ fn set_mixers(mixers: &Data, sender: &mut OpenSender<'_>) {
 }
 
 /// Give built-in ports' channels their sounds, compiled here and handed to the player.
-fn set_sounds(sounds: &[PortSound], sender: &mut OpenSender<'_>) {
-    let OpenSender { ports, player, hits, rate } = sender;
+fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
+    let SenderSession { ports, player, hits, rate } = sender;
     let Some(player) = player.as_mut() else {
         return;
     };

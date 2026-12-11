@@ -16,7 +16,7 @@ use crate::instrument::patch::drum::Drum;
 
 /// The gains of a hit on the left and the right.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Sides {
+pub(super) struct StereoGains {
     pub(super) left: f32,
     pub(super) right: f32,
 }
@@ -26,7 +26,7 @@ pub(super) struct Sides {
 pub struct KitVoice {
     drum: Drum,
     note: i64,
-    sides: Sides,
+    sides: StereoGains,
 }
 
 /// The drums of an instrument.
@@ -37,10 +37,10 @@ pub enum Drums {
 }
 
 /// A level and a pan as gains. The pan keeps a hit's power as it moves, and the middle plays it at its own level.
-fn sides(level: f64, pan: f64) -> Sides {
+fn sides(level: f64, pan: f64) -> StereoGains {
     let hard = (pan / MOST_PAN as f64).clamp(-1.0, 1.0);
     let angle = (1.0 + hard) * FRAC_PI_4;
-    Sides {
+    StereoGains {
         left: (level * SQRT_2 * angle.cos()) as f32,
         right: (level * SQRT_2 * angle.sin()) as f32,
     }
@@ -97,7 +97,7 @@ impl Drums {
     }
 
     /// How loud a note's hit is on each side, or none for one drum, which is mono.
-    pub(super) fn sides(&self, pitch: f64) -> Option<Sides> {
+    pub(super) fn sides(&self, pitch: f64) -> Option<StereoGains> {
         self.voice(pitch).map(|voice| voice.sides)
     }
 
@@ -121,7 +121,7 @@ mod tests {
         assert!(hard_left.right.abs() < tolerance, "{hard_left:?}");
         let hard_right = sides(level, most);
         assert!(hard_right.left.abs() < tolerance, "{hard_right:?}");
-        let power = |gains: Sides| gains.left * gains.left + gains.right * gains.right;
+        let power = |gains: StereoGains| gains.left * gains.left + gains.right * gains.right;
         assert!((power(hard_left) - power(middle)).abs() < tolerance);
     }
 }

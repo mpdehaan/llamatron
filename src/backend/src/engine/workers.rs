@@ -23,11 +23,11 @@ use crate::instrument::patch::Patch;
 const CLOSED: usize = usize::MAX / 2;
 
 /// A place on the board, holding an instrument while it is worked out.
-type Place = Mutex<Option<Box<Patch>>>;
+type WorkSlot = Mutex<Option<Box<Patch>>>;
 
 /// What the engine and its helpers share: the instruments handed out and the block they are worked out for.
 struct Board {
-    places: Vec<Place>,
+    places: Vec<WorkSlot>,
     /// How many places hold an instrument this block, the next one to take, and how many are done.
     count: AtomicUsize,
     next: AtomicUsize,

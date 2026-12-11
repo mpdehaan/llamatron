@@ -21,7 +21,7 @@ pub(super) const GATE_COUNT: usize = 2;
 
 /// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
 /// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
-pub struct Struck {
+pub struct NoteStart {
     pub id: u64,
     pub instrument: usize,
     pub pitch: f64,
@@ -114,8 +114,8 @@ impl Voice {
         }
     }
 
-    pub fn new(struck: Struck) -> Voice {
-        let Struck { id, instrument, pitch, start, level, hit } = struck;
+    pub fn new(struck: NoteStart) -> Voice {
+        let NoteStart { id, instrument, pitch, start, level, hit } = struck;
         Voice {
             id,
             instrument,

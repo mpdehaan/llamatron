@@ -7,8 +7,8 @@
 use llamatron_core::data::Data;
 
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
-use crate::protocol::FluidSettings;
-use crate::sender::engine::Sent;
+use crate::protocol::FluidSetup;
+use crate::sender::engine::TimedEvent;
 
 /// One request the tracker hands the live loop; the first is always `Open`.
 #[derive(Clone, Debug, PartialEq)]
@@ -16,7 +16,7 @@ pub enum LiveRequest {
     Open(SenderSetup),
     /// Take this moment as the timeline's zero.
     Start,
-    Add(Vec<Sent>),
+    Add(Vec<TimedEvent>),
     /// Take back a play's events due after a moment on the timeline.
     Forget {
         tag: u32,
@@ -37,14 +37,14 @@ pub enum LiveRequest {
 pub struct SenderSetup {
     pub ports: Vec<OpenedPort>,
     pub recording: bool,
-    pub driver: Driver,
+    pub driver: SendTiming,
     pub device: Option<String>,
-    pub fluid: Option<FluidSettings>,
+    pub fluid: Option<FluidSetup>,
 }
 
 /// How the sender hands MIDI to its ports: each event stamped with its time ahead of it, or sent at its moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Driver {
+pub enum SendTiming {
     Timestamped,
     Immediate,
 }
