@@ -212,7 +212,7 @@ impl ClipPage {
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
+        let mut tab = generator_ref.declared_tab(app)?;
         let song = app.document.song();
         let own = self.target().clip_in(song).and_then(|clip| clip.built_in(kind));
         let track = self.target().track_ref();

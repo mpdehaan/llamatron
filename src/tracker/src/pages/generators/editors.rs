@@ -4,8 +4,8 @@
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
 //! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
 //! length chosen from the plain lengths, a Drift's row of a value's two versions, a Shapes generator's parts, a word
-//! taken from above where the generator leaves it out, the settings drawn at the top of a generator's tab, and the
-//! settings drawn as a table of rows of their own.
+//! taken from above where the generator leaves it out, and, by the generator's kind, the settings drawn at the top of its
+//! tab and those drawn as a table of rows of their own.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::generators::{
-    arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
+    accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
 };
 use llamatron_model::objects::scene::{ARTICULATE, DENSITY};
 
@@ -30,6 +30,7 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::pages::generators::guitar_bar_editor::guitar_bar_field;
 use crate::pages::generators::musician_sections::section_rows;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::generators::progression_field::progression_field;
@@ -45,14 +46,22 @@ const NEW_OFFSET_STEPS: usize = 8;
 /// as a Timing's parts and a Shapes generator's shapes.
 pub(crate) const PAGES_OF_SECTIONS: &[&str] = &[generators::TIMING, generators::SHAPES];
 
-/// The settings a generator's tab draws at its top, under its Enabled, as a Chords' Mode.
-pub(crate) const TOP_SETTINGS: &[SettingId] = &[chords::MODE.id()];
+/// The kinds whose page shows its tab whole, in a tab box, its columns side by side, as an Accompaniment's fingering and
+/// strokes.
+pub(crate) const TABBED_PAGES: &[&str] = &[generators::ACCOMPANIMENT];
 
 /// A setting a generator's tab draws as the rows of a table of its own, in place of one field.
 pub(crate) type TableRows = fn(&App, &GeneratorRef) -> Vec<Field>;
 
-/// The settings a generator's tab draws as a table, as a Musician's sections.
-pub(crate) const TABLES: &[(SettingId, TableRows)] = &[(musician::BY_SECTION.id(), section_rows)];
+/// How a generator's tab draws one kind's settings its rows cannot say alone: those drawn by fields of their own, found
+/// before the settings every kind shares; those drawn at the tab's top, under its Enabled, as a Mode; and those drawn as
+/// a table of rows of their own, as a Musician's sections.
+struct KindDrawing {
+    kind: &'static str,
+    specs: &'static [SettingSpec<GeneratorRef>],
+    top: &'static [SettingId],
+    tables: &'static [(SettingId, TableRows)],
+}
 
 /// A length of time whose first choice plays the pattern's step, the setting left out.
 const fn pattern_step(setting: SettingId) -> SettingSpec<GeneratorRef> {
@@ -80,15 +89,43 @@ static MUSICIAN_SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     }),
 ];
 
-/// The settings a kind of generator draws its own way, by the kind, found before the settings every kind shares.
-const KIND_SETTINGS: &[(&str, &[SettingSpec<GeneratorRef>])] =
-    &[(generators::MUSICIAN, MUSICIAN_SETTINGS)];
+/// How each kind of generator draws its settings its own way, by the kind.
+static KIND_DRAWINGS: &[KindDrawing] = &[
+    KindDrawing { kind: generators::CHORDS, specs: &[], top: &[chords::MODE.id()], tables: &[] },
+    KindDrawing {
+        kind: generators::ACCOMPANIMENT,
+        specs: &[built(accompaniment::BAR.id(), guitar_bar_field)],
+        top: &[accompaniment::MODE.id()],
+        tables: &[],
+    },
+    KindDrawing {
+        kind: generators::MUSICIAN,
+        specs: MUSICIAN_SETTINGS,
+        top: &[],
+        tables: &[(musician::BY_SECTION.id(), section_rows)],
+    },
+];
+
+/// How a kind of generator draws its settings its own way; None for a kind that draws every setting as its row says.
+fn drawing_of(kind: Option<&str>) -> Option<&'static KindDrawing> {
+    KIND_DRAWINGS.iter().find(|drawing| Some(drawing.kind) == kind)
+}
 
 /// The spec a kind of generator draws a setting by: the kind's own, else the one every kind shares.
 pub(crate) fn spec_of(kind: Option<&str>, setting: SettingId) -> Option<SettingSpec<GeneratorRef>> {
-    let own = KIND_SETTINGS.iter().find(|(each, _)| Some(*each) == kind);
-    let own = own.map_or(&[][..], |(_, specs)| *specs);
+    let own = drawing_of(kind).map_or(&[][..], |drawing| drawing.specs);
     own.iter().chain(SETTINGS).copied().find(|spec| spec.setting == setting)
+}
+
+/// Whether a kind of generator draws a setting at its tab's top, under its Enabled.
+pub(crate) fn is_drawn_on_top(kind: Option<&str>, setting: SettingId) -> bool {
+    drawing_of(kind).is_some_and(|drawing| drawing.top.contains(&setting))
+}
+
+/// The rows a kind of generator draws a setting as, where it draws it as a table of its own.
+pub(crate) fn table_of(kind: Option<&str>, setting: SettingId) -> Option<TableRows> {
+    let tables = drawing_of(kind)?.tables;
+    tables.iter().find(|(table, _)| *table == setting).map(|(_, rows)| *rows)
 }
 
 pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[

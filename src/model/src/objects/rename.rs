@@ -10,8 +10,7 @@ use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-/// The settings that name a track, by the generator's kind, as a generator's data holds them: a built-in generator's,
-/// and a generator's whose kind its table still describes.
+/// The settings that name a track, by the generator's kind, as a built-in generator's data holds them.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
     (generators::ACCOMPANIMENT, &[generators::CHORDS_FROM]),
     (generators::CHORDS, &[generators::CHORDS_FROM]),
@@ -70,8 +69,8 @@ impl Rename<'_> {
         }
     }
 
-    /// Follows the rename of a track through a generator's settings that name a track, by the generator's kind.
-    pub(crate) fn follow_in_generator(&self, kind: &str, settings: &mut Data) {
+    /// Follows the rename of a track through a built-in generator's settings that name a track, by its kind.
+    fn follow_in_generator(&self, kind: &str, settings: &mut Data) {
         let Some((_, names)) = TRACK_NAMING_SETTINGS.iter().find(|(each, _)| *each == kind) else {
             return;
         };

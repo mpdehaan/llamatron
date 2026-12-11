@@ -4,17 +4,15 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::SettingsTab;
+use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::shapes::shape_settings;
-use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
+use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::settings::{Described, Setting};
 
 use crate::document::history::Renames;
 use crate::document::Document;
@@ -27,9 +25,7 @@ use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, 
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
-use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS, TABLES, TOP_SETTINGS};
-use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
-use crate::pages::generators::view_edit::switch_enabled;
+use crate::pages::generators::editors::{self, is_drawn_on_top, table_of, PAGES_OF_SECTIONS};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
@@ -68,10 +64,6 @@ impl GeneratorRef {
             let mut edited = EditScope { setlist, song: &song };
             self.change_in(&mut edited, change);
         });
-    }
-
-    pub fn mode(&self, app: &App, kind: &'static str) -> Option<String> {
-        GeneratorFieldBuilder::of(app, kind, self)?.mode()
     }
 
     fn kind(&self) -> Option<&'static str> {
@@ -166,46 +158,10 @@ impl SettingsTarget for GeneratorRef {
     }
 }
 
-/// A generator whose kind its table still describes, its settings reached by their fields.
-#[derive(Clone)]
-pub(crate) struct TabledGeneratorRef(pub(crate) GeneratorRef);
-
-impl SettingsTarget for TabledGeneratorRef {
-    type SettingId = GeneratorField;
-
-    fn described(&self, field: GeneratorField) -> Option<&'static Described> {
-        field.described_in(self.0.schema())
-    }
-
-    fn setting_specs(&self) -> &'static [SettingSpec<TabledGeneratorRef>] {
-        &[]
-    }
-
-    fn stored_value(&self, document: &Document, field: GeneratorField) -> Option<Data> {
-        let settings = self.0.settings(document)?;
-        field.value().own(&settings).into_data()
-    }
-
-    fn write_in(&self, edited: &mut EditScope<'_>, field: GeneratorField, value: Option<Data>) {
-        let plain = PlainValue::of(value.as_ref());
-        // A page's controls offer only values the setting holds, so the generator's check passes them.
-        self.0.change_in(edited, |settings| field.value().store(settings, &plain));
-    }
-
-    fn exists(&self, document: &Document) -> bool {
-        self.0.exists_in(document)
-    }
-}
-
 impl GeneratorRef {
-    /// The generator's table of settings; empty for a kind no table describes.
-    fn schema(&self) -> &'static [Setting] {
-        self.kind().and_then(generator_setting_table).unwrap_or(&[])
-    }
-
     /// Whether the generator plays: as it is written, else a built-in generator off and a generator of the set on.
     pub fn is_enabled(&self, document: &Document) -> bool {
-        let written = self.settings(document).and_then(|settings| settings.own_switched_on());
+        let written = self.settings(document).and_then(|settings| settings.own(&ENABLED));
         written.unwrap_or(!self.is_built_in())
     }
 
@@ -217,29 +173,34 @@ impl GeneratorRef {
             .on_press(move |app| switch_enabled(app, &generator_ref, on))
     }
 
-    /// The settings of a generator whose kind's settings are declared that its tab shows as the generator stands: those
-    /// drawn at the tab's top, and the tab with its columns of the others, a column showing none left out; None for a
-    /// kind its table still describes.
+    /// The settings a generator's tab shows as the generator stands: those drawn at the tab's top, and the tab with its
+    /// columns of the others, a column left out where it shows none of its own, only settings another column holds too,
+    /// so that a setting two modes' columns hold shows in the column of the mode in force; None for no kind.
     fn shown_tab(&self, settings: &GeneratorSettings) -> Option<(Vec<SettingId>, SettingsTab)> {
         let layout = settings.layout()?;
         let mut placed = layout.placed().into_iter().next()?;
+        let kind = self.kind();
         let is_shown =
             |id: &SettingId| layout.row(*id).is_some_and(|row| row.shown.is_shown(settings));
+        let columns_holding =
+            |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
+        let shows_its_own =
+            |ids: &[SettingId]| ids.iter().any(|id| is_shown(id) && columns_holding(id) == 1);
         let mut top = Vec::new();
         let mut columns = Vec::new();
-        for (heading, ids) in placed.columns {
+        for (heading, ids) in placed.columns.iter().filter(|(_, ids)| shows_its_own(ids)) {
             let (on_top, below): (Vec<_>, Vec<_>) =
-                ids.into_iter().filter(is_shown).partition(|id| TOP_SETTINGS.contains(id));
+                ids.iter().copied().filter(is_shown).partition(|id| is_drawn_on_top(kind, *id));
             top.extend(on_top);
-            columns.extend((!below.is_empty()).then_some((heading, below)));
+            columns.extend((!below.is_empty()).then_some((*heading, below)));
         }
         placed.columns = columns;
         Some((top, placed))
     }
 
-    /// The tab of a generator whose kind's settings are declared, as its layout places the settings it shows, a table
-    /// setting drawn as its table's rows and a column left with none left out, its Enabled at its top, standing in for
-    /// the tab's mark, above the settings drawn there; None for a kind its table still describes.
+    /// The tab of a generator, as its layout places the settings it shows, a table setting drawn as its table's rows and
+    /// a column left with none left out, its Enabled at its top, standing in for the tab's mark, above the settings drawn
+    /// there; None for no kind.
     pub fn declared_tab(&self, app: &App) -> Option<FieldTab> {
         let (top, placed) = self.shown_tab(&self.settings(&app.document)?)?;
         let context = TargetContext { app, target: self };
@@ -261,18 +222,18 @@ impl GeneratorRef {
     fn with_tables(&self, app: &App, ids: &[SettingId], fields: Vec<Field>) -> Vec<Field> {
         let mut drawn = Vec::new();
         for (id, field) in ids.iter().zip(fields) {
-            match TABLES.iter().find(|(table, _)| table == id) {
-                Some((_, rows)) => drawn.extend(rows(app, self)),
+            match table_of(self.kind(), *id) {
+                Some(rows) => drawn.extend(rows(app, self)),
                 None => drawn.push(field),
             }
         }
         drawn
     }
 
-    /// The fields of a generator whose kind's settings are declared, one under another as its page shows them: its
-    /// Enabled, then its tab's columns in turn, or on a page of sections each headed column under its heading, marked
-    /// where one of its settings is set, an unheaded column after a heading going on under it, and an unheaded column
-    /// before the first heading after them all; None for a kind its table still describes.
+    /// The fields of a generator, one under another as its page shows them: its Enabled, then its tab's columns in turn,
+    /// or on a page of sections each headed column under its heading, marked where one of its settings is set, an
+    /// unheaded column after a heading going on under it, and an unheaded column before the first heading after them
+    /// all; None for no kind.
     pub fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
         let settings = self.settings(&app.document)?;
         let layout = settings.layout()?;
@@ -341,6 +302,14 @@ impl GeneratorRef {
             GeneratorRef::BuiltIn { holder, .. } => holder.exists(document.song()),
         }
     }
+}
+
+/// Switches a generator off where it is on and on where it is off, written only where it differs from what its kind of
+/// holder plays: a built-in generator off, a generator of the set on.
+fn switch_enabled(app: &mut App, generator_ref: &GeneratorRef, on: bool) {
+    let plays_left_out = !generator_ref.is_built_in();
+    let written = (on == plays_left_out).then_some(!on);
+    generator_ref.change(app, |settings| settings.set(&ENABLED, written));
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {

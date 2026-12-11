@@ -30,7 +30,7 @@ use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
 };
 use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::pattern::Pattern;
@@ -346,7 +346,7 @@ impl SongWriter<'_> {
         };
         let mut following = musician.clone();
         let chords = Some(MSG_WIZARD_CHORDS_TRACK.to_string());
-        if following.set_chords_from(chords).is_err() {
+        if following.set(&CHORDS_FROM, chords).is_err() {
             return;
         }
         let on_track = match member.style.accompaniment {
@@ -669,7 +669,7 @@ fn reading_the_guide(
     (state, mut accompaniment): (Intensity, GeneratorSettings),
 ) -> (Intensity, GeneratorSettings) {
     // The guide track's name is text, which Chords from takes.
-    let _ = accompaniment.set_chords_from(Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
+    let _ = accompaniment.set(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
     (state, accompaniment)
 }
 
@@ -1037,6 +1037,6 @@ fn clip_playing(
 /// A built-in generator's settings as a track or a clip holds them, switched on.
 fn switched_on(settings: &GeneratorSettings) -> Result<GeneratorSettings, Refusal> {
     let mut on = settings.clone();
-    on.set_switched_on(Some(true))?;
+    on.set(&ENABLED, Some(true))?;
     Ok(on)
 }

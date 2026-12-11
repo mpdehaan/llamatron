@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::{Shape, ShapePart};
 use llamatron_model::objects::generators::accompaniment::{
-    AccompanimentMode, AccompanimentSettings,
+    self as accompaniment_settings, AccompanimentMode, MODE, POSITION, STYLE,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
@@ -24,7 +24,6 @@ use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen}
 use llamatron_strings::generator_texts::{accompaniment, chords, musician};
 use llamatron_strings::{shown, synths};
 
-use super::writing::plain_text;
 use super::*;
 use crate::fields::settings_target::{GeneratorOwner, TrackRef};
 use crate::keybindings::{
@@ -33,8 +32,6 @@ use crate::keybindings::{
 use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
-use crate::tables::generator_views::accompaniment::ACCOMPANIMENT;
-use crate::tables::generator_views::{SettingView, VIEWS};
 use crate::testing::scenarios::Scenario;
 use crate::testing::test_names;
 
@@ -196,12 +193,11 @@ fn lines_naming_a_mode(screen: &Screen) -> usize {
 
 /// The label of the first setting of the Accompaniment's column under a heading.
 fn first_label_under(heading: &str) -> &'static str {
-    ACCOMPANIMENT
-        .columns
-        .iter()
-        .filter(|column| column.heading == Some(heading))
-        .find_map(|column| column.settings.first().and_then(label_of))
-        .expect("a column under the heading")
+    let layout = accompaniment_settings::layout();
+    let tab = layout.placed().into_iter().next().expect("the Accompaniment's tab");
+    let (_, ids) =
+        tab.columns.into_iter().find(|(each, _)| *each == Some(heading)).expect("the column");
+    layout.row(ids[0]).expect("its first setting").label
 }
 
 #[test]
@@ -262,33 +258,23 @@ fn in_guitar_mode_an_accompaniments_fingering_and_strokes_stand_side_by_side() {
     assert_eq!(lines_naming_a_mode(&screen), 1, "only the Mode names a mode");
 }
 
-/// The label of a setting a toggle or a choice shows.
-fn label_of(setting: &SettingView) -> Option<&'static str> {
-    match setting {
-        SettingView::Toggle(view) => view.setting.label(),
-        SettingView::Choice(view) => view.setting.label(),
-        SettingView::Track(view) => view.setting.label(),
-        _ => None,
-    }
-}
-
-/// The labels of the settings of the Accompaniment's columns that show in a mode.
-fn labels_shown_in(mode: &str) -> Vec<&'static str> {
-    ACCOMPANIMENT
-        .columns
-        .iter()
-        .filter(|column| column.modes.iter().any(|each| plain_text(each) == mode))
-        .flat_map(|column| column.settings.iter().filter_map(label_of))
-        .collect()
+/// The labels of the Accompaniment's settings that show in a mode.
+fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
+    let mut accompaniment =
+        GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the kind");
+    accompaniment.set(&MODE, Some(mode)).expect("the mode");
+    let rows = accompaniment.layout().expect("the layout").rows();
+    rows.into_iter().filter(|row| row.shown.is_shown(&accompaniment)).map(|row| row.label).collect()
 }
 
 /// The label of the first setting that shows in a mode and in no other mode.
-fn first_label_shown_in(mode: &str) -> &'static str {
-    let elsewhere: Vec<&str> = [generators::GUITAR, generators::KEYS_BAND, generators::STRUM]
-        .into_iter()
-        .filter(|other| *other != mode)
-        .flat_map(labels_shown_in)
-        .collect();
+fn first_label_shown_in(mode: AccompanimentMode) -> &'static str {
+    let elsewhere: Vec<&str> =
+        [AccompanimentMode::Guitar, AccompanimentMode::KeysBand, AccompanimentMode::Strum]
+            .into_iter()
+            .filter(|other| *other != mode)
+            .flat_map(labels_shown_in)
+            .collect();
     labels_shown_in(mode)
         .into_iter()
         .find(|label| !elsewhere.contains(label))
@@ -305,14 +291,14 @@ fn made_accompaniment(tracker: &Tracker) -> String {
 fn stored_mode(tracker: &Tracker) -> Option<AccompanimentMode> {
     let name = made_accompaniment(tracker);
     let kind = generators::ACCOMPANIMENT;
-    settings_of(tracker, &name, kind).own_mode()
+    settings_of(tracker, &name, kind).own(&MODE)
 }
 
 #[test]
 fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
     let mut tracker = new_accompaniment_page();
-    let fretting = first_label_shown_in(generators::GUITAR);
-    let strumming = first_label_shown_in(generators::STRUM);
+    let fretting = first_label_shown_in(AccompanimentMode::Guitar);
+    let strumming = first_label_shown_in(AccompanimentMode::Strum);
     let screen = Screen::of(&tracker);
     assert!(screen
         .row_with(accompaniment::MSG_MODE_LABEL)
@@ -345,6 +331,24 @@ fn an_accompaniments_mode_steps_through_guitar_keys_band_and_strum_by_name() {
 }
 
 #[test]
+fn an_accompaniments_fret_at_zero_shows_its_zero_word() {
+    let mut tracker = new_accompaniment_page();
+    go_to(&mut tracker, &[accompaniment::MSG_POSITION_LABEL]);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_OPEN_SHOWN), "the open position");
+    go_to(&mut tracker, &[accompaniment::MSG_CAPO_LABEL]);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_NONE_SHOWN), "no capo");
+    go_to(&mut tracker, &[accompaniment::MSG_POSITION_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    let first_fret = named(accompaniment::MSG_FRET_NUMBER_SHOWN, &[(fill::NUMBER, 1.into())]);
+    assert!(cursor_row_shows(&tracker, &first_fret));
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, accompaniment::MSG_OPEN_SHOWN));
+    let name = made_accompaniment(&tracker);
+    let position = settings_of(&tracker, &name, generators::ACCOMPANIMENT).own(&POSITION);
+    assert_eq!(position, None, "the open position is stored as nothing");
+}
+
+#[test]
 fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
     let mut tracker = new_accompaniment_page();
     go_to(&mut tracker, &[accompaniment::MSG_MODE_LABEL]);
@@ -354,9 +358,8 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_BOOM_CHICK));
     let name = made_accompaniment(&tracker);
     let kind = generators::ACCOMPANIMENT;
-    let style = |tracker: &Tracker| settings_of(tracker, &name, kind).style_word();
-    let boom_chick = AccompanimentStyle::BoomChick.word().to_string();
-    assert_eq!(style(&tracker), Some(boom_chick));
+    let style = |tracker: &Tracker| settings_of(tracker, &name, kind).own(&STYLE);
+    assert_eq!(style(&tracker), Some(AccompanimentStyle::BoomChick.word()));
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_SHORT_BEAT_CHORDS));
     assert_eq!(style(&tracker), None);
@@ -370,11 +373,7 @@ fn every_generators_mode_lists_its_choices_by_name() {
     for kind in GENERATOR_REGISTRY.iter().map(|entry| entry.name) {
         let holder = GeneratorOwner::Track(TrackRef { name: test_names::LEAD.to_string() });
         let generator_ref = GeneratorRef::BuiltIn { holder, kind, opener_crumbs: Vec::new() };
-        let tab = generator_ref.declared_tab(&tracker.app).or_else(|| {
-            let has_mode = VIEWS.iter().any(|(each, view)| *each == kind && view.mode.is_some());
-            let builder = GeneratorFieldBuilder::of(&tracker.app, kind, &generator_ref);
-            builder.filter(|_| has_mode).map(|mut builder| builder.tab(kind))
-        });
+        let tab = generator_ref.declared_tab(&tracker.app);
         let Some(mode) = tab.and_then(|tab| tab.top.get(mode_place).cloned()) else {
             continue;
         };
@@ -393,7 +392,7 @@ fn every_generators_mode_lists_its_choices_by_name() {
 #[test]
 fn every_field_of_a_declared_generators_tab_shows_a_label() {
     let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
-    for entry in GENERATOR_REGISTRY.iter().filter(|entry| entry.layout.is_some()) {
+    for entry in GENERATOR_REGISTRY {
         let holder = GeneratorOwner::Track(TrackRef { name: test_names::LEAD.to_string() });
         let kind = entry.name;
         let generator_ref = GeneratorRef::BuiltIn { holder, kind, opener_crumbs: Vec::new() };

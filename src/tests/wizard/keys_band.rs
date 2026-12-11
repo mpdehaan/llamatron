@@ -8,17 +8,17 @@
 
 use std::thread::{spawn, JoinHandle};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::accompaniment::{
-    AccompanimentMode, AccompanimentSettings,
-};
+use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, STYLE};
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
+use llamatron_model::objects::generators::CHORDS_FROM;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_song_writing::band::{BarRouting, Intensity, Job};
@@ -99,10 +99,10 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
     }
     assert_eq!(kinds, expected, "{label}");
     let accompaniment = &generators[0].1;
-    assert_eq!(accompaniment.own_mode(), Some(AccompanimentMode::KeysBand), "{label}");
-    let written = accompaniment.style_word();
-    assert_eq!(written.as_deref(), Some(style.word()), "{label}");
-    assert_eq!(accompaniment.chords_from().as_deref(), Some(MSG_WIZARD_CHORDS_TRACK), "{label}");
+    assert_eq!(accompaniment.own(&MODE), Some(AccompanimentMode::KeysBand), "{label}");
+    assert_eq!(accompaniment.own(&STYLE), Some(style.word()), "{label}");
+    let chords_from = accompaniment.own(&CHORDS_FROM);
+    assert_eq!(chords_from.as_deref(), Some(MSG_WIZARD_CHORDS_TRACK), "{label}");
 }
 
 #[test]

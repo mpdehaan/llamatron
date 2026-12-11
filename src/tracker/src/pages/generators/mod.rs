@@ -17,4 +17,3 @@ pub mod offsets_editor;
 pub(crate) mod progression_field;
 pub mod shape_fields;
 pub mod step_row_editor;
-pub(crate) mod view_edit;

@@ -127,9 +127,8 @@ fn mixers() -> Tracker {
     tracker
 }
 
-/// A new generator's page of every kind whose settings are declared, each added on the Generators page.
-fn declared_generator_pages() -> Vec<Tracker> {
-    let declared = GENERATOR_REGISTRY.iter().filter(|entry| entry.layout.is_some());
+/// A new generator's page of every kind, each added on the Generators page.
+fn generator_pages() -> Vec<Tracker> {
     let page = |kind: &'static str| {
         let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_generators();
         press(&mut tracker, &GeneratorsPage::ADD);
@@ -137,7 +136,7 @@ fn declared_generator_pages() -> Vec<Tracker> {
         press(&mut tracker, &ChoiceDialog::CHOOSE);
         tracker
     };
-    declared.map(|entry| page(entry.name)).collect()
+    GENERATOR_REGISTRY.iter().map(|entry| page(entry.name)).collect()
 }
 
 #[test]
@@ -151,7 +150,7 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
         mixers(),
     ];
     pages.extend(synth_tabs());
-    pages.extend(declared_generator_pages());
+    pages.extend(generator_pages());
     for tracker in pages {
         let page = Screen::of(&tracker).header();
         assert!(checked_fields(tracker) > 0, "{page}: no field Bksp returns");

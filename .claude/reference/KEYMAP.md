@@ -589,15 +589,15 @@ the place. The keys that work everywhere are listed once:
 - **Accompaniment: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Keep the root in the bass**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave range**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Shape chords**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Play strokes**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Shape chords**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Play strokes**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Instrument**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Track Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `I` instrument
 - **Musician: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Chords: Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Tuning**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Tuning**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Bar**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Chords from**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Loudness**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -606,7 +606,7 @@ the place. The keys that work everywhere are listed once:
 - **Timing: Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Arp: Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Position**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Let ring**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Let ring**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Tune from**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Looseness**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Rush step**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
@@ -629,17 +629,17 @@ the place. The keys that work everywhere are listed once:
 - **Timing: Drag amount**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Shorten step**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Phrasing: Rise and fall**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Single notes**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Single notes**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Loose timing**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Musician: Range**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Drag steps**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Shorten amount**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Glide step**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Phrasing: Notes**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Color**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Color**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Accompaniment: Upstroke strings**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Shorten steps**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Glide amount**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Approach**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Approach**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
 - **Timing: Glide steps**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
-- **Accompaniment: Restart**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument
+- **Accompaniment: Restart**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `I` instrument

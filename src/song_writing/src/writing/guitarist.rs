@@ -5,9 +5,12 @@
 //! in the state's bar of strokes, placed on the subgenre's grid a cell a step, fingered as a hand plays it, each strum as wide and as loose as the
 //! subgenre's guitarist; the strings ring on unless the bar mutes them.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::generators::accompaniment::{
-    AccompanimentMode, AccompanimentSettings,
+    AccompanimentMode, BAR, CELL, LET_RING, LOOSE_TIMING, MODE, SHAPE, SPREAD, STROKES,
 };
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -40,17 +43,17 @@ fn accompaniment_for(
     grid: RhythmGrid,
 ) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    let strokes: Vec<String> = strokes_on(bar, grid).into_iter().map(str::to_string).collect();
+    let strokes = strokes_on(bar, grid).into_iter().map(Data::text).collect();
     let rings = !bar.contains(&StrokeWords::MUTE);
     let set_up = [
-        accompaniment.set_mode(Some(AccompanimentMode::Guitar)),
-        accompaniment.set_holds_shape(Some(true)),
-        accompaniment.set_strikes(Some(true)),
-        accompaniment.set_bar(Some(strokes)),
-        accompaniment.set_cell(Some(grid.step_length().to_string())),
-        accompaniment.set_lets_ring(Some(rings)),
-        accompaniment.set_spread(Some(guitar.spread)),
-        accompaniment.set_loose_timing(Some(guitar.loose_timing)),
+        accompaniment.set(&MODE, Some(AccompanimentMode::Guitar)),
+        accompaniment.set(&SHAPE, Some(true)),
+        accompaniment.set(&STROKES, Some(true)),
+        accompaniment.set(&BAR, Some(Data::List(strokes))),
+        accompaniment.store(CELL.id(), &PlainValue::Text(grid.step_length().to_string())),
+        accompaniment.set(&LET_RING, Some(rings)),
+        accompaniment.set(&SPREAD, Some(guitar.spread)),
+        accompaniment.set(&LOOSE_TIMING, Some(guitar.loose_timing)),
     ];
     set_up.iter().all(Result::is_ok).then_some(accompaniment)
 }

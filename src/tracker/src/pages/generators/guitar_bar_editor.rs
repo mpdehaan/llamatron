@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page that edits the bar of strokes of an Accompaniment generator.
+//! The page that edits the bar of strokes of an Accompaniment generator, and the field that opens it.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{StrokeWords, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::generators::accompaniment::{self, ACCENTS, BAR, CELL, CELL_LENGTHS};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -13,14 +16,16 @@ use llamatron_strings::messages;
 
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::history::Renames;
-use crate::fields::field::stepped;
+use crate::fields::field::{stepped, Field};
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
+use crate::pages::one_row_editor::{
+    on_every_step, OneRow, OneRowEditor, StepKeyEntry, VisibleRowSteps,
+};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
@@ -29,7 +34,6 @@ use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 3;
 const MAX_CELLS: usize = 32;
-const CELL_LENGTHS: [&str; 5] = ["1/4", "1/8", "1/16", "1/12", "1/32"];
 
 #[derive(Clone, PartialEq)]
 pub struct GuitarBar {
@@ -56,11 +60,10 @@ impl GuitarBar {
     /// The bar an Accompaniment's settings play: its strokes, its accents and its cell, each the folk strum's where
     /// the Accompaniment writes none.
     pub fn of(settings: &GeneratorSettings) -> GuitarBar {
-        let default = GuitarBar::ready(&DEFAULT_READY_BAR);
         GuitarBar {
-            strokes: settings.bar(),
-            accents: settings.accents(),
-            cell: settings.own_cell().unwrap_or(default.cell),
+            strokes: accompaniment::bar(settings),
+            accents: accompaniment::accents(settings),
+            cell: settings.get(&CELL).as_written().to_string(),
         }
     }
 
@@ -70,6 +73,7 @@ impl GuitarBar {
     }
 }
 
+#[derive(Clone)]
 pub struct GuitarBarEditor {
     pub generator_ref: GeneratorRef,
 }
@@ -84,10 +88,12 @@ impl GuitarBarEditor {
     }
 
     fn store(&self, app: &mut App, bar: GuitarBar) {
+        let strokes = bar.strokes.into_iter().map(Data::Text).collect();
+        let accents = bar.accents.into_iter().map(Data::Bool).collect();
         self.generator_ref.change(app, |settings| {
-            settings.set_bar(Some(bar.strokes))?;
-            settings.set_bar_accents(Some(bar.accents))?;
-            settings.set_cell(Some(bar.cell))
+            settings.set(&BAR, Some(Data::List(strokes)))?;
+            settings.set(&ACCENTS, Some(Data::List(accents)))?;
+            settings.store(CELL.id(), &PlainValue::Text(bar.cell))
         });
     }
 
@@ -317,4 +323,14 @@ impl GuitarBarEditor {
         let bar = self.bar(app);
         self.pick_ready_bar(app, &bar);
     }
+}
+
+/// An Accompaniment's bar of strokes, shown by the name of the ready-made bar it is, else as a bar of its own, ENTER
+/// opening its editor.
+pub(crate) fn guitar_bar_field(app: &App, generator_ref: &GeneratorRef) -> Field {
+    let editor = GuitarBarEditor { generator_ref: generator_ref.clone() };
+    let bar = editor.bar(app);
+    let name = bar.ready_shown_name().unwrap_or(labels::MSG_OWN_BAR);
+    Field::opener(BAR.label(), name)
+        .on_open(move |app| app.show_page(Box::new(OneRowEditor::new(editor.clone()))))
 }

@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Checking a setting's value against its description, the one
-//! check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
+//! Checking a setting's value against one of the model's own checks, the one check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
 //! the song or the set it is read in, through `KnownNames`.
 //!
 //! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
@@ -15,7 +14,7 @@ use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, messages, named, reprs, TemplateValue};
+use llamatron_strings::{errors, messages, named, TemplateValue};
 
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
@@ -23,7 +22,7 @@ use crate::file::constants::file_format;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits;
-use crate::schema::tables::settings::{Check, Described, Plain, Setting};
+use crate::schema::tables::settings::{Check, Plain};
 use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
 
@@ -41,37 +40,6 @@ fn refused(template: &str, fields: &[(&str, TemplateValue)]) -> Result<(), Refus
     Err(RefusalWithNearest::new(named(template, fields)))
 }
 
-fn plain_texts(choices: &[Plain]) -> Vec<String> {
-    choices.iter().map(plain_text).collect()
-}
-
-fn plain_text(plain: &Plain) -> String {
-    match plain {
-        Plain::Text(text) => text.to_string(),
-        Plain::Whole(whole) => whole.to_string(),
-        Plain::Flag(flag) => if *flag { "True" } else { "False" }.into(),
-        Plain::Null => "None".into(),
-        Plain::List(items) => format!(
-            "[{}]",
-            items.iter().map(plain_text).collect::<Vec<_>>().join(reprs::REPR_ITEMS_JOIN)
-        ),
-    }
-}
-
-/// Whether a value is a choice, as Python's `in` compares them: equal kinds by value, and a whole number equal to a float.
-fn is_choice(value: &Data, choice: &Plain) -> bool {
-    match (value, choice) {
-        (Data::Text(text), Plain::Text(other)) => text == other,
-        (Data::Whole(whole), Plain::Whole(other)) => *whole == *other as i128,
-        (Data::Bool(flag), Plain::Flag(other)) => flag == other,
-        (Data::Bool(flag), Plain::Whole(other)) => (*flag as i64) == *other,
-        (Data::Whole(whole), Plain::Flag(other)) => *whole == *other as i128,
-        (Data::Float(float), Plain::Whole(other)) => *float == *other as f64,
-        (Data::Null, Plain::Null) => true,
-        _ => false,
-    }
-}
-
 /// A plain choice as data.
 pub fn plain_data(plain: &Plain) -> Data {
     match plain {
@@ -81,111 +49,6 @@ pub fn plain_data(plain: &Plain) -> Data {
         Plain::Null => Data::Null,
         Plain::List(items) => Data::List(items.iter().map(plain_data).collect()),
     }
-}
-
-/// A whole number within the bounds a setting has, refused with the nearest whole number that fits.
-fn whole_number(
-    name: &str,
-    value: &Data,
-    (lowest, highest): (Option<i64>, Option<i64>),
-    error: &str,
-) -> Result<(), RefusalWithNearest> {
-    let fits = value.as_whole().is_some_and(|whole| {
-        lowest.is_none_or(|low| whole >= low as i128)
-            && highest.is_none_or(|high| whole <= high as i128)
-    });
-    if fits {
-        return Ok(());
-    }
-    let bound = |bound: Option<i64>| {
-        bound.map(TemplateValue::from).unwrap_or(TemplateValue::Text("None".into()))
-    };
-    let result = refused(
-        error,
-        &[
-            (file_format::FileLayout::NAME, name.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-            (fill::LOWEST, bound(lowest)),
-            (fill::HIGHEST, bound(highest)),
-            (fill::MOST, bound(highest)),
-        ],
-    );
-    result.map_err(|refusal| RefusalWithNearest {
-        nearest: nearest_whole(value, lowest, highest),
-        ..refusal
-    })
-}
-
-/// One of a setting's choices, refused with the setting left out, with what is said of a value that is none of them.
-fn choice(
-    name: &str,
-    value: &Data,
-    choices: &[Plain],
-    error: &str,
-) -> Result<(), RefusalWithNearest> {
-    if choices.iter().any(|choice| is_choice(value, choice)) {
-        return Ok(());
-    }
-    refused(
-        error,
-        &[
-            (file_format::FileLayout::NAME, name.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-            (problem_keys::CHOICES, listed(&plain_texts(choices)).into()),
-        ],
-    )
-}
-
-/// A value as a setting takes it from a file: as written where the check allows it, else the nearest value the setting
-/// allows; refused where it has none, for a setting that may be left out to play its default.
-pub fn taken(setting: &Setting, value: &Data) -> Result<Data, RefusalWithNearest> {
-    match check(setting, value) {
-        Ok(()) => Ok(value.clone()),
-        Err(RefusalWithNearest { nearest: Some(nearest), .. }) => Ok(nearest),
-        Err(refusal) => Err(refusal),
-    }
-}
-
-/// Check a value against a setting's description.
-pub fn check(setting: &Setting, value: &Data) -> Result<(), RefusalWithNearest> {
-    let name = setting.name;
-    let shown = || TemplateValue::from(value);
-    match setting.described {
-        Described::Flag { error } | Described::Text { error } => {
-            let fits = matches!(
-                (setting.described, value),
-                (Described::Flag { .. }, Data::Bool(_)) | (Described::Text { .. }, Data::Text(_))
-            );
-            if fits {
-                return Ok(());
-            }
-            refused(
-                error,
-                &[
-                    (file_format::FileLayout::NAME, name.into()),
-                    (file_format::StatementPart::VALUE, shown()),
-                ],
-            )
-        }
-        Described::WholeNumber { lowest, highest, error } => {
-            whole_number(name, value, (lowest, highest), error)
-        }
-        Described::Choice { choices, error } => choice(name, value, choices, error),
-        Described::Checked { check: function, arguments } => {
-            checked(function, arguments, value, None)
-        }
-    }
-}
-
-fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Option<Data> {
-    let whole = value.as_whole()?;
-    if let Some(low) = lowest.filter(|low| whole < *low as i128) {
-        return Some(Data::whole(low));
-    }
-    if let Some(high) = highest.filter(|high| whole > *high as i128) {
-        return Some(Data::whole(high));
-    }
-    Some(value.clone())
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.

@@ -29,9 +29,7 @@ use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::settings_target::{GeneratorOwner, SceneRef, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, FieldTab, TabColumn};
 use crate::pages::arrange::text::MSG_VELOCITY_RAMP_LABELS;
-use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
-use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::shape_fields::shape_fields;
 use crate::pages::list_page::ListPage;
@@ -268,18 +266,6 @@ pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
 /// Whether a holder's built-in generator is there and switched on.
 pub fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
     settings.is_some_and(|settings| settings.is_switched_on())
-}
-
-pub fn built_in_tab(
-    app: &App,
-    generator_ref: &GeneratorRef,
-    kind: &'static str,
-) -> Option<FieldTab> {
-    if let Some(tab) = generator_ref.declared_tab(app) {
-        return Some(tab);
-    }
-    let mut made = GeneratorFieldBuilder::of(app, kind, generator_ref)?;
-    Some(made.tab(&tab_label_of(kind)))
 }
 
 pub fn tab_label_of(kind: &str) -> String {

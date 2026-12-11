@@ -16,7 +16,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::{scene, setlist, track};
@@ -357,14 +357,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if self.realizer.plays_drums(self.scene, self.track_name) {
             return Ok(None);
         }
-        let chords_from = step.settings.chords_from();
+        let chords_from = step.settings.own(&CHORDS_FROM);
         self.realizer.chords_followed(self.scene, self.track_name, chords_from.as_deref())
     }
 
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
     /// seed along the clip's chains.
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
-        let chords_from = step.settings.chords_from();
+        let chords_from = step.settings.own(&CHORDS_FROM);
         let tune_from = step.settings.own(&TUNE_FROM);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
             true => None,
@@ -420,7 +420,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     ShapeWords::SWELL => settings.get(&SWELL_ACCENT),
                     _ => 0,
                 };
-                let restart = settings.restart();
+                let restart = settings.own(&RESTART);
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
                 if let Some(values) = shape_values(ShapeParts::of(settings, shape), accent, bar) {

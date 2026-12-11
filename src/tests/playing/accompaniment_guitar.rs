@@ -4,11 +4,12 @@
 //! An Accompaniment in guitar mode with Chords from set strums the chords of the track it names: one note held under
 //! another track's bar of C and bar of F is fretted and struck as C, then as F.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, AccompanimentStep, ClipContent, CHORDS_TRACK, PLAYER_TRACK,
@@ -24,7 +25,7 @@ const A_CLASS: i64 = 9;
 /// The pitch classes the player's track sounds in a bar.
 fn classes_in_bar(bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    guitar.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
+    guitar.set(&CHORDS_FROM, Some(CHORDS_TRACK.to_string())).expect("the chords track");
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
     let set =
         accompanied_c_then_f(vec![step], ClipContent::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);

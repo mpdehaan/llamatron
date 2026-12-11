@@ -67,7 +67,7 @@ impl TrackEditor {
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
+        let mut tab = generator_ref.declared_tab(app)?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();

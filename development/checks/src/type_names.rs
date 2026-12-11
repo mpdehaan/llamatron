@@ -16,19 +16,9 @@ use syn::{Ident, ItemEnum, ItemStruct, ItemTrait};
 
 use crate::{every_rust_file, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
 
-/// The names two declarations may still share, each exactly twice, until the change that deletes the second; a name
-/// leaves the list in that change, and one no longer declared twice is reported, so the list cannot go stale.
-const ALLOWED_TWICE: [&str; 1] = [
-    // The generator views' choice of page layout goes with those views, leaving the tracker's layout of a page.
-    "PageLayout",
-];
-/// How many declarations an allowed name has until the second goes.
-const ALLOWED_COUNT: usize = 2;
-/// What a report says of a name declared more than once, and of an allowed name no longer declared twice.
+/// What a report says of a name declared more than once.
 const DECLARED: &str = "is declared";
 const NAME_EACH: &str = "times: name each for the thing it is";
-const ALLOWED_BUT: &str = "may be declared twice but is declared";
-const TAKE_IT_OFF: &str = "times: take it off the names allowed twice";
 
 /// Where a type is declared: its file and line.
 struct Declaration {
@@ -82,28 +72,7 @@ fn is_read(path: &str) -> bool {
     path.ends_with(RUST_SUFFIX) && !path.contains(BUILT) && !path.starts_with(SAMPLES)
 }
 
-/// Whether a name's declarations are as many as it may have: one, or exactly two for an allowed name.
-fn is_allowed(name: &str, count: usize) -> bool {
-    count == 1 || (count == ALLOWED_COUNT && ALLOWED_TWICE.contains(&name))
-}
-
-/// Report each allowed name that is no longer declared twice, and say whether there is one.
-fn report_stale_allowance(
-    declarations: &BTreeMap<String, Vec<Declaration>>,
-    report: &mut Vec<String>,
-) -> bool {
-    let mut reported = false;
-    for name in ALLOWED_TWICE {
-        let count = declarations.get(name).map_or(0, Vec::len);
-        if count < ALLOWED_COUNT {
-            report.push(format!("{name} {ALLOWED_BUT} {count} {TAKE_IT_OFF}"));
-            reported = true;
-        }
-    }
-    reported
-}
-
-/// Report every declaration of a name declared more than it may be, and say whether there is one.
+/// Report every declaration of a name declared more than once, and say whether there is one.
 fn report_shared_names(
     declarations: &BTreeMap<String, Vec<Declaration>>,
     report: &mut Vec<String>,
@@ -111,7 +80,7 @@ fn report_shared_names(
     let mut reported = false;
     for (name, places) in declarations {
         let count = places.len();
-        if is_allowed(name, count) {
+        if count == 1 {
             continue;
         }
         for place in places {
@@ -125,11 +94,9 @@ fn report_shared_names(
     reported
 }
 
-/// Report every declaration of a type name declared more than once, and, reading the whole workspace, each allowed
-/// name no longer declared twice; fail where there is one or a file cannot be read.
+/// Report every declaration of a type name declared more than once; fail where there is one or a file cannot be read.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
-    let is_whole = arguments.is_empty();
-    let files = if is_whole {
+    let files = if arguments.is_empty() {
         every_rust_file()
     } else {
         arguments.to_vec()
@@ -154,10 +121,9 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
         }
     }
     let shared = report_shared_names(&declarations, report);
-    let stale = is_whole && report_stale_allowance(&declarations, report);
     if unreadable {
         ExitCode::from(FAILED)
-    } else if shared || stale {
+    } else if shared {
         ExitCode::from(REPORTED)
     } else {
         ExitCode::SUCCESS

@@ -119,16 +119,6 @@ impl Data {
         }
     }
 
-    /// A setting's text as stored, or nothing.
-    pub fn optional_text(text: Option<String>) -> Option<Data> {
-        text.map(Data::Text)
-    }
-
-    /// A setting's whole number as stored, or nothing.
-    pub fn optional_whole(whole: Option<i64>) -> Option<Data> {
-        whole.map(Data::whole)
-    }
-
     /// A setting's names stored as a list, or nothing when there are none.
     pub fn listed(names: Option<Vec<String>>) -> Option<Data> {
         names

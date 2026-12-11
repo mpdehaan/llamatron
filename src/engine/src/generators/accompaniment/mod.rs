@@ -8,9 +8,8 @@
 pub mod guitar;
 pub mod keys_band;
 
-use llamatron_model::objects::generators::accompaniment::{
-    AccompanimentMode, AccompanimentSettings,
-};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE};
 use llamatron_model::objects::generators::GeneratorSettings;
 
 /// How an Accompaniment plays a clip, from its Mode.
@@ -27,7 +26,7 @@ pub enum Technique {
 impl Technique {
     /// How an Accompaniment's Mode says it plays; guitar mode, fretted and struck, where it says nothing.
     pub fn of(settings: &GeneratorSettings) -> Technique {
-        match settings.mode() {
+        match settings.get(&MODE) {
             AccompanimentMode::KeysBand => Technique::KeysBand,
             AccompanimentMode::Strum => Technique::Strum,
             AccompanimentMode::Guitar => Technique::Guitar,

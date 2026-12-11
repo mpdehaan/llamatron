@@ -5,10 +5,9 @@
 //! bar is played as the state's style, a piano's boom-chick or a bass's walk. No Chords from is set, so the figure is
 //! built from the chord the Musician moved the held chord onto, and the notes are moved onto the chords only once.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::accompaniment::{
-    AccompanimentMode, AccompanimentSettings,
-};
+use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, STYLE};
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 
@@ -31,7 +30,7 @@ pub fn keys_band_accompaniments(keys_band: &KeysBandStyle) -> Vec<(Intensity, Ge
 /// The Accompaniment that plays a style, or None where the Accompaniment is not offered.
 fn accompaniment_for(style: AccompanimentStyle) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
-    accompaniment.set_mode(Some(AccompanimentMode::KeysBand)).ok()?;
-    accompaniment.set_style_word(Some(style.word().to_string())).ok()?;
+    accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand)).ok()?;
+    accompaniment.set(&STYLE, Some(style.word())).ok()?;
     Some(accompaniment)
 }

@@ -17,7 +17,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::{every, GeneratorSettings};
+use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -67,11 +67,11 @@ impl<'a> ChordsPlan<'a> {
     }
 
     pub fn restart(&self) -> Option<GeneratorRestart> {
-        self.settings.restart()
+        self.settings.own(&RESTART)
     }
 
     pub fn chords_from(&self) -> Option<String> {
-        self.settings.chords_from()
+        self.settings.own(&CHORDS_FROM)
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.

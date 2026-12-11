@@ -16,7 +16,7 @@ use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::{Omission, PatternRowWords, StrokeWords};
 use llamatron_model::objects::clip::PATTERNS;
-use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::generators::accompaniment::BAR;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
@@ -112,7 +112,9 @@ fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
     let Some((_, settings)) = generators.iter().find(|(kind, _)| *kind == ACCOMPANIMENT) else {
         return Vec::new();
     };
-    settings.own_bar().unwrap_or_default()
+    let bar = settings.own(&BAR);
+    let strokes = bar.as_ref().and_then(Data::as_list).unwrap_or(&[]);
+    strokes.iter().map(Data::as_written).collect()
 }
 
 /// The mean length of a bar's strokes, in eighths: a muted stroke half an eighth, any other ringing until the next.

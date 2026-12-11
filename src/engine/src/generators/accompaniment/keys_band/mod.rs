@@ -8,9 +8,10 @@
 
 mod figures;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
+use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -66,10 +67,7 @@ impl KeysBand {
         place: &GeneratorContext,
         chords: Option<ChordSource>,
     ) -> KeysBand {
-        let style = settings
-            .style_word()
-            .and_then(|word| AccompanimentStyle::named(&word))
-            .unwrap_or(DEFAULT_STYLE);
+        let style = AccompanimentStyle::named(settings.get(&STYLE)).unwrap_or(DEFAULT_STYLE);
         KeysBand { figure: figure_of(style), bar: place.bar, beat: place.beat, chords }
     }
 

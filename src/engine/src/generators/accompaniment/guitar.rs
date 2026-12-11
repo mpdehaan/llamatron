@@ -11,12 +11,16 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
     Approach, ChordColor, SingleNotes, StrokeWords, TuningWords,
 };
-use llamatron_model::objects::generators::accompaniment::{AccompanimentSettings, GUITAR_STRINGS};
+use llamatron_model::objects::generators::accompaniment::{
+    accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, GUITAR_STRINGS, LET_RING,
+    LOOSE_TIMING, POSITION, SHAPE, SINGLE_NOTES, SPREAD, STRINGS, STROKES, TUNING, UPSTROKE,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::Scale;
@@ -170,38 +174,37 @@ impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
     pub fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
-        let bar = settings.bar();
-        let cell = match settings
-            .cell()
+        let bar = bar(settings);
+        let cell = match cell(settings)
             .map_err(|problem| RenderError::Refused(problem.refusal.into_message()))?
         {
             BarsOrLength::Bars(count) => bar_length * Rational::whole(count as i128),
             BarsOrLength::Length(length) => length,
         };
-        let strings = settings.strings() as usize;
-        let capo = settings.capo();
-        let tuned = open_strings(&settings.tuning());
+        let strings = settings.get(&STRINGS) as usize;
+        let capo = settings.get(&CAPO);
+        let tuned = open_strings(settings.get(&TUNING));
         let open: Vec<i64> = tuned[GUITAR_STRINGS - strings.min(GUITAR_STRINGS)..]
             .iter()
             .map(|pitch| pitch + capo)
             .collect();
-        let gap = milliseconds_as_whole_notes(settings.spread(), tempo.to_rational());
-        let upstroke = settings.upstroke();
+        let gap = milliseconds_as_whole_notes(settings.get(&SPREAD), tempo.to_rational());
+        let upstroke = settings.get(&UPSTROKE);
         Ok(Guitar {
-            shape: settings.holds_shape(),
+            shape: settings.get(&SHAPE),
             open,
-            position: settings.position(),
-            single_notes: settings.single_notes(),
-            color: settings.color(),
-            approach: settings.approach(),
-            strokes: settings.strikes() && !bar.is_empty(),
-            accents: settings.accents(),
+            position: settings.get(&POSITION),
+            single_notes: settings.get(&SINGLE_NOTES).to_string(),
+            color: settings.get(&COLOR).to_string(),
+            approach: settings.get(&APPROACH).to_string(),
+            strokes: settings.get(&STROKES) && !bar.is_empty(),
+            accents: accents(settings),
             bar,
             cell,
-            let_ring: settings.lets_ring(),
+            let_ring: settings.get(&LET_RING),
             gap,
-            fade: settings.fade(),
-            loose_timing: settings.loose_timing(),
+            fade: settings.get(&FADE),
+            loose_timing: settings.get(&LOOSE_TIMING),
             upstroke: (upstroke != 0).then_some(upstroke),
             seed,
             offset,
@@ -869,12 +872,12 @@ pub fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> {
     if Technique::of(settings) != Technique::Strum {
         return None;
     }
-    let upstroke = settings.upstroke();
+    let upstroke = settings.get(&UPSTROKE);
     Some(StrumValues {
-        direction: settings.strum_direction(),
-        spread: settings.spread(),
-        fade: settings.fade(),
-        loose_timing: settings.loose_timing(),
+        direction: settings.get(&DIRECTION).to_string(),
+        spread: settings.get(&SPREAD),
+        fade: settings.get(&FADE),
+        loose_timing: settings.get(&LOOSE_TIMING),
         upstroke_count: (upstroke != 0).then_some(upstroke),
     })
 }

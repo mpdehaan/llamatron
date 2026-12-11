@@ -53,7 +53,6 @@ pub const ERR_SHAPE_NOT_TRUE_OR_FALSE: &str = "shape must be true or false, got 
 pub const ERR_STROKES_NOT_TRUE_OR_FALSE: &str = "strokes must be true or false, got {value!r}";
 pub const ERR_BAD_GUITAR_BAR: &str = "{name} must be a list of 1 to {most} strokes, each one of: {choices}, got {value!r}";
 pub const ERR_BAD_GUITAR_ACCENTS: &str = "{name} must be a list of at most {most} accents, each true or false, got {value!r}";
-pub const ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE: &str = "enabled must be true or false, got {value!r}";
 pub const ERR_BAD_STEP_ROW: &str = "{name} must be a list of 1 to {most} steps, each true or false, got {value!r}";
 pub const ERR_BAD_GM_SOUND: &str = "gm_sound must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_PAN: &str = "pan must be an integer from {lowest} to {highest}, got {value!r}";

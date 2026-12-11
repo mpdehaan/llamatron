@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
 use llamatron_model::objects::{clip, scene, track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::text::fill;
@@ -45,7 +45,7 @@ pub struct ChainStep {
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
     pub fn restart(&self) -> Option<GeneratorRestart> {
-        self.settings.restart()
+        self.settings.own(&RESTART)
     }
 }
 

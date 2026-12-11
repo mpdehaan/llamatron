@@ -24,7 +24,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::settings::{Described, Plain, Setting};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::{test_names, RENDER_SEED};
 use llamatron_tracker::constants::spec;
@@ -59,29 +58,6 @@ enum SettingLevel {
     Pattern,
     Instrument,
     Generator(&'static str),
-}
-
-/// A value a setting of its kind takes, or None for a kind a small set cannot fill without the thing it names.
-fn sample(setting: &Setting) -> Option<Data> {
-    match setting.described {
-        Described::Flag { .. } => Some(Data::Bool(true)),
-        // The top of a range is written at its highest, so that it stays above the range's bottom left at its default.
-        Described::WholeNumber { highest: Some(highest), .. }
-            if setting.name.starts_with(spec::HIGHEST) =>
-        {
-            Some(Data::whole(highest))
-        }
-        Described::WholeNumber { lowest, highest, .. } => {
-            let value = lowest.unwrap_or(1).max(highest.map_or(1, |most| most.min(1)));
-            Some(Data::whole(value))
-        }
-        Described::Choice { choices, .. } => choices.iter().find_map(|choice| match choice {
-            Plain::Text(text) => Some(Data::text(text)),
-            Plain::Whole(whole) => Some(Data::whole(*whole)),
-            _ => None,
-        }),
-        _ => None,
-    }
 }
 
 /// The settings written at one place, in the small set.
@@ -193,19 +169,6 @@ fn the_clip(written: &PlacedSettings<'_>) -> Data {
     written.in_part(pairs, SettingLevel::Clip)
 }
 
-/// The tables of every generator a table still describes, by where their settings are written.
-fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
-    let mut tables = Vec::new();
-    for entry in GENERATOR_REGISTRY {
-        if let Some(table) =
-            llamatron_model::objects::generators::generator_setting_table(entry.name)
-        {
-            tables.push((SettingLevel::Generator(entry.name), table));
-        }
-    }
-    tables
-}
-
 /// A value a described object's row offers, as the test writes it: a number at its lowest (held to 1 where that fits),
 /// its first choice, on, or a quarter for a setting of text that takes it on an object with nothing set, such as a
 /// length; None for any other text.
@@ -245,7 +208,7 @@ fn rows_samples<O: HasLayout<C>, C>(
     samples_of(place, rows, &O::of(Settings::default()))
 }
 
-/// Each declared setting of every generator whose kind's settings are declared, with the value it is written at.
+/// Each declared setting of every generator kind, with the value it is written at.
 fn generator_samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for entry in GENERATOR_REGISTRY {
@@ -257,16 +220,10 @@ fn generator_samples() -> Vec<(SettingLevel, &'static str, Data)> {
     samples
 }
 
-/// Every setting the test writes alone, by where it is written: each table's, and each of the song's, the track's, the
-/// scene's, the clip's, the pattern's, the instrument's and the declared generators' settings, with the value it is
-/// written at.
+/// Every setting the test writes alone, by where it is written: each of the song's, the track's, the scene's, the
+/// clip's, the pattern's, the instrument's and the generators' settings, with the value it is written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
-    for (place, table) in tables() {
-        samples.extend(
-            table.iter().filter_map(|setting| Some((place, setting.name, sample(setting)?))),
-        );
-    }
     samples.extend(rows_samples(SettingLevel::Song, &Song::rows()));
     samples.extend(rows_samples(SettingLevel::Track, &Track::rows()));
     samples.extend(rows_samples(SettingLevel::Scene, &Scene::rows()));
