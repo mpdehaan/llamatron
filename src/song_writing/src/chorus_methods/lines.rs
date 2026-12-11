@@ -4,8 +4,10 @@
 //! What every way of writing a chorus shares: where its lines start, the chord tones under a note, notes moved along
 //! the chorus or the scale, strong notes settled on their chords, and a line's ending made open, half or closed.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
+use llamatron_strings::labels;
 
 use crate::main_idea::shape::nearest_tone;
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -84,6 +86,16 @@ pub enum Ending {
 /// last (Caplin, *Classical Form*), so that the chorus does not end at its fourth bar.
 pub const PERIOD_ENDINGS: [Ending; LINES] =
     [Ending::Open, Ending::Half, Ending::Open, Ending::Closed];
+
+/// Each ending, by the name a person sees on the wizard's Composition tab.
+impl ClosedSet for Ending {
+    const ALL: &'static [Ending] = &[Ending::Open, Ending::Half, Ending::Closed];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_ENDING_OPEN,
+        labels::MSG_WIZARD_ENDING_HALF,
+        labels::MSG_WIZARD_ENDING_CLOSED,
+    ];
+}
 
 impl Ending {
     /// The degrees a line with this ending may end on.

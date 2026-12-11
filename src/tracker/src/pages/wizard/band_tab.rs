@@ -5,6 +5,7 @@
 //! drum track, beside the panel of the node under the cursor. A player's panel holds whether it plays, its type, its
 //! sound and its Musician's touch, and the drums' panel the drummer's choices, each drawn from its object's layout.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_song_writing::band::{Intensity, MemberStyle, STATES};
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::drums::DrumTrack;
@@ -13,7 +14,7 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
 
-use super::names::{job_name, listed};
+use super::names::listed;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
 use super::wizard_ref::{WizardPlace, WizardRef};
@@ -55,7 +56,7 @@ fn band_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, BandNode)> {
 /// What the band's panel sums up: how many play, and each one's job, the drums keeping time.
 fn band_panel(chart: &Chart) -> TabColumn {
     let mut jobs: Vec<String> =
-        chart.band.iter().map(|member| job_name(member.style.job).to_string()).collect();
+        chart.band.iter().map(|member| member.style.job.word().to_string()).collect();
     jobs.push(labels::MSG_WIZARD_JOB_TIME.to_string());
     let summary = named(
         labels::MSG_WIZARD_BAND_SUMMARY,
@@ -66,7 +67,7 @@ fn band_panel(chart: &Chart) -> TabColumn {
 
 /// What a player's panel sums up: its job, and the Energy at which it enters each state it plays.
 fn player_summary(style: &MemberStyle) -> Vec<String> {
-    let job = named(labels::MSG_WIZARD_JOB_SUMMARY, &[(fill::WHAT, job_name(style.job).into())]);
+    let job = named(labels::MSG_WIZARD_JOB_SUMMARY, &[(fill::WHAT, style.job.word().into())]);
     let mut entries = Vec::new();
     for state in STATES {
         if style.way_in(state).is_none() {

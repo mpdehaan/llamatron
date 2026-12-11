@@ -18,7 +18,6 @@ use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_strings::{legends, messages};
 
 use super::composition_editing::{change_rewriting, edit_notes_button, CompositionChange};
-use super::composition_names::{ending_name, operation_name, role_name};
 use super::names::tune_node_name;
 use super::wizard_ref::{WizardPlace, WizardRef};
 use super::SharedState;
@@ -148,11 +147,11 @@ pub(super) struct PlanLineReport<'a> {
 impl PlanLineReport<'_> {
     fn summary(&self) -> String {
         let planned = self.plan.lines()[self.place];
-        let role = role_name(planned.role);
+        let role = planned.role.name();
         let what = match self.operations[self.place] {
             Some(operation) => named(
                 labels::MSG_WIZARD_MADE_BY,
-                &[(fill::WHAT, role.into()), (fill::HOW, operation_name(operation).into())],
+                &[(fill::WHAT, role.into()), (fill::HOW, operation.word().into())],
             ),
             None => role.to_string(),
         };
@@ -161,7 +160,7 @@ impl PlanLineReport<'_> {
             &[
                 (fill::NUMBER, (self.place + 1).into()),
                 (fill::WHAT, what.as_str().into()),
-                (fill::ENDING, ending_name(planned.ending).into()),
+                (fill::ENDING, planned.ending.word().into()),
             ],
         )
     }

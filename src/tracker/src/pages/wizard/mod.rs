@@ -10,7 +10,6 @@ mod band_tab;
 mod chords_row;
 mod composition_editing;
 mod composition_listening;
-mod composition_names;
 mod composition_panels;
 mod composition_tab;
 mod form_tab;

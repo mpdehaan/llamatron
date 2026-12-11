@@ -48,6 +48,18 @@ pub enum Job {
     Bass,
 }
 
+/// Each job, by the name a person sees on the wizard's Band tab.
+impl ClosedSet for Job {
+    const ALL: &'static [Job] = &[Job::Chords, Job::Color, Job::Lead, Job::Voices, Job::Bass];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_JOB_CHORDS,
+        labels::MSG_WIZARD_JOB_COLOR,
+        labels::MSG_WIZARD_JOB_LEAD,
+        labels::MSG_WIZARD_JOB_VOICES,
+        labels::MSG_WIZARD_JOB_BASS,
+    ];
+}
+
 /// What a hit sounds over the chord a Musician moves it onto: the root, its third, fifth, sixth, seventh or octave
 /// alone, the root and fifth together as a power chord, or the whole triad, low or an octave up. The third, sixth and
 /// seventh are the scale's steps above the chord's root, as a boogie, a walking bass or a falling line plays them.

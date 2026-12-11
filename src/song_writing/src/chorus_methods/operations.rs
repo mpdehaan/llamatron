@@ -6,9 +6,11 @@
 //! say otherwise, since rhythm is what a listener recognizes first, and no single note is moved onto a chord tone:
 //! a line meets a new chord by moving whole, or by staying put where its notes are all pentatonic.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
+use llamatron_strings::labels;
 
 use crate::chorus_methods::lines::{tones_at, LINE_TICKS, STRONG_BEAT_TICKS};
 use crate::chorus_methods::writer::{rhythm_of, NewLineInputs, Writer};
@@ -49,6 +51,34 @@ pub enum Operation {
     HeldLonger,
     /// The whole line an octave up.
     OctaveUp,
+}
+
+/// Each operation, by the name a person sees on the wizard's Composition tab.
+impl ClosedSet for Operation {
+    const ALL: &'static [Operation] = &[
+        Operation::Exact,
+        Operation::Sequence,
+        Operation::SequenceUp,
+        Operation::StayPut,
+        Operation::SameRhythmNewNotes,
+        Operation::HeadKeptNewTail,
+        Operation::PeakLift,
+        Operation::CutShortAndRepeated,
+        Operation::HeldLonger,
+        Operation::OctaveUp,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_OPERATION_EXACT,
+        labels::MSG_WIZARD_OPERATION_SEQUENCE,
+        labels::MSG_WIZARD_OPERATION_SEQUENCE_UP,
+        labels::MSG_WIZARD_OPERATION_STAY_PUT,
+        labels::MSG_WIZARD_OPERATION_NEW_NOTES,
+        labels::MSG_WIZARD_OPERATION_NEW_TAIL,
+        labels::MSG_WIZARD_OPERATION_PEAK_LIFT,
+        labels::MSG_WIZARD_OPERATION_CUT_SHORT,
+        labels::MSG_WIZARD_OPERATION_HELD_LONGER,
+        labels::MSG_WIZARD_OPERATION_OCTAVE_UP,
+    ];
 }
 
 /// What an operation works on: the hook, the line's chords, and the writer for the operations that need new notes.

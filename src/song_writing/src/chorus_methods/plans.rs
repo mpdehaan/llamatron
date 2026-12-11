@@ -67,6 +67,24 @@ pub enum LineRole {
 }
 
 impl LineRole {
+    /// The name a person sees the line by on the wizard's Composition tab.
+    pub fn name(self) -> &'static str {
+        match self {
+            LineRole::Hook => labels::MSG_WIZARD_ROLE_HOOK,
+            LineRole::FromHook(_) => labels::MSG_WIZARD_ROLE_FROM_HOOK,
+            LineRole::Answer => labels::MSG_WIZARD_ROLE_ANSWER,
+            LineRole::AnswerAgain => labels::MSG_WIZARD_ROLE_ANSWER_AGAIN,
+            LineRole::FromAnswer(_) => labels::MSG_WIZARD_ROLE_FROM_ANSWER,
+            LineRole::Higher => labels::MSG_WIZARD_ROLE_HIGHER,
+            LineRole::HigherAgain => labels::MSG_WIZARD_ROLE_HIGHER_AGAIN,
+            LineRole::Build => labels::MSG_WIZARD_ROLE_BUILD,
+            LineRole::FromBuild(_) => labels::MSG_WIZARD_ROLE_FROM_BUILD,
+            LineRole::Chant => labels::MSG_WIZARD_ROLE_CHANT,
+            LineRole::ChantTurned => labels::MSG_WIZARD_ROLE_CHANT_TURNED,
+            LineRole::Closing => labels::MSG_WIZARD_ROLE_CLOSING,
+        }
+    }
+
     /// Whether the line may be the hook unchanged: the hook, or made from it by an operation that may leave it exact.
     fn may_say_the_hook(self) -> bool {
         match self {

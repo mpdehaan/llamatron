@@ -1,25 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names the song wizard's page shows for the band's jobs and the song's sections.
+//! The names the song wizard's page shows for the song's sections and its tune nodes.
 
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_song_writing::band::Job;
 use llamatron_song_writing::chart::{Section, SectionKind};
 
 use crate::prelude::*;
 use crate::widgets::controls::from_above::InheritedLabel;
-
-pub(super) fn job_name(job: Job) -> &'static str {
-    match job {
-        Job::Chords => labels::MSG_WIZARD_JOB_CHORDS,
-        Job::Color => labels::MSG_WIZARD_JOB_COLOR,
-        Job::Lead => labels::MSG_WIZARD_JOB_LEAD,
-        Job::Voices => labels::MSG_WIZARD_JOB_VOICES,
-        Job::Bass => labels::MSG_WIZARD_JOB_BASS,
-    }
-}
 
 /// A section's name in the form: its kind alone where the song has one section of the kind, else its kind and its
 /// count among them.
