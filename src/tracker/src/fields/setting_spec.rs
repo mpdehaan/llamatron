@@ -57,8 +57,6 @@ pub struct SettingSpec<T: SettingsTarget> {
     pub title: Option<&'static str>,
     pub choice_labels: ChoiceLabels,
     pub descriptions: Option<fn(&str) -> Option<&'static str>>,
-    /// The default, if the schema has none. It is left out of the file.
-    pub omitted_default: Option<Plain>,
     pub inherited: Option<Inherited<T>>,
     pub absent_text: Option<fn(&App, &T) -> Option<String>>,
     pub reset: Option<ResetOption>,
@@ -91,7 +89,6 @@ impl<T: SettingsTarget> SettingSpec<T> {
             title: None,
             choice_labels: ChoiceLabels::AsStored,
             descriptions: None,
-            omitted_default: None,
             inherited: None,
             absent_text: None,
             reset: None,

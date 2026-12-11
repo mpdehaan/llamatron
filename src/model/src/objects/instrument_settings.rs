@@ -94,7 +94,7 @@ pub static MIXER: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .shown_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
 /// Whether a MIDI instrument plays the glides of its track's steps; a built-in synth keeps its Glide in its sound.
 pub static GLIDES: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
+    SettingDeclaration::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
         .refused_with(errors::ERR_GLIDES_NOT_TRUE_OR_FALSE);
 /// Its keyswitch map, a keyswitch a slot; none where it is left out.
 pub static KEYSWITCHES: SettingDeclaration<KeyswitchSlotsKind> = SettingDeclaration::optional(

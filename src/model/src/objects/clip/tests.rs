@@ -37,7 +37,7 @@ fn morphing() -> ClipSlot {
 #[test]
 fn leaving_the_repeat_out_takes_the_morph_with_it_and_too_few_repeats_are_refused() {
     let mut clip = morphing();
-    assert_eq!(clip.own(&MORPH_STYLE), Some(DEFAULT_MORPH_STYLE));
+    assert_eq!(clip.get(&MORPH_STYLE), crate::schema::tables::defaults::DEFAULT_MORPH_STYLE);
     let before = clip.clone();
     assert!(clip.set_repeat(Some(1)).is_err());
     assert_eq!(clip, before);

@@ -31,7 +31,6 @@ use crate::objects::generators::GeneratorSettings;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
-use crate::schema::tables::defaults::DEFAULT_MORPH_STYLE;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 
@@ -205,20 +204,19 @@ impl ClipSlot {
         })
     }
 
-    /// The morph's target and style go together: setting a target keeps the clip's style, or takes the default, and
-    /// taking it out takes the style out too; refused where the clip repeats too few times.
+    /// The morph's target, its style going with it: taking the target out takes the style out too; refused where the
+    /// clip repeats too few times.
     pub fn set_morph_to(&mut self, pattern: Option<String>) -> Result<(), Refusal> {
-        let style = pattern.as_ref().map(|_| self.own(&MORPH_STYLE).unwrap_or(DEFAULT_MORPH_STYLE));
         self.change_morph(|clip| {
-            clip.set(&MORPH_TO, pattern)?;
-            clip.set(&MORPH_STYLE, style)
+            if pattern.is_none() {
+                clip.set(&MORPH_STYLE, None)?;
+            }
+            clip.set(&MORPH_TO, pattern)
         })
     }
 
-    /// A morph's style taken out returns to the default, as a morph never plays without one; refused where it would
-    /// leave a style without a target.
+    /// A morph's style, its default left out; refused where it would leave a style without a target.
     pub fn set_morph_style(&mut self, style: Option<&'static str>) -> Result<(), Refusal> {
-        let style = style.or_else(|| self.own(&MORPH_TO).map(|_| DEFAULT_MORPH_STYLE));
         self.change_morph(|clip| clip.set(&MORPH_STYLE, style))
     }
 
@@ -247,9 +245,9 @@ impl ClipSlot {
         Ok(())
     }
 
-    /// Whether the clip names a pattern to morph into without a style, or a style without the pattern.
+    /// Whether the clip names a morph's style without a pattern to morph into.
     fn has_half_a_morph(&self) -> bool {
-        self.own(&MORPH_TO).is_some() != self.own(&MORPH_STYLE).is_some()
+        self.own(&MORPH_STYLE).is_some() && self.own(&MORPH_TO).is_none()
     }
 
     /// Whether the clip morphs over fewer repeats than a morph needs.

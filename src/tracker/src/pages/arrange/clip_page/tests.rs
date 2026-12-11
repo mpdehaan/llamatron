@@ -337,10 +337,8 @@ fn morphs_in(tracker: &Tracker, style: &str) -> bool {
     let saved =
         Setlist::from_data(&tracker.app.document.setlist().to_data()).ok().and_then(|setlist| {
             let song = setlist.song(setlist.song_names()[0])?;
-            song.scenes()[0]
-                .clip_slot(test_names::LEAD)?
-                .own(&clip::MORPH_STYLE)
-                .map(str::to_string)
+            let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
+            Some(clip.get(&clip::MORPH_STYLE).to_string())
         });
     field_shows(tracker, labels::MSG_MORPH_DIRECTION_LABEL, style)
         && saved.as_deref() == Some(style)

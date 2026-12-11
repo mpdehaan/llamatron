@@ -198,6 +198,31 @@ impl SynthSound {
         offered.or_else(first).unwrap_or_default().to_string()
     }
 
+    /// Starts a part again on the type its engine starts it on, leaving it out where it then plays as left out; the
+    /// oscillators stay written, since their type gives the sound the preset it stands on, and a part its engine
+    /// starts on no type stays as it is.
+    pub(super) fn start_part_again(&mut self, part: &str) {
+        let kind = self.starting_type(part);
+        if kind.is_empty() {
+            return;
+        }
+        self.set_part_type(part, &kind);
+        // Taking a part out is never refused.
+        if ENVELOPE_PARTS.contains(&part) {
+            let as_preset =
+                ENVELOPE_PARTS.iter().all(|each| self.part(each) == self.preset_part(each));
+            if as_preset {
+                let _ = self.set(&ENVELOPES, None);
+            }
+        } else if let Some(setting) =
+            SynthSound::part_setting(part).filter(|_| part != spec::OSCILLATORS)
+        {
+            if self.part(part) == self.preset_part(part) {
+                let _ = self.set(setting, None);
+            }
+        }
+    }
+
     /// The parts of its voice whose types their pickers offer.
     fn parts_offered(&self) -> Vec<&'static str> {
         let offered = |part: &&str| is_offered(self, part, &self.part_type(part));

@@ -89,7 +89,7 @@ pub static DEFAULT_FOLLOW_ACTION: SettingDeclaration<ChoiceKind<FollowAction>> =
     .defaulting_to(FollowAction::WithScene)
     .refused_with(errors::ERR_BAD_DEFAULT_FOLLOW_ACTION);
 pub static REAL_TIME: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
+    SettingDeclaration::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
         .refused_with(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
 /// The visualizer Arrange shows where a song chooses none; none where it is left out.
 pub static VISUALIZER: SettingDeclaration<ChoiceKind<Visualizer>> = SettingDeclaration::optional(

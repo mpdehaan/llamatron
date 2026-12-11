@@ -306,7 +306,6 @@ pub const ERR_SAMPLE_FORMAT_NOT_PLAYED: &str = "the device's sample format {form
 pub const ERR_NOT_A_WAV_FILE: &str = "{path}: not a WAV file";
 pub const ERR_POSITION_HAS_NO_LENGTH: &str = "a position has no length and the clip no note length";
 pub const ERR_CLIP_PATTERN_MISSING: &str = "a clip's pattern is missing";
-pub const ERR_MORPH_NEEDS_STYLE: &str = "a morph needs its style";
 pub const ERR_PHRASING_LINES_TOO_SHORT: &str = "a Phrasing's lines must last a bar or more";
 pub const ERR_ARPEGGIATED_NOTE_LEAVES_MIDI_RANGE: &str = "an arpeggiated note leaves the MIDI range";
 pub const ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE: &str = "a guitar's note leaves the MIDI range";

@@ -94,14 +94,10 @@ fn type_of(sound: &SynthSound, part: &str) -> PlainValue {
 /// type its engine starts it on.
 fn type_access(part: &'static str) -> ValueAccess<SynthSound> {
     let store = move |sound: &mut SynthSound, plain: &PlainValue| {
-        let kind = match plain {
-            PlainValue::Text(kind) => kind.clone(),
-            PlainValue::Nothing => sound.starting_type(part),
+        match plain {
+            PlainValue::Text(kind) => sound.set_part_type(part, kind),
+            PlainValue::Nothing => sound.start_part_again(part),
             _ => return Err(Refusal::wrong_kind()),
-        };
-        // A part its engine starts on no type of stays as it is.
-        if !kind.is_empty() {
-            sound.set_part_type(part, &kind);
         }
         Ok(())
     };

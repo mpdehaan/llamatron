@@ -35,7 +35,7 @@ pub use crate::objects::scene::{
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TrackType;
-use crate::schema::tables::defaults::DEFAULT_REPEAT;
+use crate::schema::tables::defaults::{DEFAULT_MORPH_STYLE, DEFAULT_REPEAT};
 use crate::schema::tables::limits::MAX_CLIP_REPEAT;
 use crate::schema::tables::settings::Check;
 
@@ -63,14 +63,14 @@ pub static LOOP: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
-/// The order it plays its patterns in, the first of the orders, forward, where it is left out; written whenever set.
-pub static PATTERN_ORDER: SettingDeclaration<ChoiceKind<PatternOrder>> =
-    SettingDeclaration::optional(
-        ClipSlotWords::PATTERN_ORDER,
-        labels::MSG_PATTERN_ORDER_LABEL,
-        ChoiceKind::named(PATTERN_ORDER_NAMES),
-    )
-    .refused_with(errors::ERR_BAD_PATTERN_ORDER);
+/// The order it plays its patterns in; forward where it is left out.
+pub static PATTERN_ORDER: SettingDeclaration<ChoiceKind<PatternOrder>> = SettingDeclaration::new(
+    ClipSlotWords::PATTERN_ORDER,
+    labels::MSG_PATTERN_ORDER_LABEL,
+    ChoiceKind::named(PATTERN_ORDER_NAMES),
+)
+.defaulting_to(PatternOrder::Forward)
+.refused_with(errors::ERR_BAD_PATTERN_ORDER);
 pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     ClipSlotWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
@@ -92,12 +92,13 @@ pub static MORPH_TO: SettingDeclaration<CheckedKind<String>> = SettingDeclaratio
     CheckedKind::by(Check::PatternName),
 )
 .drawn(ControlKind::Picked);
-/// Where its morph sweeps in from; set whenever it morphs, and only then.
-pub static MORPH_STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+/// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
+pub static MORPH_STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     ClipSlotWords::MORPH_STYLE,
     labels::MSG_MORPH_DIRECTION_LABEL,
     WordListKind::as_written(MORPH_STYLE_CHOICES),
 )
+.defaulting_to(DEFAULT_MORPH_STYLE)
 .refused_with(errors::ERR_BAD_MORPH_STYLE);
 /// The track whose last note its Grab steps play; none of its own.
 pub static GRAB_TRACK: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(

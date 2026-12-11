@@ -5,14 +5,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::{PatternOrderWords, SetSectionWords};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::defaults::DEFAULT_MORPH_STYLE;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
-use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
@@ -35,11 +33,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         }),
         ..SettingSpec::hints(clip::NAME.id())
     },
-    // The order and the morph's style are written whenever set, so the page names what each starts on itself.
-    SettingSpec {
-        omitted_default: Some(Plain::Text(PatternOrderWords::FORWARD)),
-        ..SettingSpec::hints(clip::PATTERN_ORDER.id())
-    },
+    SettingSpec::hints(clip::PATTERN_ORDER.id()),
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
         descriptions: Some(StepDirection::description_of),
@@ -63,10 +57,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         store_with: Some(store_morph),
         ..SettingSpec::hints(clip::MORPH_TO.id())
     },
-    SettingSpec {
-        omitted_default: Some(Plain::Text(DEFAULT_MORPH_STYLE)),
-        ..SettingSpec::hints(clip::MORPH_STYLE.id())
-    },
+    SettingSpec::hints(clip::MORPH_STYLE.id()),
     SettingSpec::hints(clip::FOLLOW_ACTION.id()),
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),

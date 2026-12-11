@@ -138,11 +138,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
         let document = &context.app.document;
         let facts = context.target.row_facts(document, field.setting);
-        let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
-        let default = row_default.map_or_else(
-            || spec.omitted_default.map(|plain| plain_data(&plain)),
-            plain::PlainValue::into_data,
-        );
+        let default = facts.as_ref().and_then(|facts| facts.default.clone()?.into_data());
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
         let writer = SettingWriter {
             target: context.target.clone(),

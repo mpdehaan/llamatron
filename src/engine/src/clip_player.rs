@@ -632,11 +632,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if played.length != length || played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
             return Ok(played);
         }
-        let Some(mode) = self.clip_slot.own(&clip::MORPH_STYLE).map(str::to_string) else {
-            return Err(crate::error::RenderError::Refused(
-                errors::ERR_MORPH_NEEDS_STYLE.to_string(),
-            ));
-        };
+        let mode = self.clip_slot.get(&clip::MORPH_STYLE).to_string();
         let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
         let target_call = PassCall {
             pattern_name: &target_name,
