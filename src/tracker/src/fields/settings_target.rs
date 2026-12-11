@@ -11,7 +11,7 @@ use llamatron_model::objects::clip::rows::ClipContext;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
-use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::rows::SongContext;
@@ -220,35 +220,31 @@ impl SettingsTarget for SetRef {
 }
 
 impl SettingsTarget for ScaleRef {
-    type SettingId = ScaleField;
-
-    fn described(&self, setting: ScaleField) -> Option<&'static Described> {
-        Some(setting.described())
-    }
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
         setting_specs::scale::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: ScaleField) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let scale = document.setlist().named_scale(&self.name)?;
-        setting.value().own(scale).into_data()
+        NamedScale::row(setting)?.value.own(scale).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: ScaleField, value: Option<Data>) {
-        if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
-            // A page's controls offer only values the setting holds, so the scale's check passes them.
-            let _ = setting.value().store(scale, &PlainValue::of(value.as_ref()));
-        }
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let Some(scale) = edited.setlist.named_scale_mut(&self.name) else { return };
+        let Some(row) = NamedScale::row(setting) else { return };
+        // A page's controls offer only values the setting holds, so the scale's check passes them.
+        let _ = row.value.store(scale, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         document.setlist().named_scale(&self.name).is_some()
     }
 
-    fn row_facts(&self, document: &Document, setting: ScaleField) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
         let scale = document.setlist().named_scale(&self.name)?;
-        Some(RowFacts::of(&setting.row(), scale, &(), scale))
+        Some(RowFacts::of(&NamedScale::row(setting)?, scale, &(), scale))
     }
 }
 

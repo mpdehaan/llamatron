@@ -9,7 +9,7 @@ use llamatron_strings::spoken::as_words;
 
 use super::{ChordsEditor, ProgressionRows, FIGURE_DEGREE, MAX_CELL_TEXT};
 use crate::music::chord_text::{borrowed, in_title_case, own_half_steps, ChordInWords, ChordScale};
-use crate::music::patterns::scale_root;
+use crate::music::scene_notes::chord_scale;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
@@ -27,13 +27,6 @@ pub(super) fn tensions_text(tensions: &[String]) -> String {
     named(marks::MSG_TENSIONS_COUNTED, &[(fill::COUNT, tensions.len().into())])
 }
 
-fn scale_kind(app: &App, name: &str) -> Option<String> {
-    match app.document.setlist().named_scale(name) {
-        Some(scale) => scale.kind().as_str().map(str::to_string),
-        _ => None,
-    }
-}
-
 pub(super) fn scale_text(kind: Option<&str>) -> String {
     kind.map_or(String::new(), |kind| {
         in_title_case(&as_words(kind)).chars().take(MAX_CELL_TEXT).collect()
@@ -42,10 +35,7 @@ pub(super) fn scale_text(kind: Option<&str>) -> String {
 
 impl ChordsEditor {
     pub(super) fn scale(app: &App) -> Option<ChordScale> {
-        let song = app.document.song();
-        let name = song.scale_name()?;
-        let setlist = app.document.setlist();
-        ChordScale::new(&scale_root(setlist, &name), scale_kind(app, &name)?.as_str())
+        chord_scale(app.document.setlist(), &app.document.song().scale_name()?)
     }
 
     pub(super) fn in_words(app: &App, rows: &ProgressionRows, index: usize) -> ChordInWords {

@@ -1,34 +1,58 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A list of a set count of whole numbers, each between two limits, such as a drum's knobs, each place of which a page
-//! shows as a field of its own.
+//! A list of whole numbers, each between two limits, of a set count, such as a drum's knobs, each place of which a page
+//! shows as a field of its own, or of a count between two, such as a groove's cells.
+
+use llamatron_strings::errors;
+use llamatron_strings::text::fill;
 
 use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
-use crate::editing::kinds::out_of_range;
+use crate::editing::kinds::refused;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WholeListKind {
-    count: usize,
+    fewest: usize,
+    most: usize,
     lowest: i64,
     highest: i64,
 }
 
 impl WholeListKind {
     pub const fn of(count: usize, lowest: i64, highest: i64) -> WholeListKind {
-        WholeListKind { count, lowest, highest }
+        WholeListKind { fewest: count, most: count, lowest, highest }
+    }
+
+    /// A list of between the fewest and the most numbers, each between two limits.
+    pub const fn counted(
+        (fewest, most): (usize, usize),
+        lowest: i64,
+        highest: i64,
+    ) -> WholeListKind {
+        WholeListKind { fewest, most, lowest, highest }
     }
 
     /// The numbers some data lists, where it lists as many whole numbers as the kind holds; None otherwise.
     fn numbers(&self, data: &Data) -> Option<Vec<i64>> {
         let numbers: Option<Vec<i64>> = data.as_list()?.iter().map(Data::as_i64).collect();
-        numbers.filter(|numbers| numbers.len() == self.count)
+        numbers.filter(|numbers| (self.fewest..=self.most).contains(&numbers.len()))
+    }
+
+    /// The refusal of a value, filled with the kind's counts and limits, and the value nearest it the kind takes.
+    fn refused(&self, wording: &Wording, data: &Data, nearest: Option<Data>) -> RefusalWithNearest {
+        let bounds = [
+            (fill::LOWEST, self.lowest.into()),
+            (fill::HIGHEST, self.highest.into()),
+            (fill::FEWEST, self.fewest.into()),
+            (fill::MOST, self.most.into()),
+        ];
+        RefusalWithNearest { nearest, ..refused(wording, errors::ERR_BAD_VALUE, data, &bounds) }
     }
 }
 
@@ -41,15 +65,14 @@ impl ValueKind for WholeListKind {
     }
 
     fn kind_default(&self) -> Vec<i64> {
-        vec![self.lowest; self.count]
+        vec![self.lowest; self.fewest]
     }
 
     /// The numbers, where the data lists as many as the kind holds and each is within its limits; a list with one past
     /// them is refused for that one, its nearest the list with each held to its limits.
     fn taken(&self, wording: &Wording, data: &Data) -> Result<Vec<i64>, RefusalWithNearest> {
-        let bounds = (self.lowest, self.highest);
         let Some(numbers) = self.numbers(data) else {
-            return Err(out_of_range(wording, data, bounds));
+            return Err(self.refused(wording, data, None));
         };
         let Some(past) =
             numbers.iter().find(|number| !(self.lowest..=self.highest).contains(number))
@@ -58,8 +81,7 @@ impl ValueKind for WholeListKind {
         };
         let held =
             numbers.iter().map(|number| Data::whole((*number).clamp(self.lowest, self.highest)));
-        let refused = out_of_range(wording, &Data::whole(*past), bounds);
-        Err(RefusalWithNearest { nearest: Some(Data::List(held.collect())), ..refused })
+        Err(self.refused(wording, &Data::whole(*past), Some(Data::List(held.collect()))))
     }
 
     fn written(&self, value: &Vec<i64>) -> Data {

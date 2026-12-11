@@ -22,8 +22,8 @@ use super::{
 };
 use crate::dialogs::grouped_choice::{Group, GroupedPickerDialog};
 use crate::dialogs::{typed_integer, MessageDialog, PickerDialog, PickerOption};
-use crate::music::chord_text::ChordScale;
-use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
+use crate::music::patterns::{covering_notes, scales_of_pattern};
+use crate::music::scene_notes::chord_scale;
 use crate::music::voice_leading::apply_voice_leading;
 use crate::prelude::*;
 
@@ -447,11 +447,9 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
         return;
     }
     let setlist = app.document.setlist();
-    let Some(scale) =
-        scales_of_pattern(setlist, app.document.song(), &target.name).first().and_then(|name| {
-            let held = setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
-        })
+    let Some(scale) = scales_of_pattern(setlist, app.document.song(), &target.name)
+        .first()
+        .and_then(|name| chord_scale(setlist, name))
     else {
         return;
     };

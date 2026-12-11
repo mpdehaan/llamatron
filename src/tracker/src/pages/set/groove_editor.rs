@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows a groove's cells, and edits them unless it is a factory groove.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kind::ValueKind as _;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named::Groove;
+use llamatron_model::objects::named::{CELLS, CELL_LENGTH};
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::{
     MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
@@ -31,8 +32,6 @@ use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
 use crate::widgets::panels::frame::FrameEdge;
 
-const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
-
 pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     if let Some((_, cells, (numerator, denominator))) =
         FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
@@ -43,15 +42,9 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
         );
     }
     let Some(groove) = app.document.setlist().groove(name) else {
-        return (Vec::new(), DEFAULT_GROOVE_CELL_LENGTH.to_string());
+        return (Vec::new(), CELL_LENGTH.default_value().to_string());
     };
-    let cells = groove.cells().as_list().unwrap_or(&[]).iter().map(|cell| cell.as_i64()).collect();
-    let length = match groove.cell_length() {
-        Some(Data::Text(text)) => text.clone(),
-        Some(Data::Whole(whole)) => whole.to_string(),
-        _ => DEFAULT_GROOVE_CELL_LENGTH.to_string(),
-    };
-    (cells, length)
+    (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
 }
 
 pub struct GrooveEditor {
@@ -61,41 +54,34 @@ pub struct GrooveEditor {
 impl GrooveEditor {
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
+        let cells = cells.iter().map(|cell| cell.unwrap_or(0)).collect();
         app.document.change_set(|setlist| {
-            let Some(groove) = setlist.groove_mut(&name) else {
-                return;
-            };
-            let mut data = groove.to_data();
-            if let Data::Map(pairs) = &mut data {
-                let cells =
-                    Data::List(cells.iter().map(|cell| Data::whole(cell.unwrap_or(0))).collect());
-                match pairs
-                    .iter_mut()
-                    .find(|(key, _)| key.as_str() == Some(file_format::GrooveWords::CELLS))
-                {
-                    Some(pair) => pair.1 = cells,
-                    None => pairs.insert(0, (Data::text(file_format::GrooveWords::CELLS), cells)),
-                }
-            }
-            if let Ok(changed) = Groove::from_data(&data) {
-                *groove = changed;
+            if let Some(groove) = setlist.groove_mut(&name) {
+                // The editor keeps the cells to a groove's count and limits, which the groove's cells take.
+                let _ = groove.set(&CELLS, Some(cells));
             }
         });
     }
 
-    fn next_cell_length(&self, app: &mut App) {
-        let (_, current) = groove_of(app, &self.name);
-        let place = CELL_LENGTH_CHOICES.iter().position(|choice| *choice == current);
-        let following = match place {
-            Some(place) if place + 1 < CELL_LENGTH_CHOICES.len() => CELL_LENGTH_CHOICES[place + 1],
-            _ => CELL_LENGTH_CHOICES[0],
-        };
+    /// Stores how long the groove's cells are, None putting the default back.
+    fn store_cell_length(&self, app: &mut App, length: Option<&'static str>) {
         let name = self.name.clone();
         app.document.change_set(|setlist| {
             if let Some(groove) = setlist.groove_mut(&name) {
-                groove.set_cell_length(following);
+                // A length is one of the lengths the cell length offers, which it takes.
+                let _ = groove.set(&CELL_LENGTH, length);
             }
         });
+    }
+
+    /// Makes the groove's cells the next length the cell length offers, after the longest the shortest.
+    fn next_cell_length(&self, app: &mut App) {
+        let (_, current) = groove_of(app, &self.name);
+        let KindValues::Listed(lengths) = CELL_LENGTH.kind().offered() else { return };
+        let current = PlainValue::Text(current);
+        let place = lengths.iter().position(|length| length.value == current);
+        let following = &lengths[place.map_or(0, |place| (place + 1) % lengths.len())];
+        self.store_cell_length(app, CELL_LENGTH.kind().value_of(&following.value));
     }
 }
 
@@ -259,6 +245,11 @@ static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
         action: |row, app, _| row.next_cell_length(app),
     },
     StepKeyEntry {
+        binding: &Keys::CLEAR,
+        when: on_every_step,
+        action: |row, app, _| row.store_cell_length(app, None),
+    },
+    StepKeyEntry {
         binding: &Keys::RENAME,
         when: on_every_step,
         action: |row, app, _| row.rename(app),
@@ -269,5 +260,30 @@ impl GrooveEditor {
     fn rename(&self, app: &mut App) {
         let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
         ask_rename(app, SetSectionWords::GROOVES, &self.name, prompt);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_screen_reader::reader::{press, Screen};
+
+    use super::*;
+    use crate::keybindings::GroovesPage as ListKeys;
+    use crate::testing::scenarios::Scenario;
+
+    #[test]
+    fn backspace_puts_the_cells_back_to_the_length_a_groove_plays_when_it_leaves_it_out() {
+        let mut tracker = Scenario::ONE_CLIP.on_grooves();
+        press(&mut tracker, &ListKeys::ADD);
+        let left_out = CELL_LENGTH.default_value();
+        let note = named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, left_out.into())]);
+        // The note's first sentence, which names the length; the rest runs past the page's edge.
+        let length: String = note.trim().chars().take_while(|letter| *letter != '.').collect();
+        assert!(Screen::of(&tracker).shows(&length), "a new groove's cells: {length}");
+        press(&mut tracker, &Keys::CELL_LENGTH);
+        assert!(!Screen::of(&tracker).shows(&length), "S makes the cells another length");
+        assert!(Screen::of(&tracker).has_key(&Keys::CLEAR));
+        press(&mut tracker, &Keys::CLEAR);
+        assert!(Screen::of(&tracker).shows(&length), "Bksp puts the length back");
     }
 }

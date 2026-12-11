@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Pickers for a scale's root and kind.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::scales;
@@ -17,10 +19,7 @@ use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
 
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
     match app.document.setlist().named_scale(scale) {
-        Some(found) => (
-            found.root().as_str().unwrap_or("").to_string(),
-            found.kind().as_str().unwrap_or("").to_string(),
-        ),
+        Some(found) => (found.get(&ROOT), found.get(&KIND)),
         None => (String::new(), String::new()),
     }
 }

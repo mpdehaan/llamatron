@@ -44,6 +44,7 @@ pub const DRUM: &str = "drum";
 pub const END: &str = "end";
 pub const ENDING: &str = "ending";
 pub const ERROR: &str = "error";
+pub const FEWEST: &str = "fewest";
 pub const FILE: &str = "file";
 pub const FIRST: &str = "first";
 pub const GATE: &str = "gate";

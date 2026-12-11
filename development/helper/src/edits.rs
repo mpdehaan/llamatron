@@ -549,11 +549,8 @@ pub(super) fn first_chord_scale(
         .items(file_format::SetSectionWords::SCALES)
         .first()
         .and_then(|(scale, item)| match item {
-            llamatron_model::objects::setlist::Item::Scale(held) => {
-                llamatron_tracker::music::chord_text::ChordScale::new(
-                    &llamatron_tracker::music::patterns::scale_root(setlist, scale),
-                    held.kind().as_str()?,
-                )
+            llamatron_model::objects::setlist::Item::Scale(_) => {
+                llamatron_tracker::music::scene_notes::chord_scale(setlist, scale)
             }
             _ => None,
         })

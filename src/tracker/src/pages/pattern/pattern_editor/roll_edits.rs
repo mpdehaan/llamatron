@@ -20,6 +20,7 @@ use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, no
 use crate::music::patterns::{
     self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
 };
+use crate::music::scene_notes::chord_scale;
 use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
 
@@ -69,8 +70,7 @@ fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
         return None;
     }
     let scale = scales_of_pattern(setlist, app.document.song(), name).first().cloned()?;
-    let held = setlist.named_scale(&scale)?;
-    ChordScale::new(&scale_root(setlist, &scale), held.kind().as_str()?)
+    chord_scale(setlist, &scale)
 }
 
 fn step_keyboard(

@@ -5,7 +5,7 @@
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::messages;
@@ -122,10 +122,7 @@ impl SettingsPage for ScalePage {
         };
         PageLayout {
             name: Some(name),
-            fields: vec![
-                layout::FieldLayout::new(ScaleField::Root),
-                layout::FieldLayout::new(ScaleField::Kind),
-            ],
+            fields: vec![layout::FieldLayout::new(ROOT.id()), layout::FieldLayout::new(KIND.id())],
             ..PageLayout::default()
         }
     }

@@ -5,9 +5,11 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
+use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::spoken::{as_title, as_words};
@@ -208,7 +210,7 @@ impl PatternEditor {
 fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     let root = scale_root(roll.setlist, scale);
     let kind = match roll.setlist.named_scale(scale) {
-        Some(found) => found.kind().as_str().unwrap_or("").to_string(),
+        Some(found) => found.get(&KIND),
         _ => String::new(),
     };
     let default = named(

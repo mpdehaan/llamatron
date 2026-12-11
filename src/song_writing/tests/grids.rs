@@ -7,8 +7,9 @@
 //! eighths through 8th swing 58; early rock and roll swings its eighths at 56 through a groove of the set made for it,
 //! its second cell moved 12% of an eighth; arena rock plays straight.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
+use llamatron_model::objects::named::CELLS;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
@@ -101,11 +102,7 @@ fn funk_the_second_line_and_rock_and_roll_swing_and_arena_rock_plays_straight() 
         made(presets_of(ROCK, ROCK_AND_ROLL).expect("the wizard writes rock and roll"));
     let name = song_groove(&rock_and_roll).expect("rock and roll swings");
     let groove = rock_and_roll.set().groove(&name).expect("the set holds the swing");
-    let cells = groove
-        .cells()
-        .as_list()
-        .map(|cells| cells.iter().filter_map(Data::as_i64).collect::<Vec<_>>());
-    assert_eq!(cells, Some(ROCK_AND_ROLL_CELLS.to_vec()));
+    assert_eq!(groove.get(&CELLS), ROCK_AND_ROLL_CELLS.to_vec());
     let arena_rock = made(presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock"));
     assert_eq!(song_groove(&arena_rock), None);
 }

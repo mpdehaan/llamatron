@@ -29,13 +29,12 @@ use crate::constants::pages;
 use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
-use crate::music::chord_text::{ChordInWords, ChordScale};
+use crate::music::chord_text::ChordInWords;
 use crate::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
-use crate::music::patterns::{
-    self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
-};
+use crate::music::patterns::{self, pattern_scale, scale_half_steps, scales_of_pattern, value};
+use crate::music::scene_notes::chord_scale;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, clock_from_rational, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
@@ -367,10 +366,9 @@ impl PatternEditor {
             return String::new();
         }
         let song = app.document.song();
-        let scale = scales_of_pattern(setlist, song, &self.name).first().and_then(|name| {
-            let held = setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
-        });
+        let scale = scales_of_pattern(setlist, song, &self.name)
+            .first()
+            .and_then(|name| chord_scale(setlist, name));
         let tensions = value(pattern, PatternRowWords::TENSION, step)
             .and_then(Data::as_list)
             .map(|tensions| {

@@ -260,29 +260,7 @@ fn nearest_of(kind: Nearest, value: &Data) -> Option<Data> {
     match kind {
         Nearest::ArpOffsets => None,
         Nearest::KitVoices => kit_voices_filled(value).map(|filled| filled.sound),
-        Nearest::GrooveCells => {
-            let amounts = groove_amounts(value)?;
-            let (lowest, highest) =
-                (limits::MIN_GROOVE_AMOUNT as i128, limits::MAX_GROOVE_AMOUNT as i128);
-            Some(Data::List(
-                amounts
-                    .into_iter()
-                    .map(|amount| Data::Whole(amount.clamp(lowest, highest)))
-                    .collect(),
-            ))
-        }
     }
-}
-
-/// A groove's amounts, where a value is a list of as many whole numbers as a groove may hold.
-fn groove_amounts(value: &Data) -> Option<Vec<i128>> {
-    let cells = value.as_list()?;
-    if !(limits::MIN_GROOVE_CELLS as usize..=limits::MAX_GROOVE_CELLS as usize)
-        .contains(&cells.len())
-    {
-        return None;
-    }
-    cells.iter().map(Data::as_whole).collect()
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
@@ -486,7 +464,6 @@ pub(crate) fn checked(
             refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
         }
         Check::Keyswitches => keyswitches(value),
-        Check::GrooveCells => groove_cells(value),
         Check::ScaleRoot => scale_root(value),
         Check::ScaleKind => scale_kind(value),
         Check::Statements => statement_count(value),
@@ -782,22 +759,6 @@ fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
         vec![
             (problem_keys::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
-
-/// A groove's cells: a count within its bounds, each an amount within its bounds.
-fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
-    let amounts = limits::MIN_GROOVE_AMOUNT as i128..=limits::MAX_GROOVE_AMOUNT as i128;
-    let fits = groove_amounts(value)
-        .is_some_and(|cells| cells.iter().all(|amount| amounts.contains(amount)));
-    refused_unless(fits, errors::ERR_BAD_GROOVE_CELLS, || {
-        vec![
-            (generators::FEWEST, limits::MIN_GROOVE_CELLS.into()),
-            (fill::MOST, limits::MAX_GROOVE_CELLS.into()),
-            (fill::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
-            (fill::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
             (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })

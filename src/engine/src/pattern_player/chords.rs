@@ -5,9 +5,11 @@
 //! its tensions, its omitted notes, its doubling and its Bass.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
+use llamatron_model::objects::named::KIND;
 use llamatron_model::schema::tables::limits::MIN_OCTAVE;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::scale::Scale;
@@ -153,7 +155,7 @@ impl<'a> PatternPlayer<'a> {
             };
             let kind = match kind {
                 Some(borrowed) => borrowed.scale_type()?,
-                None => scale_type_written(&named.kind().as_written())?,
+                None => scale_type_written(&named.get(&KIND))?,
             };
             return Ok(Ok(Scale::new(root, kind)));
         }

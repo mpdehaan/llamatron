@@ -13,6 +13,7 @@ use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords,
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_settings::instrument_label;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -175,18 +176,16 @@ pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<Strin
 
 pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
     match setlist.named_scale(name) {
-        Some(scale) => scale
-            .kind()
-            .as_str()
-            .and_then(ScaleType::named)
-            .map_or(Vec::new(), |kind| kind.shape().to_vec()),
+        Some(scale) => {
+            ScaleType::named(&scale.get(&KIND)).map_or(Vec::new(), |kind| kind.shape().to_vec())
+        }
         _ => Vec::new(),
     }
 }
 
 pub fn scale_root(setlist: &Setlist, name: &str) -> String {
     match setlist.named_scale(name) {
-        Some(scale) => scale.root().as_str().unwrap_or("").to_string(),
+        Some(scale) => scale.get(&ROOT),
         _ => String::new(),
     }
 }

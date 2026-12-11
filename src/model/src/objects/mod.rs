@@ -20,6 +20,7 @@ pub mod kit_hits;
 pub mod named;
 pub mod named_choice;
 pub mod named_list;
+pub mod named_settings;
 pub mod naming;
 pub mod pattern;
 pub mod rename;

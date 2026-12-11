@@ -172,7 +172,7 @@ the place. The keys that work everywhere are listed once:
 
 ## GrooveEditor
 
-- **anywhere**: `ESC` back · `←→` move · `[` dec · `]` inc · `0-9` type · `I` insert cell · `D` remove cell · `S` cell length · `N` rename
+- **anywhere**: `ESC` back · `←→` move · `[` dec · `]` inc · `0-9` type · `I` insert cell · `D` remove cell · `S` cell length · `Bksp` clear · `N` rename
 
 
 ## GroovesPage

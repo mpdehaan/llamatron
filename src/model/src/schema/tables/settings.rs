@@ -137,7 +137,6 @@ pub enum Check {
     DrawSlots,
     DriftRoot,
     DriftScaleName,
-    GrooveCells,
     GrooveChoice,
     GuitarAccents,
     GuitarBar,
@@ -165,7 +164,6 @@ pub enum Check {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Nearest {
     ArpOffsets,
-    GrooveCells,
     KitVoices,
 }
 
@@ -362,22 +360,6 @@ pub static DRAW: &[Setting] = &[
     ),
 ];
 
-pub static GROOVE: &[Setting] = &[
-    Setting {
-        name: file_format::GrooveWords::CELLS,
-        described: Described::Checked {
-            check: Check::GrooveCells,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::GrooveCells),
-        },
-    },
-    Setting {
-        name: file_format::GrooveWords::CELL_LENGTH,
-        described: Described::TimeLength { most: (1, 1), blank_allowed: false },
-    },
-];
-
 pub static INSTRUMENT: &[Setting] = &[
     Setting::text(file_format::InstrumentWords::DEVICE, errors::ERR_DEVICE_NOT_TEXT),
     Setting::whole(
@@ -461,11 +443,6 @@ pub static INSTRUMENT: &[Setting] = &[
         ],
         errors::ERR_BAD_INSTRUMENT_ROLE,
     ),
-];
-
-pub static NAMED_SCALE: &[Setting] = &[
-    Setting::checked(file_format::ScaleWords::ROOT, Check::ScaleRoot),
-    Setting::checked(file_format::ScaleWords::TYPE, Check::ScaleKind),
 ];
 
 pub static PATTERN: &[Setting] = &[

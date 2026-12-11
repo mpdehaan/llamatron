@@ -26,7 +26,6 @@ pub const DEFAULT_REPEAT: i64 = 1;
 pub const DEFAULT_MORPH_STYLE: &str = morph_styles::LEFT;
 pub const NEW_PATTERN_STEPS: i64 = 16;
 pub const DEFAULT_TRANSPOSE: i64 = 0;
-pub const DEFAULT_GROOVE_CELL_LENGTH: &str = "1/16";
 pub const DEFAULT_GROOVE: &str = GrooveWords::NO_GROOVE;
 pub const DEFAULT_LIVE_RESPONSIVENESS: &str = file_format::LiveResponsivenessWords::NEXT_BAR;
 /// The middle of the stereo field, where an instrument stands unless its Pan says.

@@ -7,6 +7,7 @@
 //! General MIDI sound through FluidSynth, while FluidSynth has channels for it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
@@ -16,6 +17,7 @@ use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
@@ -492,8 +494,8 @@ impl ImportedSongBuilder<'_> {
     fn scale_already_named(&self, key: &MusicalKey) -> Option<String> {
         for (name, item) in self.setlist.items(SetSectionWords::SCALES) {
             let Item::Scale(scale) = item else { continue };
-            if scale.root().as_written() == key.root
-                && scale.kind().as_written() == key.kind
+            if scale.get(&ROOT) == key.root
+                && scale.get(&KIND) == key.kind
                 && is_default_scale_name(name, key)
             {
                 return Some(name.clone());

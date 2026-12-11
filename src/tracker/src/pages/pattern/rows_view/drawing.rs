@@ -4,10 +4,12 @@
 //! Writes the labels and cells of the rows view, and lays out its grid.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
@@ -52,7 +54,7 @@ fn section_name(section: &str) -> &str {
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
     match setlist.named_scale(name) {
-        Some(scale) => scale.kind().as_str().unwrap_or("").to_string(),
+        Some(scale) => scale.get(&KIND),
         _ => String::new(),
     }
 }

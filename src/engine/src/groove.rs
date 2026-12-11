@@ -6,11 +6,11 @@
 //! anywhere switching grooving off. A groove that moves nothing is no groove at all.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::named::Groove as WrittenGroove;
+use llamatron_model::objects::named::{Groove as WrittenGroove, CELLS, CELL_LENGTH};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
 use llamatron_model::schema::validation::written_length;
 use llamatron_strings::errors;
@@ -62,18 +62,10 @@ impl GrooveOffsets {
     }
 
     fn written(written: &WrittenGroove) -> Rendered<GrooveOffsets> {
-        let text = written.cell_length().cloned().unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
+        let text = Data::text(written.get(&CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
             .map_err(|problem| RenderError::Refused(problem.message))?;
-        let cells: Vec<i64> = written
-            .cells()
-            .as_list()
-            .unwrap_or(&[])
-            .iter()
-            .filter_map(Data::as_whole)
-            .map(|amount| amount as i64)
-            .collect();
-        Ok(GrooveOffsets::of(&cells, cell_length))
+        Ok(GrooveOffsets::of(&written.get(&CELLS), cell_length))
     }
 
     pub fn is_straight(&self) -> bool {

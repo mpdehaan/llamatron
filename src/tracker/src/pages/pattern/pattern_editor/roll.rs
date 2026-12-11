@@ -19,12 +19,12 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use super::DIATONIC_NOTES;
 use crate::document::settings::shown_octave;
-use crate::music::chord_text::ChordScale;
 use crate::music::chord_tones::chord_tones;
 use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
 use crate::music::scales::SPELLING_OCTAVE;
+use crate::music::scene_notes::chord_scale;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 
@@ -86,10 +86,7 @@ impl<'a> Roll<'a> {
         if self.grabs(start) {
             return ghosts;
         }
-        let scale = self.scale.as_ref().and_then(|name| {
-            let held = self.setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(self.setlist, name), held.kind().as_str()?)
-        });
+        let scale = self.scale.as_ref().and_then(|name| chord_scale(self.setlist, name));
         for (degree, octave, accidental) in
             chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
         {

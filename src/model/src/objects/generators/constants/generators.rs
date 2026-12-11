@@ -55,7 +55,6 @@ pub const DRIFT: &str = "drift";
 pub const DRIFTS: &str = "drifts";
 pub const DRUMMER: &str = "drummer";
 pub const EVERY: &str = "every";
-pub const FEWEST: &str = "fewest";
 pub const FLOWING: &str = "flowing";
 pub const FOLLOW_PROGRESSION: &str = "follow_progression";
 pub const FROM_SCALE: &str = "from_scale";

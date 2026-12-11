@@ -3,16 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What every one of the model's described objects keeps, walked over each object's every setting: a value stored
 //! through its row comes back from its file, a setting at its start is left out unless it plays nothing of its own,
-//! and a number past its limits is refused. Each object the model describes adds a walk of its own rows here.
+//! and a number past its limits is refused. Each object the model describes adds a test here that walks its rows.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::AllowedValues;
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 
-use crate::objects::scene::{Scene, SceneContext};
+use crate::file::constants::file_format::ChordQualityWords;
+use crate::objects::named::{Groove, NamedScale};
+use crate::objects::scene::Scene;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::validation::KnownNames;
+use crate::values::tables::note::NoteName;
 
 /// A made-up set that holds every name it is asked about.
 struct EveryName;
@@ -39,34 +43,58 @@ impl KnownNames for EveryName {
 }
 
 /// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, the last
-/// choice, or the other side of a switch; None for a setting of text.
-fn other_value<O, C>(row: &SettingRow<O, C>, played: &PlainValue) -> Option<PlainValue> {
+/// choice, offered or worked out where the object stands, or the other side of a switch; None for a setting of text or
+/// of a list.
+fn other_value<O, C>(
+    row: &SettingRow<O, C>,
+    object: &O,
+    around: Option<&C>,
+    played: &PlainValue,
+) -> Option<PlainValue> {
+    let last = |choices: &[ShownChoice]| choices.last().map(|choice| choice.value.clone());
     match (&row.allowed, played) {
-        (AllowedValues::Between(_, highest), _) => Some(PlainValue::Whole(*highest)),
-        (AllowedValues::Listed(choices), _) => choices.last().map(|choice| choice.value.clone()),
+        (AllowedValues::Between(_, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
+            Some(PlainValue::Whole(*highest))
+        }
+        (AllowedValues::Listed(choices), _) => last(choices),
+        (AllowedValues::OneOf(offered), _) => last(&offered(object, around?)),
         (AllowedValues::YesOrNo, PlainValue::Flag(on)) => Some(PlainValue::Flag(!on)),
         (AllowedValues::YesOrNo, _) => Some(PlainValue::Flag(true)),
         _ => None,
     }
 }
 
-#[test]
-fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
-    let rows: Vec<SettingRow<Scene, SceneContext<'_>>> = Scene::rows();
-    let new =
-        Scene::from_data(&Data::map_of(Vec::new()), &EveryName).expect("an empty scene reads");
-    for row in &rows {
+/// An object as its file gives it back, and its file.
+struct Filing<O> {
+    read: fn(&Data) -> O,
+    written: fn(&O) -> Data,
+}
+
+/// Walks a new object's every row, where it stands where one is given: a value stored through the row comes back from
+/// its file, a setting the new object leaves out is left out at its start unless it plays nothing of its own, and a
+/// number past its limits is refused.
+fn walk_every_setting<O: Clone + 'static, C>(
+    new: &O,
+    around: Option<&C>,
+    rows: &[SettingRow<O, C>],
+    filing: &Filing<O>,
+) {
+    for row in rows {
         let name = row.setting.unwrap_or_default();
-        let played = row.value.played(&new);
-        let Some(value) = other_value(row, &played) else { continue };
-        let mut scene = new.clone();
-        assert!(row.value.store(&mut scene, &value).is_ok(), "{name} takes {value:?}");
-        let read = Scene::from_data(&scene.to_data(), &EveryName).expect("a scene it wrote reads");
-        assert_eq!(row.value.own(&read), row.value.own(&scene), "{name} comes back from its file");
-        if played != PlainValue::Nothing {
+        let played = row.value.played(new);
+        let Some(value) = other_value(row, new, around, &played) else { continue };
+        let mut object = new.clone();
+        assert!(row.value.store(&mut object, &value).is_ok(), "{name} takes {value:?}");
+        let read = (filing.read)(&(filing.written)(&object));
+        assert_eq!(row.value.own(&read), row.value.own(&object), "{name} comes back from its file");
+        if played != PlainValue::Nothing && row.value.own(new) == PlainValue::Nothing {
             let mut at_start = new.clone();
             assert!(row.value.store(&mut at_start, &played).is_ok(), "{name} takes its start");
-            assert_eq!(at_start.to_data().get(name), None, "{name} at its start is left out");
+            assert_eq!(
+                (filing.written)(&at_start).get(name),
+                None,
+                "{name} at its start is left out"
+            );
         }
         if let AllowedValues::Between(_, highest) = row.allowed {
             let mut past = new.clone();
@@ -76,4 +104,31 @@ fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
             );
         }
     }
+}
+
+#[test]
+fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
+    let read = |data: &Data| Scene::from_data(data, &EveryName).expect("a scene it wrote reads");
+    let new = read(&Data::map_of(Vec::new()));
+    walk_every_setting(&new, None, &Scene::rows(), &Filing { read, written: Scene::to_data });
+}
+
+#[test]
+fn every_scale_setting_comes_back_from_its_file() {
+    let read = |data: &Data| NamedScale::from_data(data).expect("a scale it wrote reads");
+    let new = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
+    let rows = NamedScale::layout().rows();
+    walk_every_setting(&new, Some(&()), &rows, &Filing { read, written: NamedScale::to_data });
+}
+
+#[test]
+fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
+    let read = |data: &Data| Groove::from_data(data).expect("a groove it wrote reads");
+    let rows = Groove::layout().rows();
+    walk_every_setting(
+        &Groove::straight(1),
+        None,
+        &rows,
+        &Filing { read, written: Groove::to_data },
+    );
 }

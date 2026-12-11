@@ -278,6 +278,7 @@ pub mod GrooveEditor {
     pub use crate::keys::bindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
+    pub use crate::keys::bindings::ValueField::CLEAR;
     pub static CLASS: KeyClass = KeyClass {
         name: "GrooveEditor",
         keys: &[
@@ -289,6 +290,7 @@ pub mod GrooveEditor {
             &INSERT_CELL,
             &REMOVE_CELL,
             &CELL_LENGTH,
+            &CLEAR,
             &RENAME,
         ],
         help_only: &[],

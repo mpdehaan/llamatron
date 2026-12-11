@@ -15,6 +15,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -297,7 +298,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
 
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {
     match setlist.named_scale(name) {
-        Some(scale) => ChordScale::new(&scale_root(setlist, name), scale.kind().as_str()?),
+        Some(scale) => ChordScale::new(&scale_root(setlist, name), &scale.get(&KIND)),
         _ => None,
     }
 }

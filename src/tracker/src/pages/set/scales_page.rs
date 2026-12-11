@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Scales page, which lists the set's scales.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::setlist::Item;
 use llamatron_strings::{legends, messages, names, shown};
 
@@ -83,8 +85,7 @@ impl ListPageContent for ScalesPage {
             } else {
                 ""
             };
-            let root = scale.root().as_str().unwrap_or("").to_string();
-            let kind = scale.kind().as_str().unwrap_or("").to_string();
+            let (root, kind) = (scale.get(&ROOT), scale.get(&KIND));
             let notes = shown::scale_root_and_kind(&root, &kind);
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.shape().len());
             let uses = uses_of(setlist, SetSectionWords::SCALES, name).len();
