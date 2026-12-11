@@ -17,11 +17,11 @@ pub use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
 use crate::constants::pages;
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
-use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -82,7 +82,7 @@ pub trait Listing: Identity + 'static {
     }
 
     fn row_style(&self, _app: &App, _row: &str) -> String {
-        Style::PLAIN.to_string()
+        Styles::PLAIN.to_string()
     }
 
     fn every_row(&self, app: &App) -> Vec<Row> {
@@ -102,7 +102,7 @@ pub trait Listing: Identity + 'static {
         false
     }
     /// Returns whether the row moved.
-    fn carry_row(&mut self, _app: &mut App, _place: usize, _step: Step) -> bool {
+    fn carry_row(&mut self, _app: &mut App, _place: usize, _step: StepWay) -> bool {
         false
     }
 
@@ -309,7 +309,7 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-impl<L: Listing> Named for ListPage<L> {
+impl<L: Listing> HasKeyClass for ListPage<L> {
     fn name(&self) -> &'static str {
         self.listing.name()
     }
@@ -368,10 +368,10 @@ impl<L: Listing> Page for ListPage<L> {
         self.put_cursor_on(app, row);
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
-        Drawn { lines: self.table_lines(app, Size { width, height }, CursorMark::Shown), map }
+        PageImage { lines: self.table_lines(app, Size { width, height }, CursorMark::Shown), map }
     }
 
     fn identity(&self) -> &dyn Identity {

@@ -12,9 +12,9 @@ use llamatron_strings::messages;
 use crate::fields::setting_specs::track::kind_name;
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
@@ -61,7 +61,7 @@ impl NewPatternDialog {
         self.row == KIND || (self.row == SCALE_LENGTH && !self.kind.is_drum())
     }
 
-    fn step(&mut self, step: Step) {
+    fn step(&mut self, step: StepWay) {
         if self.row == KIND {
             let place = KINDS.iter().position(|kind| *kind == self.kind);
             self.kind = KINDS[stepped_place(place.unwrap_or(0), KINDS.len(), step)];
@@ -113,7 +113,7 @@ impl NewPatternDialog {
     }
 }
 
-impl Named for NewPatternDialog {
+impl HasKeyClass for NewPatternDialog {
     fn name(&self) -> &'static str {
         "NewPatternDialog"
     }
@@ -160,12 +160,12 @@ static KEYS: KeyTable<NewPatternDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::LESS,
             when: NewPatternDialog::can_step,
-            action: |dialog, _, _| dialog.step(Step::Back),
+            action: |dialog, _, _| dialog.step(StepWay::Back),
         },
         KeyEntry {
             binding: &Keys::MORE,
             when: NewPatternDialog::can_step,
-            action: |dialog, _, _| dialog.step(Step::Forward),
+            action: |dialog, _, _| dialog.step(StepWay::Forward),
         },
         KeyEntry {
             binding: &Keys::OK,

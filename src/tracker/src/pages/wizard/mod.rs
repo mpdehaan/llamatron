@@ -49,13 +49,13 @@ use self::state::{ChartOf, WizardState};
 use crate::dialogs::rename::{ask_new_name, SongRename};
 use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::fields::field::Field;
-use crate::fields::field_page::{FieldPage, Form, FormKeyEntry, FormKeyPress, Node};
-use crate::fields::tab_box::{Tab, TabBox};
+use crate::fields::field_page::{FieldPage, FieldPageContent, FormKeyEntry, FormKeyPress, Node};
+use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{KeyClass, WizardPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::say_carried;
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::dialog::TitleKind;
@@ -90,7 +90,7 @@ pub fn open_wizard(app: &mut App) {
     app.show_page(Box::new(page));
 }
 
-impl Named for SongWizard {
+impl HasKeyClass for SongWizard {
     fn name(&self) -> &'static str {
         "SongWizardPage"
     }
@@ -130,7 +130,7 @@ fn foot_keys(has_before: bool, has_after: bool) -> Vec<KeyItem> {
 }
 
 /// Each tab with the keys that turn to the tabs beside it said under its box.
-fn with_feet(tabs: Vec<Tab>) -> Vec<Tab> {
+fn with_feet(tabs: Vec<FieldTab>) -> Vec<FieldTab> {
     let last = tabs.len().saturating_sub(1);
     tabs.into_iter()
         .enumerate()
@@ -138,7 +138,7 @@ fn with_feet(tabs: Vec<Tab>) -> Vec<Tab> {
         .collect()
 }
 
-impl Form for SongWizard {
+impl FieldPageContent for SongWizard {
     fn returned_to(&self, app: &mut App) {
         returned_from_editing(app, &self.state);
     }
@@ -215,7 +215,7 @@ impl Form for SongWizard {
         self.state.borrow().is_carrying()
     }
 
-    fn take_cursor_step(&mut self) -> Option<Step> {
+    fn take_cursor_step(&mut self) -> Option<StepWay> {
         self.state.borrow_mut().take_cursor_step()
     }
 }

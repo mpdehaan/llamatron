@@ -10,7 +10,7 @@ use llamatron_strings::{legends, messages, names, shown};
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::prelude::*;
@@ -47,7 +47,7 @@ const COLUMNS: [TableColumn<'static>; 4] = [
 
 pub struct ScalesPage;
 
-impl Named for ScalesPage {
+impl HasKeyClass for ScalesPage {
     fn name(&self) -> &'static str {
         "ScalesPage"
     }

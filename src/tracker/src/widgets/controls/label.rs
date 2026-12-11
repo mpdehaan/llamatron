@@ -6,18 +6,18 @@
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Label {
     pub text: String,
-    pub role: Role,
+    pub role: TextRole,
 }
 
 impl Label {
     pub fn value(text: &str) -> Label {
-        Label { text: text.to_string(), role: Role::Value }
+        Label { text: text.to_string(), role: TextRole::Value }
     }
 
     pub fn line(&self) -> Text {
@@ -43,7 +43,7 @@ mod tests {
     #[test]
     fn a_label_is_one_line_as_wide_as_its_text_in_its_role() {
         let text = "▣ Synth: Pocket";
-        let label = Label { text: text.to_string(), role: Role::Remark };
+        let label = Label { text: text.to_string(), role: TextRole::Remark };
         let size = label.measure(0);
         assert_eq!(size.width, cell_width(text));
         assert_eq!(size.height, 1);

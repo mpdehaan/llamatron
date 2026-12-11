@@ -10,9 +10,9 @@ use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
+use crate::screen::drawing::{cursor_mark, fit, marked_row, Styles};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 
 /// In the order of MSG_EXPORT_CATEGORIES, whose last category, PDF, is not offered.
@@ -69,17 +69,17 @@ impl ExportDialog {
         }
         let mut lines = vec![Text::styled(
             &fit(&format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING), width),
-            Style::DIM,
+            Styles::DIM,
         )];
         for (place, text) in labels::MSG_MIDI_EXPORT_CHOICES.iter().enumerate() {
             let here = place == self.flyout_row;
-            lines.push(marked_row(here, text, width, Style::PLAIN));
+            lines.push(marked_row(here, text, width, Styles::PLAIN));
         }
         Some(lines)
     }
 }
 
-impl Named for ExportDialog {
+impl HasKeyClass for ExportDialog {
     fn name(&self) -> &'static str {
         "ExportDialog"
     }

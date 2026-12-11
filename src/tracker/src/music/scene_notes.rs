@@ -232,7 +232,7 @@ pub fn scene_notes(
     })
 }
 
-pub struct Effective {
+pub struct SceneInEffect {
     pub tempo: String,
     pub tempo_source: &'static str,
     pub scale: Option<String>,
@@ -250,7 +250,7 @@ fn tempo_text(tempo: Rational) -> String {
     }
 }
 
-pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
+pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
     let scene = song.scenes().get(index)?;
     let mut tempo = tempo_text(tempo_in(scene, song));
     let mut tempo_source = if scene.own(&scene::TEMPO).is_some() {
@@ -284,7 +284,15 @@ pub fn effective_values(song: &Song, index: usize) -> Option<Effective> {
             }
         }
     }
-    Some(Effective { tempo, tempo_source, scale, scale_source, groove, groove_source, clip_scales })
+    Some(SceneInEffect {
+        tempo,
+        tempo_source,
+        scale,
+        scale_source,
+        groove,
+        groove_source,
+        clip_scales,
+    })
 }
 
 pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {

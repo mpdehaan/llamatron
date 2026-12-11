@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides where the arrows move the cursor inside a tab box (SP3 in UX_DRAWING.md).
 
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 pub(super) const TOP_BAND: i64 = -1;
 const FIRST_COLUMN: i64 = 0;
@@ -22,13 +22,13 @@ pub enum BoxMove {
     Below,
 }
 
-pub struct TabLayout {
+pub struct TabCursorMap {
     positions: Vec<TabPosition>,
 }
 
-impl TabLayout {
-    pub fn new(positions: Vec<TabPosition>) -> TabLayout {
-        TabLayout { positions }
+impl TabCursorMap {
+    pub fn new(positions: Vec<TabPosition>) -> TabCursorMap {
+        TabCursorMap { positions }
     }
 
     pub fn position(&self, index: usize) -> TabPosition {
@@ -63,7 +63,7 @@ impl TabLayout {
             .map_or(BoxMove::Tabs, |field| BoxMove::Field(*field))
     }
 
-    pub fn beside(&self, index: usize, step: Step) -> usize {
+    pub fn beside(&self, index: usize, step: StepWay) -> usize {
         let position = self.positions[index];
         let fields = self.column_fields(position.band, position.column + step.offset());
         self.nearest(fields, position.line).unwrap_or(index)
@@ -144,12 +144,12 @@ impl TabLayout {
 mod tests {
     use super::*;
 
-    fn two_columns() -> TabLayout {
+    fn two_columns() -> TabCursorMap {
         let band = 0;
         let at = |column, line| TabPosition { band, column, line };
         let (first, second) = (0, 1);
         let (top, middle, bottom) = (0, 1, 2);
-        TabLayout::new(vec![
+        TabCursorMap::new(vec![
             at(first, top),
             at(first, middle),
             at(first, bottom),
@@ -174,9 +174,9 @@ mod tests {
     fn left_and_right_go_to_the_nearest_field_beside_and_stop_at_the_sides() {
         let layout = two_columns();
         let (first_foot, second_head, second_foot) = (2, 3, 4);
-        assert_eq!(layout.beside(first_foot, Step::Forward), second_foot);
-        assert_eq!(layout.beside(second_head, Step::Back), 0);
-        assert_eq!(layout.beside(first_foot, Step::Back), first_foot);
+        assert_eq!(layout.beside(first_foot, StepWay::Forward), second_foot);
+        assert_eq!(layout.beside(second_head, StepWay::Back), 0);
+        assert_eq!(layout.beside(first_foot, StepWay::Back), first_foot);
         assert!(layout.has_columns_beside(first_foot));
     }
 
@@ -195,6 +195,6 @@ mod tests {
         assert_eq!(layout.entry_from_below(), Some(first_foot));
         let second_foot = 4;
         assert_eq!(layout.closest_field(layout.position(second_foot)), second_foot);
-        assert_eq!(TabLayout::new(Vec::new()).entry_from_below(), None);
+        assert_eq!(TabCursorMap::new(Vec::new()).entry_from_below(), None);
     }
 }

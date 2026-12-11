@@ -196,7 +196,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let editor = InstrumentEditor { name: fish_key() };
     let page = FieldPage::new(editor);
-    let page_name = Named::name(&page).to_string();
+    let page_name = HasKeyClass::name(&page).to_string();
     tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();

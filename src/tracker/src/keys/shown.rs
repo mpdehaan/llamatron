@@ -7,7 +7,7 @@ use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
 use crate::keys::constants::keys;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 #[derive(Clone, Debug)]
 pub struct KeyItem {
@@ -51,10 +51,10 @@ impl KeyItem {
         std::ptr::eq(self.binding, binding)
     }
 
-    pub fn step_of(&self, key: &str) -> Step {
+    pub fn step_of(&self, key: &str) -> StepWay {
         match &self.binding.keys {
-            Keys::Steps { back, .. } if back.contains(&key) => Step::Back,
-            _ => Step::Forward,
+            Keys::Steps { back, .. } if back.contains(&key) => StepWay::Back,
+            _ => StepWay::Forward,
         }
     }
 

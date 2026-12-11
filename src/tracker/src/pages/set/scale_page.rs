@@ -20,10 +20,10 @@ use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::music::scales::scale_notes;
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::prelude::*;
-use crate::screen::drawing::{Style, INDENT};
+use crate::screen::drawing::{Styles, INDENT};
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
@@ -73,7 +73,7 @@ impl ScalePage {
     }
 }
 
-impl Named for ScalePage {
+impl HasKeyClass for ScalePage {
     fn name(&self) -> &'static str {
         "ScalePage"
     }
@@ -142,8 +142,8 @@ impl SettingsPage for ScalePage {
         );
         let half_steps = scale_kind_name(&kind).map_or(Vec::new(), |kind| kind.shape().to_vec());
         let mut lines = vec![
-            Text::styled(&format!("{INDENT}{notes}"), Style::DIM),
-            Text::styled(&self.uses_line(app), Style::DIM),
+            Text::styled(&format!("{INDENT}{notes}"), Styles::DIM),
+            Text::styled(&self.uses_line(app), Styles::DIM),
             Text::default(),
         ];
         let keyboard = Keyboard { root, half_steps, chord: Vec::new() };

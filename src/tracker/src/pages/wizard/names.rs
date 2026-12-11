@@ -8,7 +8,7 @@ use llamatron_song_writing::chart::{Section, SectionKind};
 use llamatron_song_writing::energy::Arc;
 
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub(super) fn arc_name(arc: Arc) -> &'static str {
     match arc {
@@ -75,7 +75,7 @@ pub(super) fn tune_node_name(part: SectionKind) -> String {
 
 /// A value shown with where it comes from.
 pub(super) fn from(above: Above, value: &str) -> String {
-    FromAbove { value, above }.shown()
+    InheritedLabel { value, above }.shown()
 }
 
 /// Names joined into one line of a summary.

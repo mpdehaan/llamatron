@@ -12,8 +12,8 @@ use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Edge, Frame};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::{PressOutcome, Widget};
 
 const BOXED_LINES: usize = 3;
@@ -82,7 +82,7 @@ impl ButtonRow {
         for (index, button) in self.buttons.iter().enumerate() {
             if index > 0 {
                 for line in &mut lines {
-                    line.append(SPACE, style_of(Role::Plain));
+                    line.append(SPACE, style_of(TextRole::Plain));
                 }
                 left += 1;
             }
@@ -102,7 +102,10 @@ impl ButtonRow {
             let mut line = cursor_text(has_cursor);
             let name =
                 named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, button.label.as_str().into())]);
-            line.append(&name, style_of(if has_cursor { Role::Chosen } else { Role::Plain }));
+            line.append(
+                &name,
+                style_of(if has_cursor { TextRole::Chosen } else { TextRole::Plain }),
+            );
             let size = Size { width: line.cell_len(), height: 1 };
             map.add(index, Area { left: 0, top: index, size });
             lines.push(line);
@@ -113,18 +116,18 @@ impl ButtonRow {
     fn box_button(&self, lines: &mut [Text], button: &Button, chosen: bool) {
         let frame = Frame::new(if chosen { Weight::Double } else { Weight::Light });
         let inner = button.inner_width();
-        let plain = style_of(Role::Plain);
-        lines[0].append(&frame.edge(Edge::Top, inner), plain);
+        let plain = style_of(TextRole::Plain);
+        lines[0].append(&frame.edge(FrameEdge::Top, inner), plain);
         lines[NAME_LINE].append(&format!("{}{SPACE}", frame.bar()), plain);
         let key = button.shown_key();
         if !key.is_empty() {
-            lines[NAME_LINE].append(&key, style_of(Role::Key));
+            lines[NAME_LINE].append(&key, style_of(TextRole::Key));
             lines[NAME_LINE].append(SPACE, plain);
         }
-        let name_role = if chosen { Role::Chosen } else { Role::Plain };
+        let name_role = if chosen { TextRole::Chosen } else { TextRole::Plain };
         lines[NAME_LINE].append(&button.label, style_of(name_role));
         lines[NAME_LINE].append(&format!("{SPACE}{}", frame.bar()), plain);
-        lines[BOTTOM_LINE].append(&frame.edge(Edge::Bottom, inner), plain);
+        lines[BOTTOM_LINE].append(&frame.edge(FrameEdge::Bottom, inner), plain);
     }
 }
 

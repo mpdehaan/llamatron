@@ -5,35 +5,35 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::Control;
-use crate::fields::field::Enter;
+use crate::fields::controls::FieldControl;
+use crate::fields::field::EnterAction;
 
 #[derive(Clone, Debug)]
-pub(crate) enum ListedControl {
+pub(crate) enum NameRowControl {
     Name(usize),
     Add,
 }
 
-impl Control for ListedControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for NameRowControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         match self {
-            ListedControl::Name(_) => Enter::with_legend(legends::LegendWord::EDIT),
-            ListedControl::Add => Enter::with_legend(legends::LegendWord::ADD),
+            NameRowControl::Name(_) => EnterAction::with_legend(legends::LegendWord::EDIT),
+            NameRowControl::Add => EnterAction::with_legend(legends::LegendWord::ADD),
         }
     }
 
     fn list_index(&self) -> Option<usize> {
         match self {
-            ListedControl::Name(index) => Some(*index),
-            ListedControl::Add => None,
+            NameRowControl::Name(index) => Some(*index),
+            NameRowControl::Add => None,
         }
     }
 
     fn is_last_in_list(&self) -> bool {
-        matches!(self, ListedControl::Add)
+        matches!(self, NameRowControl::Add)
     }
 }

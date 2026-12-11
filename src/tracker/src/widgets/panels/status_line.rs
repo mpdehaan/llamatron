@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::screen::drawing::{fit, SPACE};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub struct StatusLine<'a> {
@@ -17,7 +17,7 @@ pub struct StatusLine<'a> {
 
 impl StatusLine<'_> {
     pub fn line(&self, width: usize) -> Text {
-        let role = if self.is_refusal { Role::Refusal } else { Role::Remark };
+        let role = if self.is_refusal { TextRole::Refusal } else { TextRole::Remark };
         let fitted = fit(self.message, width.saturating_sub(SPACE.len()));
         Text::styled(&format!("{SPACE}{fitted}"), style_of(role))
     }

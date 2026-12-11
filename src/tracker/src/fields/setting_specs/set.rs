@@ -12,11 +12,11 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{SettingsTarget, TheSet};
+use crate::fields::settings_target::{SetRef, SettingsTarget};
 use crate::pages::set::notes_page::NotesPage;
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<TheSet>] = &[
+pub static SETTINGS: &[SettingSpec<SetRef>] = &[
     SettingSpec::hints(SetField::Title),
     SettingSpec::hints(SetField::Author),
     SettingSpec::hints(SetField::Description),
@@ -41,7 +41,7 @@ fn open_notes(app: &mut App) {
     app.say(messages::MSG_EDITING);
 }
 
-fn notes_field(app: &App, _set: &TheSet) -> Field {
+fn notes_field(app: &App, _set: &SetRef) -> Field {
     let notes = app.document.setlist().notes().unwrap_or_default();
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
     let shown = if first.is_empty() { marks::MSG_NONE_SHOWN } else { first };
@@ -53,14 +53,14 @@ fn change_visualizer(app: &mut App, change: &Edit) {
         return;
     };
     let value = Some(Data::text(chosen));
-    TheSet.write(app, SetField::Visualizer, value);
+    SetRef.write(app, SetField::Visualizer, value);
 }
 
 fn clear_visualizer(app: &mut App) {
-    TheSet.write(app, SetField::Visualizer, None);
+    SetRef.write(app, SetField::Visualizer, None);
 }
 
-fn visualizer_field(app: &App, _set: &TheSet) -> Field {
+fn visualizer_field(app: &App, _set: &SetRef) -> Field {
     let written = app.document.setlist().visualizer();
     let current = written.as_deref();
     let first = marks::MSG_NONE_SHOWN;
@@ -99,10 +99,10 @@ fn change_hidden_visualizers(app: &mut App, change: &Edit) {
     };
     let names = picked.iter().map(|name| Data::text(name)).collect();
     let value = (!picked.is_empty()).then_some(Data::List(names));
-    TheSet.write(app, SetField::HiddenVisualizers, value);
+    SetRef.write(app, SetField::HiddenVisualizers, value);
 }
 
-fn hidden_visualizers_field(app: &App, _set: &TheSet) -> Field {
+fn hidden_visualizers_field(app: &App, _set: &SetRef) -> Field {
     let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
     let mut names = Vec::new();
     for name in &hidden {

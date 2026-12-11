@@ -8,18 +8,18 @@ use crate::widgets::boxes::{junction, Arms, Weight};
 pub(crate) const BOX_SIDES: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Edge {
+pub enum FrameEdge {
     Top,
     Between,
     Bottom,
 }
 
-impl Edge {
+impl FrameEdge {
     fn vertical_arms(self, weight: Weight) -> Arms {
         let (up, down) = match self {
-            Edge::Top => (Weight::None, weight),
-            Edge::Between => (weight, weight),
-            Edge::Bottom => (weight, Weight::None),
+            FrameEdge::Top => (Weight::None, weight),
+            FrameEdge::Between => (weight, weight),
+            FrameEdge::Bottom => (weight, Weight::None),
         };
         Arms { up, down, ..Arms::default() }
     }
@@ -35,11 +35,11 @@ impl Frame {
         Frame { weight }
     }
 
-    pub fn edge(&self, edge: Edge, inner_width: usize) -> String {
+    pub fn edge(&self, edge: FrameEdge, inner_width: usize) -> String {
         self.rule(edge, &[inner_width])
     }
 
-    pub fn rule(&self, edge: Edge, cells: &[usize]) -> String {
+    pub fn rule(&self, edge: FrameEdge, cells: &[usize]) -> String {
         let (left, right) = self.corners(edge);
         let joint = junction(edge.vertical_arms(self.weight).with(Arms::horizontal(self.weight)));
         let runs: Vec<String> = cells.iter().map(|width| self.run(*width)).collect();
@@ -50,13 +50,13 @@ impl Frame {
         junction(Arms::horizontal(self.weight)).repeat(cells)
     }
 
-    pub fn corners_and_runs(&self, edge: Edge) -> (String, String) {
+    pub fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
         let (left, right) = self.corners(edge);
         let run = self.run(1);
         (format!("{left}{run}"), format!("{run}{right}"))
     }
 
-    fn corners(&self, edge: Edge) -> (&'static str, &'static str) {
+    fn corners(&self, edge: FrameEdge) -> (&'static str, &'static str) {
         let vertical_arms = edge.vertical_arms(self.weight);
         let left = junction(vertical_arms.with(Arms { right: self.weight, ..Arms::default() }));
         let right = junction(vertical_arms.with(Arms { left: self.weight, ..Arms::default() }));
@@ -80,7 +80,7 @@ mod tests {
         for weight in [Weight::Light, Weight::Heavy, Weight::Double] {
             let frame = Frame::new(weight);
             for inner_width in 0..most_inner {
-                for edge in [Edge::Top, Edge::Bottom] {
+                for edge in [FrameEdge::Top, FrameEdge::Bottom] {
                     let drawn = frame.edge(edge, inner_width);
                     assert_eq!(
                         cell_width(&drawn),
@@ -93,12 +93,12 @@ mod tests {
         let light = Frame::new(Weight::Light);
         let inner_width = 3;
         assert_eq!(
-            light.edge(Edge::Top, inner_width),
+            light.edge(FrameEdge::Top, inner_width),
             format!("{}{}{}", Box::TOP_LEFT, Box::RULE.repeat(inner_width), Box::TOP_RIGHT)
         );
         let heavy = Frame::new(Weight::Heavy);
         assert_eq!(
-            heavy.edge(Edge::Bottom, inner_width),
+            heavy.edge(FrameEdge::Bottom, inner_width),
             format!(
                 "{}{}{}",
                 Box::HEAVY_BOTTOM_LEFT,
@@ -113,18 +113,18 @@ mod tests {
     fn a_rule_across_cells_meets_them_in_joints_of_its_edge() {
         let light = Frame::new(Weight::Light);
         let cells = [2, 1];
-        let rule = |edge: Edge| light.rule(edge, &cells);
+        let rule = |edge: FrameEdge| light.rule(edge, &cells);
         let (two, one) = (Box::RULE.repeat(cells[0]), Box::RULE.repeat(cells[1]));
         assert_eq!(
-            rule(Edge::Top),
+            rule(FrameEdge::Top),
             format!("{}{two}{}{one}{}", Box::TOP_LEFT, Box::TOP_TEE, Box::TOP_RIGHT)
         );
         assert_eq!(
-            rule(Edge::Between),
+            rule(FrameEdge::Between),
             format!("{}{two}{}{one}{}", Box::LEFT_TEE, Box::CROSS, Box::RIGHT_TEE)
         );
         assert_eq!(
-            rule(Edge::Bottom),
+            rule(FrameEdge::Bottom),
             format!("{}{two}{}{one}{}", Box::BOTTOM_LEFT, Box::BOTTOM_TEE, Box::BOTTOM_RIGHT)
         );
     }

@@ -21,15 +21,15 @@ use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
 
@@ -99,7 +99,7 @@ impl GrooveEditor {
     }
 }
 
-impl Named for GrooveEditor {
+impl HasKeyClass for GrooveEditor {
     fn name(&self) -> &'static str {
         "GrooveEditor"
     }
@@ -199,9 +199,9 @@ impl OneRow for GrooveEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine> {
+    ) -> Vec<RowGridLine> {
         let RowWindow { first, last, step, .. } = window;
         let (cells, length) = groove_of(app, &self.name);
         let title = named(
@@ -213,20 +213,22 @@ impl OneRow for GrooveEditor {
         );
         let mut lines = vec![
             heading(title, HeadingStyle::Bold),
-            GridLine::Drawn(Text::styled(
+            RowGridLine::Drawn(Text::styled(
                 &named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, length.as_str().into())]),
-                Style::DIM,
+                Styles::DIM,
             )),
-            GridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Style::DIM)),
+            RowGridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Styles::DIM)),
         ];
         if is_factory_groove(&self.name) {
-            lines
-                .push(GridLine::Drawn(Text::styled(messages::MSG_FACTORY_GROOVE_NOTE, Style::DIM)));
+            lines.push(RowGridLine::Drawn(Text::styled(
+                messages::MSG_FACTORY_GROOVE_NOTE,
+                Styles::DIM,
+            )));
         }
         let count = last - first;
-        lines.push(GridLine::Drawn(Text::default()));
-        lines.push(GridLine::Rule { edge: Edge::Top, count });
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Drawn(Text::default()));
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Top, count });
+        lines.push(RowGridLine::Row {
             label: labels::MSG_CELL_ROW_LABEL.to_string(),
             cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
             selected: None,
@@ -235,13 +237,13 @@ impl OneRow for GrooveEditor {
         let amounts = (first..last)
             .map(|place| (place, cells[place].map_or("None".to_string(), |cell| cell.to_string())))
             .collect();
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Row {
             label: labels::MSG_AMOUNT_ROW_LABEL.to_string(),
             cells: amounts,
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         lines
     }
 

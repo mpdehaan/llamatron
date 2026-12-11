@@ -15,7 +15,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::{Clearing, Field};
 use crate::fields::gauges::{bounded_gauge, strided_bounded_gauge, BoundedNumber};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
@@ -69,7 +69,7 @@ impl InstrumentEditor {
         instrument: &Instrument,
         engine: EngineSettings,
         wiring: &mut Wiring,
-    ) -> Tab {
+    ) -> FieldTab {
         let mut settings = Vec::new();
         if instrument.other_track().is_none() {
             let default_velocity = Write::Setting(InstrumentField::DefaultVelocity);
@@ -86,7 +86,7 @@ impl InstrumentEditor {
             columns.push(TabColumn::new(None, settings));
         }
         columns.push(engine.column);
-        let mut tab = Tab::new(synths::MSG_INSTRUMENT_SETTINGS_TAB, columns);
+        let mut tab = FieldTab::new(synths::MSG_INSTRUMENT_SETTINGS_TAB, columns);
         tab.top = vec![engine.field];
         tab
     }

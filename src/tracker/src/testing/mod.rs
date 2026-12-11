@@ -12,7 +12,7 @@ use llamatron_screen_reader::reader::press;
 use crate::keybindings::PromptDialog as PromptKeys;
 use crate::keys::bindings::{Binding, Keys};
 use crate::keys::shown::first_key;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::main::tracker::Tracker;
 use crate::widgets::geometry::Area;
 use crate::widgets::map::Map;
@@ -22,10 +22,10 @@ pub(crate) const LARGE_WIDTH: usize = 160;
 pub(crate) const LARGE_HEIGHT: usize = 50;
 
 /// The key that steps a binding one way: its first back or forward key, or its first key where it does not step.
-pub(crate) fn step_key(binding: &Binding, step: Step) -> &'static str {
+pub(crate) fn step_key(binding: &Binding, step: StepWay) -> &'static str {
     match (&binding.keys, step) {
-        (Keys::Steps { back, .. }, Step::Back) => back[0],
-        (Keys::Steps { forward, .. }, Step::Forward) => forward[0],
+        (Keys::Steps { back, .. }, StepWay::Back) => back[0],
+        (Keys::Steps { forward, .. }, StepWay::Forward) => forward[0],
         _ => first_key(binding),
     }
 }

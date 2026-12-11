@@ -8,7 +8,7 @@
 //!
 //! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
-use super::{FrameClock, FrameInput, Mode};
+use super::{FrameClock, FrameInput, VisualizerDrawing};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::drawing::SPACE;
@@ -148,19 +148,19 @@ pub trait Painter {
 }
 
 /// A painting mode as the visualizer shows it: sized to its area, starting again when the area changes.
-pub struct Painted<P: Painter> {
+pub struct SizedPainter<P: Painter> {
     painter: P,
     size: Option<(usize, usize)>,
     clock: FrameClock,
 }
 
-impl<P: Painter> Painted<P> {
-    pub fn new(painter: P) -> Painted<P> {
-        Painted { painter, size: None, clock: FrameClock::default() }
+impl<P: Painter> SizedPainter<P> {
+    pub fn new(painter: P) -> SizedPainter<P> {
+        SizedPainter { painter, size: None, clock: FrameClock::default() }
     }
 }
 
-impl<P: Painter> Mode for Painted<P> {
+impl<P: Painter> VisualizerDrawing for SizedPainter<P> {
     fn option(&self) -> &'static str {
         P::OPTION
     }

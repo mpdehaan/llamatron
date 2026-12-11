@@ -11,11 +11,11 @@ mod steps;
 use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeyContext, SlotKeys};
-pub(crate) use self::kinds::Chosen;
+pub(crate) use self::kinds::ChosenName;
 pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
-pub use self::steps::{stepped, EndBehavior, Steps};
+pub use self::steps::{stepped, ChoiceStepper, EndBehavior};
 use crate::dialogs::MessageDialog;
-use crate::fields::controls::Control;
+use crate::fields::controls::FieldControl;
 use crate::fields::handlers::Handlers;
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::ValueField as ValueKeys;
@@ -49,20 +49,20 @@ impl Explanation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Enter {
+pub(crate) enum EnterAction {
     OpensPicker,
     Does(String),
 }
 
-impl Enter {
-    pub(crate) fn with_legend(what: &str) -> Option<Enter> {
-        Some(Enter::Does(what.to_string()))
+impl EnterAction {
+    pub(crate) fn with_legend(what: &str) -> Option<EnterAction> {
+        Some(EnterAction::Does(what.to_string()))
     }
 
     pub(crate) fn legend_word(&self) -> &str {
         match self {
-            Enter::OpensPicker => legends::LegendWord::CHOOSE,
-            Enter::Does(what) => what,
+            EnterAction::OpensPicker => legends::LegendWord::CHOOSE,
+            EnterAction::Does(what) => what,
         }
     }
 }
@@ -92,7 +92,7 @@ pub struct Field {
     pub label: String,
     pub label_override: Option<String>,
     value: String,
-    pub(crate) control: Box<dyn Control>,
+    pub(crate) control: Box<dyn FieldControl>,
     pub(crate) clear: Option<Clearing>,
     pub(crate) handlers: Handlers,
     /// Whether a blank line stands above it in its column, setting it apart from the fields before it.
@@ -140,7 +140,7 @@ impl Field {
     }
 
     pub(crate) fn opens_picker(&self) -> bool {
-        self.control.enter() == Some(Enter::OpensPicker)
+        self.control.enter() == Some(EnterAction::OpensPicker)
     }
 
     #[cfg(test)]

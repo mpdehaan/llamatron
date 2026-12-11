@@ -15,7 +15,7 @@ use super::composition_panels::{
 use super::names::tune_node_name;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 
 /// A node of the tree, as the panel beside it is chosen by.
@@ -137,7 +137,7 @@ fn panel_of(view: &CompositionView<'_>, node: CompositionNode) -> Option<TabColu
     }
 }
 
-pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> Tab {
+pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> FieldTab {
     let rows = TreeRows { state: view.state, tab: TreeTab::Composition, carried: None };
     let nodes = composition_nodes(app, view.chart);
     let chosen = rows.chosen(nodes.len());

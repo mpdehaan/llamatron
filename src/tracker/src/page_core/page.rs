@@ -9,7 +9,7 @@ use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
 use crate::prelude::*;
-use crate::screen::drawing::{self, Style};
+use crate::screen::drawing::{self, Styles};
 use crate::screen::themes::Color;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
@@ -19,19 +19,19 @@ use crate::widgets::panels::header::{Header, Stripe};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::status_line::StatusLine;
 
-pub enum Duration {
+pub enum ReportedTime {
     Nothing,
     Seconds(Option<f64>),
     Clock(String),
 }
 
-pub trait Named {
+pub trait HasKeyClass {
     fn name(&self) -> &'static str;
 
     fn class(&self) -> &'static KeyClass;
 }
 
-pub trait Identity: Named {
+pub trait Identity: HasKeyClass {
     fn crumbs(&self, app: &App) -> Vec<String>;
     fn theme(&self) -> Option<Color> {
         None
@@ -46,8 +46,8 @@ pub trait Identity: Named {
         let crumbs = self.crumbs(app);
         crumbs.last().map(|crumb| crumb.to_uppercase()).unwrap_or_default()
     }
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
+    fn duration(&self, _app: &App) -> ReportedTime {
+        ReportedTime::Nothing
     }
     fn follow_renames(&mut self, _renames: &Renames) {}
     fn still_exists(&self, _app: &App) -> bool {
@@ -56,18 +56,18 @@ pub trait Identity: Named {
 }
 
 #[derive(Default)]
-pub struct Drawn {
+pub struct PageImage {
     pub lines: Vec<Text>,
     pub map: Map,
 }
 
-impl Drawn {
-    pub fn unmapped(lines: Vec<Text>) -> Drawn {
-        Drawn { lines, map: Map::default() }
+impl PageImage {
+    pub fn unmapped(lines: Vec<Text>) -> PageImage {
+        PageImage { lines, map: Map::default() }
     }
 }
 
-pub trait Keyed: Named {
+pub trait Keyed: HasKeyClass {
     fn keys(&self, app: &App) -> Vec<KeyItem>;
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str);
@@ -159,7 +159,7 @@ pub enum ListenOwner {
 }
 
 pub trait Page: Keyed {
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn;
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage;
 
     fn identity(&self) -> &dyn Identity;
 
@@ -230,14 +230,14 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     page_drawn(page, app, width, height).lines
 }
 
-pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Drawn {
+pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> PageImage {
     let top = header(page, app, width, height);
     let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
     let bottom = legend.lines(width);
     let rule = if bottom.is_empty() {
         Vec::new()
     } else {
-        vec![Text::styled(&Frame::new(Weight::Light).run(width), Style::DIM)]
+        vec![Text::styled(&Frame::new(Weight::Light).run(width), Styles::DIM)]
     };
     let message = app.status.text();
     let resting;
@@ -249,7 +249,7 @@ pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Dr
     };
     let status = StatusLine { message: shown, is_refusal: app.status.is_refusal() }.line(width);
     let room = body_room(page, app, width, height);
-    let Drawn { mut lines, map } = page.drawn(app, width, room);
+    let PageImage { mut lines, map } = page.drawn(app, width, room);
     lines.truncate(room);
     while lines.len() < room {
         lines.push(Text::default());
@@ -272,7 +272,7 @@ pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> Dr
     screen.push(status);
     screen.extend(rule);
     screen.extend(bottom);
-    Drawn { lines: screen, map }
+    PageImage { lines: screen, map }
 }
 
 struct PartHeights {
@@ -318,9 +318,9 @@ fn save_mark(app: &App) -> &'static str {
 
 fn time_text(page: &dyn Page, app: &App) -> String {
     match page.identity().duration(app) {
-        Duration::Nothing => String::new(),
-        Duration::Seconds(seconds) => clock(seconds),
-        Duration::Clock(text) => text,
+        ReportedTime::Nothing => String::new(),
+        ReportedTime::Seconds(seconds) => clock(seconds),
+        ReportedTime::Clock(text) => text,
     }
 }
 

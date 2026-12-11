@@ -8,7 +8,7 @@ use super::state::TreeTab;
 use super::SharedState;
 use crate::fields::controls::tree_node::{NodeKind, TreeNodeControl};
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::tree_node::{Carried, NodeFigures};
 
@@ -70,7 +70,7 @@ impl TreeRows<'_> {
         label: &str,
         entries: Vec<NodeEntry>,
         panel: Option<TabColumn>,
-    ) -> Tab {
+    ) -> FieldTab {
         let chosen = self.chosen(entries.len());
         let panel_takes_cursor = panel.as_ref().is_some_and(|panel| !panel.fields.is_empty());
         let mut rows = Vec::new();
@@ -83,7 +83,7 @@ impl TreeRows<'_> {
         }
         let mut columns = vec![TabColumn::tree(rows)];
         columns.extend(panel);
-        Tab::new(label, columns)
+        FieldTab::new(label, columns)
     }
 
     /// The chosen node, or the last where the tree has fewer nodes than it had.

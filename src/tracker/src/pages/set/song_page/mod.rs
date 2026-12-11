@@ -9,20 +9,20 @@ use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::song::SongField;
 use llamatron_strings::messages;
 
-use crate::fields::settings_target::CurrentSong;
+use crate::fields::settings_target::SongRef;
 use crate::fields::{
     field, ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout,
 };
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
-use crate::page_core::page::{editing_caption, Duration, Identity, Named};
+use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::playback::exporting::export;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 pub struct SongPage;
 
-impl Named for SongPage {
+impl HasKeyClass for SongPage {
     fn name(&self) -> &'static str {
         "SongPage"
     }
@@ -46,20 +46,20 @@ impl Identity for SongPage {
         Some(themes::SONGS)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let document = &app.document;
-        Duration::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
+        ReportedTime::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
     }
 }
 
 impl SettingsPage for SongPage {
-    type Target = CurrentSong;
+    type Target = SongRef;
 
-    fn target(&self) -> CurrentSong {
-        CurrentSong
+    fn target(&self) -> SongRef {
+        SongRef
     }
 
-    fn layout(&self, app: &App) -> PageLayout<CurrentSong> {
+    fn layout(&self, app: &App) -> PageLayout<SongRef> {
         let name = NameLayout::Listed {
             section: SetSectionWords::SONGS,
             name: app.document.current_song_name().to_string(),

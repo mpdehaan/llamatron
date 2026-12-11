@@ -16,7 +16,7 @@ use crate::document::Document;
 
 /// The instrument that Listen plays a pattern through.
 #[derive(Clone, Debug, PartialEq)]
-pub enum ListenedInstrument {
+pub enum ListenInstrument {
     /// A track's, by its key.
     Held(String),
     /// The one of a new track of a kind.
@@ -57,9 +57,9 @@ impl Document {
         &self,
         pattern: &str,
         opened_track: Option<&str>,
-    ) -> ListenedInstrument {
+    ) -> ListenInstrument {
         if let Some(instrument) = preview_instrument(pattern) {
-            return ListenedInstrument::Held(instrument.to_string());
+            return ListenInstrument::Held(instrument.to_string());
         }
         let opened = opened_track.filter(|track| self.song().track(track).is_some());
         let track = opened
@@ -68,10 +68,10 @@ impl Document {
         let key =
             track.and_then(|track| instrument_key(self.setlist(), self.current_song_name(), track));
         if let Some(key) = key {
-            return ListenedInstrument::Held(key);
+            return ListenInstrument::Held(key);
         }
         let held = self.setlist().pattern(pattern);
-        ListenedInstrument::New(held.map_or(TrackKind::Normal, Pattern::kind))
+        ListenInstrument::New(held.map_or(TrackKind::Normal, Pattern::kind))
     }
 }
 
@@ -98,8 +98,8 @@ mod tests {
     /// The track whose instrument Listen plays a pattern through, or None for a new track's.
     fn heard_track(document: &Document, pattern: &str, opened: Option<&str>) -> Option<String> {
         match document.listened_instrument(pattern, opened) {
-            ListenedInstrument::Held(key) => Some(instrument_label(&key).to_string()),
-            ListenedInstrument::New(_) => None,
+            ListenInstrument::Held(key) => Some(instrument_label(&key).to_string()),
+            ListenInstrument::New(_) => None,
         }
     }
 
@@ -124,7 +124,7 @@ mod tests {
         assert_eq!(heard(UNUSED).as_deref(), Some(DEFAULT));
         assert_eq!(
             document.listened_instrument(UNUSED_BEAT, None),
-            ListenedInstrument::New(TrackKind::Drum)
+            ListenInstrument::New(TrackKind::Drum)
         );
     }
 
@@ -138,7 +138,7 @@ mod tests {
         });
         assert_eq!(
             document.listened_instrument(UNUSED, None),
-            ListenedInstrument::New(TrackKind::Normal)
+            ListenInstrument::New(TrackKind::Normal)
         );
     }
 }

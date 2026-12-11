@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use super::{Edit, Field, Steps};
+use super::{ChoiceStepper, Edit, Field};
 use crate::fields::handlers::EditOutcome;
 use crate::fields::question::Question;
 use crate::prelude::*;
@@ -70,13 +70,13 @@ impl Field {
         let question_for_steps = question.clone();
         let mut field = self.with_question(move |app| question(app));
         field.handlers.step = Some(Rc::new(move |app, offset| {
-            Steps::from_question(question_for_steps(app))?.stepped(offset)
+            ChoiceStepper::from_question(question_for_steps(app))?.stepped(offset)
         }));
         field
     }
 
     /// The steps are worked out each time, because the set may have changed.
-    pub(crate) fn with_steps(mut self, steps: impl Fn(&App) -> Steps + 'static) -> Field {
+    pub(crate) fn with_steps(mut self, steps: impl Fn(&App) -> ChoiceStepper + 'static) -> Field {
         self.handlers.step = Some(Rc::new(move |app, offset| steps(app).stepped(offset)));
         self
     }

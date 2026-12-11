@@ -12,7 +12,7 @@ use super::{PatternEditor, View};
 use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -243,12 +243,12 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &KitKeys::LESS,
             when: PatternEditor::on_hit_number,
-            action: |page, app, _| page.step_hit(app, Step::Back),
+            action: |page, app, _| page.step_hit(app, StepWay::Back),
         },
         KeyEntry {
             binding: &KitKeys::MORE,
             when: PatternEditor::on_hit_number,
-            action: |page, app, _| page.step_hit(app, Step::Forward),
+            action: |page, app, _| page.step_hit(app, StepWay::Forward),
         },
         KeyEntry {
             binding: &KitKeys::TYPE,

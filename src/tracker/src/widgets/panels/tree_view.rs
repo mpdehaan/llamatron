@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OpenHeadings {
@@ -28,10 +28,10 @@ impl OpenHeadings {
     }
 }
 
-pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], position: P, step: Step) -> Option<P> {
+pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], position: P, step: StepWay) -> Option<P> {
     match step {
-        Step::Forward => headings.iter().find(|heading| **heading > position).copied(),
-        Step::Back => headings.iter().rfind(|heading| **heading < position).copied(),
+        StepWay::Forward => headings.iter().find(|heading| **heading > position).copied(),
+        StepWay::Back => headings.iter().rfind(|heading| **heading < position).copied(),
     }
 }
 
@@ -58,9 +58,9 @@ mod tests {
         let first = 2;
         let last = 9;
         let next = 6;
-        assert_eq!(heading_from(&headings, between, Step::Forward), Some(next));
-        assert_eq!(heading_from(&headings, between, Step::Back), Some(first));
-        assert_eq!(heading_from(&headings, last, Step::Forward), None);
-        assert_eq!(heading_from(&headings, first, Step::Back), None);
+        assert_eq!(heading_from(&headings, between, StepWay::Forward), Some(next));
+        assert_eq!(heading_from(&headings, between, StepWay::Back), Some(first));
+        assert_eq!(heading_from(&headings, last, StepWay::Forward), None);
+        assert_eq!(heading_from(&headings, first, StepWay::Back), None);
     }
 }

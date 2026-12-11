@@ -19,11 +19,11 @@ use crate::dialogs::imported::ImportedDialog;
 use crate::dialogs::{Answer, PromptDialog};
 use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Style};
+use crate::screen::drawing::{wrapped, Styles};
 use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
@@ -102,7 +102,7 @@ impl ImportDialog {
         imported
     }
 
-    fn step(&mut self, step: Step) {
+    fn step(&mut self, step: StepWay) {
         if self.row == LONGEST {
             let place = LONGEST_PATTERN_CHOICES
                 .iter()
@@ -213,7 +213,10 @@ impl ImportDialog {
 
     fn lines(&self, app: &App, width: usize) -> Vec<Text> {
         let dim = |text: &str| -> Vec<Text> {
-            wrapped(text, width).iter().map(|line| Text::styled(&line.text(), Style::DIM)).collect()
+            wrapped(text, width)
+                .iter()
+                .map(|line| Text::styled(&line.text(), Styles::DIM))
+                .collect()
         };
         let mut lines = dim(&self.found_text());
         lines.push(Text::default());
@@ -270,7 +273,7 @@ impl ImportDialog {
     }
 }
 
-impl Named for ImportDialog {
+impl HasKeyClass for ImportDialog {
     fn name(&self) -> &'static str {
         "ImportDialog"
     }
@@ -330,12 +333,12 @@ static KEYS: KeyTable<ImportDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::LESS,
             when: ImportDialog::on_a_number,
-            action: |dialog, _, _| dialog.step(Step::Back),
+            action: |dialog, _, _| dialog.step(StepWay::Back),
         },
         KeyEntry {
             binding: &Keys::MORE,
             when: ImportDialog::on_a_number,
-            action: |dialog, _, _| dialog.step(Step::Forward),
+            action: |dialog, _, _| dialog.step(StepWay::Forward),
         },
         KeyEntry {
             binding: &Keys::TOGGLE,

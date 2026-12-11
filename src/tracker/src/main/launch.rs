@@ -16,7 +16,7 @@ const LEAD_OUT: Duration = Duration::from_secs(2);
 const HOLD: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Launch {
+pub struct StartupOptions {
     pub autoplay: bool,
     pub quit_when_finished: bool,
     pub max_seconds: Option<f64>,
@@ -32,7 +32,7 @@ pub struct Launch {
     pub sound_output: Option<String>,
 }
 
-impl Launch {
+impl StartupOptions {
     pub fn plays(&self) -> bool {
         (self.autoplay
             || self.quit_when_finished
@@ -57,7 +57,7 @@ impl Launch {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Phase {
+enum LaunchPhase {
     Opening(Instant),
     LeadIn(Instant),
     Running,
@@ -67,7 +67,7 @@ enum Phase {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Tick {
+pub enum LaunchAction {
     Title { elapsed: f64, seconds: f64 },
     Tracker,
     Start,
@@ -75,72 +75,90 @@ pub enum Tick {
 }
 
 pub struct LaunchProgress {
-    launch: Launch,
+    launch: StartupOptions,
     started: Instant,
-    phase: Phase,
+    phase: LaunchPhase,
     has_played: bool,
     lead_out: Duration,
 }
 
 impl LaunchProgress {
-    pub fn new(launch: Launch) -> LaunchProgress {
+    pub fn new(launch: StartupOptions) -> LaunchProgress {
         let now = Instant::now();
-        let phase = if launch.for_recording { Phase::Opening(now) } else { Phase::Running };
+        let phase =
+            if launch.for_recording { LaunchPhase::Opening(now) } else { LaunchPhase::Running };
         LaunchProgress { launch, started: now, phase, has_played: false, lead_out: LEAD_OUT }
     }
 
-    pub fn tick(&mut self, playing: bool, on_arrange: bool) -> Tick {
+    pub fn tick(&mut self, playing: bool, on_arrange: bool) -> LaunchAction {
         let now = Instant::now();
         if let Some(max_seconds) = self.launch.max_seconds {
             if now.duration_since(self.started) >= Duration::from_secs_f64(max_seconds.max(0.0)) {
-                return Tick::Quit;
+                return LaunchAction::Quit;
             }
         }
         let title_duration = Duration::from_secs_f64(SPLASH_SECONDS);
-        let title = |since: Instant| Tick::Title {
+        let title = |since: Instant| LaunchAction::Title {
             elapsed: now.duration_since(since).as_secs_f64(),
             seconds: SPLASH_SECONDS,
         };
         match self.phase {
-            Phase::Opening(since) if now.duration_since(since) < title_duration => title(since),
-            Phase::Opening(_) => {
-                self.phase = if self.launch.plays() { Phase::LeadIn(now) } else { Phase::Running };
-                Tick::Start
+            LaunchPhase::Opening(since) if now.duration_since(since) < title_duration => {
+                title(since)
             }
-            Phase::LeadIn(since) if now.duration_since(since) < LEAD_IN => Tick::Tracker,
-            Phase::LeadIn(_) => {
-                self.phase = Phase::Running;
-                Tick::Start
+            LaunchPhase::Opening(_) => {
+                self.phase = if self.launch.plays() {
+                    LaunchPhase::LeadIn(now)
+                } else {
+                    LaunchPhase::Running
+                };
+                LaunchAction::Start
             }
-            Phase::Running => self.tick_while_running(now, playing, on_arrange),
-            Phase::LeadOut(since) if now.duration_since(since) < self.lead_out => Tick::Tracker,
-            Phase::LeadOut(_) if self.launch.for_recording => {
-                self.phase = Phase::Closing(now);
+            LaunchPhase::LeadIn(since) if now.duration_since(since) < LEAD_IN => {
+                LaunchAction::Tracker
+            }
+            LaunchPhase::LeadIn(_) => {
+                self.phase = LaunchPhase::Running;
+                LaunchAction::Start
+            }
+            LaunchPhase::Running => self.tick_while_running(now, playing, on_arrange),
+            LaunchPhase::LeadOut(since) if now.duration_since(since) < self.lead_out => {
+                LaunchAction::Tracker
+            }
+            LaunchPhase::LeadOut(_) if self.launch.for_recording => {
+                self.phase = LaunchPhase::Closing(now);
                 title(now)
             }
-            Phase::LeadOut(_) => Tick::Quit,
-            Phase::Closing(since) if now.duration_since(since) < title_duration => title(since),
-            Phase::Closing(_) => {
-                self.phase = Phase::Holding(now);
-                Tick::Title { elapsed: SPLASH_SECONDS, seconds: SPLASH_SECONDS }
+            LaunchPhase::LeadOut(_) => LaunchAction::Quit,
+            LaunchPhase::Closing(since) if now.duration_since(since) < title_duration => {
+                title(since)
             }
-            Phase::Holding(since) if now.duration_since(since) < HOLD => {
-                Tick::Title { elapsed: SPLASH_SECONDS, seconds: SPLASH_SECONDS }
+            LaunchPhase::Closing(_) => {
+                self.phase = LaunchPhase::Holding(now);
+                LaunchAction::Title { elapsed: SPLASH_SECONDS, seconds: SPLASH_SECONDS }
             }
-            Phase::Holding(_) => Tick::Quit,
+            LaunchPhase::Holding(since) if now.duration_since(since) < HOLD => {
+                LaunchAction::Title { elapsed: SPLASH_SECONDS, seconds: SPLASH_SECONDS }
+            }
+            LaunchPhase::Holding(_) => LaunchAction::Quit,
         }
     }
 
-    fn tick_while_running(&mut self, now: Instant, playing: bool, on_arrange: bool) -> Tick {
+    fn tick_while_running(
+        &mut self,
+        now: Instant,
+        playing: bool,
+        on_arrange: bool,
+    ) -> LaunchAction {
         if playing {
             self.has_played = true;
-            return Tick::Tracker;
+            return LaunchAction::Tracker;
         }
         let has_ended = self.has_played || (self.launch.interactive && !on_arrange);
         if self.launch.quits_when_done() && has_ended {
-            self.phase = Phase::LeadOut(now);
+            self.phase = LaunchPhase::LeadOut(now);
         }
-        Tick::Tracker
+        LaunchAction::Tracker
     }
 }
 
@@ -150,26 +168,33 @@ mod tests {
 
     #[test]
     fn quitting_when_finished_waits_for_the_song_to_play_and_stop() {
-        let launch = Launch { quit_when_finished: true, ..Launch::default() };
+        let launch = StartupOptions { quit_when_finished: true, ..StartupOptions::default() };
         let mut progress = LaunchProgress::new(launch);
         progress.lead_out = Duration::ZERO;
-        assert_eq!(progress.tick(false, true), Tick::Tracker, "nothing has played yet");
-        assert_eq!(progress.tick(true, true), Tick::Tracker, "the song plays");
-        assert_eq!(progress.tick(false, true), Tick::Tracker, "the song has stopped and rings out");
-        assert_eq!(progress.tick(false, true), Tick::Quit, "its lead-out has passed");
+        assert_eq!(progress.tick(false, true), LaunchAction::Tracker, "nothing has played yet");
+        assert_eq!(progress.tick(true, true), LaunchAction::Tracker, "the song plays");
+        assert_eq!(
+            progress.tick(false, true),
+            LaunchAction::Tracker,
+            "the song has stopped and rings out"
+        );
+        assert_eq!(progress.tick(false, true), LaunchAction::Quit, "its lead-out has passed");
     }
 
     #[test]
     fn each_launch_plays_and_opens_as_its_flags_say() {
-        let recording = Launch { for_recording: true, ..Launch::default() };
+        let recording = StartupOptions { for_recording: true, ..StartupOptions::default() };
         assert!(matches!(
             LaunchProgress::new(recording.clone()).tick(false, false),
-            Tick::Title { .. }
+            LaunchAction::Title { .. }
         ));
-        let interactive = Launch { for_recording: true, interactive: true, ..Launch::default() };
-        let visual =
-            Launch { visualizer: Some(visualizers::LAVA_LAMP.to_string()), ..Launch::default() };
-        let details = Launch { details: true, ..Launch::default() };
+        let interactive =
+            StartupOptions { for_recording: true, interactive: true, ..StartupOptions::default() };
+        let visual = StartupOptions {
+            visualizer: Some(visualizers::LAVA_LAMP.to_string()),
+            ..StartupOptions::default()
+        };
+        let details = StartupOptions { details: true, ..StartupOptions::default() };
         for (launch, plays, opens_arrange) in [
             (recording, true, true),
             (interactive, false, true),
@@ -188,11 +213,14 @@ mod tests {
     #[test]
     fn a_takes_visualizer_fills_the_window_only_when_the_take_plays_by_itself() {
         let visualizer = Some(visualizers::LAVA_LAMP.to_string());
-        let take =
-            Launch { for_recording: true, visualizer: visualizer.clone(), ..Launch::default() };
-        let performed = Launch { interactive: true, ..take.clone() };
-        let clips = Launch { for_recording: true, ..Launch::default() };
-        let tracker = Launch { visualizer, ..Launch::default() };
+        let take = StartupOptions {
+            for_recording: true,
+            visualizer: visualizer.clone(),
+            ..StartupOptions::default()
+        };
+        let performed = StartupOptions { interactive: true, ..take.clone() };
+        let clips = StartupOptions { for_recording: true, ..StartupOptions::default() };
+        let tracker = StartupOptions { visualizer, ..StartupOptions::default() };
         assert!(take.fills_screen());
         for launch in [performed, clips, tracker] {
             assert!(!launch.fills_screen(), "{launch:?}");

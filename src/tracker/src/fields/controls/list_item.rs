@@ -5,12 +5,12 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::{label_style, Control, DrawOptions, RowDrawing};
-use crate::fields::field::{Enter, Field};
+use crate::fields::controls::{label_style, DrawOptions, FieldControl, RowDrawing};
+use crate::fields::field::{EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::tree_node::{chosen_mark, Focus};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 
 #[derive(Clone, Debug)]
 pub(crate) struct ListItemControl {
@@ -19,22 +19,25 @@ pub(crate) struct ListItemControl {
     pub(crate) title: String,
 }
 
-impl Control for ListItemControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for ListItemControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
     fn lines(&self, row: &Field, _options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
         let focus = Focus::of(drawing.is_selected, self.is_chosen);
         let mut line = chosen_mark(focus);
-        let name_style =
-            if self.is_chosen { style_of(Role::Cursor) } else { label_style(drawing.is_selected) };
+        let name_style = if self.is_chosen {
+            style_of(TextRole::Cursor)
+        } else {
+            label_style(drawing.is_selected)
+        };
         line.append(row.value(), name_style);
         vec![line]
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::LegendWord::RENAME)
+    fn enter(&self) -> Option<EnterAction> {
+        EnterAction::with_legend(legends::LegendWord::RENAME)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {

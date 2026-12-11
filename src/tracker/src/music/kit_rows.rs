@@ -13,7 +13,7 @@ use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::kit::Kit;
 
-use crate::document::listened_instrument::ListenedInstrument;
+use crate::document::listened_instrument::ListenInstrument;
 use crate::document::Document;
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
@@ -55,8 +55,8 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
 pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) -> Vec<KitRow> {
     let setlist = document.setlist();
     let instrument = match document.listened_instrument(pattern, opened_track) {
-        ListenedInstrument::Held(key) => setlist.instrument(&key),
-        ListenedInstrument::New(_) => None,
+        ListenInstrument::Held(key) => setlist.instrument(&key),
+        ListenInstrument::New(_) => None,
     };
     let is_mechadrum = instrument.is_none_or(|held| held.kind() == InstrumentKind::BUILT_IN);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };

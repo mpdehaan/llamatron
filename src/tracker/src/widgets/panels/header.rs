@@ -7,7 +7,7 @@ use llamatron_model::file::constants::file_format;
 
 use crate::prelude::*;
 use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, Style};
+use crate::screen::drawing::{fit, Styles};
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
@@ -57,7 +57,7 @@ impl HeaderLine<'_> {
         write_text(&mut characters, names_start, &cut_names);
         write_text(&mut characters, mark_start, self.mark);
         let line: String = characters.into_iter().take(width).collect();
-        Text::styled(&line, Style::BOLD)
+        Text::styled(&line, Styles::BOLD)
     }
 }
 

@@ -27,9 +27,9 @@ use crate::screen::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
 use crate::widgets::grids::pattern_grid::{
-    GridWidths, LabelKind, RowLines, Rule, RuleKind, StepSpan,
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };
-use crate::widgets::grids::step_grid::{GridPart, StepGrid};
+use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]
 pub struct GridView<'a> {
@@ -314,7 +314,7 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> GridPart {
+    fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> StepGridPart {
         let GridView { span: StepSpan { first, last, beats }, step, .. } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
@@ -354,12 +354,12 @@ impl<'a> Rows<'a> {
                 blocked: (first..last).filter(|each| self.blocked(row, *each)).collect(),
             }
         };
-        GridPart::Row(node)
+        StepGridPart::Row(node)
     }
 
-    fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> GridPart {
+    fn rule(&self, kind: RuledLineKind, joints: Joints, view: &GridView<'_>) -> StepGridPart {
         let StepSpan { first, last, beats } = view.span;
-        GridPart::Rule(Rule {
+        StepGridPart::Rule(RuledLine {
             kind,
             first,
             last,
@@ -374,17 +374,17 @@ impl<'a> Rows<'a> {
         above: Option<&RowName>,
         below: &RowName,
         view: &GridView<'_>,
-    ) -> GridPart {
+    ) -> StepGridPart {
         let heading_above = above.is_some_and(|row| self.is_heading(row));
         let heading_below = self.is_heading(below);
         if heading_above && heading_below {
-            self.rule(RuleKind::Plain, Joints::Hidden, view)
+            self.rule(RuledLineKind::Plain, Joints::Hidden, view)
         } else if heading_below {
-            self.rule(RuleKind::Closing, Joints::Drawn, view)
+            self.rule(RuledLineKind::Closing, Joints::Drawn, view)
         } else if heading_above {
-            self.rule(RuleKind::Opening, Joints::Drawn, view)
+            self.rule(RuledLineKind::Opening, Joints::Drawn, view)
         } else {
-            self.rule(RuleKind::Inner, Joints::Drawn, view)
+            self.rule(RuledLineKind::Inner, Joints::Drawn, view)
         }
     }
 
@@ -395,12 +395,18 @@ impl<'a> Rows<'a> {
             last: view.span.last,
             beats: view.span.beats.to_vec(),
             sounding: view.sounding,
-            widths: GridWidths::with_label(view.label_width),
+            widths: PatternGridWidths::with_label(view.label_width),
         }
     }
 
-    fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
-        let mut parts = vec![self.rule(RuleKind::Top, Joints::Drawn, view), GridPart::StepNumbers];
+    fn grid_parts(
+        &self,
+        rows: &[RowName],
+        cursor: &RowName,
+        view: &GridView<'_>,
+    ) -> Vec<StepGridPart> {
+        let mut parts =
+            vec![self.rule(RuledLineKind::Top, Joints::Drawn, view), StepGridPart::StepNumbers];
         let mut all =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         all.extend(rows.iter().cloned());
@@ -420,7 +426,7 @@ impl<'a> Rows<'a> {
         } else {
             Joints::Drawn
         };
-        parts.push(self.rule(RuleKind::Bottom, joints, view));
+        parts.push(self.rule(RuledLineKind::Bottom, joints, view));
         parts
     }
 }

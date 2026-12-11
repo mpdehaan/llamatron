@@ -9,9 +9,9 @@ use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 
 use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
-use crate::document::listened_instrument::ListenedInstrument;
+use crate::document::listened_instrument::ListenInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::pattern_editor::PatternEditor;
@@ -44,7 +44,7 @@ impl PatternEditor {
     pub(in crate::pages::pattern::pattern_editor) fn step_hit(
         &mut self,
         app: &mut App,
-        step: Step,
+        step: StepWay,
     ) {
         let Some(hit) = self.hit(app) else { return };
         let lane = self.stepped_lane();
@@ -122,7 +122,7 @@ impl PatternEditor {
     /// The track whose instrument plays the pattern, if the current song has one.
     fn kit_track(&self, app: &App) -> Option<String> {
         let opened = self.opened_track.as_deref();
-        let ListenedInstrument::Held(key) = app.document.listened_instrument(&self.name, opened)
+        let ListenInstrument::Held(key) = app.document.listened_instrument(&self.name, opened)
         else {
             return None;
         };

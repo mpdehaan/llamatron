@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 
 use crate::prelude::*;
-use crate::visualizers::showing::Showing;
+use crate::visualizers::showing::RunningVisualizer;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::overlay;
@@ -20,7 +20,7 @@ const NAME_ROWS_UP: usize = 2;
 /// A visualizer over an area of a page: what it hears from, the visualizer showing, if one is, and the area's height.
 pub struct VisualizerArea<'a> {
     pub app: &'a App,
-    pub showing: &'a RefCell<Option<Showing>>,
+    pub showing: &'a RefCell<Option<RunningVisualizer>>,
     pub height: usize,
 }
 
@@ -72,7 +72,7 @@ mod tests {
         let area = VisualizerArea { app: &tracker.app, showing: &showing, height };
         assert!(area.draw(width, &mut Map::default()).is_empty());
         for option in ported_modes() {
-            *showing.borrow_mut() = Showing::of(option, &[]);
+            *showing.borrow_mut() = RunningVisualizer::of(option, &[]);
             let lines = area.draw(width, &mut Map::default());
             assert_eq!(area.measure(width), Size { width, height });
             assert_eq!(lines.len(), height, "{option}");

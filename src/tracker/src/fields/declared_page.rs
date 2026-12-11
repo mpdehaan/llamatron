@@ -4,11 +4,11 @@
 //! Turns a page's description of its settings into a working settings page.
 
 use crate::fields::field_builder::{self, RenameAction, TargetContext};
-use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
+use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::layout::PageLayout;
 use crate::fields::name_list::MoveModeState;
 use crate::fields::settings_target::SettingsTarget;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::page::Identity;
 use crate::prelude::*;
 
@@ -27,7 +27,7 @@ pub trait SettingsPage: Identity + Sized + 'static {
         &[]
     }
 
-    fn sides(&self, _app: &App) -> Option<Sides> {
+    fn sides(&self, _app: &App) -> Option<PageSides> {
         None
     }
 
@@ -42,7 +42,7 @@ pub trait SettingsPage: Identity + Sized + 'static {
     }
 }
 
-impl<P: SettingsPage> Form for P {
+impl<P: SettingsPage> FieldPageContent for P {
     fn form(&self, app: &App) -> Vec<Node> {
         let target = self.target();
         if !target.exists(&app.document) {
@@ -68,7 +68,7 @@ impl<P: SettingsPage> Form for P {
         self.own_keys()
     }
 
-    fn sides(&self, app: &App) -> Option<Sides> {
+    fn sides(&self, app: &App) -> Option<PageSides> {
         SettingsPage::sides(self, app)
     }
 
@@ -80,7 +80,7 @@ impl<P: SettingsPage> Form for P {
         self.moving().is_some_and(MoveModeState::is_carrying)
     }
 
-    fn take_cursor_step(&mut self) -> Option<Step> {
+    fn take_cursor_step(&mut self) -> Option<StepWay> {
         self.moving_mut().and_then(MoveModeState::take_cursor_step)
     }
 }

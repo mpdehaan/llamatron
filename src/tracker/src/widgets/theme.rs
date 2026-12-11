@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides the style for each kind of thing that widgets draw.
 
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
+pub enum TextRole {
     Plain,
     Label,
     Chosen,
@@ -29,21 +29,21 @@ pub enum Role {
     GridLine,
 }
 
-pub fn style_of(role: Role) -> &'static str {
+pub fn style_of(role: TextRole) -> &'static str {
     match role {
-        Role::Plain | Role::Label | Role::Value | Role::Edge => Style::PLAIN,
-        Role::Chosen | Role::Heading => Style::BOLD,
-        Role::Remark | Role::DimEdge | Role::OutsideKey => Style::DIM,
-        Role::ChordKey => Style::CHORD_KEY,
-        Role::Playing => Style::PLAYING,
-        Role::Sounding => Style::SOUNDING,
-        Role::Stock => Style::DETAILS_STOCK,
-        Role::GridFrame => Style::GRID_FRAME,
-        Role::GridLine => Style::DETAILS_DIVIDER,
-        Role::ScaleKey => Style::SCALE_KEY,
-        Role::Key => Style::REVERSE,
-        Role::ChosenEdge => Style::SELECTED_EDGE,
-        Role::Refusal => Style::REFUSAL,
-        Role::Cursor => Style::CURSOR,
+        TextRole::Plain | TextRole::Label | TextRole::Value | TextRole::Edge => Styles::PLAIN,
+        TextRole::Chosen | TextRole::Heading => Styles::BOLD,
+        TextRole::Remark | TextRole::DimEdge | TextRole::OutsideKey => Styles::DIM,
+        TextRole::ChordKey => Styles::CHORD_KEY,
+        TextRole::Playing => Styles::PLAYING,
+        TextRole::Sounding => Styles::SOUNDING,
+        TextRole::Stock => Styles::DETAILS_STOCK,
+        TextRole::GridFrame => Styles::GRID_FRAME,
+        TextRole::GridLine => Styles::DETAILS_DIVIDER,
+        TextRole::ScaleKey => Styles::SCALE_KEY,
+        TextRole::Key => Styles::REVERSE,
+        TextRole::ChosenEdge => Styles::SELECTED_EDGE,
+        TextRole::Refusal => Styles::REFUSAL,
+        TextRole::Cursor => Styles::CURSOR,
     }
 }

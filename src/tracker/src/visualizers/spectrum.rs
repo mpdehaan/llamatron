@@ -14,7 +14,7 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::choices::constants::visualizers;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
-use super::{FrameClock, FrameInput, Mode, MAX_VELOCITY};
+use super::{FrameClock, FrameInput, VisualizerDrawing, MAX_VELOCITY};
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::geometry::Size;
@@ -191,7 +191,7 @@ impl Default for Spectrum {
     }
 }
 
-impl Mode for Spectrum {
+impl VisualizerDrawing for Spectrum {
     fn option(&self) -> &'static str {
         OPTION
     }

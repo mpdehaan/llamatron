@@ -17,19 +17,19 @@ use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
 pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
-    shown_measured(format, Measured { held, measured: None }, setlist)
+    shown_measured(format, ReadoutNumber { held, measured: None }, setlist)
 }
 
 /// A number the object holds, and the measure its row works out beside it, where it has one.
 #[derive(Clone, Copy)]
-pub(crate) struct Measured {
+pub(crate) struct ReadoutNumber {
     pub held: i64,
     pub measured: Option<f64>,
 }
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
 /// as its format says, with its measure beside it, or with its sign.
-pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlist) -> String {
+pub(crate) fn shown_measured(format: &Format, number: ReadoutNumber, setlist: &Setlist) -> String {
     let shown = numbered(format, number.held, setlist);
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
         return zero.to_string();
@@ -53,7 +53,7 @@ pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlis
 fn measure_value(
     measure: ReadoutField,
     shown: i64,
-    number: Measured,
+    number: ReadoutNumber,
     setlist: &Setlist,
 ) -> Option<(&'static str, TemplateValue)> {
     let value: TemplateValue = match measure.kind {

@@ -7,8 +7,8 @@ use llamatron_core::editing::control::Strides;
 use llamatron_strings::legends;
 
 use crate::constants::pages;
-use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Enter, Field, KeyContext};
+use crate::fields::controls::FieldControl;
+use crate::fields::field::{Edit, EnterAction, Field, KeyContext};
 use crate::fields::question::{DividedRange, KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -58,7 +58,7 @@ pub enum TypedWith {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Number {
+pub struct NumberControl {
     pub number: Option<i64>,
     pub lowest: Option<i64>,
     pub highest: Option<i64>,
@@ -69,7 +69,7 @@ pub struct Number {
     pub divisor: Option<i64>,
 }
 
-impl Number {
+impl NumberControl {
     pub fn shown(&self) -> String {
         self.number.unwrap_or(self.start).to_string()
     }
@@ -103,7 +103,7 @@ impl Number {
     }
 }
 
-impl Widget for Number {
+impl Widget for NumberControl {
     fn measure(&self, width: usize) -> Size {
         Label::value(&self.shown()).measure(width)
     }
@@ -113,17 +113,17 @@ impl Widget for Number {
     }
 }
 
-impl Control for Number {
+impl FieldControl for NumberControl {
     fn is_steppable(&self) -> bool {
         true
     }
 
-    fn cloned(&self) -> Box<dyn Control> {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
     fn step_edit(&self, offset: i64) -> Edit {
-        Number::step(self, offset)
+        NumberControl::step(self, offset)
     }
 
     fn held_step_edit(&self, offset: i64) -> Edit {
@@ -132,14 +132,14 @@ impl Control for Number {
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
         let title = self.prompt.as_deref().unwrap_or(&row.label);
-        KeyOutcome::OpenDialog(Number::question(self, title))
+        KeyOutcome::OpenDialog(NumberControl::question(self, title))
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         match self.typed_with {
             TypedWith::NoKey => None,
             TypedWith::Enter | TypedWith::SpaceOrEnter => {
-                Enter::with_legend(legends::LegendWord::EDIT)
+                EnterAction::with_legend(legends::LegendWord::EDIT)
             }
         }
     }
@@ -165,7 +165,7 @@ mod tests {
     fn a_number_between_its_strides_steps_to_the_next_one_and_a_stored_number_stays() {
         let between = 37;
         let (lowest, highest) = (-100, 100);
-        let number = Number {
+        let number = NumberControl {
             number: Some(between),
             lowest: Some(0),
             highest: Some(highest),
@@ -180,12 +180,12 @@ mod tests {
         assert_eq!(number.step(up), Edit::Number(next_up));
         assert_eq!(number.step(down), Edit::Number(next_down));
         assert_eq!(number.shown(), between.to_string());
-        let on_the_grid = Number { number: Some(next_up), ..number.clone() };
+        let on_the_grid = NumberControl { number: Some(next_up), ..number.clone() };
         let (fives_up, fives_down) = (45, 35);
         assert_eq!(on_the_grid.step(up), Edit::Number(fives_up));
         assert_eq!(on_the_grid.step(down), Edit::Number(fives_down));
         let below_zero = -7;
-        let bipolar = Number { number: Some(below_zero), lowest: Some(lowest), ..number };
+        let bipolar = NumberControl { number: Some(below_zero), lowest: Some(lowest), ..number };
         let (bipolar_up, bipolar_down) = (-5, -10);
         assert_eq!(bipolar.step(up), Edit::Number(bipolar_up));
         assert_eq!(bipolar.step(down), Edit::Number(bipolar_down));
@@ -197,7 +197,7 @@ mod tests {
         let highest = 200;
         let current = 40;
         let start = 7;
-        let number = Number {
+        let number = NumberControl {
             number: Some(current),
             lowest: Some(lowest),
             highest: Some(highest),
@@ -211,7 +211,7 @@ mod tests {
         let up = 1;
         let down = -1;
         assert_eq!(number.held_step(up), Edit::Number(current + stride_at_held * HELD_PACE));
-        let short = Number {
+        let short = NumberControl {
             lowest: Some(current),
             highest: Some(current + LONG_RANGE - 1),
             ..number.clone()
@@ -219,10 +219,10 @@ mod tests {
         assert_eq!(short.held_step(up), short.step(up));
         assert_eq!(number.step(up), Edit::Number(current + stride_at_held));
         assert_eq!(number.step(down), Edit::Number(current - stride_at_held));
-        let empty = Number { number: None, ..number.clone() };
+        let empty = NumberControl { number: None, ..number.clone() };
         assert_eq!(empty.shown(), start.to_string());
         assert_eq!(empty.step(up), Edit::Number(start + 1));
-        let near_top = Number { number: Some(highest - 1), ..number };
+        let near_top = NumberControl { number: Some(highest - 1), ..number };
         assert_eq!(near_top.step(up), Edit::Number(highest));
     }
 
@@ -232,7 +232,7 @@ mod tests {
         let current = 3;
         let lowest = 1;
         let highest = 16;
-        let number = Number {
+        let number = NumberControl {
             number: Some(current),
             lowest: Some(lowest),
             highest: Some(highest),

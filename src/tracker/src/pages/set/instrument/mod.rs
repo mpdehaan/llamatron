@@ -56,12 +56,12 @@ use crate::constants::spec;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
+use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{follow_name, Identity, Named};
+use crate::page_core::page::{follow_name, HasKeyClass, Identity};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -163,7 +163,7 @@ impl InstrumentEditor {
     }
 }
 
-impl Named for InstrumentEditor {
+impl HasKeyClass for InstrumentEditor {
     fn name(&self) -> &'static str {
         "InstrumentEditor"
     }
@@ -208,7 +208,7 @@ impl Identity for InstrumentEditor {
     }
 }
 
-impl Form for InstrumentEditor {
+impl FieldPageContent for InstrumentEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = messages::MSG_RENAME_TRACK_PROMPT;
         ask_rename(app, SetSectionWords::TRACKS, self.label(), prompt);
@@ -224,7 +224,7 @@ impl Form for InstrumentEditor {
         OWN_KEYS
     }
 
-    fn sides(&self, app: &App) -> Option<Sides> {
+    fn sides(&self, app: &App) -> Option<PageSides> {
         track_sides(app, self.label(), TrackSide::Instrument)
     }
 

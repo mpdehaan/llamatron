@@ -17,7 +17,7 @@ use llamatron_synthesis::constants::spec;
 use super::*;
 use crate::document::Document;
 use crate::keybindings::{ChoiceDialog, ConfirmDialog, Page};
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::main::tracker::Tracker;
 use crate::playback::instrument_sound::Sound;
 use crate::testing::scenarios::Scenario;
@@ -510,8 +510,8 @@ fn scene_views_sidebar_stops_at_its_last_line() {
     tracker.process_requests();
     press(&mut tracker, &Keys::SCENE_VIEW);
     let first_track_at_first = Screen::of(&tracker).lines_showing(test_names::LEAD);
-    let down = step_key(&Keys::INSET_SCROLL, Step::Forward);
-    let up = step_key(&Keys::INSET_SCROLL, Step::Back);
+    let down = step_key(&Keys::INSET_SCROLL, StepWay::Forward);
+    let up = step_key(&Keys::INSET_SCROLL, StepWay::Back);
     tracker.press(down);
     let first_track_scrolled = Screen::of(&tracker).lines_showing(test_names::LEAD);
     assert_eq!(

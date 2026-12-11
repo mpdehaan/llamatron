@@ -14,7 +14,7 @@ use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
@@ -30,7 +30,7 @@ impl InstrumentEditor {
     }
 
     /// The Modulators tab: a boxed column for each slot, its type above the settings its type's object describes.
-    pub(super) fn lfos_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn lfos_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let mut columns = Vec::new();
         for number in 1..=LFO_COUNT as usize {
             let mut fields = vec![Self::slot_type_field(sound, wiring, number)];
@@ -43,7 +43,7 @@ impl InstrumentEditor {
             column.boxed = true;
             columns.push(column);
         }
-        Tab::new(synths::MSG_LFOS_TAB, columns)
+        FieldTab::new(synths::MSG_LFOS_TAB, columns)
     }
 }
 

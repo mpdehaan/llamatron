@@ -5,7 +5,7 @@
 
 use super::roll::Roll;
 use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
-use crate::keys::stepping::{stepped_place, Direction, Step};
+use crate::keys::stepping::{stepped_place, ArrowDirection, StepWay};
 use crate::music::patterns::{self};
 use crate::page_core::page::header_lines;
 use crate::page_core::typed_digits::TypedDigits;
@@ -151,7 +151,7 @@ impl PatternEditor {
     }
 
     pub(super) fn move_rows(&mut self, app: &App, key: &str) {
-        let Some(direction) = Direction::of_key(key) else {
+        let Some(direction) = ArrowDirection::of_key(key) else {
             return;
         };
         if direction.is_vertical() {
@@ -164,16 +164,16 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn jump_to_end(&mut self, app: &App, step: Step) {
+    pub(super) fn jump_to_end(&mut self, app: &App, step: StepWay) {
         let last = self.step_count(app).saturating_sub(1);
         let end = match step {
-            Step::Back => 0,
-            Step::Forward => last,
+            StepWay::Back => 0,
+            StepWay::Forward => last,
         };
         self.step = end;
     }
 
-    pub(super) fn jump_section(&mut self, app: &App, step: Step) {
+    pub(super) fn jump_section(&mut self, app: &App, step: StepWay) {
         let rows = self.rows(app);
         let headings: Vec<usize> = rows
             .reachable_rows()
@@ -188,7 +188,7 @@ impl PatternEditor {
     }
 
     pub(super) fn move_roll(&mut self, app: &App, key: &str) {
-        let Some(direction) = Direction::of_key(key) else {
+        let Some(direction) = ArrowDirection::of_key(key) else {
             return;
         };
         let roll = Roll::of(app, &self.name);

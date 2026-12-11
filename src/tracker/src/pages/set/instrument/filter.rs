@@ -10,12 +10,12 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {
-    pub(super) fn filter_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn filter_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let top = vec![Self::type_field(sound, SoundWords::FILTER, wiring)];
         // An empty slot has no settings: its tab keeps one empty column under its type.
         let place = VoicePlace::Part(SoundWords::FILTER);
@@ -24,7 +24,7 @@ impl InstrumentEditor {
         } else {
             vec![TabColumn::new(None, Vec::new())]
         };
-        let mut tab = Tab::new(synths::MSG_FILTER_TAB, columns);
+        let mut tab = FieldTab::new(synths::MSG_FILTER_TAB, columns);
         tab.top = top;
         tab
     }

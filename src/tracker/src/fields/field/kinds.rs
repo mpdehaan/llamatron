@@ -6,18 +6,18 @@
 use llamatron_core::editing::control::Strides;
 
 use super::{Clearing, Field};
-use crate::fields::controls::button::{ButtonControl, ButtonForm};
+use crate::fields::controls::button::{ButtonControl, ButtonStyle};
 use crate::fields::controls::cells::CellsControl;
-use crate::fields::controls::choice::Choice;
+use crate::fields::controls::choice::ChoiceControl;
 use crate::fields::controls::list_item::ListItemControl;
 use crate::fields::controls::name::NameControl;
-use crate::fields::controls::number::{Number, TypedWith};
+use crate::fields::controls::number::{NumberControl, TypedWith};
 use crate::fields::controls::plain::PlainControl;
 use crate::fields::controls::tab_row::TabRowControl;
-use crate::fields::controls::text::TypedText;
-use crate::fields::controls::toggle::Toggle;
+use crate::fields::controls::text::TextControl;
+use crate::fields::controls::toggle::ToggleControl;
 use crate::fields::controls::tree_node::TreeNodeControl;
-use crate::fields::controls::Control;
+use crate::fields::controls::FieldControl;
 use crate::fields::handlers::Handlers;
 use crate::prelude::*;
 use crate::screen::text::{cell_width, centered_start};
@@ -55,7 +55,7 @@ pub struct ChoiceField<'a> {
 
 /// Whether a name in a column is the one whose settings are beside it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Chosen {
+pub(crate) enum ChosenName {
     Yes,
     No,
 }
@@ -92,7 +92,11 @@ impl Field {
         Field::of_control(label, value, PlainControl::stepped_prompt())
     }
 
-    pub(crate) fn of_control(label: &str, value: &str, control: impl Control + 'static) -> Field {
+    pub(crate) fn of_control(
+        label: &str,
+        value: &str,
+        control: impl FieldControl + 'static,
+    ) -> Field {
         Field {
             label: label.to_string(),
             label_override: None,
@@ -106,20 +110,20 @@ impl Field {
     }
 
     /// A name in a column of them, the chosen one marked. `title` is the title of the dialog that renames it.
-    pub(crate) fn list_item(name: &str, title: &str, chosen: Chosen) -> Field {
+    pub(crate) fn list_item(name: &str, title: &str, chosen: ChosenName) -> Field {
         let control =
-            ListItemControl { is_chosen: chosen == Chosen::Yes, title: title.to_string() };
+            ListItemControl { is_chosen: chosen == ChosenName::Yes, title: title.to_string() };
         Field::of_control(name, name, control)
     }
 
     pub fn toggle(label: &str, on: bool) -> Field {
-        let toggle = Toggle { on };
+        let toggle = ToggleControl { on };
         Field::of_control(label, toggle.shown(), toggle)
     }
 
     /// A toggle whose mark is shown with where it comes from, such as `□ (from energy)`.
     pub(crate) fn toggle_from(label: &str, on: bool, shown: &str) -> Field {
-        Field::of_control(label, shown, Toggle { on })
+        Field::of_control(label, shown, ToggleControl { on })
     }
 
     /// A node of a tree, named by its label.
@@ -144,7 +148,7 @@ impl Field {
             strides,
             divisor,
         } = parts;
-        let control = Number {
+        let control = NumberControl {
             number,
             lowest,
             highest,
@@ -161,7 +165,7 @@ impl Field {
     pub fn choice(parts: ChoiceField<'_>) -> Field {
         let ChoiceField { label, choices, unavailable, names, current, shown, leaves_out } = parts;
         let value = shown.unwrap_or_else(|| current.to_string());
-        let choice = Choice {
+        let choice = ChoiceControl {
             choices,
             current: current.to_string(),
             unavailable,
@@ -173,7 +177,7 @@ impl Field {
     }
 
     pub fn text(label: &str, current: &str, blank: &str) -> Field {
-        let typed = TypedText { current: current.to_string(), blank: blank.to_string() };
+        let typed = TextControl { current: current.to_string(), blank: blank.to_string() };
         let value = typed.shown().to_string();
         let mut field = Field::of_control(label, &value, typed);
         field.clear = Some(Clearing::Clear);
@@ -184,7 +188,7 @@ impl Field {
         let button = ButtonControl {
             key_name: key_name.to_string(),
             enter_what: enter_what.to_string(),
-            form: ButtonForm::Boxed,
+            form: ButtonStyle::Boxed,
         };
         Field::of_control(label, "", button)
     }
@@ -194,7 +198,7 @@ impl Field {
         let button = ButtonControl {
             key_name: String::new(),
             enter_what: enter_what.to_string(),
-            form: ButtonForm::Bracketed,
+            form: ButtonStyle::Bracketed,
         };
         Field::of_control(label, "", button)
     }
@@ -233,7 +237,7 @@ impl Field {
         Field::row_of_cells(label, CellsControl { cells })
     }
 
-    pub(crate) fn row_of_cells(label: &str, control: impl Control + 'static) -> Field {
+    pub(crate) fn row_of_cells(label: &str, control: impl FieldControl + 'static) -> Field {
         let mut values = Vec::new();
         for cell in control.cells() {
             values.push(cell.value.clone());

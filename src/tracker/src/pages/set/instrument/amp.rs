@@ -13,7 +13,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::fields::field::Field;
 use crate::fields::gauges::gauge;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
@@ -33,13 +33,13 @@ impl InstrumentEditor {
 
     /// The Amp tab: its type, the sound's Volume, and its type's settings as its object describes them, the
     /// low-pass gate's in the Amp's place among them.
-    pub(super) fn amp_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn amp_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let top = vec![Self::type_field(sound, AMP, wiring)];
         let mut fields = vec![Self::volume_field(sound, wiring)];
         if Self::is_edited(sound, VoicePlace::Part(AMP)) {
             fields.extend(self.edited_part_fields(app, wiring, VoicePlace::Part(AMP)));
         }
-        let mut tab = Tab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
+        let mut tab = FieldTab::new(synths::MSG_AMP_TAB, vec![TabColumn::new(None, fields)]);
         tab.top = top;
         tab
     }

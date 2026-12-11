@@ -21,12 +21,12 @@ pub(crate) use self::writing::octave_limits;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, Node};
+use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
@@ -78,7 +78,7 @@ impl GeneratorEditor {
     }
 }
 
-impl Named for GeneratorEditor {
+impl HasKeyClass for GeneratorEditor {
     fn name(&self) -> &'static str {
         "GeneratorEditor"
     }
@@ -111,7 +111,7 @@ impl Identity for GeneratorEditor {
     }
 }
 
-impl Form for GeneratorEditor {
+impl FieldPageContent for GeneratorEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = named(
             messages::MSG_RENAME_GENERATOR_PROMPT,

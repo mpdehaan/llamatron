@@ -12,23 +12,23 @@ pub enum EndBehavior {
     Wrap,
 }
 
-pub struct Steps {
+pub struct ChoiceStepper {
     pub(crate) choices: Vec<String>,
     pub(crate) current: usize,
     pub(crate) ends: EndBehavior,
 }
 
-impl Steps {
-    pub(crate) fn from(choices: Vec<String>, current: &str) -> Steps {
+impl ChoiceStepper {
+    pub(crate) fn from(choices: Vec<String>, current: &str) -> ChoiceStepper {
         let current = choices.iter().position(|choice| choice == current).unwrap_or(0);
-        Steps { choices, current, ends: EndBehavior::Stop }
+        ChoiceStepper { choices, current, ends: EndBehavior::Stop }
     }
 
-    pub(crate) fn from_question(question: Question) -> Option<Steps> {
+    pub(crate) fn from_question(question: Question) -> Option<ChoiceStepper> {
         let Question::Choice { picks, opens_on, .. } = question else {
             return None;
         };
-        Some(Steps {
+        Some(ChoiceStepper {
             choices: picks.into_iter().map(|pick| pick.value).collect(),
             current: opens_on,
             ends: EndBehavior::Stop,

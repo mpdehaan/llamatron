@@ -37,7 +37,7 @@ use crate::testing::scenarios::Scenario;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 use crate::testing::type_name;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 const USING_TRACK: &str = "echo track";
 const OWN_SYNTH_TRACK: &str = "other track";
@@ -366,7 +366,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     let instruments =
         song.track(bass).map(|track| song.default_velocity_of(track)).unwrap_or_default();
     let from_instrument =
-        FromAbove { value: &instruments.to_string(), above: Above::Instrument }.shown();
+        InheritedLabel { value: &instruments.to_string(), above: Above::Instrument }.shown();
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));

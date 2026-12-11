@@ -62,7 +62,7 @@ pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
 /// A level from nothing to full that every note heard pushes up and silence lets fall: a note raises what the level moves
 /// toward, by its loudness; the level follows no faster than its rise allows, so that nothing flashes, and what it moves
 /// toward dies away each second.
-pub struct Energy {
+pub struct NoteGlow {
     level: f64,
     target: f64,
     per_note: f64,
@@ -70,9 +70,9 @@ pub struct Energy {
     kept_per_second: f64,
 }
 
-impl Energy {
-    pub fn new(per_note: f64, rise_per_second: f64, kept_per_second: f64) -> Energy {
-        Energy { level: 0.0, target: 0.0, per_note, rise_per_second, kept_per_second }
+impl NoteGlow {
+    pub fn new(per_note: f64, rise_per_second: f64, kept_per_second: f64) -> NoteGlow {
+        NoteGlow { level: 0.0, target: 0.0, per_note, rise_per_second, kept_per_second }
     }
 
     pub fn level(&self) -> f64 {

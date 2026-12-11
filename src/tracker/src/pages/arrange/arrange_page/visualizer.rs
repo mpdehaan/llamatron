@@ -6,11 +6,11 @@
 use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::prelude::*;
 use crate::visualizers;
 use crate::visualizers::area::VisualizerArea;
-use crate::visualizers::showing::Showing;
+use crate::visualizers::showing::RunningVisualizer;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::overlay;
@@ -37,7 +37,7 @@ impl ArrangePage {
 
     pub fn show_visualizer(&self, app: &App, mode: &str) {
         let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
-        *self.visualizer.borrow_mut() = Showing::of(mode, &hidden);
+        *self.visualizer.borrow_mut() = RunningVisualizer::of(mode, &hidden);
     }
 
     pub(super) fn next_visualizer(&self, app: &mut App) {
@@ -46,7 +46,7 @@ impl ArrangePage {
             app.say(messages::MSG_EVERY_VISUALIZER_HIDDEN);
             return;
         }
-        let showing = self.visualizer.borrow().as_ref().map(Showing::option);
+        let showing = self.visualizer.borrow().as_ref().map(RunningVisualizer::option);
         let next = match showing {
             None => Self::first_mode(app, &shown),
             Some(option) => shown
@@ -61,12 +61,12 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn step_visualizer(&self, app: &App, step: Step) {
+    pub(super) fn step_visualizer(&self, app: &App, step: StepWay) {
         let shown = Self::visible_modes(app);
         if shown.is_empty() {
             return;
         }
-        let showing = self.visualizer.borrow().as_ref().map(Showing::option);
+        let showing = self.visualizer.borrow().as_ref().map(RunningVisualizer::option);
         let place = showing
             .and_then(|option| shown.iter().position(|mode| *mode == option))
             .unwrap_or(0) as i64;
@@ -108,7 +108,8 @@ impl ArrangePage {
     /// The visualizer's frame over the whole window, in a take whose visualizer fills it, while the visualizer has the
     /// screen; None while Arrange has it, or where no visualizer shows.
     pub(super) fn take_frame(&self, app: &App, size: Size) -> Option<Vec<Text>> {
-        let has_screen = self.visualizer.borrow().as_ref().is_some_and(Showing::has_screen);
+        let has_screen =
+            self.visualizer.borrow().as_ref().is_some_and(RunningVisualizer::has_screen);
         if !(app.session.visualizer_fills_screen && has_screen) {
             return None;
         }

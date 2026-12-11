@@ -6,16 +6,16 @@
 use super::{WhenChosen, TITLE_GAP};
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Style, SPACE};
+use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
-use crate::widgets::panels::grid_picker::{GridCell, GridChoices};
+use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerChoices};
 use crate::widgets::{PressOutcome, Widget};
 
 pub struct GridChoiceDialog {
     title: String,
-    grid: GridChoices,
+    grid: GridPickerChoices,
     details: Option<Vec<String>>,
     when_chosen: WhenChosen,
 }
@@ -23,7 +23,7 @@ pub struct GridChoiceDialog {
 impl GridChoiceDialog {
     pub(crate) fn new(
         title: &str,
-        grid: GridChoices,
+        grid: GridPickerChoices,
         details: Option<Vec<String>>,
         when_chosen: WhenChosen,
     ) -> GridChoiceDialog {
@@ -39,11 +39,11 @@ impl GridChoiceDialog {
         let pages = &self.grid.pages;
         let page = self.grid.page;
         if pages.len() == 1 {
-            return vec![Text::styled(&self.title, Style::BOLD)];
+            return vec![Text::styled(&self.title, Styles::BOLD)];
         }
         let mut tabs = Text::default();
         if page > 0 {
-            tabs.append(marks::MSG_PREVIOUS_PAGE_MARK, Style::BOLD);
+            tabs.append(marks::MSG_PREVIOUS_PAGE_MARK, Styles::BOLD);
         }
         for (number, each) in pages.iter().enumerate() {
             let name = &each.name;
@@ -51,20 +51,20 @@ impl GridChoiceDialog {
                 marks::MSG_PAGE_TAB,
                 &[(fill::NAME, name.as_deref().unwrap_or_default().into())],
             );
-            tabs.append(&tab, if number == page { Style::REVERSE } else { Style::DIM });
+            tabs.append(&tab, if number == page { Styles::REVERSE } else { Styles::DIM });
             if number < pages.len() - 1 || page < pages.len() - 1 {
-                tabs.append(SPACE, Style::PLAIN);
+                tabs.append(SPACE, Styles::PLAIN);
             }
         }
         if page < pages.len() - 1 {
-            tabs.append(marks::MSG_NEXT_PAGE_MARK, Style::BOLD);
+            tabs.append(marks::MSG_NEXT_PAGE_MARK, Styles::BOLD);
         }
         let mut line = Text::styled(
             &fit(&self.title, width.saturating_sub(tabs.cell_len() + TITLE_GAP)),
-            Style::BOLD,
+            Styles::BOLD,
         );
         let room = width.saturating_sub(line.cell_len() + tabs.cell_len());
-        line.append(&SPACE.repeat(room), Style::PLAIN);
+        line.append(&SPACE.repeat(room), Styles::PLAIN);
         line.append_text(&tabs);
         vec![line]
     }
@@ -82,7 +82,7 @@ impl GridChoiceDialog {
     }
 }
 
-impl Named for GridChoiceDialog {
+impl HasKeyClass for GridChoiceDialog {
     fn name(&self) -> &'static str {
         "GridChoiceDialog"
     }
@@ -124,17 +124,17 @@ impl Dialog for GridChoiceDialog {
 }
 
 /// Each column is a list of groups, and each group is a heading and the indexes of its choices.
-pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridCell>> {
-    let built: Vec<Vec<GridCell>> = columns
+pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridPickerCell>> {
+    let built: Vec<Vec<GridPickerCell>> = columns
         .iter()
         .map(|groups| {
             let mut cells = Vec::new();
             for (heading, items) in groups {
                 if !cells.is_empty() {
-                    cells.push(GridCell::Gap);
+                    cells.push(GridPickerCell::Gap);
                 }
-                cells.push(GridCell::Heading(heading.clone()));
-                cells.extend(items.iter().map(|place| GridCell::Choice(*place)));
+                cells.push(GridPickerCell::Heading(heading.clone()));
+                cells.extend(items.iter().map(|place| GridPickerCell::Choice(*place)));
             }
             cells
         })
@@ -142,7 +142,10 @@ pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridCell>>
     let height = built.iter().map(Vec::len).max().unwrap_or(0);
     (0..height)
         .map(|row| {
-            built.iter().map(|cells| cells.get(row).cloned().unwrap_or(GridCell::Gap)).collect()
+            built
+                .iter()
+                .map(|cells| cells.get(row).cloned().unwrap_or(GridPickerCell::Gap))
+                .collect()
         })
         .collect()
 }

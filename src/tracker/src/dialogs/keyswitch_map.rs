@@ -15,12 +15,12 @@ use crate::dialogs::{Answer, PromptDialog};
 use crate::document::settings::shown_octave;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection};
 use crate::music::keyswitches::{Keyswitch, KEYSWITCH_NOTE_WIDTH};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Style};
+use crate::screen::drawing::{Align, Styles};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
 use crate::widgets::map::Map;
@@ -70,7 +70,7 @@ fn step_note_in_octave(note: i64, key: &str) -> i64 {
 
 fn move_octave(note: i64, key: &str) -> i64 {
     let octave = match arrow_direction(key) {
-        Direction::Up => HALF_STEPS_PER_OCTAVE,
+        ArrowDirection::Up => HALF_STEPS_PER_OCTAVE,
         _ => -HALF_STEPS_PER_OCTAVE,
     };
     let moved = note + octave;
@@ -154,10 +154,10 @@ impl KeyswitchMapDialog {
         let note_text = Self::note_text(app, keyswitch.note);
         let note =
             named(marks::MSG_KEYSWITCH_NOTE_CELL, &[(fill::NOTE, note_text.as_str().into())]);
-        let dim_where = |missing: bool| if missing { Style::DIM } else { Style::PLAIN };
+        let dim_where = |missing: bool| if missing { Styles::DIM } else { Styles::PLAIN };
         TableRow {
             lead: named(marks::MSG_KEYSWITCH_MAP_ROW, &[(fill::SLOT, slot.into())]),
-            lead_style: Style::PLAIN,
+            lead_style: Styles::PLAIN,
             cells: vec![
                 TableCell { text: shown_name, style: dim_where(keyswitch.name.is_none()) },
                 TableCell { text: note, style: dim_where(keyswitch.note.is_none()) },
@@ -195,7 +195,7 @@ impl KeyswitchMapDialog {
         };
         let octave =
             shown_octave(app.document.setlist(), picker_note.div_euclid(HALF_STEPS_PER_OCTAVE));
-        let mut lines = vec![Text::styled(&title, Style::BOLD), Text::default()];
+        let mut lines = vec![Text::styled(&title, Styles::BOLD), Text::default()];
         let keyboard =
             KeyboardView { rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)) };
         lines.extend(keyboard.draw(width, &mut Map::default()));
@@ -214,7 +214,7 @@ impl KeyswitchMapDialog {
     }
 }
 
-impl Named for KeyswitchMapDialog {
+impl HasKeyClass for KeyswitchMapDialog {
     fn name(&self) -> &'static str {
         "KeyswitchMapDialog"
     }

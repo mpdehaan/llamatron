@@ -38,8 +38,8 @@ use crate::music::patterns::{
 };
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
-    Identity, Keyed, ListenOwner, Named, Page,
+    body_room, clock_from_rational, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
+    Keyed, ListenOwner, Page, PageImage, ReportedTime,
 };
 use crate::pages::pattern::rows_view::Rows;
 use crate::playback::realtime::preview::ListenedPattern;
@@ -201,7 +201,7 @@ impl PatternEditor {
     }
 }
 
-impl Named for PatternEditor {
+impl HasKeyClass for PatternEditor {
     fn name(&self) -> &'static str {
         "PatternEditor"
     }
@@ -283,15 +283,15 @@ impl Identity for PatternEditor {
         Some(themes::PATTERNS)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let setlist = app.document.setlist();
         let song = app.document.song();
         let Some(pattern) = setlist.pattern(&self.name) else {
-            return Duration::Nothing;
+            return ReportedTime::Nothing;
         };
         let tempo = song.tempo();
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-        Duration::Clock(clock_from_rational(seconds))
+        ReportedTime::Clock(clock_from_rational(seconds))
     }
 }
 
@@ -321,14 +321,14 @@ impl Page for PatternEditor {
         }
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         match self.view(app) {
             View::Rows => self.rows_body(app, width, height),
             View::Roll => self.roll_body(app, width, height),
             View::Kit => {
                 let size = Size { width, height };
                 let pattern = app.document.setlist().pattern(&self.name);
-                pattern.map_or(Drawn::unmapped(Vec::new()), |pattern| {
+                pattern.map_or(PageImage::unmapped(Vec::new()), |pattern| {
                     self.kit_body(app, pattern, size)
                 })
             }

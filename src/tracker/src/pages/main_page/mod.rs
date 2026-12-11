@@ -10,10 +10,10 @@ use llamatron_model::objects::generators::constants::generators;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, Direction};
+use crate::keys::stepping::{arrow_direction, ArrowDirection};
 use crate::page_core::everywhere::quit_program;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
 use crate::pages::list_page::{ListPage, TabbedListPage};
@@ -28,7 +28,7 @@ use crate::pages::set::songs_page::SongsPage;
 use crate::pages::wizard::open_wizard;
 use crate::playback::exporting::export;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
@@ -209,7 +209,7 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
 fn next_position(
     rows: &Grid,
     position: (usize, usize),
-    direction: Direction,
+    direction: ArrowDirection,
 ) -> Option<(usize, usize)> {
     let offset = direction.step().offset();
     let (row_step, column_step) = if direction.is_vertical() { (offset, 0) } else { (0, offset) };
@@ -346,13 +346,13 @@ impl MainPage {
 
     fn edge_style(&self, binding: &'static Binding) -> RichStyle {
         match cell_theme(binding) {
-            None => RichStyle::parse(Style::DIM),
+            None => RichStyle::parse(Styles::DIM),
             Some(theme) => RichStyle::parse(&RichStyle::rgb(themes::balanced(theme))),
         }
     }
 }
 
-impl Named for MainPage {
+impl HasKeyClass for MainPage {
     fn name(&self) -> &'static str {
         "MainPage"
     }
@@ -408,12 +408,12 @@ impl Identity for MainPage {
         Some(String::new())
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         if let Some(playing) = app.transport.playing_clock() {
-            return Duration::Clock(playing);
+            return ReportedTime::Clock(playing);
         }
         let document = &app.document;
-        Duration::Seconds(
+        ReportedTime::Seconds(
             SongRealizer::new(document.setlist(), document.song(), None).song_seconds(),
         )
     }
@@ -424,8 +424,8 @@ impl Page for MainPage {
         FOOTER.iter().map(|binding| KeyItem::of(&Keys::CLASS, binding)).collect()
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
+        PageImage::unmapped(self.body_lines(app, width, height))
     }
 
     fn identity(&self) -> &dyn Identity {

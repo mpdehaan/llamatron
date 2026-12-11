@@ -14,7 +14,7 @@ use llamatron_strings::text::visualizers;
 
 use self::roll::body_width;
 use crate::keybindings::ArrangePage as ArrangeKeys;
-use crate::keys::stepping::{stepped_place, Direction, Step};
+use crate::keys::stepping::{stepped_place, ArrowDirection, StepWay};
 use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes, SceneNotesRequest};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::prelude::*;
@@ -246,12 +246,12 @@ impl SceneView {
         self.row = self.row.min(count.saturating_sub(1));
     }
 
-    pub fn jump_bar(&mut self, app: &App, step: Step) {
+    pub fn jump_bar(&mut self, app: &App, step: StepWay) {
         let bar = self
             .notes(app)
             .ok()
             .map_or(COLUMNS_PER_WHOLE as i64, |notes| sixteenth(notes.bar).max(1));
-        if step == Step::Forward {
+        if step == StepWay::Forward {
             self.column = ((self.column / bar + 1) * bar).min(self.columns(app) - 1);
         } else {
             let within = self.column % bar;
@@ -259,18 +259,18 @@ impl SceneView {
         }
     }
 
-    pub fn zoom_by(&mut self, step: Step) {
+    pub fn zoom_by(&mut self, step: StepWay) {
         let zoom = self.zoom as i64 + step.offset();
         self.zoom = zoom.clamp(MIN_CELLS as i64, MAX_CELLS as i64) as usize;
     }
 
-    pub fn scroll_sidebar(&mut self, step: Step) {
+    pub fn scroll_sidebar(&mut self, step: StepWay) {
         let top = self.sidebar_top as i64 + step.offset() * SIDEBAR_SCROLL;
         self.sidebar_top = top.max(0) as usize;
     }
 
     pub fn move_cursor(&mut self, app: &App, key: &str) {
-        let Some(direction) = Direction::of_key(key) else {
+        let Some(direction) = ArrowDirection::of_key(key) else {
             return;
         };
         if direction.is_vertical() {

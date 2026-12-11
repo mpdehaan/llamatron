@@ -15,18 +15,18 @@ use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
 use crate::fields::field::{Clearing, Edit, Field, NumberField};
-use crate::fields::field_page::{FormKeyEntry, Sides};
-use crate::fields::settings_target::{GeneratorHolder, TrackRef};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::field_page::{FormKeyEntry, PageSides};
+use crate::fields::settings_target::{GeneratorOwner, TrackRef};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
+use crate::page_core::page::{editing_caption, follow_name, named_exists, HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 const MAX_LISTED_CLIPS: usize = 3;
@@ -40,7 +40,7 @@ impl TrackEditor {
         app.document.song().track(&self.name)
     }
 
-    fn cc_tab(&self, track: &Track) -> Tab {
+    fn cc_tab(&self, track: &Track) -> FieldTab {
         let lanes = track.cc_numbers().unwrap_or_default();
         let fields = (0..CC_ROWS.len())
             .map(|lane| {
@@ -59,12 +59,12 @@ impl TrackEditor {
                 with_cc_handlers(field, &self.name, lane)
             })
             .collect();
-        Tab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
+        FieldTab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
     }
 
-    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
+    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<FieldTab> {
         let generator_ref = GeneratorRef::BuiltIn {
-            holder: GeneratorHolder::Track(TrackRef::named(&self.name)),
+            holder: GeneratorOwner::Track(TrackRef::named(&self.name)),
             kind,
             opener_crumbs: self.crumbs(app),
         };
@@ -114,7 +114,7 @@ impl TrackEditor {
     }
 }
 
-impl Named for TrackEditor {
+impl HasKeyClass for TrackEditor {
     fn name(&self) -> &'static str {
         "TrackEditor"
     }
@@ -175,7 +175,7 @@ impl SettingsPage for TrackEditor {
             let tab = if place == 0 { tab.after_gap() } else { tab };
             tabs.push(layout::TabLayout::Custom(tab));
         }
-        let holder = GeneratorHolder::Track(self.target());
+        let holder = GeneratorOwner::Track(self.target());
         let crumbs = self.crumbs(app);
         let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
         tabs.push(layout::TabLayout::Custom(generators));
@@ -188,14 +188,14 @@ impl SettingsPage for TrackEditor {
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
-        vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Style::DIM)]
+        vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Styles::DIM)]
     }
 
     fn own_keys(&self) -> &'static [FormKeyEntry<Self>] {
         OWN_KEYS
     }
 
-    fn sides(&self, app: &App) -> Option<Sides> {
+    fn sides(&self, app: &App) -> Option<PageSides> {
         track_sides(app, &self.name, TrackSide::Track)
     }
 

@@ -13,13 +13,13 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::document::settings::named_in;
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::{Sound, ENVELOPE_PARTS};
 use crate::prelude::*;
 
 impl InstrumentEditor {
     /// The Envelopes tab: a column for each of Env 1 to Env 3, its type, its type's settings, and where it is wired.
-    pub(super) fn envelopes_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn envelopes_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let mut columns = Vec::new();
         for part in ENVELOPE_PARTS {
             let mut fields = vec![Self::type_field(sound, part, wiring)];
@@ -34,7 +34,7 @@ impl InstrumentEditor {
             }
             columns.push(TabColumn::new(Some(&named_in(MSG_PART_HEADINGS, part)), fields));
         }
-        Tab::new(synths::MSG_ENVELOPES_TAB, columns)
+        FieldTab::new(synths::MSG_ENVELOPES_TAB, columns)
     }
 
     /// The fixed connection an envelope's column shows with its switch, as its key and label: Env 1 to the Amp, and

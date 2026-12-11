@@ -26,7 +26,7 @@ pub fn cursor_mark(selected: bool) -> &'static str {
 }
 
 pub fn cursor_text(selected: bool) -> Text {
-    let style = if selected { Style::CURSOR } else { Style::PLAIN };
+    let style = if selected { Styles::CURSOR } else { Styles::PLAIN };
     let mut text = Text::default();
     text.append(cursor_mark(selected), style);
     text
@@ -39,9 +39,9 @@ pub fn marked_row(selected: bool, text: &str, width: usize, style: &str) -> Text
     line
 }
 
-pub struct Style;
+pub struct Styles;
 
-impl Style {
+impl Styles {
     pub const BOLD: &'static str = styles::BOLD;
     pub const DIM: &'static str = styles::DIM;
     pub const REVERSE: &'static str = styles::REVERSE;

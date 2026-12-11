@@ -9,15 +9,15 @@ use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const DEFAULT_STEP_COUNT: usize = 4;
 
@@ -42,7 +42,7 @@ impl StepRowEditor {
     }
 }
 
-impl Named for StepRowEditor {
+impl HasKeyClass for StepRowEditor {
     fn name(&self) -> &'static str {
         "StepRowEditor"
     }
@@ -114,24 +114,24 @@ impl OneRow for StepRowEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine> {
+    ) -> Vec<RowGridLine> {
         let RowWindow { first, last, step, .. } = window;
         let steps = self.steps(app);
         let count = last - first;
         vec![
             heading(self.note.to_string(), HeadingStyle::Dim),
-            GridLine::Drawn(Text::default()),
-            GridLine::Rule { edge: Edge::Top, count },
-            GridLine::Row {
+            RowGridLine::Drawn(Text::default()),
+            RowGridLine::Rule { edge: FrameEdge::Top, count },
+            RowGridLine::Row {
                 label: labels::MSG_STEP_NUMBER_ROW_LABEL.to_string(),
                 cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
                 selected: Some(step),
                 bold: true,
             },
-            GridLine::Rule { edge: Edge::Between, count },
-            GridLine::Row {
+            RowGridLine::Rule { edge: FrameEdge::Between, count },
+            RowGridLine::Row {
                 label: self.row_name.to_string(),
                 cells: (first..last)
                     .map(|place| {
@@ -145,7 +145,7 @@ impl OneRow for StepRowEditor {
                 selected: Some(step),
                 bold: false,
             },
-            GridLine::Rule { edge: Edge::Bottom, count },
+            RowGridLine::Rule { edge: FrameEdge::Bottom, count },
         ]
     }
 

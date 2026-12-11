@@ -6,15 +6,15 @@
 use super::{Answer, Pick};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
-use crate::widgets::panels::picker::ChoiceList;
+use crate::widgets::panels::picker::PickerList;
 use crate::widgets::{PressOutcome, Widget};
 
 pub struct ChoiceDialog {
     pub title: String,
-    pub list: ChoiceList,
+    pub list: PickerList,
     when_chosen: WhenChosen,
 }
 
@@ -65,7 +65,7 @@ impl ChoiceDialog {
         let (shown, values) = split_picks(picks);
         ChoiceDialog {
             title: title.to_string(),
-            list: ChoiceList::new(shown, opens_on),
+            list: PickerList::new(shown, opens_on),
             when_chosen: WhenChosen::Answers(values),
         }
     }
@@ -79,7 +79,7 @@ impl ChoiceDialog {
         let (shown, values) = split_picks(picks);
         ChoiceDialog {
             title: title.to_string(),
-            list: ChoiceList::new(shown, opens_on),
+            list: PickerList::new(shown, opens_on),
             when_chosen: WhenChosen::running(values, then),
         }
     }
@@ -98,7 +98,7 @@ impl ChoiceDialog {
     }
 }
 
-impl Named for ChoiceDialog {
+impl HasKeyClass for ChoiceDialog {
     fn name(&self) -> &'static str {
         "ChoiceDialog"
     }

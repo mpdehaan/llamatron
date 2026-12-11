@@ -20,7 +20,7 @@ use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
 use crate::pages::pattern::pattern_editor::drawing::fraction;
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Style, SPACE};
+use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::widgets::geometry::Size;
 
 fn data_text(value: &Data) -> String {
@@ -155,7 +155,7 @@ impl PatternEditor {
 
     pub(super) fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text> {
         let fitted = fit(said, room.width.saturating_sub(1));
-        let description = Text::styled(&format!("{SPACE}{fitted}"), Style::BOLD);
+        let description = Text::styled(&format!("{SPACE}{fitted}"), Styles::BOLD);
         if lines.len() + LINES_AFTER_GRID <= room.height {
             lines.push(Text::default());
         }

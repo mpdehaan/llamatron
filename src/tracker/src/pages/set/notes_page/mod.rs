@@ -8,11 +8,11 @@ use llamatron_strings::{characters, messages};
 use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
+use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{body_room, Drawn, Identity, Keyed, Named, Page};
+use crate::page_core::page::{body_room, HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Style, INDENT};
+use crate::screen::drawing::{wrapped, Styles, INDENT};
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
@@ -126,7 +126,7 @@ impl NotesPage {
         }
     }
 
-    fn scroll(&mut self, step: Step) {
+    fn scroll(&mut self, step: StepWay) {
         let top = self.top as i64 + step.offset();
         self.top = top.max(0) as usize;
     }
@@ -134,11 +134,11 @@ impl NotesPage {
     fn move_cursor(&mut self, app: &App, key: &str) {
         let lines = self.lines(app);
         match arrow_direction(key) {
-            Direction::Up | Direction::Down => {
+            ArrowDirection::Up | ArrowDirection::Down => {
                 self.row = stepped_place(self.row, lines.len(), arrow_step(key));
                 self.column = self.column.min(chars(&lines[self.row]));
             }
-            Direction::Left => {
+            ArrowDirection::Left => {
                 if self.column > 0 {
                     self.column -= 1;
                 } else if self.row > 0 {
@@ -146,7 +146,7 @@ impl NotesPage {
                     self.column = chars(&lines[self.row]);
                 }
             }
-            Direction::Right => {
+            ArrowDirection::Right => {
                 if self.column < chars(&lines[self.row]) {
                     self.column += 1;
                 } else if self.row + 1 < lines.len() {
@@ -297,7 +297,7 @@ impl NotesPage {
     }
 }
 
-impl Named for NotesPage {
+impl HasKeyClass for NotesPage {
     fn name(&self) -> &'static str {
         "NotesPage"
     }
@@ -364,8 +364,8 @@ impl NotesPage {
                 let start = self.column.saturating_sub(width.saturating_sub(EDIT_MARGIN));
                 let mut text = Text::plain(&format!("{INDENT}{}", slice(line, start, self.column)));
                 let under = slice(line, self.column, self.column + 1);
-                text.append(if under.is_empty() { " " } else { &under }, Style::REVERSE);
-                text.append(&slice(line, self.column + 1, chars(line)), Style::PLAIN);
+                text.append(if under.is_empty() { " " } else { &under }, Styles::REVERSE);
+                text.append(&slice(line, self.column + 1, chars(line)), Styles::PLAIN);
                 shown.push(text);
             }
             while shown.len() < room + 1 {
@@ -380,7 +380,7 @@ impl NotesPage {
             } else {
                 messages::MSG_NO_NOTES_NOTE
             };
-            return vec![Text::styled(note, Style::DIM)];
+            return vec![Text::styled(note, Styles::DIM)];
         }
         read_lines(app, width).into_iter().skip(self.top).take(room).collect()
     }
@@ -418,8 +418,8 @@ impl Identity for NotesPage {
 }
 
 impl Page for NotesPage {
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
+        PageImage::unmapped(self.body_lines(app, width, height))
     }
 
     fn identity(&self) -> &dyn Identity {

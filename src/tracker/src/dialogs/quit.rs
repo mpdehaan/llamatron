@@ -9,7 +9,7 @@ use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::{Button, ButtonRow};
@@ -44,7 +44,7 @@ impl QuitDialog {
     }
 }
 
-impl Named for QuitDialog {
+impl HasKeyClass for QuitDialog {
     fn name(&self) -> &'static str {
         "QuitDialog"
     }

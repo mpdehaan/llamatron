@@ -33,7 +33,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
-use crate::document::listened_instrument::ListenedInstrument;
+use crate::document::listened_instrument::ListenInstrument;
 use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 use crate::music::patterns::scales_of_pattern;
@@ -80,7 +80,7 @@ pub struct ListenedPattern {
 }
 
 impl ListenedPattern {
-    fn instrument(&self, document: &Document) -> ListenedInstrument {
+    fn instrument(&self, document: &Document) -> ListenInstrument {
         document.listened_instrument(&self.pattern, self.opened_track.as_deref())
     }
 }
@@ -116,8 +116,8 @@ impl PatternPreview {
     /// sound.
     pub fn refusal(document: &Document, listened: &ListenedPattern) -> Option<String> {
         match listened.instrument(document) {
-            ListenedInstrument::Held(key) => Self::instrument_refusal(document, &key),
-            ListenedInstrument::New(_) => None,
+            ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
+            ListenInstrument::New(_) => None,
         }
     }
 
@@ -404,7 +404,7 @@ impl PatternPreview {
 fn pattern_copy(
     document: &Document,
     pattern: &str,
-    instrument: &ListenedInstrument,
+    instrument: &ListenInstrument,
 ) -> Result<OneClip, String> {
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
@@ -464,7 +464,7 @@ fn instrument_copy(document: &Document, name: &str) -> Result<OneClip, String> {
         Some(preview) => preview.to_data(),
         None => starting_preview(preview_kind(document, held, name)),
     };
-    let setting = instrument_setting(&ListenedInstrument::Held(name.to_string()));
+    let setting = instrument_setting(&ListenInstrument::Held(name.to_string()));
     let chromatic = TrialPattern::chromatic(&pattern, Some(&setting));
     let trial = TrialPattern { scale: held.preview_scale().or(chromatic.scale), ..chromatic };
     one_clip_copy(document, &trial)
@@ -553,10 +553,10 @@ struct PreviewClip<'a> {
 }
 
 /// The instrument settings of a preview's track: a use of the track that has the instrument, or a new track's.
-fn instrument_setting(instrument: &ListenedInstrument) -> Data {
+fn instrument_setting(instrument: &ListenInstrument) -> Data {
     match instrument {
-        ListenedInstrument::New(kind) => new_instrument(*kind),
-        ListenedInstrument::Held(key) => Data::map_of(vec![
+        ListenInstrument::New(kind) => new_instrument(*kind),
+        ListenInstrument::Held(key) => Data::map_of(vec![
             (InstrumentWords::KIND, Data::text(InstrumentKind::OTHER_TRACK)),
             (InstrumentWords::TRACK, Data::text(instrument_label(key))),
         ]),
@@ -727,10 +727,10 @@ fn passes_to_come_round(steps: usize, direction: &str) -> i64 {
 }
 
 /// The route a pattern's copy plays through, on its track.
-fn pattern_route(copy: &Document, instrument: &ListenedInstrument, track: &str) -> Route {
+fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: &str) -> Route {
     match instrument {
-        ListenedInstrument::Held(key) => instrument_route(copy, key, track),
-        ListenedInstrument::New(_) => {
+        ListenInstrument::Held(key) => instrument_route(copy, key, track),
+        ListenInstrument::New(_) => {
             let held = InstrumentOwner { song: copy.current_song_name(), track };
             instrument_route(copy, &held.key(), track)
         }
@@ -767,7 +767,7 @@ mod tests {
         );
         let with_patterns = Document::new(read_set("pages/listening.yml"), None);
         let pattern = "unused tune";
-        let new_tracks = ListenedInstrument::New(TrackKind::Normal);
+        let new_tracks = ListenInstrument::New(TrackKind::Normal);
         let OneClip { copy, track, .. } =
             pattern_copy(&with_patterns, pattern, &new_tracks).expect("the pattern is in the set");
         assert!(

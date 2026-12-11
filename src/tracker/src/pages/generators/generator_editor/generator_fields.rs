@@ -14,7 +14,7 @@ use super::views::choice::ChoiceOrder;
 use super::views::view_behavior;
 use super::writing::{data_text, plain_text};
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
 use crate::prelude::*;
@@ -138,7 +138,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         columns
     }
 
-    pub fn tab(&mut self, label: &str) -> Tab {
+    pub fn tab(&mut self, label: &str) -> FieldTab {
         let mut top = vec![self.enabled_field()];
         top.extend(self.mode_fields());
         let chosen = self.mode();
@@ -148,7 +148,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
                 columns.extend(self.tab_columns(column));
             }
         }
-        let mut tab = Tab::new(label, columns);
+        let mut tab = FieldTab::new(label, columns);
         tab.top = top;
         tab.on = Some(self.is_enabled());
         tab

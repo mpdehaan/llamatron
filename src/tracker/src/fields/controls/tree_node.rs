@@ -6,8 +6,8 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::{Control, DrawOptions, RowDrawing};
-use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
+use crate::fields::controls::{DrawOptions, FieldControl, RowDrawing};
+use crate::fields::field::{Edit, EnterAction, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::TreeView as TreeKeys;
 use crate::keys::shown::KeyItem;
@@ -48,8 +48,8 @@ impl TreeNodeControl {
     }
 }
 
-impl Control for TreeNodeControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for TreeNodeControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
@@ -73,10 +73,10 @@ impl Control for TreeNodeControl {
         String::new()
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         match self.kind {
-            NodeKind::Leaf => Enter::with_legend(legends::LegendWord::OPEN),
-            NodeKind::New => Enter::with_legend(legends::LegendWord::ADD),
+            NodeKind::Leaf => EnterAction::with_legend(legends::LegendWord::OPEN),
+            NodeKind::New => EnterAction::with_legend(legends::LegendWord::ADD),
             NodeKind::Holder | NodeKind::Bare => None,
         }
     }

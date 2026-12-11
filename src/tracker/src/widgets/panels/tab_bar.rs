@@ -4,10 +4,10 @@
 //! Draws a row of tabs on top of a box.
 
 use crate::prelude::*;
-use crate::screen::drawing::{padded, Style, SPACE};
+use crate::screen::drawing::{padded, Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 pub(crate) const NAME_LINE: usize = 1;
 
@@ -100,11 +100,11 @@ pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
         boxed.append_text(&shown);
         boxed.append(
             &format!("{}{INSET}{}", SPACE.repeat(inner - length), frame.bar()),
-            Style::PLAIN,
+            Styles::PLAIN,
         );
         result.push(boxed);
     }
-    result.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
+    result.push(Text::plain(&frame.edge(FrameEdge::Bottom, width - BOX_SIDES)));
     result
 }
 
@@ -117,19 +117,19 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
         .iter()
         .map(|group| {
             let widths: Vec<usize> = group.iter().map(TabName::width).collect();
-            frame.rule(Edge::Top, &widths)
+            frame.rule(FrameEdge::Top, &widths)
         })
         .collect();
     let mut middle = Text::default();
     for (index, tab) in names.iter().enumerate() {
         if index == 0 || tab.starts_group {
             if index > 0 {
-                middle.append(&gap, Style::PLAIN);
+                middle.append(&gap, Styles::PLAIN);
             }
-            middle.append(frame.bar(), Style::PLAIN);
+            middle.append(frame.bar(), Styles::PLAIN);
         }
         middle.append(&padded(&tab.name), &tab_style(tab, index == chosen_index, has_cursor));
-        middle.append(frame.bar(), Style::PLAIN);
+        middle.append(frame.bar(), Styles::PLAIN);
     }
     vec![
         Text::plain(&tops.join(&gap)),
@@ -141,12 +141,12 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
 /// How a tab's name is drawn: reversed where the cursor is on it, bold where it is the chosen tab, dim where it is off.
 fn tab_style(tab: &TabName, is_chosen: bool, has_cursor: bool) -> String {
     let style = match (is_chosen, has_cursor) {
-        (true, true) => Style::REVERSE,
-        (true, false) => Style::BOLD,
-        (false, true) | (false, false) => Style::PLAIN,
+        (true, true) => Styles::REVERSE,
+        (true, false) => Styles::BOLD,
+        (false, true) | (false, false) => Styles::PLAIN,
     };
     if tab.dim {
-        return format!("{style} {}", Style::DIM).trim().to_string();
+        return format!("{style} {}", Styles::DIM).trim().to_string();
     }
     style.to_string()
 }

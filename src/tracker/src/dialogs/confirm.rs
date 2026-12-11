@@ -6,7 +6,7 @@
 use super::{message_lines, Answer, Then};
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
@@ -59,7 +59,7 @@ impl ConfirmDialog {
     }
 }
 
-impl Named for ConfirmDialog {
+impl HasKeyClass for ConfirmDialog {
     fn name(&self) -> &'static str {
         "ConfirmDialog"
     }

@@ -12,7 +12,7 @@ use crate::dialogs::{Answer, PromptDialog};
 use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
 use crate::pages::set::song_page::SongPage;
 use crate::prelude::*;
@@ -61,7 +61,7 @@ const COLUMNS: [TableColumn<'static>; 6] = [
 
 pub struct SongsPage;
 
-impl Named for SongsPage {
+impl HasKeyClass for SongsPage {
     fn name(&self) -> &'static str {
         "SongsPage"
     }

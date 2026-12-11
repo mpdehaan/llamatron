@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::objects::choices::constants::visualizers;
 
-use super::{made, FrameInput, Mode};
+use super::{made, FrameInput, VisualizerDrawing};
 use crate::document::settings::mode_name;
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
@@ -41,7 +41,7 @@ fn cycle_order() -> &'static [&'static str] {
 pub struct Cycle {
     order: Vec<&'static str>,
     place: usize,
-    showing: Option<Box<dyn Mode>>,
+    showing: Option<Box<dyn VisualizerDrawing>>,
     since: Option<f64>,
 }
 
@@ -59,7 +59,7 @@ impl Cycle {
     }
 }
 
-impl Mode for Cycle {
+impl VisualizerDrawing for Cycle {
     fn option(&self) -> &'static str {
         OPTION
     }

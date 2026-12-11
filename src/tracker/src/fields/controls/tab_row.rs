@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The row of tabs, which the cursor can stop on.
 
-use crate::fields::controls::Control;
+use crate::fields::controls::FieldControl;
 use crate::fields::field::{Field, KeyContext};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -11,8 +11,8 @@ use crate::keys::shown::KeyItem;
 #[derive(Clone, Debug)]
 pub(crate) struct TabRowControl;
 
-impl Control for TabRowControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for TabRowControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 

@@ -26,7 +26,7 @@ use llamatron_song_writing::returns::ChosenChanges;
 use llamatron_song_writing::subgenre::Subgenre;
 
 use super::composition_editing::Editing;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
 
 /// The seed of the first take in a set with no songs; each song already in the set moves it on by one, so that two
@@ -65,7 +65,7 @@ struct CachedChart {
 struct Carrying {
     mode: MoveMode,
     place: usize,
-    cursor_step: Option<Step>,
+    cursor_step: Option<StepWay>,
 }
 
 pub(crate) struct WizardState {
@@ -343,7 +343,7 @@ impl WizardState {
     }
 
     /// Carries the section in Move mode one place up or down, and returns whether it moved.
-    pub(super) fn carry(&mut self, step: Step) -> bool {
+    pub(super) fn carry(&mut self, step: StepWay) -> bool {
         let mut form = self.own_form();
         let from = self.carrying.place;
         let Some(to) =
@@ -362,7 +362,7 @@ impl WizardState {
         self.carrying.mode.put_down();
     }
 
-    pub(super) fn take_cursor_step(&mut self) -> Option<Step> {
+    pub(super) fn take_cursor_step(&mut self) -> Option<StepWay> {
         self.carrying.cursor_step.take()
     }
 }

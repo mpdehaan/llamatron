@@ -18,7 +18,7 @@ use llamatron_strings::text::visualizers;
 use llamatron_strings::utils::pairs::lookup;
 
 use super::picture::{Color, CHANNEL_TOP};
-use super::{FrameClock, FrameInput, Mode, REFERENCE_SECONDS_PER_BEAT};
+use super::{FrameClock, FrameInput, VisualizerDrawing, REFERENCE_SECONDS_PER_BEAT};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::drawing::LINE_CHARACTER;
@@ -100,17 +100,17 @@ fn drum_lane(pitch: i64) -> usize {
 
 /// One cell of the roll: a character in a color, and whether the color fills the cell, as a note's bar does.
 #[derive(Clone, Copy)]
-struct Cell {
+struct PianoRollCell {
     character: char,
     color: Color,
     filled: bool,
 }
 
-const BLANK: Cell = Cell { character: ' ', color: BLACK, filled: false };
+const BLANK: PianoRollCell = PianoRollCell { character: ' ', color: BLACK, filled: false };
 
 /// A note on the roll: its track's place, its pitch, whether it's a drum's, and when it started and ended, its end None
 /// while it sounds.
-struct RolledNote {
+struct RollNote {
     track: usize,
     pitch: i64,
     drum: bool,
@@ -121,7 +121,7 @@ struct RolledNote {
 /// The notes as bars rolling in from the right, every key a row, each track in its color, the drums in lanes at the
 /// bottom.
 pub struct PianoRoll {
-    notes: Vec<RolledNote>,
+    notes: Vec<RollNote>,
     center: f64,
     names: Vec<String>,
     /// The tracks heard so far, in the order they were first heard, which gives each its color.
@@ -167,7 +167,7 @@ impl PianoRoll {
                     older.end = Some(now);
                 }
             }
-            self.notes.push(RolledNote {
+            self.notes.push(RollNote {
                 track: note.track,
                 pitch: note.pitch,
                 drum: note.drum,
@@ -215,7 +215,7 @@ impl PianoRoll {
 
     /// The row a note is drawn on: its pitch's below the legend, or its lane's among the drum rows at the bottom, or None
     /// off the rows shown.
-    fn row_of(note: &RolledNote, top: i64, pitch_rows: usize, drums: bool) -> Option<usize> {
+    fn row_of(note: &RollNote, top: i64, pitch_rows: usize, drums: bool) -> Option<usize> {
         let lanes = visualizers::MSG_PIANO_ROLL_DRUM_LANES.len();
         if note.drum {
             return drums.then(|| LEGEND_ROWS + pitch_rows + lanes - 1 - drum_lane(note.pitch));
@@ -226,7 +226,7 @@ impl PianoRoll {
     }
 
     /// Draw a line along each C with its label at the left, and the drum lanes' labels.
-    fn draw_grid(cells: &mut [Vec<Cell>], top: i64, pitch_rows: usize, drums: bool) {
+    fn draw_grid(cells: &mut [Vec<PianoRollCell>], top: i64, pitch_rows: usize, drums: bool) {
         let width = cells[0].len();
         for offset in 0..pitch_rows {
             let pitch = top - offset as i64;
@@ -241,9 +241,13 @@ impl PianoRoll {
             for (column, cell) in cells[LEGEND_ROWS + offset].iter_mut().enumerate().take(width) {
                 *cell = match label.get(column) {
                     Some(character) => {
-                        Cell { character: *character, color: LABEL_COLOR, filled: false }
+                        PianoRollCell { character: *character, color: LABEL_COLOR, filled: false }
                     }
-                    None => Cell { character: LINE_CHARACTER, color: LINE_COLOR, filled: false },
+                    None => PianoRollCell {
+                        character: LINE_CHARACTER,
+                        color: LINE_COLOR,
+                        filled: false,
+                    },
                 };
             }
         }
@@ -252,7 +256,8 @@ impl PianoRoll {
             for (lane, label) in lanes.iter().enumerate() {
                 let row = LEGEND_ROWS + pitch_rows + lanes.len() - 1 - lane;
                 for (column, character) in label.chars().take(LABEL_COLUMNS - 1).enumerate() {
-                    cells[row][column] = Cell { character, color: LABEL_COLOR, filled: false };
+                    cells[row][column] =
+                        PianoRollCell { character, color: LABEL_COLOR, filled: false };
                 }
             }
         }
@@ -260,7 +265,7 @@ impl PianoRoll {
 
     /// Draw the name of each track with a note on the roll now, in its color, across the top, in the song's order of the
     /// tracks, as far as they fit.
-    fn draw_legend(&self, cells: &mut [Vec<Cell>], width: usize) {
+    fn draw_legend(&self, cells: &mut [Vec<PianoRollCell>], width: usize) {
         let mut tracks: Vec<usize> = self.notes.iter().map(|note| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
@@ -276,7 +281,8 @@ impl PianoRoll {
             }
             let color = self.track_color(track);
             for (offset, character) in text.iter().enumerate() {
-                cells[0][column + offset] = Cell { character: *character, color, filled: false };
+                cells[0][column + offset] =
+                    PianoRollCell { character: *character, color, filled: false };
             }
             // The visualizer's grid holds a character a cell, so the legend moves on by characters.
             column += text.len() + visualizers::MSG_PIANO_ROLL_LEGEND_GAP.chars().count();
@@ -284,7 +290,7 @@ impl PianoRoll {
     }
 
     /// A row of cells as text, each in its color on black, a note's bar filling its cells with its color.
-    fn line(cells: &[Cell]) -> Text {
+    fn line(cells: &[PianoRollCell]) -> Text {
         let mut text = Text::default();
         let mut run = String::new();
         let mut style = String::new();
@@ -313,7 +319,7 @@ impl Default for PianoRoll {
     }
 }
 
-impl Mode for PianoRoll {
+impl VisualizerDrawing for PianoRoll {
     fn option(&self) -> &'static str {
         OPTION
     }
@@ -359,7 +365,8 @@ impl Mode for PianoRoll {
             let color = self.track_color(note.track);
             for column in start.max(LABEL_COLUMNS as i64)..=end.min(right as i64) {
                 let shade = if column == start { whitened(color, ATTACK_WHITENING) } else { color };
-                cells[row][column as usize] = Cell { character: ' ', color: shade, filled: true };
+                cells[row][column as usize] =
+                    PianoRollCell { character: ' ', color: shade, filled: true };
             }
         }
         self.draw_legend(&mut cells, width);

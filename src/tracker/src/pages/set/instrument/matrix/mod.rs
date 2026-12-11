@@ -27,7 +27,7 @@ use crate::constants::spec::{SOURCE_CC, VIA_CC};
 use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Clearing, Field, NumberField};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::set::instrument::values::{named_choice, names_in, text};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
@@ -97,7 +97,7 @@ impl InstrumentEditor {
         )
     }
 
-    pub(super) fn matrix_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn matrix_tab(sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let matrix_choices = MatrixChoices::of(sound);
         let widths = MatrixColumn::widths();
         let columns = matrix_columns();
@@ -128,7 +128,7 @@ impl InstrumentEditor {
                 rows.push(wiring.with_reset(source, row));
             }
         }
-        Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
+        FieldTab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
     }
 
     pub(super) fn amount_text(amount: i64) -> String {

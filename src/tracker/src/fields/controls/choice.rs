@@ -5,8 +5,8 @@
 
 use llamatron_core::data::Data;
 
-use crate::fields::controls::{plain_value_to_store, Control};
-use crate::fields::field::{stepped, Edit, Enter, Field};
+use crate::fields::controls::{plain_value_to_store, FieldControl};
+use crate::fields::field::{stepped, Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
@@ -18,7 +18,7 @@ use crate::widgets::Widget;
 /// The picker opens on `picked`, or else on `current`. The `unavailable` choices are dim in the
 /// picker, and stepping passes over them.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Choice {
+pub struct ChoiceControl {
     pub choices: Vec<String>,
     pub current: String,
     pub unavailable: Vec<String>,
@@ -27,7 +27,7 @@ pub struct Choice {
     pub picked: Option<String>,
 }
 
-impl Choice {
+impl ChoiceControl {
     pub fn step(&self, offset: i64) -> Edit {
         let mut available = self.choices.clone();
         available.retain(|choice| *choice == self.current || !self.unavailable.contains(choice));
@@ -42,7 +42,7 @@ impl Choice {
     }
 }
 
-impl Widget for Choice {
+impl Widget for ChoiceControl {
     fn measure(&self, width: usize) -> Size {
         Label::value(&self.current).measure(width)
     }
@@ -52,25 +52,25 @@ impl Widget for Choice {
     }
 }
 
-impl Control for Choice {
+impl FieldControl for ChoiceControl {
     fn is_steppable(&self) -> bool {
         true
     }
 
-    fn cloned(&self) -> Box<dyn Control> {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
     fn step_edit(&self, offset: i64) -> Edit {
-        Choice::step(self, offset)
+        ChoiceControl::step(self, offset)
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Some(Enter::OpensPicker)
+    fn enter(&self) -> Option<EnterAction> {
+        Some(EnterAction::OpensPicker)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
-        KeyOutcome::OpenDialog(Choice::question(self, &row.label))
+        KeyOutcome::OpenDialog(ChoiceControl::question(self, &row.label))
     }
 
     fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
@@ -99,8 +99,8 @@ impl Control for Choice {
 mod tests {
     use super::*;
 
-    fn choice_of(choices: &[&str], current: &str) -> Choice {
-        Choice {
+    fn choice_of(choices: &[&str], current: &str) -> ChoiceControl {
+        ChoiceControl {
             choices: choices.iter().map(|each| each.to_string()).collect(),
             current: current.to_string(),
             unavailable: Vec::new(),
@@ -114,8 +114,10 @@ mod tests {
     fn only_the_choice_named_for_it_leaves_the_setting_out() {
         let none = "(none)";
         let piano = "piano";
-        let choice =
-            Choice { leaves_out: Some(none.to_string()), ..choice_of(&[none, piano], piano) };
+        let choice = ChoiceControl {
+            leaves_out: Some(none.to_string()),
+            ..choice_of(&[none, piano], piano)
+        };
         assert!(choice.is_unset_choice(none));
         assert!(!choice.is_unset_choice(piano));
         assert!(!choice_of(&[none, piano], piano).is_unset_choice(none));
@@ -140,7 +142,7 @@ mod tests {
         let first = "1/16";
         let middle = "1/8";
         let last = "1/4";
-        let choice = Choice {
+        let choice = ChoiceControl {
             unavailable: vec![middle.to_string()],
             ..choice_of(&[first, middle, last], first)
         };
@@ -156,7 +158,7 @@ mod tests {
         let first_name = "sixteenth";
         let second_name = "eighth";
         let names = vec![first_name.to_string(), second_name.to_string()];
-        let choice = Choice {
+        let choice = ChoiceControl {
             names: Some(names.clone()),
             picked: Some(second.to_string()),
             ..choice_of(&[first, second], first)

@@ -13,10 +13,10 @@ use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
 use crate::document::history::Renames;
-use crate::fields::settings_target::GeneratorHolder;
+use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
-use crate::keys::stepping::Step;
-use crate::page_core::page::{Identity, Named};
+use crate::keys::stepping::StepWay;
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_item, ListKeyEntry, Listing, Row, SharedKey};
@@ -33,7 +33,7 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
 }];
 
 pub struct GeneratorListPage {
-    pub holder: GeneratorHolder,
+    pub holder: GeneratorOwner,
     pub opener_crumbs: Vec<String>,
 }
 
@@ -54,7 +54,7 @@ impl GeneratorListPage {
     }
 }
 
-pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
+pub fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
     {
         let setlist = app.document.setlist();
         let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));
@@ -106,7 +106,7 @@ fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
     found.into_iter().map(|(_, name)| name).collect()
 }
 
-impl Named for GeneratorListPage {
+impl HasKeyClass for GeneratorListPage {
     fn name(&self) -> &'static str {
         "GeneratorListPage"
     }
@@ -150,7 +150,7 @@ impl Listing for GeneratorListPage {
         true
     }
 
-    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
+    fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
         let mut names = self.names(app);
         let moved = place as i64 + step.offset();
         if place >= names.len() || !(0..names.len() as i64).contains(&moved) {

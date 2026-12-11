@@ -10,14 +10,14 @@ use llamatron_strings::messages;
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 6;
 const MAX_OFFSET: i64 = 24;
@@ -73,7 +73,7 @@ fn gauge_cell(value: Option<i64>, level: i64) -> String {
     })
 }
 
-impl Named for OffsetsEditor {
+impl HasKeyClass for OffsetsEditor {
     fn name(&self) -> &'static str {
         "OffsetsEditor"
     }
@@ -157,9 +157,9 @@ impl OneRow for OffsetsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine> {
+    ) -> Vec<RowGridLine> {
         let RowWindow { first, last, height, step } = window;
         let offsets = self.offsets(app);
         let levels =
@@ -177,17 +177,17 @@ impl OneRow for OffsetsEditor {
         };
         let mut lines = vec![
             heading(messages::MSG_OFFSETS_NOTE.to_string(), HeadingStyle::Dim),
-            GridLine::Drawn(Text::default()),
-            GridLine::Rule { edge: Edge::Top, count },
+            RowGridLine::Drawn(Text::default()),
+            RowGridLine::Rule { edge: FrameEdge::Top, count },
         ];
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Row {
             label: labels::MSG_STEP_ROW_LABEL.to_string(),
             cells: (first..last).map(|place| (place, step_text(place))).collect(),
             selected: Some(step),
             bold: true,
         });
         for level in (1..=levels).rev() {
-            lines.push(GridLine::Row {
+            lines.push(RowGridLine::Row {
                 label: String::new(),
                 cells: (first..last)
                     .map(|place| (place, gauge_cell(offsets[place], level)))
@@ -196,9 +196,9 @@ impl OneRow for OffsetsEditor {
                 bold: false,
             });
         }
-        lines.push(GridLine::Rule { edge: Edge::Between, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Between, count });
         for level in (-levels..=-1).rev() {
-            lines.push(GridLine::Row {
+            lines.push(RowGridLine::Row {
                 label: String::new(),
                 cells: (first..last)
                     .map(|place| (place, gauge_cell(offsets[place], level)))
@@ -207,7 +207,7 @@ impl OneRow for OffsetsEditor {
                 bold: false,
             });
         }
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Row {
             label: labels::MSG_OFFSET_ROW_LABEL.to_string(),
             cells: (first..last)
                 .map(|place| (place, value_text(offsets[place], levels, place == step)))
@@ -215,7 +215,7 @@ impl OneRow for OffsetsEditor {
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         lines
     }
 

@@ -372,7 +372,9 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
 }
 
 /// The settings in effect in a scene, with where each comes from, and its clips' own scales by track.
-pub(super) fn effective_data(effective: &llamatron_tracker::music::scene_notes::Effective) -> Data {
+pub(super) fn effective_data(
+    effective: &llamatron_tracker::music::scene_notes::SceneInEffect,
+) -> Data {
     let mut clip_scales = effective.clip_scales.clone();
     clip_scales.sort();
     Data::List(vec![
@@ -394,7 +396,7 @@ pub(super) fn effective_data(effective: &llamatron_tracker::music::scene_notes::
 /// The chords a scene is heard as, beat by beat, each with its start, its name and its numeral in the scene's scale.
 pub(super) fn heard_chords_data(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    effective: &llamatron_tracker::music::scene_notes::Effective,
+    effective: &llamatron_tracker::music::scene_notes::SceneInEffect,
     notes: &llamatron_tracker::music::scene_notes::SceneNotes,
 ) -> Vec<Data> {
     use llamatron_tracker::music::scene_notes::chord_scale;

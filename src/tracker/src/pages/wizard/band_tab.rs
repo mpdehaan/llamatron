@@ -25,7 +25,7 @@ use super::tree::{NodeEntry, TreeRows};
 use super::SharedState;
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::question::Question;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
@@ -233,7 +233,7 @@ fn drum_track_panel(track: DrumTrack) -> TabColumn {
     TabColumn::panel(&heading, Vec::new()).with_remarks(vec![summary])
 }
 
-pub(super) fn band_tab(app: &App, view: &BandView<'_>) -> Tab {
+pub(super) fn band_tab(app: &App, view: &BandView<'_>) -> FieldTab {
     let rows = TreeRows { state: view.state, tab: TreeTab::Band, carried: None };
     let (entries, nodes): (Vec<NodeEntry>, Vec<BandNode>) =
         band_nodes(app, view.chart).into_iter().unzip();

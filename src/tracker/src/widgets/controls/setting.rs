@@ -8,7 +8,7 @@ use crate::screen::drawing::{cursor_text, padded};
 use crate::screen::text;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) const LABEL_GAP: usize = 2;
@@ -33,15 +33,15 @@ impl SettingLine {
     pub fn line(&self) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(self.has_cursor));
-        let label_role = if self.has_cursor { Role::Chosen } else { Role::Label };
+        let label_role = if self.has_cursor { TextRole::Chosen } else { TextRole::Label };
         line.append(&text::padded(&self.label, self.label_width), style_of(label_role));
         let value_role = match self.settable {
-            Settable::Yes => Role::Value,
-            Settable::Not => Role::Remark,
+            Settable::Yes => TextRole::Value,
+            Settable::Not => TextRole::Remark,
         };
         line.append(&padded(&self.value), style_of(value_role));
         if self.chooses {
-            line.append(marks::MSG_PICKER_MARK, style_of(Role::Remark));
+            line.append(marks::MSG_PICKER_MARK, style_of(TextRole::Remark));
         }
         line
     }

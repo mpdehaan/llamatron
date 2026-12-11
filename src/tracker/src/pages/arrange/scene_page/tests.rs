@@ -96,7 +96,7 @@ fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
 #[test]
 fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
-    let holder = GeneratorHolder::Scene(SceneRef { index: 0 });
+    let holder = GeneratorOwner::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(test_names::FILLS)]);
     holder.set_chains(&mut tracker.app, Some(listed));
     tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));

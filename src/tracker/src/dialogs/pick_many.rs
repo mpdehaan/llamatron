@@ -6,24 +6,24 @@
 use crate::dialogs::Answer;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
-use crate::widgets::panels::pick_many::PickList;
+use crate::widgets::panels::pick_many::MultiPickerList;
 use crate::widgets::{PressOutcome, Widget};
 
 pub struct PickManyDialog {
     title: String,
-    list: PickList,
+    list: MultiPickerList,
 }
 
 impl PickManyDialog {
-    pub fn new(title: &str, list: PickList) -> PickManyDialog {
+    pub fn new(title: &str, list: MultiPickerList) -> PickManyDialog {
         PickManyDialog { title: title.to_string(), list }
     }
 }
 
-impl Named for PickManyDialog {
+impl HasKeyClass for PickManyDialog {
     fn name(&self) -> &'static str {
         "PickManyDialog"
     }

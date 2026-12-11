@@ -5,16 +5,16 @@
 
 use crate::keybindings::GridPicker as GridKeys;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, Step};
+use crate::keys::stepping::{arrow_direction, StepWay};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Style, SPACE};
+use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{PressOutcome, Widget};
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum GridCell {
+pub enum GridPickerCell {
     Choice(usize),
     Heading(String),
     Gap,
@@ -24,24 +24,24 @@ const CHOICE_PADDING: usize = 2;
 const COLUMN_PADDING: usize = 3;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GridPage {
+pub struct GridPickerPage {
     pub name: Option<String>,
-    pub rows: Vec<Vec<GridCell>>,
+    pub rows: Vec<Vec<GridPickerCell>>,
 }
 
-impl GridPage {
-    pub fn unnamed(rows: Vec<Vec<GridCell>>) -> GridPage {
-        GridPage { name: None, rows }
+impl GridPickerPage {
+    pub fn unnamed(rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
+        GridPickerPage { name: None, rows }
     }
 
-    pub fn named(name: &str, rows: Vec<Vec<GridCell>>) -> GridPage {
-        GridPage { name: Some(name.to_string()), rows }
+    pub fn named(name: &str, rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
+        GridPickerPage { name: Some(name.to_string()), rows }
     }
 }
 
 pub struct GridPicker<'a> {
     pub options: &'a [String],
-    pub pages: &'a [GridPage],
+    pub pages: &'a [GridPickerPage],
     pub page: usize,
     pub current: usize,
 }
@@ -57,11 +57,11 @@ impl GridPicker<'_> {
         lines
     }
 
-    fn text_width(&self, cell: &GridCell) -> usize {
+    fn text_width(&self, cell: &GridPickerCell) -> usize {
         match cell {
-            GridCell::Choice(option) => cell_width(&self.options[*option]),
-            GridCell::Heading(text) => cell_width(text),
-            GridCell::Gap => 0,
+            GridPickerCell::Choice(option) => cell_width(&self.options[*option]),
+            GridPickerCell::Heading(text) => cell_width(text),
+            GridPickerCell::Gap => 0,
         }
     }
 
@@ -79,7 +79,7 @@ impl GridPicker<'_> {
         widths.into_iter().map(|width| width + COLUMN_PADDING).collect()
     }
 
-    fn grid_line(&self, cells: &[GridCell], widths: &[usize]) -> Text {
+    fn grid_line(&self, cells: &[GridPickerCell], widths: &[usize]) -> Text {
         let mut line = Text::default();
         for (cell, width) in cells.iter().zip(widths) {
             line.append_text(&self.cell_text(cell, *width));
@@ -87,41 +87,45 @@ impl GridPicker<'_> {
         line
     }
 
-    fn cell_text(&self, cell: &GridCell, width: usize) -> Text {
+    fn cell_text(&self, cell: &GridPickerCell, width: usize) -> Text {
         match cell {
-            GridCell::Gap => Text::styled(&SPACE.repeat(width), Style::PLAIN),
-            GridCell::Heading(text) => {
-                Text::styled(&fit(&format!("{SPACE}{text}"), width), Style::BOLD)
+            GridPickerCell::Gap => Text::styled(&SPACE.repeat(width), Styles::PLAIN),
+            GridPickerCell::Heading(text) => {
+                Text::styled(&fit(&format!("{SPACE}{text}"), width), Styles::BOLD)
             }
-            GridCell::Choice(option) => {
+            GridPickerCell::Choice(option) => {
                 let text = &self.options[*option];
-                let style = if *option == self.current { Style::REVERSE } else { Style::PLAIN };
+                let style = if *option == self.current { Styles::REVERSE } else { Styles::PLAIN };
                 // Starts with empty text so that the padding does not take the choice's style.
                 let mut shown = Text::default();
                 shown.append(&format!("{SPACE}{text}{SPACE}"), style);
                 let padding = width.saturating_sub(cell_width(text) + CHOICE_PADDING);
-                shown.append(&SPACE.repeat(padding), Style::PLAIN);
+                shown.append(&SPACE.repeat(padding), Styles::PLAIN);
                 shown
             }
         }
     }
 }
 
-pub struct GridChoices {
+pub struct GridPickerChoices {
     pub options: Vec<String>,
-    pub pages: Vec<GridPage>,
-    page_cells: Vec<Vec<Vec<GridCell>>>,
+    pub pages: Vec<GridPickerPage>,
+    page_cells: Vec<Vec<Vec<GridPickerCell>>>,
     pub page: usize,
     pub current: usize,
 }
 
-impl GridChoices {
-    pub fn new(options: Vec<String>, pages: Vec<GridPage>, current: usize) -> GridChoices {
-        let page_cells: Vec<Vec<Vec<GridCell>>> =
+impl GridPickerChoices {
+    pub fn new(
+        options: Vec<String>,
+        pages: Vec<GridPickerPage>,
+        current: usize,
+    ) -> GridPickerChoices {
+        let page_cells: Vec<Vec<Vec<GridPickerCell>>> =
             pages.iter().map(|page| padded_grid(&page.rows)).collect();
         let page =
             page_cells.iter().position(|cells| find_choice(cells, current).is_some()).unwrap_or(0);
-        GridChoices { options, pages, page_cells, page, current }
+        GridPickerChoices { options, pages, page_cells, page, current }
     }
 
     pub fn lines(&self) -> Vec<Text> {
@@ -134,7 +138,7 @@ impl GridChoices {
         grid.lines()
     }
 
-    fn cells(&self) -> &Vec<Vec<GridCell>> {
+    fn cells(&self) -> &Vec<Vec<GridPickerCell>> {
         &self.page_cells[self.page]
     }
 
@@ -144,7 +148,7 @@ impl GridChoices {
 
     fn option_at(&self, row: usize, column: usize) -> Option<usize> {
         match self.cells().get(row).and_then(|cells| cells.get(column)) {
-            Some(GridCell::Choice(option)) => Some(*option),
+            Some(GridPickerCell::Choice(option)) => Some(*option),
             _ => None,
         }
     }
@@ -160,7 +164,7 @@ impl GridChoices {
             .and_then(|other| self.option_at(other, column))
     }
 
-    fn go_to_page(&mut self, step: Step, row: usize, column: usize) {
+    fn go_to_page(&mut self, step: StepWay, row: usize, column: usize) {
         let count = self.pages.len() as i64;
         self.page = (self.page as i64 + step.offset()).rem_euclid(count) as usize;
         let width = self.width();
@@ -180,23 +184,23 @@ impl GridChoices {
         }
     }
 
-    fn turn_page(&mut self, step: Step) {
+    fn turn_page(&mut self, step: StepWay) {
         if self.has_page(step) {
             let (row, column) = self.cursor_cell();
             self.go_to_page(step, row, column);
         }
     }
 
-    fn has_page(&self, step: Step) -> bool {
+    fn has_page(&self, step: StepWay) -> bool {
         let turned = self.page as i64 + step.offset();
         turned >= 0 && turned < self.pages.len() as i64
     }
 
-    fn leave_page_edge(&mut self, step: Step, row: usize, width: usize) {
+    fn leave_page_edge(&mut self, step: StepWay, row: usize, width: usize) {
         if self.has_page(step) {
             let column = match step {
-                Step::Forward => 0,
-                Step::Back => width,
+                StepWay::Forward => 0,
+                StepWay::Back => width,
             };
             self.go_to_page(step, row, column);
         }
@@ -211,12 +215,12 @@ impl GridChoices {
         }
     }
 
-    fn move_vertically(&mut self, step: Step) {
+    fn move_vertically(&mut self, step: StepWay) {
         let (row, column) = self.cursor_cell();
         let width = self.width();
         let rows: Vec<usize> = match step {
-            Step::Back => (0..row).rev().collect(),
-            Step::Forward => (row + 1..self.cells().len()).collect(),
+            StepWay::Back => (0..row).rev().collect(),
+            StepWay::Forward => (row + 1..self.cells().len()).collect(),
         };
         let mut columns = vec![column];
         columns.extend(0..width);
@@ -228,7 +232,7 @@ impl GridChoices {
         }
     }
 
-    fn move_horizontally(&mut self, step: Step) {
+    fn move_horizontally(&mut self, step: StepWay) {
         let (row, column) = self.cursor_cell();
         let width = self.width();
         for offset in 1..=width as i64 {
@@ -248,7 +252,7 @@ impl GridChoices {
     }
 }
 
-impl Widget for GridChoices {
+impl Widget for GridPickerChoices {
     fn measure(&self, _width: usize) -> Size {
         let lines = self.lines();
         Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
@@ -283,20 +287,22 @@ impl Widget for GridChoices {
     }
 }
 
-fn padded_grid(grid: &[Vec<GridCell>]) -> Vec<Vec<GridCell>> {
+fn padded_grid(grid: &[Vec<GridPickerCell>]) -> Vec<Vec<GridPickerCell>> {
     let width = grid.iter().map(Vec::len).max().unwrap_or(1);
     grid.iter()
         .map(|cells| {
             let mut padded = cells.clone();
-            padded.resize(width, GridCell::Gap);
+            padded.resize(width, GridPickerCell::Gap);
             padded
         })
         .collect()
 }
 
-fn find_choice(cells: &[Vec<GridCell>], option: usize) -> Option<(usize, usize)> {
+fn find_choice(cells: &[Vec<GridPickerCell>], option: usize) -> Option<(usize, usize)> {
     cells.iter().enumerate().find_map(|(row, line)| {
-        line.iter().position(|cell| *cell == GridCell::Choice(option)).map(|column| (row, column))
+        line.iter()
+            .position(|cell| *cell == GridPickerCell::Choice(option))
+            .map(|column| (row, column))
     })
 }
 
@@ -311,12 +317,15 @@ mod tests {
         let third_choice = 2;
         let fourth_choice = 3;
         let heading = "sharp";
-        let first = vec![vec![GridCell::Choice(0), GridCell::Choice(1)]];
+        let first = vec![vec![GridPickerCell::Choice(0), GridPickerCell::Choice(1)]];
         let second = vec![
-            vec![GridCell::Choice(third_choice), GridCell::Gap],
-            vec![GridCell::Choice(fourth_choice), GridCell::Heading(heading.to_string())],
+            vec![GridPickerCell::Choice(third_choice), GridPickerCell::Gap],
+            vec![
+                GridPickerCell::Choice(fourth_choice),
+                GridPickerCell::Heading(heading.to_string()),
+            ],
         ];
-        let pages = vec![GridPage::unnamed(first), GridPage::unnamed(second)];
+        let pages = vec![GridPickerPage::unnamed(first), GridPickerPage::unnamed(second)];
         let picker = GridPicker { options: &options, pages: &pages, page: 0, current: 1 };
         let lines = picker.lines();
         let tallest = 2;
@@ -330,10 +339,10 @@ mod tests {
     fn the_arrows_move_about_the_grid_and_off_a_pages_edge_and_enter_chooses() {
         let options: Vec<String> = ["C", "D", "E"].iter().map(|name| name.to_string()).collect();
         let third = 2;
-        let first_page = vec![vec![GridCell::Choice(0), GridCell::Choice(1)]];
-        let second_page = vec![vec![GridCell::Choice(third)]];
-        let pages = vec![GridPage::unnamed(first_page), GridPage::unnamed(second_page)];
-        let mut grid = GridChoices::new(options, pages, 0);
+        let first_page = vec![vec![GridPickerCell::Choice(0), GridPickerCell::Choice(1)]];
+        let second_page = vec![vec![GridPickerCell::Choice(third)]];
+        let pages = vec![GridPickerPage::unnamed(first_page), GridPickerPage::unnamed(second_page)];
+        let mut grid = GridPickerChoices::new(options, pages, 0);
         let moving = KeyItem::of(&GridKeys::CLASS, &GridKeys::MOVE);
         let choosing = KeyItem::of(&GridKeys::CLASS, &GridKeys::CHOOSE);
         let second = 1;

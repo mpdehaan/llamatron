@@ -6,7 +6,7 @@
 use crate::dialogs::chord::{ChordDialog, QUALITY_LIST, SCALE_LIST, TENSION_LIST};
 use crate::keybindings::ChordDialog as Keys;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, stepped_place, Direction};
+use crate::keys::stepping::{arrow_direction, stepped_place, ArrowDirection};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::prelude::*;
 
@@ -130,7 +130,7 @@ impl ChordDialog {
             return;
         };
         let direction = arrow_direction(key);
-        if direction == Direction::Left {
+        if direction == ArrowDirection::Left {
             self.flyout = None;
         } else if direction.is_vertical() {
             let count = Self::scale_types_in_row(row).len();

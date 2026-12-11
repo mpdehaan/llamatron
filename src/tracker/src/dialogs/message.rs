@@ -6,7 +6,7 @@
 use super::message_lines;
 use crate::keybindings::{KeyClass, MessageDialog as MessageKeys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
@@ -22,7 +22,7 @@ impl MessageDialog {
     }
 }
 
-impl Named for MessageDialog {
+impl HasKeyClass for MessageDialog {
     fn name(&self) -> &'static str {
         "MessageDialog"
     }

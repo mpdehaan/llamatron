@@ -35,12 +35,12 @@ pub struct FieldLabels {
     pub shown: String,
 }
 
-pub struct EditedSet<'a> {
+pub struct EditScope<'a> {
     pub setlist: &'a mut Setlist,
     pub song: &'a str,
 }
 
-impl EditedSet<'_> {
+impl EditScope<'_> {
     pub fn song(&mut self) -> Option<&mut Song> {
         self.setlist.song_mut(self.song)
     }
@@ -54,7 +54,7 @@ pub trait SettingsTarget: Clone + 'static {
 
     fn stored_value(&self, document: &Document, setting: Self::SettingId) -> Option<Data>;
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: Self::SettingId, value: Option<Data>);
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: Self::SettingId, value: Option<Data>);
 
     fn exists(&self, document: &Document) -> bool;
 
@@ -106,7 +106,7 @@ pub trait SettingsTarget: Clone + 'static {
     fn write_all(&self, app: &mut App, written: Vec<(Self::SettingId, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
-            let mut edited = EditedSet { setlist, song: &song };
+            let mut edited = EditScope { setlist, song: &song };
             for (setting, value) in written {
                 self.write_in(&mut edited, setting, value);
             }
@@ -115,7 +115,7 @@ pub trait SettingsTarget: Clone + 'static {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TheSet;
+pub struct SetRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScaleRef {
@@ -128,7 +128,7 @@ pub struct InstrumentRef {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CurrentSong;
+pub struct SongRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrackRef {
@@ -150,7 +150,7 @@ impl TrackRef {
     /// Stores the settings of the track's built-in generator of a kind, or takes it out with None.
     pub fn write_built_in_in(
         &self,
-        edited: &mut EditedSet<'_>,
+        edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) {
@@ -189,14 +189,14 @@ impl ClipRef {
     }
 }
 
-impl SettingsTarget for TheSet {
+impl SettingsTarget for SetRef {
     type SettingId = SetField;
 
     fn described(&self, setting: SetField) -> Option<&'static Described> {
         Some(setting.described())
     }
 
-    fn setting_specs(&self) -> &'static [SettingSpec<TheSet>] {
+    fn setting_specs(&self) -> &'static [SettingSpec<SetRef>] {
         setting_specs::set::SETTINGS
     }
 
@@ -204,7 +204,7 @@ impl SettingsTarget for TheSet {
         setting.value().own(document.setlist()).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SetField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SetField, value: Option<Data>) {
         // A page's controls offer only values the setting holds, so the set's check passes them.
         let _ = setting.value().store(edited.setlist, &PlainValue::of(value.as_ref()));
     }
@@ -235,7 +235,7 @@ impl SettingsTarget for ScaleRef {
         setting.value().own(scale).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: ScaleField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: ScaleField, value: Option<Data>) {
         if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the scale's check passes them.
             let _ = setting.value().store(scale, &PlainValue::of(value.as_ref()));
@@ -287,7 +287,7 @@ impl SettingsTarget for InstrumentRef {
         setting.value().own(instrument).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: InstrumentField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: InstrumentField, value: Option<Data>) {
         if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the instrument's check passes them.
             let _ = setting.value().store(instrument, &PlainValue::of(value.as_ref()));
@@ -299,14 +299,14 @@ impl SettingsTarget for InstrumentRef {
     }
 }
 
-impl SettingsTarget for CurrentSong {
+impl SettingsTarget for SongRef {
     type SettingId = SongField;
 
     fn described(&self, setting: SongField) -> Option<&'static Described> {
         Some(setting.described())
     }
 
-    fn setting_specs(&self) -> &'static [SettingSpec<CurrentSong>] {
+    fn setting_specs(&self) -> &'static [SettingSpec<SongRef>] {
         setting_specs::song::SETTINGS
     }
 
@@ -314,7 +314,7 @@ impl SettingsTarget for CurrentSong {
         setting.value().own(document.song()).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SongField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SongField, value: Option<Data>) {
         if let Some(song) = edited.song() {
             // A page's controls offer only values the setting holds, so the song's check passes them.
             let _ = setting.value().store(song, &PlainValue::of(value.as_ref()));
@@ -345,7 +345,7 @@ impl SettingsTarget for TrackRef {
         setting.value().own(track).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: TrackField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: TrackField, value: Option<Data>) {
         let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) else {
             return;
         };
@@ -386,7 +386,7 @@ impl SettingsTarget for SceneRef {
         Scene::row(setting)?.value.own(scene).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SettingId, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
         let Some(scene) = edited.song().and_then(|song| song.scene_mut(self.index)) else {
             return;
         };
@@ -428,7 +428,7 @@ impl SettingsTarget for ClipRef {
         setting.value().own(clip).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: ClipField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: ClipField, value: Option<Data>) {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
@@ -469,7 +469,7 @@ impl ClipRef {
     /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
     pub fn write_built_in_in(
         &self,
-        edited: &mut EditedSet<'_>,
+        edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) {
@@ -485,89 +485,89 @@ impl ClipRef {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GeneratorHolder {
+pub enum GeneratorOwner {
     Track(TrackRef),
     Scene(SceneRef),
     Clip(ClipRef),
 }
 
-impl GeneratorHolder {
+impl GeneratorOwner {
     /// The chains the holder lists, as the settings library holds them.
     pub fn chains(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorHolder::Track(track) => track.stored_value(document, TrackField::Chains),
-            GeneratorHolder::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
-            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::Chains),
+            GeneratorOwner::Track(track) => track.stored_value(document, TrackField::Chains),
+            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
+            GeneratorOwner::Clip(clip) => clip.stored_value(document, ClipField::Chains),
         }
     }
 
     pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
-            GeneratorHolder::Track(track) => track.write(app, TrackField::Chains, chains),
-            GeneratorHolder::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
-            GeneratorHolder::Clip(clip) => clip.write(app, ClipField::Chains, chains),
+            GeneratorOwner::Track(track) => track.write(app, TrackField::Chains, chains),
+            GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
+            GeneratorOwner::Clip(clip) => clip.write(app, ClipField::Chains, chains),
         }
     }
 
     /// The draws the holder starts again, where the holder can; None for a track.
     pub fn draws_reset(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorHolder::Track(_) => None,
-            GeneratorHolder::Scene(held) => held.stored_value(document, scene::RESET_DRAWS.id()),
-            GeneratorHolder::Clip(clip) => clip.stored_value(document, ClipField::ResetDraws),
+            GeneratorOwner::Track(_) => None,
+            GeneratorOwner::Scene(held) => held.stored_value(document, scene::RESET_DRAWS.id()),
+            GeneratorOwner::Clip(clip) => clip.stored_value(document, ClipField::ResetDraws),
         }
     }
 
     /// Whether the holder can start draws again: a scene or a clip.
     pub fn resets_draws(&self) -> bool {
-        !matches!(self, GeneratorHolder::Track(_))
+        !matches!(self, GeneratorOwner::Track(_))
     }
 
     pub fn set_draws_reset(&self, app: &mut App, draws: Option<Data>) {
         match self {
-            GeneratorHolder::Track(_) => {}
-            GeneratorHolder::Scene(held) => held.write(app, scene::RESET_DRAWS.id(), draws),
-            GeneratorHolder::Clip(clip) => clip.write(app, ClipField::ResetDraws, draws),
+            GeneratorOwner::Track(_) => {}
+            GeneratorOwner::Scene(held) => held.write(app, scene::RESET_DRAWS.id(), draws),
+            GeneratorOwner::Clip(clip) => clip.write(app, ClipField::ResetDraws, draws),
         }
     }
 
     /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
     pub fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
         match self {
-            GeneratorHolder::Track(track) => track.track_in(song)?.built_in(kind),
-            GeneratorHolder::Scene(_) => None,
-            GeneratorHolder::Clip(clip) => clip.clip_in(song)?.built_in(kind),
+            GeneratorOwner::Track(track) => track.track_in(song)?.built_in(kind),
+            GeneratorOwner::Scene(_) => None,
+            GeneratorOwner::Clip(clip) => clip.clip_in(song)?.built_in(kind),
         }
     }
 
     pub fn write_built_in_in(
         &self,
-        edited: &mut EditedSet<'_>,
+        edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) {
         match self {
-            GeneratorHolder::Track(track) => track.write_built_in_in(edited, kind, settings),
-            GeneratorHolder::Scene(_) => {}
-            GeneratorHolder::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
+            GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
+            GeneratorOwner::Scene(_) => {}
+            GeneratorOwner::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
         }
     }
 
     pub fn exists(&self, song: &Song) -> bool {
         match self {
-            GeneratorHolder::Track(track) => track.track_in(song).is_some(),
-            GeneratorHolder::Scene(scene) => scene.scene_in(song).is_some(),
-            GeneratorHolder::Clip(clip) => clip.clip_in(song).is_some(),
+            GeneratorOwner::Track(track) => track.track_in(song).is_some(),
+            GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
+            GeneratorOwner::Clip(clip) => clip.clip_in(song).is_some(),
         }
     }
 
     pub fn follow_renames(&mut self, renames: &Renames) {
         match self {
-            GeneratorHolder::Track(track) => {
+            GeneratorOwner::Track(track) => {
                 follow_name(&mut track.name, SetSectionWords::TRACKS, renames);
             }
-            GeneratorHolder::Scene(scene) => scene.index = renames.scene_index(scene.index),
-            GeneratorHolder::Clip(clip) => {
+            GeneratorOwner::Scene(scene) => scene.index = renames.scene_index(scene.index),
+            GeneratorOwner::Clip(clip) => {
                 clip.scene = renames.scene_index(clip.scene);
                 follow_name(&mut clip.track, SetSectionWords::TRACKS, renames);
             }
@@ -577,9 +577,9 @@ impl GeneratorHolder {
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
     pub fn track_kind(&self, song: &Song) -> TrackKind {
         let track = match self {
-            GeneratorHolder::Track(track) => track.track_in(song),
-            GeneratorHolder::Clip(clip) => song.track(&clip.track),
-            GeneratorHolder::Scene(_) => None,
+            GeneratorOwner::Track(track) => track.track_in(song),
+            GeneratorOwner::Clip(clip) => song.track(&clip.track),
+            GeneratorOwner::Scene(_) => None,
         };
         track.map_or(TrackKind::Normal, Track::kind)
     }

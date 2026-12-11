@@ -6,14 +6,14 @@
 use crate::fields::controls::{DrawOptions, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, padded, wrapped, Style, INDENT, SPACE};
+use crate::screen::drawing::{cursor_mark, cursor_text, padded, wrapped, Styles, INDENT, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::tab_bar::INSET;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct HiddenColumns {
@@ -29,7 +29,7 @@ impl HiddenColumns {
 
 pub(super) fn bands(
     options: &DrawOptions<'_>,
-    tab: &Tab,
+    tab: &FieldTab,
     inner: usize,
     cursor: Option<usize>,
 ) -> (Vec<Text>, Option<usize>, HiddenColumns) {
@@ -113,8 +113,8 @@ impl Gap {
         if self == Gap::Blank {
             return Text::plain(COLUMN_GAP);
         }
-        let mut gap = Text::styled(Frame::new(Weight::Light).bar(), style_of(Role::DimEdge));
-        gap.append(SPACE, Style::PLAIN);
+        let mut gap = Text::styled(Frame::new(Weight::Light).bar(), style_of(TextRole::DimEdge));
+        gap.append(SPACE, Styles::PLAIN);
         gap
     }
 }
@@ -135,7 +135,7 @@ fn band_lines(parts: &[&(Vec<Text>, Option<usize>)], gaps: &[Gap]) -> Vec<Text> 
             let part = column.get(row).cloned().unwrap_or_default();
             let used_width = part.cell_len();
             line.append_text(&part);
-            line.append(&SPACE.repeat(widths[index] - used_width), Style::PLAIN);
+            line.append(&SPACE.repeat(widths[index] - used_width), Styles::PLAIN);
         }
         lines.push(line);
     }
@@ -144,7 +144,7 @@ fn band_lines(parts: &[&(Vec<Text>, Option<usize>)], gaps: &[Gap]) -> Vec<Text> 
 
 pub(super) fn draw_columns(
     options: &DrawOptions<'_>,
-    tab: &Tab,
+    tab: &FieldTab,
     inner: usize,
     cursor: Option<usize>,
 ) -> Vec<(Vec<Text>, Option<usize>)> {
@@ -187,7 +187,7 @@ pub(super) fn draw_columns(
 }
 
 /// How many columns one box holds from a column on: the column and every joined column after it.
-fn joined_members(tab: &Tab, first: usize) -> usize {
+fn joined_members(tab: &FieldTab, first: usize) -> usize {
     1 + tab.columns[first + 1..].iter().take_while(|column| column.joined).count()
 }
 
@@ -212,12 +212,12 @@ fn padded_lines(lines: &[Text], width: usize) -> Vec<Text> {
     let mut filled: Vec<Text> = lines.to_vec();
     if let Some(first) = filled.first_mut() {
         let short = width.saturating_sub(first.cell_len());
-        first.append(&SPACE.repeat(short), Style::PLAIN);
+        first.append(&SPACE.repeat(short), Styles::PLAIN);
     }
     filled
 }
 
-pub(super) fn footer_columns(tab: &Tab) -> Vec<usize> {
+pub(super) fn footer_columns(tab: &FieldTab) -> Vec<usize> {
     (0..tab.columns.len()).filter(|index| tab.columns[*index].footer).collect()
 }
 
@@ -287,7 +287,7 @@ fn column_lines(
     let below_heading = field_lines.split_off(heading_before.min(field_lines.len()));
     lines.extend(field_lines);
     if let Some(heading) = &column.heading {
-        lines.push(Text::styled(&format!("{INDENT}{heading}"), Style::BOLD));
+        lines.push(Text::styled(&format!("{INDENT}{heading}"), Styles::BOLD));
     }
     if column.heading.is_some() && column.gap_under_heading {
         lines.push(Text::default());
@@ -316,7 +316,7 @@ fn remark_lines(remarks: &[String], room: usize) -> Vec<Text> {
     for remark in remarks {
         for wrapped_line in wrapped(remark, width) {
             let mut line = Text::plain(INDENT);
-            line.append(&wrapped_line.text(), style_of(Role::Remark));
+            line.append(&wrapped_line.text(), style_of(TextRole::Remark));
             lines.push(line);
         }
     }
@@ -375,21 +375,21 @@ fn beside_lines(
         };
         let has_cursor = beside.field.is_some() && cursor == Some(field_index);
         let used_width = line.cell_len();
-        line.append(&SPACE.repeat(main_width.saturating_sub(used_width)), Style::PLAIN);
+        line.append(&SPACE.repeat(main_width.saturating_sub(used_width)), Styles::PLAIN);
         line.append_text(&cursor_text(has_cursor));
-        let label_style = if has_cursor { Style::BOLD } else { Style::PLAIN };
+        let label_style = if has_cursor { Styles::BOLD } else { Styles::PLAIN };
         match &beside.field {
             Some(field) => {
                 line.append(&crate::screen::text::padded(&beside.label, beside_label), label_style);
-                line.append(&padded(field.value()), Style::PLAIN);
+                line.append(&padded(field.value()), Styles::PLAIN);
                 if has_cursor {
                     cursor_line = Some(starts[beside.of]);
                 }
                 field_index += 1;
             }
             None => {
-                line.append(&crate::screen::text::padded(&beside.label, beside_label), Style::DIM);
-                line.append(&format!("{:^value_width$}", marks::MSG_NOTHING_BESIDE), Style::DIM);
+                line.append(&crate::screen::text::padded(&beside.label, beside_label), Styles::DIM);
+                line.append(&format!("{:^value_width$}", marks::MSG_NOTHING_BESIDE), Styles::DIM);
             }
         }
     }
@@ -410,18 +410,18 @@ fn box_column(
 ) -> (Vec<Text>, Option<usize>) {
     let frame = Frame::new(Weight::Light);
     let inner_width = width + INSET.len() * BOX_SIDES;
-    let mut boxed = vec![Text::styled(&frame.edge(Edge::Top, inner_width), Style::DIM)];
+    let mut boxed = vec![Text::styled(&frame.edge(FrameEdge::Top, inner_width), Styles::DIM)];
     for row in 0..height {
         // Only the bar is dim. A style on the whole line would also dim the fields inside.
         let mut line = Text::default();
-        line.append(&format!("{}{INSET}", frame.bar()), Style::DIM);
+        line.append(&format!("{}{INSET}", frame.bar()), Styles::DIM);
         let part = lines.get(row).cloned().unwrap_or_default();
         let used_width = part.cell_len();
         line.append_text(&part);
-        line.append(&format!("{}{INSET}", SPACE.repeat(width - used_width)), Style::PLAIN);
-        line.append(frame.bar(), Style::DIM);
+        line.append(&format!("{}{INSET}", SPACE.repeat(width - used_width)), Styles::PLAIN);
+        line.append(frame.bar(), Styles::DIM);
         boxed.push(line);
     }
-    boxed.push(Text::styled(&frame.edge(Edge::Bottom, inner_width), Style::DIM));
+    boxed.push(Text::styled(&frame.edge(FrameEdge::Bottom, inner_width), Styles::DIM));
     (boxed, cursor_line.map(|line| line + 1))
 }

@@ -11,7 +11,7 @@ use crate::screen::drawing::SPACE;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub struct Legend<'a> {
@@ -31,8 +31,8 @@ impl Legend<'_> {
                 lines.push(line);
                 line = Text::plain(SPACE);
             }
-            line.append(&label, style_of(Role::Key));
-            line.append(&what, style_of(Role::Plain));
+            line.append(&label, style_of(TextRole::Key));
+            line.append(&what, style_of(TextRole::Plain));
         }
         lines.push(line);
         lines

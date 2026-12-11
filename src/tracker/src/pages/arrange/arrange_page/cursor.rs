@@ -7,7 +7,7 @@ use llamatron_model::objects::clip::ClipSlot;
 
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{ArrangePage, Place};
-use crate::keys::stepping::Direction;
+use crate::keys::stepping::ArrowDirection;
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -100,7 +100,7 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn move_cursor(&mut self, app: &App, direction: Direction) {
+    pub(super) fn move_cursor(&mut self, app: &App, direction: ArrowDirection) {
         let step = direction.step();
         if direction.is_vertical() {
             self.cursor.row = self.cursor.row.stepped(Self::scene_count(app), step);

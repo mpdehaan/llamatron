@@ -16,7 +16,7 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditedSet, GeneratorHolder, SettingsTarget, TrackRef};
+use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, TrackRef};
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
@@ -25,7 +25,7 @@ use crate::prelude::*;
 #[derive(Clone)]
 pub enum GeneratorRef {
     Named { section: &'static str, name: String },
-    BuiltIn { holder: GeneratorHolder, kind: &'static str, opener_crumbs: Vec<String> },
+    BuiltIn { holder: GeneratorOwner, kind: &'static str, opener_crumbs: Vec<String> },
 }
 
 impl GeneratorRef {
@@ -54,7 +54,7 @@ impl GeneratorRef {
     ) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
-            let mut edited = EditedSet { setlist, song: &song };
+            let mut edited = EditScope { setlist, song: &song };
             self.change_in(&mut edited, change);
         });
     }
@@ -129,7 +129,7 @@ impl SettingsTarget for GeneratorRef {
         field.value().own(&settings).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, field: GeneratorField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, field: GeneratorField, value: Option<Data>) {
         let plain = PlainValue::of(value.as_ref());
         // A page's controls offer only values the setting holds, so the generator's check passes them.
         self.change_in(edited, |settings| field.value().store(settings, &plain));
@@ -149,7 +149,7 @@ impl GeneratorRef {
     /// Changes the generator's settings in the set being edited; a refused change leaves them as they were.
     fn change_in(
         &self,
-        edited: &mut EditedSet<'_>,
+        edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
     ) {
         match self {
@@ -198,14 +198,14 @@ struct HolderDisplay {
     name: String,
 }
 
-fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
+fn holder_display(app: &App, holder: &GeneratorOwner) -> HolderDisplay {
     let song = app.document.song();
     match holder {
-        GeneratorHolder::Track(TrackRef { name }) => HolderDisplay {
+        GeneratorOwner::Track(TrackRef { name }) => HolderDisplay {
             word: SetSection::Tracks.shown_name().to_string(),
             name: named(labels::MSG_TRACK_CAPTION_NAME, &[(fill::NAME, name.as_str().into())]),
         },
-        GeneratorHolder::Clip(clip) => {
+        GeneratorOwner::Clip(clip) => {
             let track = &clip.track;
             let scene = clip.scene_ref().scene_in(song);
             let scene = scene.map(|scene| scene_name(scene, clip.scene));
@@ -218,7 +218,7 @@ fn holder_display(app: &App, holder: &GeneratorHolder) -> HolderDisplay {
                 ),
             }
         }
-        GeneratorHolder::Scene(_) => {
+        GeneratorOwner::Scene(_) => {
             HolderDisplay { word: labels::MSG_SCENE_CAPTION_WORD.to_string(), name: String::new() }
         }
     }

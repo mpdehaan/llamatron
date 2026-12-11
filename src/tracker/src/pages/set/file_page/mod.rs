@@ -9,13 +9,13 @@ use llamatron_strings::{legends, messages};
 use crate::constants::pages;
 use crate::document::Document;
 use crate::fields::field::Field;
-use crate::fields::settings_target::TheSet;
+use crate::fields::settings_target::SetRef;
 use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::page_core::everywhere::{save, save_as, shown_path};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub struct FilePage;
@@ -58,7 +58,7 @@ fn defaults_column() -> ColumnLayout<SetField> {
     ColumnLayout { heading: Some(labels::MSG_DEFAULTS_HEADING), fields }
 }
 
-fn buttons() -> Vec<ButtonLayout<TheSet>> {
+fn buttons() -> Vec<ButtonLayout<SetRef>> {
     let new_set = ButtonLayout {
         face: Field::button(labels::MSG_NEW_SET_BUTTON, "", legends::MSG_NEW_WHAT),
         press: |app, _| app.new_set(),
@@ -78,7 +78,7 @@ fn buttons() -> Vec<ButtonLayout<TheSet>> {
     vec![new_set, open, save_set, save_set_as]
 }
 
-impl Named for FilePage {
+impl HasKeyClass for FilePage {
     fn name(&self) -> &'static str {
         "FilePage"
     }
@@ -99,13 +99,13 @@ impl Identity for FilePage {
 }
 
 impl SettingsPage for FilePage {
-    type Target = TheSet;
+    type Target = SetRef;
 
-    fn target(&self) -> TheSet {
-        TheSet
+    fn target(&self) -> SetRef {
+        SetRef
     }
 
-    fn layout(&self, _app: &App) -> PageLayout<TheSet> {
+    fn layout(&self, _app: &App) -> PageLayout<SetRef> {
         let file = layout::TabLayout::Columns {
             label: labels::MSG_FILE_TAB,
             columns: vec![general_column(), defaults_column()],
@@ -122,11 +122,11 @@ impl SettingsPage for FilePage {
         vec![
             Text::styled(
                 &named(messages::MSG_FILE_NOTE, &[(fill::PATH, path.as_str().into())]),
-                Style::DIM,
+                Styles::DIM,
             ),
             Text::styled(
                 &named(messages::MSG_EXPORTS_NOTE, &[(fill::WHERE, exports.as_str().into())]),
-                Style::DIM,
+                Styles::DIM,
             ),
         ]
     }

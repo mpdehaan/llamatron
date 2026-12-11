@@ -8,13 +8,13 @@ use std::rc::Rc;
 
 use llamatron_core::data::Data;
 
-use crate::fields::controls::listed::ListedControl;
+use crate::fields::controls::listed::NameRowControl;
 use crate::fields::declared_page::SettingsPage;
 use crate::fields::field::{Clearing, Field};
 use crate::fields::field_builder::TargetContext;
 use crate::fields::field_page::FormKeyPress;
 use crate::fields::settings_target::SettingsTarget;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::{say_carried, MoveMode};
 use crate::prelude::*;
 
@@ -48,7 +48,7 @@ pub fn write_names<T: SettingsTarget>(
 
 fn row<T: SettingsTarget>(list: &NameList<T>, target: &T, index: usize, name: &str) -> Field {
     let label = if index == 0 { list.label } else { "" };
-    let mut field = Field::of_control(label, name, ListedControl::Name(index));
+    let mut field = Field::of_control(label, name, NameRowControl::Name(index));
     field.clear = Some(Clearing::Remove);
     let open = list.open;
     let open_target = target.clone();
@@ -60,7 +60,7 @@ fn row<T: SettingsTarget>(list: &NameList<T>, target: &T, index: usize, name: &s
 }
 
 fn add_row<T: SettingsTarget>(list: &NameList<T>, target: &T) -> Field {
-    let mut field = Field::of_control("", marks::MSG_NEW_ROW, ListedControl::Add);
+    let mut field = Field::of_control("", marks::MSG_NEW_ROW, NameRowControl::Add);
     let add = list.add;
     let target = target.clone();
     field.handlers.open = Some(Rc::new(move |app| add(app, &target)));
@@ -88,7 +88,7 @@ pub fn list_index(row: Option<&Field>) -> Option<usize> {
 pub struct MoveModeState {
     mode: MoveMode,
     index: usize,
-    cursor_step: Option<Step>,
+    cursor_step: Option<StepWay>,
 }
 
 impl MoveModeState {
@@ -96,7 +96,7 @@ impl MoveModeState {
         self.mode.is_carrying()
     }
 
-    pub(crate) fn take_cursor_step(&mut self) -> Option<Step> {
+    pub(crate) fn take_cursor_step(&mut self) -> Option<StepWay> {
         self.cursor_step.take()
     }
 }

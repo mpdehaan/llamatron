@@ -39,7 +39,9 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
 use crate::page_core::key_table::KeyPress;
-use crate::page_core::page::{body_room, Animated, Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::page_core::page::{
+    body_room, Animated, HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime,
+};
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, DetailsLayout};
 use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
@@ -49,7 +51,7 @@ use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::screen::themes::Color;
 use crate::visualizers;
-use crate::visualizers::showing::Showing;
+use crate::visualizers::showing::RunningVisualizer;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 
@@ -129,7 +131,7 @@ pub struct ArrangePage {
     cursor: GridCursor,
     top: usize,
     left: usize,
-    visualizer: std::cell::RefCell<Option<Showing>>,
+    visualizer: std::cell::RefCell<Option<RunningVisualizer>>,
 }
 
 const CLIP_AREA_LEFT: usize = SCENE_WIDTH + 1;
@@ -299,7 +301,7 @@ impl ArrangePage {
     }
 }
 
-impl Named for ArrangePage {
+impl HasKeyClass for ArrangePage {
     fn name(&self) -> &'static str {
         "ArrangePage"
     }
@@ -350,11 +352,11 @@ impl Identity for ArrangePage {
         None
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         if let Some(playing) = app.transport.playing_clock() {
-            return Duration::Clock(playing);
+            return ReportedTime::Clock(playing);
         }
-        Duration::Seconds(
+        ReportedTime::Seconds(
             Lengths::estimate(app.document.setlist(), app.document.song()).song_seconds(),
         )
     }
@@ -375,10 +377,10 @@ impl Page for ArrangePage {
         self.put_cursor_at(row);
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
-        Drawn { lines: self.body_lines(app, width, height), map }
+        PageImage { lines: self.body_lines(app, width, height), map }
     }
 
     fn animated(&self) -> Option<&dyn Animated> {

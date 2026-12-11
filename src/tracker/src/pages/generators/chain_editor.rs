@@ -15,9 +15,9 @@ use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
@@ -136,7 +136,7 @@ fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
     );
 }
 
-impl Named for ChainEditor {
+impl HasKeyClass for ChainEditor {
     fn name(&self) -> &'static str {
         "ChainEditor"
     }
@@ -190,7 +190,7 @@ impl Listing for ChainEditor {
         true
     }
 
-    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
+    fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
         let offset = step.offset();
         if !(0..self.steps(app).len() as i64).contains(&(place as i64 + offset)) {
             return false;

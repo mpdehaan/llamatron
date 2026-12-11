@@ -15,7 +15,7 @@ use super::marked_choice::MarkedChoice;
 use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
@@ -184,7 +184,7 @@ fn tempo_field(view: &GenreView<'_>) -> Field {
 }
 
 /// The tab, its fields in two columns: what decides the music's style and key, then its tempo and the song's name.
-pub(super) fn genre_tab(view: &GenreView<'_>) -> Tab {
+pub(super) fn genre_tab(view: &GenreView<'_>) -> FieldTab {
     let style = vec![
         genre_field(view.state),
         subgenre_field(view.state),
@@ -193,7 +193,7 @@ pub(super) fn genre_tab(view: &GenreView<'_>) -> Tab {
     ];
     let mut song = TabColumn::new(None, vec![tempo_field(view), Field::name(view.name)]);
     song.blank_lines_above = LINES_BESIDE_HEADING;
-    Tab::new(
+    FieldTab::new(
         labels::MSG_WIZARD_GENRE_TAB,
         vec![TabColumn::panel(labels::MSG_WIZARD_GENRE_HEADING, style), song],
     )

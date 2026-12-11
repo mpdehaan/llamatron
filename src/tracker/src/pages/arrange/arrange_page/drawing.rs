@@ -14,7 +14,7 @@ use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::clip_cells::ClipCell;
 use crate::pages::arrange::details::DetailLine;
 use crate::prelude::*;
-use crate::screen::drawing::{fit_aligned, Align, Style};
+use crate::screen::drawing::{fit_aligned, Align, Styles};
 use crate::screen::themes::text_style;
 use crate::widgets::grids::arrange_grid::{AboveRule, ArrangeGrid, CellFrame, Piece, TextKind};
 use crate::widgets::map::Map;
@@ -148,9 +148,9 @@ impl ArrangePage {
         let header = self.header_lines(app, layout);
         let names = header - LINES_UNDER_THE_NAMES;
         let style = if self.is_picking(app) || self.cut.is_some() {
-            Style::DETAILS_LOCKED
+            Styles::DETAILS_LOCKED
         } else {
-            Style::SELECTED_EDGE
+            Styles::SELECTED_EDGE
         };
         let around = |place: usize, top: usize, inside: usize| {
             let left = self.cell_column(app, layout, place) + FRAME_MARGIN;

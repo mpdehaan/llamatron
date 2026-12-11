@@ -9,8 +9,8 @@ use crate::screen::text::cell_width;
 use crate::widgets::boxes::{junction, Arms, Weight};
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Edge, Frame};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -30,15 +30,15 @@ impl TextKind {
         style_of(self.role())
     }
 
-    fn role(self) -> Role {
+    fn role(self) -> TextRole {
         match self {
-            TextKind::Plain => Role::Plain,
-            TextKind::Name => Role::Heading,
-            TextKind::Faint => Role::Remark,
-            TextKind::Playing => Role::Playing,
-            TextKind::Sounding | TextKind::Soloed => Role::Sounding,
-            TextKind::Muted => Role::Refusal,
-            TextKind::Stock => Role::Stock,
+            TextKind::Plain => TextRole::Plain,
+            TextKind::Name => TextRole::Heading,
+            TextKind::Faint => TextRole::Remark,
+            TextKind::Playing => TextRole::Playing,
+            TextKind::Sounding | TextKind::Soloed => TextRole::Sounding,
+            TextKind::Muted => TextRole::Refusal,
+            TextKind::Stock => TextRole::Stock,
         }
     }
 }
@@ -139,9 +139,9 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
         Piece::Text { column, text, kind } => canvas.write(*column as i64, text, kind.style()),
         Piece::Dividers { scene_divider, columns, drums_divider, faint } => {
             let (style, frame) = if *faint {
-                (style_of(Role::Remark), style_of(Role::Remark))
+                (style_of(TextRole::Remark), style_of(TextRole::Remark))
             } else {
-                (style_of(Role::GridLine), style_of(Role::GridFrame))
+                (style_of(TextRole::GridLine), style_of(TextRole::GridFrame))
             };
             let (light, double) =
                 (Frame::new(Weight::Light).bar(), Frame::new(Weight::Double).bar());
@@ -155,7 +155,9 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             }
         }
         Piece::Rule { .. } => draw_rule(canvas, piece),
-        Piece::More { column } => canvas.write(*column as i64, Box::MORE, style_of(Role::Remark)),
+        Piece::More { column } => {
+            canvas.write(*column as i64, Box::MORE, style_of(TextRole::Remark));
+        }
         Piece::Detail { column, text, style, picked, max_width } => {
             let text = match max_width {
                 Some(max_width) if cell_width(text) > *max_width => {
@@ -165,19 +167,23 @@ fn draw_piece(canvas: &mut Canvas, piece: &Piece) {
             };
             canvas.write(*column as i64, &text, style);
             if *picked {
-                canvas.write(*column as i64 - 1, marks::MSG_PICKED_OPEN, style_of(Role::Chosen));
+                canvas.write(
+                    *column as i64 - 1,
+                    marks::MSG_PICKED_OPEN,
+                    style_of(TextRole::Chosen),
+                );
                 canvas.write(
                     (*column + cell_width(&text)) as i64,
                     marks::MSG_PICKED_CLOSE,
-                    style_of(Role::Chosen),
+                    style_of(TextRole::Chosen),
                 );
             }
         }
         Piece::PlayButton { column, playing } => {
             if *playing {
-                canvas.write(*column as i64, marks::MSG_STOP_MARK, style_of(Role::Playing));
+                canvas.write(*column as i64, marks::MSG_STOP_MARK, style_of(TextRole::Playing));
             } else {
-                canvas.write(*column as i64, marks::MSG_PLAY_MARK, style_of(Role::Remark));
+                canvas.write(*column as i64, marks::MSG_PLAY_MARK, style_of(TextRole::Remark));
             }
         }
     }
@@ -187,10 +193,10 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
     let Piece::Rule { end, scene_divider, track_dividers, drums_divider, above } = piece else {
         return;
     };
-    let frame_style = style_of(Role::GridFrame);
+    let frame_style = style_of(TextRole::GridFrame);
     let style = match above {
         AboveRule::Headings | AboveRule::HeadingsOverVisualizer => frame_style,
-        AboveRule::Scene => style_of(Role::GridLine),
+        AboveRule::Scene => style_of(TextRole::GridLine),
     };
     let divider = |column: usize| {
         if Some(column) == *drums_divider {
@@ -227,13 +233,13 @@ fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
     let inner_width = frame.right - frame.left - 1;
     let (left, right) = (frame.left as i64, frame.right as i64);
     let double = Frame::new(Weight::Double);
-    canvases[frame.top].write(left, &double.edge(Edge::Top, inner_width), frame.style);
+    canvases[frame.top].write(left, &double.edge(FrameEdge::Top, inner_width), frame.style);
     for line in canvases.iter_mut().skip(frame.top + 1).take(frame.inside) {
         line.write(left, double.bar(), frame.style);
         line.write(right, double.bar(), frame.style);
     }
     let bottom = frame.top + 1 + frame.inside;
-    canvases[bottom].write(left, &double.edge(Edge::Bottom, inner_width), frame.style);
+    canvases[bottom].write(left, &double.edge(FrameEdge::Bottom, inner_width), frame.style);
 }
 
 const HATCHING: char = '░';
@@ -303,7 +309,7 @@ mod tests {
             Vec::new(),
         ];
         let frames =
-            [CellFrame { left, right, top: 0, inside: 1, style: style_of(Role::GridFrame) }];
+            [CellFrame { left, right, top: 0, inside: 1, style: style_of(TextRole::GridFrame) }];
         let grid = ArrangeGrid { lines: &lines, frames: &frames };
         let mut map = Map::default();
         let drawn: Vec<String> = grid.draw(width, &mut map).iter().map(Text::text).collect();

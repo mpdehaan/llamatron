@@ -16,7 +16,7 @@ use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
 use crate::music::chord_text::scale_shape;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
+use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
 
 fn numeral_half_steps(numeral: &str) -> i64 {
     let (shift, bare_numeral) =
@@ -170,9 +170,9 @@ impl ChordsEditor {
         }
         let options = keys.iter().map(|progression| progression.shown.to_string()).collect();
         let details = keys.iter().map(|progression| shown_numerals(progression.numerals)).collect();
-        let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
+        let pages = vec![GridPickerPage::unnamed(grouped_grid(&columns))];
         let first = 0;
-        let grid = GridChoices::new(options, pages, first);
+        let grid = GridPickerChoices::new(options, pages, first);
         let editor = ChordsEditor {
             section: self.section,
             name: self.name.clone(),

@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{cycle, made, Mode};
+use super::{cycle, made, VisualizerDrawing};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::widgets::geometry::Size;
@@ -31,8 +31,8 @@ fn has_screen_at(option: &str, seconds: f64) -> bool {
 }
 
 /// A visualizer showing: its mode, and what it needs to draw each frame.
-pub struct Showing {
-    mode: Box<dyn Mode>,
+pub struct RunningVisualizer {
+    mode: Box<dyn VisualizerDrawing>,
     began: Instant,
     /// The player's clock when the mode last heard the notes, so that each frame hears what started since.
     heard_since: Option<f64>,
@@ -41,13 +41,13 @@ pub struct Showing {
     name_since: Instant,
 }
 
-impl Showing {
+impl RunningVisualizer {
     /// A mode by its name in a set file, fresh, hidden naming the modes the set leaves out; None for a mode not built.
-    pub fn of(option: &str, hidden: &[String]) -> Option<Showing> {
+    pub fn of(option: &str, hidden: &[String]) -> Option<RunningVisualizer> {
         let mode = made(option, hidden)?;
         let name = mode.shown_name();
         let now = Instant::now();
-        Some(Showing { mode, began: now, heard_since: None, name, name_since: now })
+        Some(RunningVisualizer { mode, began: now, heard_since: None, name, name_since: now })
     }
 
     /// The mode's name in a set file.

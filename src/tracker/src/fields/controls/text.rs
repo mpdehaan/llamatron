@@ -5,8 +5,8 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Enter, Field};
+use crate::fields::controls::FieldControl;
+use crate::fields::field::{Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
@@ -15,12 +15,12 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TypedText {
+pub struct TextControl {
     pub current: String,
     pub blank: String,
 }
 
-impl TypedText {
+impl TextControl {
     pub fn shown(&self) -> &str {
         if self.current.is_empty() {
             marks::MSG_NONE_SHOWN
@@ -38,7 +38,7 @@ impl TypedText {
     }
 }
 
-impl Widget for TypedText {
+impl Widget for TextControl {
     fn measure(&self, width: usize) -> Size {
         Label::value(self.shown()).measure(width)
     }
@@ -48,21 +48,21 @@ impl Widget for TypedText {
     }
 }
 
-impl Control for TypedText {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for TextControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::LegendWord::EDIT)
+    fn enter(&self) -> Option<EnterAction> {
+        EnterAction::with_legend(legends::LegendWord::EDIT)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
-        KeyOutcome::OpenDialog(TypedText::question(self, &row.label))
+        KeyOutcome::OpenDialog(TextControl::question(self, &row.label))
     }
 
     fn clear_edit(&self) -> Edit {
-        TypedText::clear(self)
+        TextControl::clear(self)
     }
 }
 
@@ -72,10 +72,10 @@ mod tests {
 
     #[test]
     fn a_blank_text_shows_none_and_bksp_blanks_it() {
-        let typed = TypedText { current: "first verse".to_string(), blank: String::new() };
+        let typed = TextControl { current: "first verse".to_string(), blank: String::new() };
         assert_eq!(typed.shown(), typed.current);
         assert_eq!(typed.clear(), Edit::Text(String::new()));
-        let blank = TypedText { current: String::new(), ..typed.clone() };
+        let blank = TextControl { current: String::new(), ..typed.clone() };
         assert_eq!(blank.shown(), marks::MSG_NONE_SHOWN);
         let title = "Title";
         assert_eq!(

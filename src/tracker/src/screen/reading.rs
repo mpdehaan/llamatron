@@ -5,7 +5,7 @@
 //! draws, and how a key binding shows in a legend.
 
 use llamatron_screen_reader::interface::{
-    Area, Arrow, Drawn, LegendKey, Marks, Regions, Screenable,
+    Area, Arrow, LegendKey, Marks, Regions, ScreenImage, Screenable,
 };
 
 use crate::keys::bindings::Binding;
@@ -16,10 +16,10 @@ use crate::screen::drawing::{BoxCharacters, SELECTED_MARK};
 use crate::widgets::geometry::Area as ScreenArea;
 
 impl Screenable for Tracker {
-    fn drawn(&self) -> Drawn {
+    fn drawn(&self) -> ScreenImage {
         let drawn = self.screen_drawn();
         let regions = drawn.map.regions;
-        Drawn {
+        ScreenImage {
             lines: drawn.lines.iter().map(|line| line.text()).collect(),
             cursor: drawn.map.cursor().map(reader_area),
             regions: Regions {

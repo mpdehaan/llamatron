@@ -6,36 +6,37 @@
 use crate::prelude::*;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
-    row_lines, rule_line, step_numbers_line, GridWidths, LabelKind, RowLines, Rule, StepSpan,
+    row_lines, rule_line, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLine,
+    StepSpan,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-pub enum GridPart {
-    Rule(Rule),
+pub enum StepGridPart {
+    Rule(RuledLine),
     StepNumbers,
     Row(RowLines),
 }
 
 /// `first` to `last` are the steps on screen.
 pub struct StepGrid {
-    pub parts: Vec<GridPart>,
+    pub parts: Vec<StepGridPart>,
     pub first: usize,
     pub last: usize,
     pub beats: Vec<usize>,
     pub sounding: Option<usize>,
-    pub widths: GridWidths,
+    pub widths: PatternGridWidths,
 }
 
 impl StepGrid {
-    fn part_lines(&self, part: &GridPart) -> Vec<Text> {
+    fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {
         match part {
-            GridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
-            GridPart::StepNumbers => {
+            StepGridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
+            StepGridPart::StepNumbers => {
                 let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
                 vec![step_numbers_line(span, self.sounding, self.widths)]
             }
-            GridPart::Row(row) => row_lines(row, self.widths),
+            StepGridPart::Row(row) => row_lines(row, self.widths),
         }
     }
 
@@ -68,7 +69,7 @@ impl Widget for StepGrid {
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for part in &self.parts {
-            if let GridPart::Row(row) = part {
+            if let StepGridPart::Row(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
                     map.mark_cursor(area);
                 }
@@ -82,7 +83,7 @@ impl Widget for StepGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::widgets::grids::pattern_grid::{LabelKind, RuleKind};
+    use crate::widgets::grids::pattern_grid::{LabelKind, RuledLineKind};
 
     fn grid_with_cursor() -> StepGrid {
         let (first, last, steps) = (0, 4, 4);
@@ -105,16 +106,26 @@ mod tests {
             selected: Some((cursor_step, 0)),
             blocked: Vec::new(),
         };
-        let rule =
-            Rule { kind: RuleKind::Top, first, last, beats: Vec::new(), boxed: None, joints: true };
+        let rule = RuledLine {
+            kind: RuledLineKind::Top,
+            first,
+            last,
+            beats: Vec::new(),
+            boxed: None,
+            joints: true,
+        };
         let label_width = 10;
         StepGrid {
-            parts: vec![GridPart::Rule(rule), GridPart::StepNumbers, GridPart::Row(row)],
+            parts: vec![
+                StepGridPart::Rule(rule),
+                StepGridPart::StepNumbers,
+                StepGridPart::Row(row),
+            ],
             first,
             last,
             beats: Vec::new(),
             sounding: None,
-            widths: GridWidths::with_label(label_width),
+            widths: PatternGridWidths::with_label(label_width),
         }
     }
 
@@ -148,12 +159,12 @@ mod tests {
         };
         let label_width = 16;
         let grid = StepGrid {
-            parts: vec![GridPart::StepNumbers, GridPart::Row(row)],
+            parts: vec![StepGridPart::StepNumbers, StepGridPart::Row(row)],
             first,
             last,
             beats: Vec::new(),
             sounding: None,
-            widths: GridWidths::with_label(label_width),
+            widths: PatternGridWidths::with_label(label_width),
         };
         let width = 80;
         let mut map = Map::default();

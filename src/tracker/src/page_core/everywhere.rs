@@ -19,9 +19,9 @@ const DEFAULT_SAVE_NAME: &str = "untitled.yml";
 const SET_SUFFIX: &str = ".yml";
 pub const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 
-pub type AfterSaving = Box<dyn FnOnce(&mut App)>;
+pub type OnSaved = Box<dyn FnOnce(&mut App)>;
 
-pub fn save(app: &mut App, then: Option<AfterSaving>) {
+pub fn save(app: &mut App, then: Option<OnSaved>) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -58,14 +58,14 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
             app,
             messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE,
             lines,
-            Box::new(move |app: &mut App| write(app, &path, then, Writing::InPlace)),
+            Box::new(move |app: &mut App| write(app, &path, then, SaveMode::InPlace)),
         );
     } else {
-        write(app, &path, then, Writing::InPlace);
+        write(app, &path, then, SaveMode::InPlace);
     }
 }
 
-pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
+pub fn save_as(app: &mut App, then: Option<OnSaved>) {
     let default =
         app.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
             Path::new(file_format::SetSectionWords::SONGS).join(DEFAULT_SAVE_NAME)
@@ -81,7 +81,7 @@ pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
     app.show_dialog(Box::new(prompt));
 }
 
-fn save_to_typed_path(app: &mut App, typed: &str, then: Option<AfterSaving>) {
+fn save_to_typed_path(app: &mut App, typed: &str, then: Option<OnSaved>) {
     let typed = typed.trim();
     if typed.is_empty() {
         return;
@@ -108,24 +108,24 @@ fn save_to_typed_path(app: &mut App, typed: &str, then: Option<AfterSaving>) {
             app,
             messages::MSG_REPLACE_FILE_TITLE,
             lines,
-            Box::new(move |app: &mut App| write(app, &path, then, Writing::AsCopy)),
+            Box::new(move |app: &mut App| write(app, &path, then, SaveMode::AsCopy)),
         );
     } else {
-        write(app, &path, then, Writing::AsCopy);
+        write(app, &path, then, SaveMode::AsCopy);
     }
 }
 
 /// How a set is written: to its own file, or as a copy under a new name, which is not protected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Writing {
+enum SaveMode {
     InPlace,
     AsCopy,
 }
 
-fn write(app: &mut App, path: &Path, then: Option<AfterSaving>, writing: Writing) {
+fn write(app: &mut App, path: &Path, then: Option<OnSaved>, writing: SaveMode) {
     let result = match writing {
-        Writing::AsCopy => app.document.save_as(path),
-        Writing::InPlace => app.document.save(path),
+        SaveMode::AsCopy => app.document.save_as(path),
+        SaveMode::InPlace => app.document.save(path),
     };
     let path_text = path.display().to_string();
     if let Err(error) = result {
@@ -156,7 +156,7 @@ pub fn quit_program(app: &mut App) {
     app.show_dialog(Box::new(question));
 }
 
-fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: AfterSaving) {
+fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: OnSaved) {
     let mut then = Some(then);
     let question = ConfirmDialog::new(title, lines, OpensOn::Yes, TitleKind::Confirm).then(
         Box::new(move |app: &mut App, _answer: &Answer| {

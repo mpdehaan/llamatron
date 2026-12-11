@@ -7,11 +7,11 @@ use crate::fields::field::Field;
 use crate::fields::field_page::nodes::Node;
 use crate::keybindings::Binding;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::page::Identity;
 use crate::prelude::*;
 
-pub trait Form: Identity + 'static {
+pub trait FieldPageContent: Identity + 'static {
     fn edited_kind(&self) -> String {
         String::new()
     }
@@ -51,7 +51,7 @@ pub trait Form: Identity + 'static {
         false
     }
 
-    fn take_cursor_step(&mut self) -> Option<Step> {
+    fn take_cursor_step(&mut self) -> Option<StepWay> {
         None
     }
 
@@ -59,7 +59,7 @@ pub trait Form: Identity + 'static {
         None
     }
 
-    fn sides(&self, _app: &App) -> Option<Sides> {
+    fn sides(&self, _app: &App) -> Option<PageSides> {
         None
     }
 
@@ -73,7 +73,7 @@ const SIDE_COUNT: usize = 2;
 
 /// The two top-level tabs of a page whose sides are pages of their own, and which is open.
 #[derive(Clone, Copy)]
-pub struct Sides {
+pub struct PageSides {
     pub names: [&'static str; SIDE_COUNT],
     pub open: usize,
 }

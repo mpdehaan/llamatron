@@ -28,7 +28,7 @@ fn a_filter_cutoff_shows_in_hertz() {
     let mut tracker = Tracker::new(engine_app(built_in_fish(ladder)).document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let page = FieldPage::new(InstrumentEditor { name: fish_key() });
-    let page_name = Named::name(&page).to_string();
+    let page_name = HasKeyClass::name(&page).to_string();
     tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_FILTER_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();

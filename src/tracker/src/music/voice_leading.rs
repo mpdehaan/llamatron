@@ -13,7 +13,7 @@ use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;
-use crate::music::chord_tones::{chord_tones, Tone};
+use crate::music::chord_tones::{chord_tones, SpelledDegreeTuple};
 use crate::music::patterns::value;
 
 /// Zero is first, so that the written octave wins when two choices move the notes equally.
@@ -55,7 +55,7 @@ fn voice_chord(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
         .collect()
 }
 
-fn tone_half_steps(tone: &Tone, scale: &ChordScale) -> i64 {
+fn tone_half_steps(tone: &SpelledDegreeTuple, scale: &ChordScale) -> i64 {
     let (degree, octave, accidental) = tone;
     let length = scale.shape.len() as i64;
     let (octaves_above, position) =
@@ -90,7 +90,7 @@ fn chord_pitches(
     if tones.is_empty() {
         return Ok(Vec::new());
     }
-    let root: Tone = (degree, octave, accidental);
+    let root: SpelledDegreeTuple = (degree, octave, accidental);
     Ok(std::iter::once(&root).chain(&tones).map(|tone| tone_half_steps(tone, scale)).collect())
 }
 

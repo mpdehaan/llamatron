@@ -4,14 +4,14 @@
 //! Draws the main screen's grid of buttons and the bar of keys under it.
 
 use crate::prelude::*;
-use crate::screen::drawing::{padded, Canvas, Style};
+use crate::screen::drawing::{padded, Canvas, Styles};
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Edge, Frame};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub const COLUMNS: usize = 3;
@@ -73,8 +73,8 @@ fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
     let inner = width - BORDERS;
     let left = left as i64;
     let last = canvases.len() - 1;
-    canvases[0].write_style(left, &frame.edge(Edge::Top, inner), style);
-    canvases[last].write_style(left, &frame.edge(Edge::Bottom, inner), style);
+    canvases[0].write_style(left, &frame.edge(FrameEdge::Top, inner), style);
+    canvases[last].write_style(left, &frame.edge(FrameEdge::Bottom, inner), style);
     let bar = frame.bar();
     for canvas in &mut canvases[1..last] {
         canvas.write_style(left, bar, style);
@@ -84,9 +84,9 @@ fn draw_box(canvases: &mut [Canvas], cell: CellBox, style: &RichStyle) {
 
 fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let (edge, name_style) = if button.chosen {
-        (RichStyle::parse(style_of(Role::ChosenEdge)), style_of(Role::Chosen))
+        (RichStyle::parse(style_of(TextRole::ChosenEdge)), style_of(TextRole::Chosen))
     } else {
-        (button.edge.clone(), style_of(Role::Plain))
+        (button.edge.clone(), style_of(TextRole::Plain))
     };
     draw_box(canvases, cell, &edge);
     let middle = &mut canvases[1];
@@ -94,7 +94,7 @@ fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let label = padded(&button.key);
     let start = (cell.left + 1 + EDGE_GAP.len()) as i64;
     let label_length = cell_width(&label) as i64;
-    middle.write(start, &label, Style::KEY);
+    middle.write(start, &label, Styles::KEY);
     middle.write(start + label_length, &format!("{NAME_GAP}{}", button.name), name_style);
     let Some(count) = &button.count else {
         return;
@@ -102,7 +102,7 @@ fn draw_button(canvases: &mut [Canvas], button: &KeyButton, cell: CellBox) {
     let name_end = start + label_length + NAME_GAP.len() as i64 + cell_width(&button.name) as i64;
     let length = cell_width(count) as i64;
     let column = (right - 1 - length).max((name_end + NAME_GAP.len() as i64).min(right - length));
-    middle.write(column, count, style_of(Role::Plain));
+    middle.write(column, count, style_of(TextRole::Plain));
 }
 
 impl KeyGrid {
@@ -134,7 +134,7 @@ impl KeyGrid {
         let total = lefts[LAST_COLUMN] + widths[LAST_COLUMN];
         let mut canvases: Vec<Canvas> =
             (0..self.bar.len() + BORDERS).map(|_| Canvas::new(total)).collect();
-        let edge = if self.in_bar { Role::ChosenEdge } else { Role::DimEdge };
+        let edge = if self.in_bar { TextRole::ChosenEdge } else { TextRole::DimEdge };
         let cell = CellBox { left: 0, width: total, chosen: self.in_bar };
         draw_box(&mut canvases, cell, &RichStyle::parse(style_of(edge)));
         for (column, column_left) in lefts.iter().enumerate() {
@@ -150,12 +150,12 @@ impl KeyGrid {
         for (line, (row, label)) in self.bar.iter().zip(&labels).enumerate() {
             let key = &row[column];
             let canvas = &mut canvases[1 + line];
-            canvas.write(start, label, Style::KEY);
+            canvas.write(start, label, Styles::KEY);
             let mut text = format!("{NAME_GAP}{}", key.name);
-            let mut style = style_of(Role::Plain);
+            let mut style = style_of(TextRole::Plain);
             if key.chosen {
                 text.push(' ');
-                style = Style::REVERSE;
+                style = Styles::REVERSE;
             }
             canvas.write(start + key_width, &text, style);
         }
@@ -195,7 +195,7 @@ mod tests {
             key: name.to_string(),
             name: name.to_string(),
             count: None,
-            edge: RichStyle::parse(style_of(Role::DimEdge)),
+            edge: RichStyle::parse(style_of(TextRole::DimEdge)),
             chosen,
             span,
         }
@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(map.spots().len(), buttons);
         let wide = area_of(&map, 0).expect("the wide button is reported");
         assert_eq!(wide.size.width, size.width);
-        let double_corner = Frame::new(Weight::Double).edge(Edge::Top, 0);
+        let double_corner = Frame::new(Weight::Double).edge(FrameEdge::Top, 0);
         let corner = double_corner.chars().next();
         assert_eq!(lines[0].char_at(0), corner);
     }

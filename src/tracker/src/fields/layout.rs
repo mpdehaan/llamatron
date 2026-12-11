@@ -34,7 +34,7 @@ pub struct ColumnLayout<K = &'static str> {
 
 pub enum TabLayout<K = &'static str> {
     Columns { label: &'static str, columns: Vec<ColumnLayout<K>> },
-    Custom(tab_box::Tab),
+    Custom(tab_box::FieldTab),
 }
 
 impl TabLayout<SettingId> {

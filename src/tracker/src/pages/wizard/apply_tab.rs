@@ -11,7 +11,7 @@ use llamatron_strings::{legends, messages};
 
 use super::SharedState;
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::set::instrument::gm_sounds::gm_sound_text;
 use crate::pages::wizard::form_tab::song_time;
@@ -97,10 +97,10 @@ fn apply_button(state: &SharedState) -> Field {
 }
 
 /// The tab: the summary, then Apply under it, with what it does.
-pub(super) fn apply_tab(view: &ApplyView<'_>) -> Tab {
+pub(super) fn apply_tab(view: &ApplyView<'_>) -> FieldTab {
     let button = TabColumn::footer_row(vec![apply_button(view.state)])
         .with_remarks(vec![labels::MSG_WIZARD_APPLY_REMARK.to_string()]);
-    Tab::new(
+    FieldTab::new(
         labels::MSG_WIZARD_APPLY_TAB,
         vec![TabColumn::panel(labels::MSG_WIZARD_APPLY_HEADING, summary(view)), button],
     )

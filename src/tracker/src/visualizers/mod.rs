@@ -102,7 +102,7 @@ impl FrameClock {
 }
 
 /// One mode of the visualizer.
-pub trait Mode {
+pub trait VisualizerDrawing {
     /// The mode's name in a set file and on the command line, such as `lava_lamp`.
     fn option(&self) -> &'static str;
 
@@ -129,12 +129,12 @@ pub fn ported_modes() -> Vec<&'static str> {
 
 /// A new mode by its name in a set file, hidden naming the modes the set leaves out, which only the mode of modes heeds;
 /// None for a name no mode has, or one not built yet.
-pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn Mode>> {
-    let mode: Box<dyn Mode> = match option {
-        lava_lamp::OPTION => Box::new(picture::Painted::new(lava_lamp::LavaLamp::new())),
+pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn VisualizerDrawing>> {
+    let mode: Box<dyn VisualizerDrawing> = match option {
+        lava_lamp::OPTION => Box::new(picture::SizedPainter::new(lava_lamp::LavaLamp::new())),
         spectrum::OPTION => Box::new(spectrum::Spectrum::new()),
         piano_roll::OPTION => Box::new(piano_roll::PianoRoll::new()),
-        plasma::OPTION => Box::new(picture::Painted::new(plasma::Plasma::new())),
+        plasma::OPTION => Box::new(picture::SizedPainter::new(plasma::Plasma::new())),
         cycle::OPTION => Box::new(cycle::Cycle::new(hidden)),
         _ => return None,
     };

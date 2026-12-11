@@ -18,14 +18,16 @@ use super::{
 use crate::document::settings::shown_octave;
 use crate::music::chord_text::ChordScale;
 use crate::music::heard_chords::{beat_chords, SoundingNote};
-use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
+use crate::music::scene_notes::{
+    chord_scale, effective_values, SceneInEffect, SceneNote, SceneNotes,
+};
 use crate::prelude::*;
 use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
+use crate::screen::drawing::{fit, BoxCharacters, Styles, DASHED_BAR, LINE_CHARACTER};
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
-use crate::widgets::grids::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
+use crate::widgets::grids::scene_roll::{BarFill, DrawnColumn, RollLine, SceneRoll};
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::{cut_line, InsetWindow};
 use crate::widgets::Widget;
@@ -168,7 +170,7 @@ impl SceneView {
         lines
     }
 
-    fn legend(&self, app: &App, notes: &SceneNotes, effective: &Effective) -> Text {
+    fn legend(&self, app: &App, notes: &SceneNotes, effective: &SceneInEffect) -> Text {
         let mut text = Text::default();
         let mut tracks: Vec<usize> = notes.notes.iter().map(|note| note.track).collect();
         tracks.sort_unstable();
@@ -306,8 +308,11 @@ impl SceneView {
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
-        let fill =
-            if found.is_empty() && character == DASHED_BAR { Fill::First } else { Fill::Every };
+        let fill = if found.is_empty() && character == DASHED_BAR {
+            BarFill::First
+        } else {
+            BarFill::Every
+        };
         DrawnColumn { character, style, ends, shared: tracks.len() > 1, fill }
     }
 

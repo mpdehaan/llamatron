@@ -20,7 +20,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{SceneRef, SettingsTarget};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
@@ -70,7 +70,7 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.own(&scene::GROOVE) {
         None => {
             let song_groove = song.groove();
-            let from_song = FromAbove { value: &song_groove, above: Above::Song };
+            let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),

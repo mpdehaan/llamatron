@@ -41,7 +41,7 @@ use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
 use crate::tables::generator_views::{label_of, view_of, SettingView};
 use crate::testing::scenarios::Scenario;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 /// A section's node as the tree names it where the song has several sections of its kind.
 fn numbered(kind: &str, number: i64) -> String {
@@ -53,7 +53,7 @@ fn numbered(kind: &str, number: i64) -> String {
 
 /// What a value given from above is marked with after it.
 fn mark_of(above: Above) -> String {
-    let marked = FromAbove { value: "", above }.shown();
+    let marked = InheritedLabel { value: "", above }.shown();
     marked.trim().to_string()
 }
 

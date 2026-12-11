@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides which keys a settings page has, and what they do.
 
-use super::form::{Form, FormKeyPress};
+use super::form::{FieldPageContent, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
 use crate::dialogs::Answer;
@@ -12,12 +12,12 @@ use crate::fields::question::KeyOutcome;
 use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::page::{body_room, Keyed};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     pub(super) fn press_on_field(
         &mut self,
         app: &mut App,
@@ -141,7 +141,7 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn step_side(&self, app: &mut App, visible: &VisibleFields, step: Step) {
+    fn step_side(&self, app: &mut App, visible: &VisibleFields, step: StepWay) {
         let Some(sides) = visible.sides else { return };
         if stepped_place(sides.open, sides.names.len(), step) != sides.open {
             self.form.open_other_side(app);
@@ -158,7 +158,7 @@ impl<F: Form> FieldPage<F> {
     }
 }
 
-impl<F: Form> Keyed for FieldPage<F> {
+impl<F: FieldPageContent> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
         self.rebuild(app);
         let room = body_room(&*self, app, screen.width, screen.height);
@@ -234,7 +234,7 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 }
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     /// The label of the tab the page has open, where a tab was chosen.
     fn open_tab(&self, app: &App) -> Option<String> {
         app.session.chosen_tabs.get(self.form.name()).cloned()

@@ -7,13 +7,13 @@ use crate::prelude::*;
 use crate::screen::style::Style;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 const CELLS_AFTER_MIDDLE_WITH_GAP: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Fill {
+pub enum BarFill {
     Every,
     First,
 }
@@ -25,7 +25,7 @@ pub struct DrawnColumn {
     pub style: Option<Style>,
     pub ends: bool,
     pub shared: bool,
-    pub fill: Fill,
+    pub fill: BarFill,
 }
 
 pub struct RollLine {
@@ -44,13 +44,13 @@ impl SceneRoll {
     fn draw_column(&self, line: &mut Text, column: &DrawnColumn) {
         let has_gap = column.ends && self.zoom > 1;
         let middle = (self.zoom - if has_gap { CELLS_AFTER_MIDDLE_WITH_GAP } else { 1 }) / 2;
-        let plain = style_of(Role::Plain);
+        let plain = style_of(TextRole::Plain);
         for cell in 0..self.zoom {
             if has_gap && cell == self.zoom - 1 {
                 line.append(&' '.to_string(), plain);
                 continue;
             }
-            let is_after_first = column.fill == Fill::First && cell > 0;
+            let is_after_first = column.fill == BarFill::First && cell > 0;
             let is_off_middle = column.shared && cell != middle;
             let character = if is_after_first || is_off_middle { ' ' } else { column.character };
             match &column.style {
@@ -97,7 +97,7 @@ impl Widget for SceneRoll {
 mod tests {
     use super::*;
 
-    fn column(character: char, fill: Fill, ends: bool) -> DrawnColumn {
+    fn column(character: char, fill: BarFill, ends: bool) -> DrawnColumn {
         DrawnColumn { character, style: None, ends, shared: false, fill }
     }
 
@@ -112,8 +112,8 @@ mod tests {
             lines: vec![RollLine {
                 label: Text::plain(label),
                 columns: vec![
-                    column(note, Fill::Every, ending),
-                    column(bar, Fill::First, going_on),
+                    column(note, BarFill::Every, ending),
+                    column(bar, BarFill::First, going_on),
                 ],
             }],
             zoom,

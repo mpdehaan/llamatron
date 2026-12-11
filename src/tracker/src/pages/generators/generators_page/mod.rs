@@ -15,7 +15,7 @@ use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
-use crate::page_core::page::{Identity, Named, Page};
+use crate::page_core::page::{HasKeyClass, Identity, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row, MAX_LISTED_USES};
@@ -232,7 +232,7 @@ static KEY_ENTRIES: &[ListKeyEntry<GeneratorsPage>] = &[
     ListKeyEntry { binding: &Keys::DELETE, when: on_item, action: GeneratorsPage::delete },
 ];
 
-impl Named for GeneratorsPage {
+impl HasKeyClass for GeneratorsPage {
     fn name(&self) -> &'static str {
         "GeneratorsPage"
     }

@@ -23,7 +23,7 @@ use super::{InstrumentEditor, InstrumentView};
 use crate::constants::spec;
 use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::{GaugeLayout, HorizontalGauge};
 
@@ -131,14 +131,19 @@ impl InstrumentEditor {
 
     /// FluidSynth's Voice tab: the General MIDI sound that plays the instrument, which a drum instrument leaves to its
     /// kit, and the channel it plays on.
-    pub(super) fn voice_tab(&self, app: &App, instrument: &Instrument, wiring: &mut Wiring) -> Tab {
+    pub(super) fn voice_tab(
+        &self,
+        app: &App,
+        instrument: &Instrument,
+        wiring: &mut Wiring,
+    ) -> FieldTab {
         let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let sending = self.sending_fields(instrument, percussion, wiring);
         let mut fields = fields_labeled(&sending, &FLUIDSYNTH_VOICE_LABELS);
         if percussion {
             fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
         }
-        Tab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
+        FieldTab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
     }
 
     /// The Glide switch of a MIDI instrument, which plays the glides of its track's steps when it is on.

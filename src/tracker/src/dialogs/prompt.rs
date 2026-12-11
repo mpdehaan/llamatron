@@ -11,9 +11,9 @@ use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{Style, SPACE};
+use crate::screen::drawing::{Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
@@ -54,14 +54,14 @@ impl PromptDialog {
         let mut line = Text::plain(&format!("{}{}{before}", marks::MSG_PROMPT_MARK, self.label));
         let under: String =
             text.get(at).map_or(SPACE.to_string(), |character| character.to_string());
-        line.append(&under, Style::REVERSE);
+        line.append(&under, Styles::REVERSE);
         let after: String = text.iter().skip(at + 1).collect();
-        line.append(&after, Style::PLAIN);
+        line.append(&after, Styles::PLAIN);
         line
     }
 }
 
-impl Named for PromptDialog {
+impl HasKeyClass for PromptDialog {
     fn name(&self) -> &'static str {
         "PromptDialog"
     }

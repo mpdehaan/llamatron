@@ -7,7 +7,7 @@ use llamatron_strings::messages;
 
 use crate::keybindings::{Binding, HelpDialog as HelpKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::key_columns::KeyColumns;
@@ -43,7 +43,7 @@ impl HelpDialog {
     }
 }
 
-impl Named for HelpDialog {
+impl HasKeyClass for HelpDialog {
     fn name(&self) -> &'static str {
         "HelpDialog"
     }

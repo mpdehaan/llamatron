@@ -27,7 +27,7 @@ use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
 use crate::fields::handlers::EditOutcome;
-use crate::fields::tab_box::Tab;
+use crate::fields::tab_box::FieldTab;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::tables::sounds::ENGINES_OF_ROLE;
@@ -147,7 +147,7 @@ pub(super) fn labels_of(fields: &[Field]) -> Vec<&str> {
     fields.iter().map(|field| field.label.as_str()).collect()
 }
 
-pub(super) fn tab_named(app: &App, label: &str) -> Tab {
+pub(super) fn tab_named(app: &App, label: &str) -> FieldTab {
     let editor = InstrumentEditor { name: fish_key() };
     let (nodes, _) = editor.built(app);
     nodes

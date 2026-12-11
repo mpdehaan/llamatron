@@ -19,7 +19,7 @@ use crate::music::chord_text::in_title_case;
 use crate::page_core::page::Keyed;
 use crate::prelude::*;
 use crate::screen::drawing::{
-    cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
+    cursor_mark, cursor_text, fit, marked_row, Styles, PICKED_MARK, SELECTED_MARK,
 };
 use crate::screen::text::cell_width;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
@@ -106,15 +106,15 @@ impl ChordDialog {
         let text = self.row_text(list, index);
         if index != self.chosen_rows[list] {
             let away = false;
-            return marked_row(away, &text, width, Style::PLAIN);
+            return marked_row(away, &text, width, Styles::PLAIN);
         }
         let (mark, style) = if list == self.list {
-            (SELECTED_MARK, Style::CURSOR_HERE)
+            (SELECTED_MARK, Styles::CURSOR_HERE)
         } else {
-            (PICKED_MARK, Style::CURSOR)
+            (PICKED_MARK, Styles::CURSOR)
         };
         let mut line = Text::default();
-        line.append(mark, Style::CURSOR);
+        line.append(mark, Styles::CURSOR);
         line.append(&fit(&text, width.saturating_sub(cell_width(mark))), style);
         line
     }
@@ -133,9 +133,9 @@ impl ChordDialog {
                 &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(false)))),
                 LIST_WIDTHS[*list],
             );
-            line.append(&text, if *list == self.list { Style::BOLD } else { Style::DIM });
+            line.append(&text, if *list == self.list { Styles::BOLD } else { Styles::DIM });
             if index < self.lists.len() - 1 {
-                line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
+                line.append(&" ".repeat(LIST_GAP), Styles::PLAIN);
             }
         }
         line
@@ -216,7 +216,7 @@ impl ChordDialog {
             for (index, column) in columns.iter().enumerate() {
                 line.append_text(&column[row]);
                 if index < columns.len() - 1 {
-                    line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
+                    line.append(&" ".repeat(LIST_GAP), Styles::PLAIN);
                 }
             }
             lines.push(line);
@@ -232,14 +232,14 @@ impl ChordDialog {
         let mut lines = vec![
             Text::styled(
                 &named(marks::MSG_FLYOUT_TITLE, &[(fill::NAME, name.into())]),
-                Style::BOLD,
+                Styles::BOLD,
             ),
             Text::default(),
         ];
         for (index, kind) in kinds.iter().enumerate() {
             let here = index == self.flyout_row;
             let mut line = cursor_text(here);
-            line.append(&scale_type_name(kind), if here { Style::BOLD } else { Style::PLAIN });
+            line.append(&scale_type_name(kind), if here { Styles::BOLD } else { Styles::PLAIN });
             lines.push(line);
         }
         // Keeps the sentences level with those of the dialog under the flyout.

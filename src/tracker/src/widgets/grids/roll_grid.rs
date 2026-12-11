@@ -6,14 +6,14 @@
 use crate::prelude::*;
 use crate::widgets::geometry::{Area, Size};
 use crate::widgets::grids::pattern_grid::{
-    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, GridWidths,
-    RollRow, Rule, StepSpan, CELL_WIDTH, MARK_COLUMN,
+    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
+    PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH, MARK_COLUMN,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 pub enum RollPart {
-    Rule(Rule),
+    Rule(RuledLine),
     StepNumbers,
     Pitch(RollRow),
 }
@@ -34,7 +34,7 @@ impl RollGrid {
         if !(self.first..self.last).contains(&step) {
             return None;
         }
-        GridWidths::with_label(self.label_width).cell_column(self.first, step)
+        PatternGridWidths::with_label(self.label_width).cell_column(self.first, step)
     }
 
     fn mark_column(&self, step: usize) -> Option<usize> {
@@ -52,10 +52,16 @@ impl RollGrid {
 
     fn part_line(&self, part: &RollPart) -> Text {
         match part {
-            RollPart::Rule(rule) => rule_line(rule, GridWidths::with_label(self.label_width)),
+            RollPart::Rule(rule) => {
+                rule_line(rule, PatternGridWidths::with_label(self.label_width))
+            }
             RollPart::StepNumbers => {
                 let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
-                step_numbers_line(span, self.sounding, GridWidths::with_label(self.label_width))
+                step_numbers_line(
+                    span,
+                    self.sounding,
+                    PatternGridWidths::with_label(self.label_width),
+                )
             }
             RollPart::Pitch(row) => self.pitch_line(row),
         }
@@ -106,18 +112,27 @@ impl Widget for RollGrid {
 mod tests {
 
     use super::*;
-    use crate::widgets::grids::pattern_grid::{CellKind, Edge, LabelKind, RollCell, RuleKind};
+    use crate::widgets::grids::pattern_grid::{
+        CellEdge, CellKind, LabelKind, RollCell, RuledLineKind,
+    };
 
     fn roll_with_cursor() -> RollGrid {
         let (first, last) = (0, 4);
         let cursor_step = 1;
-        let rule = |kind: RuleKind| {
-            RollPart::Rule(Rule { kind, first, last, beats: Vec::new(), boxed: None, joints: true })
+        let rule = |kind: RuledLineKind| {
+            RollPart::Rule(RuledLine {
+                kind,
+                first,
+                last,
+                beats: Vec::new(),
+                boxed: None,
+                joints: true,
+            })
         };
         let steps = (first..last)
             .map(|step| {
                 let cell = RollCell::of(CellKind::Empty, step == cursor_step);
-                (step, Edge::Divider, cell)
+                (step, CellEdge::Divider, cell)
             })
             .collect();
         let pitch = RollRow {
@@ -125,16 +140,16 @@ mod tests {
             label_kind: LabelKind::Plain,
             steps,
             beats: Vec::new(),
-            last_edge: Edge::Divider,
+            last_edge: CellEdge::Divider,
         };
         let label_width = 8;
         RollGrid {
             parts: vec![
-                rule(RuleKind::Top),
+                rule(RuledLineKind::Top),
                 RollPart::StepNumbers,
-                rule(RuleKind::Heading),
+                rule(RuledLineKind::Heading),
                 RollPart::Pitch(pitch),
-                rule(RuleKind::Bottom),
+                rule(RuledLineKind::Bottom),
             ],
             first,
             last,

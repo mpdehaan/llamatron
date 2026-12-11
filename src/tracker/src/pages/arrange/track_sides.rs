@@ -5,7 +5,7 @@
 
 use llamatron_model::objects::instrument_settings::InstrumentOwner;
 
-use crate::fields::field_page::{FieldPage, Form, Sides};
+use crate::fields::field_page::{FieldPage, FieldPageContent, PageSides};
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::Page;
 use crate::pages::arrange::track_editor::TrackEditor;
@@ -20,13 +20,13 @@ pub enum SideCursor {
 }
 
 /// The row of two with a side open, or None for a track that is gone.
-pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<Sides> {
+pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<PageSides> {
     app.document.song().track(track)?;
     let open = match open {
         TrackSide::Track => 0,
         TrackSide::Instrument => 1,
     };
-    Some(Sides { names: [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE], open })
+    Some(PageSides { names: [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE], open })
 }
 
 /// A track's page on a side.
@@ -38,7 +38,7 @@ pub fn track_page(app: &App, track: &str, side: TrackSide, cursor: SideCursor) -
     on_side(TrackEditor { name: track.to_string() }, cursor)
 }
 
-fn on_side<F: Form>(form: F, cursor: SideCursor) -> Box<dyn Page> {
+fn on_side<F: FieldPageContent>(form: F, cursor: SideCursor) -> Box<dyn Page> {
     match cursor {
         SideCursor::OnSides => Box::new(FieldPage::on_its_sides(form)),
         SideCursor::InSide => Box::new(FieldPage::new(form)),

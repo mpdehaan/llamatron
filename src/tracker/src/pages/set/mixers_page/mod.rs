@@ -16,11 +16,11 @@ use llamatron_synthesis::synth::amp;
 
 use crate::constants::spec::MUTE;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, Node};
+use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::gauges::gauge;
-use crate::fields::tab_box::{Tab, TabBox};
+use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::set::instrument::mixer_ref::MixerRef;
 use crate::pages::set::instrument::values::{sorted_by_name, type_choice};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
@@ -37,8 +37,8 @@ const PLAYS_NAMED: usize = 3;
 pub struct MixersPage;
 
 impl MixersPage {
-    fn tabs(app: &App) -> Vec<Tab> {
-        let mut tabs: Vec<Tab> =
+    fn tabs(app: &App) -> Vec<FieldTab> {
+        let mut tabs: Vec<FieldTab> =
             (0..SUBMIXERS).map(|index| mixer_tab(app, MixerRef::Submixer(index))).collect();
         tabs.push(mixer_tab(app, MixerRef::Master));
         tabs
@@ -46,7 +46,7 @@ impl MixersPage {
 }
 
 /// A mixer's tab: its Volume, its Character and the Character's settings, what plays into it, and its effects' boxes.
-fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
+fn mixer_tab(app: &App, mixer: MixerRef) -> FieldTab {
     let sound = mixer.sound(app);
     let mut wiring = Wiring::of_mixer(mixer);
     let mut top = vec![volume_field(&sound, &mut wiring)];
@@ -63,7 +63,7 @@ fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
         MixerRef::Master => synths::MSG_MASTER_TAB.to_string(),
     };
     let columns = InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut wiring);
-    let mut tab = Tab::new(&label, columns);
+    let mut tab = FieldTab::new(&label, columns);
     tab.top = top;
     tab
 }
@@ -116,7 +116,7 @@ fn plays_field(app: &App, submixer: usize) -> Field {
     Field::fixed(synths::MSG_PLAYS_LABEL, &shown)
 }
 
-impl Named for MixersPage {
+impl HasKeyClass for MixersPage {
     fn name(&self) -> &'static str {
         "MixersPage"
     }
@@ -136,7 +136,7 @@ impl Identity for MixersPage {
     }
 }
 
-impl Form for MixersPage {
+impl FieldPageContent for MixersPage {
     fn form(&self, app: &App) -> Vec<Node> {
         vec![Node::TabBox(TabBox {
             label: labels::MSG_TABS_LABEL.to_string(),

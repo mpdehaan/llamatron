@@ -8,8 +8,8 @@ use crate::constants::pages;
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -48,7 +48,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
         TabbedListPage { list: ListPage::new(listing), on_tabs: false }
     }
 
-    fn step_tab(&mut self, app: &mut App, step: Step) {
+    fn step_tab(&mut self, app: &mut App, step: StepWay) {
         let tabs = self.list.listing.tabs(app);
         let page = self.name();
         let chosen = chosen_tab(app, page, &tabs);
@@ -98,7 +98,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
 
     fn leave_tabs_down(&mut self, app: &App, key: &str) {
         let matches = self.list.matches(app);
-        if arrow_step(key) == Step::Forward && !matches.is_empty() {
+        if arrow_step(key) == StepWay::Forward && !matches.is_empty() {
             self.on_tabs = false;
             self.list.list.set_row(matches[0]);
         }
@@ -122,7 +122,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
             self.step_tab(app, item.step_of(key));
         } else if item.is(&Keys::SELECT)
             && self.list.on_first_row(app)
-            && arrow_step(key) == Step::Back
+            && arrow_step(key) == StepWay::Back
         {
             self.on_tabs = true;
         } else {
@@ -164,7 +164,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
     }
 }
 
-impl<L: TabbedListing> Named for TabbedListPage<L> {
+impl<L: TabbedListing> HasKeyClass for TabbedListPage<L> {
     fn name(&self) -> &'static str {
         self.list.name()
     }
@@ -220,12 +220,12 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
         self.list.go_to_row(app, row);
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let place =
             if self.on_tabs { pages::TABS.to_string() } else { self.list.cursor_place(app) };
         let mut map = Map::default();
         map.mark_place(&place);
-        Drawn { lines: self.body_lines(app, Size { width, height }), map }
+        PageImage { lines: self.body_lines(app, Size { width, height }), map }
     }
 
     fn identity(&self) -> &dyn Identity {

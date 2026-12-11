@@ -4,10 +4,10 @@
 //! The fields that are visible on a settings page, grouped by where they are.
 
 use crate::fields::field::Field;
-use crate::fields::field_page::form::Sides;
+use crate::fields::field_page::form::PageSides;
 use crate::fields::field_page::nodes::Node;
 use crate::fields::tab_box::{BoxCursor, TabBox};
-use crate::keys::stepping::{stepped_place, Step};
+use crate::keys::stepping::{stepped_place, StepWay};
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -81,7 +81,7 @@ pub(super) enum ButtonArrangement {
 #[derive(Default)]
 pub(super) struct VisibleFields {
     nodes: Vec<Node>,
-    pub(super) sides: Option<Sides>,
+    pub(super) sides: Option<PageSides>,
     side_row: Option<Field>,
     pub(super) above: Vec<Field>,
     tab_row: Option<Field>,
@@ -117,7 +117,7 @@ impl VisibleFields {
         visible
     }
 
-    pub(super) fn with_sides(self, sides: Option<Sides>) -> VisibleFields {
+    pub(super) fn with_sides(self, sides: Option<PageSides>) -> VisibleFields {
         let side_row = sides.map(|_| Field::tab_row(labels::MSG_SIDES_LABEL));
         VisibleFields { sides, side_row, ..self }
     }
@@ -210,7 +210,7 @@ impl VisibleFields {
     pub(super) fn step(
         &self,
         place: FieldPlace,
-        step: Step,
+        step: StepWay,
         buttons: ButtonArrangement,
     ) -> FieldPlace {
         let mut places = self.places();
@@ -228,7 +228,7 @@ impl VisibleFields {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fields::tab_box::{Tab, TabColumn};
+    use crate::fields::tab_box::{FieldTab, TabColumn};
     use crate::testing::test_names;
 
     fn setting() -> Field {
@@ -245,7 +245,7 @@ mod tests {
 
     fn page_with_box() -> VisibleFields {
         let column = TabColumn::new(None, vec![setting(), setting()]);
-        let tab_box = TabBox { label: String::new(), tabs: vec![Tab::new("", vec![column])] };
+        let tab_box = TabBox { label: String::new(), tabs: vec![FieldTab::new("", vec![column])] };
         let nodes = vec![
             node(setting()),
             Node::TabBox(tab_box),
@@ -295,11 +295,11 @@ mod tests {
         let visible = page_with_box();
         let (first, second) = (FieldPlace::Button(0), FieldPlace::Button(1));
         let (row, stacked) = (ButtonArrangement::Row, ButtonArrangement::Stacked);
-        assert_eq!(visible.step(FieldPlace::Below(0), Step::Forward, row), first);
-        assert_eq!(visible.step(first, Step::Forward, row), first);
-        assert_eq!(visible.step(second, Step::Forward, row), second);
-        assert_eq!(visible.step(second, Step::Back, row), FieldPlace::Below(0));
-        assert_eq!(visible.step(first, Step::Forward, stacked), second);
-        assert_eq!(visible.step(second, Step::Back, stacked), first);
+        assert_eq!(visible.step(FieldPlace::Below(0), StepWay::Forward, row), first);
+        assert_eq!(visible.step(first, StepWay::Forward, row), first);
+        assert_eq!(visible.step(second, StepWay::Forward, row), second);
+        assert_eq!(visible.step(second, StepWay::Back, row), FieldPlace::Below(0));
+        assert_eq!(visible.step(first, StepWay::Forward, stacked), second);
+        assert_eq!(visible.step(second, StepWay::Back, stacked), first);
     }
 }

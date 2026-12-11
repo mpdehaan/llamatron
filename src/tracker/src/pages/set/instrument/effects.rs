@@ -17,7 +17,7 @@ use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
 use crate::constants::spec::BYPASS;
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
@@ -30,10 +30,10 @@ struct EffectBoxes<'a> {
 }
 
 impl InstrumentEditor {
-    pub(super) fn effects_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn effects_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let owner = SoundOwner::Instrument(self.name.clone());
         let boxes = EffectBoxes { app, owner, sound, blocks: EFFECT_BLOCKS as usize };
-        Tab::new(synths::MSG_FX_TAB, Self::effect_columns(&boxes, wiring))
+        FieldTab::new(synths::MSG_FX_TAB, Self::effect_columns(&boxes, wiring))
     }
 
     /// The boxes of a mixer's effect blocks, drawn as an instrument's are, written into the mixer.

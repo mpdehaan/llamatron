@@ -9,12 +9,17 @@ use llamatron_synthesis::constants::spec;
 use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::fields::tab_box::Tab;
+use crate::fields::tab_box::FieldTab;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {
-    pub(super) fn oscillators_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
+    pub(super) fn oscillators_tab(
+        &self,
+        app: &App,
+        sound: &Sound,
+        wiring: &mut Wiring,
+    ) -> FieldTab {
         let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
         top.extend(Self::voices_field(sound, wiring));
         top.extend(Self::glide_fields(sound, wiring));
@@ -23,7 +28,7 @@ impl InstrumentEditor {
         if Self::is_edited(sound, place) {
             columns.extend(self.edited_columns(app, wiring, place));
         }
-        let mut tab = Tab::new(synths::MSG_OSCILLATORS_TAB, columns);
+        let mut tab = FieldTab::new(synths::MSG_OSCILLATORS_TAB, columns);
         tab.top = top;
         tab
     }

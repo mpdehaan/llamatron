@@ -5,7 +5,7 @@
 
 use super::{CursorMark, ListPage, Listing, HEADING_LINES};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::ListTable;
 use crate::widgets::viewport::center_item;
@@ -36,7 +36,7 @@ impl<L: Listing> ListPage<L> {
                 None => {
                     let mut plus = vec![marks::MSG_NEW_ROW.to_string()];
                     plus.extend(empty.iter().cloned());
-                    (plus, Style::PLAIN.to_string())
+                    (plus, Styles::PLAIN.to_string())
                 }
             };
             let selected = mark == CursorMark::Shown && *place == cursor;

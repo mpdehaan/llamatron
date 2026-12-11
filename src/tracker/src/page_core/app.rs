@@ -51,7 +51,7 @@ impl StatusMessage {
 
 pub const OPEN_AT_START: [&str; 2] = [pages::BASICS, generators::TIMING];
 
-pub struct Session {
+pub struct RememberedView {
     pub recording: bool,
     /// A take's visualizer fills the whole window, so Arrange's clip area keeps its clips (take_screen).
     pub visualizer_fills_screen: bool,
@@ -77,9 +77,9 @@ pub enum TrackSide {
     Instrument,
 }
 
-impl Default for Session {
-    fn default() -> Session {
-        Session {
+impl Default for RememberedView {
+    fn default() -> RememberedView {
+        RememberedView {
             open_field_sections: Default::default(),
             chosen_tabs: Default::default(),
             on_roll: true,
@@ -97,7 +97,7 @@ impl Default for Session {
     }
 }
 
-pub enum Request {
+pub enum PageRequest {
     Open(Layer),
     Back,
     Renamed(Renames),
@@ -110,11 +110,11 @@ pub enum Request {
 pub struct App {
     pub document: Document,
     pub status: StatusMessage,
-    pub session: Session,
+    pub session: RememberedView,
     pub fluidsynth_installed: bool,
     pub screen: Size,
     pub is_key_held: bool,
-    requests: Vec<Request>,
+    requests: Vec<PageRequest>,
     pub quitting: bool,
     pub transport: Transport,
     pub preview: PatternPreview,
@@ -128,7 +128,7 @@ impl App {
         App {
             document,
             status: StatusMessage::default(),
-            session: Session::default(),
+            session: RememberedView::default(),
             fluidsynth_installed: false,
             screen: Size { width: SMALL_WIDTH, height: SMALL_HEIGHT },
             is_key_held: false,
@@ -162,23 +162,23 @@ impl App {
     }
 
     pub fn show_page(&mut self, page: Box<dyn Page>) {
-        self.requests.push(Request::Open(Layer::Page(page)));
+        self.requests.push(PageRequest::Open(Layer::Page(page)));
     }
 
     pub fn show_dialog(&mut self, dialog: Box<dyn Dialog>) {
-        self.requests.push(Request::Open(Layer::Dialog(dialog)));
+        self.requests.push(PageRequest::Open(Layer::Dialog(dialog)));
     }
 
     pub fn open_set(&mut self) {
-        self.requests.push(Request::OpenSet);
+        self.requests.push(PageRequest::OpenSet);
     }
 
     pub fn new_set(&mut self) {
-        self.requests.push(Request::NewSet);
+        self.requests.push(PageRequest::NewSet);
     }
 
     pub fn go_back(&mut self) {
-        self.requests.push(Request::Back);
+        self.requests.push(PageRequest::Back);
     }
 
     pub fn replace_page(&mut self, page: Box<dyn Page>) {
@@ -187,15 +187,15 @@ impl App {
     }
 
     pub fn cursor_to(&mut self, row: &str) {
-        self.requests.push(Request::CursorTo(row.to_string()));
+        self.requests.push(PageRequest::CursorTo(row.to_string()));
     }
 
     pub fn renamed(&mut self, section: &str, old: &str, new: &str) {
-        self.requests.push(Request::Renamed(Renames::one(section, old, new)));
+        self.requests.push(PageRequest::Renamed(Renames::one(section, old, new)));
     }
 
     pub fn answer(&mut self, answer: Answer) {
-        self.requests.push(Request::Answer(answer));
+        self.requests.push(PageRequest::Answer(answer));
     }
 
     pub fn say(&mut self, text: &str) {
@@ -206,7 +206,7 @@ impl App {
         self.status.refuse(text);
     }
 
-    pub(crate) fn take_requests(&mut self) -> Vec<Request> {
+    pub(crate) fn take_requests(&mut self) -> Vec<PageRequest> {
         std::mem::take(&mut self.requests)
     }
 }

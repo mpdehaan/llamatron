@@ -25,8 +25,8 @@ use llamatron_strings::{messages, shown};
 use crate::document::Document;
 use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::pickers::AS_WRITTEN;
-use crate::fields::settings_target::{GeneratorHolder, SceneRef, SettingsTarget};
-use crate::fields::tab_box::{columns_of_sections, Tab, TabColumn};
+use crate::fields::settings_target::{GeneratorOwner, SceneRef, SettingsTarget};
+use crate::fields::tab_box::{columns_of_sections, FieldTab, TabColumn};
 use crate::pages::arrange::text::MSG_VELOCITY_RAMP_LABELS;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
@@ -34,7 +34,7 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::ListPage;
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub fn bars_text(bars: i64) -> String {
     if bars == MIN_RAMP_BARS {
@@ -80,12 +80,12 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         }
     }
 
-    pub fn build(&self) -> Tab {
+    pub fn build(&self) -> FieldTab {
         let mut fields = Vec::new();
         for way in RAMP_WAYS {
             fields.extend(self.ramp_fields(way));
         }
-        let mut tab = Tab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
+        let mut tab = FieldTab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
         tab.top = vec![self.level_field()];
         tab
     }
@@ -123,7 +123,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let shown = match (own, taken) {
             (Some(value), _) => shown::percent(value),
             (None, Some(value)) => {
-                FromAbove { value: &shown::percent(value), above: Above::Scene }.shown()
+                InheritedLabel { value: &shown::percent(value), above: Above::Scene }.shown()
             }
             (None, None) => shown::percent(AS_WRITTEN),
         };
@@ -149,7 +149,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let shown = match (own, taken) {
             (Some(bars), _) => bars_text(bars),
             (None, Some(bars)) => {
-                FromAbove { value: &bars_text(bars), above: Above::Scene }.shown()
+                InheritedLabel { value: &bars_text(bars), above: Above::Scene }.shown()
             }
             (None, None) => marks::MSG_NONE_SHOWN.to_string(),
         };
@@ -169,14 +169,14 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 }
 
-pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> Tab {
+pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> FieldTab {
     let mut fields = Vec::new();
     if let Some(mut made) = GeneratorFieldBuilder::for_shapes(app) {
         for shape in PLACED_SHAPES {
             fields.extend(made.shape_fields(shape, target));
         }
     }
-    Tab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
+    FieldTab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }
 
 pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
@@ -189,7 +189,7 @@ pub fn draws_with_values(song: &Song) -> Vec<&'static str> {
         .collect()
 }
 
-pub fn reset_draws_tab(document: &Document, holder: &GeneratorHolder) -> Tab {
+pub fn reset_draws_tab(document: &Document, holder: &GeneratorOwner) -> FieldTab {
     let song = document.song();
     let reset = holder.draws_reset(document);
     let resets: Vec<&str> = reset
@@ -204,7 +204,7 @@ pub fn reset_draws_tab(document: &Document, holder: &GeneratorHolder) -> Tab {
         let label = named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]);
         toggles.push(Field::toggle(&label, on).on_press(move |app| toggle.press(app)));
     }
-    let mut tab = Tab::new(labels::MSG_RESET_DRAWS_TAB, vec![TabColumn::new(None, toggles)]);
+    let mut tab = FieldTab::new(labels::MSG_RESET_DRAWS_TAB, vec![TabColumn::new(None, toggles)]);
     if names.is_empty() {
         tab.remarks = vec![labels::MSG_NO_DRAWS_CONFIGURED.to_string()];
     }
@@ -212,7 +212,7 @@ pub fn reset_draws_tab(document: &Document, holder: &GeneratorHolder) -> Tab {
 }
 
 struct ResetToggle {
-    holder: GeneratorHolder,
+    holder: GeneratorOwner,
     reset: Option<Data>,
     draw: &'static str,
     on: bool,
@@ -227,7 +227,7 @@ impl ResetToggle {
     }
 }
 
-pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<String>) -> Tab {
+pub fn generators_tab(app: &App, holder: &GeneratorOwner, opener_crumbs: Vec<String>) -> FieldTab {
     let setlist = app.document.setlist();
     let chains = holder.chains(&app.document);
     let listed: Vec<String> =
@@ -243,10 +243,10 @@ pub fn generators_tab(app: &App, holder: &GeneratorHolder, opener_crumbs: Vec<St
         .with_clear(Clearing::Clear)
         .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
         .on_clear(move |app| cleared.set_chains(app, None));
-    Tab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])
+    FieldTab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])
 }
 
-fn open_generators(app: &mut App, holder: &GeneratorHolder, opener_crumbs: &[String]) {
+fn open_generators(app: &mut App, holder: &GeneratorOwner, opener_crumbs: &[String]) {
     let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: opener_crumbs.to_vec() };
     app.show_page(Box::new(ListPage::new(page)));
 }
@@ -270,7 +270,11 @@ pub fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
     settings.is_some_and(|settings| settings.is_switched_on())
 }
 
-pub fn built_in_tab(app: &App, generator_ref: &GeneratorRef, kind: &'static str) -> Option<Tab> {
+pub fn built_in_tab(
+    app: &App,
+    generator_ref: &GeneratorRef,
+    kind: &'static str,
+) -> Option<FieldTab> {
     let mut made = GeneratorFieldBuilder::of(app, kind, generator_ref)?;
     Some(made.tab(&tab_label_of(kind)))
 }

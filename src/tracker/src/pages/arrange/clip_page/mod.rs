@@ -21,14 +21,16 @@ use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
 use crate::fields::setting_specs::clip::patterns_of_same_kind;
-use crate::fields::settings_target::{ClipRef, GeneratorHolder};
+use crate::fields::settings_target::{ClipRef, GeneratorOwner};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
     PageLayout, SettingsPage, SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
+use crate::page_core::page::{
+    clock, editing_caption, follow_name, HasKeyClass, Identity, ReportedTime,
+};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{
     self, built_in_kinds, is_built_in_on, tab_label_of, VelocityTab,
@@ -37,7 +39,7 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub struct ClipPage {
@@ -77,7 +79,7 @@ impl SettingsPage for ClipPage {
         let Some(clip) = target.clip_in(song) else {
             return PageLayout::default();
         };
-        let holder = GeneratorHolder::Clip(target.clone());
+        let holder = GeneratorOwner::Clip(target.clone());
         let kind = holder.track_kind(song);
         let mut columns = vec![order_column(clip, kind)];
         columns.extend(playing_column(kind));
@@ -118,14 +120,14 @@ impl SettingsPage for ClipPage {
             messages::MSG_CLIP_LENGTH_NOTE,
             &[(fill::LENGTH, length.as_str().into()), (fill::SCENE, scene_length.as_str().into())],
         );
-        let mut lines = vec![Text::styled(&length_note, Style::DIM)];
+        let mut lines = vec![Text::styled(&length_note, Styles::DIM)];
         if clip.loops() {
-            lines.push(Text::styled(messages::MSG_LOOP_NOTE, Style::DIM));
+            lines.push(Text::styled(messages::MSG_LOOP_NOTE, Styles::DIM));
         } else if clip.repeat() == 1 {
-            lines.push(Text::styled(messages::MSG_MORPH_HINT_NOTE, Style::DIM));
+            lines.push(Text::styled(messages::MSG_MORPH_HINT_NOTE, Styles::DIM));
         }
         if grabs_without_grab_steps(app, clip) {
-            lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Style::DIM));
+            lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Styles::DIM));
         }
         lines.extend(problem_line(&lengths, self.index, width));
         lines
@@ -203,9 +205,9 @@ fn playing_column(track: TrackKind) -> Option<ColumnLayout<ClipField>> {
 }
 
 impl ClipPage {
-    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
+    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::FieldTab> {
         let generator_ref = GeneratorRef::BuiltIn {
-            holder: GeneratorHolder::Clip(self.target()),
+            holder: GeneratorOwner::Clip(self.target()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
@@ -259,7 +261,7 @@ fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
     vec![labels::Crumb::ARRANGE.to_string(), crumb]
 }
 
-impl Named for ClipPage {
+impl HasKeyClass for ClipPage {
     fn name(&self) -> &'static str {
         "ClipPage"
     }
@@ -297,9 +299,9 @@ impl Identity for ClipPage {
         Some(themes::FROM_ARRANGE)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
-        Duration::Seconds(lengths.clip_seconds(self.index, &self.track))
+        ReportedTime::Seconds(lengths.clip_seconds(self.index, &self.track))
     }
 }
 

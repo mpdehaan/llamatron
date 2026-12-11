@@ -8,7 +8,7 @@ use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_strings::spoken::as_words;
 
-use crate::fields::field::{Field, Steps};
+use crate::fields::field::{ChoiceStepper, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, root_picker};
@@ -25,7 +25,7 @@ fn root_question(app: &App, scale: &ScaleRef) -> Question {
     root_picker(&root)
 }
 
-fn root_steps(app: &App, scale: &ScaleRef) -> Steps {
+fn root_steps(app: &App, scale: &ScaleRef) -> ChoiceStepper {
     let (root, _) = root_and_kind(app, &scale.name);
     let is_flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
     let spellings = if is_flat { FLAT_NAMES } else { SHARP_NAMES };
@@ -33,7 +33,7 @@ fn root_steps(app: &App, scale: &ScaleRef) -> Steps {
     for name in spellings {
         names.push(name.to_string());
     }
-    Steps::from(names, &root)
+    ChoiceStepper::from(names, &root)
 }
 
 fn root_field(app: &App, scale: &ScaleRef) -> Field {
@@ -50,9 +50,9 @@ fn kind_question(app: &App, scale: &ScaleRef) -> Question {
     kind_picker(&root, &kind)
 }
 
-fn kind_steps(app: &App, scale: &ScaleRef) -> Steps {
+fn kind_steps(app: &App, scale: &ScaleRef) -> ChoiceStepper {
     let (_, kind) = root_and_kind(app, &scale.name);
-    Steps::from(ScaleType::file_names(), &kind)
+    ChoiceStepper::from(ScaleType::file_names(), &kind)
 }
 
 fn kind_field(app: &App, scale: &ScaleRef) -> Field {

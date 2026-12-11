@@ -5,8 +5,8 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::Control;
-use crate::fields::field::{Edit, Enter, Field, KeyContext};
+use crate::fields::controls::FieldControl;
+use crate::fields::field::{Edit, EnterAction, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -18,11 +18,11 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Toggle {
+pub struct ToggleControl {
     pub on: bool,
 }
 
-impl Toggle {
+impl ToggleControl {
     pub fn shown(&self) -> &'static str {
         toggle_mark(self.on)
     }
@@ -32,7 +32,7 @@ impl Toggle {
     }
 }
 
-impl Widget for Toggle {
+impl Widget for ToggleControl {
     fn measure(&self, width: usize) -> Size {
         Label::value(self.shown()).measure(width)
     }
@@ -42,13 +42,13 @@ impl Widget for Toggle {
     }
 }
 
-impl Control for Toggle {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for ToggleControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(*self)
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::LegendWord::TOGGLE)
+    fn enter(&self) -> Option<EnterAction> {
+        EnterAction::with_legend(legends::LegendWord::TOGGLE)
     }
 
     fn enter_key(&self, _what: &str, at: &KeyContext) -> KeyItem {
@@ -56,7 +56,7 @@ impl Control for Toggle {
     }
 
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {
-        KeyOutcome::Edit(Toggle::toggled(self))
+        KeyOutcome::Edit(ToggleControl::toggled(self))
     }
 
     fn press_edit(&self) -> Option<Edit> {
@@ -71,8 +71,8 @@ mod tests {
 
     #[test]
     fn a_toggle_shows_its_mark_and_enter_turns_it_over() {
-        let on = Toggle { on: true };
-        let off = Toggle { on: false };
+        let on = ToggleControl { on: true };
+        let off = ToggleControl { on: false };
         assert_eq!(on.shown(), marks::MSG_TOGGLE_ON);
         assert_eq!(off.shown(), marks::MSG_FIELD_TOGGLE_OFF);
         assert_eq!(on.toggled(), Edit::Toggle(false));

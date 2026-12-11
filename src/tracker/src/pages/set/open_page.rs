@@ -14,11 +14,11 @@ use crate::dialogs::MessageDialog;
 use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
-use crate::page_core::page::{Duration, Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Style, INDENT};
+use crate::screen::drawing::{Align, Styles, INDENT};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
@@ -142,7 +142,7 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     warn_of_silent_instruments(app);
 }
 
-impl Named for OpenPage {
+impl HasKeyClass for OpenPage {
     fn name(&self) -> &'static str {
         "OpenPage"
     }
@@ -164,8 +164,8 @@ impl Identity for OpenPage {
         Some(themes::SET_FILE)
     }
 
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
+    fn duration(&self, _app: &App) -> ReportedTime {
+        ReportedTime::Nothing
     }
 }
 
@@ -210,7 +210,7 @@ impl Listing for OpenPage {
     }
 
     fn lines_above(&self, _app: &App) -> Vec<Text> {
-        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM), Text::default()]
+        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Styles::DIM), Text::default()]
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {

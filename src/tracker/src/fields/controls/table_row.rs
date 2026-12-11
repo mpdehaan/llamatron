@@ -4,13 +4,13 @@
 //! A row of a table of settings.
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, Control, DrawOptions, RowDrawing,
+    cell_style, cell_under_cursor, cells_keys, label_style, DrawOptions, FieldControl, RowDrawing,
     TABLE_CELL_GAP,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, Style, SPACE};
+use crate::screen::drawing::{cursor_text, Styles, SPACE};
 use crate::screen::text::{cell_width, padded};
 use crate::widgets::panels::table::picker_suffix;
 
@@ -33,11 +33,11 @@ impl TableRowControl {
         let selected = false;
         let mut line = Text::default();
         line.append_text(&cursor_text(selected));
-        line.append(&padded(&caption.text, label_width), Style::BOLD);
+        line.append(&padded(&caption.text, label_width), Styles::BOLD);
         for (at, heading) in caption.headings.iter().enumerate() {
             let column_width = self.widths.get(at).copied().unwrap_or(0);
-            line.append(&padded(heading, column_width), Style::BOLD);
-            line.append(TABLE_CELL_GAP, Style::PLAIN);
+            line.append(&padded(heading, column_width), Styles::BOLD);
+            line.append(TABLE_CELL_GAP, Styles::PLAIN);
         }
         line
     }
@@ -53,19 +53,19 @@ impl TableRowControl {
             let mut used_width = cell_width(cell.value());
             if cell.opens_picker() {
                 let mark = picker_suffix();
-                line.append(&mark, Style::DIM);
+                line.append(&mark, Styles::DIM);
                 used_width += cell_width(&mark);
             }
             let column_width = self.widths.get(at).copied().unwrap_or(used_width);
-            line.append(&SPACE.repeat(column_width.saturating_sub(used_width)), Style::PLAIN);
-            line.append(TABLE_CELL_GAP, Style::PLAIN);
+            line.append(&SPACE.repeat(column_width.saturating_sub(used_width)), Styles::PLAIN);
+            line.append(TABLE_CELL_GAP, Styles::PLAIN);
         }
         line
     }
 }
 
-impl Control for TableRowControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for TableRowControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 

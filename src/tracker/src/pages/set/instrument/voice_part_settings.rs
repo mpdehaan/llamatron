@@ -30,7 +30,7 @@ use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditedSet, FieldLabels, InstrumentRef, SettingsTarget};
+use crate::fields::settings_target::{EditScope, FieldLabels, InstrumentRef, SettingsTarget};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -243,7 +243,7 @@ impl SettingsTarget for VoicePartRef {
         self.facts(document, setting)?.own.into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: RowIndex, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: RowIndex, value: Option<Data>) {
         let owned = self.owner.sound(edited.setlist, edited.song);
         let Some(Ok(sound)) = self.stored(owned, setting, value.as_ref()) else {
             return;

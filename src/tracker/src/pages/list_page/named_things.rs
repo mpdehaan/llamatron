@@ -11,7 +11,7 @@ use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
 use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::say_carried;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
@@ -119,7 +119,7 @@ impl<L: Listing> ListPage<L> {
         delete_after_checks(app, words.section, words.what, name);
     }
 
-    fn carry(&mut self, app: &mut App, step: Step) {
+    fn carry(&mut self, app: &mut App, step: StepWay) {
         let place = self.list.row();
         let name = self.current(app);
         let listing = &mut self.listing;
@@ -145,7 +145,7 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step: Step) -> bool {
+fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step: StepWay) -> bool {
     let (Some(words), Some(name)) = (listing.named(), name) else {
         return false;
     };

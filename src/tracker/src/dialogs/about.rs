@@ -10,7 +10,7 @@ use llamatron_strings::text::about;
 use crate::constants::characters;
 use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::screen::text::cell_width;
@@ -98,7 +98,7 @@ impl Default for AboutDialog {
     }
 }
 
-impl Named for AboutDialog {
+impl HasKeyClass for AboutDialog {
     fn name(&self) -> &'static str {
         "AboutDialog"
     }

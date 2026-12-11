@@ -5,12 +5,12 @@
 
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Direction, Step};
-use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::keys::stepping::{arrow_step, stepped_place, ArrowDirection, StepWay};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle, RowGrid, LABEL_WIDTH};
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGrid, RowGridLine, LABEL_WIDTH};
 use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
 use crate::widgets::Widget;
@@ -81,9 +81,9 @@ pub trait OneRow: Identity + 'static {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine>;
+    ) -> Vec<RowGridLine>;
 }
 
 pub struct OneRowEditor<R: OneRow> {
@@ -104,9 +104,9 @@ impl<R: OneRow> OneRowEditor<R> {
     fn press_values(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         let step = self.clamp_step(app);
         if item.is(&Keys::LESS) {
-            self.step_value(app, step, Step::Back);
+            self.step_value(app, step, StepWay::Back);
         } else if item.is(&Keys::MORE) {
-            self.step_value(app, step, Step::Forward);
+            self.step_value(app, step, StepWay::Forward);
         } else if item.is(&Keys::TYPE) {
             self.type_digit(app, step, key);
         } else {
@@ -139,7 +139,7 @@ impl<R: OneRow> OneRowEditor<R> {
         }
     }
 
-    fn step_value(&mut self, app: &mut App, step: usize, way: Step) {
+    fn step_value(&mut self, app: &mut App, step: usize, way: StepWay) {
         let max_value = self.row.max_value();
         let here = self.row.values(app).get(step).copied().flatten();
         let moved = (here.unwrap_or(DEFAULT_VALUE) + way.offset()).clamp(-max_value, max_value);
@@ -212,7 +212,7 @@ impl<R: OneRow> OneRowEditor<R> {
     }
 }
 
-impl<R: OneRow> Named for OneRowEditor<R> {
+impl<R: OneRow> HasKeyClass for OneRowEditor<R> {
     fn name(&self) -> &'static str {
         self.row.name()
     }
@@ -256,7 +256,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let count = self.row.values(app).len();
-        let vertical = Direction::of_key(key).is_some_and(Direction::is_vertical);
+        let vertical = ArrowDirection::of_key(key).is_some_and(ArrowDirection::is_vertical);
         if item.is(&Keys::BACK) {
             app.go_back();
             return;
@@ -289,13 +289,13 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         self.row.status_text(app, self.step)
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let step = self.step;
         let count = self.row.values(app).len();
         let shown = self.visible_step_count(width);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_text = self.steps_shown_text(count, first, last);
-        let heading = |text: String, style: HeadingStyle| GridLine::Heading {
+        let heading = |text: String, style: HeadingStyle| RowGridLine::Heading {
             text,
             style,
             steps_text: steps_text.clone(),
@@ -307,7 +307,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         };
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        Drawn { lines, map }
+        PageImage { lines, map }
     }
 
     fn identity(&self) -> &dyn Identity {

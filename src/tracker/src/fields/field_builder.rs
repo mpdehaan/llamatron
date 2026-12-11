@@ -17,7 +17,7 @@ use llamatron_model::schema::validation::plain_data;
 use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
 use crate::document::settings::sorted_names;
 use crate::fields::controls::number::TypedWith;
-use crate::fields::field::{self, ChoiceField, Clearing, Edit, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{OnEdit, OnEvent};
 use crate::fields::layout::{
@@ -25,7 +25,7 @@ use crate::fields::layout::{
 };
 use crate::fields::name_list;
 use crate::fields::number_format::{
-    held_number, numbered, shown_measured, shown_value, whole_part, Measured,
+    held_number, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
 };
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
@@ -37,7 +37,7 @@ use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::prelude::*;
 use crate::screen::text::cell_width;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
@@ -52,7 +52,7 @@ pub(crate) struct TargetContext<'a, T> {
 
 /// The lowest and highest number a gauge reaches.
 #[derive(Clone, Copy)]
-struct Range {
+struct GaugeLimits {
     lowest: i64,
     highest: i64,
 }
@@ -250,7 +250,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             return text;
         }
         if let Some((above, value)) = self.above_value() {
-            let from_above = FromAbove { value: &self.shown_name(&value), above };
+            let from_above = InheritedLabel { value: &self.shown_name(&value), above };
             return from_above.shown();
         }
         match spec.reset {
@@ -305,7 +305,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let shown = match (&own, &above) {
             (None, Some((source, value))) => {
                 let value = shown_value(&format, value, setlist).unwrap_or_default();
-                FromAbove { value: &value, above: *source }.shown()
+                InheritedLabel { value: &value, above: *source }.shown()
             }
             _ => held
                 .as_ref()
@@ -334,14 +334,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// A number its row draws as a gauge: the bar from where zero stands to the value in effect, and the value shown as
     /// the row's format says, `[` and `]` stepping it by the gauge's strides.
-    fn gauge_field(&self, range: Range, gauge: Gauge) -> field::Field {
-        let Range { lowest, highest } = range;
+    fn gauge_field(&self, range: GaugeLimits, gauge: Gauge) -> field::Field {
+        let GaugeLimits { lowest, highest } = range;
         let facts = self.facts.as_ref();
         let number = facts.and_then(|facts| whole_part(&facts.played)).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
         let setlist = self.context.app.document.setlist();
         let value =
-            shown_measured(&self.writer.format, Measured { held: number, measured }, setlist);
+            shown_measured(&self.writer.format, ReadoutNumber { held: number, measured }, setlist);
         let bar =
             HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
         // A gauge standing in a line of cells is drawn narrow, so that the line fits.
@@ -482,7 +482,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         };
         let question = self.choices_question(choices, reset);
         let mut field = field::Field::stepped_picker(self.label(), &shown);
-        if let Some(mut steps) = Steps::from_question(question.clone()) {
+        if let Some(mut steps) = ChoiceStepper::from_question(question.clone()) {
             steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
         }
@@ -595,7 +595,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         if let Some((lowest, highest)) = facts.and_then(|facts| facts.range) {
             if let Some(ControlKind::Gauge(gauge)) = facts.map(|facts| facts.control) {
-                return self.gauge_field(Range { lowest, highest }, gauge);
+                return self.gauge_field(GaugeLimits { lowest, highest }, gauge);
             }
             return self.number_field(Some(lowest), Some(highest));
         }
@@ -708,7 +708,7 @@ fn build_column<T: SettingsTarget>(
 fn build_tab<T: SettingsTarget>(
     tab: TabLayout<T::SettingId>,
     context: &TargetContext<'_, T>,
-) -> tab_box::Tab {
+) -> tab_box::FieldTab {
     match tab {
         TabLayout::Custom(tab) => tab,
         TabLayout::Columns { label, columns } => {
@@ -716,7 +716,7 @@ fn build_tab<T: SettingsTarget>(
             for column in columns {
                 built.push(build_column(&column, context));
             }
-            tab_box::Tab::new(label, built)
+            tab_box::FieldTab::new(label, built)
         }
     }
 }

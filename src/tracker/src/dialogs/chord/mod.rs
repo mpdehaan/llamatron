@@ -12,9 +12,9 @@ use llamatron_model::file::constants::file_format::TENSIONS;
 use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{stepped_place, Direction};
+use crate::keys::stepping::{stepped_place, ArrowDirection};
 use crate::page_core::key_table::KeyPress;
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, TitleKind, FLYOUT_SHIFT};
@@ -165,7 +165,7 @@ impl ChordDialog {
         }
     }
 
-    fn move_cursor(&mut self, direction: Direction) {
+    fn move_cursor(&mut self, direction: ArrowDirection) {
         if direction.is_vertical() {
             let count = self.count(self.list);
             self.chosen_rows[self.list] =
@@ -243,7 +243,7 @@ impl ChordDialog {
     }
 }
 
-impl Named for ChordDialog {
+impl HasKeyClass for ChordDialog {
     fn name(&self) -> &'static str {
         "ChordDialog"
     }

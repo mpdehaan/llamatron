@@ -24,7 +24,7 @@ use super::verse_change_fields::verse_change_fields;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::page::clock_from_rational;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
@@ -351,7 +351,7 @@ fn with_adding(state: &SharedState, tree: &mut TabColumn) {
     tree.fields.push(new_row.on_open(move |app| super::add_section(app, &adding, None)));
 }
 
-pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> Tab {
+pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> FieldTab {
     let carried = view.state.borrow().carried();
     let rows = TreeRows { state: view.state, tab: TreeTab::Form, carried };
     let nodes = form_nodes(view.chart);

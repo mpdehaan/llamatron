@@ -8,7 +8,7 @@ use crate::keys::constants::keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, marked_row, Style, SPACE};
+use crate::screen::drawing::{fit, marked_row, Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -22,7 +22,7 @@ pub struct PickerRow {
 
 impl PickerRow {
     pub fn plain(text: String) -> PickerRow {
-        PickerRow { text, style: Style::PLAIN }
+        PickerRow { text, style: Styles::PLAIN }
     }
 }
 
@@ -66,17 +66,17 @@ pub(crate) fn complete_search(labels: &[String], typed: &str) -> String {
 }
 
 /// The options at the indexes `unavailable` are dim, and the cursor passes over them.
-pub struct ChoiceList {
+pub struct PickerList {
     pub options: Vec<String>,
     pub unavailable: Vec<usize>,
     pub current: usize,
     pub typed: String,
 }
 
-impl ChoiceList {
-    pub fn new(options: Vec<String>, current: usize) -> ChoiceList {
+impl PickerList {
+    pub fn new(options: Vec<String>, current: usize) -> PickerList {
         let current = current.min(options.len().saturating_sub(1));
-        ChoiceList { options, unavailable: Vec::new(), current, typed: String::new() }
+        PickerList { options, unavailable: Vec::new(), current, typed: String::new() }
     }
 
     pub fn matches(&self) -> Vec<usize> {
@@ -148,12 +148,12 @@ impl ChoiceList {
     }
 
     fn picker_row(&self, index: usize) -> PickerRow {
-        let style = if self.unavailable.contains(&index) { Style::DIM } else { Style::PLAIN };
+        let style = if self.unavailable.contains(&index) { Styles::DIM } else { Styles::PLAIN };
         PickerRow { text: self.options[index].clone(), style }
     }
 }
 
-impl Widget for ChoiceList {
+impl Widget for PickerList {
     fn measure(&self, width: usize) -> Size {
         let lines = self.lines(width);
         Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
@@ -203,7 +203,7 @@ pub fn search_line(typed: &str, width: usize) -> Option<Text> {
         return None;
     }
     let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, typed.into())]);
-    Some(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM))
+    Some(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Styles::DIM))
 }
 
 #[cfg(test)]
@@ -237,7 +237,7 @@ mod tests {
     fn a_choice_list_moves_searches_and_chooses_by_its_own_keys() {
         let names = ["bass", "drums", "keys"];
         let options = names.iter().map(|name| name.to_string()).collect();
-        let mut list = ChoiceList::new(options, 0);
+        let mut list = PickerList::new(options, 0);
         let moving = KeyItem::of(&PickerKeys::CLASS, &PickerKeys::MOVE);
         let choosing = KeyItem::of(&PickerKeys::CLASS, &PickerKeys::CHOOSE);
         let searching = KeyItem::of(&PickerKeys::CLASS, &PickerKeys::SEARCH);

@@ -7,8 +7,8 @@ mod drawing;
 mod layout;
 
 pub(crate) use self::drawing::TAB_ROW_LINES;
-pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, BoxWindow};
-pub use self::layout::{BoxMove, TabLayout, TabPosition};
+pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, VisibleRows};
+pub use self::layout::{BoxMove, TabCursorMap, TabPosition};
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
@@ -34,7 +34,7 @@ impl BoxCursor {
 pub struct TabColumn {
     pub heading: Option<String>,
     pub fields: Vec<Field>,
-    pub beside: Vec<Beside>,
+    pub beside: Vec<SidePanel>,
     pub footer: bool,
     pub boxed: bool,
     /// Whether it is drawn inside the box of the column before it, as one more column of the same thing.
@@ -57,7 +57,7 @@ pub struct TabColumn {
 }
 
 #[derive(Clone, Debug)]
-pub struct Beside {
+pub struct SidePanel {
     pub of: usize,
     pub label: String,
     pub field: Option<Field>,
@@ -139,7 +139,7 @@ impl TabColumn {
 }
 
 #[derive(Clone, Debug, Default)]
-pub struct Tab {
+pub struct FieldTab {
     pub label: String,
     pub top: Vec<Field>,
     pub columns: Vec<TabColumn>,
@@ -153,13 +153,13 @@ pub struct Tab {
     pub foot: Vec<KeyItem>,
 }
 
-impl Tab {
-    pub fn new(label: &str, columns: Vec<TabColumn>) -> Tab {
-        Tab { label: label.to_string(), columns, ..Tab::default() }
+impl FieldTab {
+    pub fn new(label: &str, columns: Vec<TabColumn>) -> FieldTab {
+        FieldTab { label: label.to_string(), columns, ..FieldTab::default() }
     }
 
     /// The tab with keys said on the box's last line while it is chosen.
-    pub fn with_foot(mut self, foot: Vec<KeyItem>) -> Tab {
+    pub fn with_foot(mut self, foot: Vec<KeyItem>) -> FieldTab {
         self.foot = foot;
         self
     }
@@ -170,7 +170,7 @@ impl Tab {
     }
 
     /// The tab, drawn after a gap that sets it and the tabs after it apart from those before.
-    pub fn after_gap(mut self) -> Tab {
+    pub fn after_gap(mut self) -> FieldTab {
         self.starts_group = true;
         self
     }
@@ -225,7 +225,7 @@ impl Tab {
 #[derive(Clone, Debug)]
 pub struct TabBox {
     pub label: String,
-    pub tabs: Vec<Tab>,
+    pub tabs: Vec<FieldTab>,
 }
 
 impl TabBox {

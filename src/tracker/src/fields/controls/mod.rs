@@ -23,12 +23,12 @@ use std::fmt::Debug;
 
 use llamatron_core::data::Data;
 
-use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
+use crate::fields::field::{Edit, EnterAction, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{Style, SPACE};
+use crate::screen::drawing::{Styles, SPACE};
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 
@@ -47,8 +47,8 @@ pub struct RowDrawing {
     pub width: usize,
 }
 
-pub(crate) trait Control: Debug {
-    fn cloned(&self) -> Box<dyn Control>;
+pub(crate) trait FieldControl: Debug {
+    fn cloned(&self) -> Box<dyn FieldControl>;
 
     fn lines(&self, row: &Field, _options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
         setting_lines(row, drawing)
@@ -102,7 +102,7 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         None
     }
 
@@ -202,8 +202,8 @@ pub(crate) trait Control: Debug {
     }
 }
 
-impl Clone for Box<dyn Control> {
-    fn clone(&self) -> Box<dyn Control> {
+impl Clone for Box<dyn FieldControl> {
+    fn clone(&self) -> Box<dyn FieldControl> {
         self.cloned()
     }
 }
@@ -264,16 +264,16 @@ pub(crate) fn cell_under_cursor(
 
 pub(crate) fn cell_style(under_cursor: bool) -> &'static str {
     if under_cursor {
-        Style::REVERSE
+        Styles::REVERSE
     } else {
-        Style::PLAIN
+        Styles::PLAIN
     }
 }
 
 pub(crate) fn label_style(has_cursor: bool) -> &'static str {
     if has_cursor {
-        Style::BOLD
+        Styles::BOLD
     } else {
-        Style::PLAIN
+        Styles::PLAIN
     }
 }

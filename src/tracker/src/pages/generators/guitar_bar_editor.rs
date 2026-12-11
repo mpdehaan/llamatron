@@ -16,16 +16,16 @@ use crate::document::history::Renames;
 use crate::fields::field::stepped;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};
-use crate::keys::stepping::Step;
-use crate::page_core::page::{Identity, Named};
+use crate::keys::stepping::StepWay;
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 3;
 const MAX_CELLS: usize = 32;
@@ -110,7 +110,7 @@ impl GuitarBarEditor {
     }
 }
 
-impl Named for GuitarBarEditor {
+impl HasKeyClass for GuitarBarEditor {
     fn name(&self) -> &'static str {
         "GuitarBarEditor"
     }
@@ -182,9 +182,9 @@ impl OneRow for GuitarBarEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine> {
+    ) -> Vec<RowGridLine> {
         let RowWindow { first, last, step, .. } = window;
         let bar = self.bar(app);
         let count = last - first;
@@ -199,20 +199,20 @@ impl OneRow for GuitarBarEditor {
                 named(messages::MSG_GUITAR_BAR_NOTE, &[(fill::CELL, bar.cell.as_str().into())]),
                 HeadingStyle::Dim,
             ),
-            GridLine::Drawn(Text::plain(&named(
+            RowGridLine::Drawn(Text::plain(&named(
                 note,
                 &[(fill::NUMBER, (step + 1).into()), (fill::STROKE, stroke.as_str().into())],
             ))),
-            GridLine::Drawn(Text::default()),
-            GridLine::Rule { edge: Edge::Top, count },
-            GridLine::Row {
+            RowGridLine::Drawn(Text::default()),
+            RowGridLine::Rule { edge: FrameEdge::Top, count },
+            RowGridLine::Row {
                 label: labels::MSG_CELL_ROW_LABEL.to_string(),
                 cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
                 selected: None,
                 bold: true,
             },
-            GridLine::Rule { edge: Edge::Between, count },
-            GridLine::Row {
+            RowGridLine::Rule { edge: FrameEdge::Between, count },
+            RowGridLine::Row {
                 label: labels::MSG_STROKE_ROW_LABEL.to_string(),
                 cells: (first..last)
                     .map(|place| (place, stroke_text(&bar.strokes[place], GuitarStroke::mark)))
@@ -220,7 +220,7 @@ impl OneRow for GuitarBarEditor {
                 selected: Some(step),
                 bold: false,
             },
-            GridLine::Row {
+            RowGridLine::Row {
                 label: labels::MSG_ACCENT_ROW_LABEL.to_string(),
                 cells: (first..last)
                     .map(|place| {
@@ -238,7 +238,7 @@ impl OneRow for GuitarBarEditor {
                 selected: None,
                 bold: false,
             },
-            GridLine::Rule { edge: Edge::Bottom, count },
+            RowGridLine::Rule { edge: FrameEdge::Bottom, count },
         ]
     }
 
@@ -266,12 +266,12 @@ static KEY_ENTRIES: &[StepKeyEntry<GuitarBarEditor>] = &[
     StepKeyEntry {
         binding: &Keys::LESS,
         when: on_every_step,
-        action: |row, app, press| row.step_stroke(app, press.step, Step::Back),
+        action: |row, app, press| row.step_stroke(app, press.step, StepWay::Back),
     },
     StepKeyEntry {
         binding: &Keys::MORE,
         when: on_every_step,
-        action: |row, app, press| row.step_stroke(app, press.step, Step::Forward),
+        action: |row, app, press| row.step_stroke(app, press.step, StepWay::Forward),
     },
     StepKeyEntry {
         binding: &Keys::ACCENT,
@@ -291,7 +291,7 @@ static KEY_ENTRIES: &[StepKeyEntry<GuitarBarEditor>] = &[
 ];
 
 impl GuitarBarEditor {
-    fn step_stroke(&mut self, app: &mut App, step: usize, way: Step) {
+    fn step_stroke(&mut self, app: &mut App, step: usize, way: StepWay) {
         let mut bar = self.bar(app);
         let strokes: Vec<String> = STROKES.iter().map(|stroke| stroke.to_string()).collect();
         bar.strokes[step] = stepped(&strokes, &bar.strokes[step], way.offset());

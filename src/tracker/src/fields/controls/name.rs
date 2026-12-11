@@ -5,20 +5,20 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::Control;
-use crate::fields::field::{Enter, Field};
+use crate::fields::controls::FieldControl;
+use crate::fields::field::{EnterAction, Field};
 use crate::fields::question::KeyOutcome;
 
 #[derive(Clone, Debug)]
 pub(crate) struct NameControl;
 
-impl Control for NameControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for NameControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::LegendWord::RENAME)
+    fn enter(&self) -> Option<EnterAction> {
+        EnterAction::with_legend(legends::LegendWord::RENAME)
     }
 
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {

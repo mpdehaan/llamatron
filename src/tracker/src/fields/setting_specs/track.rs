@@ -19,7 +19,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
@@ -83,7 +83,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
             let song_groove = song.groove();
-            let from_song = FromAbove { value: &song_groove, above: Above::Song };
+            let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),

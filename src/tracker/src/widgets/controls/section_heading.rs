@@ -9,7 +9,7 @@ use crate::screen::text;
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,13 +60,19 @@ impl SectionHeading {
     pub fn line(&self, open: bool, has_cursor: bool, label_width: usize) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(has_cursor));
-        line.append(&text::padded(&self.drawn_label(open), label_width), style_of(Role::Heading));
-        line.append(&padded(&self.shown()), style_of(Role::Remark));
+        line.append(
+            &text::padded(&self.drawn_label(open), label_width),
+            style_of(TextRole::Heading),
+        );
+        line.append(&padded(&self.shown()), style_of(TextRole::Remark));
         line
     }
 
     fn label(&self) -> Label {
-        Label { text: self.drawn_label(self.starts_open == StartsOpen::Yes), role: Role::Heading }
+        Label {
+            text: self.drawn_label(self.starts_open == StartsOpen::Yes),
+            role: TextRole::Heading,
+        }
     }
 }
 

@@ -13,7 +13,7 @@ use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
 use crate::music::scales::scale_notes;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridCell, GridPage};
+use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
 
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
     match app.document.setlist().named_scale(scale) {
@@ -145,13 +145,13 @@ fn root_index(name: &str) -> Option<usize> {
     ROOT_NAMES.iter().position(|root| *root == name)
 }
 
-fn root_keyboard() -> Vec<Vec<GridCell>> {
+fn root_keyboard() -> Vec<Vec<GridPickerCell>> {
     let mut sharps = Vec::new();
     let mut flats = Vec::new();
     for (sharp, flat) in SHARP_NAMES.iter().zip(FLAT_NAMES) {
-        sharps.push(root_index(sharp).map_or(GridCell::Gap, GridCell::Choice));
+        sharps.push(root_index(sharp).map_or(GridPickerCell::Gap, GridPickerCell::Choice));
         let flat_index = if flat == sharp { None } else { root_index(flat) };
-        flats.push(flat_index.map_or(GridCell::Gap, GridCell::Choice));
+        flats.push(flat_index.map_or(GridPickerCell::Gap, GridPickerCell::Choice));
     }
     vec![sharps, flats]
 }
@@ -164,7 +164,7 @@ pub(crate) fn root_picker(root: &str) -> Question {
         options: names.clone(),
         current: root_index(root).unwrap_or(0),
         choices: names,
-        pages: vec![GridPage::unnamed(grid)],
+        pages: vec![GridPickerPage::unnamed(grid)],
         details: None,
     }
 }
@@ -211,7 +211,7 @@ pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
         for groups in *columns {
             indexed_columns.push(column_indexes(groups, &kinds));
         }
-        pages.push(GridPage::named(page, grouped_grid(&indexed_columns)));
+        pages.push(GridPickerPage::named(page, grouped_grid(&indexed_columns)));
     }
     Question::Grid {
         title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),

@@ -155,13 +155,13 @@ impl Document {
     }
 
     /// A set opened with the note an older file's conversion gives; a converted set counts as unsaved.
-    pub fn open_with_note(path: &Path) -> Result<OpenedSet, String> {
+    pub fn open_with_note(path: &Path) -> Result<LoadedDocument, String> {
         let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
         let read = Setlist::read_text_with_conversion(&text).map_err(|error| error.message)?;
         let note = conversion_note(&read.conversion);
         let mut document = Document::new(require_song(read.setlist)?, Some(path.to_path_buf()));
         document.dirty = note.is_some();
-        Ok(OpenedSet { document, note })
+        Ok(LoadedDocument { document, note })
     }
 
     pub fn open(path: &Path) -> Result<Document, String> {
@@ -336,7 +336,7 @@ impl Document {
     }
 }
 
-pub struct OpenedSet {
+pub struct LoadedDocument {
     pub document: Document,
     pub note: Option<String>,
 }

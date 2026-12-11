@@ -15,14 +15,14 @@ use crate::widgets::{PressOutcome, Widget};
 
 const VISIBLE_CHOICES: usize = 12;
 
-pub struct PickList {
+pub struct MultiPickerList {
     pub options: Vec<String>,
     pub names: Vec<String>,
     pub picked: Vec<String>,
     pub cursor: usize,
 }
 
-impl PickList {
+impl MultiPickerList {
     pub fn picked_options(&self) -> Vec<String> {
         self.options.iter().filter(|option| self.picked.contains(option)).cloned().collect()
     }
@@ -58,7 +58,7 @@ impl PickList {
     }
 }
 
-impl Widget for PickList {
+impl Widget for MultiPickerList {
     fn measure(&self, width: usize) -> Size {
         let lines = self.lines(width);
         Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
@@ -104,7 +104,7 @@ mod tests {
         let third_name = "cycle";
         let names: Vec<String> =
             [first_name, second_name, third_name].iter().map(|name| name.to_string()).collect();
-        let mut list = PickList {
+        let mut list = MultiPickerList {
             options: names.clone(),
             names: names.clone(),
             picked: Vec::new(),

@@ -14,9 +14,9 @@ use llamatron_strings::messages;
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
-use crate::fields::field_page::{Form, FormKeyEntry, Node};
+use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
@@ -261,7 +261,7 @@ impl DrawsPage {
     }
 }
 
-impl Named for DrawsPage {
+impl HasKeyClass for DrawsPage {
     fn name(&self) -> &'static str {
         "DrawsPage"
     }
@@ -281,7 +281,7 @@ impl Identity for DrawsPage {
     }
 }
 
-impl Form for DrawsPage {
+impl FieldPageContent for DrawsPage {
     fn form(&self, app: &App) -> Vec<Node> {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {

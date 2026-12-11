@@ -18,7 +18,7 @@ pub struct FieldColumn<'a> {
     pub least_label: usize,
 }
 
-pub struct DrawnFields {
+pub struct FieldsImage {
     pub lines: Vec<Text>,
     pub cursor_line: Option<usize>,
     pub starts: Vec<usize>,
@@ -38,9 +38,9 @@ impl FieldColumn<'_> {
         widest.max(self.least_label) + cell_width(self.gap)
     }
 
-    pub fn drawn(&self, options: &DrawOptions<'_>) -> DrawnFields {
+    pub fn drawn(&self, options: &DrawOptions<'_>) -> FieldsImage {
         let label_width = self.label_width();
-        let mut drawn = DrawnFields { lines: Vec::new(), cursor_line: None, starts: Vec::new() };
+        let mut drawn = FieldsImage { lines: Vec::new(), cursor_line: None, starts: Vec::new() };
         for (index, field) in self.fields.iter().enumerate() {
             if field.gap_above {
                 drawn.lines.push(Text::default());

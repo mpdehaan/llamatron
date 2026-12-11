@@ -12,14 +12,14 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, messages};
 
 use crate::document::settings::{mode_name, sorted_names};
-use crate::fields::field::{ChoiceField, Clearing, Edit, Field, Steps};
+use crate::fields::field::{ChoiceField, ChoiceStepper, Clearing, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{CurrentSong, SettingsTarget};
+use crate::fields::settings_target::{SettingsTarget, SongRef};
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<CurrentSong>] = &[
+pub static SETTINGS: &[SettingSpec<SongRef>] = &[
     SettingSpec::hints(SongField::Tempo),
     SettingSpec {
         build_with: Some(time_signature_field),
@@ -49,13 +49,13 @@ fn optional_name_question(title: &str, none: &str, names: Vec<String>, current: 
     Question::choice_starting_at(title, options, choices, current)
 }
 
-fn time_signature_steps(app: &App) -> Steps {
+fn time_signature_steps(app: &App) -> ChoiceStepper {
     let choices = choice_values(app, SongField::TimeSignature);
     let mut current = app.document.song().time_signature().to_text();
     if !choices.contains(&current) {
         current = defaults::DEFAULT_TIME_SIGNATURE.to_string();
     }
-    Steps::from(choices, &current)
+    ChoiceStepper::from(choices, &current)
 }
 
 fn time_signature_question(app: &App) -> Question {
@@ -68,7 +68,7 @@ fn time_signature_question(app: &App) -> Question {
 fn write_typed_time_signature(app: &mut App, text: &str) {
     let text = text.trim().to_string();
     if TimeSignature::from_text(&text).is_ok() {
-        CurrentSong.write(app, SongField::TimeSignature, Some(Data::Text(text)));
+        SongRef.write(app, SongField::TimeSignature, Some(Data::Text(text)));
         return;
     }
     let words = [
@@ -83,14 +83,14 @@ fn write_typed_time_signature(app: &mut App, text: &str) {
 fn change_time_signature(app: &mut App, change: &Edit) {
     match change {
         Edit::Choice(chosen) => {
-            CurrentSong.write(app, SongField::TimeSignature, Some(Data::text(chosen)));
+            SongRef.write(app, SongField::TimeSignature, Some(Data::text(chosen)));
         }
         Edit::Text(text) => write_typed_time_signature(app, text),
         _ => {}
     }
 }
 
-fn time_signature_field(app: &App, _song: &CurrentSong) -> Field {
+fn time_signature_field(app: &App, _song: &SongRef) -> Field {
     let shown = app.document.song().time_signature().to_text();
     let label = facts_of(app, SongField::TimeSignature).label;
     Field::stepped_prompt(label, &shown)
@@ -110,7 +110,7 @@ fn entry_size_question(app: &App) -> Question {
     )
 }
 
-fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
+fn entry_size_field(app: &App, _song: &SongRef) -> Field {
     let value = app.document.song().entry_size();
     let shown = value.unwrap_or_else(|| marks::MSG_ONE_STEP_SHOWN.to_string());
     Field::stepped_picker(facts_of(app, SongField::EntrySize).label, &shown)
@@ -118,11 +118,11 @@ fn entry_size_field(app: &App, _song: &CurrentSong) -> Field {
         .with_stepped_question(entry_size_question)
 }
 
-fn scale_steps(app: &App) -> Steps {
+fn scale_steps(app: &App) -> ChoiceStepper {
     let mut choices = vec![String::new()];
     choices.extend(sorted_names(&choice_values(app, SongField::Scale)));
     let current = app.document.song().scale_name().unwrap_or_default();
-    Steps::from(choices, &current)
+    ChoiceStepper::from(choices, &current)
 }
 
 fn scale_question(app: &App) -> Result<Question, &'static str> {
@@ -135,7 +135,7 @@ fn scale_question(app: &App) -> Result<Question, &'static str> {
     Ok(Question::choice_starting_at(title, names.clone(), names, &current))
 }
 
-fn scale_field(app: &App, _song: &CurrentSong) -> Field {
+fn scale_field(app: &App, _song: &SongRef) -> Field {
     let scale = app.document.song().scale_name();
     let shown = scale.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     Field::stepped_picker(facts_of(app, SongField::Scale).label, &shown)
@@ -151,46 +151,46 @@ fn groove_question(app: &App) -> Question {
     Question::choice_starting_at(title, names.clone(), names, &current)
 }
 
-fn groove_field(app: &App, _song: &CurrentSong) -> Field {
+fn groove_field(app: &App, _song: &SongRef) -> Field {
     let shown = app.document.song().groove();
     let label = facts_of(app, SongField::Groove).label;
     Field::stepped_picker(label, &shown).with_stepped_question(groove_question)
 }
 
 #[derive(Clone, Copy)]
-enum Style {
+enum GenreOrSubgenre {
     Genre,
     Subgenre,
 }
 
-impl Style {
+impl GenreOrSubgenre {
     fn field(self) -> SongField {
         match self {
-            Style::Genre => SongField::Genre,
-            Style::Subgenre => SongField::Subgenre,
+            GenreOrSubgenre::Genre => SongField::Genre,
+            GenreOrSubgenre::Subgenre => SongField::Subgenre,
         }
     }
 
     fn value(self, song: &Song) -> Option<String> {
         match self {
-            Style::Genre => song.genre(),
-            Style::Subgenre => song.subgenre(),
+            GenreOrSubgenre::Genre => song.genre(),
+            GenreOrSubgenre::Subgenre => song.subgenre(),
         }
     }
 }
 
 /// Stores a genre or a subgenre; the song keeps the other only where the two belong together.
-fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {
-    CurrentSong.write(app, style.field(), chosen);
+fn write_style(app: &mut App, style: GenreOrSubgenre, chosen: Option<Data>) {
+    SongRef.write(app, style.field(), chosen);
 }
 
-fn change_style(app: &mut App, style: Style, change: &Edit) {
+fn change_style(app: &mut App, style: GenreOrSubgenre, change: &Edit) {
     if let Edit::Choice(chosen) = change {
         write_style(app, style, Some(Data::Text(chosen.clone())));
     }
 }
 
-fn style_field(app: &App, style: Style) -> Field {
+fn style_field(app: &App, style: GenreOrSubgenre) -> Field {
     let song = app.document.song();
     let mut offered = vec![marks::MSG_NONE_SHOWN.to_string()];
     offered.extend(choice_values(app, style.field()));
@@ -209,22 +209,22 @@ fn style_field(app: &App, style: Style) -> Field {
         .on_clear(move |app| write_style(app, style, None))
 }
 
-fn genre_field(app: &App, _song: &CurrentSong) -> Field {
-    style_field(app, Style::Genre)
+fn genre_field(app: &App, _song: &SongRef) -> Field {
+    style_field(app, GenreOrSubgenre::Genre)
 }
 
-fn subgenre_field(app: &App, _song: &CurrentSong) -> Field {
-    style_field(app, Style::Subgenre)
+fn subgenre_field(app: &App, _song: &SongRef) -> Field {
+    style_field(app, GenreOrSubgenre::Subgenre)
 }
 
 fn change_response(app: &mut App, change: &Edit) {
     if let Edit::Choice(chosen) = change {
         let value = Some(Data::Text(chosen.clone()));
-        CurrentSong.write(app, SongField::LiveResponsiveness, value);
+        SongRef.write(app, SongField::LiveResponsiveness, value);
     }
 }
 
-fn response_field(app: &App, _song: &CurrentSong) -> Field {
+fn response_field(app: &App, _song: &SongRef) -> Field {
     let response = app.document.song().live_responsiveness();
     let facts = facts_of(app, SongField::LiveResponsiveness);
     let choices = facts.choice_values().unwrap_or_default();
@@ -251,7 +251,7 @@ fn preview_question(app: &App) -> Question {
     )
 }
 
-fn preview_field(app: &App, _song: &CurrentSong) -> Field {
+fn preview_field(app: &App, _song: &SongRef) -> Field {
     let value = app.document.song().preview_instrument();
     let shown = value.unwrap_or_else(|| labels::MSG_PREVIEW_INSTRUMENT_UNSET.to_string());
     Field::stepped_picker(facts_of(app, SongField::PreviewInstrument).label, &shown)
@@ -264,14 +264,14 @@ fn change_visualizer(app: &mut App, change: &Edit) {
         return;
     };
     let value = Some(Data::Text(chosen.clone()));
-    CurrentSong.write(app, SongField::Visualizer, value);
+    SongRef.write(app, SongField::Visualizer, value);
 }
 
 fn clear_visualizer(app: &mut App) {
-    CurrentSong.write(app, SongField::Visualizer, None);
+    SongRef.write(app, SongField::Visualizer, None);
 }
 
-fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
+fn visualizer_field(app: &App, _song: &SongRef) -> Field {
     let visualizer = app.document.song().visualizer();
     let facts = facts_of(app, SongField::Visualizer);
     let first = labels::MSG_SETS_VISUALIZER_CHOICE;

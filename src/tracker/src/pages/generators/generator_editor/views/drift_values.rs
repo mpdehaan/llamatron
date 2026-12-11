@@ -12,7 +12,7 @@ use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_strings::messages;
 
 use crate::document::settings::sorted_names;
-use crate::fields::field::{Clearing, Edit, Field, Steps};
+use crate::fields::field::{ChoiceStepper, Clearing, Edit, Field};
 use crate::fields::question::Question;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
@@ -134,7 +134,7 @@ impl DriftCell {
         let (asking, stepping) = (self.clone(), self.clone());
         Field::stepped_picker(&self.label, shown)
             .with_question(move |app| asking.name_question(app))
-            .with_steps(move |app| Steps::from(stepping.names(app), &stepping.name(app)))
+            .with_steps(move |app| ChoiceStepper::from(stepping.names(app), &stepping.name(app)))
             .on_change(move |app, edit| self.write_name(app, edit))
     }
 

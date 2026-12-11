@@ -24,15 +24,15 @@ use crate::fields::pickers::AS_WRITTEN;
 use crate::fields::setting_specs::scene::{
     percent_and_tempo, percent_text, played_tempo, scene_name,
 };
-use crate::fields::settings_target::{GeneratorHolder, SceneRef};
+use crate::fields::settings_target::{GeneratorOwner, SceneRef};
 use crate::fields::tab_box::{self, columns_of_sections};
 use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::page::{clock, editing_caption, Duration, Identity, Named};
+use crate::page_core::page::{clock, editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::pages::arrange::arrange_tabs::{self, bars_text, VelocityTab};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub struct ScenePage {
@@ -48,13 +48,13 @@ impl ScenePage {
         scene_name(app, &self.target())
     }
 
-    fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::Tab {
+    fn tempo_ramps_tab(&self, app: &App, scene: &Scene) -> tab_box::FieldTab {
         let ramps = TempoRamps { scene, target: self.target(), played: played_tempo(app, scene) };
         let mut fields = Vec::new();
         for way in RAMP_WAYS {
             fields.extend(ramps.fields(way));
         }
-        tab_box::Tab::new(labels::MSG_TEMPO_RAMPS_TAB, columns_of_sections(fields))
+        tab_box::FieldTab::new(labels::MSG_TEMPO_RAMPS_TAB, columns_of_sections(fields))
     }
 }
 
@@ -149,7 +149,7 @@ impl TempoRamps<'_> {
     }
 }
 
-impl Named for ScenePage {
+impl HasKeyClass for ScenePage {
     fn name(&self) -> &'static str {
         "ScenePage"
     }
@@ -180,8 +180,8 @@ impl Identity for ScenePage {
         Some(themes::FROM_ARRANGE)
     }
 
-    fn duration(&self, app: &App) -> Duration {
-        Duration::Seconds(
+    fn duration(&self, app: &App) -> ReportedTime {
+        ReportedTime::Seconds(
             Lengths::estimate(app.document.setlist(), app.document.song())
                 .scene_seconds(self.index),
         )
@@ -201,7 +201,7 @@ impl SettingsPage for ScenePage {
         };
         let target = self.target();
         let velocity = VelocityTab { document: &app.document, target: &target, above: None };
-        let holder = GeneratorHolder::Scene(target);
+        let holder = GeneratorOwner::Scene(target);
         let crumbs = self.crumbs(app);
         let mut tabs: Vec<TabLayout<SettingId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
@@ -224,7 +224,7 @@ impl SettingsPage for ScenePage {
         let length = clock(lengths.scene_seconds(self.index));
         let words = [(fill::LENGTH, length.as_str().into())];
         let length_note = named(messages::MSG_SCENE_LENGTH_NOTE, &words);
-        let mut lines = vec![Text::styled(&length_note, Style::DIM)];
+        let mut lines = vec![Text::styled(&length_note, Styles::DIM)];
         lines.extend(problem_line(&lengths, self.index, width));
         lines
     }

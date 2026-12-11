@@ -5,13 +5,13 @@
 
 use crate::prelude::*;
 use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, Style as Styles, SPACE};
+use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 const INSET: usize = 4;
 const BORDER: usize = 1;
@@ -80,8 +80,8 @@ impl InsetWindow<'_> {
         let top = INSET;
         let bottom = top + band_height - 1;
         let frame = Frame::new(Weight::Light);
-        let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
-        let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);
+        let top_edge = Text::styled(&frame.edge(FrameEdge::Top, band_width), OUTLINE);
+        let bottom_edge = Text::styled(&frame.edge(FrameEdge::Bottom, band_width), OUTLINE);
         lines[top - 1] = overlay(&lines[top - 1], INSET - 1, &top_edge);
         lines[bottom + 1] = overlay(&lines[bottom + 1], INSET - 1, &bottom_edge);
         let contents = self.contents(inner, held);

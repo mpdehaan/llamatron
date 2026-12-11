@@ -5,11 +5,11 @@
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Style, SPACE};
+use crate::screen::drawing::{wrapped, Styles, SPACE};
 use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Area, Size};
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
 pub const DIALOG_WIDTH: usize = 70;
@@ -38,7 +38,7 @@ impl Heading<'_> {
 }
 
 fn title_lines(title: &str, asks: TitleKind, width: usize) -> Vec<Text> {
-    let style = if asks == TitleKind::Delete { Style::DELETE_TITLE } else { Style::BOLD };
+    let style = if asks == TitleKind::Delete { Styles::DELETE_TITLE } else { Styles::BOLD };
     if cell_width(title) <= width {
         return vec![Text::styled(title, style)];
     }
@@ -115,15 +115,15 @@ impl<'a> DialogFrame<'a> {
 fn box_lines(contents: &[Text], width: usize) -> Vec<Text> {
     let inner = width - DIALOG_MARGIN;
     let frame = Frame::new(Weight::Heavy);
-    let mut boxed = vec![Text::plain(&frame.edge(Edge::Top, width - BOX_SIDES))];
+    let mut boxed = vec![Text::plain(&frame.edge(FrameEdge::Top, width - BOX_SIDES))];
     for line in contents {
         let mut framed = Text::plain(&format!("{}{SPACE}", frame.bar()));
         let padding = inner.saturating_sub(line.cell_len());
         framed.append_text(line);
-        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()), Style::PLAIN);
+        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()), Styles::PLAIN);
         boxed.push(framed);
     }
-    boxed.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
+    boxed.push(Text::plain(&frame.edge(FrameEdge::Bottom, width - BOX_SIDES)));
     boxed
 }
 
@@ -146,7 +146,7 @@ fn overlay_flyout(dialog_lines: &[Text], flyout_lines: &[Text]) -> Vec<Text> {
         .map(|row| {
             if row < FLYOUT_SHIFT {
                 let mut line = dialog_lines[row].clone();
-                line.append(&shift, Style::PLAIN);
+                line.append(&shift, Styles::PLAIN);
                 return line;
             }
             let mut line = match dialog_lines.get(row) {
@@ -178,7 +178,7 @@ pub fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: u
         };
         let mut padded = line.clone();
         let short = (left + box_width).saturating_sub(padded.cell_len());
-        padded.append(&SPACE.repeat(short), Style::PLAIN);
+        padded.append(&SPACE.repeat(short), Styles::PLAIN);
         let mut combined = padded.slice(0, left);
         combined.append_text(box_line);
         combined.append_text(&padded.slice(left + box_line.cell_len(), padded.cell_len()));

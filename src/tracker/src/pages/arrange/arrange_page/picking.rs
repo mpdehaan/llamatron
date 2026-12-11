@@ -65,15 +65,15 @@ impl ArrangePage {
     }
 
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::settings_target::{GeneratorHolder, SceneRef, TrackRef};
+        use crate::fields::settings_target::{GeneratorOwner, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         let holder = match cell {
-            CellPlace::Track(name) => GeneratorHolder::Track(TrackRef { name }),
-            CellPlace::Scene(index) => GeneratorHolder::Scene(SceneRef { index }),
-            CellPlace::Clip(scene, track) => GeneratorHolder::Clip(ClipRef { scene, track }),
+            CellPlace::Track(name) => GeneratorOwner::Track(TrackRef { name }),
+            CellPlace::Scene(index) => GeneratorOwner::Scene(SceneRef { index }),
+            CellPlace::Clip(scene, track) => GeneratorOwner::Clip(ClipRef { scene, track }),
         };
         let moves_cursor = false;
         ask_to_add(app, holder, moves_cursor);

@@ -8,7 +8,7 @@ use llamatron_strings::text::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::ButtonRow;
@@ -37,7 +37,7 @@ impl ImportedDialog {
     }
 }
 
-impl Named for ImportedDialog {
+impl HasKeyClass for ImportedDialog {
     fn name(&self) -> &'static str {
         "ImportedDialog"
     }

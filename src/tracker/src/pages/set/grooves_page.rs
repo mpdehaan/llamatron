@@ -13,7 +13,7 @@ use crate::document::named::is_factory_groove;
 use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
-use crate::page_core::page::{Identity, Named};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{ItemWords, ListKeyEntry, Listing, Row, SharedKey, ALL_SHARED_KEYS};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
@@ -69,7 +69,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
 
 pub struct GroovesPage;
 
-impl Named for GroovesPage {
+impl HasKeyClass for GroovesPage {
     fn name(&self) -> &'static str {
         "GroovesPage"
     }

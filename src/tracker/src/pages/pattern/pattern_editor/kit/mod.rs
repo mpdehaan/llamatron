@@ -11,7 +11,7 @@ use llamatron_model::objects::kit_hits::KitHit;
 
 use self::lane::{Lane, LANES};
 use super::PatternEditor;
-use crate::keys::stepping::{stepped_place, Direction};
+use crate::keys::stepping::{stepped_place, ArrowDirection};
 use crate::music::kit_rows::{kit_rows, KitRow};
 use crate::prelude::*;
 use crate::widgets::viewport::ScrollingList;
@@ -129,7 +129,7 @@ impl PatternEditor {
     }
 
     pub(super) fn move_in_kit(&mut self, app: &App, key: &str) {
-        let Some(direction) = Direction::of_key(key) else {
+        let Some(direction) = ArrowDirection::of_key(key) else {
             return;
         };
         let step = direction.step();

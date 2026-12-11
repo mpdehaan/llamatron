@@ -283,14 +283,14 @@ pub struct NoteSpan {
     pub step_size: Rational,
 }
 
-struct Placement {
+struct StepPlacement {
     step: usize,
     step_count: usize,
     gate: Option<String>,
 }
 
-fn place_note(pattern: &mut Pattern, note: StepNote, placement: Placement) -> EditResult {
-    let Placement { step, step_count, gate } = placement;
+fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -> EditResult {
+    let StepPlacement { step, step_count, gate } = placement;
     let steps = pattern.step_count() as usize;
     let end = step + step_count;
     if end < steps && value(pattern, PatternRowWords::TIE, end).is_some_and(|tie| tie.is_true()) {
@@ -345,9 +345,9 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     }
     cut_gate_before(pattern, step, step_size)?;
     let placement = if length < step_size {
-        Placement { step, step_count: 1, gate: Some(length.to_string()) }
+        StepPlacement { step, step_count: 1, gate: Some(length.to_string()) }
     } else {
-        Placement { step, step_count: round_down_to_steps(length, step_size), gate: None }
+        StepPlacement { step, step_count: round_down_to_steps(length, step_size), gate: None }
     };
     place_note(pattern, note, placement)
 }

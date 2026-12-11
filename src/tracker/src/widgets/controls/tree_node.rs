@@ -11,7 +11,7 @@ use crate::screen::text::{cell_width, padded};
 use crate::widgets::controls::label::Label;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 /// The cells every node of a tree takes, its cursor's mark included.
@@ -82,8 +82,8 @@ pub struct TreeNode {
 /// the cursor is elsewhere, or none.
 pub fn chosen_mark(focus: Focus) -> Text {
     match focus {
-        Focus::Cursor => Text::styled(SELECTED_MARK, style_of(Role::Cursor)),
-        Focus::Chosen => Text::styled(PICKED_MARK, style_of(Role::Cursor)),
+        Focus::Cursor => Text::styled(SELECTED_MARK, style_of(TextRole::Cursor)),
+        Focus::Chosen => Text::styled(PICKED_MARK, style_of(TextRole::Cursor)),
         Focus::Neither => Text::plain(INDENT),
     }
 }
@@ -91,9 +91,9 @@ pub fn chosen_mark(focus: Focus) -> Text {
 /// The style of a chosen row's name: the cursor's color for the chosen row, bold under the cursor.
 pub fn chosen_name_style(focus: Focus) -> &'static str {
     match focus {
-        Focus::Cursor => style_of(Role::Chosen),
-        Focus::Chosen => style_of(Role::Cursor),
-        Focus::Neither => style_of(Role::Plain),
+        Focus::Cursor => style_of(TextRole::Chosen),
+        Focus::Chosen => style_of(TextRole::Cursor),
+        Focus::Neither => style_of(TextRole::Plain),
     }
 }
 
@@ -150,22 +150,22 @@ impl TreeNode {
             Carried::No => chosen_mark(self.focus),
             Carried::Yes => carried_mark(),
         };
-        line.append(&INDENT.repeat(self.depth), style_of(Role::Plain));
-        line.append(self.branch_mark(), style_of(Role::Heading));
+        line.append(&INDENT.repeat(self.depth), style_of(TextRole::Plain));
+        line.append(self.branch_mark(), style_of(TextRole::Heading));
         let room = self.name_room(line.cell_len());
         line.append(&self.shown_name(room), chosen_name_style(self.focus));
-        line.append(&self.figures_text(), style_of(Role::Value));
+        line.append(&self.figures_text(), style_of(TextRole::Value));
         line.truncate(TREE_WIDTH);
         let short = TREE_WIDTH.saturating_sub(line.cell_len());
-        line.append(&SPACE.repeat(short), style_of(Role::Plain));
+        line.append(&SPACE.repeat(short), style_of(TextRole::Plain));
         line
     }
 }
 
 /// A carried row's mark: the cursor's, its space given to the opening bracket.
 fn carried_mark() -> Text {
-    let mut mark = Text::styled(SELECTED_MARK.trim_end(), style_of(Role::Cursor));
-    mark.append(marks::MSG_MOVING_OPEN, style_of(Role::Plain));
+    let mut mark = Text::styled(SELECTED_MARK.trim_end(), style_of(TextRole::Cursor));
+    mark.append(marks::MSG_MOVING_OPEN, style_of(TextRole::Plain));
     mark
 }
 

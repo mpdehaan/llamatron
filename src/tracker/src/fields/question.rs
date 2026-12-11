@@ -11,8 +11,8 @@ use crate::dialogs::{
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
-use crate::widgets::panels::pick_many::PickList;
+use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
+use crate::widgets::panels::pick_many::MultiPickerList;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Question {
@@ -44,7 +44,7 @@ pub enum Question {
         options: Vec<String>,
         current: usize,
         choices: Vec<String>,
-        pages: Vec<GridPage>,
+        pages: Vec<GridPickerPage>,
         details: Option<Vec<String>>,
     },
     /// Each group opens a flyout. `top` is listed before the groups. Sounds are labels with values,
@@ -144,7 +144,7 @@ impl Question {
                 PendingAnswer::Choice
             }
             Question::Grid { title, options, current, choices, pages, details } => {
-                let grid = GridChoices::new(options, pages, current);
+                let grid = GridPickerChoices::new(options, pages, current);
                 let when_chosen = WhenChosen::Answers(choices);
                 let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
@@ -167,7 +167,7 @@ impl Question {
                 PendingAnswer::Text
             }
             Question::Many { title, options, names, picked } => {
-                let list = PickList { options, names, picked, cursor: 0 };
+                let list = MultiPickerList { options, names, picked, cursor: 0 };
                 app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
                 PendingAnswer::Many
             }

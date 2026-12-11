@@ -21,7 +21,7 @@ use crate::constants::pages;
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
-use crate::page_core::page::{clock_from_rational, Identity, Named};
+use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
 use crate::pages::list_page::{
     chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
 };
@@ -31,7 +31,7 @@ use crate::pages::listening::{
 use crate::pages::pattern::open_pattern;
 use crate::playback::realtime::preview::ListenedPattern;
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Style};
+use crate::screen::drawing::{Align, Styles};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
@@ -303,7 +303,7 @@ static TAB_KEY_ENTRIES: &[ListKeyEntry<PatternsPage>] = &[
     },
 ];
 
-impl Named for PatternsPage {
+impl HasKeyClass for PatternsPage {
     fn name(&self) -> &'static str {
         Keys::CLASS.name
     }
@@ -392,7 +392,7 @@ impl Listing for PatternsPage {
         if row == BUTTON_ROW {
             themes::text_style(themes::PATTERNS)
         } else {
-            Style::PLAIN.to_string()
+            Styles::PLAIN.to_string()
         }
     }
 

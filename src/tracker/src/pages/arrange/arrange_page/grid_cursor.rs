@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The row and the column of Arrange's cursor.
 
-use crate::keys::stepping::{stepped_place, Step};
+use crate::keys::stepping::{stepped_place, StepWay};
 
 const ROW_SEPARATOR: char = ':';
 
@@ -28,7 +28,7 @@ impl GridRow {
         }
     }
 
-    pub(super) fn stepped(self, scene_count: usize, step: Step) -> GridRow {
+    pub(super) fn stepped(self, scene_count: usize, step: StepWay) -> GridRow {
         GridRow::at(stepped_place(self.index(), scene_count + 1, step))
     }
 
@@ -58,7 +58,7 @@ impl GridColumn {
         }
     }
 
-    pub(super) fn stepped(self, place_count: usize, step: Step) -> GridColumn {
+    pub(super) fn stepped(self, place_count: usize, step: StepWay) -> GridColumn {
         GridColumn::at(stepped_place(self.index(), place_count + 1, step))
     }
 

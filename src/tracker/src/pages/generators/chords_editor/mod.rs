@@ -24,7 +24,7 @@ use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -32,8 +32,8 @@ use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;
@@ -120,7 +120,7 @@ impl ChordsEditor {
     }
 }
 
-impl Named for ChordsEditor {
+impl HasKeyClass for ChordsEditor {
     fn name(&self) -> &'static str {
         "ChordsEditor"
     }
@@ -204,23 +204,23 @@ impl OneRow for ChordsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: RowWindow,
-    ) -> Vec<GridLine> {
+    ) -> Vec<RowGridLine> {
         let RowWindow { first, last, step, .. } = window;
         let rows = self.rows(app);
         let count = last - first;
         let selected = |row: usize| (self.edited_row == row).then_some(step);
         let row = |label: &str, cells: Vec<(usize, String)>, selected: Option<usize>| {
-            GridLine::Row { label: label.to_string(), cells, selected, bold: false }
+            RowGridLine::Row { label: label.to_string(), cells, selected, bold: false }
         };
         let cells = |text: &dyn Fn(usize) -> String| -> Vec<(usize, String)> {
             (first..last).map(|index| (index, text(index))).collect()
         };
         let mut lines = vec![
             heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingStyle::Dim),
-            GridLine::Rule { edge: Edge::Top, count },
-            GridLine::Row {
+            RowGridLine::Rule { edge: FrameEdge::Top, count },
+            RowGridLine::Row {
                 label: labels::MSG_CHORD_ROW_LABEL.to_string(),
                 cells: cells(&|index| (index + 1).to_string()),
                 selected: Some(step),
@@ -237,7 +237,7 @@ impl OneRow for ChordsEditor {
         lines.push(row(labels::MSG_NUMERAL_ROW_LABEL, numerals, selected(CHORD_ROW)));
         let names = cells(&|index| Self::in_words(app, &rows, index).name());
         lines.push(row(labels::MSG_CHORD_NAME_ROW_LABEL, names, None));
-        lines.push(GridLine::Rule { edge: Edge::Between, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Between, count });
         let accidentals =
             cells(&|index| accidental_mark(rows.accidentals[index].as_deref()).to_string());
         lines.push(row(
@@ -263,7 +263,7 @@ impl OneRow for ChordsEditor {
             rows.inversions[index].map_or(String::new(), |inversion| inversion.to_string())
         });
         lines.push(row(labels::MSG_INVERSION_ROW_LABEL, inversions, selected(INVERSION_ROW)));
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         lines
     }
 

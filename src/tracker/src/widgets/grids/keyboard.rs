@@ -12,10 +12,10 @@ use llamatron_strings::utils::pairs::lookup;
 use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::tables::choices::doubled_notes::{doubled_notes, DoubledNotes};
+use crate::tables::choices::doubled_notes::{doubled_notes, DoubleChoice};
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
@@ -87,7 +87,7 @@ pub fn chord_keys(
 }
 
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&DoubledNotes { first, last, octaves, .. }) = doubled_notes(doubling) else {
+    let Some(&DoubleChoice { first, last, octaves, .. }) = doubled_notes(doubling) else {
         return keys.to_vec();
     };
     let mut by_pitch = keys.to_vec();
@@ -287,12 +287,12 @@ impl KeyboardView {
     }
 }
 
-fn key_role(kind: Option<KeyKind>) -> Role {
+fn key_role(kind: Option<KeyKind>) -> TextRole {
     match kind {
-        Some(KeyKind::Chord) => Role::ChordKey,
-        Some(KeyKind::Scale) => Role::ScaleKey,
-        Some(KeyKind::Outside) => Role::OutsideKey,
-        None => Role::Plain,
+        Some(KeyKind::Chord) => TextRole::ChordKey,
+        Some(KeyKind::Scale) => TextRole::ScaleKey,
+        Some(KeyKind::Outside) => TextRole::OutsideKey,
+        None => TextRole::Plain,
     }
 }
 
@@ -348,11 +348,11 @@ mod tests {
             let lines = view.draw(any_width, &mut Map::default());
             lines.iter().flat_map(Text::segments).map(|segment| segment.style).collect()
         };
-        let role = |role: Role| Style::parse(style_of(role));
+        let role = |role: TextRole| Style::parse(style_of(role));
         let by_kind = styles(keyboard.rows());
-        assert!(by_kind.contains(&role(Role::ChordKey)));
-        assert!(by_kind.contains(&role(Role::ScaleKey)));
+        assert!(by_kind.contains(&role(TextRole::ChordKey)));
+        assert!(by_kind.contains(&role(TextRole::ScaleKey)));
         let plain = styles(keyboard.plain_rows());
-        assert!(plain.iter().all(|style| *style == role(Role::Plain)));
+        assert!(plain.iter().all(|style| *style == role(TextRole::Plain)));
     }
 }

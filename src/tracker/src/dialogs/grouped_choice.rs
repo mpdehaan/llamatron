@@ -6,9 +6,9 @@
 use crate::dialogs::{ChoiceDialog, Pick};
 use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::{Picker, PickerRow};
@@ -76,7 +76,7 @@ impl GroupedChoiceDialog {
         !self.choices.list.typed.is_empty()
     }
 
-    fn jump(&mut self, step: Step) {
+    fn jump(&mut self, step: StepWay) {
         let headings: Vec<usize> = self
             .rows()
             .iter()
@@ -84,7 +84,7 @@ impl GroupedChoiceDialog {
             .filter(|(_, (_, choice))| choice.is_none())
             .map(|(place, _)| place)
             .collect();
-        let found = if step == Step::Back {
+        let found = if step == StepWay::Back {
             headings.iter().rev().find(|place| **place < self.row)
         } else {
             headings.iter().find(|place| **place > self.row)
@@ -141,7 +141,7 @@ impl GroupedChoiceDialog {
     }
 }
 
-impl Named for GroupedChoiceDialog {
+impl HasKeyClass for GroupedChoiceDialog {
     fn name(&self) -> &'static str {
         "GroupedChoiceDialog"
     }

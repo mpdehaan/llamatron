@@ -10,7 +10,7 @@ use llamatron_strings::{errors, messages, shown};
 use crate::document::Document;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
-use crate::main::launch::{Launch, LaunchProgress};
+use crate::main::launch::{LaunchProgress, StartupOptions};
 use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
@@ -21,7 +21,7 @@ use crate::prelude::*;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 
-pub fn run(path: Option<&Path>, launch: &Launch) -> Result<(), String> {
+pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     let opened = match path {
         Some(path) => Some(
             Document::open_with_note(path)
@@ -86,7 +86,7 @@ fn refuse_endless_song(document: &Document) -> Result<(), String> {
     Err(named(errors::ERR_RECORDING_SONG_LOOPS, &[(fill::SCENES, listed.as_str().into())]))
 }
 
-pub(crate) fn start(tracker: &mut Tracker, launch: &Launch) {
+pub(crate) fn start(tracker: &mut Tracker, launch: &StartupOptions) {
     if !launch.opens_arrange() {
         return;
     }
