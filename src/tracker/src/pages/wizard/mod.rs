@@ -31,7 +31,6 @@ mod verse_change_fields;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::legends::KeyName;
 use llamatron_strings::{errors, messages};
 
@@ -45,7 +44,7 @@ use self::form_tab::{form_heard, form_tab, FormTabInputs};
 use self::genre_tab::{genre_tab, GenreTabInputs};
 use self::names::section_name;
 use self::state::{ChartPurpose, WizardState};
-use crate::dialogs::rename::{ask_new_name, SongRename};
+use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
 use crate::fields::field::Field;
 use crate::fields::field_page::{FieldPage, FieldPageContent, FormKeyEntry, FormKeyPress, Node};
@@ -191,14 +190,8 @@ impl FieldPageContent for SongWizard {
         let name = self.song_name(app);
         let taken = app.document.setlist().song_names().into_iter().map(str::to_string).collect();
         let state = self.state.clone();
-        let rename = SongRename {
-            prompt: messages::MSG_RENAME_SONG_PROMPT,
-            name: &name,
-            max_length: MAX_NAME_LENGTH as usize,
-            taken,
-            store: Box::new(move |_, new| state.borrow_mut().set_name(new)),
-        };
-        ask_new_name(app, rename);
+        let store = move |_: &mut App, new: &str| state.borrow_mut().set_name(new);
+        NameQuestion::renaming(messages::MSG_RENAME_SONG_PROMPT, &name, taken, store).ask(app);
         Some(())
     }
 

@@ -7,7 +7,7 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{FieldPageContent, Node};
@@ -98,7 +98,7 @@ impl FieldPageContent for GeneratorEditor {
             messages::MSG_RENAME_GENERATOR_PROMPT,
             &[(fill::LABEL, self.kind_label().into())],
         );
-        ask_rename(app, self.section(), &self.name, &prompt);
+        NameQuestion::renaming_item(app, self.section(), &self.name, &prompt).ask(app);
         Some(())
     }
 

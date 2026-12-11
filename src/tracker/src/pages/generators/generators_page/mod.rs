@@ -10,7 +10,7 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, legends, messages, names};
 
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::fields::field_page::FieldPage;
@@ -77,7 +77,7 @@ struct ListedGenerator<'g> {
 fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     let prompt =
         named(messages::MSG_RENAME_GENERATOR_PROMPT, &[(fill::LABEL, generator.label.into())]);
-    ask_rename(app, generator.section, generator.name, &prompt);
+    NameQuestion::renaming_item(app, generator.section, generator.name, &prompt).ask(app);
 }
 
 fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {

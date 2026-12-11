@@ -25,6 +25,7 @@ pub const MSG_NEW_DRUM_TRACK_WORD: &str = "drum";
 pub const MSG_JOINED_NUMBERED_NAME: &str = "{base}{number}";
 pub const MSG_NEW_GROOVE_WORD: &str = "groove";
 pub const MSG_NEW_SCALE_WORD: &str = "scale";
+pub const MSG_NEW_SONG_WORD: &str = "song";
 pub const MSG_UNNAMED_SCENE: &str = "Scene {number}";
 pub const MSG_SCENE_DESCRIPTION: &str = "scene {number} ({name})";
 pub const MSG_ABLETON_EXPORT_LABEL: &str = "Ableton set";

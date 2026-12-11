@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_model::schema::validation::plain_data;
 
-use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
+use crate::dialogs::rename::NameQuestion;
 use crate::document::settings::sorted_names;
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
@@ -624,72 +624,36 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 }
 
-pub(crate) enum RenameAction<T: SettingsTarget> {
-    Setting(Box<NamePrompt<T>>),
-    Listed { section: &'static str, name: String, prompt: &'static str },
-}
-
-impl<T: SettingsTarget> RenameAction<T> {
-    pub(crate) fn of(
-        layout: PageLayout<T>,
-        context: &TargetContext<'_, T>,
-    ) -> Option<RenameAction<T>> {
-        match layout.name? {
-            NameLayout::Setting(setting) => {
-                let question = NamePrompt::of(&FieldLayout::new(setting), context);
-                Some(RenameAction::Setting(Box::new(question)))
-            }
-            NameLayout::Listed { section, name, prompt } => {
-                Some(RenameAction::Listed { section, name, prompt })
-            }
+/// The question that renames what a page shows, where its layout names it: by its name setting, or as an item of a
+/// section of the set.
+pub(crate) fn rename_question<T: SettingsTarget>(
+    layout: PageLayout<T>,
+    context: &TargetContext<'_, T>,
+) -> Option<NameQuestion> {
+    match layout.name? {
+        NameLayout::Setting(setting) => {
+            Some(name_setting_question(&FieldLayout::new(setting), context))
         }
-    }
-
-    pub(crate) fn ask(self, app: &mut App) {
-        match self {
-            RenameAction::Setting(question) => question.ask(app),
-            RenameAction::Listed { section, name, prompt } => {
-                ask_rename(app, section, &name, prompt);
-            }
+        NameLayout::Listed { section, name, prompt } => {
+            Some(NameQuestion::renaming_item(context.app, section, &name, prompt))
         }
     }
 }
 
-pub(crate) struct NamePrompt<T: SettingsTarget> {
-    prompt: &'static str,
-    name: String,
-    most: usize,
-    taken: Vec<String>,
-    writer: SettingWriter<T>,
-}
-
-impl<T: SettingsTarget> NamePrompt<T> {
-    fn of(name: &FieldLayout<T::SettingId>, context: &TargetContext<'_, T>) -> NamePrompt<T> {
-        let bound = BoundSetting::of(name, context);
-        let spec = bound.spec();
-        let prompt_initial = spec.prompt_initial;
-        let taken = spec.taken_names;
-        NamePrompt {
-            prompt: bound.title(),
-            name: prompt_initial
-                .map_or_else(|| bound.name_text(), |name| name(context.app, context.target)),
-            most: spec.max_length,
-            taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.target)),
-            writer: bound.writer,
-        }
-    }
-
-    fn ask(self, app: &mut App) {
-        let writer = self.writer;
-        let rename = SongRename {
-            prompt: self.prompt,
-            name: &self.name,
-            max_length: self.most,
-            taken: self.taken,
-            store: Box::new(move |app, new| writer.write(app, Some(Data::text(new)))),
-        };
-        ask_new_name(app, rename);
-    }
+fn name_setting_question<T: SettingsTarget>(
+    name: &FieldLayout<T::SettingId>,
+    context: &TargetContext<'_, T>,
+) -> NameQuestion {
+    let bound = BoundSetting::of(name, context);
+    let spec = bound.spec();
+    let old = spec
+        .prompt_initial
+        .map_or_else(|| bound.name_text(), |initial| initial(context.app, context.target));
+    let taken = spec.taken_names.map_or(Vec::new(), |taken| taken(context.app, context.target));
+    let title = bound.title();
+    let writer = bound.writer;
+    let store = move |app: &mut App, new: &str| writer.write(app, Some(Data::text(new)));
+    NameQuestion::renaming(title, &old, taken, store).at_most(spec.max_length)
 }
 
 /// The field of one of a target's settings, as its row and its spec say it is drawn.

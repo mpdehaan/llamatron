@@ -79,7 +79,6 @@ pub const MSG_CHANGED_NAMED: &str = "{kind} ({name})";
 pub const MSG_CHANGED_IN_SONG: &str = "song ({song}): {what}";
 pub const MSG_CHANGED_SCENE: &str = "scene {number}";
 pub const MSG_CHANGED_THE_SET: &str = "the set";
-pub const MSG_NEW_SONG_PROMPT: &str = "New song";
 pub const MSG_RENAME_SONG_PROMPT: &str = "Rename song ({name})";
 pub const MSG_RENAME_TRACK_PROMPT: &str = "Rename track ({name})";
 pub const MSG_RENAME_VOICE_PROMPT: &str = "Rename voice ({name})";

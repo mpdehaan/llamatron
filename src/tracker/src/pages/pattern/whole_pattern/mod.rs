@@ -16,7 +16,7 @@ use llamatron_strings::{errors, messages};
 
 pub use self::munging::munge;
 pub use self::reconfiguring::{load_over, reconfigure};
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{typed_integer, ConfirmDialog, DefaultAnswer, DialogAnswer, PromptDialog};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
@@ -110,5 +110,11 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
 }
 
 pub fn rename(app: &mut App, name: &str) {
-    ask_rename(app, SetSectionWords::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
+    NameQuestion::renaming_item(
+        app,
+        SetSectionWords::PATTERNS,
+        name,
+        messages::MSG_RENAME_PATTERN_PROMPT,
+    )
+    .ask(app);
 }

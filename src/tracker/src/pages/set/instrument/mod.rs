@@ -54,7 +54,7 @@ use self::settings_tab::EngineFields;
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::constants::spec;
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -211,7 +211,7 @@ impl Identity for InstrumentEditor {
 impl FieldPageContent for InstrumentEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = messages::MSG_RENAME_TRACK_PROMPT;
-        ask_rename(app, SetSectionWords::TRACKS, self.label(), prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::TRACKS, self.label(), prompt).ask(app);
         Some(())
     }
 

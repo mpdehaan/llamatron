@@ -16,7 +16,7 @@ use llamatron_model::schema::tables::limits::{
 };
 use llamatron_strings::messages;
 
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
@@ -258,7 +258,7 @@ static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
 impl GrooveEditor {
     fn rename(&self, app: &mut App) {
         let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
-        ask_rename(app, SetSectionWords::GROOVES, &self.name, prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::GROOVES, &self.name, prompt).ask(app);
     }
 }
 

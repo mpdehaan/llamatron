@@ -8,7 +8,7 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_strings::{errors, messages};
 
 use super::{binding_of, ItemWords, ListPage, ListPageContent, MAX_LISTED_USES};
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -113,7 +113,7 @@ impl<L: ListPageContent> ListPage<L> {
     }
 
     fn rename(&self, app: &mut App, words: &ItemWords, name: &str) {
-        ask_rename(app, words.section, name, words.rename_prompt);
+        NameQuestion::renaming_item(app, words.section, name, words.rename_prompt).ask(app);
     }
 
     fn carry(&mut self, app: &mut App, step: StepWay) {

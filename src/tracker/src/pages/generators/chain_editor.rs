@@ -11,7 +11,7 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
@@ -267,7 +267,7 @@ impl ChainEditor {
 
     fn rename(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
-        ask_rename(app, SetSectionWords::CHAINS, &self.name, prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::CHAINS, &self.name, prompt).ask(app);
         None
     }
 }

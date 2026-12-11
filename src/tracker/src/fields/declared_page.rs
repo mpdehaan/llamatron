@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Turns a page's description of its settings into a working settings page.
 
-use crate::fields::field_builder::{self, RenameAction, TargetContext};
+use crate::fields::field_builder::{self, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::layout::PageLayout;
 use crate::fields::name_list::MoveModeState;
@@ -59,8 +59,7 @@ impl<P: SettingsPage> FieldPageContent for P {
     fn rename(&self, app: &mut App) -> Option<()> {
         let target = self.target();
         let context = TargetContext { app, target: &target };
-        let rename_action = RenameAction::of(self.layout(app), &context)?;
-        rename_action.ask(app);
+        field_builder::rename_question(self.layout(app), &context)?.ask(app);
         Some(())
     }
 

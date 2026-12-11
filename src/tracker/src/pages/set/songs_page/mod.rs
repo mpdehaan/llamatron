@@ -5,12 +5,9 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::naming::is_taken;
 use llamatron_model::objects::song;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_strings::{errors, legends, messages};
+use llamatron_strings::{legends, messages, names};
 
-use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
@@ -127,37 +124,15 @@ impl ListPageContent for SongsPage {
         KEY_ENTRIES
     }
 
+    /// Makes a song at once under a free name, which `N` renames.
     fn add_new(&mut self, app: &mut App) -> Option<String> {
-        ask_new_song(app);
-        None
-    }
-}
-
-fn ask_new_song(app: &mut App) {
-    let taken = app.document.names_of(file_format::SetSectionWords::SONGS);
-    let mut prompt = PromptDialog::new(messages::MSG_NEW_SONG_PROMPT, "");
-    prompt.max_length = Some(MAX_NAME_LENGTH as usize);
-    let prompt = prompt.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
-        add_new_song(app, answer, &taken);
-    }));
-    app.show_dialog(Box::new(prompt));
-}
-
-fn add_new_song(app: &mut App, answer: &DialogAnswer, taken: &[String]) {
-    let DialogAnswer::Typed(typed) = answer else {
-        return;
-    };
-    let text = typed.trim();
-    if text.is_empty() {
-        app.refuse(errors::ERR_EMPTY_NAME);
-        return;
-    }
-    if is_taken(text, taken) {
-        app.refuse(&named(errors::ERR_NAME_IN_USE, &[(fill::NAME, text.into())]));
-        return;
-    }
-    if let Err(problem) = app.document.add_song(text) {
-        app.refuse(&problem);
+        let name =
+            app.document.new_name(file_format::SetSectionWords::SONGS, names::MSG_NEW_SONG_WORD);
+        if let Err(problem) = app.document.add_song(&name) {
+            app.refuse(&problem);
+            return None;
+        }
+        Some(name)
     }
 }
 
