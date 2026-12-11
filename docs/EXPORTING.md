@@ -17,7 +17,7 @@ The files are written beside the set's file. A song called `bar` in
 | MIDI (Stems) | `songs/foo_bar_stem_001-lead.mid` and so on | One file per track, each as long as the song. |
 | MIDI (Multitrack) | `songs/foo_bar.mid` | One file with every track, for importing into a DAW. It has no General MIDI sounds. |
 | MIDI (Clips) | `songs/foo_bar_clip_s_002-chorus-t_001-lead.mid` and so on | One file per clip, for dragging into a project. |
-| MIDI (General MIDI) | `songs/foo_bar_gm.mid` | One file for MuseScore, GarageBand, a phone or any General MIDI player. It includes each instrument's GM sound and Pan, with drums on channel 10. |
+| MIDI (General MIDI) | `songs/foo_bar_gm.mid` | One file for any program or device that plays General MIDI, such as MuseScore, GarageBand, most DAWs or a phone. It includes each instrument's GM sound and Pan, with drums on channel 10. |
 | WAV | `songs/foo_bar.wav` | The song as audio. Tracks on FluidSynth are silent if FluidSynth is not installed, and a message says so first. Sound still ringing at the song's end, such as a reverb's tail, plays on for at most ten seconds, fading slowly to nothing, and the file ends where it falls silent. |
 
 ## Export Contents

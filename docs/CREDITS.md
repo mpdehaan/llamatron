@@ -83,3 +83,11 @@ make fetch-corpus OPTIONS="joplin thesession"   # only the named collections
 ```
 
 Use the folder names in the table above. See [User Scripts](USER_SCRIPTS.md).
+
+## Trademarks
+
+Ableton and Ableton Live are trademarks of Ableton AG. Monomachine is a
+trademark of Elektron Music Machines MAV AB. Cirklon is a trademark of
+Sequentix. GarageBand is a trademark of Apple Inc. These names appear only
+where the documents say what inspired llamatron or which programs read its
+files.
