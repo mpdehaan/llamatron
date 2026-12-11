@@ -27,4 +27,6 @@ src/target/
 # Research reports, papers, manuals and scratch scripts, kept on this computer only, since they name makers and
 # products and hold others' documents.
 .claude/notes/research/
+# Plans of work the user keeps on this computer only, out of source control.
+.claude/plans/
 
