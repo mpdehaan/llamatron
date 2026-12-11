@@ -9,8 +9,6 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
-use llamatron_model::objects::track::TRACK_TYPE;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_strings::messages;
@@ -94,7 +92,7 @@ pub(super) enum AfterNewPattern {
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     let name = app.document.new_name(SetSectionWords::PATTERNS, track);
     let song = app.document.song();
-    let kind = song.track(track).map_or(TrackType::Normal, |held| held.get(&TRACK_TYPE));
+    let kind = song.track_type(track);
     let steps = new_pattern_steps(app);
     let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
@@ -161,7 +159,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let kind = Self::kind_of_track(app, &track);
+        let kind = app.document.song().track_type(&track);
         let patterns = sorted_names(
             &app.document
                 .setlist()
@@ -207,7 +205,7 @@ impl ArrangePage {
     /// Whether a clip's patterns are of a track's kind.
     pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
         let pattern = app.document.setlist().pattern(&clip.first_pattern_name());
-        let kind = Self::kind_of_track(app, track);
+        let kind = app.document.song().track_type(track);
         pattern.is_none_or(|pattern| pattern.kind() == kind)
     }
 

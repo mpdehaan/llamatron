@@ -22,9 +22,9 @@ const SHOWN: &str = "Osc 2 / Pitch";
 impl Sample {
     const RETYPED_ASSOCIATED: &'static str = "cutoff"; // flagged
     const NAMED_ASSOCIATED: f64 = 0.25;
-    const RENAMED_ASSOCIATED: &'static str = InstrumentKind::MIDI;
+    const RENAMED_ASSOCIATED: &'static str = SoundEngineWords::MIDI;
 }
-const MIDI_KIND: &str = file_format::InstrumentKind::MIDI;
+const MIDI_KIND: &str = file_format::SoundEngineWords::MIDI;
 /// The tag of a record follows its seconds directly.
 const TAG_AT: usize = SECONDS_BYTES;
 

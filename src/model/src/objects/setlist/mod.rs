@@ -447,8 +447,8 @@ impl Setlist {
         });
     }
 
-    /// Takes an item out of a section; a generator or a chain goes out of every chain's steps and every song's lists of
-    /// generators as well.
+    /// Takes an item out of a section; a generator or a chain goes out of the Generators page's order, every chain's
+    /// steps and every song's lists of generators as well.
     pub fn remove_item(&mut self, section: &str, name: &str) {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
@@ -456,6 +456,10 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
+        self.settings.change(&GENERATOR_ORDER, |order| {
+            let Data::List(order) = order else { return };
+            order.retain(|each| *each != order_step(kind, name));
+        });
         for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.forget_step(kind, name);

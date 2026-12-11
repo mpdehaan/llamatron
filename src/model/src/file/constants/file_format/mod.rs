@@ -23,18 +23,16 @@ pub use chords::{
 pub use clip::{ClipSlotWords, FollowActionWords, PatternOrderWords, MORPH_STYLE_CHOICES};
 pub use draws::{
     DrawDirection, DrawName, DrawUse, DrawWords, Operator, StatementPart, StepStatement,
-    ARITHMETIC_OPERATORS, COMPARING_OPERATORS, DIVIDING_OPERATORS, DRAW_DIRECTIONS, DRAW_NAMES,
-    DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, OPERATORS, PARITY_OPERATORS,
-    REGISTER_USES, RESULT_COMPARISONS, STATEMENTS_CUTTING_A_PASS, STATEMENT_OF_ROW,
-    STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
+    ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_DIRECTIONS, DRAW_NAMES, DRAW_NOTE_ROWS,
+    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, OPERATORS, PARITY_OPERATORS, RESULT_COMPARISONS,
+    STATEMENT_OF_ROW, STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
 };
 pub use generators::{
     AccompanimentStyle, AccompanimentWords, Approach, ChordColor, ChordQualityWords,
-    DriftDirection, DriftValue, DriftVersion, GeneratorKind, GeneratorRestart,
-    NamedProgressionWords, ReadyBarWords, ShapePartWords, ShapeThen, ShapeWords, SingleNotes,
-    StrokeWords, StrumDirection, TuningWords, APPROACHES, CHORD_COLORS, DRIFT_DIRECTIONS,
-    DRIFT_VERSIONS, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, RESTARTS, SHAPES,
-    SHAPE_PARTS, SHAPE_SETTING, SHAPE_THENS, SINGLE_NOTES, STROKES, TUNINGS,
+    DriftDirection, DriftValue, GeneratorKind, GeneratorRestart, NamedProgressionWords,
+    ReadyBarWords, ShapePartWords, ShapeThen, ShapeWords, SingleNotes, StrokeWords, StrumDirection,
+    TuningWords, APPROACHES, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES,
+    SHAPE_THENS, SINGLE_NOTES, STROKES,
 };
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
@@ -46,7 +44,7 @@ pub use pattern::{
 };
 pub use scene::{
     RampPartWords, RampWayWords, SceneWords, SectionKindWords, VelocityWords, RAMP_PARTS,
-    RAMP_WAYS, SECTION_KINDS, TEMPO_RAMP_SETTINGS, VELOCITY_RAMP_SETTINGS, VELOCITY_SETTINGS,
+    RAMP_WAYS, SECTION_KINDS,
 };
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,

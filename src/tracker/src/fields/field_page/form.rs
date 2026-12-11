@@ -84,10 +84,6 @@ pub struct FormKeyEntry<F: 'static> {
     pub action: fn(&mut F, &mut App, &FormKeyPress<'_>),
 }
 
-pub fn on_any_row<F>(_form: &F, _app: &App, _row: Option<&Field>) -> bool {
-    true
-}
-
 #[derive(Clone, Copy)]
 pub struct FormKeyPress<'a> {
     pub item: &'a KeyItem,

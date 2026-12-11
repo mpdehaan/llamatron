@@ -26,7 +26,6 @@ use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::TRACK_TYPE;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -446,8 +445,9 @@ fn pattern_copy(
 /// What an instrument's starting preview is for: a kit on a kit track, or else what its sound plays.
 fn preview_kind(document: &Document, held: &Instrument, key: &str) -> PreviewKind {
     let on = InstrumentOwner::of_key(key);
-    let track = on.and_then(|on| document.setlist().song(on.song)?.track(on.track));
-    if track.map(|track| track.get(&TRACK_TYPE)) == Some(TrackType::Kit) {
+    let song = on.as_ref().and_then(|on| document.setlist().song(on.song));
+    let track_type = song.zip(on).map(|(song, on)| song.track_type(on.track));
+    if track_type == Some(TrackType::Kit) {
         return PreviewKind::Kit;
     }
     Sound::of(held).preview_kind(held)

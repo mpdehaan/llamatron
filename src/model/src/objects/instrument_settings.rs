@@ -28,8 +28,6 @@ use crate::kinds::keyswitch_slots::KeyswitchSlotsKind;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
-use crate::objects::track::TRACK_TYPE;
-use crate::objects::track_type::TrackType;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
     FIRST_SUBMIXER, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN,
@@ -169,13 +167,6 @@ pub struct InstrumentContext<'a> {
     pub track: &'a str,
 }
 
-impl InstrumentContext<'_> {
-    /// The type of the instrument's track; Normal where the song holds no such track.
-    pub fn track_type(&self) -> TrackType {
-        self.song.track(self.track).map_or(TrackType::Normal, |track| track.get(&TRACK_TYPE))
-    }
-}
-
 /// A number's prompt, titled with its limits.
 fn limited_prompt(title: &str, lowest: i64, highest: i64) -> String {
     named(title, &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())])
@@ -200,7 +191,7 @@ fn plays_its_own(instrument: &Instrument) -> bool {
 
 /// Whether it plays a General MIDI sound of its own: through FluidSynth, off a drum track, whose kit plays its drums.
 fn plays_a_gm_sound(instrument: &Instrument, around: &InstrumentContext<'_>) -> bool {
-    instrument.uses_fluidsynth() && !around.track_type().is_drum()
+    instrument.uses_fluidsynth() && !around.song.track_type(around.track).is_drum()
 }
 
 /// The channel FluidSynth chooses itself: the drum channel for drums, else the next free one.
@@ -208,7 +199,7 @@ fn fluidsynth_channel(
     _instrument: &Instrument,
     around: &InstrumentContext<'_>,
 ) -> Option<&'static str> {
-    match around.track_type().is_drum() {
+    match around.song.track_type(around.track).is_drum() {
         true => Some(synths::MSG_DRUM_CHANNEL_SHOWN),
         false => Some(synths::MSG_AUTO_CHANNEL_SHOWN),
     }

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Builds fields from settings. A setting's schema decides the kind of field, and its spec decides
+//! Builds fields from settings. A setting's row decides the kind of field, and its spec decides
 //! the labels and other text.
 
 use std::rc::Rc;
@@ -11,7 +11,6 @@ use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::tables::settings::{Check, Described, Plain};
 use llamatron_model::schema::validation::plain_data;
 
 use crate::dialogs::rename::NameQuestion;
@@ -117,7 +116,6 @@ impl<T: SettingsTarget> SettingWriter<T> {
 struct BoundSetting<'a, T: SettingsTarget> {
     context: &'a TargetContext<'a, T>,
     writer: SettingWriter<T>,
-    schema: Option<&'static Described>,
     current: Option<Data>,
     /// What the object's own row says of the setting, where it describes it.
     facts: Option<RowFacts>,
@@ -132,23 +130,12 @@ fn cut_name(name: String) -> String {
     format!("{cut}{}", marks::MSG_NAME_CUT)
 }
 
-fn stored_choices(choices: &[Plain]) -> Vec<String> {
-    let mut texts = Vec::new();
-    for choice in choices {
-        if let Plain::Text(text) = choice {
-            texts.push(text.to_string());
-        }
-    }
-    texts
-}
-
 impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn of(
         field: &FieldLayout<T::SettingId>,
         context: &'a TargetContext<'a, T>,
     ) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
-        let schema = context.target.described(field.setting);
         let document = &context.app.document;
         let facts = context.target.row_facts(document, field.setting);
         let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
@@ -167,7 +154,6 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         BoundSetting {
             context,
             writer,
-            schema,
             current: context.target.stored_value(document, field.setting),
             facts,
         }
@@ -614,24 +600,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             }
             return self.number_field(Some(lowest), Some(highest));
         }
-        let is_typed = facts.is_some_and(|facts| facts.control == ControlKind::Typed);
-        match self.schema {
-            None if is_typed => self.text_field(),
-            Some(Described::Flag { .. }) => self.toggle_field(),
-            Some(Described::Text { .. }) => self.text_field(),
-            Some(Described::WholeNumber { lowest, highest, .. }) => {
-                self.number_field(*lowest, *highest)
-            }
-            Some(Described::Choice { choices, .. }) => {
-                let choices = stored_choices(choices);
-                match spec.reset {
-                    Some(reset) => self.picker_field(&choices, reset),
-                    None => self.choice_field(choices),
-                }
-            }
-            Some(Described::Checked { check: Check::Name, .. }) => self.name_field(),
-            _ => field::Field::fixed(self.label(), &self.unset_text()),
+        if facts.is_some_and(|facts| facts.control == ControlKind::Typed) {
+            return self.text_field();
         }
+        field::Field::fixed(self.label(), &self.unset_text())
     }
 }
 

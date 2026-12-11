@@ -61,34 +61,6 @@ impl VelocityWords {
     pub const OUT_OVER: &'static str = "velocity_out_over";
 }
 
-pub static VELOCITY_RAMP_SETTINGS: &[(&[&str], &str)] = &[
-    (&["in", "start"], "velocity_in_start"),
-    (&["in", "end"], "velocity_in_end"),
-    (&["in", "over"], "velocity_in_over"),
-    (&["out", "start"], "velocity_out_start"),
-    (&["out", "end"], "velocity_out_end"),
-    (&["out", "over"], "velocity_out_over"),
-];
-
-pub static VELOCITY_SETTINGS: &[&str] = &[
-    "velocity",
-    "velocity_in_start",
-    "velocity_in_end",
-    "velocity_in_over",
-    "velocity_out_start",
-    "velocity_out_end",
-    "velocity_out_over",
-];
-
-pub static TEMPO_RAMP_SETTINGS: &[(&[&str], &str)] = &[
-    (&["in", "start"], "tempo_in_start"),
-    (&["in", "end"], "tempo_in_end"),
-    (&["in", "over"], "tempo_in_over"),
-    (&["out", "start"], "tempo_out_start"),
-    (&["out", "end"], "tempo_out_end"),
-    (&["out", "over"], "tempo_out_over"),
-];
-
 pub struct SectionKindWords;
 
 impl SectionKindWords {

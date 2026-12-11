@@ -27,12 +27,8 @@ pub struct PartWords;
 impl PartWords {
     pub const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
-    pub const MACHINE: &'static str = "machine";
-    pub const HOLD: &'static str = "hold";
     pub const CUTOFF: &'static str = "cutoff";
     pub const RESONANCE: &'static str = "resonance";
-    pub const MODE: &'static str = "mode";
-    pub const OPEN: &'static str = "open";
 }
 
 pub struct VactrolLight;
@@ -56,17 +52,6 @@ impl GlideShape {
     pub const LINEAR: &'static str = "linear";
 }
 
-pub struct GateModeWords;
-
-impl GateModeWords {}
-
-pub struct MatrixWords;
-
-impl MatrixWords {
-    pub const SOURCE: &'static str = "source";
-    pub const VIA: &'static str = "via";
-}
-
 pub struct MatrixSource;
 
 impl MatrixSource {
@@ -85,18 +70,6 @@ impl MatrixDestination {
     pub const AMP: &'static str = "amp";
 }
 
-pub struct WaveformWords;
-
-impl WaveformWords {}
-
-pub struct SidWaveWords;
-
-impl SidWaveWords {}
-
-pub struct ChipChannelWords;
-
-impl ChipChannelWords {}
-
 pub struct DutyWords;
 
 impl DutyWords {
@@ -113,24 +86,11 @@ impl ChipDirection {
     pub const DOWN: &'static str = "down";
 }
 
-pub struct Noise;
-
-impl Noise {
-    pub const SHORT: &'static str = "short";
-}
-
 pub struct LfoWords;
 
 impl LfoWords {
     pub const ON: &'static str = "on";
     pub const RESTART: &'static str = "restart";
-}
-
-pub struct FilterModeWords;
-
-impl FilterModeWords {
-    pub const LOW: &'static str = "low";
-    pub const HIGH: &'static str = "high";
 }
 
 pub struct DriveCurveWords;
@@ -141,12 +101,6 @@ impl DriveCurveWords {
     pub const HARD: &'static str = "hard";
     pub const FOLD: &'static str = "fold";
     pub const WRAP: &'static str = "wrap";
-}
-
-pub struct DrumMachine;
-
-impl DrumMachine {
-    pub const KICK: &'static str = "kick";
 }
 
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];

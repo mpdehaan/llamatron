@@ -13,31 +13,6 @@ pub enum Plain {
     List(&'static [Plain]),
 }
 
-/// One setting's description.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Described {
-    Flag {
-        error: &'static str,
-    },
-    Text {
-        error: &'static str,
-    },
-    WholeNumber {
-        lowest: Option<i64>,
-        highest: Option<i64>,
-        error: &'static str,
-    },
-    /// Left out of the file where nothing is chosen.
-    Choice {
-        choices: &'static [Plain],
-        error: &'static str,
-    },
-    Checked {
-        check: Check,
-        arguments: &'static [Plain],
-    },
-}
-
 /// What a setting's value is checked for, each named for what it checks; Anything is never refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {

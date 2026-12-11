@@ -10,15 +10,6 @@ impl ClipSlotWords {
     pub const PATTERN: &'static str = "pattern";
     pub const PATTERNS: &'static str = "patterns";
     pub const PATTERN_ORDER: &'static str = "pattern_order";
-    pub const CHAINS: &'static str = "chains";
-    pub const DENSITY_START: &'static str = "density_start";
-    pub const DENSITY_END: &'static str = "density_end";
-    pub const DENSITY_OVER: &'static str = "density_over";
-    pub const DENSITY_THEN: &'static str = "density_then";
-    pub const ARTICULATE_START: &'static str = "articulate_start";
-    pub const ARTICULATE_END: &'static str = "articulate_end";
-    pub const ARTICULATE_OVER: &'static str = "articulate_over";
-    pub const ARTICULATE_THEN: &'static str = "articulate_then";
     pub const LOOP: &'static str = "loop";
     pub const REPEAT: &'static str = "repeat";
     pub const DIRECTION: &'static str = "direction";
@@ -28,7 +19,6 @@ impl ClipSlotWords {
     pub const FOLLOW_ACTION: &'static str = "follow_action";
     pub const SCALE: &'static str = "scale";
     pub const BUILT_IN: &'static str = "built_in";
-    pub const RESET_DRAWS: &'static str = "reset_draws";
 }
 
 pub struct PatternOrderWords;

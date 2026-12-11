@@ -8,7 +8,7 @@ use llamatron_model::file::constants::file_format::{InstrumentWords, SectionKind
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
-use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceWords};
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use llamatron_synthesis::constants::spec::{self, DRUMS};
 use llamatron_synthesis::synth::oscillators::text::{MSG_LEVEL, MSG_NOTE};
 
@@ -157,7 +157,7 @@ fn a_kit_pattern_is_loaded_over_the_preview_pattern() {
 #[test]
 fn only_patterns_of_the_instruments_kind_are_loaded_over_its_preview() {
     let mut tracker = Scenario::DRUMS_FIRST.on_arrange();
-    let kick = DrumMachine::KICK;
+    let kick = test_names::KICK;
     let page = track_page(&tracker.app, kick, TrackSide::Instrument, SideCursor::InSide);
     tracker.app.show_page(page);
     tracker.process_requests();

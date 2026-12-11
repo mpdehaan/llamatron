@@ -10,7 +10,6 @@ mod figures;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
@@ -29,9 +28,6 @@ use crate::units::{
     MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
     PERFECT_FIFTH, TRITONE,
 };
-
-/// The style a keys/band Accompaniment plays when its Style is left out.
-pub const DEFAULT_STYLE: AccompanimentStyle = AccompanimentStyle::ShortBeatChords;
 
 /// The sixteenths of a whole note, the grid a figure's strikes are counted on.
 const SIXTEENTHS_A_WHOLE_NOTE: i128 = 16;
@@ -67,8 +63,12 @@ impl KeysBand {
         place: &GeneratorContext,
         chords: Option<ChordSource>,
     ) -> KeysBand {
-        let style = AccompanimentStyle::named(settings.get(&STYLE)).unwrap_or(DEFAULT_STYLE);
-        KeysBand { figure: figure_of(style), bar: place.bar, beat: place.beat, chords }
+        KeysBand {
+            figure: figure_of(settings.get(&STYLE)),
+            bar: place.bar,
+            beat: place.beat,
+            chords,
+        }
     }
 
     /// The clip with each note or chord played as the style's figure.

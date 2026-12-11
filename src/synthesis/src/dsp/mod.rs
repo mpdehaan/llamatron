@@ -20,7 +20,6 @@ pub mod svf;
 pub mod tape_transport;
 
 #[cfg(test)]
-#[cfg(test)]
 pub(crate) mod spectrum;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

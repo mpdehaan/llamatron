@@ -85,6 +85,24 @@ fn the_generators_order_lists_its_steps_then_the_rest_and_a_move_or_a_sort_write
 }
 
 #[test]
+fn a_deleted_generator_leaves_the_generators_order() {
+    use llamatron_core::editing::listing::ListActionRequest;
+    let (first, second) = ("first", "second");
+    let none = || Data::Map(Vec::new());
+    let order =
+        Data::List(vec![order_step(generators::ARP, second), order_step(generators::ARP, first)]);
+    let arps = Data::map_of(vec![(first, none()), (second, none())]);
+    let data = Data::map_of(vec![(GENERATOR_ORDER.name(), order), (generators::ARPS, arps)]);
+    let mut set = Setlist::from_data(&data).expect("a set of generators reads");
+    let delete = ListActionRequest::Delete { name: second };
+    assert_eq!(set.perform(generators::ARPS, delete), Ok(true));
+    assert_eq!(
+        set.own(&GENERATOR_ORDER),
+        Some(Data::List(vec![order_step(generators::ARP, first)]))
+    );
+}
+
+#[test]
 fn a_used_generator_or_chain_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
     for section in setlist_sections() {
         let is_generators = generator_sections().any(|each| each == section);

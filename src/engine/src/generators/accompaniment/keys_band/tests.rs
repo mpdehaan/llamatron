@@ -5,7 +5,7 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
-use llamatron_model::file::constants::file_format::ChordQualityWords;
+use llamatron_model::file::constants::file_format::{AccompanimentStyle, ChordQualityWords};
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -494,5 +494,8 @@ fn every_figure_fills_each_written_chord_exactly() {
 fn a_style_left_out_plays_short_beat_chords() {
     let keys_band = KeysBand::of(&style_settings(None), &place(), None);
     let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
-    assert_eq!(heard(&parts_of(&clip.sounds)), played(DEFAULT_STYLE, c_then_f_triads()));
+    assert_eq!(
+        heard(&parts_of(&clip.sounds)),
+        played(AccompanimentStyle::ShortBeatChords, c_then_f_triads())
+    );
 }

@@ -18,7 +18,6 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use crate::document::history::Renames;
@@ -58,11 +57,6 @@ pub trait SettingsTarget: Clone + 'static {
     fn write_in(&self, edited: &mut EditScope<'_>, setting: Self::SettingId, value: Option<Data>);
 
     fn exists(&self, document: &Document) -> bool;
-
-    /// What the schema says of a setting; None where the object's own rows say it all.
-    fn described(&self, _setting: Self::SettingId) -> Option<&'static Described> {
-        None
-    }
 
     /// What the object's own row says of a setting where the object stands; None for an object that does not yet
     /// describe the setting, whose page keeps its facts in the setting's spec.
@@ -660,11 +654,10 @@ impl GeneratorOwner {
 
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
     pub fn track_kind(&self, song: &Song) -> TrackType {
-        let track = match self {
-            GeneratorOwner::Track(track) => track.track_in(song),
-            GeneratorOwner::Clip(clip) => song.track(&clip.track),
-            GeneratorOwner::Scene(_) => None,
-        };
-        track.map_or(TrackType::Normal, |held| held.get(&track::TRACK_TYPE))
+        match self {
+            GeneratorOwner::Track(track) => song.track_type(&track.name),
+            GeneratorOwner::Clip(clip) => song.track_type(&clip.track),
+            GeneratorOwner::Scene(_) => TrackType::Normal,
+        }
     }
 }

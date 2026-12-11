@@ -63,8 +63,6 @@ impl DriftDirection {
     pub const BROWNIAN: &'static str = "brownian";
 }
 
-pub static DRIFT_DIRECTIONS: &[&str] = &["forward", "loop", "pendulum", "brownian"];
-
 pub struct NamedProgressionWords;
 
 impl NamedProgressionWords {
@@ -113,8 +111,6 @@ impl TuningWords {
     pub const DADGAD: &'static str = "dadgad";
 }
 
-pub static TUNINGS: &[&str] = &["standard", "drop_d", "open_g", "open_d", "dadgad"];
-
 pub struct SingleNotes;
 
 impl SingleNotes {
@@ -138,8 +134,6 @@ impl ChordColor {
     pub const SUS_4: &'static str = "sus_4";
     pub const NO_THIRD: &'static str = "no_third";
 }
-
-pub static CHORD_COLORS: &[&str] = &["as_written", "add_9", "sus_2", "sus_4", "no_third"];
 
 pub struct Approach;
 
@@ -244,12 +238,6 @@ impl GeneratorRestart {
     }
 }
 
-pub static RESTARTS: &[&str] = &[
-    GeneratorRestart::EveryClip.word(),
-    GeneratorRestart::OnNewScene.word(),
-    GeneratorRestart::WholeSong.word(),
-];
-
 pub const GENERATOR_RESTART: &str = "restart";
 
 pub const GENERATOR_ENABLED: &str = "enabled";
@@ -257,7 +245,6 @@ pub const GENERATOR_ENABLED: &str = "enabled";
 pub struct AccompanimentWords;
 
 impl AccompanimentWords {
-    pub const RESTART: &'static str = "restart";
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
@@ -346,11 +333,6 @@ impl AccompanimentStyle {
             AccompanimentStyle::WalkingBass => "walking_bass",
         }
     }
-
-    /// The style a word of a set's file names, or None for a word that names none.
-    pub fn named(word: &str) -> Option<AccompanimentStyle> {
-        AccompanimentStyle::ALL.into_iter().find(|style| style.word() == word)
-    }
 }
 
 pub struct ChordQualityWords;
@@ -380,8 +362,6 @@ impl ShapePartWords {
     pub const THEN: &'static str = "then";
 }
 
-pub static SHAPE_PARTS: &[&str] = &["start", "end", "over", "then"];
-
 pub struct ShapeThen;
 
 impl ShapeThen {
@@ -392,24 +372,10 @@ impl ShapeThen {
 
 pub static SHAPE_THENS: &[&str] = &["hold", "repeat", "bounce"];
 
-pub struct DriftVersion;
-
-impl DriftVersion {
-    pub const A: &'static str = "a";
-    pub const B: &'static str = "b";
-}
-
-pub static DRIFT_VERSIONS: &[&str] = &["a", "b"];
-
 pub struct DriftValue;
 
 impl DriftValue {
-    pub const VELOCITY: &'static str = "velocity";
-    pub const PROBABILITY: &'static str = "probability";
-    pub const DEGREE: &'static str = "degree";
     pub const DEGREE_RANDOM: &'static str = "degree_random";
     pub const SCALE_PROBABILITY: &'static str = "scale_probability";
     pub const ROOT_PROBABILITY: &'static str = "root_probability";
 }
-
-pub const SHAPE_SETTING: &str = "{shape}_{part}";

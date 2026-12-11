@@ -7,7 +7,6 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_screen_reader::reader::{go_down_to_line, press, Screen};
-use llamatron_synthesis::constants::file_format::DrumMachine;
 
 use super::*;
 use crate::keybindings::{ChoiceDialog, DegreeRow, Page as PageKeys, PatternEditor as EditorKeys};
@@ -43,7 +42,7 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
 
 #[test]
 fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
-    let (verse, kick) = (SectionKindWords::VERSE, DrumMachine::KICK);
+    let (verse, kick) = (SectionKindWords::VERSE, test_names::KICK);
     for key in [keys::C, keys::SPACE, keys::ENTER] {
         let mut tracker = Scenario::DRUMS_FIRST.on_clip_pattern(verse, kick);
         assert!(Screen::of(&tracker).has_key(&DegreeRow::PLACE));

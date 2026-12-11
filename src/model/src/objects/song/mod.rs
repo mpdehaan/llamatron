@@ -687,6 +687,11 @@ impl Song {
         self.tracks().iter().find(|(found, _)| found == name).map(|(_, track)| track)
     }
 
+    /// The type of a track by its name; Normal where the song holds no such track.
+    pub fn track_type(&self, name: &str) -> TrackType {
+        self.track(name).map_or(TrackType::Normal, |track| track.get(&track::TRACK_TYPE))
+    }
+
     pub fn track_names(&self) -> Vec<&str> {
         self.tracks().iter().map(|(name, _)| name.as_str()).collect()
     }

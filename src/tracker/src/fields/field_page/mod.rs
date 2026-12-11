@@ -12,7 +12,7 @@ mod visible_fields;
 
 use std::rc::Rc;
 
-pub use self::form::{on_any_row, FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
+pub use self::form::{FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
 pub use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use crate::fields::field::{Edit, Field};

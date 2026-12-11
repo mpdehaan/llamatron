@@ -6,7 +6,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::track;
-use llamatron_model::objects::track_type::TrackType;
 
 use super::ArrangePage;
 use crate::fields::setting_specs::track::store_mute;
@@ -14,13 +13,8 @@ use crate::fields::settings_target::TrackRef;
 use crate::prelude::*;
 
 impl ArrangePage {
-    pub(super) fn kind_of_track(app: &App, track: &str) -> TrackType {
-        let held = app.document.song().track(track);
-        held.map_or(TrackType::Normal, |found| found.get(&track::TRACK_TYPE))
-    }
-
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {
-        Self::kind_of_track(app, track).is_drum()
+        app.document.song().track_type(track).is_drum()
     }
 
     /// Whether a track is muted, by its name.

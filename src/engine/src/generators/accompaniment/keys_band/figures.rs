@@ -321,11 +321,12 @@ static FIGURES: [(AccompanimentStyle, StyleFigure); 17] = [
     (AccompanimentStyle::WalkingBass, StyleFigure::Strikes(&WALKING_BASS)),
 ];
 
-/// The figure a style plays; every style has one, and short beat chords stands in for a style the table lacks.
-pub(super) fn figure_of(style: AccompanimentStyle) -> &'static StyleFigure {
+/// The figure a style's file word plays; every style has one, and short beat chords stands in for a word the table
+/// lacks.
+pub(super) fn figure_of(word: &str) -> &'static StyleFigure {
     FIGURES
         .iter()
-        .find(|(each, _)| *each == style)
+        .find(|(each, _)| each.word() == word)
         .map_or(&SHORT_BEAT_CHORDS_FIGURE, |(_, figure)| figure)
 }
 

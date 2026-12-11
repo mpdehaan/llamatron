@@ -19,7 +19,6 @@ use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
@@ -351,10 +350,6 @@ impl SettingsTarget for VoicePartRef {
 
     fn exists(&self, document: &Document) -> bool {
         self.owner.sound_in(document).is_some()
-    }
-
-    fn described(&self, _setting: RowIndex) -> Option<&'static Described> {
-        None
     }
 
     fn row_facts(&self, document: &Document, setting: RowIndex) -> Option<RowFacts> {

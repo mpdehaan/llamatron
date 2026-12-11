@@ -40,8 +40,6 @@ impl DrawUse {
     pub const SUBTRACT: i64 = -1;
 }
 
-pub static REGISTER_USES: &[i64] = &[1, -1];
-
 pub struct StatementPart;
 
 impl StatementPart {
@@ -69,8 +67,6 @@ impl Operator {
     pub const TIMES: &'static str = "*";
     pub const DIVIDED_BY: &'static str = "/";
 }
-
-pub static COMPARING_OPERATORS: &[&str] = &["<", "<=", "=", ">=", ">", "!="];
 
 pub static PARITY_OPERATORS: &[&str] = &["odd", "even"];
 
@@ -152,8 +148,6 @@ pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[
     ("mute_c4", &["mute", "comparison"]),
     ("mute_c5", &["mute", "against"]),
 ];
-
-pub static STATEMENTS_CUTTING_A_PASS: &[&str] = &["stop", "restart"];
 
 pub static DRAW_DIRECTIONS: &[&str] = &[
     "forward",

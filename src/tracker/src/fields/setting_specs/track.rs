@@ -52,8 +52,7 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
 }
 
 fn kind_field(app: &App, track: &TrackRef) -> Field {
-    let held = track.track_in(app.document.song());
-    let kind = held.map_or(TrackType::Normal, |found| found.get(&track::TRACK_TYPE));
+    let kind = app.document.song().track_type(&track.name);
     Field::fixed(labels::MSG_KIND_LABEL, kind_name(kind))
 }
 
