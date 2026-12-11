@@ -9,7 +9,8 @@
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
-use llamatron_song_writing::chart::{Chart, Section, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::solo::SoloStyle;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;

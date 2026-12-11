@@ -4,25 +4,29 @@
 //! A choice whose value comes from above until a person chooses: its first entry gives the field back, marked with what
 //! it gives, such as `E (from subgenre)`, and that value is not listed a second time.
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::word::ClosedSet;
 
-use crate::fields::field::{ChoiceField, Clearing, Field};
+use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
 use crate::fields::pickers::FROM_ABOVE;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 
 /// The field's label, the value from above and its name, the value a person chose, and every value with its name,
 /// in their order. The value from above is left out of the rest unless a person chose it.
 pub(crate) struct MarkedChoice<'a> {
     pub(crate) label: &'a str,
-    pub(crate) above: Above,
+    pub(crate) above: InheritedFrom,
     pub(crate) given: String,
     pub(crate) given_name: String,
     pub(crate) chosen: Option<String>,
     pub(crate) values: Vec<(String, String)>,
 }
 
-impl MarkedChoice<'_> {
+impl<'a> MarkedChoice<'a> {
     /// The choice of a word an object's row takes from above where the object leaves it out, each word shown by its
     /// name; None for a row with no word from above.
     pub(crate) fn of_row(facts: &ResolvedRow) -> Option<MarkedChoice<'_>> {
@@ -37,12 +41,47 @@ impl MarkedChoice<'_> {
         };
         Some(MarkedChoice {
             label: facts.label,
-            above: above.into(),
+            above,
             given_name: name(&given),
             given,
             chosen,
             values: words.iter().map(|word| (word.clone(), name(word))).collect(),
         })
+    }
+
+    /// The choice of a setting's value among a closed set's values offered, each shown by its word: the value from
+    /// above, and the value a person chose where one was.
+    pub(crate) fn of_set<W: ClosedSet>(
+        setting: &'a SettingDeclaration<ChoiceKind<W>>,
+        above: InheritedFrom,
+        (given, chosen): (W, Option<W>),
+        offered: &[W],
+    ) -> MarkedChoice<'a> {
+        let named = |value: &W| (value.word().to_string(), value.word().to_string());
+        MarkedChoice {
+            label: setting.label(),
+            above,
+            given: given.word().to_string(),
+            given_name: given.word().to_string(),
+            chosen: chosen.map(|value| value.word().to_string()),
+            values: offered.iter().map(named).collect(),
+        }
+    }
+
+    /// The field, each value a person picks or clears handed to a writer: the value picked, or None to give the
+    /// field back to the level above.
+    pub(crate) fn writing<W: ClosedSet>(
+        self,
+        write: impl Fn(Option<W>) + Clone + 'static,
+    ) -> Field {
+        let cleared = write.clone();
+        self.field()
+            .on_change(move |_, edit| {
+                if let Edit::Choice(chosen) = edit {
+                    write(W::from_word(chosen));
+                }
+            })
+            .on_clear(move |_| cleared(None))
     }
 
     pub(crate) fn field(self) -> Field {

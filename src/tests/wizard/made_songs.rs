@@ -17,7 +17,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
-use llamatron_song_writing::chart::{Chart, WizardChoices};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;

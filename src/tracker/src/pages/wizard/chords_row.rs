@@ -32,12 +32,20 @@ impl ChordBar {
         let picked = texts.iter().position(|text| text == chosen);
         let chord = picked.and_then(|place| CHORD_CHOICES.get(place)).copied();
         if chord.is_some() {
-            self.state.borrow_mut().set_chord(self.part, self.bar, chord);
+            self.set(chord);
         }
     }
 
     fn give_back(&self) {
-        self.state.borrow_mut().set_chord(self.part, self.bar, None);
+        self.set(None);
+    }
+
+    /// The bar's chord for every section of its kind, or None to give the bar back to the subgenre.
+    fn set(&self, chord: Option<Numeral>) {
+        self.state.borrow_mut().change(|choices| {
+            choices.set_chord(self.part, self.bar, chord);
+            Ok(())
+        });
     }
 }
 

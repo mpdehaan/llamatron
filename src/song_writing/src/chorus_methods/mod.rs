@@ -19,9 +19,11 @@ pub mod twelve_bar;
 pub mod words;
 pub mod writer;
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_strings::labels;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::mixed::MixedWriter;
@@ -79,6 +81,20 @@ pub enum ChorusWriter {
     Expectation,
     /// The hook from the stock figures, the other lines from expectation.
     StockHookExpectedRest,
+}
+
+/// The writers, in the order a person is offered them, each by the name a person sees.
+impl ClosedSet for ChorusWriter {
+    const ALL: &'static [ChorusWriter] = &[
+        ChorusWriter::StockFigures,
+        ChorusWriter::Expectation,
+        ChorusWriter::StockHookExpectedRest,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_WRITER_STOCK_FIGURES,
+        labels::MSG_WIZARD_WRITER_EXPECTATION,
+        labels::MSG_WIZARD_WRITER_MIXED,
+    ];
 }
 
 impl ChorusWriter {

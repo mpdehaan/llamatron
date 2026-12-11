@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the clip page.
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::MORPH_STYLE_CHOICES;
@@ -27,7 +28,7 @@ use crate::keybindings::{
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 use crate::testing::{test_names, type_name};
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
@@ -41,7 +42,7 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    let shown = InheritedLabel { value: test_names::TUNE, above: Above::Pattern }.shown();
+    let shown = InheritedLabel { value: test_names::TUNE, above: InheritedFrom::Pattern }.shown();
     type_name(&mut tracker, &shown, test_names::HOOK);
     assert_eq!(clip_name(&tracker), Some(test_names::HOOK.to_string()));
     press(&mut tracker, &FieldKeys::CLEAR);
@@ -285,7 +286,7 @@ fn a_clips_name_takes_more_characters_than_other_names() {
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     press(&mut tracker, &FieldKeys::ENTER);
-    let shown = InheritedLabel { value: test_names::TUNE, above: Above::Pattern }.shown();
+    let shown = InheritedLabel { value: test_names::TUNE, above: InheritedFrom::Pattern }.shown();
     let long: String =
         test_names::HOOK.chars().cycle().take(MAX_NAME_LENGTH as usize + 1).collect();
     type_name(&mut tracker, &shown, &long);
@@ -504,7 +505,7 @@ fn a_ramps_start_the_clip_leaves_out_shows_its_scenes_and_steps_from_it() {
     turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_VELOCITY_TAB);
     go_down_to(&mut tracker, labels::MSG_START_RAMP_PART);
     let from_scene =
-        InheritedLabel { value: &shown::percent(SCENE_START), above: Above::Scene }.shown();
+        InheritedLabel { value: &shown::percent(SCENE_START), above: InheritedFrom::Scene }.shown();
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_START_RAMP_PART);
     assert_eq!(shown, Some(from_scene));
     press(&mut tracker, &ValueKeys::MORE);

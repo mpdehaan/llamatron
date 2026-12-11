@@ -6,7 +6,9 @@
 //! louder (WIZ-21.2). A player enters each state at an Energy of its own, so that the band never changes all at once
 //! (WIZ-21.3), and is out below the first.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_strings::labels;
 
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
@@ -135,14 +137,23 @@ pub enum BarRouting {
     KeysBand(&'static KeysBandStyle),
 }
 
-/// The kinds of player, in the order a person is offered them.
-pub const PLAYER_TYPES: [MemberType; 5] = [
-    MemberType::Anchors,
-    MemberType::Busy,
-    MemberType::Melodic,
-    MemberType::LeavesMostOut,
-    MemberType::ShowsOff,
-];
+/// The kinds of player, in the order a person is offered them, each by the name a person sees.
+impl ClosedSet for MemberType {
+    const ALL: &'static [MemberType] = &[
+        MemberType::Anchors,
+        MemberType::Busy,
+        MemberType::Melodic,
+        MemberType::LeavesMostOut,
+        MemberType::ShowsOff,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_TYPE_ANCHORS,
+        labels::MSG_WIZARD_TYPE_BUSY,
+        labels::MSG_WIZARD_TYPE_MELODIC,
+        labels::MSG_WIZARD_TYPE_LEAVES_MOST_OUT,
+        labels::MSG_WIZARD_TYPE_SHOWS_OFF,
+    ];
+}
 
 /// One melodic player of a subgenre's band.
 #[derive(Debug)]

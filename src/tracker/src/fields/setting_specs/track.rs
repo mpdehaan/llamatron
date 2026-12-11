@@ -4,6 +4,7 @@
 //! Specs for the settings of a track.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
@@ -21,7 +22,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(TRACK_TYPE.id()) },
@@ -68,7 +69,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
             let song_groove = song.get(&song::GROOVE);
-            let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
+            let from_song = InheritedLabel { value: &song_groove, above: InheritedFrom::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),

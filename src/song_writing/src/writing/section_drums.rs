@@ -10,6 +10,9 @@
 //! ride from the climb; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth. A person may give any section another of these shapes.
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
 use crate::band::Intensity;
 use crate::chart::{PreChorusDrums, Section, SectionKind};
 use crate::drums::{DrumBar, DrumStyle, DrumTrack, KitPieceKind};
@@ -18,15 +21,25 @@ use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
 use crate::writing::figure::{StepFigure, StepSound, Stroke};
 
-/// Every shape, in the order a person picks among them.
-pub const DRUM_SHAPES: [DrumShape; 6] = [
-    DrumShape::Plain,
-    DrumShape::Build,
-    DrumShape::DropThenBuild,
-    DrumShape::HalfTime,
-    DrumShape::LayeredIntro,
-    DrumShape::SoloStages,
-];
+/// Every shape, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for DrumShape {
+    const ALL: &'static [DrumShape] = &[
+        DrumShape::Plain,
+        DrumShape::Build,
+        DrumShape::DropThenBuild,
+        DrumShape::HalfTime,
+        DrumShape::LayeredIntro,
+        DrumShape::SoloStages,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_DRUMS_PLAIN,
+        labels::MSG_WIZARD_DRUMS_BUILD,
+        labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD,
+        labels::MSG_WIZARD_DRUMS_HALF_TIME,
+        labels::MSG_WIZARD_DRUMS_LAYERED,
+        labels::MSG_WIZARD_DRUMS_SOLO_STAGES,
+    ];
+}
 
 /// The bars of a drummer's figure, the second adding its pieces.
 const BARS_IN_A_FIGURE: usize = 2;

@@ -7,7 +7,8 @@
 
 use llamatron_model::schema::tables::constants::genres::{BAROQUE, POP};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_methods::operations::Operation;
 use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};

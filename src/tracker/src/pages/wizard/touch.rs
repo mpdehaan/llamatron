@@ -6,6 +6,7 @@
 //! settings that say what plays and what it reads (the instrument, the tracks it follows, the sections table) are the
 //! wizard's own and are left out.
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
@@ -13,7 +14,8 @@ use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::musician::TOUCH_SETTINGS;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_song_writing::band_choices::{MemberChoices, TouchSetting};
+use llamatron_song_writing::band_choices::TouchSetting;
+use llamatron_song_writing::choices::member::MemberChoices;
 use llamatron_strings::generator_texts::musician;
 
 use super::names::from;
@@ -21,7 +23,6 @@ use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
 use crate::fields::marked_choice::MarkedChoice;
-use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// One touch setting as a Musician's row describes it on a Musician with nothing set.
@@ -127,7 +128,7 @@ impl MemberTouch<'_> {
         let field = match typed {
             Some(typed) => MarkedChoice {
                 label: view.facts.label,
-                above: Above::Type,
+                above: InheritedFrom::Type,
                 given: shown_value(typed),
                 given_name: shown_value(typed),
                 chosen,
@@ -158,7 +159,7 @@ impl MemberTouch<'_> {
         let from_type = typed.and_then(whole_of);
         let number = chosen.or(from_type).unwrap_or_else(|| view.unset_number());
         let value = if chosen.is_none() && from_type.is_some() {
-            from(Above::Type, &number.to_string())
+            from(InheritedFrom::Type, &number.to_string())
         } else {
             number.to_string()
         };
@@ -185,7 +186,10 @@ impl MemberTouch<'_> {
 }
 
 fn set_touch(state: &SharedState, player: usize, setting: SettingId, value: Option<PlainValue>) {
-    state.borrow_mut().set_touch(player, setting, value);
+    state.borrow_mut().change_player(player, |own| {
+        own.set_touch(setting, value);
+        Ok(())
+    });
 }
 
 fn choose_touch(state: &SharedState, player: usize, setting: SettingId, edit: &Edit) {

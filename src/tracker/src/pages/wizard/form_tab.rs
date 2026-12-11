@@ -5,16 +5,22 @@
 //! beside the panel of the node under the cursor. The song's panel holds its arc and Contrast and sums it up; a
 //! section's holds its kind, bars, chords, Energy and who plays in it.
 
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_song_writing::chart::{Chart, ChosenSection, SectionKind, PARTS};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::section::{self, ChosenSection};
+use llamatron_song_writing::choices::{ARC, CONTRAST};
 use llamatron_song_writing::energy::{
-    ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
+    Arc, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
 };
 use llamatron_song_writing::form::{FEWEST_BARS, MOST_BARS};
 
 use super::chords_row::chords_field;
 use super::entry_field::{entry_field, fade_field};
-use super::names::{arc_name, from, section_name};
+use super::names::{from, section_name};
 use super::section_drums_field::section_drums_field;
 use super::song_fields::song_choice_fields;
 use super::state::TreeTab;
@@ -27,7 +33,6 @@ use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::page::clock_from_rational;
 use crate::prelude::*;
-use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::controls::tree_node::NodeFigures;
@@ -52,26 +57,25 @@ struct SectionPlace {
 }
 
 impl SectionPlace {
-    fn change(&self, change: impl FnOnce(&mut ChosenSection)) {
+    fn change(&self, change: impl FnOnce(&mut ChosenSection) -> Result<(), Refusal>) {
         self.state.borrow_mut().change_section(self.place, change);
     }
 
     fn choose_kind(&self, edit: &Edit) {
         let Edit::Choice(chosen) = edit else { return };
-        let part = PARTS.iter().copied().find(|part| part.section_kind() == chosen);
-        if let Some(part) = part {
-            self.change(|own| own.section.part = part);
+        if let Some(part) = SectionKind::from_word(chosen) {
+            self.change(|own| own.set(&section::KIND, Some(part)));
         }
     }
 
     fn choose_bars(&self, edit: &Edit) {
-        let Edit::Number(bars) = edit else { return };
-        let bars = usize::try_from(*bars).unwrap_or(FEWEST_BARS);
-        self.change(|own| own.section.bars = bars);
+        if let Edit::Number(bars) = edit {
+            self.change(|own| own.set(&section::BARS, Some(*bars)));
+        }
     }
 
     fn set_energy(&self, energy: Option<i64>) {
-        self.change(|own| own.energy = energy);
+        self.change(|own| own.set(&section::ENERGY, energy));
     }
 
     fn choose_energy(&self, edit: &Edit) {
@@ -82,7 +86,10 @@ impl SectionPlace {
 
     /// Sets whether a player plays in the section, or gives it back to the Energy with None.
     fn set_plays(&self, slot: MemberSlot, chosen: Option<bool>) {
-        self.change(|own| slot.set(&mut own.plays, chosen));
+        self.change(|own| {
+            slot.set(&mut own.plays, chosen);
+            Ok(())
+        });
     }
 }
 
@@ -122,47 +129,27 @@ fn gauge_text(number: i64, lowest: i64, highest: i64, value: &str) -> String {
     })
 }
 
-fn choose_arc(state: &SharedState, edit: &Edit) {
-    let Edit::Choice(chosen) = edit else { return };
-    let arc = ARCS.iter().copied().find(|arc| arc_name(*arc) == chosen);
-    if arc.is_some() {
-        state.borrow_mut().set_arc(arc);
-    }
-}
-
 fn choose_contrast(state: &SharedState, edit: &Edit) {
     if let Edit::Number(contrast) = edit {
-        state.borrow_mut().set_contrast(Some(*contrast));
+        state.borrow_mut().change(|choices| choices.set(&CONTRAST, Some(*contrast)));
     }
 }
 
 fn arc_field(state: &SharedState) -> Field {
     let choices = state.borrow().choices().clone();
-    let usual = choices.subgenre().usual_arc();
-    let values =
-        ARCS.iter().map(|arc| (arc_name(*arc).to_string(), arc_name(*arc).to_string())).collect();
+    let given = (choices.subgenre().usual_arc(), choices.own(&ARC));
     let changed = state.clone();
-    let cleared = state.clone();
-    MarkedChoice {
-        label: labels::MSG_WIZARD_ARC_LABEL,
-        above: Above::Subgenre,
-        given: arc_name(usual).to_string(),
-        given_name: arc_name(usual).to_string(),
-        chosen: choices.arc().map(|arc| arc_name(arc).to_string()),
-        values,
-    }
-    .field()
-    .on_change(move |_, edit| choose_arc(&changed, edit))
-    .on_clear(move |_| cleared.borrow_mut().set_arc(None))
+    MarkedChoice::of_set(&ARC, InheritedFrom::Subgenre, given, Arc::ALL)
+        .writing(move |arc| changed.borrow_mut().change(|choices| choices.set(&ARC, arc)))
 }
 
 fn contrast_field(state: &SharedState) -> Field {
     let choices = state.borrow().choices().clone();
-    let contrast = choices.contrast();
+    let contrast = choices.own(&CONTRAST);
     let number = contrast.unwrap_or(choices.subgenre().contrast.energy_contrast());
     let value = match contrast {
         Some(_) => number.to_string(),
-        None => from(Above::Subgenre, &number.to_string()),
+        None => from(InheritedFrom::Subgenre, &number.to_string()),
     };
     let changed = state.clone();
     let cleared = state.clone();
@@ -176,7 +163,7 @@ fn contrast_field(state: &SharedState) -> Field {
         ..NumberField::default()
     })
     .on_change(move |_, edit| choose_contrast(&changed, edit))
-    .on_clear(move |_| cleared.borrow_mut().set_contrast(None));
+    .on_clear(move |_| cleared.borrow_mut().change(|choices| choices.set(&CONTRAST, None)));
     match contrast {
         Some(_) => field.with_clear(Clearing::Reset),
         None => field,
@@ -216,12 +203,12 @@ fn song_panel(view: &FormTabInputs<'_>) -> TabColumn {
 }
 
 fn kind_field(section: &SectionPlace, part: SectionKind) -> Field {
-    let choices = PARTS.iter().map(|part| part.section_kind().to_string()).collect();
+    let choices = SectionKind::WORDS.iter().map(|word| word.to_string()).collect();
     let changed = section.clone();
     Field::choice(ChoiceField {
         label: labels::MSG_KIND_LABEL,
         choices,
-        current: part.section_kind(),
+        current: part.word(),
         ..ChoiceField::default()
     })
     .on_change(move |_, edit| changed.choose_kind(edit))
@@ -241,7 +228,8 @@ fn bars_field(section: &SectionPlace, bars: usize) -> Field {
 }
 
 fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
-    let value = if is_own { energy.to_string() } else { from(Above::Arc, &energy.to_string()) };
+    let value =
+        if is_own { energy.to_string() } else { from(InheritedFrom::Arc, &energy.to_string()) };
     let changed = section.clone();
     let cleared = section.clone();
     let field = Field::number(NumberField {
@@ -266,7 +254,7 @@ fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
 fn player_toggle(section: &SectionPlace, player: &MemberInSection<'_>) -> Field {
     let shown = match player.chosen {
         Some(_) => toggle_mark(player.plays).to_string(),
-        None => from(Above::Energy, toggle_mark(player.plays)),
+        None => from(InheritedFrom::Energy, toggle_mark(player.plays)),
     };
     let slot = player.slot;
     let turned = Some(!player.plays);
@@ -316,7 +304,7 @@ fn section_panel(app: &App, view: &FormTabInputs<'_>, place: usize) -> Option<Ta
         .choices()
         .form()
         .and_then(|form| form.get(place))
-        .is_some_and(|own| own.energy.is_some());
+        .is_some_and(|own| own.own(&section::ENERGY).is_some());
     let section = SectionPlace { state: view.state.clone(), place };
     let mut fields = vec![kind_field(&section, played.part), bars_field(&section, played.bars())];
     fields.extend(chords_field(view.state, chart, place));

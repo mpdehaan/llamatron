@@ -5,49 +5,26 @@
 //! an octave below or above, or plays its own part, the octave its instrument fits until a person picks another, Bksp
 //! giving it back.
 
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_song_writing::chart::Chart;
-use llamatron_song_writing::last_chorus::{LeadDouble, LEAD_DOUBLES};
+use llamatron_song_writing::choices::member::DOUBLE;
+use llamatron_song_writing::last_chorus::LeadDouble;
 
 use super::SharedState;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::Field;
 use crate::fields::marked_choice::MarkedChoice;
-use crate::prelude::*;
-use crate::widgets::controls::from_above::Above;
-
-fn double_name(double: LeadDouble) -> String {
-    match double {
-        LeadDouble::Below => labels::MSG_WIZARD_DOUBLE_BELOW,
-        LeadDouble::Above => labels::MSG_WIZARD_DOUBLE_ABOVE,
-        LeadDouble::Off => labels::MSG_WIZARD_DOUBLE_OFF,
-    }
-    .to_string()
-}
-
-/// The way of doubling a person picked, by its name, kept for the player at a place.
-fn choose_double(state: &SharedState, player: usize, edit: &Edit) {
-    let Edit::Choice(chosen) = edit else { return };
-    let picked = LEAD_DOUBLES.iter().copied().find(|double| double_name(*double) == *chosen);
-    state.borrow_mut().set_double(player, picked);
-}
 
 /// The lead's Last chorus field, where the song has a last chorus.
 pub(super) fn double_field(state: &SharedState, chart: &Chart, player: usize) -> Option<Field> {
     let given = chart.subgenre_double(player)?;
     let chosen = chart.band.get(player)?.double;
-    let values =
-        LEAD_DOUBLES.iter().map(|double| (double_name(*double), double_name(*double))).collect();
     let changed = state.clone();
-    let cleared = state.clone();
-    let field = MarkedChoice {
-        label: labels::MSG_WIZARD_LAST_CHORUS_LABEL,
-        above: Above::Subgenre,
-        given: double_name(given),
-        given_name: double_name(given),
-        chosen: chosen.map(double_name),
-        values,
-    }
-    .field()
-    .on_change(move |_, edit| choose_double(&changed, player, edit))
-    .on_clear(move |_| cleared.borrow_mut().set_double(player, None));
+    let field =
+        MarkedChoice::of_set(&DOUBLE, InheritedFrom::Subgenre, (given, chosen), LeadDouble::ALL)
+            .writing(move |double| {
+                changed.borrow_mut().change_player(player, |own| own.set(&DOUBLE, double));
+            });
     Some(field)
 }

@@ -1,39 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names the song wizard's page shows for the wizard's arcs, kinds of player, jobs and sections.
+//! The names the song wizard's page shows for the band's jobs and the song's sections.
 
-use llamatron_song_writing::band::{Job, MemberType};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_song_writing::band::Job;
 use llamatron_song_writing::chart::{Section, SectionKind};
-use llamatron_song_writing::energy::Arc;
 
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
-
-pub(super) fn arc_name(arc: Arc) -> &'static str {
-    match arc {
-        Arc::RisingInSteps => labels::MSG_WIZARD_ARC_RISING_IN_STEPS,
-        Arc::OneLongClimb => labels::MSG_WIZARD_ARC_ONE_LONG_CLIMB,
-        Arc::BigStart => labels::MSG_WIZARD_ARC_BIG_START,
-        Arc::LoudChoruses => labels::MSG_WIZARD_ARC_LOUD_CHORUSES,
-        Arc::PlayerEachSection => labels::MSG_WIZARD_ARC_PLAYER_EACH_SECTION,
-        Arc::BuildAndDropTwice => labels::MSG_WIZARD_ARC_BUILD_AND_DROP_TWICE,
-        Arc::OneLongBreakdown => labels::MSG_WIZARD_ARC_ONE_LONG_BREAKDOWN,
-        Arc::PeakAndQuietClose => labels::MSG_WIZARD_ARC_PEAK_AND_QUIET_CLOSE,
-        Arc::SwellAndFade => labels::MSG_WIZARD_ARC_SWELL_AND_FADE,
-        Arc::Level => labels::MSG_WIZARD_ARC_LEVEL,
-    }
-}
-
-pub(super) fn type_name(player_type: MemberType) -> &'static str {
-    match player_type {
-        MemberType::Anchors => labels::MSG_WIZARD_TYPE_ANCHORS,
-        MemberType::Busy => labels::MSG_WIZARD_TYPE_BUSY,
-        MemberType::Melodic => labels::MSG_WIZARD_TYPE_MELODIC,
-        MemberType::LeavesMostOut => labels::MSG_WIZARD_TYPE_LEAVES_MOST_OUT,
-        MemberType::ShowsOff => labels::MSG_WIZARD_TYPE_SHOWS_OFF,
-    }
-}
+use crate::widgets::controls::from_above::InheritedLabel;
 
 pub(super) fn job_name(job: Job) -> &'static str {
     match job {
@@ -48,7 +24,7 @@ pub(super) fn job_name(job: Job) -> &'static str {
 /// A section's name in the form: its kind alone where the song has one section of the kind, else its kind and its
 /// count among them.
 pub(super) fn section_name(sections: &[Section], section: &Section) -> String {
-    let kind = section.part.section_kind();
+    let kind = section.part.word();
     let of_kind = sections.iter().filter(|other| other.part == section.part).count();
     if of_kind == 1 {
         return kind.to_string();
@@ -70,11 +46,11 @@ pub(super) fn tune_node_name(part: SectionKind) -> String {
         | SectionKind::Bridge
         | SectionKind::Solo => labels::MSG_WIZARD_MELODY_NODE,
     };
-    named(template, &[(fill::PART, part.section_kind().into())])
+    named(template, &[(fill::PART, part.word().into())])
 }
 
 /// A value shown with where it comes from.
-pub(super) fn from(above: Above, value: &str) -> String {
+pub(super) fn from(above: InheritedFrom, value: &str) -> String {
     InheritedLabel { value, above }.shown()
 }
 

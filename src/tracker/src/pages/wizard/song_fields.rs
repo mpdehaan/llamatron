@@ -5,215 +5,46 @@
 //! step, and the four strengths of contrast between verse and chorus, each the subgenre's until a person picks another,
 //! Bksp giving it back.
 
-use llamatron_song_writing::chart::{Chart, ChosenLift, WizardChoices};
-use llamatron_song_writing::contrast::{Strength, STRENGTHS};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::{
+    ChosenLift, BAND, BUSYNESS, HEIGHT, KEY_CHANGE, KIND, LONG_NOTES,
+};
+use llamatron_song_writing::contrast::Strength;
 use llamatron_song_writing::song_kind::SongKind;
 
 use super::SharedState;
-use crate::fields::field::{Edit, Field};
+use crate::fields::field::Field;
 use crate::fields::marked_choice::MarkedChoice;
-use crate::prelude::*;
-use crate::widgets::controls::from_above::Above;
 
-/// The choices of whether the last chorus rises.
-const KEY_CHANGES: [ChosenLift; 2] = [ChosenLift::Rises, ChosenLift::Kept];
-
-/// Every kind of song, by which a picked kind's name is found; a subgenre offers only its own.
-const SONG_KINDS: [SongKind; 8] = [
-    SongKind::ContrastingVerseAndChorus,
-    SongKind::VerseAndChorusOnOneLoop,
-    SongKind::VerseWithRefrain,
-    SongKind::TwelveBar,
-    SongKind::GrooveAndChant,
-    SongKind::BuildAndDrop,
-    SongKind::LayersOnATerrace,
-    SongKind::Drift,
-];
-
-/// What a choice's field shows: its label, the value the subgenre gives, the person's where chosen, and the values
-/// offered.
-struct SongChoiceView<'a, T> {
-    label: &'static str,
-    given: T,
-    chosen: Option<T>,
-    offered: &'a [T],
-}
-
-fn kind_name(kind: SongKind) -> String {
-    match kind {
-        SongKind::ContrastingVerseAndChorus => labels::MSG_WIZARD_KIND_CONTRASTING,
-        SongKind::VerseAndChorusOnOneLoop => labels::MSG_WIZARD_KIND_ONE_LOOP,
-        SongKind::VerseWithRefrain => labels::MSG_WIZARD_KIND_REFRAIN,
-        SongKind::TwelveBar => labels::MSG_WIZARD_KIND_TWELVE_BAR,
-        SongKind::GrooveAndChant => labels::MSG_WIZARD_KIND_GROOVE,
-        SongKind::BuildAndDrop => labels::MSG_WIZARD_KIND_BUILD_AND_DROP,
-        SongKind::LayersOnATerrace => labels::MSG_WIZARD_KIND_TERRACE,
-        SongKind::Drift => labels::MSG_WIZARD_KIND_DRIFT,
-    }
-    .to_string()
-}
-
-fn key_change_name(change: ChosenLift) -> String {
-    match change {
-        ChosenLift::Rises => labels::MSG_WIZARD_KEY_RISES,
-        ChosenLift::Kept => labels::MSG_WIZARD_KEY_KEPT,
-    }
-    .to_string()
-}
-
-fn strength_name(strength: Strength) -> String {
-    match strength {
-        Strength::None => labels::MSG_WIZARD_STRENGTH_NONE,
-        Strength::Slight => labels::MSG_WIZARD_STRENGTH_SLIGHT,
-        Strength::Clear => labels::MSG_WIZARD_STRENGTH_CLEAR,
-        Strength::Strong => labels::MSG_WIZARD_STRENGTH_STRONG,
-    }
-    .to_string()
-}
-
-fn keep_kind(choices: &mut WizardChoices, kind: Option<SongKind>) {
-    choices.set_kind(kind);
-}
-
-fn keep_key_change(choices: &mut WizardChoices, change: Option<ChosenLift>) {
-    choices.set_key_change(change);
-}
-
-fn keep_height(choices: &mut WizardChoices, strength: Option<Strength>) {
-    let mut contrast = choices.contrast_choice();
-    contrast.height = strength;
-    choices.set_contrast_choice(contrast);
-}
-
-fn keep_busyness(choices: &mut WizardChoices, strength: Option<Strength>) {
-    let mut contrast = choices.contrast_choice();
-    contrast.busyness = strength;
-    choices.set_contrast_choice(contrast);
-}
-
-fn keep_long_notes(choices: &mut WizardChoices, strength: Option<Strength>) {
-    let mut contrast = choices.contrast_choice();
-    contrast.long_notes = strength;
-    choices.set_contrast_choice(contrast);
-}
-
-fn keep_band(choices: &mut WizardChoices, strength: Option<Strength>) {
-    let mut contrast = choices.contrast_choice();
-    contrast.band = strength;
-    choices.set_contrast_choice(contrast);
-}
-
-/// How one of the song's choices is picked: its values, how each is named, and where it is kept.
-#[derive(Clone, Copy)]
-struct SongPick<T: 'static> {
-    values: &'static [T],
-    name: fn(T) -> String,
-    keep: fn(&mut WizardChoices, Option<T>),
-}
-
-impl<T: Copy + PartialEq + 'static> SongPick<T> {
-    /// The value a person picked, by its name.
-    fn choose(self, state: &SharedState, edit: &Edit) {
-        let Edit::Choice(chosen) = edit else { return };
-        let name = self.name;
-        let picked = self.values.iter().copied().find(|value| name(*value) == *chosen);
-        state.borrow_mut().set_song_choice(self.keep, picked);
-    }
-
-    /// The choice given back to the subgenre.
-    fn give_back(self, state: &SharedState) {
-        state.borrow_mut().set_song_choice::<T>(self.keep, None);
-    }
-
-    /// The choice's field, as its view says.
-    fn field(self, state: &SharedState, view: &SongChoiceView<'_, T>) -> Field {
-        let name = self.name;
-        let values = view.offered.iter().map(|value| (name(*value), name(*value))).collect();
-        let changed = state.clone();
-        let cleared = state.clone();
-        MarkedChoice {
-            label: view.label,
-            above: Above::Subgenre,
-            given: name(view.given),
-            given_name: name(view.given),
-            chosen: view.chosen.map(name),
-            values,
-        }
-        .field()
-        .on_change(move |_, edit| self.choose(&changed, edit))
-        .on_clear(move |_| self.give_back(&cleared))
-    }
-}
-
-/// The kind of song's field, among the subgenre's kinds.
-fn kind_field(state: &SharedState, chart: &Chart, chosen: Option<SongKind>) -> Field {
-    let offered: Vec<SongKind> =
-        chart.subgenre.kinds.entries().iter().map(|share| share.value).collect();
-    let pick = SongPick { values: &SONG_KINDS, name: kind_name, keep: keep_kind };
-    let view = SongChoiceView {
-        label: labels::MSG_WIZARD_KIND_OF_SONG_LABEL,
-        given: chart.subgenre_draws.kind,
-        chosen,
-        offered: &offered,
-    };
-    pick.field(state, &view)
-}
-
-/// A strength of contrast's field: its label, the subgenre's strength and the person's where chosen.
-fn strength_field(
+/// A choice of the song's among the values offered, the subgenre's marked first.
+fn song_choice_field<W: ClosedSet>(
     state: &SharedState,
-    label: &'static str,
-    keep: fn(&mut WizardChoices, Option<Strength>),
-    (given, chosen): (Strength, Option<Strength>),
+    setting: &'static SettingDeclaration<ChoiceKind<W>>,
+    given: W,
+    offered: &[W],
 ) -> Field {
-    let pick = SongPick { values: &STRENGTHS, name: strength_name, keep };
-    let view = SongChoiceView { label, given, chosen, offered: &STRENGTHS };
-    pick.field(state, &view)
-}
-
-/// The key change's field: whether the last chorus rises, the subgenre's draw until a person picks.
-fn key_change_field(state: &SharedState, chart: &Chart, chosen: Option<ChosenLift>) -> Field {
-    let pick = SongPick { values: &KEY_CHANGES, name: key_change_name, keep: keep_key_change };
-    let view = SongChoiceView {
-        label: labels::MSG_WIZARD_KEY_CHANGE_LABEL,
-        given: chart.subgenre_draws.key_change,
-        chosen,
-        offered: &KEY_CHANGES,
-    };
-    pick.field(state, &view)
+    let chosen = state.borrow().choices().own(setting);
+    let changed = state.clone();
+    MarkedChoice::of_set(setting, InheritedFrom::Subgenre, (given, chosen), offered)
+        .writing(move |value| changed.borrow_mut().change(|choices| choices.set(setting, value)))
 }
 
 /// The song panel's fields for the kind of song, the key change and the four strengths of contrast.
 pub(super) fn song_choice_fields(state: &SharedState, chart: &Chart) -> Vec<Field> {
-    let choices = state.borrow().choices().clone();
+    let kinds: Vec<SongKind> =
+        chart.subgenre.kinds.entries().iter().map(|share| share.value).collect();
     let given = chart.subgenre.contrast;
-    let chosen = choices.contrast_choice();
     vec![
-        kind_field(state, chart, choices.kind()),
-        key_change_field(state, chart, choices.key_change()),
-        strength_field(
-            state,
-            labels::MSG_WIZARD_HEIGHT_LABEL,
-            keep_height,
-            (given.height, chosen.height),
-        ),
-        strength_field(
-            state,
-            labels::MSG_WIZARD_BUSYNESS_LABEL,
-            keep_busyness,
-            (given.busyness, chosen.busyness),
-        ),
-        strength_field(
-            state,
-            labels::MSG_WIZARD_LONG_NOTES_LABEL,
-            keep_long_notes,
-            (given.long_notes, chosen.long_notes),
-        ),
-        strength_field(
-            state,
-            labels::MSG_WIZARD_BAND_CONTRAST_LABEL,
-            keep_band,
-            (given.band, chosen.band),
-        ),
+        song_choice_field(state, &KIND, chart.subgenre_draws.kind, &kinds),
+        song_choice_field(state, &KEY_CHANGE, chart.subgenre_draws.key_change, ChosenLift::ALL),
+        song_choice_field(state, &HEIGHT, given.height, Strength::ALL),
+        song_choice_field(state, &BUSYNESS, given.busyness, Strength::ALL),
+        song_choice_field(state, &LONG_NOTES, given.long_notes, Strength::ALL),
+        song_choice_field(state, &BAND, given.band, Strength::ALL),
     ]
 }

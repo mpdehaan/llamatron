@@ -7,11 +7,15 @@
 //! statements of its tune, half its length. A verse that carries the song's main tune keeps its notes, since the hook's
 //! rhythm never changes. A person may pick a returning verse's first change and its second, or no second.
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_strings::labels;
 
-use crate::chart::{ChosenSection, Section, SectionKind};
+use crate::chart::{Section, SectionKind};
+use crate::choices::section::{self, ChosenSection};
 use crate::chorus_methods::lines::LINE_TICKS;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::shares::{share, Weighted, WeightedChoices};
@@ -31,6 +35,24 @@ pub enum VerseChange {
 pub const PICKED_CHANGES: [VerseChange; 4] =
     [VerseChange::NewPickups, VerseChange::SplitNote, VerseChange::JoinedNotes, VerseChange::Fills];
 
+/// Every change, each by the name a person sees.
+impl ClosedSet for VerseChange {
+    const ALL: &'static [VerseChange] = &[
+        VerseChange::NewPickups,
+        VerseChange::SplitNote,
+        VerseChange::JoinedNotes,
+        VerseChange::Fills,
+        VerseChange::HalfLength,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_CHANGE_PICKUPS,
+        labels::MSG_WIZARD_CHANGE_SPLIT,
+        labels::MSG_WIZARD_CHANGE_JOINED,
+        labels::MSG_WIZARD_CHANGE_FILLS,
+        labels::MSG_WIZARD_CHANGE_HALF,
+    ];
+}
+
 /// A person's second change for a returning verse: another change, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SecondChange {
@@ -38,27 +60,22 @@ pub enum SecondChange {
     Nothing,
 }
 
-/// A person's choice of a returning verse's changes, each None where the wizard's draw stands.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ChosenChanges {
-    pub first: Option<VerseChange>,
-    pub second: Option<SecondChange>,
-}
-
-impl ChosenChanges {
-    /// The changes a verse takes: the person's over the drawn ones, a second that repeats the first left out.
-    fn over(self, drawn: &[VerseChange]) -> Vec<VerseChange> {
-        let drawn_first = drawn.first().copied().unwrap_or(VerseChange::NewPickups);
-        let first = self.first.unwrap_or(drawn_first);
-        let second = match self.second {
-            Some(SecondChange::Also(change)) => Some(change),
-            Some(SecondChange::Nothing) => None,
-            None => drawn.get(1).copied(),
-        };
-        let mut changes = vec![first];
-        changes.extend(second.filter(|change| *change != first));
-        changes
-    }
+/// The second changes a person picks among, none first, each by the name a person sees.
+impl ClosedSet for SecondChange {
+    const ALL: &'static [SecondChange] = &[
+        SecondChange::Nothing,
+        SecondChange::Also(VerseChange::NewPickups),
+        SecondChange::Also(VerseChange::SplitNote),
+        SecondChange::Also(VerseChange::JoinedNotes),
+        SecondChange::Also(VerseChange::Fills),
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_CHANGE_NONE,
+        labels::MSG_WIZARD_CHANGE_PICKUPS,
+        labels::MSG_WIZARD_CHANGE_SPLIT,
+        labels::MSG_WIZARD_CHANGE_JOINED,
+        labels::MSG_WIZARD_CHANGE_FILLS,
+    ];
 }
 
 /// How often each change is drawn (judgment).
@@ -107,16 +124,16 @@ impl VerseReturns {
     pub fn drawn(form: &[ChosenSection], length: VerseLength, draws: &SeededPicks) -> VerseReturns {
         let mut generator = draws.from(DrawSource::VerseReturns);
         let verses: Vec<&ChosenSection> =
-            form.iter().filter(|own| own.section.part == SectionKind::Verse).collect();
+            form.iter().filter(|own| own.section().part == SectionKind::Verse).collect();
         let drawn: Vec<Vec<VerseChange>> = verses
             .iter()
             .skip(1)
             .map(|own| {
-                own.kept_or(drawn_changes(may_halve(length, own.section.bars), &mut generator))
+                own.kept_or(drawn_changes(may_halve(length, own.section().bars), &mut generator))
             })
             .collect();
         let changes =
-            verses.iter().skip(1).zip(&drawn).map(|(own, drawn)| own.changes.over(drawn)).collect();
+            verses.iter().skip(1).zip(&drawn).map(|(own, drawn)| own.changes_over(drawn)).collect();
         VerseReturns { drawn, changes }
     }
 
@@ -143,9 +160,11 @@ impl VerseReturns {
 
     /// A form with each verse that returns at half length halved.
     pub fn shortened(&self, mut form: Vec<ChosenSection>) -> Vec<ChosenSection> {
-        let verses = form.iter_mut().filter(|own| own.section.part == SectionKind::Verse);
+        let verses = form.iter_mut().filter(|own| own.section().part == SectionKind::Verse);
         for (number, own) in (1..).zip(verses) {
-            own.section.bars = self.bars_of(number, own.section.bars);
+            let bars = self.bars_of(number, own.section().bars);
+            // Half a verse of whole statements of its tune is still a bar or more, so the bars are never refused.
+            let _ = own.set(&section::BARS, Some(bars as i64));
         }
         form
     }

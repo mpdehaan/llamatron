@@ -24,6 +24,7 @@ pub mod tune;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
@@ -253,12 +254,11 @@ impl SongWriter<'_> {
     /// the set made for it.
     fn add_swing(&mut self) -> Result<(), String> {
         let swing = self.chart.frame.drummer.swing;
-        let Some((template, percent)) = swing.named() else {
+        let Some(groove) = swing.groove() else {
             return Ok(());
         };
-        let mut name = named(template, &[(fill::NUMBER, percent.into())]);
-        let made = swing.groove().filter(|_| !FACTORY_GROOVE_NAMES.contains(&name.as_str()));
-        if let Some(groove) = made {
+        let mut name = swing.word().to_string();
+        if !FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
             name = self.set.free_name(SetSection::GROOVES, &name);
             self.add_item(SetSection::GROOVES, &name, Item::Groove(groove))?;
         }
@@ -437,7 +437,7 @@ impl SongWriter<'_> {
 
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
     fn add_scene(&mut self, place: usize, section: &Section) -> Result<(), String> {
-        let kind = section.part.section_kind();
+        let kind = section.part.word();
         let fills = [(fill::PART, kind.into()), (fill::NUMBER, section.number.into())];
         let scene = named(MSG_WIZARD_SCENE, &fills);
         let index = self.add_section_scene(&scene, kind)?;

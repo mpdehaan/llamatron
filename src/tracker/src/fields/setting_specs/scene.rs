@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scene.
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
@@ -15,7 +16,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{SceneRef, SettingsTarget};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 
 pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
@@ -53,7 +54,7 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.own(&scene::GROOVE) {
         None => {
             let song_groove = song.get(&song::GROOVE);
-            let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
+            let from_song = InheritedLabel { value: &song_groove, above: InheritedFrom::Song };
             from_song.shown()
         }
         Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),

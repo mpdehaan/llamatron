@@ -9,7 +9,8 @@
 use std::collections::BTreeSet;
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, WizardChoices};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::chorus_methods::twelve_bar::TwelveBarForm;
 use llamatron_song_writing::chorus_methods::ChorusWriter;

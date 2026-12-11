@@ -11,9 +11,11 @@
 //! home; where a pre-chorus comes between, the
 //! pre-chorus takes the hand-off and the verse ends half.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_strings::labels;
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_TICKS, STRONG_BEAT_TICKS};
 use crate::chorus_methods::plans::{written_chorus, ChorusInputs, LinePlan};
@@ -45,6 +47,23 @@ pub enum HookBorrowing {
     OppositeShape,
     /// The hook's figure on fewer notes and lower: songs whose verse and chorus share their chords.
     SameFigureThinner,
+}
+
+/// The threads a verse may borrow from the hook, in the order a person is offered them, each by the name a person
+/// sees.
+impl ClosedSet for HookBorrowing {
+    const ALL: &'static [HookBorrowing] = &[
+        HookBorrowing::Nothing,
+        HookBorrowing::RhythmEcho,
+        HookBorrowing::OppositeShape,
+        HookBorrowing::SameFigureThinner,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_THREAD_NONE,
+        labels::MSG_WIZARD_THREAD_RHYTHM_ECHO,
+        labels::MSG_WIZARD_THREAD_OPPOSITE_SHAPE,
+        labels::MSG_WIZARD_THREAD_FIGURE_THINNER,
+    ];
 }
 
 /// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its plan, its thread,

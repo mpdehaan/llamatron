@@ -6,23 +6,16 @@
 
 use std::rc::Rc;
 
-use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::values::scale::ScaleType;
-use llamatron_music_theory::numeral::Numeral;
-use llamatron_song_writing::band::MemberType;
-use llamatron_song_writing::band_choices::MemberChoices;
-use llamatron_song_writing::chart::{
-    Chart, ChosenSection, DrummerChoices, SectionKind, WizardChoices,
-};
-use llamatron_song_writing::composition::Composition;
-use llamatron_song_writing::energy::Arc;
-use llamatron_song_writing::form::FormSection;
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::composition::Composition;
+use llamatron_song_writing::choices::member::MemberChoices;
+use llamatron_song_writing::choices::section::ChosenSection;
+use llamatron_song_writing::choices::{WizardChoices, KEY, SCALE};
 use llamatron_song_writing::genres::SUBGENRES;
-use llamatron_song_writing::last_chorus::LeadDouble;
-use llamatron_song_writing::returns::ChosenChanges;
 use llamatron_song_writing::subgenre::Subgenre;
 
 use super::composition_editing::TuneEdit;
@@ -109,95 +102,33 @@ impl WizardState {
         &self.choices
     }
 
-    /// Changes the choices, which every chart written before then no longer shows.
-    pub(super) fn change(&mut self, change: impl FnOnce(&mut WizardChoices)) {
-        change(&mut self.choices);
-        self.revision += 1;
-    }
-
-    pub(super) fn set_key(&mut self, key: Option<&'static str>) {
-        self.change(|choices| choices.set_key(key));
-    }
-
-    pub(super) fn set_tempo(&mut self, tempo: Option<i64>) {
-        self.change(|choices| choices.set_tempo(tempo));
-    }
-
-    pub(super) fn set_scale(&mut self, scale: Option<ScaleType>) {
-        self.change(|choices| choices.set_scale(scale));
-    }
-
-    pub(super) fn set_arc(&mut self, arc: Option<Arc>) {
-        self.change(|choices| choices.set_arc(arc));
-    }
-
-    pub(super) fn set_contrast(&mut self, contrast: Option<i64>) {
-        self.change(|choices| choices.set_contrast(contrast));
-    }
-
-    /// A bar's chord for every section of a kind, or None to give the bar back to the subgenre.
-    pub(super) fn set_chord(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
-        self.change(|choices| choices.set_chord(part, bar, chord));
-    }
-
-    /// Changes a person's choice about one player of the band.
-    fn change_player(&mut self, player: usize, change: impl FnOnce(&mut MemberChoices)) {
-        if let Some(choice) = self.choices.player_mut(player) {
-            change(choice);
+    /// Changes the choices, which every chart written before then no longer shows; a value one of the choices'
+    /// objects refuses changes nothing, and the page offers none.
+    pub(super) fn change(
+        &mut self,
+        change: impl FnOnce(&mut WizardChoices) -> Result<(), Refusal>,
+    ) {
+        if change(&mut self.choices).is_ok() {
+            self.revision += 1;
         }
-        self.revision += 1;
     }
 
-    pub(super) fn set_plays(&mut self, player: usize, is_in: Option<bool>) {
-        self.change_player(player, |choice| choice.is_in = is_in);
-    }
-
-    pub(super) fn set_double(&mut self, player: usize, double: Option<LeadDouble>) {
-        self.change_player(player, |choice| choice.double = double);
-    }
-
-    pub(super) fn set_player_type(&mut self, player: usize, player_type: Option<MemberType>) {
-        self.change_player(player, |choice| choice.player_type = player_type);
-    }
-
-    /// Sets one of a person's choices about the song, kept where `keep` puts it, or gives it back with None.
-    pub(super) fn set_song_choice<T>(
-        &mut self,
-        keep: fn(&mut WizardChoices, Option<T>),
-        value: Option<T>,
-    ) {
-        self.change(|choices| keep(choices, value));
-    }
-
-    /// Sets one of a person's choices about the drummer, kept where `keep` puts it, or gives it back with None.
-    pub(super) fn set_drummer<T>(
-        &mut self,
-        keep: fn(&mut DrummerChoices, Option<T>),
-        value: Option<T>,
-    ) {
-        let mut drummer = self.choices.drummer();
-        keep(&mut drummer, value);
-        self.change(|choices| choices.set_drummer(drummer));
-    }
-
-    pub(super) fn set_sound(&mut self, player: usize, sound: Option<i64>) {
-        self.change_player(player, |choice| choice.sound = sound);
-    }
-
-    /// Sets one of a player's Musician touch settings, or gives it back to the player's type with None.
-    pub(super) fn set_touch(
+    /// Changes a person's choices about one player of the band.
+    pub(super) fn change_player(
         &mut self,
         player: usize,
-        setting: SettingId,
-        value: Option<PlainValue>,
+        change: impl FnOnce(&mut MemberChoices) -> Result<(), Refusal>,
     ) {
-        self.change_player(player, |choice| choice.set_touch(setting, value));
+        self.change(|choices| choices.player_mut(player).map_or(Ok(()), change));
     }
 
     /// Starts again from a subgenre, leaving everything to it, under the same take's seed.
     pub(super) fn set_subgenre(&mut self, subgenre: &'static Subgenre) {
         let seed = self.choices.seed();
-        self.change(|choices| *choices = WizardChoices::new(subgenre, seed));
+        self.change(|choices| {
+            *choices = WizardChoices::new(subgenre, seed);
+            Ok(())
+        });
     }
 
     pub(super) fn set_editing(&mut self, editing: Option<TuneEdit>) {
@@ -210,10 +141,11 @@ impl WizardState {
     }
 
     /// Changes the Composition tab's choices.
-    pub(super) fn change_composition(&mut self, change: impl FnOnce(&mut Composition)) {
-        let mut composition = self.choices.composition().clone();
-        change(&mut composition);
-        self.change(|choices| choices.set_composition(composition));
+    pub(super) fn change_composition(
+        &mut self,
+        change: impl FnOnce(&mut Composition) -> Result<(), Refusal>,
+    ) {
+        self.change(|choices| change(choices.composition_mut()));
     }
 
     pub(super) fn set_name(&mut self, name: &str) {
@@ -246,12 +178,11 @@ impl WizardState {
         let mut choices = self.choices.clone();
         match of {
             ChartPurpose::Chosen => {}
-            ChartPurpose::DrawnKey => choices.set_key(None),
-            ChartPurpose::DrawnScale => choices.set_scale(None),
+            // Taking a setting out is never refused.
+            ChartPurpose::DrawnKey => choices.set(&KEY, None).unwrap_or_default(),
+            ChartPurpose::DrawnScale => choices.set(&SCALE, None).unwrap_or_default(),
             ChartPurpose::DrawnComposition => {
-                let mut drawn = choices.composition().clone();
-                drawn.leave_choices_to_the_subgenre();
-                choices.set_composition(drawn);
+                choices.composition_mut().leave_choices_to_the_subgenre();
             }
         }
         choices
@@ -263,29 +194,28 @@ impl WizardState {
             return own.to_vec();
         }
         let chart = self.chart(ChartPurpose::Chosen);
-        chart
-            .sections
-            .iter()
-            .map(|section| ChosenSection {
-                section: FormSection { part: section.part, bars: section.bars() },
-                energy: None,
-                plays: section.plays.clone(),
-                drums: section.drums,
-                changes: ChosenChanges::default(),
-                drawn_changes: chart.verse_returns.drawn_of(section).to_vec(),
-                enters: section.enters,
-                fade: section.fade,
-            })
-            .collect()
+        chart.sections.iter().map(|section| ChosenSection::as_written(section, &chart)).collect()
     }
 
-    /// Changes one section of the form, which makes the form a person's own.
-    pub(super) fn change_section(&mut self, place: usize, change: impl FnOnce(&mut ChosenSection)) {
+    /// Changes one section of the form, which makes the form a person's own; a value the section refuses changes
+    /// nothing.
+    pub(super) fn change_section(
+        &mut self,
+        place: usize,
+        change: impl FnOnce(&mut ChosenSection) -> Result<(), Refusal>,
+    ) {
         let mut form = self.own_form();
-        if let Some(section) = form.get_mut(place) {
-            change(section);
+        if form.get_mut(place).map_or(Ok(()), change).is_ok() {
+            self.set_form(form);
         }
-        self.change(|choices| choices.set_form(Some(form)));
+    }
+
+    /// Makes a form the person's own.
+    fn set_form(&mut self, form: Vec<ChosenSection>) {
+        self.change(|choices| {
+            choices.set_form(Some(form));
+            Ok(())
+        });
     }
 
     /// Adds a section at the end of the form, of the kind and length of the section at a place, its Energy and its
@@ -296,9 +226,9 @@ impl WizardState {
         let Some(model) = form.get(like.min(last)) else {
             return 0;
         };
-        form.push(ChosenSection::of(model.section));
+        form.push(ChosenSection::of(model.section()));
         let added = form.len() - 1;
-        self.change(|choices| choices.set_form(Some(form)));
+        self.set_form(form);
         added
     }
 
@@ -309,7 +239,7 @@ impl WizardState {
             return;
         };
         form.insert(place + 1, copy);
-        self.change(|choices| choices.set_form(Some(form)));
+        self.set_form(form);
     }
 
     pub(super) fn delete_section(&mut self, place: usize) {
@@ -317,7 +247,7 @@ impl WizardState {
         if place < form.len() {
             form.remove(place);
         }
-        self.change(|choices| choices.set_form(Some(form)));
+        self.set_form(form);
     }
 
     /// The node whose panel a tree shows.
@@ -354,7 +284,7 @@ impl WizardState {
         form.swap(from, to);
         self.carrying.place = to;
         self.carrying.cursor_step = Some(step);
-        self.change(|choices| choices.set_form(Some(form)));
+        self.set_form(form);
         true
     }
 

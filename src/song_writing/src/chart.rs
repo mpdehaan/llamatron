@@ -6,18 +6,23 @@
 //! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
 //! its chords, a chord to a bar, and its tune, and last the band and the tempo.
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_strings::labels;
 
-use crate::band_choices::{BandMember, MemberChoices};
+use crate::band_choices::BandMember;
+use crate::choices::section::{self, ChosenSection};
+use crate::choices::{
+    drummer, ChosenLift, WizardChoices, ARC, CONTRAST, KEY, KEY_CHANGE, KIND, TEMPO,
+};
 use crate::chorus_tune::ChorusTune;
-use crate::composition::Composition;
-use crate::contrast::{ContrastStrengths, Strength};
 use crate::draws::{DrawSource, SeededPicks};
 use crate::drums::{DrumFeel, FillStyle};
-use crate::energy::{Arc, EnergyInputs};
+use crate::energy::EnergyInputs;
 use crate::form::{refrain_form, with_pre_choruses, FormSection};
 use crate::grid::RhythmGrid;
 use crate::harmony::{chords_of, chorus_fit, pre_chorus_fit, verse_fit, LoopPick, Loops};
@@ -27,7 +32,7 @@ use crate::main_idea::{choose_main_idea, MainIdea};
 use crate::melody::{solo_line, tune_of, verse_fills, SectionPlan, SectionTuneInputs};
 use crate::own_chords::ChosenChords;
 use crate::pre_chorus_tune::PreChorusTune;
-use crate::returns::{ChosenChanges, VerseChange, VerseLength, VerseReturns};
+use crate::returns::{VerseLength, VerseReturns};
 use crate::riff::{Riff, RIFF_PARTS};
 use crate::solo::SoloInputs;
 use crate::song_kind::SongKind;
@@ -62,33 +67,34 @@ pub enum Fade {
     Out,
 }
 
-/// Every fade, in the order a person picks among them.
-pub const FADES: [Fade; 3] = [Fade::Not, Fade::In, Fade::Out];
+/// Every fade, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for Fade {
+    const ALL: &'static [Fade] = &[Fade::Not, Fade::In, Fade::Out];
+    const WORDS: &'static [&'static str] =
+        &[labels::MSG_WIZARD_FADE_NONE, labels::MSG_WIZARD_FADE_IN, labels::MSG_WIZARD_FADE_OUT];
+}
 
-/// The kinds of section a person may give a section, in the order a song meets them.
-pub const PARTS: [SectionKind; 7] = [
-    SectionKind::Intro,
-    SectionKind::Verse,
-    SectionKind::PreChorus,
-    SectionKind::Chorus,
-    SectionKind::Bridge,
-    SectionKind::Solo,
-    SectionKind::Ending,
-];
-
-impl SectionKind {
-    /// The kind of section a scene of this part is marked as.
-    pub fn section_kind(self) -> &'static str {
-        match self {
-            SectionKind::Intro => SectionKindWords::INTRO,
-            SectionKind::Verse => SectionKindWords::VERSE,
-            SectionKind::PreChorus => SectionKindWords::PRE_CHORUS,
-            SectionKind::Chorus => SectionKindWords::CHORUS,
-            SectionKind::Bridge => SectionKindWords::BRIDGE,
-            SectionKind::Solo => SectionKindWords::SOLO,
-            SectionKind::Ending => SectionKindWords::ENDING,
-        }
-    }
+/// The kinds of section a person may give a section, in the order a song meets them, each by the kind of section a
+/// scene of it is marked as, which is the name a person sees.
+impl ClosedSet for SectionKind {
+    const ALL: &'static [SectionKind] = &[
+        SectionKind::Intro,
+        SectionKind::Verse,
+        SectionKind::PreChorus,
+        SectionKind::Chorus,
+        SectionKind::Bridge,
+        SectionKind::Solo,
+        SectionKind::Ending,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        SectionKindWords::INTRO,
+        SectionKindWords::VERSE,
+        SectionKindWords::PRE_CHORUS,
+        SectionKindWords::CHORUS,
+        SectionKindWords::BRIDGE,
+        SectionKindWords::SOLO,
+        SectionKindWords::ENDING,
+    ];
 }
 
 /// A section of the song: its part, which statement of that part it is (counted from 1), its chords, a bar each, its
@@ -141,85 +147,6 @@ impl PreChorusDrums {
     }
 }
 
-/// A section of a person's own form: its kind and bars, and its Energy and its players where a person chose them.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChosenSection {
-    pub section: FormSection,
-    pub energy: Option<i64>,
-    pub plays: Vec<Option<bool>>,
-    /// How a person chose that the drums shape the section, where chosen.
-    pub drums: Option<DrumShape>,
-    /// How a person chose that the section changes as a verse returns.
-    pub changes: ChosenChanges,
-    /// How a person chose that the band enters the section, where chosen.
-    pub enters: Option<SectionEntry>,
-    /// Whether the section fades.
-    pub fade: Fade,
-    /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
-    /// the song does not change under an edit elsewhere; empty where the wizard draws them.
-    pub drawn_changes: Vec<VerseChange>,
-}
-
-impl ChosenSection {
-    pub fn of(section: FormSection) -> ChosenSection {
-        ChosenSection {
-            section,
-            energy: None,
-            plays: Vec::new(),
-            drums: None,
-            changes: ChosenChanges::default(),
-            drawn_changes: Vec::new(),
-            enters: None,
-            fade: Fade::Not,
-        }
-    }
-}
-
-/// What a person chose, or left to the subgenre: the subgenre, the seed, and each choice where made.
-#[derive(Clone)]
-pub struct WizardChoices {
-    subgenre: &'static Subgenre,
-    seed: i64,
-    key: Option<&'static str>,
-    tempo: Option<i64>,
-    scale: Option<ScaleType>,
-    form: Option<Vec<ChosenSection>>,
-    arc: Option<Arc>,
-    contrast: Option<i64>,
-    players: Vec<MemberChoices>,
-    composition: Composition,
-    chords: ChosenChords,
-    drummer: DrummerChoices,
-    kind: Option<SongKind>,
-    key_change: Option<ChosenLift>,
-    contrast_strengths: ContrastChoices,
-}
-
-/// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChosenLift {
-    Rises,
-    Kept,
-}
-
-/// A person's choice of each of the four strengths of contrast, None where the subgenre's stands.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ContrastChoices {
-    pub height: Option<Strength>,
-    pub busyness: Option<Strength>,
-    pub long_notes: Option<Strength>,
-    pub band: Option<Strength>,
-}
-
-/// A person's choices about the drummer, each None where the subgenre's stands.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct DrummerChoices {
-    pub grid: Option<RhythmGrid>,
-    pub swing: Option<Swing>,
-    pub feel: Option<DrumFeel>,
-    pub fills: Option<FillStyle>,
-}
-
 /// How the song's drummer and band play: the grid, the swing, the drummer's feel and fill style, a person's where
 /// chosen, else the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,12 +159,12 @@ pub struct RhythmFeel {
 
 impl RhythmFeel {
     fn of(choices: &WizardChoices) -> RhythmFeel {
-        let (chosen, subgenre) = (choices.drummer, choices.subgenre);
+        let (chosen, subgenre) = (choices.drummer(), choices.subgenre());
         RhythmFeel {
-            grid: chosen.grid.unwrap_or(subgenre.grid),
-            swing: chosen.swing.unwrap_or(subgenre.swing),
-            feel: chosen.feel.unwrap_or(subgenre.drums.feel),
-            fills: chosen.fills.unwrap_or(subgenre.drums.fills),
+            grid: chosen.own(&drummer::GRID).unwrap_or(subgenre.grid),
+            swing: chosen.own(&drummer::SWING).unwrap_or(subgenre.swing),
+            feel: chosen.own(&drummer::FEEL).unwrap_or(subgenre.drums.feel),
+            fills: chosen.own(&drummer::FILLS).unwrap_or(subgenre.drums.fills),
         }
     }
 }
@@ -253,174 +180,17 @@ pub struct SubgenrePicks {
 
 /// The kind of song the subgenre draws by its kinds' shares.
 fn drawn_kind(choices: &WizardChoices, draws: &SeededPicks) -> SongKind {
-    *choices.subgenre.kinds.draw(&mut draws.from(DrawSource::Kind))
+    *choices.subgenre().kinds.draw(&mut draws.from(DrawSource::Kind))
 }
 
 impl SubgenrePicks {
     fn of(choices: &WizardChoices, key: &'static str, draws: &SeededPicks) -> SubgenrePicks {
-        let rises = choices.subgenre.key_change.drawn(key, draws).is_some();
+        let rises = choices.subgenre().key_change.drawn(key, draws).is_some();
         SubgenrePicks {
             kind: drawn_kind(choices, draws),
             pre_chorus_drums: PreChorusDrums::drawn(draws),
             key_change: if rises { ChosenLift::Rises } else { ChosenLift::Kept },
         }
-    }
-}
-
-impl WizardChoices {
-    /// Choices that leave everything to the subgenre.
-    pub fn new(subgenre: &'static Subgenre, seed: i64) -> WizardChoices {
-        WizardChoices {
-            subgenre,
-            seed,
-            key: None,
-            tempo: None,
-            scale: None,
-            form: None,
-            arc: None,
-            contrast: None,
-            players: vec![MemberChoices::default(); subgenre.players.len()],
-            composition: Composition::default(),
-            chords: ChosenChords::default(),
-            drummer: DrummerChoices::default(),
-            kind: None,
-            key_change: None,
-            contrast_strengths: ContrastChoices::default(),
-        }
-    }
-
-    pub fn subgenre(&self) -> &'static Subgenre {
-        self.subgenre
-    }
-
-    pub fn seed(&self) -> i64 {
-        self.seed
-    }
-
-    pub fn key(&self) -> Option<&'static str> {
-        self.key
-    }
-
-    pub fn set_key(&mut self, key: Option<&'static str>) {
-        self.key = key;
-    }
-
-    pub fn tempo(&self) -> Option<i64> {
-        self.tempo
-    }
-
-    pub fn set_tempo(&mut self, tempo: Option<i64>) {
-        self.tempo = tempo;
-    }
-
-    /// The scale a person chose: any scale type of seven notes, whatever the subgenre's (SW20).
-    pub fn scale(&self) -> Option<ScaleType> {
-        self.scale
-    }
-
-    pub fn set_scale(&mut self, scale: Option<ScaleType>) {
-        self.scale = scale;
-    }
-
-    /// A person's own form, where one was made.
-    pub fn form(&self) -> Option<&[ChosenSection]> {
-        self.form.as_deref()
-    }
-
-    pub fn set_form(&mut self, form: Option<Vec<ChosenSection>>) {
-        self.form = form;
-    }
-
-    pub fn arc(&self) -> Option<Arc> {
-        self.arc
-    }
-
-    pub fn set_arc(&mut self, arc: Option<Arc>) {
-        self.arc = arc;
-    }
-
-    pub fn contrast(&self) -> Option<i64> {
-        self.contrast
-    }
-
-    pub fn set_contrast(&mut self, contrast: Option<i64>) {
-        self.contrast = contrast;
-    }
-
-    /// A person's choices about each player of the subgenre's band, in the band's order.
-    pub fn players(&self) -> &[MemberChoices] {
-        &self.players
-    }
-
-    /// The choices about one player, to change.
-    pub fn player_mut(&mut self, place: usize) -> Option<&mut MemberChoices> {
-        self.players.get_mut(place)
-    }
-
-    /// The Composition tab's choices.
-    pub fn composition(&self) -> &Composition {
-        &self.composition
-    }
-
-    pub fn set_composition(&mut self, composition: Composition) {
-        self.composition = composition;
-    }
-
-    /// The kind of song a person chose, where chosen.
-    pub fn kind(&self) -> Option<SongKind> {
-        self.kind
-    }
-
-    pub fn set_kind(&mut self, kind: Option<SongKind>) {
-        self.kind = kind;
-    }
-
-    /// Whether a person chose that the last chorus rises or keeps the key, where chosen.
-    pub fn key_change(&self) -> Option<ChosenLift> {
-        self.key_change
-    }
-
-    pub fn set_key_change(&mut self, key_change: Option<ChosenLift>) {
-        self.key_change = key_change;
-    }
-
-    /// A person's choices of the four strengths of contrast.
-    pub fn contrast_choice(&self) -> ContrastChoices {
-        self.contrast_strengths
-    }
-
-    pub fn set_contrast_choice(&mut self, choice: ContrastChoices) {
-        self.contrast_strengths = choice;
-    }
-
-    /// The song's four strengths of contrast: a person's where chosen, else the subgenre's.
-    pub fn contrast_strengths(&self) -> ContrastStrengths {
-        let (chosen, given) = (self.contrast_strengths, self.subgenre.contrast);
-        ContrastStrengths {
-            height: chosen.height.unwrap_or(given.height),
-            busyness: chosen.busyness.unwrap_or(given.busyness),
-            long_notes: chosen.long_notes.unwrap_or(given.long_notes),
-            band: chosen.band.unwrap_or(given.band),
-        }
-    }
-
-    /// A person's choices about the drummer.
-    pub fn drummer(&self) -> DrummerChoices {
-        self.drummer
-    }
-
-    pub fn set_drummer(&mut self, drummer: DrummerChoices) {
-        self.drummer = drummer;
-    }
-
-    /// The chords a person chose for each kind of section.
-    pub fn chords(&self) -> &ChosenChords {
-        &self.chords
-    }
-
-    /// A bar's chord for every section of a kind, or None to give the bar back to the style.
-    pub fn set_chord(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
-        self.chords.set(part, bar, chord);
     }
 }
 
@@ -486,10 +256,10 @@ pub struct Chart {
 impl Chart {
     /// The chart of a song, written from the choices: the same choices give the same chart.
     pub fn write(choices: &WizardChoices) -> Chart {
-        let draws = SeededPicks::new(choices.seed);
+        let draws = SeededPicks::new(choices.seed());
         let harmony = harmony_of(choices, &draws);
-        let kind = choices.kind.unwrap_or(drawn_kind(choices, &draws));
-        let loops = loops_of(harmony, kind, &draws, &choices.chords);
+        let kind = choices.own(&KIND).unwrap_or(drawn_kind(choices, &draws));
+        let loops = loops_of(harmony, kind, &draws, choices.chords());
         let form = form_of(choices, kind, harmony.scale, &draws);
         let song = TuneInputs::new(choices, &form.sections, harmony.scale, kind);
         let tunes = song_tunes(&song, &loops, &draws);
@@ -497,7 +267,7 @@ impl Chart {
         let placement = placement_of(choices, harmony.scale, &written, &draws);
         let context = SectionTuneInputs::new(&written, &draws, &tunes, &form.plan);
         Chart {
-            subgenre: choices.subgenre,
+            subgenre: choices.subgenre(),
             kind,
             chorus: tunes.chorus.clone(),
             riff: tunes.riff.clone(),
@@ -570,9 +340,9 @@ impl Chart {
 /// with a minor third, major loops otherwise), else any of its scales drawn by its share, so that any scale may be
 /// chosen for any style (SW20); and with no choice, a scale drawn by its share.
 fn harmony_of(choices: &WizardChoices, draws: &SeededPicks) -> &'static ScaleHarmony {
-    let subgenre = choices.subgenre;
+    let subgenre = choices.subgenre();
     choices
-        .scale
+        .scale()
         .and_then(|chosen| subgenre.harmony_in(nearest_family(chosen)))
         .unwrap_or_else(|| subgenre.harmony.draw(&mut draws.from(DrawSource::Scale)))
 }
@@ -611,17 +381,17 @@ fn form_of(
     scale: KeyScale,
     draws: &SeededPicks,
 ) -> PlannedForm {
-    let solo =
-        SoloInputs { style: choices.subgenre.solo, grid: RhythmFeel::of(choices).grid, scale };
-    if let Some(own) = &choices.form {
+    let subgenre = choices.subgenre();
+    let solo = SoloInputs { style: subgenre.solo, grid: RhythmFeel::of(choices).grid, scale };
+    if let Some(own) = choices.form() {
         let returns = VerseReturns::drawn(own, VerseLength::Kept, draws);
-        return PlannedForm { sections: own.clone(), plan: SectionPlan { returns, solo } };
+        return PlannedForm { sections: own.to_vec(), plan: SectionPlan { returns, solo } };
     }
-    let drawn = choices.subgenre.forms.draw(&mut draws.from(DrawSource::Form));
+    let drawn = subgenre.forms.draw(&mut draws.from(DrawSource::Form));
     let (sections, length) = if kind.has_refrain() {
         (refrain_form(drawn), VerseLength::Kept)
     } else {
-        let given = pre_choruses_given(choices.subgenre, kind, drawn, draws);
+        let given = pre_choruses_given(subgenre, kind, drawn, draws);
         (given, VerseLength::MayHalve)
     };
     let sections: Vec<ChosenSection> = sections.into_iter().map(ChosenSection::of).collect();
@@ -637,18 +407,18 @@ struct PlannedForm {
 
 /// Each section's Energy: a person's where chosen, else the arc's.
 fn energies_of(choices: &WizardChoices, form: &[ChosenSection]) -> Vec<i64> {
-    let subgenre = choices.subgenre;
-    let sections: Vec<FormSection> = form.iter().map(|own| own.section).collect();
+    let subgenre = choices.subgenre();
+    let sections: Vec<FormSection> = form.iter().map(ChosenSection::section).collect();
     let plan = EnergyInputs {
         form: &sections,
         levels: &subgenre.energy,
-        arc: choices.arc.unwrap_or_else(|| subgenre.usual_arc()),
-        contrast: choices.contrast.unwrap_or(choices.contrast_strengths().energy_contrast()),
+        arc: choices.own(&ARC).unwrap_or_else(|| subgenre.usual_arc()),
+        contrast: choices.own(&CONTRAST).unwrap_or(choices.contrast_strengths().energy_contrast()),
     };
     plan.energies()
         .into_iter()
         .zip(form)
-        .map(|(planned, own)| own.energy.unwrap_or(planned))
+        .map(|(planned, own)| own.own(&section::ENERGY).unwrap_or(planned))
         .collect()
 }
 
@@ -660,9 +430,10 @@ fn placement_of(
     written: &MainIdea,
     draws: &SeededPicks,
 ) -> KeyPlacement {
-    let shape = choices.scale.map_or(drawn_scale.shape(), |chosen| chosen.shape());
+    let shape = choices.scale().map_or(drawn_scale.shape(), |chosen| chosen.shape());
     let peak = written.notes.iter().map(|note| note.step).max().unwrap_or(0);
-    let search = KeyChoiceInputs { subgenre: choices.subgenre, chosen: choices.key, peak, shape };
+    let chosen = choices.own(&KEY);
+    let search = KeyChoiceInputs { subgenre: choices.subgenre(), chosen, peak, shape };
     place_peak(&search, &mut draws.from(DrawSource::Key))
 }
 
@@ -700,8 +471,8 @@ fn loops_of(
 
 /// The person's tempo where given, otherwise drawn from the subgenre's.
 fn tempo_of(choices: &WizardChoices, draws: &SeededPicks) -> i64 {
-    let band = &choices.subgenre.tempo;
-    choices.tempo.unwrap_or_else(|| {
+    let band = &choices.subgenre().tempo;
+    choices.own(&TEMPO).unwrap_or_else(|| {
         let drawn = draws
             .from(DrawSource::Tempo)
             .randint(i128::from(band.slowest), i128::from(band.fastest));
@@ -712,10 +483,10 @@ fn tempo_of(choices: &WizardChoices, draws: &SeededPicks) -> i64 {
 /// The band: each of the subgenre's players with the person's choices laid over it.
 fn band_of(choices: &WizardChoices) -> Vec<BandMember> {
     choices
-        .subgenre
+        .subgenre()
         .players
         .iter()
-        .zip(&choices.players)
+        .zip(choices.players())
         .map(|(style, choice)| BandMember::of(style, choice))
         .collect()
 }
@@ -755,7 +526,7 @@ fn frame_of(
         raised_key: raised_key_of(choices, key, draws),
         drummer: RhythmFeel::of(choices),
         scale,
-        chosen_scale: choices.scale,
+        chosen_scale: choices.scale(),
     }
 }
 
@@ -766,10 +537,10 @@ fn raised_key_of(
     key: &'static str,
     draws: &SeededPicks,
 ) -> Option<&'static str> {
-    match choices.key_change {
+    match choices.own(&KEY_CHANGE) {
         Some(ChosenLift::Rises) => whole_step_above(key),
         Some(ChosenLift::Kept) => None,
-        None => choices.subgenre.key_change.drawn(key, draws),
+        None => choices.subgenre().key_change.drawn(key, draws),
     }
 }
 
@@ -798,9 +569,9 @@ fn sections_of(
 ) -> Vec<Section> {
     let mut sections: Vec<Section> = Vec::new();
     for (place, own) in form.iter().enumerate() {
-        let part = own.section.part;
-        let next = form.get(place + 1).map(|next| next.section.part);
-        let chords = chords_of(part, own.section.bars, next, loops);
+        let FormSection { part, bars } = own.section();
+        let next = form.get(place + 1).map(|next| next.get(&section::KIND));
+        let chords = chords_of(part, bars, next, loops);
         let number = number_of(&sections, part);
         let end = chords.len() * TICKS_IN_A_BAR;
         let tune = cut_at(&tune_of(part, number, &chords, context), end);
@@ -815,9 +586,9 @@ fn sections_of(
             chords,
             energy: 0,
             plays: own.plays.clone(),
-            drums: own.drums,
-            enters: own.enters,
-            fade: own.fade,
+            drums: own.own(&section::DRUMS),
+            enters: own.own(&section::ENTERS),
+            fade: own.get(&section::FADE),
         });
     }
     sections

@@ -7,7 +7,9 @@
 //! all of it in who plays. And how often a subgenre's songs with a chorus have a pre-chorus. Every strength is
 //! judgment, from the research's tables, to be tuned by ear.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::tune::{eighths, TuneNote};
+use llamatron_strings::labels;
 
 /// How strong one measure of contrast is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,9 +20,17 @@ pub enum Strength {
     Strong,
 }
 
-/// The strengths, weakest first, each table's places in this order.
-pub const STRENGTHS: [Strength; 4] =
-    [Strength::None, Strength::Slight, Strength::Clear, Strength::Strong];
+/// The strengths, weakest first, each table's places in this order, each by the name a person sees.
+impl ClosedSet for Strength {
+    const ALL: &'static [Strength] =
+        &[Strength::None, Strength::Slight, Strength::Clear, Strength::Strong];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_STRENGTH_NONE,
+        labels::MSG_WIZARD_STRENGTH_SLIGHT,
+        labels::MSG_WIZARD_STRENGTH_CLEAR,
+        labels::MSG_WIZARD_STRENGTH_STRONG,
+    ];
+}
 
 impl Strength {
     /// How far a hook's line falls short of a chorus's long notes of this strength: at none, a long note it holds
@@ -35,10 +45,6 @@ impl Strength {
             Strength::Clear => usize::from(long == 0),
             Strength::Strong => line.len().div_ceil(MOSTLY).saturating_sub(long),
         }
-    }
-
-    fn index(self) -> usize {
-        STRENGTHS.iter().position(|strength| *strength == self).unwrap_or(0)
     }
 }
 
@@ -73,17 +79,17 @@ const MOSTLY: usize = 2;
 impl ContrastStrengths {
     /// The verse's ceiling under the chorus's highest note, in scale steps.
     pub fn verse_under_the_chorus(&self) -> i64 {
-        VERSE_UNDER_THE_CHORUS[self.height.index()]
+        VERSE_UNDER_THE_CHORUS[self.height.place()]
     }
 
     /// How many times the chorus's notes a bar the verse has at the least.
     pub fn verse_busier_by(&self) -> f64 {
-        VERSE_BUSIER_BY[self.busyness.index()].max(LEAST_BUSIER_BY)
+        VERSE_BUSIER_BY[self.busyness.place()].max(LEAST_BUSIER_BY)
     }
 
     /// The song's Energy contrast, which moves the players between their states, unless a person chose one.
     pub fn energy_contrast(&self) -> i64 {
-        ENERGY_CONTRAST[self.band.index()]
+        ENERGY_CONTRAST[self.band.place()]
     }
 }
 

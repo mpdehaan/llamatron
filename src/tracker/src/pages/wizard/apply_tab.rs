@@ -4,6 +4,7 @@
 //! The song wizard's Apply tab: a summary of the song to read, its sections and each player's sound, and Apply, which
 //! adds the song to the set as one undo step and shows it on Arrange.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::make_song;
@@ -34,8 +35,7 @@ fn key_text(chart: &Chart) -> String {
 
 /// The song's sections in order, each by its kind alone, so that a whole form fits the tab's line.
 fn form_text(chart: &Chart) -> String {
-    let kinds: Vec<&str> =
-        chart.sections.iter().map(|section| section.part.section_kind()).collect();
+    let kinds: Vec<&str> = chart.sections.iter().map(|section| section.part.word()).collect();
     kinds.join(labels::MSG_WIZARD_FORM_SPACE_JOIN)
 }
 

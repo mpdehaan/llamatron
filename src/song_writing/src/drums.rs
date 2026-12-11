@@ -4,6 +4,9 @@
 //! A subgenre's drummer: a bar for each of four states, light to full, each a different thing to strike (WIZ-26.4),
 //! and the Energy at which the drummer enters each. Each piece of the kit plays on a track of its own (SW13).
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
 use crate::band::{Intensity, STATES, STATE_COUNT};
 use crate::touch::TouchBar;
 
@@ -122,16 +125,35 @@ pub enum FillStyle {
     BeatOfSilence,
 }
 
-/// Every feel, and every fill style, in the order a person picks among them.
-pub const FEELS: [DrumFeel; 4] =
-    [DrumFeel::OnTheBeat, DrumFeel::LaidBack, DrumFeel::Pushed, DrumFeel::SnareBehind];
-pub const FILL_STYLES: [FillStyle; 5] = [
-    FillStyle::DownTheKit,
-    FillStyle::OneBeatOfSnare,
-    FillStyle::KickKeepsGoing,
-    FillStyle::TambourineKeepsGoing,
-    FillStyle::BeatOfSilence,
-];
+/// Every fill style, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for FillStyle {
+    const ALL: &'static [FillStyle] = &[
+        FillStyle::DownTheKit,
+        FillStyle::OneBeatOfSnare,
+        FillStyle::KickKeepsGoing,
+        FillStyle::TambourineKeepsGoing,
+        FillStyle::BeatOfSilence,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_FILLS_DOWN_THE_KIT,
+        labels::MSG_WIZARD_FILLS_SNARE_ALONE,
+        labels::MSG_WIZARD_FILLS_KICK_GOES_ON,
+        labels::MSG_WIZARD_FILLS_TAMBOURINE_GOES_ON,
+        labels::MSG_WIZARD_FILLS_BEAT_OF_SILENCE,
+    ];
+}
+
+/// Every feel, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for DrumFeel {
+    const ALL: &'static [DrumFeel] =
+        &[DrumFeel::OnTheBeat, DrumFeel::LaidBack, DrumFeel::Pushed, DrumFeel::SnareBehind];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_FEEL_ON_THE_BEAT,
+        labels::MSG_WIZARD_FEEL_LAID_BACK,
+        labels::MSG_WIZARD_FEEL_PUSHED,
+        labels::MSG_WIZARD_FEEL_SNARE_BEHIND,
+    ];
+}
 
 /// Where a drummer sits against the beat (WIZ-26.20).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

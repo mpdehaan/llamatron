@@ -9,11 +9,13 @@
 //! the first time's last line ending half, four as its first two lines with the second closing. A song of another
 //! kind has none.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chart::SectionKind;
+use crate::choices::composition::{Composition, TuneNode, CHORUS_PLAN, VERSE_PLAN, WRITER};
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
 use crate::chorus_methods::operations::Operation;
 use crate::chorus_methods::plans::{
@@ -22,7 +24,6 @@ use crate::chorus_methods::plans::{
 use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarInputs, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
 use crate::chorus_methods::ChorusWriter;
-use crate::composition::{Composition, TuneNode};
 use crate::contrast::Strength;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::riff::Riff;
@@ -121,7 +122,7 @@ pub fn written_chorus_tune(frame: &MainTuneInputs<'_>, draws: &SeededPicks) -> O
 
 /// The writer a song's tunes are written by: the person's choice, else the subgenre's.
 pub fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWriter {
-    composition.chorus_writer.unwrap_or(subgenre.chorus_writer)
+    composition.own(&WRITER).unwrap_or(subgenre.chorus_writer)
 }
 
 /// The Composition tab's node a main tune of a part is: the chorus, or the verse that carries a refrain.
@@ -183,8 +184,8 @@ fn plan_of(
     generator: &mut MersenneTwister,
 ) -> LinePlan {
     let chosen = match part {
-        SectionKind::Verse => frame.composition.verse_plan,
-        _ => frame.composition.chorus_plan,
+        SectionKind::Verse => frame.composition.own(&VERSE_PLAN),
+        _ => frame.composition.own(&CHORUS_PLAN),
     };
     if let Some(plan) = chosen {
         return plan;

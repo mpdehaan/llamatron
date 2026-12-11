@@ -5,11 +5,13 @@
 //! note lands on the home degree, the verse stays a third or more under the main idea's peak, the main idea's long note stands on a tone
 //! of the chord under it, and different seeds give different main ideas.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::{NoteName, SEMITONES_ABOVE_C};
 use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
-use llamatron_song_writing::chart::{Chart, Section, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_methods::operations::Operation;
 use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
@@ -147,7 +149,7 @@ fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
     for seed in SEEDS {
         let mut choices = WizardChoices::new(subgenre, seed);
-        choices.set_key(Some(CHOSEN_KEY));
+        assert!(choices.set(&KEY, Some(CHOSEN_KEY)).is_ok());
         let chart = Chart::write(&choices);
         assert_eq!(chart.frame.key, CHOSEN_KEY, "seed {seed}");
     }

@@ -7,8 +7,10 @@
 //! a pair of eighths plays long and short, as a shuffle swings. A bar written on another grid is placed by time, a
 //! stroke between this grid's steps left out.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::tune::TICKS_IN_AN_EIGHTH;
+use llamatron_strings::labels;
 
 use crate::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
 use crate::touch::Touch;
@@ -21,9 +23,16 @@ pub enum RhythmGrid {
     Triplets,
 }
 
-/// Every grid, in the order a person picks among them.
-pub const GRIDS: [RhythmGrid; 3] =
-    [RhythmGrid::Eighths, RhythmGrid::Sixteenths, RhythmGrid::Triplets];
+/// Every grid, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for RhythmGrid {
+    const ALL: &'static [RhythmGrid] =
+        &[RhythmGrid::Eighths, RhythmGrid::Sixteenths, RhythmGrid::Triplets];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_GRID_EIGHTHS,
+        labels::MSG_WIZARD_GRID_SIXTEENTHS,
+        labels::MSG_WIZARD_GRID_TRIPLETS,
+    ];
+}
 
 /// The steps a beat holds on each grid.
 const EIGHTHS_IN_A_BEAT: usize = 2;

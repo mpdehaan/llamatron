@@ -5,19 +5,23 @@
 //! drum track, beside the panel of the node under the cursor. A player's panel holds whether it plays, its type, its
 //! sound and its Musician's touch.
 
-use llamatron_song_writing::band::{Intensity, Job, MemberStyle, PLAYER_TYPES, STATES};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_song_writing::band::{Intensity, Job, MemberStyle, MemberType, STATES};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::member::{PLAYS, SOUND, TYPE};
 use llamatron_song_writing::drums::DrumTrack;
 use llamatron_song_writing::writing::drummer::tracks_needed;
+use llamatron_strings::messages;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
-use llamatron_strings::{messages, synths};
 
 use super::double_field::double_field;
 use super::drummer_fields::drummer_fields;
-use super::names::{from, job_name, listed, type_name};
+use super::names::{from, job_name, listed};
 use super::state::TreeTab;
 use super::touch::MemberTouch;
 use super::tree::{NodeEntry, TreeRows};
@@ -28,7 +32,6 @@ use crate::fields::question::Question;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 
 /// The answer of the Sound picker's first entry, which gives the sound back to the subgenre.
@@ -78,50 +81,35 @@ fn band_panel(chart: &Chart) -> TabColumn {
 }
 
 fn plays_field(state: &SharedState, player: usize, member: &BandMember) -> Field {
-    let chosen = state.borrow().choices().players()[player].is_in;
+    let chosen = state.borrow().choices().players()[player].own(&PLAYS);
     let shown = match chosen {
         Some(_) => toggle_mark(member.is_in).to_string(),
-        None => from(Above::Subgenre, toggle_mark(member.is_in)),
+        None => from(InheritedFrom::Subgenre, toggle_mark(member.is_in)),
     };
     let turned = Some(!member.is_in);
     let pressed = state.clone();
     let cleared = state.clone();
-    let field = Field::toggle_from(synths::MSG_PLAYS_LABEL, member.is_in, &shown)
-        .on_press(move |_| pressed.borrow_mut().set_plays(player, turned))
-        .on_clear(move |_| cleared.borrow_mut().set_plays(player, None));
+    let field = Field::toggle_from(PLAYS.label(), member.is_in, &shown)
+        .on_press(move |_| {
+            pressed.borrow_mut().change_player(player, |own| own.set(&PLAYS, turned));
+        })
+        .on_clear(move |_| cleared.borrow_mut().change_player(player, |own| own.set(&PLAYS, None)));
     match chosen {
         Some(_) => field.with_clear(Clearing::Reset),
         None => field,
     }
 }
 
-fn choose_type(state: &SharedState, player: usize, edit: &Edit) {
-    let Edit::Choice(chosen) = edit else { return };
-    let found = PLAYER_TYPES.iter().copied().find(|kind| type_name(*kind) == chosen);
-    if found.is_some() {
-        state.borrow_mut().set_player_type(player, found);
-    }
-}
-
 fn type_field(state: &SharedState, player: usize, style: &MemberStyle) -> Field {
-    let chosen = state.borrow().choices().players()[player].player_type;
-    let values = PLAYER_TYPES
-        .iter()
-        .map(|kind| (type_name(*kind).to_string(), type_name(*kind).to_string()))
-        .collect();
+    let chosen = state.borrow().choices().players()[player].own(&TYPE);
     let changed = state.clone();
-    let cleared = state.clone();
-    MarkedChoice {
-        label: labels::MSG_WIZARD_TYPE_LABEL,
-        above: Above::Subgenre,
-        given: type_name(style.player_type).to_string(),
-        given_name: type_name(style.player_type).to_string(),
-        chosen: chosen.map(|kind| type_name(kind).to_string()),
-        values,
-    }
-    .field()
-    .on_change(move |_, edit| choose_type(&changed, player, edit))
-    .on_clear(move |_| cleared.borrow_mut().set_player_type(player, None))
+    MarkedChoice::of_set(
+        &TYPE,
+        InheritedFrom::Subgenre,
+        (style.player_type, chosen),
+        MemberType::ALL,
+    )
+    .writing(move |kind| changed.borrow_mut().change_player(player, |own| own.set(&TYPE, kind)))
 }
 
 fn choose_sound(state: &SharedState, player: usize, edit: &Edit) {
@@ -130,12 +118,12 @@ fn choose_sound(state: &SharedState, player: usize, edit: &Edit) {
         return;
     };
     let sound = (sound != SUBGENRE_SOUND).then_some(sound as i64);
-    state.borrow_mut().set_sound(player, sound);
+    state.borrow_mut().change_player(player, |own| own.set(&SOUND, sound));
 }
 
 fn sound_field(state: &SharedState, player: usize, member: &BandMember) -> Field {
-    let chosen = state.borrow().choices().players()[player].sound;
-    let given = from(Above::Subgenre, &gm_sound_text(member.style.sound));
+    let chosen = state.borrow().choices().players()[player].own(&SOUND);
+    let given = from(InheritedFrom::Subgenre, &gm_sound_text(member.style.sound));
     let shown = match chosen {
         Some(sound) => gm_sound_text(sound),
         None => given.clone(),
@@ -151,7 +139,7 @@ fn sound_field(state: &SharedState, player: usize, member: &BandMember) -> Field
             current,
         })
         .on_change(move |_, edit| choose_sound(&changed, player, edit))
-        .on_clear(move |_| cleared.borrow_mut().set_sound(player, None));
+        .on_clear(move |_| cleared.borrow_mut().change_player(player, |own| own.set(&SOUND, None)));
     match chosen {
         Some(_) => field.with_clear(Clearing::Reset),
         None => field,

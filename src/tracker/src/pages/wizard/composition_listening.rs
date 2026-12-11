@@ -6,6 +6,7 @@
 //! Listen, every track once with Listen With Band. While it plays, the button reads Stop, and pressing it stops.
 //! Nothing in the set changes.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::make_song;
@@ -58,7 +59,7 @@ pub(super) struct ListenRequest {
 impl ListenRequest {
     /// What the status line and the preview call what is heard.
     fn heard(self) -> String {
-        named(self.hearing.message(), &[(fill::PART, self.part.section_kind().into())])
+        named(self.hearing.message(), &[(fill::PART, self.part.word().into())])
     }
 }
 

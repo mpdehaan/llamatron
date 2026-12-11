@@ -9,12 +9,13 @@
 
 use std::rc::Rc;
 
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_tune::CHORUS_TUNE_BARS;
-use llamatron_song_writing::composition::{Composition, TuneNode};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::pre_chorus_tune::PRE_CHORUS_BARS;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -32,7 +33,7 @@ use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 /// A change of the Composition tab's choices, kept so that a question can make it once answered.
-pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition)>;
+pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition) -> Result<(), Refusal>>;
 
 /// The notes being edited: the node, the kind of section whose tune the pattern editor has open, the pattern's name in
 /// the draft, and its notes as they were opened.
@@ -132,7 +133,10 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
     let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
     let kept = kept_notes(&chart, editing.node, &read);
     let node = editing.node;
-    state.borrow_mut().change_composition(|composition| composition.set_by_hand(node, Some(kept)));
+    state.borrow_mut().change_composition(|composition| {
+        composition.set_by_hand(node, Some(kept));
+        Ok(())
+    });
     let said = named(messages::MSG_WIZARD_NOTES_KEPT, &[(fill::WHAT, what.as_str().into())]);
     app.say(&said);
 }
@@ -191,7 +195,11 @@ fn rewrite(state: &SharedState, node: TuneNode, change: &CompositionChange) {
         .change_composition(|composition| given_up_and_changed(composition, node, change));
 }
 
-fn given_up_and_changed(composition: &mut Composition, node: TuneNode, change: &CompositionChange) {
+fn given_up_and_changed(
+    composition: &mut Composition,
+    node: TuneNode,
+    change: &CompositionChange,
+) -> Result<(), Refusal> {
     composition.set_by_hand(node, None);
-    change(composition);
+    change(composition)
 }

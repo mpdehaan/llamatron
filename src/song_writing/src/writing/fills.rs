@@ -12,6 +12,9 @@
 //! a fill of silence: the crash and the kick on the bar's first beat, then nothing until two snare strokes pick up the
 //! next section. Two fills take turns, so that the same fill never comes twice running.
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
 use crate::chart::SectionKind;
 use crate::drums::{DrumTrack, FillStyle};
 use crate::grid::RhythmGrid;
@@ -96,15 +99,25 @@ pub enum SectionEntry {
     Build,
 }
 
-/// Every way of entering, in the order a person picks among them.
-pub const ENTRIES: [SectionEntry; 6] = [
-    SectionEntry::StraightIn,
-    SectionEntry::OneBeatFill,
-    SectionEntry::TwoBeatFill,
-    SectionEntry::OneBarFill,
-    SectionEntry::Stop,
-    SectionEntry::Build,
-];
+/// Every way of entering, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for SectionEntry {
+    const ALL: &'static [SectionEntry] = &[
+        SectionEntry::StraightIn,
+        SectionEntry::OneBeatFill,
+        SectionEntry::TwoBeatFill,
+        SectionEntry::OneBarFill,
+        SectionEntry::Stop,
+        SectionEntry::Build,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_ENTRY_STRAIGHT_IN,
+        labels::MSG_WIZARD_ENTRY_ONE_BEAT,
+        labels::MSG_WIZARD_ENTRY_TWO_BEAT,
+        labels::MSG_WIZARD_ENTRY_ONE_BAR,
+        labels::MSG_WIZARD_ENTRY_STOP,
+        labels::MSG_WIZARD_ENTRY_BUILD,
+    ];
+}
 
 impl SectionEntry {
     /// The entry a join's fill makes: straight in where it asks for none.

@@ -6,7 +6,8 @@
 
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
-use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::last_chorus::{fitting_double, Pitches};
 

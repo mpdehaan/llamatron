@@ -5,7 +5,9 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
@@ -20,16 +22,16 @@ use llamatron_screen_reader::reader::{
     go_down_to, go_down_to_button, go_down_to_line, go_right_to, go_right_to_button, go_to,
     go_up_to, press, press_until_visible, turn_to_tab, Screen,
 };
+use llamatron_song_writing::energy::Arc;
 use llamatron_song_writing::genres::SUBGENRES;
-use llamatron_song_writing::grid::{RhythmGrid, GRIDS};
-use llamatron_song_writing::last_chorus::LEAD_DOUBLES;
+use llamatron_song_writing::grid::RhythmGrid;
+use llamatron_song_writing::last_chorus::LeadDouble;
 use llamatron_song_writing::returns::PICKED_CHANGES;
-use llamatron_song_writing::writing::fills::ENTRIES;
-use llamatron_song_writing::writing::section_drums::DRUM_SHAPES;
+use llamatron_song_writing::writing::fills::SectionEntry;
+use llamatron_song_writing::writing::section_drums::DrumShape;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 use llamatron_strings::{legends, messages};
 
-use super::names::arc_name;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog as ChoiceKeys, ConfirmDialog as ConfirmKeys,
     Page as PageKeys, PatternEditor as EditorKeys, WizardPage as Keys,
@@ -40,7 +42,7 @@ use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
 use crate::testing::scenarios::Scenario;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 
 /// A section's node as the tree names it where the song has several sections of its kind.
 fn numbered(kind: &str, number: i64) -> String {
@@ -51,7 +53,7 @@ fn numbered(kind: &str, number: i64) -> String {
 }
 
 /// What a value given from above is marked with after it.
-fn mark_of(above: Above) -> String {
+fn mark_of(above: InheritedFrom) -> String {
     let marked = InheritedLabel { value: "", above }.shown();
     marked.trim().to_string()
 }
@@ -149,7 +151,7 @@ fn w_on_the_main_screen_opens_the_wizard_on_its_genre_tab_with_two_columns_and_n
 fn stepping_the_tempo_makes_it_the_songs_own_and_bksp_gives_it_back_to_the_subgenre() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
     let set_before = tracker.app.document.setlist().to_data();
-    let mark = mark_of(Above::Subgenre);
+    let mark = mark_of(InheritedFrom::Subgenre);
     go_to(&mut tracker, &[labels::MSG_GENRE_LABEL]);
     go_right_to(&mut tracker, labels::MSG_TEMPO_LABEL);
     let drawn = shown(&tracker, labels::MSG_TEMPO_LABEL);
@@ -172,7 +174,7 @@ fn stepping_the_tempo_makes_it_the_songs_own_and_bksp_gives_it_back_to_the_subge
 #[test]
 fn a_stepped_key_is_given_back_to_the_subgenre_by_bksp_or_by_picking_the_marked_choice() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
-    let mark = mark_of(Above::Subgenre);
+    let mark = mark_of(InheritedFrom::Subgenre);
     let label = labels::MSG_WIZARD_KEY_LABEL;
     go_to(&mut tracker, &[label]);
     let drawn = shown(&tracker, label);
@@ -222,7 +224,7 @@ fn the_form_tree_lists_the_song_its_sections_and_new_with_back_and_next_under_it
     let screen = Screen::of(&tracker);
     assert!(screen.shows(&first_verse.to_uppercase()));
     assert!(screen.shows(labels::MSG_WIZARD_BARS_LABEL));
-    assert!(screen.shows(&mark_of(Above::Arc)));
+    assert!(screen.shows(&mark_of(InheritedFrom::Arc)));
 }
 
 #[test]
@@ -231,7 +233,7 @@ fn the_arc_changes_the_energy_bars_of_the_form_tree() {
     let before = tree_text(&tracker);
     into_panel_at(&mut tracker, labels::MSG_WIZARD_SONG_NODE, labels::MSG_WIZARD_ARC_LABEL);
     press(&mut tracker, &Keys::ENTER);
-    let level = arc_name(llamatron_song_writing::energy::Arc::Level);
+    let level = Arc::Level.word();
     go_down_to(&mut tracker, level);
     press(&mut tracker, &ChoiceKeys::CHOOSE);
     assert_eq!(shown(&tracker, labels::MSG_WIZARD_ARC_LABEL), level);
@@ -267,7 +269,7 @@ fn who_plays_opens_under_a_section_and_a_toggle_is_the_persons_own_until_bksp() 
     press(&mut tracker, &Keys::TOGGLE);
     let player = SUBGENRES[0].players[0].track;
     go_down_to(&mut tracker, player);
-    let mark = mark_of(Above::Energy);
+    let mark = mark_of(InheritedFrom::Energy);
     assert!(shown(&tracker, player).ends_with(&mark));
     press(&mut tracker, &Keys::TOGGLE);
     assert!(!shown(&tracker, player).ends_with(&mark));
@@ -364,7 +366,7 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let player = SUBGENRES[0].players[0].track;
     let activity = ACTIVITY.label();
     into_panel_at(&mut tracker, player, activity);
-    let mark = mark_of(Above::Type);
+    let mark = mark_of(InheritedFrom::Type);
     let before = shown(&tracker, activity);
     press(&mut tracker, &Keys::MORE);
     let chosen = shown(&tracker, activity);
@@ -423,7 +425,7 @@ fn a_line_plan_chosen_on_the_chorus_is_shown_as_chosen_and_bksp_gives_it_back() 
     go_to(&mut tracker, &[labels::MSG_WIZARD_CHORUS_NODE]);
     go_right_to(&mut tracker, labels::MSG_WIZARD_WRITER_LABEL);
     go_down_to(&mut tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
-    let mark = mark_of(Above::Subgenre);
+    let mark = mark_of(InheritedFrom::Subgenre);
     let given = shown(&tracker, labels::MSG_WIZARD_LINE_PLAN_LABEL);
     assert!(given.ends_with(&mark), "{given}");
     press(&mut tracker, &Keys::MORE);
@@ -477,7 +479,7 @@ fn the_verse_and_pre_chorus_panels_offer_their_own_line_plans() {
     go_up_to(&mut verse, plan);
     let mut pre_chorus = wizard_on(labels::MSG_WIZARD_COMPOSITION_TAB);
     into_panel_at(&mut pre_chorus, labels::MSG_WIZARD_PRE_CHORUS_NODE, plan);
-    let mark = mark_of(Above::Subgenre);
+    let mark = mark_of(InheritedFrom::Subgenre);
     for tracker in [verse, pre_chorus] {
         let given = shown(&tracker, plan);
         assert!(given.ends_with(&mark), "{given}");
@@ -569,8 +571,8 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
     go_right_to(&mut tracker, labels::MSG_WIZARD_FILLS_LABEL);
     go_up_to(&mut tracker, labels::MSG_WIZARD_GRID_LABEL);
     let label = labels::MSG_WIZARD_GRID_LABEL;
-    assert!(shown(&tracker, label).ends_with(&mark_of(Above::Subgenre)));
-    let choices = GRIDS.len() + 1;
+    assert!(shown(&tracker, label).ends_with(&mark_of(InheritedFrom::Subgenre)));
+    let choices = RhythmGrid::ALL.len() + 1;
     for _ in 0..choices {
         if shown(&tracker, label) == labels::MSG_WIZARD_GRID_TRIPLETS {
             break;
@@ -579,7 +581,7 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
     }
     assert_eq!(shown(&tracker, label), labels::MSG_WIZARD_GRID_TRIPLETS);
     press(&mut tracker, &Keys::CLEAR);
-    assert!(shown(&tracker, label).ends_with(&mark_of(Above::Subgenre)));
+    assert!(shown(&tracker, label).ends_with(&mark_of(InheritedFrom::Subgenre)));
     while shown(&tracker, label) != labels::MSG_WIZARD_GRID_TRIPLETS {
         press(&mut tracker, &Keys::MORE);
     }
@@ -625,7 +627,7 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
     into_panel_at(&mut tracker, &first_verse, labels::MSG_WIZARD_SECTION_DRUMS_LABEL);
     let label = labels::MSG_WIZARD_SECTION_DRUMS_LABEL;
     let target = labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD;
-    let choices = DRUM_SHAPES.len() + 1;
+    let choices = DrumShape::ALL.len() + 1;
     for _ in 0..choices {
         if shown(&tracker, label) == target {
             break;
@@ -680,7 +682,7 @@ fn the_lead_picked_to_play_its_own_part_in_the_last_chorus_stops_doubling_the_tu
     go_right_to(&mut own_part, labels::MSG_WIZARD_TYPE_LABEL);
     go_down_to(&mut own_part, label);
     let target = labels::MSG_WIZARD_DOUBLE_OFF;
-    let choices = LEAD_DOUBLES.len() + 1;
+    let choices = LeadDouble::ALL.len() + 1;
     for _ in 0..choices {
         if shown(&own_part, label) == target {
             break;
@@ -760,7 +762,7 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
     into_panel_at(&mut tracker, &first_chorus, labels::MSG_WIZARD_ENTERS_WITH_LABEL);
     let label = labels::MSG_WIZARD_ENTERS_WITH_LABEL;
     let target = labels::MSG_WIZARD_ENTRY_STOP;
-    let choices = ENTRIES.len() + 1;
+    let choices = SectionEntry::ALL.len() + 1;
     for _ in 0..choices {
         if shown(&tracker, label) == target {
             break;

@@ -6,6 +6,9 @@
 //! valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
 //! (WIZ-47.13). No player reads Energy directly: each player turns it into a state of its own.
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
 use crate::chart::SectionKind;
 use crate::form::FormSection;
 
@@ -68,18 +71,33 @@ pub enum Arc {
     Level,
 }
 
-pub const ARCS: [Arc; 10] = [
-    Arc::RisingInSteps,
-    Arc::OneLongClimb,
-    Arc::BigStart,
-    Arc::LoudChoruses,
-    Arc::PlayerEachSection,
-    Arc::BuildAndDropTwice,
-    Arc::OneLongBreakdown,
-    Arc::PeakAndQuietClose,
-    Arc::SwellAndFade,
-    Arc::Level,
-];
+impl ClosedSet for Arc {
+    const ALL: &'static [Arc] = &[
+        Arc::RisingInSteps,
+        Arc::OneLongClimb,
+        Arc::BigStart,
+        Arc::LoudChoruses,
+        Arc::PlayerEachSection,
+        Arc::BuildAndDropTwice,
+        Arc::OneLongBreakdown,
+        Arc::PeakAndQuietClose,
+        Arc::SwellAndFade,
+        Arc::Level,
+    ];
+    /// Each arc by the name a person sees, which is its only word: a wizard's choice is never written to a file.
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_ARC_RISING_IN_STEPS,
+        labels::MSG_WIZARD_ARC_ONE_LONG_CLIMB,
+        labels::MSG_WIZARD_ARC_BIG_START,
+        labels::MSG_WIZARD_ARC_LOUD_CHORUSES,
+        labels::MSG_WIZARD_ARC_PLAYER_EACH_SECTION,
+        labels::MSG_WIZARD_ARC_BUILD_AND_DROP_TWICE,
+        labels::MSG_WIZARD_ARC_ONE_LONG_BREAKDOWN,
+        labels::MSG_WIZARD_ARC_PEAK_AND_QUIET_CLOSE,
+        labels::MSG_WIZARD_ARC_SWELL_AND_FADE,
+        labels::MSG_WIZARD_ARC_LEVEL,
+    ];
+}
 
 /// What an Energy plan is made from: the form, the subgenre's levels, the arc and the Contrast.
 pub struct EnergyInputs<'p> {

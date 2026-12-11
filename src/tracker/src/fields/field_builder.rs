@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
@@ -36,7 +37,7 @@ use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::pages::generators::editors::own_editor_field;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
+use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
@@ -182,9 +183,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
-    fn above_value(&self) -> Option<(Above, String)> {
+    fn above_value(&self) -> Option<(InheritedFrom, String)> {
         let (above, value) = self.facts.as_ref()?.above.clone()?;
-        Some((above.into(), value.choice_text().unwrap_or_default()))
+        Some((above, value.choice_text().unwrap_or_default()))
     }
 
     /// The names the setting is picked from where its row picks a name from the set's items; None for a setting chosen
@@ -386,9 +387,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default or where
     /// nothing above holds one.
-    fn value_from_above(&self) -> Option<(Above, plain::PlainValue)> {
+    fn value_from_above(&self) -> Option<(InheritedFrom, plain::PlainValue)> {
         let (source, value) = self.facts.as_ref()?.above.clone()?;
-        (value != plain::PlainValue::Nothing).then(|| (source.into(), value))
+        (value != plain::PlainValue::Nothing).then_some((source, value))
     }
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.

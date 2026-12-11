@@ -9,10 +9,12 @@
 //! holding its last note or cutting it short, so that the hook's start is heard alone. Five plans lay out its units,
 //! and the verse's busyness picks among them: a busy verse gets long rising notes that pull back.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE, I};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
+use llamatron_strings::labels;
 
 use crate::chorus_methods::lines::{end, moved, tones_at, Ending, STRONG_BEAT_TICKS};
 use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
@@ -101,13 +103,23 @@ pub enum PreChorusPlan {
 }
 
 /// Every plan, in the order a person is offered them.
-pub const PRE_CHORUS_PLANS: [PreChorusPlan; 5] = [
-    PreChorusPlan::ShortShortLong,
-    PreChorusPlan::ClimbingSteps,
-    PreChorusPlan::LongRisingNotes,
-    PreChorusPlan::OneNoteTightening,
-    PreChorusPlan::LineAndLineRaised,
-];
+impl ClosedSet for PreChorusPlan {
+    const ALL: &'static [PreChorusPlan] = &[
+        PreChorusPlan::ShortShortLong,
+        PreChorusPlan::ClimbingSteps,
+        PreChorusPlan::LongRisingNotes,
+        PreChorusPlan::OneNoteTightening,
+        PreChorusPlan::LineAndLineRaised,
+    ];
+    /// Each plan by the name a person sees.
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_PLAN_CELL_CELL_RUN,
+        labels::MSG_WIZARD_PLAN_CLIMBING_STEPS,
+        labels::MSG_WIZARD_PLAN_LONG_NOTES_RISE,
+        labels::MSG_WIZARD_PLAN_ONE_NOTE_BUILDS,
+        labels::MSG_WIZARD_PLAN_LINE_RAISED,
+    ];
+}
 
 impl PreChorusPlan {
     /// How the plan's busyness stands against the verse's.

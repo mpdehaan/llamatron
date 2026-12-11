@@ -5,76 +5,37 @@
 //! fill the join asks for until a person picks another, Bksp giving it back, which the song's first section has none
 //! of; and Fades, whether the section fades in or out.
 
-use llamatron_song_writing::chart::{Chart, Fade, FADES};
-use llamatron_song_writing::writing::fills::{SectionEntry, ENTRIES};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_song_writing::chart::{Chart, Fade};
+use llamatron_song_writing::choices::section::{ENTERS, FADE};
+use llamatron_song_writing::writing::fills::SectionEntry;
 use llamatron_song_writing::writing::subgenre_entry;
 
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::marked_choice::MarkedChoice;
-use crate::prelude::*;
-use crate::widgets::controls::from_above::Above;
-
-fn entry_name(entry: SectionEntry) -> String {
-    match entry {
-        SectionEntry::StraightIn => labels::MSG_WIZARD_ENTRY_STRAIGHT_IN,
-        SectionEntry::OneBeatFill => labels::MSG_WIZARD_ENTRY_ONE_BEAT,
-        SectionEntry::TwoBeatFill => labels::MSG_WIZARD_ENTRY_TWO_BEAT,
-        SectionEntry::OneBarFill => labels::MSG_WIZARD_ENTRY_ONE_BAR,
-        SectionEntry::Stop => labels::MSG_WIZARD_ENTRY_STOP,
-        SectionEntry::Build => labels::MSG_WIZARD_ENTRY_BUILD,
-    }
-    .to_string()
-}
-
-/// The entry a person picked, by its name, kept on the section at a place.
-fn choose_entry(state: &SharedState, place: usize, edit: &Edit) {
-    let Edit::Choice(chosen) = edit else { return };
-    let picked = ENTRIES.iter().copied().find(|entry| entry_name(*entry) == *chosen);
-    state.borrow_mut().change_section(place, |own| own.enters = picked);
-}
-
-/// The section's entry at a place given back to the join.
-fn give_back_entry(state: &SharedState, place: usize) {
-    state.borrow_mut().change_section(place, |own| own.enters = None);
-}
 
 /// The Enters with field of the section at a place, where a section comes before it.
 pub(super) fn entry_field(state: &SharedState, chart: &Chart, place: usize) -> Option<Field> {
     let given = subgenre_entry(chart, place)?;
     let chosen = chart.sections.get(place)?.enters;
-    let values = ENTRIES.iter().map(|entry| (entry_name(*entry), entry_name(*entry))).collect();
     let changed = state.clone();
-    let cleared = state.clone();
-    let field = MarkedChoice {
-        label: labels::MSG_WIZARD_ENTERS_WITH_LABEL,
-        above: Above::Energy,
-        given: entry_name(given),
-        given_name: entry_name(given),
-        chosen: chosen.map(entry_name),
-        values,
-    }
-    .field()
-    .on_change(move |_, edit| choose_entry(&changed, place, edit))
-    .on_clear(move |_| give_back_entry(&cleared, place));
+    let field =
+        MarkedChoice::of_set(&ENTERS, InheritedFrom::Energy, (given, chosen), SectionEntry::ALL)
+            .writing(move |entry| {
+                changed.borrow_mut().change_section(place, |own| own.set(&ENTERS, entry));
+            });
     Some(field)
-}
-
-fn fade_name(fade: Fade) -> &'static str {
-    match fade {
-        Fade::Not => labels::MSG_WIZARD_FADE_NONE,
-        Fade::In => labels::MSG_WIZARD_FADE_IN,
-        Fade::Out => labels::MSG_WIZARD_FADE_OUT,
-    }
 }
 
 /// The fade a person picked, by its name, kept on the section at a place.
 fn choose_fade(state: &SharedState, place: usize, edit: &Edit) {
     let Edit::Choice(chosen) = edit else { return };
-    let Some(picked) = FADES.iter().copied().find(|fade| fade_name(*fade) == chosen) else {
-        return;
-    };
-    state.borrow_mut().change_section(place, |own| own.fade = picked);
+    if let Some(picked) = Fade::from_word(chosen) {
+        state.borrow_mut().change_section(place, |own| own.set(&FADE, Some(picked)));
+    }
 }
 
 /// The Fades field of the section at a place.
@@ -82,9 +43,9 @@ pub(super) fn fade_field(state: &SharedState, chart: &Chart, place: usize) -> Op
     let fade = chart.sections.get(place)?.fade;
     let changed = state.clone();
     let field = Field::choice(ChoiceField {
-        label: labels::MSG_WIZARD_FADES_LABEL,
-        choices: FADES.iter().map(|fade| fade_name(*fade).to_string()).collect(),
-        current: fade_name(fade),
+        label: FADE.label(),
+        choices: Fade::WORDS.iter().map(|word| word.to_string()).collect(),
+        current: fade.word(),
         ..ChoiceField::default()
     })
     .on_change(move |_, edit| choose_fade(&changed, place, edit));

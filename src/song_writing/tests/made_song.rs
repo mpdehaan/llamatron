@@ -8,7 +8,8 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 

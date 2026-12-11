@@ -36,6 +36,11 @@ impl<W: ClosedSet> ChoiceKind<W> {
         ChoiceKind { names, among: OfferedSubset::EveryWord, set: PhantomData }
     }
 
+    /// A choice of every word of its set, each shown as written: a set whose words are the names a person sees.
+    pub const fn as_written() -> ChoiceKind<W> {
+        ChoiceKind::named(&[])
+    }
+
     /// A choice of only the words its table names, in its table's order, such as what lights a gate where it stands.
     pub const fn only_named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
         ChoiceKind { names, among: OfferedSubset::NamedWords, set: PhantomData }

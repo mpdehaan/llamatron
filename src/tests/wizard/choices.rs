@@ -7,6 +7,7 @@
 
 use std::thread::{spawn, JoinHandle};
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
@@ -14,7 +15,9 @@ use llamatron_model::objects::generators::musician::LOOSENESS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
-use llamatron_song_writing::chart::{Chart, ChosenSection, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::section::ChosenSection;
+use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};
 use llamatron_song_writing::energy::Arc;
 use llamatron_song_writing::form::section;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
@@ -68,7 +71,7 @@ fn scale_checked_apart(subgenre: &'static Subgenre, scale: ScaleType) -> JoinHan
 /// Holds that a scale chosen for a subgenre is the chart's scale, and that the song is made.
 fn assert_scale_is_the_songs(subgenre: &'static Subgenre, scale: ScaleType) {
     let mut choices = WizardChoices::new(subgenre, SEEDS[0]);
-    choices.set_scale(Some(scale));
+    assert!(choices.set(&SCALE, Some(scale.file_name())).is_ok());
     let chart = Chart::write(&choices);
     assert_eq!(chart.frame.scale_kind(), scale.file_name(), "{}", subgenre.name);
     let empty = Setlist::empty().expect("an empty set");
@@ -98,7 +101,7 @@ fn a_player_left_out_has_no_clip_anywhere() {
     let mut choices = choices_of(SEEDS[0]);
     let left_out = 0;
     if let Some(player) = choices.player_mut(left_out) {
-        player.is_in = Some(false);
+        assert!(player.set(&member::PLAYS, Some(false)).is_ok());
     }
     let track = choices.subgenre().players[left_out].track;
     let set = made_set(&choices);
@@ -130,9 +133,9 @@ fn a_musician_setting_a_person_sets_comes_over_the_players_type() {
 fn the_arc_shapes_each_sections_energy() {
     for seed in SEEDS {
         let mut level = choices_of(seed);
-        level.set_arc(Some(Arc::Level));
+        assert!(level.set(&ARC, Some(Arc::Level)).is_ok());
         let mut loud_choruses = choices_of(seed);
-        loud_choruses.set_arc(Some(Arc::LoudChoruses));
+        assert!(loud_choruses.set(&ARC, Some(Arc::LoudChoruses)).is_ok());
         let level_chart = Chart::write(&level);
         let loud_chart = Chart::write(&loud_choruses);
         assert!(spread(&loud_chart) > spread(&level_chart), "seed {seed}");
@@ -143,9 +146,9 @@ fn the_arc_shapes_each_sections_energy() {
 fn a_higher_contrast_widens_the_steps_between_sections() {
     for seed in SEEDS {
         let mut low = choices_of(seed);
-        low.set_contrast(Some(LOW_CONTRAST));
+        assert!(low.set(&CONTRAST, Some(LOW_CONTRAST)).is_ok());
         let mut high = choices_of(seed);
-        high.set_contrast(Some(HIGH_CONTRAST));
+        assert!(high.set(&CONTRAST, Some(HIGH_CONTRAST)).is_ok());
         assert!(spread(&Chart::write(&high)) > spread(&Chart::write(&low)), "seed {seed}");
     }
 }

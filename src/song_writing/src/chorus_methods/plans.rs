@@ -7,14 +7,17 @@
 //! chorus closes on its last line only. The three-line blues is not among them: its four-bar lines need a frame of
 //! their own.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_strings::labels;
 
 use crate::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
 use crate::chorus_methods::operations::{Operation, OperationInputs};
 use crate::chorus_methods::writer::{rhythm_of, NewLineInputs, Writer};
+use crate::constants::wizard::LinePlanWord;
 use crate::contrast::Strength;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -118,6 +121,56 @@ pub enum LinePlan {
     /// A verse of one line said four times, turning the last time: only with a busy band under it.
     VerseOneLineTurning,
 }
+
+impl ClosedSet for LinePlan {
+    const ALL: &'static [LinePlan] = &[
+        LinePlan::StatementRestatementDepartureReturn,
+        LinePlan::HookEveryLine,
+        LinePlan::ThreeHooksAndATail,
+        LinePlan::QuestionAndAnswerTwice,
+        LinePlan::HookAnswerHookClose,
+        LinePlan::TwoPairs,
+        LinePlan::BuildToTheHook,
+        LinePlan::Chant,
+        LinePlan::VerseWithRefrain,
+        LinePlan::LineRefrainLineRefrain,
+        LinePlan::VerseLineAndAnswer,
+        LinePlan::VerseTwoPairs,
+        LinePlan::VerseOneLineTurning,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        LinePlanWord::OUT_AND_BACK,
+        LinePlanWord::HOOK_EVERY_LINE,
+        LinePlanWord::THREE_HOOKS,
+        LinePlanWord::ASK_AND_ANSWER,
+        LinePlanWord::HOOK_AND_ANSWER,
+        LinePlanWord::TWO_PAIRS,
+        LinePlanWord::BUILD_TO_HOOK,
+        LinePlanWord::CHANT,
+        LinePlanWord::ENDS_ON_REFRAIN,
+        LinePlanWord::REFRAIN_TWICE,
+        LinePlanWord::LINE_AND_ANSWER,
+        LinePlanWord::VERSE_TWO_PAIRS,
+        LinePlanWord::ONE_LINE_TURNS,
+    ];
+}
+
+/// Each plan's word and the name a person sees it by.
+pub static LINE_PLAN_NAMES: &[(&str, &str)] = &[
+    (LinePlanWord::OUT_AND_BACK, labels::MSG_WIZARD_PLAN_OUT_AND_BACK),
+    (LinePlanWord::HOOK_EVERY_LINE, labels::MSG_WIZARD_PLAN_HOOK_EVERY_LINE),
+    (LinePlanWord::THREE_HOOKS, labels::MSG_WIZARD_PLAN_THREE_HOOKS),
+    (LinePlanWord::ASK_AND_ANSWER, labels::MSG_WIZARD_PLAN_ASK_AND_ANSWER),
+    (LinePlanWord::HOOK_AND_ANSWER, labels::MSG_WIZARD_PLAN_HOOK_AND_ANSWER),
+    (LinePlanWord::TWO_PAIRS, labels::MSG_WIZARD_PLAN_TWO_PAIRS),
+    (LinePlanWord::BUILD_TO_HOOK, labels::MSG_WIZARD_PLAN_BUILD_TO_HOOK),
+    (LinePlanWord::CHANT, labels::MSG_WIZARD_PLAN_CHANT),
+    (LinePlanWord::ENDS_ON_REFRAIN, labels::MSG_WIZARD_PLAN_ENDS_ON_REFRAIN),
+    (LinePlanWord::REFRAIN_TWICE, labels::MSG_WIZARD_PLAN_REFRAIN_TWICE),
+    (LinePlanWord::LINE_AND_ANSWER, labels::MSG_WIZARD_PLAN_LINE_AND_ANSWER),
+    (LinePlanWord::VERSE_TWO_PAIRS, labels::MSG_WIZARD_PLAN_TWO_PAIRS),
+    (LinePlanWord::ONE_LINE_TURNS, labels::MSG_WIZARD_PLAN_ONE_LINE_TURNS),
+];
 
 /// The plans of a verse that carries the song's refrain.
 pub const REFRAIN_PLANS: [LinePlan; 2] =

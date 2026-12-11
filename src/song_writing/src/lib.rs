@@ -8,9 +8,9 @@
 pub mod band;
 pub mod band_choices;
 pub mod chart;
+pub mod choices;
 pub mod chorus_methods;
 pub mod chorus_tune;
-pub mod composition;
 pub(crate) mod constants;
 pub mod contrast;
 pub mod draws;
@@ -41,7 +41,8 @@ pub mod writing;
 
 use llamatron_model::objects::setlist::Setlist;
 
-use crate::chart::{Chart, WizardChoices};
+use crate::chart::Chart;
+use crate::choices::WizardChoices;
 use crate::writing::write_song;
 
 /// A set with a song made from the choices added to it under a name; or why the set refuses it.

@@ -6,12 +6,14 @@
 //! instrument (below for a low instrument, above for a high one, else the other where the first leaves its range),
 //! never past its highest note; a lead whose range is not known, or that neither octave fits, does not double.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::values::tables::note::{
     FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
+use llamatron_strings::labels;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::chart::{Section, SectionKind};
@@ -163,8 +165,15 @@ pub enum LeadDouble {
     Off,
 }
 
-/// Every way of doubling, in the order a person picks among them.
-pub const LEAD_DOUBLES: [LeadDouble; 3] = [LeadDouble::Below, LeadDouble::Above, LeadDouble::Off];
+/// Every way of doubling, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for LeadDouble {
+    const ALL: &'static [LeadDouble] = &[LeadDouble::Below, LeadDouble::Above, LeadDouble::Off];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_DOUBLE_BELOW,
+        labels::MSG_WIZARD_DOUBLE_ABOVE,
+        labels::MSG_WIZARD_DOUBLE_OFF,
+    ];
+}
 
 impl LeadDouble {
     /// The octaves the double moves the tune by; None where the lead does not double it.

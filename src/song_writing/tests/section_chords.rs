@@ -8,7 +8,8 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, I, IV, V, VI};
-use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::harmony::{chorus_fit, pre_chorus_fit, verse_fit};
 

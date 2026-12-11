@@ -5,18 +5,21 @@
 //! hook is a riff or a groove; its main tune, set into the riff's gaps; its verse tune, written against the main tune;
 //! and its pre-chorus tune, written from the measures of both.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::KeyScale;
 
-use crate::chart::{ChosenSection, SectionKind, WizardChoices};
+use crate::chart::SectionKind;
+use crate::choices::composition::{TuneNode, PRE_CHORUS_PLAN, THREAD, VERSE_PLAN};
+use crate::choices::section::ChosenSection;
+use crate::choices::WizardChoices;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::ChorusWriter;
 use crate::chorus_tune::{
     main_tune_bars, main_tune_part, writer_choice, written_chorus_tune, ChorusLeadIn, ChorusTune,
     MainTuneInputs, CHORUS_TUNE_BARS,
 };
-use crate::composition::TuneNode;
 use crate::draws::{DrawSource, SeededPicks};
 use crate::harmony::{chords_of, Loops};
 use crate::pre_chorus_tune::{
@@ -54,7 +57,7 @@ impl TuneInputs<'_> {
     /// The verse's plan: the person's, else drawn from the subgenre's, not two pairs after a pre-chorus, since then
     /// the pre-chorus is the song's departure.
     fn verse_plan(&self, arrival: ChorusLeadIn, generator: &mut MersenneTwister) -> LinePlan {
-        if let Some(plan) = self.choices.composition().verse_plan {
+        if let Some(plan) = self.choices.composition().own(&VERSE_PLAN) {
             return plan;
         }
         self.choices
@@ -144,7 +147,7 @@ fn song_verse_tune(
         writer: writer.as_ref(),
         chords: &chords,
         plan: song.verse_plan(arrival, &mut generator),
-        thread: composition.thread.unwrap_or(song.choices.subgenre().thread),
+        thread: composition.own(&THREAD).unwrap_or(song.choices.subgenre().thread),
         arrival,
         contrast: song.choices.contrast_strengths(),
     };
@@ -181,7 +184,7 @@ fn song_pre_chorus_tune(
         riff: tunes.riff.as_ref(),
     };
     let mut choices = frame.drawn_choices(style, song.kind, &mut generator);
-    choices.plan = composition.pre_chorus_plan.unwrap_or(choices.plan);
+    choices.plan = composition.own(&PRE_CHORUS_PLAN).unwrap_or(choices.plan);
     let written = written_pre_chorus_tune(&frame, choices, &mut generator);
     Some(written.with_notes_by_hand(composition.by_hand(TuneNode::PreChorus)))
 }
@@ -189,8 +192,8 @@ fn song_pre_chorus_tune(
 /// Whether a pre-chorus leads into a chorus anywhere in the form.
 fn arrival_of(form: &[ChosenSection]) -> ChorusLeadIn {
     let leads_in = form.windows(PAIR).any(|pair| {
-        pair[0].section.part == SectionKind::PreChorus
-            && pair[1].section.part == SectionKind::Chorus
+        pair[0].section().part == SectionKind::PreChorus
+            && pair[1].section().part == SectionKind::Chorus
     });
     if leads_in {
         ChorusLeadIn::AfterPreChorus

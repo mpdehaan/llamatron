@@ -6,7 +6,8 @@
 //! sound only in the tune's breaths.
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Section, SectionKind, WizardChoices};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 
 const SEEDS: std::ops::Range<i64> = 1..9;
