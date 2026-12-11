@@ -3,11 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Envelopes tab.
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::file::constants::file_format::TrackWords;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_screen_reader::reader::Screen;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::envelopes::text::MSG_DECAY;
+use llamatron_synthesis::synth::{envelopes, oscillators};
 
-use super::tests::{built_in_fish, edit_labeled, engine_app, fish_key, map};
+use super::tests::{
+    built_in_fish, edit_labeled, engine_app, field_labeled, fish_key, map, sound_of, track_app,
+};
 use super::values::part_label;
 use super::*;
 use crate::fields::field::Edit;
@@ -44,4 +51,30 @@ fn a_decay_set_to_its_envelopes_own_default_over_a_preset_that_starts_it_elsewhe
     let instrument = tracker.app.document.setlist().instrument(&fish_key()).expect("the fish");
     let played = Sound::of(instrument).synth().part_value(spec::ENV2, spec::DECAY);
     assert_eq!(played, Data::Whole(envelopes_own.into()), "and plays as set");
+}
+
+/// Env 1 may be Off behind a drum's oscillators, whose hits sound their own envelope, and a drum that starts with none
+/// shows Off; behind any other it ends the notes, and is never offered Off. Each type stands on a track that takes it.
+#[test]
+fn env_1_offers_off_behind_a_drum_alone() {
+    let off = lookup(&envelopes::offered(), &envelopes::OFF).copied().expect("Off's name");
+    let env_1_type = part_label(spec::ENV1, synths::MSG_PART_TYPE_LABEL);
+    for entry in oscillators::REGISTRY {
+        let taking = |track: &&TrackType| oscillators::is_taken(entry.name, track.takes());
+        let track = TrackType::ALL.iter().find(taking).expect("a track takes every type");
+        let track_type = [(TrackWords::TRACK_TYPE, Data::text(track.word()))];
+        let app = track_app(built_in_fish(sound_of(entry.name, &[])), &track_type);
+        // A kit's page shows no envelopes.
+        let Some(field) = field_labeled(&app, &env_1_type) else {
+            continue;
+        };
+        let is_drum = entry.range.is_drum();
+        assert_eq!(field.choice_labels().contains(&off.to_string()), is_drum, "{}", entry.name);
+        assert_eq!(
+            field.value() == off,
+            is_drum,
+            "{} shows Off where it starts with none",
+            entry.name
+        );
+    }
 }

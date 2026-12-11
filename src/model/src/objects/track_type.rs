@@ -43,7 +43,7 @@ impl TrackType {
     }
 
     pub fn is_drum(self) -> bool {
-        self != TrackType::Normal
+        self.takes().is_drum()
     }
 
     /// The oscillator types its built-in synth takes: one drum's on a drum track, a kit's on a kit track, and any other

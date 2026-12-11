@@ -334,8 +334,8 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
     },
 ];
 
-/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which only Env 2 and
-/// Env 3 may be.
+/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which Env 1 may be only
+/// behind a drum's oscillators.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }

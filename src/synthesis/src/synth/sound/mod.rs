@@ -23,7 +23,7 @@ use llamatron_core::editing::settings::Settings;
 
 use self::block::EffectBlock;
 pub use self::kind::{SoundPartKind, SynthSoundKind};
-use self::part_types::{is_offered, part_type_entries};
+use self::part_types::{is_offered, offered_in, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
 use self::settings::{
     sound_layout, DISCONNECT_AMP, DISCONNECT_FILTER, ENVELOPES, OSCILLATORS, PARTS, VOICES,
@@ -188,15 +188,25 @@ impl SynthSound {
     /// picker offers.
     fn starting_type(&self, part: &str) -> String {
         let preset = self.preset_part(part);
-        let offered =
-            preset.get(spec::TYPE).and_then(Data::as_str).filter(|kind| is_offered(part, kind));
-        let first = || sorted_by_name(offered_types(part)).into_iter().next().map(|(kind, _)| kind);
+        let offered = preset
+            .get(spec::TYPE)
+            .and_then(Data::as_str)
+            .filter(|kind| is_offered(self, part, kind));
+        let first = || offered_in(self, part).into_iter().next().map(|(kind, _)| kind);
         offered.or_else(first).unwrap_or_default().to_string()
     }
 
-    /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices, and a connection switched
-    /// on by hand that the new type switches off is taken out, so that the type switches it off.
+    /// The parts of its voice whose types their pickers offer.
+    fn parts_offered(&self) -> Vec<&'static str> {
+        let offered = |part: &&str| is_offered(self, part, &self.part_type(part));
+        VOICE_PARTS.into_iter().filter(offered).collect()
+    }
+
+    /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices, a connection switched on
+    /// by hand that the new type switches off is taken out, so that the type switches it off, and a part whose type the
+    /// new one takes off its picker, as a synth's oscillators take Env 1's off, starts again on its own starting type.
     pub fn set_part_type(&mut self, part: &str, kind: &str) {
+        let offered = self.parts_offered();
         self.set_part(part, self.starting_part(part, kind));
         // Taking a setting out is never refused.
         if part == spec::OSCILLATORS {
@@ -205,6 +215,11 @@ impl SynthSound {
         for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
             if self.own(connection) == Some(false) && self.part_unhooks(part, connection.name()) {
                 let _ = self.set(connection, None);
+            }
+        }
+        for other in offered.into_iter().filter(|other| *other != part) {
+            if !is_offered(self, other, &self.part_type(other)) {
+                self.set_part_type(other, &self.starting_type(other));
             }
         }
     }

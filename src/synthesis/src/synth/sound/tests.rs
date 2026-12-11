@@ -80,6 +80,31 @@ fn changing_a_parts_type_starts_the_part_again_and_leaves_the_others() {
     assert_eq!(sound.part(spec::OSCILLATORS), oscillators);
 }
 
+/// A drum whose Env 1 is set Off, given oscillators that never offer Env 1 Off, starts Env 1 again on what they start
+/// it on, so that no part holds a type its picker does not offer; given another drum's, Env 1 stays Off.
+#[test]
+fn oscillators_that_take_env_1_off_its_picker_start_it_again() {
+    let off = Data::map_of(vec![(spec::TYPE, Data::text(envelopes::OFF))]);
+    let drums = oscillators::REGISTRY.iter().filter(|entry| entry.range.is_drum());
+    for (drum, other) in
+        drums.flat_map(|drum| oscillators::REGISTRY.iter().map(move |other| (drum, other)))
+    {
+        let mut sound = sound_of(drum.name);
+        sound.set_part(spec::ENV1, off.clone());
+        sound.set_part_type(spec::OSCILLATORS, other.name);
+        let env_1 = sound.part_type(spec::ENV1);
+        assert!(
+            is_offered(&sound, spec::ENV1, &env_1),
+            "{} after {}: {env_1}",
+            other.name,
+            drum.name
+        );
+        if other.range.is_drum() {
+            assert_eq!(env_1, envelopes::OFF, "{} after {}", other.name, drum.name);
+        }
+    }
+}
+
 /// Every preset, as the engine is sent it, plays each part of a voice whole: the preset's type, and every value the
 /// preset gives a setting of that type.
 #[test]

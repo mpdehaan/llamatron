@@ -18,6 +18,7 @@ use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
 use llamatron_synthesis::synth::matrix::text::{
     MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
 };
+use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
@@ -95,7 +96,7 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
         std::collections::BTreeMap::new();
     for part in VOICE_PARTS {
         let registry = registered(part);
-        for (kind, _) in offered_types(part) {
+        for (kind, _) in offered_types(part, Suitability::Any) {
             let name = written_type(&spec_of(sound_with(part, kind)), part);
             assert!(
                 registry.contains(name.as_str()),

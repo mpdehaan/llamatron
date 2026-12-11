@@ -16,6 +16,7 @@ use llamatron_strings::synths;
 use super::{SoundContext, SynthSound, VOICE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
+use crate::synth::oscillators::Suitability;
 use crate::synth::{amp, envelopes, filters, oscillators};
 
 /// The first letter of a choice that is not a name, such as (none), which stands before the names.
@@ -25,19 +26,26 @@ pub const NOT_A_NAME: char = '(';
 static PART_TYPE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::new(spec::TYPE, synths::MSG_PART_TYPE_LABEL, TypedTextKind);
 
-/// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
-/// which opens the Amp, is never off.
-pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
+/// The types a part of a voice offers behind oscillators of a range, each its name and its name on the picker, from its
+/// kind's registry: Env 1, which opens a synth's Amp and so ends its notes, is off only behind a drum's, whose hits
+/// sound their own envelope.
+pub fn offered_types(part: &str, range: Suitability) -> Vec<(&'static str, &'static str)> {
     match part {
         spec::OSCILLATORS => oscillators::offered(),
         spec::AMP => amp::offered(),
         SoundWords::FILTER => filters::offered(),
-        spec::ENV1 => {
+        spec::ENV1 if !range.is_drum() => {
             envelopes::offered().into_iter().filter(|(name, _)| *name != envelopes::OFF).collect()
         }
-        spec::ENV2 | spec::ENV3 => envelopes::offered(),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::offered(),
         _ => Vec::new(),
     }
+}
+
+/// The types a part of a sound offers, behind its own oscillators, by name.
+pub(super) fn offered_in(sound: &SynthSound, part: &str) -> Vec<(&'static str, String)> {
+    let range = oscillators::range(&sound.part_type(spec::OSCILLATORS));
+    sorted_by_name(offered_types(part, range))
 }
 
 /// Types in the order of their names, after any that is not a name, such as (none).
@@ -56,7 +64,7 @@ fn types_offered<const PLACE: usize>(
 ) -> Vec<ShownChoice> {
     let part = VOICE_PARTS.get(PLACE).copied().unwrap_or_default();
     let current = sound.part_type(part);
-    let mut types = sorted_by_name(offered_types(part));
+    let mut types = offered_in(sound, part);
     if part == spec::OSCILLATORS {
         types.retain(|(kind, _)| *kind == current || around.takes(kind));
     }
@@ -72,15 +80,15 @@ pub(super) fn named_choices(types: Vec<(&'static str, String)>) -> Vec<ShownChoi
     types.into_iter().map(choice).collect()
 }
 
-/// Whether a part's picker offers a type, such as Env 1's every envelope but off.
-pub(super) fn is_offered(part: &str, kind: &str) -> bool {
-    offered_types(part).iter().any(|(each, _)| *each == kind)
+/// Whether a part's picker offers a type, such as a synth's Env 1 every envelope but off.
+pub(super) fn is_offered(sound: &SynthSound, part: &str, kind: &str) -> bool {
+    offered_in(sound, part).iter().any(|(each, _)| *each == kind)
 }
 
 /// A part's type, as a plain value: nothing where the part names none its picker offers.
 fn type_of(sound: &SynthSound, part: &str) -> PlainValue {
     let kind = sound.part_type(part);
-    if !is_offered(part, &kind) {
+    if !is_offered(sound, part, &kind) {
         return PlainValue::Nothing;
     }
     PlainValue::Text(kind)

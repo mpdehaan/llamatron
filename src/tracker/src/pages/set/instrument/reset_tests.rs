@@ -12,6 +12,7 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::settings::VOLUME;
 use llamatron_synthesis::synth::sound::{block, offered_types, setting_names, SynthSound};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
@@ -108,7 +109,7 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
 fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
-    for (kind, _) in offered_types(SoundWords::FILTER) {
+    for (kind, _) in offered_types(SoundWords::FILTER, Suitability::Any) {
         if !setting_names(SoundWords::FILTER, kind).contains(&spec::CUTOFF) {
             continue;
         }

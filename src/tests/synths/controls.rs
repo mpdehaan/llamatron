@@ -22,7 +22,7 @@ use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
-use llamatron_synthesis::synth::oscillators::{self, offers_glide};
+use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::{editor, offered_types, setting_names, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
 use llamatron_tests::sounds::{list, modded_only, moved, settings, shown_rows, DRUMS_FROM};
@@ -328,7 +328,9 @@ fn every_synth_control_changes_the_sound() {
     let trials: Vec<(&str, &str, &str)> = VOICE_PARTS
         .iter()
         .flat_map(|part| {
-            offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
+            offered_types(part, Suitability::Any)
+                .into_iter()
+                .map(move |(part_type, _)| (*part, part_type))
         })
         .flat_map(|(part, part_type)| {
             tried_settings(part, part_type)
@@ -798,7 +800,7 @@ fn oscillators_in_tune_mix_rather_than_lock() {
 #[test]
 fn every_engine_plays_the_same_twice_within_its_headroom() {
     let headroom = 1.5f32;
-    let taken = |name: &&str| oscillators::is_taken(name, oscillators::Suitability::Any);
+    let taken = |name: &&str| oscillators::is_taken(name, Suitability::Any);
     let engines = oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken);
     for engine in engines {
         let plain = sound(&[(OSCILLATORS, typed(engine))]);

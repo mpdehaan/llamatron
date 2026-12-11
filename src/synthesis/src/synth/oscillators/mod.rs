@@ -310,6 +310,13 @@ pub enum Suitability {
     Kit,
 }
 
+impl Suitability {
+    /// Whether it is a drum's: one drum's or a kit's.
+    pub fn is_drum(self) -> bool {
+        matches!(self, Suitability::Drum | Suitability::Kit)
+    }
+}
+
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
 /// where it sounds best, whether it offers Glide, the whole sound an instrument starts with when it plays the type,
 /// where it has one, and the Voices it starts on, where that is its own and not its preset's.

@@ -16,7 +16,7 @@ use llamatron_screen_reader::reader::{press, Screen};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
-use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
@@ -189,8 +189,10 @@ pub(super) fn tab_named(app: &App, label: &str) -> FieldTab {
 
 #[test]
 fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
-    let mut lists: Vec<Vec<(&str, String)>> =
-        VOICE_PARTS.iter().map(|part| sorted_by_name(offered_types(part))).collect();
+    let mut lists: Vec<Vec<(&str, String)>> = VOICE_PARTS
+        .iter()
+        .map(|part| sorted_by_name(offered_types(part, Suitability::Any)))
+        .collect();
     lists.push(modulator_types());
     lists.push(sorted_by_name(effects::offered()));
     for types in lists {
