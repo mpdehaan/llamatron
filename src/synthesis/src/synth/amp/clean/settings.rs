@@ -7,10 +7,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::share;
 
 use super::{AMP_CHARACTER, RESPONSE};
 use crate::constants::spec;
-use crate::dsp::share;
 use crate::settings::part_heading;
 use crate::synth::amp::{amp_layout, AmpKind, AmpPart};
 

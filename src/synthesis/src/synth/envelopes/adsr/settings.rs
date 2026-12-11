@@ -6,10 +6,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::{seconds, share};
 
 use super::{compiled, Shape, Stages, DECAY, HOLD, SNAP, SUSTAIN};
 use crate::constants::spec;
-use crate::dsp::{seconds, share};
 use crate::settings::part_heading;
 use crate::synth::envelopes::{envelope_layout, EnvelopePart, ATTACK, ATTACK_CURVE, RELEASE};
 

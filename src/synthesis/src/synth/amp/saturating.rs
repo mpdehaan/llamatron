@@ -11,9 +11,9 @@ use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::share;
 
 use crate::constants::spec;
-use crate::dsp::share;
 use crate::settings::part_heading;
 use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpKind, AmpPart};
 

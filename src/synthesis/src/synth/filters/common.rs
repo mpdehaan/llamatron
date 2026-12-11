@@ -5,9 +5,9 @@
 //! track and Drive, each type's object holding them by their shared keys.
 
 use llamatron_core::editing::described::Described;
+use llamatron_core::units::share;
 
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
-use crate::dsp::share;
 
 /// A filter's shared settings as the compile reads them.
 #[derive(Clone, Copy, Debug, PartialEq)]

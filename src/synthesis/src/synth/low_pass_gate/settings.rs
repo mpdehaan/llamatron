@@ -14,6 +14,7 @@ use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::Word;
+use llamatron_core::units::{seconds_from_tenths, share};
 use llamatron_strings::synths;
 
 use super::{
@@ -22,7 +23,6 @@ use super::{
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
 use crate::constants::spec;
-use crate::dsp::{seconds_from_tenths, share};
 use crate::settings::part_heading;
 
 impl Word for GateLight {

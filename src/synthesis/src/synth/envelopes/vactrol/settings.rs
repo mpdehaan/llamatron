@@ -7,10 +7,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::{seconds_from_tenths, share};
 
 use super::{vactrol, VactrolCell, AGE, MEMORY, RESPONSE, STABILITY, TRIGGER, TRIGGER_TIME};
 use crate::constants::spec;
-use crate::dsp::{seconds_from_tenths, share};
 use crate::settings::part_heading;
 use crate::synth::envelopes::{envelope_layout, EnvelopePart};
 use crate::synth::photocell::Lit;

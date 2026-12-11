@@ -7,10 +7,11 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::share;
 
 use super::{envelope_mapping, CIRCUIT, DIODE_PUSH, ENV_MOD_DIP, FILTER_FM, FM_OCTAVES};
 use crate::constants::spec;
-use crate::dsp::{share, OCTAVE};
+use crate::dsp::OCTAVE;
 use crate::settings::part_heading;
 use crate::synth::circuit::Circuit;
 use crate::synth::filters::common::CompiledCommon;

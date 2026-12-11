@@ -9,8 +9,8 @@ use std::marker::PhantomData;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::seconds;
 
-use crate::dsp::seconds;
 use crate::settings::part_heading;
 use crate::synth::envelopes::adsr::{compiled, Shape, Stages};
 use crate::synth::envelopes::{envelope_layout, EnvelopePart, ATTACK, ATTACK_CURVE, RELEASE};

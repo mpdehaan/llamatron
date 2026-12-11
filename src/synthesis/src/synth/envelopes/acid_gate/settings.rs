@@ -9,12 +9,12 @@ use llamatron_core::editing::described::{Described, Entry, Layout};
 use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::units::{seconds, seconds_from_tenths, share};
 
 use super::{
     AcidGate, ACCENT, ACCENT_DECAY, ACCENT_SWEEP, ACCENT_THRESHOLD, AMP_DECAY, CIRCUIT, SOFT_ATTACK,
 };
 use crate::constants::spec;
-use crate::dsp::{seconds, seconds_from_tenths, share};
 use crate::settings::part_heading;
 use crate::synth::circuit::Circuit;
 use crate::synth::envelopes::{envelope_layout, EnvelopePart, SHORTEST_ATTACK, SHORTEST_TIME};
