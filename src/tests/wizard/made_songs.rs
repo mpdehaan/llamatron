@@ -7,10 +7,11 @@
 
 use std::thread::{spawn, JoinHandle};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators::TIMING;
-use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
@@ -119,7 +120,7 @@ fn timing_amount(subgenre: &'static Subgenre, track: &str, part: TimingPart) -> 
     let empty = Setlist::empty().ok()?;
     let set = make_song(&empty, &WizardChoices::new(subgenre, SEEDS[0]), SONG).ok()?;
     let song = set.song(SONG)?;
-    song.track(track)?.built_in(TIMING)?.own_part_percent(part)
+    song.track(track)?.built_in(TIMING)?.own(part.percent()?)
 }
 
 #[test]

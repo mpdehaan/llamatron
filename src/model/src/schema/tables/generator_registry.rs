@@ -8,7 +8,10 @@ use llamatron_strings::generator_texts::{
 };
 
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{arp as arp_settings, GeneratorSettings};
+use crate::objects::generators::{
+    arp as arp_settings, hocket as hocket_settings, phrasing as phrasing_settings,
+    timing as timing_settings, GeneratorSettings,
+};
 
 /// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, and its
 /// layout where its settings are declared.
@@ -57,7 +60,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         section: generators::HOCKETS,
         built_in_place: None,
         changed_word: hocket::MSG_CHANGED_WORD,
-        layout: None,
+        layout: Some(hocket_settings::layout),
     },
     GeneratorEntry {
         name: generators::MUSICIAN,
@@ -71,7 +74,7 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         section: generators::PHRASINGS,
         built_in_place: Some(70),
         changed_word: phrasing::MSG_CHANGED_WORD,
-        layout: None,
+        layout: Some(phrasing_settings::layout),
     },
     GeneratorEntry {
         name: generators::SHAPES,
@@ -85,6 +88,6 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
         section: generators::TIMINGS,
         built_in_place: Some(60),
         changed_word: timing::MSG_CHANGED_WORD,
-        layout: None,
+        layout: Some(timing_settings::layout),
     },
 ];

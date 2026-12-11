@@ -7,7 +7,9 @@
 //! lit steps early or late after every chain has run, on top of the groove.
 
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::generators::timing::{
+    glide_amount, part_share, part_step, part_steps, TimingPart,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::BarsOrLength;
 
@@ -28,11 +30,11 @@ impl StepRow {
         pattern_step: Rational,
         bar: Rational,
     ) -> Option<StepRow> {
-        let steps = settings.part_steps(part);
+        let steps = part_steps(settings, part).unwrap_or_default();
         if !steps.iter().any(|step| *step) {
             return None;
         }
-        let step = match settings.part_step(part) {
+        let step = match part_step(settings, part) {
             None => pattern_step,
             Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
             Some(BarsOrLength::Length(length)) => length,
@@ -67,10 +69,10 @@ impl TimingGenerator {
     ) -> Rendered<TimingGenerator> {
         let mut rows = Vec::new();
         if let Some(row) = StepRow::of(settings, TimingPart::Glide, pattern_step, bar) {
-            rows.push((row, NoteChange::Glide(settings.glide_amount())));
+            rows.push((row, NoteChange::Glide(glide_amount(settings))));
         }
         if let Some(row) = StepRow::of(settings, TimingPart::Shorten, pattern_step, bar) {
-            let shorten = settings.part_share(TimingPart::Shorten);
+            let shorten = part_share(settings, TimingPart::Shorten);
             rows.push((row, NoteChange::Shorten(shorten)));
         }
         Ok(TimingGenerator { rows, offset })
@@ -151,7 +153,7 @@ impl MovingRow {
             let Some(row) = StepRow::of(settings, part, pattern_step, bar) else {
                 continue;
             };
-            let share = settings.part_share(part);
+            let share = part_share(settings, part);
             let amount = if later { share } else { Rational::ZERO - share };
             rows.push(MovingRow { steps: row.steps, step: row.step, amount, offset });
         }

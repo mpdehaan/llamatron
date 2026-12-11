@@ -156,17 +156,15 @@ impl GeneratorEditor {
             .map_or("", |(_, _, label)| label)
     }
 
-    /// The fields of a generator whose kind's settings are declared, one under another: its Name, its Enabled, then its
-    /// tab's columns; None for a kind its table still describes, or where the set holds no such generator.
+    /// The fields of a generator whose kind's settings are declared, one under another: its Name, then the rows its
+    /// page shows; None for a kind its table still describes, or where the set holds no such generator.
     fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
         let generator_ref = self.generator_ref();
         if !generator_ref.exists(&app.document) {
             return None;
         }
-        let tab = generator_ref.declared_tab(app)?;
         let mut fields = vec![Field::name(&self.name)];
-        fields.extend(tab.top);
-        fields.extend(tab.columns.into_iter().flat_map(|column| column.fields));
+        fields.extend(generator_ref.declared_rows(app)?);
         Some(fields)
     }
 

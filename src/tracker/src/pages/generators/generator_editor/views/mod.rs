@@ -12,10 +12,8 @@ mod number;
 mod octave;
 mod progression;
 mod restart;
-mod section;
 mod sections;
 mod shape;
-mod steps;
 mod time;
 mod toggle;
 mod track;
@@ -95,9 +93,7 @@ pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
         SettingView::Gauge(view) => view,
         SettingView::Sections(view) => view,
         SettingView::Time(view) => view,
-        SettingView::Steps(view) => view,
         SettingView::Shape(view) => view,
         SettingView::Restart(view) => view,
-        SettingView::Section(view) => view,
     }
 }

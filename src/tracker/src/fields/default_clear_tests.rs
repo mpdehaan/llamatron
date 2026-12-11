@@ -5,16 +5,20 @@
 //! walk down each page's fields, on the pages each step brings to the shared builder.
 
 use llamatron_model::file::constants::file_format::SectionKindWords;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, Screen};
 use llamatron_synthesis::constants::spec::DRUMS;
 
-use crate::keybindings::{FieldPage, GeneratorsPage, KitGrid, TrackEditor, ValueField};
+use crate::keybindings::{
+    ChoiceDialog, FieldPage, GeneratorsPage, KitGrid, TrackEditor, TreeView, ValueField,
+};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
+use crate::pages::generators::generators_page::label_of;
 use crate::prelude::*;
 use crate::testing::scenarios::Scenario;
-use crate::testing::test_names::{LEAD, LIFT, ONE};
+use crate::testing::test_names::{LEAD, ONE};
 
 /// Whether the footer shows `Bksp`, whatever word it gives beside it.
 fn shows_bksp(tracker: &Tracker) -> bool {
@@ -27,8 +31,13 @@ fn cursor_row(tracker: &Tracker) -> Option<String> {
     Screen::of(tracker).cursor_row().map(str::to_string)
 }
 
-/// Walks down a page's fields; on each whose footer shows `Bksp`, the value `Bksp` gives is shown again after a step
-/// moves it away and `Bksp` is pressed once more. Gives how many fields it checked.
+/// Whether a row is a closed section's heading, its fields hidden under it.
+fn is_closed_heading(row: &str) -> bool {
+    row.split_whitespace().nth(1) == Some(marks::MSG_SECTION_CLOSED_MARK)
+}
+
+/// Walks down a page's fields, opening each closed section; on each whose footer shows `Bksp`, the value `Bksp` gives
+/// is shown again after a step moves it away and `Bksp` is pressed once more. Gives how many fields it checked.
 fn checked_fields(mut tracker: Tracker) -> usize {
     let mut seen = Vec::new();
     let mut checked = 0;
@@ -36,6 +45,9 @@ fn checked_fields(mut tracker: Tracker) -> usize {
         tracker.press(keys::DOWN);
     }
     while let Some(row) = cursor_row(&tracker).filter(|row| !seen.contains(row)) {
+        if is_closed_heading(&row) {
+            press(&mut tracker, &TreeView::OPEN);
+        }
         seen.push(row);
         if shows_bksp(&tracker) {
             press(&mut tracker, &ValueField::CLEAR);
@@ -78,24 +90,29 @@ fn instrument_settings() -> Tracker {
     tracker
 }
 
-/// An Arp's page, opened from the Generators page.
-fn arp_page() -> Tracker {
-    let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_generators();
-    go_to(&mut tracker, &[LIFT]);
-    press(&mut tracker, &GeneratorsPage::EDIT);
-    tracker
+/// A new generator's page of every kind whose settings are declared, each added on the Generators page.
+fn declared_generator_pages() -> Vec<Tracker> {
+    let declared = GENERATOR_REGISTRY.iter().filter(|entry| entry.layout.is_some());
+    let page = |kind: &'static str| {
+        let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_generators();
+        press(&mut tracker, &GeneratorsPage::ADD);
+        go_to(&mut tracker, &[label_of(kind)]);
+        press(&mut tracker, &ChoiceDialog::CHOOSE);
+        tracker
+    };
+    declared.map(|entry| page(entry.name)).collect()
 }
 
 #[test]
 fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
-    let pages = [
+    let mut pages = vec![
         Scenario::FOUR_SCALES.on_scene(ONE),
         Scenario::ONE_CLIP.on_track(LEAD),
         kit_tab(),
         first_draw(),
         instrument_settings(),
-        arp_page(),
     ];
+    pages.extend(declared_generator_pages());
     for tracker in pages {
         let page = Screen::of(&tracker).header();
         assert!(checked_fields(tracker) > 0, "{page}: no field Bksp returns");

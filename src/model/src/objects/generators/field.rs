@@ -5,9 +5,7 @@
 //! getters and setters, and its description in the generator's table.
 
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::generator_texts::{
-    accompaniment, chords, drift, hocket, musician, phrasing, shapes, timing,
-};
+use llamatron_strings::generator_texts::{accompaniment, chords, drift, musician, shapes};
 
 use crate::file::constants::file_format::{
     AccompanimentWords, ClipSlotWords, PatternRowWords, RampPartWords, SetlistWords,
@@ -17,11 +15,8 @@ use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::chords::ChordsSettings;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::drift::DriftSettings;
-use crate::objects::generators::hocket::HocketSettings;
 use crate::objects::generators::musician::MusicianSettings;
-use crate::objects::generators::phrasing::PhrasingSettings;
 use crate::objects::generators::shapes::{part_name, ShapesSettings};
-use crate::objects::generators::timing::{TimingPart, TimingSettings};
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described, Setting};
 
@@ -60,7 +55,6 @@ pub enum GeneratorField {
     DriftEvery,
     StepsToB,
     DriftPath,
-    HocketSource,
     Player,
     TuneFrom,
     Activity,
@@ -70,10 +64,6 @@ pub enum GeneratorField {
     MusicianAccents,
     MusicianNotes,
     Range,
-    LineBars,
-    Breath,
-    RiseAndFall,
-    NoteJoin,
     DensityStart,
     DensityEnd,
     DensityOver,
@@ -87,18 +77,10 @@ pub enum GeneratorField {
     ArticulateOver,
     ArticulateThen,
     SwellAccent,
-    RushStep,
-    RushAmount,
-    DragStep,
-    DragAmount,
-    ShortenStep,
-    ShortenAmount,
-    GlideStep,
-    GlideAmount,
 }
 
 /// Every field, in the order the enum lists them.
-pub const EVERY_FIELD: [GeneratorField; 67] = [
+pub const EVERY_FIELD: [GeneratorField; 54] = [
     GeneratorField::SwitchedOn,
     GeneratorField::Restart,
     GeneratorField::ChordsFrom,
@@ -131,7 +113,6 @@ pub const EVERY_FIELD: [GeneratorField; 67] = [
     GeneratorField::DriftEvery,
     GeneratorField::StepsToB,
     GeneratorField::DriftPath,
-    GeneratorField::HocketSource,
     GeneratorField::Player,
     GeneratorField::TuneFrom,
     GeneratorField::Activity,
@@ -141,10 +122,6 @@ pub const EVERY_FIELD: [GeneratorField; 67] = [
     GeneratorField::MusicianAccents,
     GeneratorField::MusicianNotes,
     GeneratorField::Range,
-    GeneratorField::LineBars,
-    GeneratorField::Breath,
-    GeneratorField::RiseAndFall,
-    GeneratorField::NoteJoin,
     GeneratorField::DensityStart,
     GeneratorField::DensityEnd,
     GeneratorField::DensityOver,
@@ -158,14 +135,6 @@ pub const EVERY_FIELD: [GeneratorField; 67] = [
     GeneratorField::ArticulateOver,
     GeneratorField::ArticulateThen,
     GeneratorField::SwellAccent,
-    GeneratorField::RushStep,
-    GeneratorField::RushAmount,
-    GeneratorField::DragStep,
-    GeneratorField::DragAmount,
-    GeneratorField::ShortenStep,
-    GeneratorField::ShortenAmount,
-    GeneratorField::GlideStep,
-    GeneratorField::GlideAmount,
 ];
 
 /// The four parts of a shape, in the order a shape's fields run.
@@ -272,16 +241,10 @@ impl GeneratorField {
                 tables::CHORDS_SETTINGS
             }
             G::DriftEvery | G::StepsToB | G::DriftPath => tables::DRIFT_SETTINGS,
-            G::HocketSource => tables::HOCKET_SETTINGS,
             G::Player | G::TuneFrom | G::Activity | G::Loudness | G::Looseness | G::GivesWay => {
                 tables::MUSICIAN_SETTINGS
             }
             G::MusicianAccents | G::MusicianNotes | G::Range => tables::MUSICIAN_SETTINGS,
-            G::LineBars | G::Breath | G::RiseAndFall | G::NoteJoin => tables::PHRASING_SETTINGS,
-            G::RushStep | G::RushAmount | G::DragStep | G::DragAmount => tables::TIMING_SETTINGS,
-            G::ShortenStep | G::ShortenAmount | G::GlideStep | G::GlideAmount => {
-                tables::TIMING_SETTINGS
-            }
             _ => tables::SHAPES_SETTINGS,
         })
     }
@@ -319,7 +282,6 @@ impl GeneratorField {
             GeneratorField::DriftEvery => drift::MSG_EVERY_LABEL,
             GeneratorField::StepsToB => drift::MSG_STEPS_TO_B_LABEL,
             GeneratorField::DriftPath => drift::MSG_DIRECTION_LABEL,
-            GeneratorField::HocketSource => hocket::MSG_SOURCE_TRACK_LABEL,
             GeneratorField::Player => musician::MSG_INSTRUMENT_LABEL,
             GeneratorField::TuneFrom => musician::MSG_TUNE_FROM_LABEL,
             GeneratorField::Activity => musician::MSG_ACTIVITY_LABEL,
@@ -329,19 +291,7 @@ impl GeneratorField {
             GeneratorField::MusicianAccents => musician::MSG_ACCENTS_LABEL,
             GeneratorField::MusicianNotes => musician::MSG_NOTES_LABEL,
             GeneratorField::Range => musician::MSG_RANGE_LABEL,
-            GeneratorField::LineBars => phrasing::MSG_LINE_LABEL,
-            GeneratorField::Breath => phrasing::MSG_BREATH_LABEL,
-            GeneratorField::RiseAndFall => phrasing::MSG_RISE_AND_FALL_LABEL,
-            GeneratorField::NoteJoin => phrasing::MSG_NOTES_LABEL,
             GeneratorField::SwellAccent => shapes::MSG_SWELL_ACCENT_LABEL,
-            GeneratorField::RushStep => timing::MSG_RUSH_STEP_LABEL,
-            GeneratorField::RushAmount => timing::MSG_RUSH_AMOUNT_LABEL,
-            GeneratorField::DragStep => timing::MSG_DRAG_STEP_LABEL,
-            GeneratorField::DragAmount => timing::MSG_DRAG_AMOUNT_LABEL,
-            GeneratorField::ShortenStep => timing::MSG_SHORTEN_STEP_LABEL,
-            GeneratorField::ShortenAmount => timing::MSG_SHORTEN_AMOUNT_LABEL,
-            GeneratorField::GlideStep => timing::MSG_GLIDE_STEP_LABEL,
-            GeneratorField::GlideAmount => timing::MSG_GLIDE_AMOUNT_LABEL,
             _ => return None,
         })
     }
@@ -350,9 +300,6 @@ impl GeneratorField {
     pub fn value(self) -> ValueAccess<GeneratorSettings> {
         if let Some((shape, end)) = self.shape_part() {
             return shape_value(shape, end);
-        }
-        if let Some(part) = self.timing_part() {
-            return timing_value(self, part);
         }
         self.plain_value()
     }
@@ -365,29 +312,6 @@ impl GeneratorField {
         })
     }
 
-    /// The Timing part of a Timing step's or amount's field; None for any other field.
-    fn timing_part(self) -> Option<TimingPart> {
-        match self {
-            GeneratorField::RushStep | GeneratorField::RushAmount => Some(TimingPart::Rush),
-            GeneratorField::DragStep | GeneratorField::DragAmount => Some(TimingPart::Drag),
-            GeneratorField::ShortenStep | GeneratorField::ShortenAmount => {
-                Some(TimingPart::Shorten)
-            }
-            GeneratorField::GlideStep | GeneratorField::GlideAmount => Some(TimingPart::Glide),
-            _ => None,
-        }
-    }
-
-    fn is_timing_step(self) -> bool {
-        matches!(
-            self,
-            GeneratorField::RushStep
-                | GeneratorField::DragStep
-                | GeneratorField::ShortenStep
-                | GeneratorField::GlideStep
-        )
-    }
-
     /// The value of a field that is neither a shape's part nor a Timing part's.
     fn plain_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
@@ -395,7 +319,6 @@ impl GeneratorField {
             GeneratorField::SwitchedOn => ValueAccess::held(S::own_switched_on, S::set_switched_on),
             GeneratorField::Restart => ValueAccess::held(S::own_restart_word, S::set_restart_word),
             GeneratorField::ChordsFrom => ValueAccess::held(S::chords_from, S::set_chords_from),
-            GeneratorField::HocketSource => ValueAccess::held(S::source, S::set_source),
             GeneratorField::SwellAccent => {
                 ValueAccess::of(S::own_swell_accent, S::set_swell_accent, S::swell_accent)
             }
@@ -449,7 +372,7 @@ impl GeneratorField {
         })
     }
 
-    /// The value of one of the Chords', the Drift's, the Musician's or the Phrasing's fields.
+    /// The value of one of the Chords', the Drift's or the Musician's fields.
     fn other_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
@@ -490,7 +413,7 @@ impl GeneratorField {
         }
     }
 
-    /// The value of one of the Musician's or the Phrasing's fields.
+    /// The value of one of the Musician's fields.
     fn player_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
@@ -513,16 +436,8 @@ impl GeneratorField {
                 MusicianSettings::set_accents,
                 MusicianSettings::accents,
             ),
-            GeneratorField::MusicianNotes => ValueAccess::held(S::own_notes, S::set_notes),
             GeneratorField::Range => ValueAccess::of(S::own_range, S::set_range, S::range),
-            GeneratorField::LineBars => {
-                ValueAccess::of(S::own_line_bars, S::set_line_bars, S::line_bars)
-            }
-            GeneratorField::Breath => ValueAccess::of(S::own_breath, S::set_breath, S::breath),
-            GeneratorField::RiseAndFall => {
-                ValueAccess::of(S::own_rise_and_fall, S::set_rise_and_fall, S::rise_and_fall)
-            }
-            _ => ValueAccess::of(S::own_note_join, S::set_note_join, S::note_join),
+            _ => ValueAccess::held(S::own_notes, S::set_notes),
         }
     }
 
@@ -530,16 +445,6 @@ impl GeneratorField {
     pub(super) fn file_name(self) -> String {
         if let Some((shape, end)) = self.shape_part() {
             return part_name(shape, end.word());
-        }
-        if let Some(part) = self.timing_part() {
-            return match self.is_timing_step() {
-                true => crate::objects::generators::constants::name_templates::timing_part_step(
-                    part.word(),
-                ),
-                false => crate::objects::generators::constants::name_templates::timing_part_amount(
-                    part.word(),
-                ),
-            };
         }
         self.plain_file_name().to_string()
     }
@@ -572,8 +477,7 @@ impl GeneratorField {
         }
     }
 
-    /// The name in the file of one of the Chords', the Drift's, the Hocket's, the Musician's, the
-    /// Phrasing's or the Shapes' fields.
+    /// The name in the file of one of the Chords', the Drift's, the Musician's or the Shapes' fields.
     fn other_file_name(self) -> &'static str {
         match self {
             GeneratorField::ChordsMode => generators::MODE,
@@ -586,7 +490,6 @@ impl GeneratorField {
             GeneratorField::RootInBass => generators::ROOT_IN_BASS,
             GeneratorField::StepsToB => generators::STEPS_TO_B,
             GeneratorField::DriftPath => ClipSlotWords::DIRECTION,
-            GeneratorField::HocketSource => generators::SOURCE,
             GeneratorField::Player => TrackWords::INSTRUMENT,
             GeneratorField::TuneFrom => generators::TUNE_FROM,
             GeneratorField::Activity => generators::ACTIVITY,
@@ -594,11 +497,8 @@ impl GeneratorField {
             GeneratorField::Looseness => generators::LOOSENESS,
             GeneratorField::GivesWay => generators::GIVES_WAY,
             GeneratorField::MusicianAccents => AccompanimentWords::ACCENTS,
-            GeneratorField::MusicianNotes | GeneratorField::NoteJoin => SetlistWords::NOTES,
+            GeneratorField::MusicianNotes => SetlistWords::NOTES,
             GeneratorField::Range => generators::RANGE,
-            GeneratorField::LineBars => generators::LINE_BARS,
-            GeneratorField::Breath => generators::BREATH,
-            GeneratorField::RiseAndFall => generators::RISE_AND_FALL,
             _ => generators::SWELL_ACCENT,
         }
     }
@@ -625,22 +525,4 @@ fn shape_value(shape: &'static str, end: ShapeEnd) -> ValueAccess<GeneratorSetti
             move |settings: &mut S, then| settings.set_shape_then(shape, then),
         ),
     }
-}
-
-/// The value of a Timing part's step or amount; the Glide's amount is a length, the others' a percent.
-fn timing_value(field: GeneratorField, part: TimingPart) -> ValueAccess<GeneratorSettings> {
-    type S = GeneratorSettings;
-    if field.is_timing_step() {
-        return ValueAccess::held(
-            move |settings: &S| settings.own_part_step(part),
-            move |settings: &mut S, length| settings.set_part_step(part, length),
-        );
-    }
-    if part == TimingPart::Glide {
-        return ValueAccess::held(S::own_glide_amount, S::set_glide_amount);
-    }
-    ValueAccess::held(
-        move |settings: &S| settings.own_part_percent(part),
-        move |settings: &mut S, percent| settings.set_part_percent(part, percent),
-    )
 }

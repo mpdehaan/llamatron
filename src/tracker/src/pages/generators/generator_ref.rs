@@ -25,7 +25,7 @@ use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, 
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
-use crate::pages::generators::editors;
+use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::view_edit::switch_enabled;
 use crate::prelude::*;
@@ -214,6 +214,34 @@ impl GeneratorRef {
         tab.top = vec![self.enabled_field(app)];
         tab.on = Some(self.is_enabled(&app.document));
         Some(tab)
+    }
+
+    /// The fields of a generator whose kind's settings are declared, one under another as its page shows them: its
+    /// Enabled, then its tab's columns in turn, or on a page of sections each headed column under its heading, marked
+    /// where one of its settings is set, and its unheaded column after them; None for a kind its table still describes.
+    pub fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
+        let settings = self.settings(&app.document)?;
+        let layout = settings.layout()?;
+        let tab = self.declared_tab(app)?;
+        let mut rows = tab.top;
+        if !self.kind().is_some_and(|kind| PAGES_OF_SECTIONS.contains(&kind)) {
+            rows.extend(tab.columns.into_iter().flat_map(|column| column.fields));
+            return Some(rows);
+        }
+        let placed = layout.placed().into_iter().next()?;
+        let mut unheaded = Vec::new();
+        for ((heading, ids), column) in placed.columns.into_iter().zip(tab.columns) {
+            let Some(heading) = heading else {
+                unheaded.extend(column.fields);
+                continue;
+            };
+            let own = |id: &SettingId| layout.row(*id).map(|row| row.value.own(&settings));
+            let is_set = ids.iter().filter_map(own).any(|own| own != PlainValue::Nothing);
+            rows.push(Field::heading(heading, is_set));
+            rows.extend(column.fields);
+        }
+        rows.extend(unheaded);
+        Some(rows)
     }
 
     /// Changes the generator's settings in the set being edited; a refused change leaves them as they were.

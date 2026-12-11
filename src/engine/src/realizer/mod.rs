@@ -23,8 +23,7 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::hocket::HocketSettings;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{hocket, GeneratorSettings};
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
@@ -373,7 +372,7 @@ impl<'a> SongRealizer<'a> {
         if let Some(found) = self.clip_cache.hocket_parts(scene.number, &step.name) {
             return Ok(found);
         }
-        let source = step.settings.source().unwrap_or_default();
+        let source = step.settings.own(&hocket::SOURCE).unwrap_or_default();
         let restart = step.restart();
         let mut dealt: HocketParts = Vec::new();
         let pool = self.pool(scene, &step.name, &source)?;

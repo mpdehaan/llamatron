@@ -66,11 +66,8 @@ pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
         generators::CHORDS => tables::CHORDS_SETTINGS,
         generators::DRIFT => tables::DRIFT_SETTINGS,
         generators::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
-        generators::HOCKET => tables::HOCKET_SETTINGS,
         generators::MUSICIAN => tables::MUSICIAN_SETTINGS,
-        generators::PHRASING => tables::PHRASING_SETTINGS,
         generators::SHAPES => tables::SHAPES_SETTINGS,
-        generators::TIMING => tables::TIMING_SETTINGS,
         _ => return None,
     })
 }
@@ -182,6 +179,9 @@ impl GeneratorSettings {
 
     /// Follows a rename of a track through the settings that name a track, by the generator's kind.
     pub(crate) fn follow_track_rename(&mut self, kind: &str, rename: &Rename<'_>) {
+        if kind == generators::HOCKET {
+            self.settings.change(&hocket::SOURCE, |source| rename.follow_in(source));
+        }
         rename.follow_in_generator(kind, &mut self.data);
     }
 

@@ -4,8 +4,9 @@
 //! Where a player sits against the beat, played through the Timing generator: every eighth pushed early or laid back
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::constants::generators::TIMING;
-use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::GeneratorSettings;
 
 use crate::band::MemberType;
@@ -71,8 +72,8 @@ pub fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
         Lean::Behind(share) => (TimingPart::Drag, share),
     };
     let every_eighth = vec![true];
-    timing.set_part_steps(part, Some(every_eighth)).ok()?;
-    timing.set_part_step(part, Some(EIGHTH.to_string())).ok()?;
-    timing.set_part_percent(part, Some(share)).ok()?;
+    set_part_steps(&mut timing, part, Some(every_eighth)).ok()?;
+    timing.set(part.step(), Some(EIGHTH.to_string())).ok()?;
+    timing.set(part.percent()?, Some(share)).ok()?;
     Some(timing)
 }

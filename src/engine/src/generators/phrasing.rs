@@ -5,10 +5,11 @@
 //! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
 //! is left out, no pitch changes and nothing is drawn by chance.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::phrasing::{
-    Breath, NoteJoin, PhrasingSettings, RiseAndFall,
+    Breath, NoteJoin, RiseAndFall, BREATH, LINE_BARS, NOTES, RISE_AND_FALL,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_strings::errors;
@@ -43,13 +44,13 @@ pub struct Phrasing {
 
 impl Phrasing {
     pub fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
-        let line_bars = i128::from(settings.line_bars());
-        let breath = match settings.breath() {
+        let line_bars = i128::from(settings.get(&LINE_BARS));
+        let breath = match settings.get(&BREATH) {
             Breath::NoBreath => Rational::ZERO,
             Breath::Deep => Rational::new(1, DEEP_BREATH_DIVISOR),
             Breath::Quick => Rational::new(1, QUICK_BREATH_DIVISOR),
         };
-        let depth = match settings.rise_and_fall() {
+        let depth = match settings.get(&RISE_AND_FALL) {
             RiseAndFall::Flat => 0,
             RiseAndFall::ALot => DEEP_RISE,
             RiseAndFall::ALittle => GENTLE_RISE,
@@ -62,7 +63,7 @@ impl Phrasing {
             bar,
             breath,
             depth,
-            join: settings.note_join(),
+            join: settings.get(&NOTES),
         })
     }
 

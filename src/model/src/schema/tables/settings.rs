@@ -550,20 +550,6 @@ pub static ACCOMPANIMENT_SETTINGS: &[Setting] = &[
     ),
 ];
 
-pub static HOCKET_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::text(generators::SOURCE, errors::ERR_NOT_TEXT),
-    Setting::choice(
-        file_format::GENERATOR_RESTART,
-        &[
-            Plain::Text(file_format::GeneratorRestart::EveryClip.word()),
-            Plain::Text(file_format::GeneratorRestart::OnNewScene.word()),
-            Plain::Text(file_format::GeneratorRestart::WholeSong.word()),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
-
 pub static MUSICIAN_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::choice(
@@ -648,42 +634,6 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
     Setting::checked(generators::BY_SECTION, Check::MusicianBySection),
 ];
 
-pub static PHRASING_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::choice(
-        generators::LINE_BARS,
-        &[Plain::Whole(1), Plain::Whole(2), Plain::Whole(4)],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::choice(
-        generators::BREATH,
-        &[
-            Plain::Text(generators::NONE),
-            Plain::Text(generators::QUICK),
-            Plain::Text(generators::DEEP),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::choice(
-        generators::RISE_AND_FALL,
-        &[
-            Plain::Text(generators::NONE),
-            Plain::Text(generators::A_LITTLE),
-            Plain::Text(generators::A_LOT),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::choice(
-        file_format::SetlistWords::NOTES,
-        &[
-            Plain::Text(generators::CHOPPY),
-            Plain::Text(generators::AS_WRITTEN),
-            Plain::Text(generators::FLOWING),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
-
 pub static SHAPES_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::whole(
@@ -753,36 +703,6 @@ pub static SHAPES_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::whole(generators::SWELL_ACCENT, 0, limits::MAX_SWELL_ACCENT, errors::ERR_BAD_VALUE),
-    Setting::choice(
-        file_format::GENERATOR_RESTART,
-        &[
-            Plain::Text(file_format::GeneratorRestart::EveryClip.word()),
-            Plain::Text(file_format::GeneratorRestart::OnNewScene.word()),
-            Plain::Text(file_format::GeneratorRestart::WholeSong.word()),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
-
-pub static TIMING_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generators::RUSH_STEPS, Check::StepRow),
-    Setting::checked(generators::RUSH_STEP, Check::TimeLength),
-    Setting::whole(generators::RUSH_AMOUNT, 0, limits::MAX_TIMING_AMOUNT, errors::ERR_BAD_VALUE),
-    Setting::checked(generators::DRAG_STEPS, Check::StepRow),
-    Setting::checked(generators::DRAG_STEP, Check::TimeLength),
-    Setting::whole(generators::DRAG_AMOUNT, 0, limits::MAX_TIMING_AMOUNT, errors::ERR_BAD_VALUE),
-    Setting::checked(generators::SHORTEN_STEPS, Check::StepRow),
-    Setting::checked(generators::SHORTEN_STEP, Check::TimeLength),
-    Setting::whole(
-        generators::SHORTEN_AMOUNT,
-        limits::MIN_SHORTEN,
-        limits::MAX_SHORTEN,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generators::GLIDE_STEPS, Check::StepRow),
-    Setting::checked(generators::GLIDE_STEP, Check::TimeLength),
-    Setting::checked(generators::GLIDE_AMOUNT, Check::Glide),
     Setting::choice(
         file_format::GENERATOR_RESTART,
         &[

@@ -9,13 +9,11 @@ use super::accompaniment::{
 };
 use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
-use super::phrasing::LineLength;
 use crate::file::constants::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
 use crate::schema::tables::generator_choices::{
-    ACTIVITY_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES, GLIDE_AMOUNT_CHOICES,
-    MUSICIAN_ACCENTS_CHOICES, MUSICIAN_NOTES_CHOICES, NOTE_JOIN_CHOICES, PLAYER_CHOICES,
-    RANGE_CHOICES, RISE_AND_FALL_CHOICES,
+    ACTIVITY_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES, MUSICIAN_ACCENTS_CHOICES,
+    MUSICIAN_NOTES_CHOICES, PLAYER_CHOICES, RANGE_CHOICES,
 };
 use crate::schema::tables::settings::Plain;
 
@@ -37,9 +35,6 @@ impl GeneratorField {
             GeneratorField::AccompanimentMode => words_of::<AccompanimentMode>(),
             GeneratorField::AutoChord => words_of::<AutoChordKind>(),
             GeneratorField::ChordsMode => words_of::<ChordsMode>(),
-            GeneratorField::LineBars => {
-                LineLength::ALL.iter().map(|length| Plain::Whole(length.bars())).collect()
-            }
             _ => self.listed_choices().to_vec(),
         }
     }
@@ -57,7 +52,6 @@ impl GeneratorField {
                 | GeneratorField::AccompanimentMode
                 | GeneratorField::AutoChord
                 | GeneratorField::ChordsMode
-                | GeneratorField::LineBars
         )
     }
 
@@ -73,10 +67,6 @@ impl GeneratorField {
             GeneratorField::AccompanimentMode => shown_name_of::<AccompanimentMode>(word),
             GeneratorField::AutoChord => shown_name_of::<AutoChordKind>(word),
             GeneratorField::ChordsMode => shown_name_of::<ChordsMode>(word),
-            GeneratorField::LineBars => {
-                let bars = word.parse().ok()?;
-                LineLength::of_bars(bars).map(LineLength::shown_name)
-            }
             _ => None,
         }
     }
@@ -91,10 +81,6 @@ impl GeneratorField {
             GeneratorField::MusicianAccents => MUSICIAN_ACCENTS_CHOICES,
             GeneratorField::MusicianNotes => MUSICIAN_NOTES_CHOICES,
             GeneratorField::Range => RANGE_CHOICES,
-            GeneratorField::Breath => BREATH_CHOICES,
-            GeneratorField::RiseAndFall => RISE_AND_FALL_CHOICES,
-            GeneratorField::NoteJoin => NOTE_JOIN_CHOICES,
-            GeneratorField::GlideAmount => GLIDE_AMOUNT_CHOICES,
             _ => &[],
         }
     }

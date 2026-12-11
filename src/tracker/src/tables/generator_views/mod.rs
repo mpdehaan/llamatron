@@ -7,26 +7,19 @@
 pub mod accompaniment;
 pub mod chords;
 pub mod drift;
-pub mod hocket;
 pub mod musician;
-pub mod phrasing;
 pub mod shapes;
-pub mod timing;
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
 use self::chords::CHORDS;
 use self::drift::DRIFT;
-use self::hocket::HOCKET;
 use self::musician::MUSICIAN;
-use self::phrasing::PHRASING;
 use self::shapes::SHAPES;
-use self::timing::TIMING;
 
 /// A generator field's label on its page, as the field gives it.
 pub fn label_of(field: GeneratorField) -> &'static str {
@@ -132,15 +125,6 @@ pub struct TimeView {
     pub first: Option<&'static str>,
 }
 
-/// A row of steps, edited in its own editor.
-#[derive(Debug)]
-pub struct StepsView {
-    pub part: TimingPart,
-    pub label: &'static str,
-    pub row_name: &'static str,
-    pub note: &'static str,
-}
-
 /// A shape's fields.
 #[derive(Debug)]
 pub struct ShapeView {
@@ -150,13 +134,6 @@ pub struct ShapeView {
 /// When the generator starts again.
 #[derive(Debug)]
 pub struct RestartView;
-
-/// A section of settings under a heading.
-#[derive(Debug)]
-pub struct SectionView {
-    pub heading: &'static str,
-    pub settings: &'static [SettingView],
-}
 
 /// What one setting shows on a generator's page, each kind a type of its own.
 #[derive(Debug)]
@@ -174,10 +151,8 @@ pub enum SettingView {
     Gauge(GaugeView),
     Sections(SectionsView),
     Time(TimeView),
-    Steps(StepsView),
     Shape(ShapeView),
     Restart(RestartView),
-    Section(SectionView),
 }
 
 /// A column of a generator's page: its heading, its settings, the modes it shows in, and whether it starts a band of
@@ -208,25 +183,13 @@ pub struct GeneratorView {
 }
 
 impl GeneratorView {
-    /// Every setting the view shows, its mode's first, then each column's, a section's settings in its place.
+    /// Every setting the view shows, its mode's first, then each column's.
     pub fn every_setting(&self) -> Vec<&'static SettingView> {
         let mut every: Vec<&'static SettingView> = self.mode.into_iter().collect();
         for column in self.columns {
-            for setting in column.settings {
-                every.extend(setting.with_inside());
-            }
+            every.extend(column.settings);
         }
         every
-    }
-}
-
-impl SettingView {
-    /// The view itself, or a section's settings where it is one.
-    fn with_inside(&'static self) -> Vec<&'static SettingView> {
-        match self {
-            SettingView::Section(SectionView { settings, .. }) => settings.iter().collect(),
-            _ => vec![self],
-        }
     }
 }
 
@@ -240,9 +203,6 @@ pub static VIEWS: &[(&str, &GeneratorView)] = &[
     (generators::CHORDS, &CHORDS),
     (generators::DRIFT, &DRIFT),
     (generators::ACCOMPANIMENT, &ACCOMPANIMENT),
-    (generators::HOCKET, &HOCKET),
     (generators::MUSICIAN, &MUSICIAN),
-    (generators::PHRASING, &PHRASING),
     (generators::SHAPES, &SHAPES),
-    (generators::TIMING, &TIMING),
 ];

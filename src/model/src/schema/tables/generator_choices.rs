@@ -70,24 +70,3 @@ pub static MUSICIAN_NOTES_CHOICES: &[Plain] = &[
 /// The choices of the field Range.
 pub static RANGE_CHOICES: &[Plain] =
     &[Plain::Text(generators::LOW), Plain::Text("as written"), Plain::Text(generators::HIGH)];
-
-/// The choices of the field Breath.
-pub static BREATH_CHOICES: &[Plain] =
-    &[Plain::Text(generators::NONE), Plain::Text(generators::QUICK), Plain::Text(generators::DEEP)];
-
-/// The choices of the field RiseAndFall.
-pub static RISE_AND_FALL_CHOICES: &[Plain] =
-    &[Plain::Text(generators::NONE), Plain::Text("a little"), Plain::Text("a lot")];
-
-/// The choices of the field NoteJoin.
-pub static NOTE_JOIN_CHOICES: &[Plain] =
-    &[Plain::Text(generators::CHOPPY), Plain::Text("as written"), Plain::Text(generators::FLOWING)];
-
-/// The choices of the field GlideAmount.
-pub static GLIDE_AMOUNT_CHOICES: &[Plain] = &[
-    Plain::Text("1/256"),
-    Plain::Text("1/128"),
-    Plain::Text("1/64"),
-    Plain::Text("1/32"),
-    Plain::Text("1/16"),
-];

@@ -1,10 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page that edits a generator's row of steps, each on or off.
+//! The page that edits a Timing part's row of steps, each on or off.
 
-use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::timing::{part_steps, set_part_steps, TimingPart};
 use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
+use llamatron_strings::generator_texts::timing;
 
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
@@ -22,23 +24,42 @@ use crate::widgets::panels::frame::FrameEdge;
 const DEFAULT_STEP_COUNT: usize = 4;
 
 pub struct StepRowEditor {
-    pub kind: &'static str,
     pub generator_ref: GeneratorRef,
     pub part: TimingPart,
-    pub row_name: &'static str,
-    pub note: &'static str,
+}
+
+/// The name a part's row shows by, and the note above it saying what a lit step does.
+fn row_texts(part: TimingPart) -> (&'static str, &'static str) {
+    match part {
+        TimingPart::Rush => (
+            timing::MSG_RUSH_ROW_NAME,
+            timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE,
+        ),
+        TimingPart::Drag => (
+            timing::MSG_DRAG_ROW_NAME,
+            timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE,
+        ),
+        TimingPart::Shorten => (
+            timing::MSG_SHORTEN_ROW_NAME,
+            timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE,
+        ),
+        TimingPart::Glide => (
+            timing::MSG_GLIDE_ROW_NAME,
+            timing::MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE,
+        ),
+    }
 }
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
         let settings = self.generator_ref.settings(&app.document);
-        let written = settings.and_then(|settings| settings.own_part_steps(self.part));
+        let written = settings.and_then(|settings| part_steps(&settings, self.part));
         written.unwrap_or_else(|| vec![false; DEFAULT_STEP_COUNT])
     }
 
     fn store(&self, app: &mut App, steps: Vec<bool>) {
         let part = self.part;
-        self.generator_ref.change(app, |settings| settings.set_part_steps(part, Some(steps)));
+        self.generator_ref.change(app, |settings| set_part_steps(settings, part, Some(steps)));
     }
 }
 
@@ -66,7 +87,7 @@ impl Identity for StepRowEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        Some(self.generator_ref.caption(app, caption_word(self.kind)))
+        Some(self.generator_ref.caption(app, caption_word(generators::TIMING)))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -120,8 +141,9 @@ impl OneRow for StepRowEditor {
         let VisibleRowSteps { first, last, step, .. } = window;
         let steps = self.steps(app);
         let count = last - first;
+        let (row_name, note) = row_texts(self.part);
         vec![
-            heading(self.note.to_string(), HeadingStyle::Dim),
+            heading(note.to_string(), HeadingStyle::Dim),
             RowGridLine::Drawn(Text::default()),
             RowGridLine::Rule { edge: FrameEdge::Top, count },
             RowGridLine::Row {
@@ -132,7 +154,7 @@ impl OneRow for StepRowEditor {
             },
             RowGridLine::Rule { edge: FrameEdge::Between, count },
             RowGridLine::Row {
-                label: self.row_name.to_string(),
+                label: row_name.to_string(),
                 cells: (first..last)
                     .map(|place| {
                         (

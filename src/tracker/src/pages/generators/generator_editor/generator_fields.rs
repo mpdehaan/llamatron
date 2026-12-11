@@ -113,32 +113,11 @@ impl<'a> GeneratorFieldBuilder<'a> {
         fields.iter().map(Field::display_label).collect()
     }
 
-    fn unheaded_fields(&mut self, setting: &'static SettingView) -> Vec<Field> {
-        let mut fields = self.fields_of(setting);
+    /// A column's fields under its heading; None where the column shows none.
+    fn tab_column(&mut self, column: &'static ColumnView) -> Option<TabColumn> {
+        let mut fields = self.column_fields(column);
         fields.retain(|field| !field.is_heading());
-        fields
-    }
-
-    fn tab_columns(&mut self, column: &'static ColumnView) -> Vec<TabColumn> {
-        let mut own = Vec::new();
-        let mut sections = Vec::new();
-        for setting in column.settings {
-            let SettingView::Section(section) = setting else {
-                own.extend(self.unheaded_fields(setting));
-                continue;
-            };
-            let mut fields = Vec::new();
-            for inside in section.settings {
-                fields.extend(self.unheaded_fields(inside));
-            }
-            sections.push(TabColumn::new(Some(section.heading), fields));
-        }
-        let mut columns = Vec::new();
-        if !own.is_empty() {
-            columns.push(TabColumn::new(column.heading, own));
-        }
-        columns.extend(sections);
-        columns
+        (!fields.is_empty()).then(|| TabColumn::new(column.heading, fields))
     }
 
     pub fn tab(&mut self, label: &str) -> FieldTab {
@@ -148,7 +127,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         let mut columns = Vec::new();
         for column in self.view.columns {
             if shows_in(column, chosen.as_deref()) {
-                columns.extend(self.tab_columns(column));
+                columns.extend(self.tab_column(column));
             }
         }
         let mut tab = FieldTab::new(label, columns);

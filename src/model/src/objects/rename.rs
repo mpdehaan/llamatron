@@ -10,11 +10,10 @@ use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-/// The settings of the generators that name a track, by the generator's kind.
-const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 4] = [
+/// The settings that name a track of the generators whose kind its table still describes, by the generator's kind.
+const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
     (generators::ACCOMPANIMENT, &[generators::CHORDS_FROM]),
     (generators::CHORDS, &[generators::CHORDS_FROM]),
-    (generators::HOCKET, &[generators::SOURCE]),
     (generators::MUSICIAN, &[generators::CHORDS_FROM, generators::TUNE_FROM]),
 ];
 
