@@ -305,6 +305,43 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
     assert_eq!(reads_back(&tracker), Ok(()));
 }
 
+/// Whether the page shows the clip's morph in the style, and the saved set reads it back in that style.
+fn morphs_in(tracker: &Tracker, style: &str) -> bool {
+    let saved =
+        Setlist::from_data(&tracker.app.document.setlist().to_data()).ok().and_then(|setlist| {
+            let song = setlist.song(setlist.song_names()[0])?;
+            song.scenes()[0]
+                .clip_slot(test_names::LEAD)?
+                .own(&clip::MORPH_STYLE)
+                .map(str::to_string)
+        });
+    field_shows(tracker, labels::MSG_MORPH_DIRECTION_LABEL, style)
+        && saved.as_deref() == Some(style)
+}
+
+#[test]
+fn a_morph_set_to_right_returns_to_left_by_its_choice_and_by_bksp() {
+    let [left, .., right] = MORPH_STYLE_CHOICES else {
+        panic!("the morph has directions from both ends");
+    };
+    let mut tracker = repeating_clip();
+    choose_the_other_pattern_to_morph_to(&mut tracker);
+    go_to(&mut tracker, &[labels::MSG_MORPH_DIRECTION_LABEL]);
+    let steps_from_left_to_right = MORPH_STYLE_CHOICES.len() - 1;
+    let step = |tracker: &mut Tracker, keys| {
+        for _ in 0..steps_from_left_to_right {
+            press(tracker, keys);
+        }
+    };
+    step(&mut tracker, &FieldKeys::MORE);
+    assert!(morphs_in(&tracker, right));
+    press(&mut tracker, &FieldKeys::CLEAR);
+    assert!(morphs_in(&tracker, left));
+    step(&mut tracker, &FieldKeys::MORE);
+    step(&mut tracker, &FieldKeys::LESS);
+    assert!(morphs_in(&tracker, left));
+}
+
 #[test]
 fn a_clip_stepped_down_to_one_repeat_loses_its_morph_until_one_undo() {
     let mut tracker = repeating_clip();

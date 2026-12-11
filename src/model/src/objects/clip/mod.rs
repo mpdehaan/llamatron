@@ -215,8 +215,10 @@ impl ClipSlot {
         })
     }
 
-    /// Refused where it would leave a morph's target without a style, or a style without a target.
+    /// A morph's style taken out returns to the default, as a morph never plays without one; refused where it would
+    /// leave a style without a target.
     pub fn set_morph_style(&mut self, style: Option<&'static str>) -> Result<(), Refusal> {
+        let style = style.or_else(|| self.own(&MORPH_TO).map(|_| DEFAULT_MORPH_STYLE));
         self.change_morph(|clip| clip.set(&MORPH_STYLE, style))
     }
 
