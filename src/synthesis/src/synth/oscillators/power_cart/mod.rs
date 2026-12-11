@@ -15,12 +15,12 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, synths};
 
-use self::settings::{CartChannel, Channel, PowerCartOscillators};
+use self::settings::{CartChannel, Channel};
 pub use self::sound::*;
 use super::chip::SweepDirection;
 use super::text as shared;
 use crate::constants::spec;
-use crate::{declared, Disconnection, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
 const SLOWEST_PACE: i64 = 8;
@@ -68,7 +68,7 @@ pub static POWER_CART: Part = Part {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
     },
-    unhooks: &[Disconnection::when(spec::DISCONNECT_AMP, PowerCartOscillators::plays_a_triangle)],
+    unhooks: &[],
 };
 
 #[cfg(test)]
@@ -76,17 +76,19 @@ mod tests {
     use llamatron_core::data::Data;
 
     use super::*;
+    use crate::constants::file_format::SoundWords;
+    use crate::synth::sound::SynthSound;
     use crate::synth::testing::part_of;
 
+    /// A triangle follows Env 1 as the pulse and the noise do: the sound plays with To Amp on.
     #[test]
-    fn the_power_cart_disconnects_the_amp_on_a_triangle_and_on_no_other_voice() {
-        let [disconnection] = POWER_CART.unhooks else { panic!("one disconnection") };
-        assert_eq!(disconnection.connection, spec::DISCONNECT_AMP);
-        for (voice, is_off) in [(spec::TRIANGLE, true), (spec::PULSE, false), (spec::NOISE, false)]
-        {
-            let part = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(voice))]);
-            assert_eq!(disconnection.is_off(&part), is_off, "{voice}");
-        }
-        assert!(!disconnection.is_off(&part_of(spec::POWER_CART, &[])), "the pulse it starts on");
+    fn a_triangle_leaves_env_1_connected_to_the_amp() {
+        let triangle = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(spec::TRIANGLE))]);
+        let sound = SynthSound::from_data(&Data::map_of(vec![
+            (SoundWords::ENGINE, Data::text(spec::BASIC)),
+            (spec::OSCILLATORS, triangle),
+        ]));
+        assert!(!sound.connection_off(spec::DISCONNECT_AMP));
+        assert_eq!(sound.played().get(spec::DISCONNECT_AMP), Some(&Data::Bool(false)));
     }
 }

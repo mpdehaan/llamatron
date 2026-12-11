@@ -17,7 +17,7 @@ use self::settings::GlitchDrumMode;
 pub use self::sound::*;
 use self::waves::WaveSource;
 use crate::constants::spec;
-use crate::{declared, Disconnection, MatrixOffers, Part, FULL_PERCENT};
+use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 pub const MOST_BEND: i64 = 72;
 pub const LONGEST_HOLD_MS: i64 = 500;
@@ -104,5 +104,5 @@ pub static GLITCH_DRUM: Part = Part {
             spec::BEND_TIME,
         ],
     },
-    unhooks: &[Disconnection::always(spec::DISCONNECT_AMP)],
+    unhooks: &[spec::DISCONNECT_AMP],
 };

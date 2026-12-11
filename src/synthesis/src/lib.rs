@@ -136,29 +136,7 @@ pub struct Part {
     pub offers: MatrixOffers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
     /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
-    pub unhooks: &'static [Disconnection],
-}
-
-/// A connection that a type switches off, always or while its object, read from the part's data, says so.
-#[derive(Clone, Copy, Debug)]
-pub struct Disconnection {
-    pub connection: &'static str,
-    pub when: Option<fn(&Data) -> bool>,
-}
-
-impl Disconnection {
-    pub const fn always(connection: &'static str) -> Disconnection {
-        Disconnection { connection, when: None }
-    }
-
-    pub const fn when(connection: &'static str, holds: fn(&Data) -> bool) -> Disconnection {
-        Disconnection { connection, when: Some(holds) }
-    }
-
-    /// Whether it switches its connection off for a part holding this data.
-    pub fn is_off(&self, part: &Data) -> bool {
-        self.when.is_none_or(|holds| holds(part))
-    }
+    pub unhooks: &'static [&'static str],
 }
 
 /// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's

@@ -183,15 +183,8 @@ impl SynthSound {
 
     /// Whether a part's type switches a connection off.
     pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
-        let Some(described) = described(&self.part_type(part)) else {
-            return false;
-        };
-        let held = self.part(part);
-        described
-            .unhooks
-            .iter()
-            .filter(|unhook| unhook.connection == connection)
-            .any(|unhook| unhook.is_off(&held))
+        described(&self.part_type(part))
+            .is_some_and(|described| described.unhooks.contains(&connection))
     }
 
     /// The items of one of its lists, as it holds them or its engine's preset gives them.

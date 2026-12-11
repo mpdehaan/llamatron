@@ -91,9 +91,9 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
             let mut changed = sound.with_part_type(part, &kind);
             let unhooks = described(&kind).map_or(&[][..], |part| part.unhooks);
             // A connection that was turned on by hand is removed, so that the new type turns it off.
-            for unhook in unhooks {
-                if changed.get(unhook.connection) == Some(&Data::Bool(false)) {
-                    changed.remove(unhook.connection);
+            for connection in unhooks {
+                if changed.get(connection) == Some(&Data::Bool(false)) {
+                    changed.remove(connection);
                 }
             }
             Some(changed)
