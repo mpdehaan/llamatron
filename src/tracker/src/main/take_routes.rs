@@ -69,9 +69,10 @@ impl TakeRoutes {
         for (track, channel) in names.into_iter().zip(&self.channels) {
             let instrument =
                 Instrument::through_port(&self.port, *channel).map_err(Refusal::into_message)?;
-            if let Some(own) = song.own_instrument_mut(&track) {
+            song.change_instrument(&track, |own| {
                 *own = instrument;
-            }
+                Ok(())
+            })?;
             routed.push(RoutedTrack { track, channel: *channel });
         }
         Ok(routed)

@@ -12,7 +12,7 @@ songs:
     tempo: 120
     scale: c_major
     tracks:
-      - { name: lead, instrument: { device: a port } }
+      - { name: lead, instrument: { sound_engine: midi, device: a port } }
     scenes:
       - name: before
         clips:

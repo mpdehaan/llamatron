@@ -5,8 +5,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords, ScaleWords, SetSectionWords,
-    SongWords, TrackWords,
+    FileLayout, InstrumentWords, ScaleWords, SetSectionWords, SongWords, SoundEngineWords,
+    TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
@@ -90,8 +90,7 @@ pub(super) fn sound_of(oscillators: &str, more: &[(&str, Data)]) -> Data {
 pub(super) fn built_in_fish(sound: Data) -> Data {
     map(&[
         (FileLayout::NAME, Data::text(test_names::FISH)),
-        (InstrumentWords::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
         (InstrumentWords::SOUND, sound),
     ])
 }

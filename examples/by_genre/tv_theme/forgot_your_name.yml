@@ -178,17 +178,17 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: left, instrument: { kind: other_track, track: piano } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: harmony, instrument: { kind: other_track, track: choir } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: left, instrument: { sound_engine: other_track, track: piano } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: choir, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: harmony, instrument: { sound_engine: other_track, track: choir } }
 
     scenes:
       - name: piano

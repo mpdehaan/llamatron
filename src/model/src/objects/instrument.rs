@@ -9,6 +9,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -17,20 +18,20 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
-use crate::file::constants::file_format::{
-    InstrumentKind, InstrumentRole, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
-};
+use crate::file::constants::file_format::{InstrumentWords, SetSectionWords};
+use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::instrument_settings::instrument_layout;
 pub use crate::objects::instrument_settings::{
-    ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, KIND,
-    LATENCY, MIXER, PAN, ROLE, SOUND, TRACK, VELOCITY,
+    ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD,
+    LATENCY, MIXER, PAN, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
 };
 use crate::objects::named::NamedScale;
 use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
 use crate::objects::track_type::TrackType;
+use crate::schema::tables::defaults::STARTING_GM_SOUND;
 use crate::schema::tables::limits::MAX_PAN;
 
 /// An instrument's settings, and its preview pattern, or none.
@@ -70,25 +71,31 @@ impl Instrument {
 
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
     pub fn off() -> Instrument {
-        Instrument::set_to(vec![(KIND.name(), Data::text(InstrumentKind::OFF))])
+        Instrument::set_to(Vec::new())
     }
 
     /// A new track's instrument: the built-in synth, its sound starting on the first oscillators its track's type takes.
     pub fn starting(track: TrackType) -> Instrument {
-        let role =
-            if track.is_drum() { InstrumentRole::PERCUSSION } else { InstrumentRole::NORMAL };
-        let mut instrument = Instrument::set_to(vec![
-            (ROLE.name(), Data::text(role)),
-            (KIND.name(), Data::text(InstrumentKind::BUILT_IN)),
-        ]);
+        let mut instrument = Instrument::set_to(vec![engine_pair(SoundEngine::Synth)]);
         instrument.fit_sound(track);
         instrument
+    }
+
+    /// Brings what choosing its engine brings, on a track of a type: FluidSynth starts a normal track's instrument with no
+    /// General MIDI sound on the first, the piano, and the built-in synth fits its sound to the track.
+    pub(crate) fn start_engine(&mut self, track: TrackType) {
+        let lacks_gm_sound = track == TrackType::Normal && self.own(&GM_SOUND).is_none();
+        if self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth && lacks_gm_sound {
+            // The piano is a General MIDI sound.
+            let _ = self.set(&GM_SOUND, Some(STARTING_GM_SOUND));
+        }
+        self.fit_sound(track);
     }
 
     /// Starts a built-in synth's oscillators again on the first type a track of a type takes, where they are of a type
     /// the track does not take, as choosing that type would; any other instrument is left as it is.
     pub fn fit_sound(&mut self, track: TrackType) {
-        if self.get(&KIND) != InstrumentKind::BUILT_IN {
+        if self.get(&SOUND_ENGINE) != SoundEngine::Synth {
             return;
         }
         let mut sound = self.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null));
@@ -103,7 +110,7 @@ impl Instrument {
 
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.
     pub fn general_midi(sound: Option<i64>) -> Instrument {
-        let mut pairs = vec![(DEVICE.name(), Data::text(FLUIDSYNTH_DEVICE))];
+        let mut pairs = vec![engine_pair(SoundEngine::Fluidsynth)];
         pairs.extend(sound.map(|sound| (GM_SOUND.name(), Data::whole(sound))));
         Instrument::set_to(pairs)
     }
@@ -116,7 +123,7 @@ impl Instrument {
         let block = Data::Map(entries);
         let effects = Data::map_of(vec![(spec::EFFECTS, Data::List(vec![block]))]);
         Instrument::set_to(vec![
-            (DEVICE.name(), Data::text(FLUIDSYNTH_DEVICE)),
+            engine_pair(SoundEngine::Fluidsynth),
             (GM_SOUND.name(), Data::whole(sound)),
             (SOUND.name(), effects),
         ])
@@ -125,7 +132,10 @@ impl Instrument {
     /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
     /// for a channel MIDI does not have.
     pub fn through_port(port: &str, channel: i64) -> Result<Instrument, Refusal> {
-        let mut instrument = Instrument::set_to(vec![(DEVICE.name(), Data::text(port))]);
+        let mut instrument = Instrument::set_to(vec![
+            engine_pair(SoundEngine::Midi),
+            (DEVICE.name(), Data::text(port)),
+        ]);
         instrument.set(&CHANNEL, Some(channel))?;
         Ok(instrument)
     }
@@ -133,7 +143,7 @@ impl Instrument {
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
         Instrument::set_to(vec![
-            (KIND.name(), Data::text(InstrumentKind::OTHER_TRACK)),
+            engine_pair(SoundEngine::OtherTrack),
             (TRACK.name(), Data::text(track)),
         ])
     }
@@ -190,20 +200,20 @@ impl Instrument {
 impl Instrument {
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
     pub fn plays_into(&self, submixer: i64) -> bool {
-        let mixed = self.get(&KIND) == InstrumentKind::BUILT_IN || self.uses_fluidsynth();
+        let mixed = matches!(self.get(&SOUND_ENGINE), SoundEngine::Synth | SoundEngine::Fluidsynth);
         mixed && self.get(&MIXER) == submixer
     }
 
     /// Whether the glides of its track's steps play: a built-in synth's Glide, or a MIDI instrument's own, each off
     /// unless it is stored on. FluidSynth has no Glide and plays the glides as written.
     pub fn glides(&self) -> bool {
-        if self.uses_fluidsynth() {
-            return true;
+        match self.get(&SOUND_ENGINE) {
+            SoundEngine::Fluidsynth => true,
+            SoundEngine::Synth => {
+                self.own(&SOUND).is_some_and(|sound| sound.get(&sound_settings::GLIDES))
+            }
+            _ => self.get(&GLIDES),
         }
-        if self.get(&KIND) != InstrumentKind::BUILT_IN {
-            return self.get(&GLIDES);
-        }
-        self.own(&SOUND).is_some_and(|sound| sound.get(&sound_settings::GLIDES))
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
@@ -220,7 +230,7 @@ impl Instrument {
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
     /// A voice list shorter than the kit's slots is read filled, as its sound reads it.
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
-        if self.get(&KIND) != InstrumentKind::BUILT_IN {
+        if self.get(&SOUND_ENGINE) != SoundEngine::Synth {
             return Vec::new();
         }
         let oscillators =
@@ -238,16 +248,16 @@ impl Instrument {
 
     /// The track whose instrument it plays through, where it holds no sound of its own.
     pub fn other_track(&self) -> Option<String> {
-        if self.get(&KIND) != InstrumentKind::OTHER_TRACK {
+        if self.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
             return None;
         }
         self.own(&TRACK)
     }
 
-    /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
-    /// in, keeps its device for when it is MIDI again, and plays nothing through it.
+    /// The MIDI device it plays through, where its engine is MIDI and its device is chosen: one played by another engine
+    /// keeps its device for when it is MIDI again, and plays nothing through it.
     pub fn played_device(&self) -> Option<String> {
-        if self.get(&KIND) != InstrumentKind::MIDI {
+        if self.get(&SOUND_ENGINE) != SoundEngine::Midi {
             return None;
         }
         self.own(&DEVICE)
@@ -255,7 +265,7 @@ impl Instrument {
 
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
-        self.played_device().as_deref() == Some(FLUIDSYNTH_DEVICE)
+        self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
@@ -283,6 +293,11 @@ impl HasLayout for Instrument {
     fn layout() -> ObjectLayout<Instrument> {
         instrument_layout()
     }
+}
+
+/// The setting that names an engine, as a file writes it.
+fn engine_pair(engine: SoundEngine) -> (&'static str, Data) {
+    (SOUND_ENGINE.name(), Data::text(engine.word()))
 }
 
 /// The pan CC's value for a Pan's percent, rounded to the nearest.

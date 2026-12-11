@@ -611,18 +611,18 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tom high, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: sax, instrument: { device: "*FluidSynth", gm_sound: 67 } }
-      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 29 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tom low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tom high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: sax, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
 
     scenes:
       - name: tom-toms

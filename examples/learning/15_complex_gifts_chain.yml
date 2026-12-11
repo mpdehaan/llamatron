@@ -67,7 +67,7 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: gifts, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: gifts, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
       - name: Tune

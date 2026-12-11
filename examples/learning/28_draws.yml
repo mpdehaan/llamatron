@@ -198,12 +198,12 @@ songs:
       ED: { slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
 
     tracks:
-      - { name: bell, instrument: { device: "*FluidSynth", gm_sound: 14 } }
-      - { name: vibraphone, instrument: { device: "*FluidSynth", gm_sound: 11 } }
-      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 12 } }
-      - { name: drone, instrument: { device: "*FluidSynth", gm_sound: 42 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
+      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 14 } }
+      - { name: vibraphone, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { name: drone, instrument: { sound_engine: fluidsynth, gm_sound: 42 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
 
     scenes:
       - name: count in

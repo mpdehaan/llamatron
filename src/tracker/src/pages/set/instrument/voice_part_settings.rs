@@ -165,9 +165,9 @@ impl SoundOwner {
     fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) {
         match self {
             SoundOwner::Instrument(name) => {
-                if let Some(instrument) = edited.setlist.instrument_mut(name) {
-                    let _ = instrument.set(&SOUND, Some(SynthSound::from_data(sound)));
-                }
+                let _ = edited.setlist.change_instrument(name, |instrument| {
+                    instrument.set(&SOUND, Some(SynthSound::from_data(sound)))
+                });
             }
             SoundOwner::Mixer(mixer) => {
                 if let Some(song) = edited.song() {

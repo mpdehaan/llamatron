@@ -52,8 +52,8 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: chords, instrument: { device: "*FluidSynth", gm_sound: 90 } }
-      - { name: tune, instrument: { device: "*FluidSynth", gm_sound: 81 } }
+      - { name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
       - name: "Chords, no arp"

@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentRole, InstrumentWords, ScaleWords, TrackWords,
+    FileLayout, InstrumentWords, ScaleWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
@@ -105,8 +105,7 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
         ]);
         let instrument = settings(&[
             (FileLayout::NAME, Data::text(test_names::TRIED)),
-            (FileLayout::KIND, Data::text(TrackWords::BUILT_IN)),
-            (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+            (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
             (InstrumentWords::SOUND, sound),
         ]);
         played(&Instrument::from_data(&instrument).expect("the scenario's instrument is valid"))

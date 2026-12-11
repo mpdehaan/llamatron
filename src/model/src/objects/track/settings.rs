@@ -11,6 +11,7 @@ use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
@@ -28,6 +29,7 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
+use crate::objects::track_type::{TrackType, TRACK_TYPE_NAMES};
 use crate::schema::tables::limits::{
     CC_LANES, MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
@@ -38,14 +40,14 @@ pub struct TrackContext<'a> {
     pub song: &'a Song,
 }
 
-/// Whether it plays one drum; written whenever set.
-pub static DRUM: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(TrackWords::DRUM, labels::MSG_DRUM_KIND, FlagKind)
-        .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
-/// Whether it plays a kit; written whenever set.
-pub static KIT: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(TrackWords::KIT, labels::MSG_KIT_KIND, FlagKind)
-        .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
+/// Whether it plays notes, one drum or a kit; notes where it is left out.
+pub static TRACK_TYPE: SettingDeclaration<ChoiceKind<TrackType>> = SettingDeclaration::new(
+    TrackWords::TRACK_TYPE,
+    labels::MSG_KIND_LABEL,
+    ChoiceKind::named(TRACK_TYPE_NAMES),
+)
+.defaulting_to(TrackType::Normal)
+.refused_with(errors::ERR_BAD_TRACK_TYPE);
 pub static MUTE: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
         .defaulting_to(false)
@@ -152,7 +154,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
 
     /// The track's settings in the file's order, and its page's Settings tab.
     fn layout() -> ObjectLayout<Track, TrackContext<'a>> {
-        let routing = vec![DRUM.id(), MUTE.id(), GROOVE.id()];
+        let routing = vec![TRACK_TYPE.id(), MUTE.id(), GROOVE.id()];
         let notes = vec![
             TRANSPOSE.id(),
             LOWEST_OCTAVE.id(),
@@ -162,8 +164,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             VELOCITY.id(),
         ];
         ObjectLayout::filed(vec![
-            ObjectSetting::of(&DRUM),
-            ObjectSetting::of(&KIT),
+            ObjectSetting::of(&TRACK_TYPE),
             ObjectSetting::of(&MUTE),
             ObjectSetting::of(&SOLO),
             ObjectSetting::of(&TRANSPOSE).locked(Track::is_drum, marks::MSG_DRUM_TRACK_SHOWN),

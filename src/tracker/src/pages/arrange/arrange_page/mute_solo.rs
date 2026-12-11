@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::track::{self, Track};
+use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::TrackType;
 
 use super::ArrangePage;
@@ -16,7 +16,7 @@ use crate::prelude::*;
 impl ArrangePage {
     pub(super) fn kind_of_track(app: &App, track: &str) -> TrackType {
         let held = app.document.song().track(track);
-        held.map_or(TrackType::Normal, Track::kind)
+        held.map_or(TrackType::Normal, |found| found.get(&track::TRACK_TYPE))
     }
 
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {

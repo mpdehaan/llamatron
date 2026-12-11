@@ -8,7 +8,6 @@ use std::process::Command;
 
 use llamatron_exporters::constants::export_kinds;
 use llamatron_midi::midi_file;
-use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::constants::visualizers;
 use llamatron_strings::{cli, errors};
 use llamatron_tests::{from_top, set_path, test_names};
@@ -38,7 +37,7 @@ fn an_export_makes_its_out_folder_and_finds_its_song_by_any_case() {
     let song_in_capitals = "SCALE";
     let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(scale_set())
-        .args(["--to", file_format::InstrumentKind::MIDI, "--song", song_in_capitals, "--out"])
+        .args(["--to", export_kinds::MIDI, "--song", song_in_capitals, "--out"])
         .arg(&folder)
         .output()
         .expect("llamatron runs");
@@ -66,7 +65,7 @@ fn launch_options_are_checked_before_anything_opens() {
     let set = set.to_str().expect("a path of text");
     let (worked, said) = ran(&[set, "--visualizer", test_names::NO_SUCH_MODE]);
     assert!(!worked && said.contains(visualizers::LAVA_LAMP), "{said}");
-    let (worked, said) = ran(&[set, "--to", file_format::InstrumentKind::MIDI, "--autoplay"]);
+    let (worked, said) = ran(&[set, "--to", export_kinds::MIDI, "--autoplay"]);
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }
 
@@ -122,7 +121,7 @@ fn a_soloed_track_is_exported_alone() {
         let folder = fresh_folder(folder);
         let run = Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
             .arg(set_path(set))
-            .args(["--to", file_format::InstrumentKind::MIDI, "--out"])
+            .args(["--to", export_kinds::MIDI, "--out"])
             .arg(&folder)
             .output()
             .expect("llamatron runs");
@@ -146,7 +145,7 @@ fn a_soloed_track_is_exported_alone() {
 
 /// What llamatron says of a set exported as MIDI into a folder, with the options given besides.
 fn exported(set: &Path, folder: &Path, options: &[&str]) -> std::process::Output {
-    let kind = file_format::InstrumentKind::MIDI;
+    let kind = export_kinds::MIDI;
     Command::new(env!("CARGO_BIN_EXE_llamatron-tests"))
         .arg(set)
         .args(["--to", kind, "--replace", "--out"])

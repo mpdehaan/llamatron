@@ -161,11 +161,11 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
 
     scenes:
       - name: hit

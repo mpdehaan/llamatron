@@ -161,15 +161,15 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: brush, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
-      - { name: accordion, instrument: { device: "*FluidSynth", gm_sound: 22 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: bell, instrument: { device: "*FluidSynth", gm_sound: 15 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: brush, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { name: accordion, instrument: { sound_engine: fluidsynth, gm_sound: 22 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
 
     scenes:
       - name: verse 1

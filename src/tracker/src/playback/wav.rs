@@ -26,8 +26,8 @@ use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
-use llamatron_model::file::constants::file_format::TrackWords;
-use llamatron_model::objects::instrument::{Instrument, KIND};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::track;
 use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -72,10 +72,10 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
     {
         return Some(found);
     }
+    // The program's name, as Homebrew's places end in it.
+    let program = HOMEBREW_FLUIDSYNTHS.first().and_then(|place| Path::new(place).file_name())?;
     let path = std::env::var_os(environment::PATH)?;
-    std::env::split_paths(&path)
-        .map(|folder| folder.join(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH))
-        .find(|path| path.is_file())
+    std::env::split_paths(&path).map(|folder| folder.join(program)).find(|path| path.is_file())
 }
 
 /// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
@@ -123,7 +123,7 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         let Some(instrument) = instrument_of(track) else {
             continue;
         };
-        if instrument.get(&KIND) != TrackWords::BUILT_IN {
+        if instrument.get(&SOUND_ENGINE) != SoundEngine::Synth {
             continue;
         }
         let spec = synth_spec(&Sound::of(instrument), drums_from);
@@ -212,7 +212,8 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
 
 /// Whether a track's instrument is one of the built-in synths.
 fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
-    instrument_of(document, track).is_some_and(|played| played.get(&KIND) == TrackWords::BUILT_IN)
+    instrument_of(document, track)
+        .is_some_and(|played| played.get(&SOUND_ENGINE) == SoundEngine::Synth)
 }
 
 /// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the

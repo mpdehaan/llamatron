@@ -517,20 +517,20 @@ songs:
     subgenre: World
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: claves, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: conga high, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: conga low, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
-      - { name: sax, instrument: { device: "*FluidSynth", gm_sound: 67 } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 29 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: claves, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: conga high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: conga low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { name: sax, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
 
     scenes:
       - name: percussion

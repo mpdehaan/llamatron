@@ -38,15 +38,14 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let kind = match self.track_kind(app, instrument) {
+            let kind = match self.track_kind(app) {
                 TrackType::Kit => PreviewKind::Kit,
                 TrackType::Drum => PreviewKind::Drum,
                 TrackType::Normal => sound.preview_kind(instrument),
             };
-            app.document.change_set(|setlist| {
-                if let Some(instrument) = setlist.instrument_mut(&self.name) {
-                    instrument.make_preview(kind);
-                }
+            self.target().change(app, |instrument| {
+                instrument.make_preview(kind);
+                Ok(())
             });
         }
         let key = preview_key(&self.name);

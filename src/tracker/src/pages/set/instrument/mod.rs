@@ -46,9 +46,11 @@ mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_strings::{messages, synths};
 
@@ -100,9 +102,8 @@ impl InstrumentEditor {
             column: self.engine_column(app, instrument, &mut wiring),
         };
         let mut tabs = vec![self.settings_tab(app, instrument, engine)];
-        if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
-        {
+        let engine = instrument.get(&SOUND_ENGINE);
+        if engine == SoundEngine::Synth {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
             tabs.push(self.oscillators_tab(app, &sound, &mut wiring).after_gap());
             // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
@@ -119,9 +120,7 @@ impl InstrumentEditor {
         }
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
         // settings.
-        if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
-        {
+        if engine == SoundEngine::Fluidsynth {
             tabs.push(self.voice_tab(app, instrument, &mut wiring));
             tabs.push(self.effects_tab(app, &sound, &mut wiring));
         }

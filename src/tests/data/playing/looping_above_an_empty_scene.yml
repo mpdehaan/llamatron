@@ -17,9 +17,9 @@ songs:
   scale: c_major
   tracks:
   - name: lead
-    instrument: { device: a port }
+    instrument: { sound_engine: midi, device: a port }
   - name: bass
-    instrument: { kind: other_track, track: lead }
+    instrument: { sound_engine: other_track, track: lead }
   scenes:
   - name: before
     clips:

@@ -17,17 +17,16 @@ use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentWords, LiveResponsivenessWords, PatternWords, SetSectionWords,
-    SongWords, FLUIDSYNTH_DEVICE,
+    LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
-use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND};
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::TRACK_TYPE;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -222,15 +221,14 @@ impl PatternPreview {
             return None;
         }
         let name = instrument_label(name);
-        let kind = held.get(&KIND);
-        let Some(device) = device_of(held).filter(|_| kind == InstrumentKind::MIDI) else {
-            return Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &[(fill::NAME, name.into())]));
-        };
-        if device == FLUIDSYNTH_DEVICE {
+        if held.uses_fluidsynth() {
             return (!fluidsynth_installed()).then(|| {
                 named(errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED, &[(fill::NAME, name.into())])
             });
         }
+        let Some(device) = device_of(held) else {
+            return Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &[(fill::NAME, name.into())]));
+        };
         if !output_port_names().contains(&device) {
             return Some(named(
                 errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
@@ -449,7 +447,7 @@ fn pattern_copy(
 fn preview_kind(document: &Document, held: &Instrument, key: &str) -> PreviewKind {
     let on = InstrumentOwner::of_key(key);
     let track = on.and_then(|on| document.setlist().song(on.song)?.track(on.track));
-    if track.map(Track::kind) == Some(TrackType::Kit) {
+    if track.map(|track| track.get(&TRACK_TYPE)) == Some(TrackType::Kit) {
         return PreviewKind::Kit;
     }
     Sound::of(held).preview_kind(held)
@@ -556,10 +554,7 @@ struct PreviewClip<'a> {
 fn instrument_setting(instrument: &ListenInstrument) -> Data {
     match instrument {
         ListenInstrument::New(kind) => Instrument::starting(*kind).to_data(),
-        ListenInstrument::Held(key) => Data::map_of(vec![
-            (InstrumentWords::KIND, Data::text(InstrumentKind::OTHER_TRACK)),
-            (InstrumentWords::TRACK, Data::text(instrument_label(key))),
-        ]),
+        ListenInstrument::Held(key) => Instrument::through_track(instrument_label(key)).to_data(),
     }
 }
 
@@ -570,11 +565,7 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     if let Some(instrument) = instrument {
         track_data.set(file_format::TrackWords::INSTRUMENT, instrument.clone());
     }
-    match kind {
-        TrackType::Normal => {}
-        TrackType::Drum => track_data.set(file_format::TrackWords::DRUM, Data::Bool(true)),
-        TrackType::Kit => track_data.set(file_format::TrackWords::KIT, Data::Bool(true)),
-    }
+    track_data.set(file_format::TrackWords::TRACK_TYPE, Data::text(kind.word()));
     let mut song_tracks = match song.get(SetSectionWords::TRACKS) {
         Some(Data::Map(pairs)) => pairs.clone(),
         _ => Vec::new(),
@@ -622,7 +613,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
     data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
-    data.set(file_format::TrackWords::DRUM, Data::Bool(true));
+    data.set(PatternWords::DRUM, Data::Bool(true));
     data.set(
         file_format::PatternRowWords::DEGREE,
         Data::List(names.iter().map(|name| Data::text(&name[..1])).collect()),
@@ -662,17 +653,18 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
             return route;
         }
     }
-    let device = held.and_then(device_of).unwrap_or_default();
+    let through_fluidsynth = held.is_some_and(Instrument::uses_fluidsynth);
     let is_drum = copy.song().track(track).is_some_and(|track| track.is_drum());
-    if device == FLUIDSYNTH_DEVICE && is_drum {
+    if through_fluidsynth && is_drum {
         return fluid_route(i64::from(DRUM_CHANNEL), None);
     }
-    if device == FLUIDSYNTH_DEVICE {
+    if through_fluidsynth {
         let sound = held.and_then(|own| own.own(&GM_SOUND)).map(|sound| sound - MIN_GM_SOUND);
         // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
         let pan = held.map(Instrument::pan_control_in_effect);
         return TrackOutput { pan, ..fluid_route(PREVIEW_CHANNEL, sound) };
     }
+    let device = held.and_then(device_of).unwrap_or_default();
     device_route(device, held.and_then(|own| own.own(&CHANNEL)).map(i128::from))
 }
 
@@ -782,8 +774,11 @@ mod tests {
         let mut document = Document::new(read_set("pages/clip_of_two_patterns.yml"), None);
         let lead = InstrumentOwner { song: document.current_song_name(), track: LEAD }.key();
         document.change_set(|setlist| {
-            let held = setlist.instrument_mut(&lead).expect("the instrument");
-            held.make_preview(PreviewKind::Melody);
+            let made = setlist.change_instrument(&lead, |held| {
+                held.make_preview(PreviewKind::Melody);
+                Ok(())
+            });
+            made.expect("the instrument takes a preview");
         });
         let preview = preview_key(&lead);
         let played_scale = |document: &Document| {

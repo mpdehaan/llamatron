@@ -18,8 +18,10 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
-use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
-use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND, LATENCY, MIXER};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{
+    Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER, SOUND_ENGINE,
+};
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
@@ -655,24 +657,23 @@ pub fn device_of(instrument: &Instrument) -> Option<String> {
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
-    instrument.get(&KIND) == TrackWords::BUILT_IN
+    instrument.get(&SOUND_ENGINE) == SoundEngine::Synth
 }
 
-/// Whether a track plays through an instrument that has a device or is built in.
+/// Whether a track plays through an instrument that has a device, plays through FluidSynth or is built in.
 pub fn has_a_device(document: &Document, track: &str) -> bool {
-    document
-        .song()
-        .track_instrument(track)
-        .is_some_and(|instrument| device_of(instrument).is_some() || is_built_in(instrument))
+    document.song().track_instrument(track).is_some_and(|instrument| {
+        device_of(instrument).is_some() || instrument.uses_fluidsynth() || is_built_in(instrument)
+    })
 }
 
-/// Each instrument whose MIDI port this computer doesn't list now, with its device; FluidSynth is no port.
+/// Each instrument whose MIDI port this computer doesn't list now, with its device.
 fn missing_devices(document: &Document) -> Vec<(String, String)> {
     let connected = output_port_names();
     let mut missing = Vec::new();
     for (name, instrument) in document.setlist().sounding_instruments() {
         if let Some(device) = device_of(instrument) {
-            if device != FLUIDSYNTH_DEVICE && !connected.contains(&device) {
+            if !connected.contains(&device) {
                 missing.push((name.to_string(), device));
             }
         }
@@ -696,7 +697,7 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
         };
         if is_built_in(held) {
             built_in.push((track.to_string(), owner));
-        } else if device_of(held).is_some() {
+        } else if held.uses_fluidsynth() || device_of(held).is_some() {
             midi.push((track.to_string(), held));
         }
     }
@@ -705,9 +706,7 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
     let mut melodic = 0;
     let mut channels: Vec<(String, i64)> = Vec::new();
     for (track, held) in &midi {
-        if device_of(held).as_deref() == Some(FLUIDSYNTH_DEVICE)
-            && (is_drum(track) || !is_muted(track))
-        {
+        if held.uses_fluidsynth() && (is_drum(track) || !is_muted(track)) {
             let channel = if is_drum(track) {
                 i64::from(DRUM_CHANNEL)
             } else {
@@ -720,9 +719,11 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
     let mut routes = Vec::new();
     for (track, held) in &midi {
         let early = held.get(&LATENCY) as f64 / MILLISECONDS_A_SECOND;
-        let device = device_of(held).unwrap_or_default();
-        if device != FLUIDSYNTH_DEVICE {
-            routes.push((track.clone(), device_route(held, device, early)));
+        if !held.uses_fluidsynth() {
+            routes.push((
+                track.clone(),
+                device_route(held, device_of(held).unwrap_or_default(), early),
+            ));
         } else if let Some((_, channel)) = channels.iter().find(|(name, _)| name == track) {
             let route = fluidsynth_route(held, *channel, is_drum(track), early);
             routes.push((track.clone(), route));
@@ -827,7 +828,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
         let Some(device) = device_of(instrument) else {
             continue;
         };
-        if device == FLUIDSYNTH_DEVICE || !connected.contains(&device) {
+        if !connected.contains(&device) {
             continue;
         }
         let channel = instrument.get(&CHANNEL) - MIN_CHANNEL;

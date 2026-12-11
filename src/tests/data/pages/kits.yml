@@ -19,11 +19,11 @@ songs:
     tempo: 120
     tracks:
       - name: drums
-        kit: true
-        instrument: { role: percussion, kind: built_in, sound: { oscillators: { type: kit } } }
+        track_type: kit
+        instrument: { sound_engine: built_in, sound: { oscillators: { type: kit } } }
       - name: sampled
-        kit: true
-        instrument: { device: "*FluidSynth" }
+        track_type: kit
+        instrument: { sound_engine: fluidsynth }
     scenes:
       - name: verse
         clips:

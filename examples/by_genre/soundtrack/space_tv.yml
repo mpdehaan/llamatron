@@ -147,14 +147,14 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: snare, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: cymbal, drum: true, instrument: { kind: other_track, track: snare } }
-      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: basses, instrument: { device: "*FluidSynth", gm_sound: 44 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
-      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 61 } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: cymbal, track_type: drum, instrument: { sound_engine: other_track, track: snare } }
+      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: basses, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 61 } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
 
     scenes:
       - name: opening

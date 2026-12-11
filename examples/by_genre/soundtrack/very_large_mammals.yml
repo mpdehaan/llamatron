@@ -123,15 +123,15 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: tuba, instrument: { device: "*FluidSynth", gm_sound: 59 } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
-      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 62 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 83 } }
-      - { name: clarinet, instrument: { device: "*FluidSynth", gm_sound: 72 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 83 } }
+      - { name: clarinet, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
 
     scenes:
       - name: boogie

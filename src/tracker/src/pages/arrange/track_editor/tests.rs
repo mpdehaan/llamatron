@@ -5,9 +5,10 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SongWords;
-use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
+use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
@@ -16,6 +17,7 @@ use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
 use llamatron_strings::generator_texts::arp;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, legends, synths};
 
 use super::*;
@@ -107,6 +109,11 @@ fn the_cursor_on_the_row_of_sides_is_beside_the_open_side() {
     }
 }
 
+/// The name the Engine field shows an engine by.
+fn engine_name(engine: SoundEngine) -> &'static str {
+    lookup(SOUND_ENGINE_NAMES, &engine.word()).copied().unwrap_or_default()
+}
+
 #[test]
 fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     let mut tracker = on_its_engine(OWN_SYNTH_TRACK);
@@ -114,7 +121,7 @@ fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     press(&mut tracker, &FieldKeys::MORE);
     let screen = Screen::of(&tracker);
     let shown = screen.value_at_cursor(label).unwrap_or_default();
-    let engine = InstrumentEngine::OtherTrack.shown_name();
+    let engine = engine_name(SoundEngine::OtherTrack);
     assert!(shown.starts_with(engine), "{shown}");
     assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
     let song = tracker.app.document.song();
@@ -152,8 +159,8 @@ fn on_full_engine(track: &str) -> Tracker {
 #[test]
 fn a_melodic_track_past_the_last_fluidsynth_channel_steps_over_fluidsynth() {
     let mut tracker = on_full_engine("silent melody");
-    let fluidsynth = InstrumentEngine::Fluidsynth.shown_name();
-    let midi = InstrumentEngine::Midi.shown_name();
+    let fluidsynth = engine_name(SoundEngine::Fluidsynth);
+    let midi = engine_name(SoundEngine::Midi);
     let engine = |tracker: &Tracker| {
         let shown = Screen::of(tracker).value_at_cursor(synths::MSG_ENGINE_LABEL);
         shown.unwrap_or_default()
@@ -396,11 +403,11 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     let instruments_accent = 5;
     let song_name = tracker.app.document.current_song_name().to_string();
     tracker.app.document.change_set(|set| {
-        let track = set.song_mut(&song_name).and_then(|song| song.track_mut(kit_track));
-        if let Some(track) = track {
-            let accented = track.instrument_mut().set(&ACCENT, Some(instruments_accent));
-            assert!(accented.is_ok());
-        }
+        let song = set.song_mut(&song_name).expect("the song");
+        let accented = song.change_instrument(kit_track, |instrument| {
+            instrument.set(&ACCENT, Some(instruments_accent))
+        });
+        assert!(accented.is_ok());
     });
     let label = labels::MSG_ACCENT_LABEL;
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);

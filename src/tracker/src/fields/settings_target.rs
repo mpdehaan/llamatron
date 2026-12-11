@@ -319,21 +319,26 @@ impl SettingsTarget for DrawRef {
 }
 
 impl InstrumentRef {
-    /// Changes the instrument in one step that undo takes back whole, through its own setters.
-    pub fn change(&self, app: &mut App, change: impl FnOnce(&mut Instrument)) {
-        app.document.change_set(|setlist| {
-            if let Some(instrument) = setlist.instrument_mut(&self.name) {
-                change(instrument);
-            }
+    /// Changes the instrument in one step that undo takes back whole, through its own setters and its song's checks; a
+    /// refusal is said on the status line, and nothing changes.
+    pub fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+    ) {
+        let mut refused = None;
+        app.document.change_set_where(|setlist| {
+            refused = setlist.change_instrument(&self.name, change).err();
+            refused.is_none()
         });
+        if let Some(refusal) = refused {
+            app.refuse(&refusal);
+        }
     }
 
     /// Stores the instrument's built-in sound whole, as the sound's fields change it.
     pub fn write_sound(&self, app: &mut App, sound: &Data) {
-        self.change(app, |instrument| {
-            // The sound is changed by its fields, which offer only what it holds.
-            let _ = instrument.set(&SOUND, Some(SynthSound::from_data(sound)));
-        });
+        self.change(app, |instrument| instrument.set(&SOUND, Some(SynthSound::from_data(sound))));
     }
 }
 
@@ -350,10 +355,11 @@ impl SettingsTarget for InstrumentRef {
     }
 
     fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let row = Instrument::layout().row(setting);
-        if let (Some(row), Some(instrument)) = (row, edited.setlist.instrument_mut(&self.name)) {
+        if let Some(row) = Instrument::layout().row(setting) {
             // A page's controls offer only values the setting holds, so the instrument's check passes them.
-            let _ = row.value.store(instrument, &PlainValue::of(value.as_ref()));
+            let _ = edited.setlist.change_instrument(&self.name, |instrument| {
+                row.value.store(instrument, &PlainValue::of(value.as_ref()))
+            });
         }
     }
 
@@ -641,6 +647,6 @@ impl GeneratorOwner {
             GeneratorOwner::Clip(clip) => song.track(&clip.track),
             GeneratorOwner::Scene(_) => None,
         };
-        track.map_or(TrackType::Normal, Track::kind)
+        track.map_or(TrackType::Normal, |held| held.get(&track::TRACK_TYPE))
     }
 }

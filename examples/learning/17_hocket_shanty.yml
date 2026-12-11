@@ -66,10 +66,10 @@ songs:
 
     tracks:
       - { name: SILENT melody, mute: true }
-      - { name: voice 1, instrument: { device: "*FluidSynth", gm_sound: 74 } }
-      - { name: voice 2, instrument: { device: "*FluidSynth", gm_sound: 72 } }
-      - { name: voice 3, instrument: { device: "*FluidSynth", gm_sound: 69 } }
-      - { name: voice 4, instrument: { device: "*FluidSynth", gm_sound: 41 } }
+      - { name: voice 1, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { name: voice 2, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { name: voice 3, instrument: { sound_engine: fluidsynth, gm_sound: 69 } }
+      - { name: voice 4, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
 
     scenes:
       - name: "Verse: voice 1 alone plays every note"

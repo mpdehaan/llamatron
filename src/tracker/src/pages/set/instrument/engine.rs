@@ -5,20 +5,19 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
-use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
+use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use llamatron_model::objects::instrument::{
-    Instrument, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCH_LEAD, LATENCY, MIXER, PAN, TRACK,
+    Instrument, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCH_LEAD, LATENCY, MIXER, PAN,
+    SOUND_ENGINE, TRACK,
 };
 use llamatron_strings::synths;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::synth::sound::settings::FILTER_SHARING;
 
 use super::gm_sounds::gm_sound_text;
-use super::plays::ENGINES;
 use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::constants::spec;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
@@ -52,8 +51,7 @@ fn fields_labeled(sending: &[Field], labels: &[&str]) -> Vec<Field> {
 
 /// The name the Engine field shows an engine's word by.
 fn engine_name(word: &str) -> String {
-    let name = InstrumentEngine::from_word(word).map(InstrumentEngine::shown_name);
-    name.unwrap_or(word).to_string()
+    lookup(SOUND_ENGINE_NAMES, &word).copied().unwrap_or(word).to_string()
 }
 
 impl InstrumentEditor {
@@ -64,11 +62,12 @@ impl InstrumentEditor {
         instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> Field {
-        let engine = Self::engine_of(instrument);
-        let engine_names: Vec<String> = ENGINES.iter().map(|engine| engine_name(engine)).collect();
+        let engine = instrument.get(&SOUND_ENGINE).word();
+        let engine_names: Vec<String> =
+            SoundEngine::WORDS.iter().map(|engine| engine_name(engine)).collect();
         let engines = ChoiceField {
             unavailable: self.unavailable_engines(app),
-            ..named_choice(synths::MSG_ENGINE_LABEL, ENGINES, &engine_names, engine)
+            ..named_choice(synths::MSG_ENGINE_LABEL, SoundEngine::WORDS, &engine_names, engine)
         };
         wiring.connected(Write::Engine, Field::choice(engines))
     }
@@ -81,33 +80,33 @@ impl InstrumentEditor {
         instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> TabColumn {
-        let engine = Self::engine_of(instrument);
+        let engine = instrument.get(&SOUND_ENGINE);
         let fields = match engine {
-            llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
+            SoundEngine::Synth => {
                 let mut fields =
                     vec![self.declared_field(app, MIXER.id()), self.declared_field(app, PAN.id())];
                 fields.extend(self.sound_fields(app, &[FILTER_SHARING.id()], wiring));
                 fields
             }
-            InstrumentKind::OTHER_TRACK => instrument
+            SoundEngine::OtherTrack => instrument
                 .other_track()
                 .map(|other| vec![self.other_track_field(app, &other, wiring)])
                 .unwrap_or_default(),
-            llamatron_model::objects::choices::constants::pages::FLUIDSYNTH => {
+            SoundEngine::Fluidsynth => {
                 let sending = self.sending_fields(app, instrument, wiring);
                 let mut fields = vec![self.declared_field(app, MIXER.id())];
                 fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));
                 fields
             }
-            InstrumentKind::MIDI => {
+            SoundEngine::Midi => {
                 let sending = self.sending_fields(app, instrument, wiring);
                 let mut fields = fields_labeled(&sending, &MIDI_LABELS);
                 fields.push(self.declared_field(app, GLIDES.id()));
                 fields
             }
-            _ => Vec::new(),
+            SoundEngine::Off => Vec::new(),
         };
-        let heading = InstrumentEngine::from_word(engine).and_then(InstrumentEngine::heading);
+        let heading = engine.heading();
         let mut column = TabColumn::new(heading, fields);
         let longest = [
             MIDI_LABELS.len() + GLIDE_SWITCH,
@@ -129,10 +128,9 @@ impl InstrumentEditor {
         instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> FieldTab {
-        let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let sending = self.sending_fields(app, instrument, wiring);
         let mut fields = fields_labeled(&sending, &FLUIDSYNTH_VOICE_LABELS);
-        if percussion {
+        if self.track_kind(app).is_drum() {
             fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
         }
         FieldTab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
@@ -140,7 +138,7 @@ impl InstrumentEditor {
 
     /// The Track field, which chooses the track whose instrument is used.
     fn other_track_field(&self, app: &App, other: &str, wiring: &mut Wiring) -> Field {
-        let tracks = self.tracks_to_use(app);
+        let tracks = app.document.song().tracks_to_use(self.label());
         let choices: Vec<&str> = tracks.iter().map(String::as_str).collect();
         wiring.connected(
             Write::Setting(TRACK.id()),
@@ -168,9 +166,9 @@ impl InstrumentEditor {
         instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> Vec<Field> {
-        let percussion = self.role(app, instrument) == spec::PERCUSSION;
+        let percussion = self.track_kind(app).is_drum();
         let device = instrument.own(&DEVICE);
-        let through_fluidsynth = device.as_deref() == Some(FLUIDSYNTH_DEVICE);
+        let through_fluidsynth = instrument.uses_fluidsynth();
         let sound = instrument.own(&GM_SOUND);
         let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_text);
         let mut fields = vec![

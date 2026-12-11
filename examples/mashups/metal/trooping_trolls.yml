@@ -1097,17 +1097,17 @@ songs:
     subgenre: Metal
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: lead 1, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: lead 2, instrument: { kind: other_track, track: lead 1 } }
-      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 31 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tom low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: lead 1, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: lead 2, instrument: { sound_engine: other_track, track: lead 1 } }
+      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
 
     scenes:
       - name: the call

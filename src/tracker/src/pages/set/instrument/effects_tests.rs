@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_model::file::constants::file_format::{InstrumentWords, FLUIDSYNTH_DEVICE};
+use llamatron_model::file::constants::file_format::{InstrumentWords, SoundEngineWords};
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
@@ -35,7 +35,8 @@ use crate::testing::test_names;
 /// what plays its channel takes them.
 #[test]
 fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
-    let mut app = engine_app(fish(&[(InstrumentWords::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
+    let fluidsynth = Data::text(SoundEngineWords::FLUIDSYNTH);
+    let mut app = engine_app(fish(&[(InstrumentWords::SOUND_ENGINE, fluidsynth)]));
     let tilt = tilt_eq::constants::NAME;
     let first_block = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
     edit_on_effects_tab(&mut app, &first_block, Edit::Choice(tilt.to_string()));

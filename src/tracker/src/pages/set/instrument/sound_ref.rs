@@ -65,10 +65,10 @@ impl SettingsTarget for SoundRef {
         if row.value.store(&mut sound, &PlainValue::of(value.as_ref())).is_err() {
             return;
         }
-        if let Some(instrument) = edited.setlist.instrument_mut(&self.instrument) {
-            // The sound changed through its own setter, which checked the value.
-            let _ = instrument.set(&SOUND, Some(sound));
-        }
+        // The sound changed through its own setter, which checked the value.
+        let _ = edited
+            .setlist
+            .change_instrument(&self.instrument, |instrument| instrument.set(&SOUND, Some(sound)));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -91,8 +91,8 @@ impl SettingsTarget for SoundRef {
 impl InstrumentEditor {
     /// The instrument's built-in sound, on its track.
     pub(super) fn sound_ref(&self, app: &App) -> Option<SoundRef> {
-        let track = self.track_kind(app, self.instrument(app)?);
-        Some(SoundRef { instrument: self.name.clone(), track })
+        self.instrument(app)?;
+        Some(SoundRef { instrument: self.name.clone(), track: self.track_kind(app) })
     }
 
     /// The fields of those of the sound's settings its types offer, each putting its part back as its type starts with

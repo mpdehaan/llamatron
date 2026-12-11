@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument: its settings, its kinds and roles, and its keyswitches.
+//! An instrument: its settings, its sound engines, and its keyswitches.
 
 pub struct InstrumentWords;
 
 impl InstrumentWords {
+    pub const SOUND_ENGINE: &'static str = "sound_engine";
     pub const DEVICE: &'static str = "device";
     pub const CHANNEL: &'static str = "channel";
     pub const GM_SOUND: &'static str = "gm_sound";
@@ -19,39 +20,23 @@ impl InstrumentWords {
     pub const DEFAULT_VELOCITY: &'static str = "default_velocity";
     pub const ACCENT: &'static str = "accent";
     pub const VELOCITY: &'static str = "velocity";
-    pub const KIND: &'static str = "kind";
     pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
     pub const PREVIEW: &'static str = "preview";
     pub const PREVIEW_SCALE: &'static str = "preview_scale";
-    pub const ROLE: &'static str = "role";
     pub const TRACK: &'static str = "track";
 }
 
-pub struct InstrumentRole;
+/// The words of what makes an instrument's sound.
+pub struct SoundEngineWords;
 
-impl InstrumentRole {
-    pub const NORMAL: &'static str = "normal";
-    pub const PERCUSSION: &'static str = "percussion";
-}
-
-pub struct InstrumentKind;
-
-impl InstrumentKind {
+impl SoundEngineWords {
     pub const OFF: &'static str = "off";
     pub const MIDI: &'static str = "midi";
+    pub const FLUIDSYNTH: &'static str = "fluidsynth";
     pub const BUILT_IN: &'static str = "built_in";
     pub const OTHER_TRACK: &'static str = "other_track";
 }
-
-pub static INSTRUMENT_KINDS: &[&str] = &[
-    InstrumentKind::OFF,
-    InstrumentKind::MIDI,
-    InstrumentKind::BUILT_IN,
-    InstrumentKind::OTHER_TRACK,
-];
-
-pub static INSTRUMENT_ROLES: &[&str] = &["normal", "percussion"];
 
 pub struct KeyswitchWords;
 
@@ -62,5 +47,3 @@ impl KeyswitchWords {
 pub const KEYSWITCH_SLOT_COUNT: i64 = 10;
 
 pub static KEYSWITCH_SLOTS: &[i64] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-pub const FLUIDSYNTH_DEVICE: &str = "*FluidSynth";

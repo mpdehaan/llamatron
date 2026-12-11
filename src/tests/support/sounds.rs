@@ -8,7 +8,7 @@ use llamatron_core::editing::edited::{SavedObjectAccess, ShownRow};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords,
+    FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec;
@@ -31,8 +31,7 @@ pub fn list(items: Vec<Data>) -> Data {
 pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::test_names::TRIED)),
-        (InstrumentWords::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
         (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")

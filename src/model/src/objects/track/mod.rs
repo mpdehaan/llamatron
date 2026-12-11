@@ -19,8 +19,8 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    TrackContext, ACCENT, BUILT_IN, CC, CHAINS, DEFAULT_VELOCITY, DRUM, GROOVE, HIGHEST_OCTAVE,
-    KIT, LOWEST_OCTAVE, MUTE, SOLO, TRANSPOSE, VELOCITY,
+    TrackContext, ACCENT, BUILT_IN, CC, CHAINS, DEFAULT_VELOCITY, GROOVE, HIGHEST_OCTAVE,
+    LOWEST_OCTAVE, MUTE, SOLO, TRACK_TYPE, TRANSPOSE, VELOCITY,
 };
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
@@ -70,32 +70,26 @@ impl Track {
                 let _ = track.set(end, None);
             }
         }
-        track.instrument.fit_sound(track.kind());
+        track.instrument.fit_sound(track.get(&TRACK_TYPE));
         Ok(track)
     }
 
-    /// A new track of a type, with no settings of its own but what marks its type, playing an instrument whose sound
-    /// is fitted to the type.
+    /// A new track of a type, with no settings of its own but its type, playing an instrument whose sound is fitted to
+    /// the type.
     pub fn new(kind: TrackType, instrument: Instrument) -> Track {
         let mut track = Track { settings: Settings::default(), instrument };
-        let marked = match kind {
-            TrackType::Normal => None,
-            TrackType::Drum => Some(&DRUM),
-            TrackType::Kit => Some(&KIT),
-        };
-        if let Some(marked) = marked {
-            // A flag always takes true.
-            let _ = track.set(marked, Some(true));
-        }
+        // Every type is one a track takes.
+        let _ = track.set(&TRACK_TYPE, Some(kind));
         track.instrument.fit_sound(kind);
         track
     }
 
-    /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
+    /// The settings the file writes, and the instrument last, unless it writes nothing: it is off with nothing else set.
     pub fn to_data(&self) -> Data {
         let mut pairs = layout().written(&self.settings);
-        if self.instrument != Instrument::off() {
-            pairs.push((TrackWords::INSTRUMENT, self.instrument.to_data()));
+        let instrument = self.instrument.to_data();
+        if instrument.as_map().is_some_and(|written| !written.is_empty()) {
+            pairs.push((TrackWords::INSTRUMENT, instrument));
         }
         Data::map_of(pairs)
     }
@@ -120,18 +114,15 @@ impl Track {
         &self.instrument
     }
 
-    /// The track's own instrument, to change.
-    pub fn instrument_mut(&mut self) -> &mut Instrument {
+    /// The track's own instrument, to change unchecked: the model's own reading and its preview pattern alone, since
+    /// every other change goes through the song's `change_instrument`.
+    pub(crate) fn instrument_mut(&mut self) -> &mut Instrument {
         &mut self.instrument
-    }
-
-    pub fn kind(&self) -> TrackType {
-        TrackType::of(self.get(&DRUM), self.get(&KIT))
     }
 
     /// Whether it plays drums: one drum, or a kit.
     pub fn is_drum(&self) -> bool {
-        self.kind().is_drum()
+        self.get(&TRACK_TYPE).is_drum()
     }
 
     /// How many notes of the scale its notes move: none on a drum track, whatever it holds.
@@ -188,7 +179,7 @@ impl Track {
     /// track's type.
     pub(crate) fn set_instrument(&mut self, instrument: Instrument) {
         self.instrument = instrument;
-        self.instrument.fit_sound(self.kind());
+        self.instrument.fit_sound(self.get(&TRACK_TYPE));
     }
 
     /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and

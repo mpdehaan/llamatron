@@ -64,8 +64,8 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: right hand, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: left hand, instrument: { kind: other_track, track: right hand } }
+      - { name: right hand, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: left hand, instrument: { sound_engine: other_track, track: right hand } }
 
     scenes:
       - name: "pop, root position"

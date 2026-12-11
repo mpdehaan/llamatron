@@ -37,8 +37,7 @@ pub use generators::{
     SHAPE_PARTS, SHAPE_SETTING, SHAPE_THENS, SINGLE_NOTES, STROKES, TUNINGS,
 };
 pub use instrument::{
-    InstrumentKind, InstrumentRole, InstrumentWords, KeyswitchWords, FLUIDSYNTH_DEVICE,
-    INSTRUMENT_KINDS, INSTRUMENT_ROLES, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
+    InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };
 pub use named::{ChainWords, GrooveWords, ScaleWords, CHAIN_KIND};
 pub use pattern::{
@@ -57,4 +56,4 @@ pub use song::{
     LiveResponsivenessWords, MixerWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
     STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES,
 };
-pub use track::TrackWords;
+pub use track::{TrackTypeWords, TrackWords};

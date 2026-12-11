@@ -253,23 +253,23 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: conga, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 13 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 36 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: harmony low, instrument: { kind: other_track, track: harmony } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: rim, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: conga, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 36 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: harmony low, instrument: { sound_engine: other_track, track: harmony } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
       - name: riff

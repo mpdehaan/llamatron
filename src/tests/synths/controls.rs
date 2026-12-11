@@ -9,7 +9,7 @@ use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords, TrackWords,
+    FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
@@ -289,7 +289,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (spec::LOW_PASS_GATE, spec::MEMORY)
             | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
-            | (TrackWords::DRUM, _)
+            | (spec::DRUM, _)
     )
 }
 
@@ -545,8 +545,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
             (FileLayout::NAME, text(test_names::TRIED)),
-            (InstrumentWords::KIND, text(InstrumentKind::BUILT_IN)),
-            (InstrumentWords::ROLE, text(InstrumentRole::NORMAL)),
+            (InstrumentWords::SOUND_ENGINE, text(SoundEngineWords::BUILT_IN)),
             (InstrumentWords::SOUND, sound(&[(OSCILLATORS, typed(spec::BASIC))])),
         ]);
         for (key, value) in pairs {
@@ -697,7 +696,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
     let (first_voice, glide_ms) = (1, 60);
     let engines = oscillators::offered();
-    for (engine_name, _) in engines.iter().filter(|(name, _)| *name != TrackWords::DRUM) {
+    for (engine_name, _) in engines.iter().filter(|(name, _)| *name != spec::DRUM) {
         let one_voice_gliding = sound(&[
             (OSCILLATORS, typed(engine_name)),
             (spec::VOICES, whole(1)),

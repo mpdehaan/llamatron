@@ -7,7 +7,6 @@
 //! changes: it keeps every device, so that it plays again where the device is, and the track's Instrument side can choose
 //! another.
 
-use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::errors;
 
@@ -26,18 +25,12 @@ pub struct Outputs {
 pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
     let mut lines = Vec::new();
     let instruments = setlist.sounding_instruments();
-    let played: Vec<(&str, String)> = instruments
-        .into_iter()
-        .filter_map(|(name, held)| Some((name, held.played_device()?)))
-        .collect();
-    if !outputs.fluidsynth_installed
-        && played.iter().any(|(_, device)| *device == FLUIDSYNTH_DEVICE)
-    {
+    if !outputs.fluidsynth_installed && instruments.iter().any(|(_, held)| held.uses_fluidsynth()) {
         lines.push(errors::ERR_FLUIDSYNTH_WILL_NOT_SOUND.to_string());
     }
-    for (name, device) in &played {
-        let is_connected = outputs.connected.iter().any(|port| port == device);
-        if *device != FLUIDSYNTH_DEVICE && !is_connected {
+    let played = instruments.iter().filter_map(|(name, held)| Some((name, held.played_device()?)));
+    for (name, device) in played {
+        if !outputs.connected.contains(&device) {
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
                 &[(fill::INSTRUMENT, (*name).into()), (fill::DEVICE, device.as_str().into())],

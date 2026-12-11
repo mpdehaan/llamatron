@@ -469,15 +469,15 @@ songs:
     subgenre: Jazz
 
     tracks:
-      - { name: ride, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: ride } }
-      - { name: kick, drum: true, velocity: 85, instrument: { kind: other_track, track: ride } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: ride } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: ride } }
-      - { name: alto, instrument: { device: "*FluidSynth", gm_sound: 66 } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
-      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: ride } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: ride } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: ride } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: ride } }
+      - { name: alto, instrument: { sound_engine: fluidsynth, gm_sound: 66 } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
       - name: drums

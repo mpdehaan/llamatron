@@ -7,7 +7,6 @@ pub const HIGHEST: &str = "highest";
 pub const LOWEST: &str = "lowest";
 pub const NAME: &str = "name";
 pub const NOTE: &str = "note";
-pub const PERCUSSION: &str = "percussion";
 pub const SONG: &str = "song";
 pub const SOURCE_CC: &str = "source_cc";
 pub const VALUE: &str = "value";

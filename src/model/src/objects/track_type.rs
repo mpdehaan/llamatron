@@ -3,7 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The types of track, of the patterns a track of each type plays, and of the oscillators its built-in synth takes.
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
 use llamatron_synthesis::synth::oscillators::Suitability;
+
+use crate::file::constants::file_format::TrackTypeWords;
 
 /// Notes, one drum that a pattern's notes tune, or a kit of drums.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,8 +17,21 @@ pub enum TrackType {
     Kit,
 }
 
+impl ClosedSet for TrackType {
+    const ALL: &'static [TrackType] = &[TrackType::Normal, TrackType::Drum, TrackType::Kit];
+    const WORDS: &'static [&'static str] =
+        &[TrackTypeWords::NORMAL, TrackTypeWords::DRUM, TrackTypeWords::KIT];
+}
+
+/// Each type's word and the name a page shows it by.
+pub static TRACK_TYPE_NAMES: &[(&str, &str)] = &[
+    (TrackTypeWords::NORMAL, labels::MSG_NORMAL_KIND),
+    (TrackTypeWords::DRUM, labels::MSG_DRUM_KIND),
+    (TrackTypeWords::KIT, labels::MSG_KIT_KIND),
+];
+
 impl TrackType {
-    /// The type that a file's two settings name; a kit is a kit whatever its drum setting says.
+    /// The type that a pattern's two settings name; a kit is a kit whatever its drum setting says.
     pub(crate) fn of(drum: bool, kit: bool) -> TrackType {
         if kit {
             TrackType::Kit

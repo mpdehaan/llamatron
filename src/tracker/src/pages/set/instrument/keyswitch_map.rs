@@ -35,10 +35,8 @@ impl InstrumentEditor {
             named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(fill::INSTRUMENT, self.label().into())]);
         let target = self.target();
         let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
-            target.change(app, |instrument| {
-                // The map holds a keyswitch for each slot.
-                let _ = instrument.set(&KEYSWITCHES, keyswitches_of(&slots));
-            });
+            // The map holds a keyswitch for each slot.
+            target.change(app, |instrument| instrument.set(&KEYSWITCHES, keyswitches_of(&slots)));
         });
         app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }

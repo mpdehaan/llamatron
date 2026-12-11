@@ -192,10 +192,8 @@ fn a_new_track_holds_an_instrument_of_its_own() {
     press(&mut tracker, &Keys::INSERT_TRACK);
     let melodic = boxed(&tracker);
     let instrument = instrument_of(&tracker, &melodic);
-    assert_eq!(
-        instrument.get(InstrumentWords::ROLE),
-        Some(&Data::text(file_format::InstrumentRole::NORMAL))
-    );
+    let synth = Some(Data::text(file_format::SoundEngineWords::BUILT_IN));
+    assert_eq!(instrument.get(InstrumentWords::SOUND_ENGINE), synth.as_ref());
     let oscillators = |instrument: &Data| {
         let sound =
             SynthSound::from_data(instrument.get(InstrumentWords::SOUND).unwrap_or(&Data::Null));
@@ -208,10 +206,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let drum = boxed(&tracker);
     let instrument = instrument_of(&tracker, &drum);
-    assert_eq!(
-        instrument.get(InstrumentWords::ROLE),
-        Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
-    );
+    assert_eq!(instrument.get(InstrumentWords::SOUND_ENGINE), synth.as_ref());
     assert_eq!(oscillators(&instrument), spec::DRUM);
 }
 

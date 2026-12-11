@@ -13,11 +13,11 @@ use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
-};
+use llamatron_model::file::constants::file_format::{SetSectionWords, TrackTypeWords};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::pattern::GROUP;
@@ -152,7 +152,7 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
         data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
     }
     if *drum {
-        data.push((text(file_format::TrackWords::DRUM), Data::Bool(true)));
+        data.push((text(file_format::PatternWords::DRUM), Data::Bool(true)));
     }
     for (row, values) in rows {
         let holds = if SWITCH_ROWS.contains(&row) {
@@ -238,18 +238,15 @@ fn suggested_word(text: &str) -> String {
 
 /// The instrument a voice's track holds: its sound through FluidSynth.
 fn fluidsynth_instrument(voice: &ImportedLine) -> Data {
-    let mut settings = vec![(InstrumentWords::DEVICE, text(FLUIDSYNTH_DEVICE))];
-    if let Some(sound) = voice.sound {
-        settings.push((InstrumentWords::GM_SOUND, Data::whole(sound)));
-    }
-    Data::map_of(settings)
+    Instrument::general_midi(voice.sound).to_data()
 }
 
 /// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
 fn silent_instrument(voice: &ImportedLine) -> Data {
-    let mut instrument = fluidsynth_instrument(voice);
-    instrument.set(InstrumentWords::KIND, text(InstrumentKind::OFF));
-    instrument
+    let mut instrument = Instrument::general_midi(voice.sound);
+    // Off is an engine the instrument takes.
+    let _ = instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off));
+    instrument.to_data()
 }
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
@@ -359,7 +356,7 @@ impl ImportedSongBuilder<'_> {
     fn track_data(&self, voice: &ImportedLine, instrument: Data) -> Data {
         let mut data = vec![(file_format::TrackWords::INSTRUMENT, instrument)];
         if voice.drum {
-            data.push((file_format::TrackWords::DRUM, Data::Bool(true)));
+            data.push((file_format::TrackWords::TRACK_TYPE, text(TrackTypeWords::DRUM)));
         }
         if !voice.lanes.is_empty() {
             let mut lanes: Vec<Data> =

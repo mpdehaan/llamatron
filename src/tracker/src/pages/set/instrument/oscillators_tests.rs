@@ -6,7 +6,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_model::file::constants::file_format::TrackWords;
+use llamatron_model::file::constants::file_format::{TrackTypeWords, TrackWords};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
@@ -67,7 +67,7 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     let basic = voices_field_of(&engine_app(built_in_fish(sound_of(spec::BASIC, &[]))))
         .expect("Voices over Basic's oscillators");
     assert_ne!(basic.value(), one, "Basic plays several voices");
-    let drum_track = [(TrackWords::DRUM, Data::Bool(true))];
+    let drum_track = [(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::DRUM))];
     let drum = track_app(built_in_fish(sound_of(spec::DRUM, &[])), &drum_track);
     assert!(voices_field_of(&drum).is_none(), "a drum shows no Voices");
 }

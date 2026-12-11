@@ -14,9 +14,9 @@ songs:
     tempo: 120
     tracks:
       - name: kit
-        kit: true
+        track_type: kit
         accent: 10
-        instrument: { device: a port }
+        instrument: { sound_engine: midi, device: a port }
     scenes:
       - name: one
         clips:

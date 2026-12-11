@@ -147,14 +147,14 @@ songs:
     genre: Country
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: brush, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: fiddle, instrument: { device: "*FluidSynth", gm_sound: 111 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: brush, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: fiddle, instrument: { sound_engine: fluidsynth, gm_sound: 111 } }
 
     scenes:
       - name: fiddle

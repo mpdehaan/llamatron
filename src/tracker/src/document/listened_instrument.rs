@@ -12,6 +12,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
+use llamatron_model::objects::track::TRACK_TYPE;
 use llamatron_model::objects::track_type::TrackType;
 
 use crate::document::Document;
@@ -51,7 +52,7 @@ impl Document {
         let name = song.own(&song::PREVIEW_INSTRUMENT)?;
         let kind = self.setlist().pattern(pattern)?.kind();
         let (found, track) = song.tracks().iter().find(|(found, _)| *found == name)?;
-        (track.kind() == kind).then_some(found.as_str())
+        (track.get(&TRACK_TYPE) == kind).then_some(found.as_str())
     }
 
     /// The instrument that Listen plays a pattern through, from an editor opened from a clip of a track or from elsewhere.

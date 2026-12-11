@@ -4,9 +4,9 @@
 //! Changes the scenes, tracks and clips of the current song.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::InstrumentKind;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::instrument::{Instrument, KIND};
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::NewTrack;
@@ -83,11 +83,11 @@ impl Document {
         }
         let song = self.current_song_name().to_string();
         self.change_set(|setlist| {
-            let held = setlist.song_mut(&song);
-            let instrument = held.and_then(|song| song.own_instrument_mut(track));
-            if let Some(instrument) = instrument {
-                // Off is one of the kinds an instrument takes.
-                let _ = instrument.set(&KIND, Some(InstrumentKind::OFF));
+            if let Some(held) = setlist.song_mut(&song) {
+                // Off is an engine every instrument may take.
+                let _ = held.change_instrument(track, |instrument| {
+                    instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off))
+                });
             }
         });
         true

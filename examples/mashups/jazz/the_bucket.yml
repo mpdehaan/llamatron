@@ -606,16 +606,16 @@ songs:
     subgenre: Jazz
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: cowbell, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
-      - { name: trombone, instrument: { device: "*FluidSynth", gm_sound: 58 } }
-      - { name: saxes, instrument: { device: "*FluidSynth", gm_sound: 67 } }
-      - { name: sousaphone, instrument: { device: "*FluidSynth", gm_sound: 59 } }
-      - { name: trombones, instrument: { kind: other_track, track: trombone } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: cowbell, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { name: saxes, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { name: sousaphone, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { name: trombones, instrument: { sound_engine: other_track, track: trombone } }
 
     scenes:
       - name: drums to the graveyard

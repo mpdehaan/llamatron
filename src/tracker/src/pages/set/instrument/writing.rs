@@ -6,13 +6,12 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_midi::MAX_CC_NUMBER;
-use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
-use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, KIND, TRACK};
-use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, SOUND_ENGINE};
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
-use llamatron_strings::errors;
-use llamatron_synthesis::constants::spec::{KIT_VOICES, MATRIX, OFF, OSCILLATORS, SOURCE, VIA};
+use llamatron_synthesis::constants::spec::{KIT_VOICES, MATRIX, OSCILLATORS, SOURCE, VIA};
 use llamatron_synthesis::synth::matrix;
 
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
@@ -137,13 +136,11 @@ impl InstrumentEditor {
             Write::Setting(setting) => self.write_setting(app, setting, value),
             Write::GmSound => self.write_setting(app, GM_SOUND.id(), value),
             Write::Engine => {
-                let engine = value
-                    .as_ref()
-                    .and_then(Data::as_str)
-                    .unwrap_or(InstrumentKind::MIDI)
-                    .to_string();
-                let device = self.instrument(app).and_then(|instrument| instrument.own(&DEVICE));
-                self.choose_engine(app, device, &engine);
+                let chosen = value.as_ref().and_then(Data::as_str).and_then(SoundEngine::from_word);
+                if let Some(engine) = chosen {
+                    self.target()
+                        .change(app, |instrument| instrument.set(&SOUND_ENGINE, Some(engine)));
+                }
             }
             Write::Item(list, number, name) => {
                 // An item whose type's object shows the setting stores it through the object's setter, which refuses
@@ -170,73 +167,6 @@ impl InstrumentEditor {
         let number = chosen.parse::<i128>().ok();
         let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
         self.write_setting(app, GM_SOUND.id(), sound);
-    }
-
-    /// Use the instrument of the first other track that has one of its own, unless a track uses this one.
-    fn choose_other_track(&self, app: &mut App) {
-        if let Some(user) = self.using_track(app) {
-            app.refuse(&named(
-                errors::ERR_INSTRUMENT_USED_BY_TRACK,
-                &[(spec::NAME, user.as_str().into())],
-            ));
-            return;
-        }
-        let tracks = self.tracks_to_use(app);
-        let Some(first) = tracks.first() else {
-            app.refuse(errors::ERR_NO_OTHER_INSTRUMENT);
-            return;
-        };
-        let first = first.clone();
-        self.target().change(app, |instrument| {
-            // The kind is one an instrument takes, and the track one of the song's.
-            let _ = instrument.set(&KIND, Some(InstrumentKind::OTHER_TRACK));
-            let _ = instrument.set(&TRACK, Some(first));
-        });
-    }
-
-    fn choose_engine(&self, app: &mut App, device: Option<String>, engine: &str) {
-        if engine == InstrumentKind::OTHER_TRACK {
-            self.choose_other_track(app);
-            return;
-        }
-        let kind = match engine {
-            OFF => Some(InstrumentKind::OFF),
-            llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
-                Some(InstrumentKind::BUILT_IN)
-            }
-            _ => None,
-        };
-        let device = match engine {
-            llamatron_model::objects::choices::constants::pages::FLUIDSYNTH => {
-                Some(FLUIDSYNTH_DEVICE.to_string())
-            }
-            InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
-            _ => device,
-        };
-        let track = self.instrument(app).map(|instrument| self.track_kind(app, instrument));
-        let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
-            && self.lacks_gm_sound(app))
-        .then_some(STARTING_GM_SOUND);
-        self.target().change(app, |instrument| {
-            // Each value is one the instrument's settings take: a kind, a device chosen, a General MIDI sound.
-            let _ = instrument.set(&KIND, kind);
-            let _ = instrument.set(&DEVICE, device);
-            if piano.is_some() {
-                let _ = instrument.set(&GM_SOUND, piano);
-            }
-            if let Some(track) = track {
-                instrument.fit_sound(track);
-            }
-        });
-    }
-
-    /// Whether the instrument is melodic and has no General MIDI sound, so that FluidSynth would play nothing for it.
-    /// A drum instrument plays the drum channel and takes no sound.
-    fn lacks_gm_sound(&self, app: &App) -> bool {
-        self.instrument(app).is_some_and(|instrument| {
-            let has_sound = instrument.own(&GM_SOUND).is_some();
-            !has_sound && self.role(app, instrument) != spec::PERCUSSION
-        })
     }
 
     fn choose_device(&self, app: &mut App, edit: Edit) {

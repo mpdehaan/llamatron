@@ -7,11 +7,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    GeneratorKind, InstrumentKind, PatternRowWords,
-};
+use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::MORPH_TO;
-use llamatron_model::objects::instrument::{KIND, SOUND};
+use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
@@ -173,7 +172,7 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
 fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
     let setlist = opened("instrument_used_from_a_user.yml");
     let answer = song_of(&setlist).track(BORROWER).expect("the track");
-    assert_eq!(answer.own_instrument().get(&KIND), InstrumentKind::OFF);
+    assert_eq!(answer.own_instrument().get(&SOUND_ENGINE), SoundEngine::Off);
 }
 
 /// A row shorter than its pattern opens blank on the steps it lacks, and a longer one with its first steps.

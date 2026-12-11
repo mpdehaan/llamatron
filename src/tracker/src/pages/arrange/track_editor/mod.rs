@@ -163,7 +163,7 @@ impl SettingsPage for TrackEditor {
         let mut tabs: Vec<_> = Track::placed().into_iter().map(layout::TabLayout::placed).collect();
         tabs.push(layout::TabLayout::Custom(self.cc_tab(track)));
         // The generators after a gap from the track's own settings.
-        let generator_tabs = built_in_kinds(track.kind())
+        let generator_tabs = built_in_kinds(track.get(&track::TRACK_TYPE))
             .into_iter()
             .filter_map(|kind| self.built_in_tab(app, kind));
         for (place, tab) in generator_tabs.enumerate() {

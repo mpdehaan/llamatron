@@ -1,16 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of an instrument, each declared once, in the file's order: the MIDI device and channel it plays, its
-//! General MIDI sound, where it stands and the submixer it plays into, its glides, its keyswitches and how early they
-//! are sent, how loud it plays, what plays it, the track it borrows, how early its notes are sent, its built-in synth's
-//! sound and its role.
+//! The settings of an instrument, each declared once, in the file's order: what makes its sound, the MIDI device and
+//! channel it plays, its General MIDI sound, where it stands and the submixer it plays into, its glides, its
+//! keyswitches and how early they are sent, how loud it plays, the track it borrows, how early its notes are sent and
+//! its built-in synth's sound.
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -20,10 +20,9 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
-use crate::file::constants::file_format::{
-    InstrumentKind, InstrumentWords, INSTRUMENT_KINDS, INSTRUMENT_ROLES,
-};
+use crate::file::constants::file_format::InstrumentWords;
 use crate::kinds::keyswitch_slots::KeyswitchSlotsKind;
+use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::instrument::Instrument;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
@@ -41,7 +40,16 @@ const KEYSWITCH_LEAD_LEFT_OUT: i64 = 0;
 /// What an accented step adds where the instrument leaves it out.
 const ACCENT_LEFT_OUT: i64 = 0;
 
-/// The MIDI output port it plays through; it plays through none where it is left out.
+/// What makes its sound: nothing, a MIDI port, FluidSynth, the built-in synth or another track's instrument; nothing
+/// where it is left out. Each engine's own settings stay while another plays it.
+pub static SOUND_ENGINE: SettingDeclaration<ChoiceKind<SoundEngine>> = SettingDeclaration::new(
+    InstrumentWords::SOUND_ENGINE,
+    synths::MSG_ENGINE_LABEL,
+    ChoiceKind::named(SOUND_ENGINE_NAMES),
+)
+.defaulting_to(SoundEngine::Off)
+.refused_with(errors::ERR_BAD_SOUND_ENGINE);
+/// The MIDI output port it plays through, while its engine is MIDI; none where it is left out.
 pub static DEVICE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(InstrumentWords::DEVICE, synths::MSG_DEVICE_LABEL, TypedTextKind)
         .refused_with(errors::ERR_DEVICE_NOT_TEXT);
@@ -128,15 +136,6 @@ pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .defaulting_to(UNCHANGED_PERCENT)
 .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
 .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
-/// What plays it: nothing, MIDI, the built-in synth or another track's instrument; MIDI where it is left out, and
-/// written whenever it is set.
-pub static KIND: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
-    InstrumentWords::KIND,
-    synths::MSG_ENGINE_LABEL,
-    WordListKind::as_written(INSTRUMENT_KINDS),
-)
-.defaulting_to(InstrumentKind::MIDI)
-.refused_with(errors::ERR_BAD_INSTRUMENT_KIND);
 /// The track whose instrument it plays through, where it is played by another track's.
 pub static TRACK: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(InstrumentWords::TRACK, labels::MSG_TRACK_SIDE, TypedTextKind);
@@ -156,13 +155,6 @@ pub static SOUND: SettingDeclaration<SynthSoundKind> = SettingDeclaration::optio
     labels::MSG_INSTRUMENT_SOUND_LABEL,
     SynthSoundKind,
 );
-/// Whether it plays drums or notes; as its track does where it is left out.
-pub static ROLE: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
-    InstrumentWords::ROLE,
-    labels::MSG_INSTRUMENT_ROLE_LABEL,
-    WordListKind::as_written(INSTRUMENT_ROLES),
-)
-.refused_with(errors::ERR_BAD_INSTRUMENT_ROLE);
 
 /// A number's prompt, titled with its limits.
 fn limited_prompt(title: &str, lowest: i64, highest: i64) -> String {
@@ -180,6 +172,7 @@ pub(crate) fn instrument_layout() -> ObjectLayout<Instrument> {
         MAX_INSTRUMENT_LATENCY,
     );
     ObjectLayout::filed(vec![
+        ObjectSetting::of(&SOUND_ENGINE),
         ObjectSetting::of(&DEVICE),
         ObjectSetting::of(&CHANNEL).prompted(channel),
         ObjectSetting::of(&GM_SOUND),
@@ -191,10 +184,8 @@ pub(crate) fn instrument_layout() -> ObjectLayout<Instrument> {
         ObjectSetting::of(&DEFAULT_VELOCITY),
         ObjectSetting::of(&ACCENT),
         ObjectSetting::of(&VELOCITY),
-        ObjectSetting::of(&KIND),
         ObjectSetting::of(&TRACK),
         ObjectSetting::of(&LATENCY).prompted(latency),
         ObjectSetting::of(&SOUND),
-        ObjectSetting::of(&ROLE),
     ])
 }

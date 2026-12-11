@@ -158,9 +158,11 @@ impl Document {
             // A preview pattern is in no group; taking a setting out is never refused.
             let _ = copy.set(&GROUP, None);
             self.change_set(|setlist| {
-                if let Some(held) = setlist.instrument_mut(instrument) {
+                // A preview pattern is no setting the instrument refuses.
+                let _ = setlist.change_instrument(instrument, |held| {
                     held.set_preview(copy, scale);
-                }
+                    Ok(())
+                });
             });
             return Ok(());
         }

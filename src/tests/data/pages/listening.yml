@@ -12,9 +12,9 @@ songs:
     scale: c_major
     preview_instrument: default track
     tracks:
-      - { name: lead, instrument: { kind: built_in, role: normal } }
-      - { name: bass track, instrument: { kind: "off" } }
-      - { name: default track, instrument: { kind: built_in, role: normal, sound: { glide: 60, oscillators: { type: oh3, acid_wave: saw }, envelopes: [{ type: acid_gate }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }], filter: { type: diode, cutoff: 400, resonance: 70, env_amount: 45, key_track: 0, drive: 0 }, effects: [{ effect: drive, curve: soft, amount: 8 }] } } }
+      - { name: lead, instrument: { sound_engine: built_in } }
+      - { name: bass track }
+      - { name: default track, instrument: { sound_engine: built_in, sound: { glide: 60, oscillators: { type: oh3, acid_wave: saw }, envelopes: [{ type: acid_gate }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }], filter: { type: diode, cutoff: 400, resonance: 70, env_amount: 45, key_track: 0, drive: 0 }, effects: [{ effect: drive, curve: soft, amount: 8 }] } } }
     scenes:
       - name: one
         clips:

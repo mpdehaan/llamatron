@@ -9,7 +9,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::TRACK_TYPE;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
@@ -94,7 +94,7 @@ pub(super) enum AfterNewPattern {
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     let name = app.document.new_name(SetSectionWords::PATTERNS, track);
     let song = app.document.song();
-    let kind = song.track(track).map_or(TrackType::Normal, Track::kind);
+    let kind = song.track(track).map_or(TrackType::Normal, |held| held.get(&TRACK_TYPE));
     let steps = new_pattern_steps(app);
     let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {

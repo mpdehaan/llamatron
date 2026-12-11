@@ -115,13 +115,13 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: snare, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
-      - { name: clarinet, transpose: -7, instrument: { device: "*FluidSynth", gm_sound: 72 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 44 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
-      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { name: clarinet, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
 
     scenes:
       - name: the snare alone

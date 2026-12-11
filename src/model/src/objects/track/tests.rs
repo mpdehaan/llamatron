@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The track's own behavior beyond one setting: its two octaves never cross, and a drum track's notes never move.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::*;
-use crate::file::constants::file_format::InstrumentKind;
-use crate::objects::instrument::{KIND, SOUND};
+use crate::objects::choices::sound_engine::SoundEngine;
+use crate::objects::instrument::{SOUND, SOUND_ENGINE};
 use crate::objects::setlist::Setlist;
 
 /// The octaves the made-up track reaches, and a transposition.
@@ -44,7 +45,7 @@ fn oscillators_of(track: &Track) -> String {
 
 /// A built-in synth's instrument whose sound holds oscillators of a type, or no sound at all.
 fn built_in(oscillators: Option<&str>) -> Instrument {
-    let kind = (KIND.name(), Data::text(InstrumentKind::BUILT_IN));
+    let kind = (SOUND_ENGINE.name(), Data::text(SoundEngine::Synth.word()));
     let typed = |name: &str| Data::map_of(vec![(spec::TYPE, Data::text(name))]);
     let sound = oscillators.map(|name| Data::map_of(vec![(spec::OSCILLATORS, typed(name))]));
     let mut pairs = vec![kind];
@@ -87,7 +88,7 @@ fn every_type_of_track_plays_only_oscillators_it_takes() {
 fn a_new_tracks_instrument_starts_on_the_first_oscillators_its_type_takes() {
     for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
         let track = Track::new(kind, Instrument::starting(kind));
-        assert_eq!(track.own_instrument().get(&KIND), InstrumentKind::BUILT_IN);
+        assert_eq!(track.own_instrument().get(&SOUND_ENGINE), SoundEngine::Synth);
         assert_eq!(oscillators_of(&track), oscillators::first_taken(kind.takes()));
     }
     let effects_only = Instrument::general_midi_through(1, spec::DRIVE_EFFECT, &[]);
@@ -102,4 +103,12 @@ fn a_drum_track_plays_no_transposition_whatever_it_holds() {
         assert!(track.set(&TRANSPOSE, Some(UP_A_THIRD)).is_ok());
         assert_eq!(track.transpose(), played);
     }
+}
+
+/// A track whose instrument is switched off and holds nothing else writes no instrument, as one that never had one.
+#[test]
+fn an_instrument_switched_off_holding_nothing_is_left_out_of_the_file() {
+    let mut track = track(TrackType::Normal);
+    assert!(track.instrument_mut().set(&SOUND_ENGINE, Some(SoundEngine::Off)).is_ok());
+    assert!(track.to_data().get(TrackWords::INSTRUMENT).is_none());
 }

@@ -263,7 +263,9 @@ impl Setlist {
     /// The pattern of a name, or an instrument's preview pattern by its key, to change.
     pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
-            return self.instrument_mut(instrument)?.preview_mut();
+            let held = InstrumentOwner::of_key(instrument)?;
+            let track = self.song_mut(held.song)?.track_mut(held.track)?;
+            return track.instrument_mut().preview_mut();
         }
         match self.item_mut(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
@@ -303,10 +305,20 @@ impl Setlist {
         }
     }
 
-    /// A track's instrument, by its key, to change.
-    pub fn instrument_mut(&mut self, key: &str) -> Option<&mut Instrument> {
-        let held = InstrumentOwner::of_key(key)?;
-        self.song_mut(held.song)?.own_instrument_mut(held.track)
+    /// Changes a track's instrument, by its key, through its song's `change_instrument`; nothing where the set has no
+    /// such instrument.
+    pub fn change_instrument(
+        &mut self,
+        key: &str,
+        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        let Some(held) = InstrumentOwner::of_key(key) else {
+            return Ok(());
+        };
+        match self.song_mut(held.song) {
+            Some(song) => song.change_instrument(held.track, change),
+            None => Ok(()),
+        }
     }
 
     /// A scale of the set's own, by its name, to change.

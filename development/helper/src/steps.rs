@@ -120,7 +120,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         file_format::OctaveLabelsWords::LIVE => Ok(line(
             &exported_live(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        file_format::InstrumentKind::MIDI => {
+        export_kinds::MIDI => {
             let stem = std::path::Path::new(path)
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().to_string())

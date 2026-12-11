@@ -127,14 +127,14 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: SILENT Chords, mute: true, instrument: { device: "*FluidSynth", gm_sound: 90 } }
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: pad, instrument: { kind: other_track, track: SILENT Chords } }
-      - { name: arpeggio, instrument: { device: "*FluidSynth", gm_sound: 5 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: SILENT Chords, mute: true, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: pad, instrument: { sound_engine: other_track, track: SILENT Chords } }
+      - { name: arpeggio, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
       - name: "the chords, heard"

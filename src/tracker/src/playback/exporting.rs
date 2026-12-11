@@ -12,7 +12,7 @@ use llamatron_engine::error::RenderError;
 use llamatron_exporters::constants::export_kinds;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
-use llamatron_model::file::constants::file_format::{InstrumentKind, PatternRowWords};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::{errors, messages, names};
@@ -157,7 +157,7 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 /// The kinds of export, by the names the command line takes.
 pub const EXPORT_KINDS: [&str; 6] = [
     export_kinds::ABLETON,
-    InstrumentKind::MIDI,
+    export_kinds::MIDI,
     export_kinds::STEMS,
     export_kinds::CLIPTREE,
     export_kinds::GM,
@@ -202,7 +202,7 @@ pub fn export_song(
             )]
         }
         export_kinds::STEMS => stems(&grid, &name).map_err(refused)?,
-        InstrumentKind::MIDI => {
+        export_kinds::MIDI => {
             vec![song_file(&grid, &name, SongFileKind::Plain).map_err(refused)?]
         }
         export_kinds::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,

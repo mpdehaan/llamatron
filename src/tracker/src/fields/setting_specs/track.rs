@@ -5,12 +5,14 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE_NAMES};
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages};
 
 use crate::fields::field::{Clearing, Edit, Field};
@@ -24,7 +26,7 @@ use crate::widgets::controls::from_above::{Above, InheritedLabel};
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(track::DRUM.id(), labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(track::TRACK_TYPE.id(), labels::MSG_KIND_LABEL)
     },
     SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
     SettingSpec {
@@ -51,17 +53,13 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
 
 fn kind_field(app: &App, track: &TrackRef) -> Field {
     let held = track.track_in(app.document.song());
-    let kind = held.map_or(TrackType::Normal, Track::kind);
+    let kind = held.map_or(TrackType::Normal, |found| found.get(&track::TRACK_TYPE));
     Field::fixed(labels::MSG_KIND_LABEL, kind_name(kind))
 }
 
 /// What a person sees a kind of track or pattern called.
 pub(crate) fn kind_name(kind: TrackType) -> &'static str {
-    match kind {
-        TrackType::Normal => labels::MSG_NORMAL_KIND,
-        TrackType::Drum => labels::MSG_DRUM_KIND,
-        TrackType::Kit => labels::MSG_KIT_KIND,
-    }
+    lookup(TRACK_TYPE_NAMES, &kind.word()).copied().unwrap_or_default()
 }
 
 fn scenes_choose_grooves(song: &Song) -> bool {

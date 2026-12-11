@@ -200,13 +200,13 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: nylon, instrument: { device: "*FluidSynth", gm_sound: 25 } }
-      - { name: steel, instrument: { device: "*FluidSynth", gm_sound: 26 } }
-      - { name: jazz, instrument: { device: "*FluidSynth", gm_sound: 27 } }
-      - { name: clean, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: muted, instrument: { device: "*FluidSynth", gm_sound: 29 } }
-      - { name: overdriven, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: distortion, instrument: { device: "*FluidSynth", gm_sound: 31 } }
+      - { name: nylon, instrument: { sound_engine: fluidsynth, gm_sound: 25 } }
+      - { name: steel, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { name: jazz, instrument: { sound_engine: fluidsynth, gm_sound: 27 } }
+      - { name: clean, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: muted, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
+      - { name: overdriven, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: distortion, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
 
     scenes:
       - name: "strum: as written"

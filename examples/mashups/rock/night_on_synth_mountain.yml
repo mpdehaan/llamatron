@@ -628,17 +628,17 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tom high, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tom low, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 19 } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 9 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tom high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tom low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 19 } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 9 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { name: choir, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
 
     scenes:
       - name: arpeggios

@@ -26,12 +26,14 @@ pub use self::settings::{
     PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, VISUALIZER, WIZARD,
 };
 use crate::constants::problem_keys;
-use crate::file::constants::file_format::{InstrumentKind, SetSectionWords, DRAW_NAMES};
+use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use crate::kinds::checked::leave_out_unnamed;
+use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::ClipSlot;
+use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
-use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, KIND, TRACK};
+use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
@@ -542,12 +544,12 @@ fn tracks_from_data(
 /// Whether a track plays an instrument: its own, or one used from a track the song has that has one of its own.
 fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
     let instrument = track.own_instrument();
-    if instrument.get(&KIND) != InstrumentKind::OTHER_TRACK {
+    if instrument.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
         return true;
     }
     let other = instrument.own(&TRACK).unwrap_or_default();
     lookup(tracks, &other)
-        .is_some_and(|used| used.own_instrument().get(&KIND) != InstrumentKind::OTHER_TRACK)
+        .is_some_and(|used| used.own_instrument().get(&SOUND_ENGINE) != SoundEngine::OtherTrack)
 }
 
 impl Song {
@@ -702,8 +704,10 @@ impl Song {
     pub fn plays_in_real_time(&self) -> bool {
         self.track_names().iter().filter_map(|name| self.track(name)).any(|track| {
             self.instrument_of(track).is_some_and(|instrument| {
-                instrument.get(&KIND) == InstrumentKind::BUILT_IN
-                    || instrument.played_device().is_some()
+                matches!(
+                    instrument.get(&SOUND_ENGINE),
+                    SoundEngine::Synth | SoundEngine::Fluidsynth
+                ) || instrument.played_device().is_some()
             })
         })
     }
@@ -740,7 +744,7 @@ impl Song {
         let mut found = Vec::new();
         for (name, track) in self.tracks() {
             let instrument = track.own_instrument();
-            if instrument.get(&KIND) != InstrumentKind::OTHER_TRACK {
+            if instrument.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
                 found.push((name.as_str(), instrument));
             }
         }
@@ -757,9 +761,69 @@ impl Song {
             .collect()
     }
 
-    /// A track's own instrument, by the track's name, to change.
-    pub fn own_instrument_mut(&mut self, track: &str) -> Option<&mut Instrument> {
-        Some(self.track_mut(track)?.instrument_mut())
+    /// Changes a track's own instrument, by the track's name, through its own setters, then brings what a newly chosen
+    /// Engine brings (see `Instrument::start_engine`) and fits its sound to the track. Refused, and the instrument left as
+    /// it was, where a setter refuses, where FluidSynth has no channel for a track newly played through it, or where Use
+    /// from other track is newly chosen while another track uses this one's instrument or no track may be used. Use from
+    /// other track newly chosen keeps its track to use while that may still be used, and else takes the first that may. Nothing
+    /// where the song has no such track.
+    pub fn change_instrument(
+        &mut self,
+        track: &str,
+        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        let Some(held) = self.track(track) else {
+            return Ok(());
+        };
+        let before = held.own_instrument().get(&SOUND_ENGINE);
+        let mut instrument = held.own_instrument().clone();
+        change(&mut instrument).map_err(Refusal::into_message)?;
+        let engine = instrument.get(&SOUND_ENGINE);
+        if engine != before {
+            self.refuse_engine(track, engine)?;
+            instrument.start_engine(held.get(&track::TRACK_TYPE));
+        }
+        if engine != before && engine == SoundEngine::OtherTrack {
+            let usable = self.tracks_to_use(track);
+            let used = instrument.own(&TRACK).filter(|used| usable.contains(used));
+            let first = usable.first().cloned().ok_or(errors::ERR_NO_OTHER_INSTRUMENT)?;
+            // A track of the song is one an instrument may play through.
+            let _ = instrument.set(&TRACK, Some(used.unwrap_or(first)));
+        }
+        if let Some(changed) = self.track_mut(track) {
+            changed.set_instrument(instrument);
+        }
+        Ok(())
+    }
+
+    /// Why a track's instrument may not newly take an engine, where it may not.
+    fn refuse_engine(&self, track: &str, engine: SoundEngine) -> Result<(), String> {
+        if engine == SoundEngine::Fluidsynth && !self.can_play_fluidsynth(track) {
+            let most = [(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())];
+            return Err(named(errors::ERR_FLUIDSYNTH_TRACKS_FULL, &most));
+        }
+        if engine != SoundEngine::OtherTrack {
+            return Ok(());
+        }
+        let uses_this =
+            |name: &&str| *name != track && self.instrument_owner(name).as_deref() == Some(track);
+        match self.track_names().into_iter().find(uses_this) {
+            Some(user) => {
+                Err(named(errors::ERR_INSTRUMENT_USED_BY_TRACK, &[(fill::NAME, user.into())]))
+            }
+            None => Ok(()),
+        }
+    }
+
+    /// The other tracks of the song whose instruments a track may use, in the song's order.
+    pub fn tracks_to_use(&self, track: &str) -> Vec<String> {
+        let mut names = Vec::new();
+        for (other, _) in self.sounding_instruments() {
+            if other != track && self.can_use_instrument(track, other) {
+                names.push(other.to_string());
+            }
+        }
+        names
     }
 
     /// The track whose instrument a track plays through, itself or another.

@@ -146,14 +146,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 37 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 6 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 63 } }
-      - { name: sax, instrument: { device: "*FluidSynth", gm_sound: 66 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 37 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 6 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { name: sax, instrument: { sound_engine: fluidsynth, gm_sound: 66 } }
 
     scenes:
       - name: A

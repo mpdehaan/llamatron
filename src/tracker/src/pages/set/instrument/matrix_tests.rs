@@ -71,7 +71,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let on_last = field_writing(&app, source).expect("the Source cell");
     assert!(cell_shown(&app, number_cell).is_none(), "no CC row");
     let handled = edit_field(&editor, &mut app, source_cell, on_last.step_edit(1));
-    assert_eq!(source_read(&app), first, "] steps onto InstrumentKind::MIDI CC");
+    assert_eq!(source_read(&app), first, "] steps onto MIDI CC");
     assert_eq!(handled, EditOutcome::Done, "stepping opens nothing");
 }
 

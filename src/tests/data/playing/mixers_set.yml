@@ -1,7 +1,7 @@
 songs:
   - name: song
     tracks:
-      - { name: lead, instrument: { kind: built_in, mixer: 2, pan: 25 } }
+      - { name: lead, instrument: { sound_engine: built_in, mixer: 2, pan: 25 } }
     scenes: [{ name: one }]
     mixers:
       - { volume: 100 }

@@ -4,7 +4,6 @@
 //! The questions that ask for an instrument's General MIDI sound and device.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
 use llamatron_model::objects::instrument::{Instrument, DEVICE, GM_SOUND};
 use llamatron_strings::messages;
 
@@ -54,6 +53,5 @@ fn device_ports(device: Option<&str>) -> Vec<String> {
             ports.push(device.to_string());
         }
     }
-    ports.retain(|port| port != FLUIDSYNTH_DEVICE);
     ports
 }

@@ -140,14 +140,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: brush, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tuba, instrument: { device: "*FluidSynth", gm_sound: 59 } }
-      - { name: piano low, instrument: { device: "*FluidSynth", gm_sound: 4 } }
-      - { name: piano, instrument: { kind: other_track, track: piano low } }
-      - { name: piano high, instrument: { kind: other_track, track: piano low } }
-      - { name: clarinet, instrument: { device: "*FluidSynth", gm_sound: 72 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: brush, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { name: piano low, instrument: { sound_engine: fluidsynth, gm_sound: 4 } }
+      - { name: piano, instrument: { sound_engine: other_track, track: piano low } }
+      - { name: piano high, instrument: { sound_engine: other_track, track: piano low } }
+      - { name: clarinet, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
 
     scenes:
       - name: A

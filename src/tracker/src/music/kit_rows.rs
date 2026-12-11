@@ -6,8 +6,8 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
-use llamatron_model::file::constants::file_format::InstrumentKind;
-use llamatron_model::objects::instrument::{Instrument, KIND, SOUND};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND, SOUND_ENGINE};
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
@@ -59,7 +59,7 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
         ListenInstrument::Held(key) => setlist.instrument(&key),
         ListenInstrument::New(_) => None,
     };
-    let is_mechadrum = instrument.is_none_or(|own| own.get(&KIND) == InstrumentKind::BUILT_IN);
+    let is_mechadrum = instrument.is_none_or(|own| own.get(&SOUND_ENGINE) == SoundEngine::Synth);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
     let hit = setlist.pattern(pattern).map(|kit| kit.hits().sounds());
     for sound in hit.unwrap_or_default() {

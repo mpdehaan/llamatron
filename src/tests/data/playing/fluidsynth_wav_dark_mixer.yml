@@ -12,7 +12,7 @@ songs:
     tempo: 120
     scale: c_major
     tracks:
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 74, mixer: 2 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 74, mixer: 2 } }
     scenes:
       - name: one
         clips:
