@@ -9,6 +9,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_model::file::constants::file_format::TIME_CHOICES;
@@ -20,20 +21,24 @@ use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
 };
-use llamatron_model::objects::scene::{ARTICULATE, DENSITY};
+use llamatron_model::objects::scene::{self, ARTICULATE, DENSITY};
+use llamatron_strings::messages;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::SettingsTarget;
+use crate::fields::settings_target::{GeneratorOwner, SettingsTarget};
+use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::drift_values::drift_row;
+use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::guitar_bar_editor::guitar_bar_field;
 use crate::pages::generators::musician_sections::section_rows;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::generators::progression_field::progression_field;
 use crate::pages::generators::step_row_editor::StepRowEditor;
+use crate::pages::list_page::ListPage;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::prelude::*;
 
@@ -272,4 +277,48 @@ fn steps_field(_app: &App, generator_ref: &GeneratorRef, part: TimingPart) -> Fi
         let editor = StepRowEditor { generator_ref: opened.clone(), part };
         app.show_page(Box::new(OneRowEditor::new(editor)));
     })
+}
+
+/// A setting of a track, a scene or a clip edited on a page of its own: what its field shows, and the page ENTER on
+/// the field opens.
+struct OwnEditor {
+    setting: SettingId,
+    shown: fn(&App, &GeneratorOwner) -> String,
+    open: fn(&mut App, GeneratorOwner),
+}
+
+/// The settings of a track, a scene or a clip edited on a page of their own; a track's and a clip's generators share
+/// the scene's word.
+static OWN_EDITORS: &[OwnEditor] =
+    &[OwnEditor { setting: scene::CHAINS.id(), shown: listed_chains, open: open_chains }];
+
+/// The field of a setting edited on a page of its own, showing what the setting holds, ENTER opening its page; None
+/// for a setting no page edits.
+pub(crate) fn own_editor_field(
+    app: &App,
+    facts: &ResolvedRow,
+    owner: GeneratorOwner,
+) -> Option<Field> {
+    let is_edited = |editor: &&OwnEditor| Some(editor.setting.name()) == facts.setting;
+    let editor = OWN_EDITORS.iter().find(is_edited)?;
+    let shown = (editor.shown)(app, &owner);
+    let open = editor.open;
+    Some(Field::opener(facts.label, &shown).on_open(move |app| open(app, owner.clone())))
+}
+
+/// The generators a track, a scene or a clip lists, each by its kind and name, else none.
+fn listed_chains(app: &App, owner: &GeneratorOwner) -> String {
+    let chains = owner.chains(&app.document);
+    let listed: Vec<String> = chain_names(chains.as_ref())
+        .iter()
+        .map(|name| listed_generator(app.document.setlist(), name))
+        .collect();
+    if listed.is_empty() {
+        return marks::MSG_NONE_SHOWN.to_string();
+    }
+    listed.join(messages::MSG_LIST_JOIN)
+}
+
+fn open_chains(app: &mut App, holder: GeneratorOwner) {
+    app.show_page(Box::new(ListPage::new(GeneratorListPage { holder })));
 }

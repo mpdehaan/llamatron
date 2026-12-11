@@ -33,6 +33,7 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
+use crate::pages::generators::editors::own_editor_field;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 use crate::widgets::controls::from_above::{Above, InheritedLabel};
@@ -575,6 +576,18 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         switches
     }
 
+    /// The field of a setting edited on a page of its own, which ENTER opens and `Bksp` clears; None for any other.
+    fn own_editor_field(&self, facts: &ResolvedRow) -> Option<field::Field> {
+        if facts.control != ControlKind::OwnEditor {
+            return None;
+        }
+        let owner = self.context.target.generator_owner()?;
+        let mut field =
+            own_editor_field(self.context.app, facts, owner)?.with_clear(Clearing::Clear);
+        field.handlers.clear = Some(self.writer.on_event(None));
+        Some(field)
+    }
+
     /// The setting's field, labeled as its target says.
     fn field(&self) -> field::Field {
         let field = self.drawn_field();
@@ -598,6 +611,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         if let Some(facts) = facts.filter(|facts| facts.control == ControlKind::Prompted) {
             return self.prompted_field(facts);
+        }
+        if let Some(field) = facts.and_then(|facts| self.own_editor_field(facts)) {
+            return field;
         }
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);

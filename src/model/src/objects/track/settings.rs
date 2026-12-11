@@ -107,7 +107,8 @@ pub static CHAINS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclara
     TrackWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
     CheckedKind::by(Check::ChainNames),
-);
+)
+.drawn(ControlKind::OwnEditor);
 /// The settings of the generators built into it, by kind, kept as their data.
 pub static BUILT_IN: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
     TrackWords::BUILT_IN,

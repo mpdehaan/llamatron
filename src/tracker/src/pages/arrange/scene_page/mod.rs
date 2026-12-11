@@ -14,7 +14,6 @@ use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::page::{clock, editing_caption, HasKeyClass, Identity, ReportedTime};
-use crate::pages::arrange::arrange_tabs;
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
@@ -49,10 +48,7 @@ impl Identity for ScenePage {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::ARRANGE.to_string(),
-            named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, self.scene_name(app).as_str().into())]),
-        ]
+        GeneratorOwner::Scene(self.target()).crumbs(app)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
@@ -83,12 +79,9 @@ impl SettingsPage for ScenePage {
         if self.scene(app).is_none() {
             return PageLayout::default();
         }
-        let target = self.target();
-        let holder = GeneratorOwner::Scene(target);
-        let crumbs = self.crumbs(app);
         let mut tabs: Vec<TabLayout<SettingId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
-        tabs.push(TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)));
+        tabs.push(TabLayout::placed(scene::chains_tab()));
         PageLayout {
             name: Some(NameLayout::Setting(scene::NAME.id())),
             tabs,

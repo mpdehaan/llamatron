@@ -6,7 +6,8 @@
 /// The control that suits a row: text typed in, a value chosen from a list in its order, a name picked from the set's
 /// items listed by name, a number stepped or typed, a number only stepped, a switch turned on and off, a number drawn
 /// as a gauge, text typed in a prompt that ENTER opens, such as an arpeggio's steps, or several of a list's names, a
-/// switch for each name it offers, such as the draws a scene starts again, its left-out text standing below them.
+/// switch for each name it offers, such as the draws a scene starts again, its left-out text standing below them, or a
+/// value edited on a page of its own that ENTER opens, such as the generators a scene lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlKind {
     Typed,
@@ -18,6 +19,7 @@ pub enum ControlKind {
     Gauge(Gauge),
     Prompted,
     MultiPicker,
+    OwnEditor,
 }
 
 /// A number drawn as a bar beside its value: how the bar grows along the number, and how far a step moves it.

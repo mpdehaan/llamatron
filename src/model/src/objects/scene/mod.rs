@@ -17,12 +17,12 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
 pub use self::settings::{
-    reset_draws_tab, shapes_tab, velocity_tab, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
-    LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
-    VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    chains_tab, reset_draws_tab, shapes_tab, velocity_tab, SceneContext, ARTICULATE, CHAINS,
+    DENSITY, GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN,
+    TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
+pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};

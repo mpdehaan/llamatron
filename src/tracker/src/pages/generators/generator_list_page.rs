@@ -35,7 +35,6 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
 
 pub struct GeneratorListPage {
     pub holder: GeneratorOwner,
-    pub opener_crumbs: Vec<String>,
 }
 
 impl GeneratorListPage {
@@ -74,7 +73,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
             picks,
             FIRST_CHOICE,
             move |app: &mut App, generator: &String| {
-                let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: Vec::new() };
+                let page = GeneratorListPage { holder: holder.clone() };
                 let mut names = page.names(app);
                 names.push(generator.clone());
                 let added = (names.len() - 1).to_string();
@@ -122,8 +121,8 @@ impl Identity for GeneratorListPage {
         self.holder.follow_renames(renames);
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        let mut crumbs = self.opener_crumbs.clone();
+    fn crumbs(&self, app: &App) -> Vec<String> {
+        let mut crumbs = self.holder.crumbs(app);
         crumbs.push(labels::Crumb::GENERATORS.to_string());
         crumbs
     }

@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tabs that the scene, clip and track pages share.
+//! What the scene, clip and track pages share of the generators they hold: the generators they list, each by its kind,
+//! and those built in, by the kind of track.
 
 use llamatron_core::data::Data;
 use llamatron_model::objects::generators::constants::generators;
@@ -9,39 +10,9 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_strings::messages;
 
-use crate::fields::field::{Clearing, Field};
-use crate::fields::settings_target::GeneratorOwner;
-use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::ListPage;
 use crate::prelude::*;
-
-pub fn generators_tab(app: &App, holder: &GeneratorOwner, opener_crumbs: Vec<String>) -> FieldTab {
-    let setlist = app.document.setlist();
-    let chains = holder.chains(&app.document);
-    let listed: Vec<String> =
-        chain_names(chains.as_ref()).iter().map(|name| listed_generator(setlist, name)).collect();
-    let shown = if listed.is_empty() {
-        marks::MSG_NONE_SHOWN.to_string()
-    } else {
-        listed.join(messages::MSG_LIST_JOIN)
-    };
-    let opened = holder.clone();
-    let cleared = holder.clone();
-    let field = Field::opener(labels::MSG_GENERATORS_FIELD_LABEL, &shown)
-        .with_clear(Clearing::Clear)
-        .on_open(move |app| open_generators(app, &opened, &opener_crumbs))
-        .on_clear(move |app| cleared.set_chains(app, None));
-    FieldTab::new(labels::MSG_USER_TAB, vec![TabColumn::new(None, vec![field])])
-}
-
-fn open_generators(app: &mut App, holder: &GeneratorOwner, opener_crumbs: &[String]) {
-    let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: opener_crumbs.to_vec() };
-    app.show_page(Box::new(ListPage::new(page)));
-}
 
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let kind = GENERATOR_REGISTRY

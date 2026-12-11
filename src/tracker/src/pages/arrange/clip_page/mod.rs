@@ -11,7 +11,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::{messages, names};
+use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{PickerDialog, PickerOption};
@@ -23,6 +23,7 @@ use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
 use crate::fields::setting_specs::clip::patterns_of_same_kind;
+use crate::fields::setting_specs::scene::scene_name;
 use crate::fields::settings_target::{ClipRef, GeneratorOwner};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
@@ -34,7 +35,7 @@ use crate::page_core::page::{
     clock, editing_caption, follow_name, HasKeyClass, Identity, ReportedTime,
 };
 use crate::pages::arrange::arrange_page::new_pattern_steps;
-use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, is_built_in_on, tab_label_of};
+use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
@@ -90,8 +91,7 @@ impl SettingsPage for ClipPage {
         for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
-        let crumbs = self.crumbs(app);
-        tabs.push(TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)));
+        tabs.push(TabLayout::placed(scene::chains_tab()));
         PageLayout {
             name: Some(NameLayout::Setting(clip::NAME.id())),
             list: Some(PATTERNS),
@@ -238,21 +238,6 @@ fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
     !clip.get(&clip::PATTERNS).iter().any(grabbing)
 }
 
-fn scene_name(app: &App, index: usize) -> String {
-    let scene = app.document.song().scenes().get(index);
-    let own = scene.and_then(|scene| scene.own(&scene::NAME));
-    own.unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
-}
-
-fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
-    let scene = scene_name(app, clip.scene);
-    let crumb = named(
-        labels::MSG_CLIP_CRUMB,
-        &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, clip.track.as_str().into())],
-    );
-    vec![labels::Crumb::ARRANGE.to_string(), crumb]
-}
-
 impl HasKeyClass for ClipPage {
     fn name(&self) -> &'static str {
         "ClipPage"
@@ -274,11 +259,11 @@ impl Identity for ClipPage {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        crumbs_of(app, &self.target())
+        GeneratorOwner::Clip(self.target()).crumbs(app)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let scene = scene_name(app, self.index);
+        let scene = scene_name(app, &self.target().scene_ref());
         let name = named(
             labels::MSG_CLIP_CAPTION_NAME,
             &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, self.track.as_str().into())],
@@ -312,7 +297,7 @@ fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     let Some(name) = names.get(place) else {
         return;
     };
-    let crumbs = crumbs_of(app, clip);
+    let crumbs = GeneratorOwner::Clip(clip.clone()).crumbs(app);
     app.show_page(open_clip_pattern(name, crumbs, &clip.track));
 }
 

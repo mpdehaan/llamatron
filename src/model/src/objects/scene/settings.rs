@@ -126,7 +126,8 @@ pub static CHAINS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclara
     SceneWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
     CheckedKind::by(Check::ChainNames),
-);
+)
+.drawn(ControlKind::OwnEditor);
 pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     TrackWords::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
@@ -202,6 +203,16 @@ pub fn reset_draws_tab() -> SettingsTab {
         label: labels::MSG_RESET_DRAWS_TAB,
         top: Vec::new(),
         columns: vec![(None, vec![RESET_DRAWS.id()])],
+    }
+}
+
+/// The tab of the generators a scene, a clip or a track lists beside those built into it; a track's list shares the
+/// scene's word.
+pub fn chains_tab() -> SettingsTab {
+    SettingsTab {
+        label: labels::MSG_USER_TAB,
+        top: Vec::new(),
+        columns: vec![(None, vec![CHAINS.id()])],
     }
 }
 

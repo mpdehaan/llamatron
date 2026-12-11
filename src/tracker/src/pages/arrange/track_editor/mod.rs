@@ -21,7 +21,7 @@ use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::{editing_caption, follow_name, named_exists, HasKeyClass, Identity};
-use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
+use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
@@ -75,7 +75,7 @@ impl TrackEditor {
             let Some(clip) = scene.clip_slot(&self.name) else {
                 continue;
             };
-            if arrange_tabs::is_built_in_on(clip.built_in(kind)) {
+            if is_built_in_on(clip.built_in(kind)) {
                 let name = scene.own(&scene::NAME).unwrap_or_else(|| {
                     named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
                 });
@@ -133,11 +133,8 @@ impl Identity for TrackEditor {
         named_exists(app, SetSectionWords::TRACKS, &self.name)
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::ARRANGE.to_string(),
-            named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
-        ]
+    fn crumbs(&self, app: &App) -> Vec<String> {
+        GeneratorOwner::Track(self.target()).crumbs(app)
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -171,10 +168,7 @@ impl SettingsPage for TrackEditor {
             let tab = if place == 0 { tab.after_gap() } else { tab };
             tabs.push(layout::TabLayout::Custom(tab));
         }
-        let holder = GeneratorOwner::Track(self.target());
-        let crumbs = self.crumbs(app);
-        let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
-        tabs.push(layout::TabLayout::Custom(generators));
+        tabs.push(layout::TabLayout::placed(scene::chains_tab()));
         let name = NameLayout::Listed {
             section: SetSectionWords::TRACKS,
             name: self.name.clone(),

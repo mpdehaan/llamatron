@@ -79,6 +79,12 @@ pub trait SettingsTarget: Clone + 'static {
         None
     }
 
+    /// The track, scene or clip the target is, whose settings edited on a page of their own open there; None for any
+    /// other object.
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        None
+    }
+
     /// The description of how a setting is shown: its own, else a plain one.
     fn setting_spec(&self, setting: Self::SettingId) -> SettingSpec<Self> {
         let entries = self.setting_specs().iter();
@@ -126,6 +132,11 @@ pub trait LayoutObjectTarget: Clone + 'static {
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>,
     ) -> Result<(), String>;
+
+    /// The track, scene or clip the target is; None for any other object.
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        None
+    }
 
     /// Changes the object in one step that undo takes back whole; a refusal is said on the status line, and nothing
     /// changes.
@@ -185,6 +196,10 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
 
     fn exists(&self, document: &Document) -> bool {
         self.object(document).is_some()
+    }
+
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        LayoutObjectTarget::generator_owner(self)
     }
 
     /// The row's facts, the object's default worked out on an object of its settings alone.
@@ -429,6 +444,10 @@ impl LayoutObjectTarget for TrackRef {
     ) -> Result<(), String> {
         changed(edited.song().and_then(|song| song.track_mut(&self.name)), change)
     }
+
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        Some(GeneratorOwner::Track(self.clone()))
+    }
 }
 
 impl LayoutObjectTarget for SceneRef {
@@ -451,6 +470,10 @@ impl LayoutObjectTarget for SceneRef {
         change: impl FnOnce(&mut Scene) -> Result<(), Refusal>,
     ) -> Result<(), String> {
         changed(edited.song().and_then(|song| song.scene_mut(self.index)), change)
+    }
+
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        Some(GeneratorOwner::Scene(*self))
     }
 }
 
@@ -482,6 +505,10 @@ impl LayoutObjectTarget for ClipRef {
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(&self.track));
         changed(clip, change)
+    }
+
+    fn generator_owner(&self) -> Option<GeneratorOwner> {
+        Some(GeneratorOwner::Clip(self.clone()))
     }
 }
 
@@ -599,6 +626,28 @@ impl GeneratorOwner {
                 follow_name(&mut clip.track, SetSectionWords::TRACKS, renames);
             }
         }
+    }
+
+    /// The crumbs of the holder's own page: the arrangement's, then the track, the scene or the clip by its name.
+    pub fn crumbs(&self, app: &App) -> Vec<String> {
+        let crumb = match self {
+            GeneratorOwner::Track(track) => {
+                named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
+            }
+            GeneratorOwner::Scene(scene) => {
+                let name = setting_specs::scene::scene_name(app, scene);
+                named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, name.as_str().into())])
+            }
+            GeneratorOwner::Clip(clip) => {
+                let scene = setting_specs::scene::scene_name(app, &clip.scene_ref());
+                let words = [
+                    (fill::SCENE, scene.as_str().into()),
+                    (fill::TRACK, clip.track.as_str().into()),
+                ];
+                named(labels::MSG_CLIP_CRUMB, &words)
+            }
+        };
+        vec![labels::Crumb::ARRANGE.to_string(), crumb]
     }
 
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
