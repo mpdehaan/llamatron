@@ -61,7 +61,7 @@ The window's page is built with these tools, none of which is part of the progra
 | [caniuse-lite](https://github.com/browserslist/caniuse-lite) | Ben Briggs, from the data of caniuse.com by Alexis Deveria | CC-BY-4.0 | Which web engines the built page must work in, for Vite's tools |
 
 JetBrains Mono is a trademark of JetBrains s.r.o. Font Awesome is a trademark
-of Fonticons, Inc. Both are named here only to credit the work llamatron uses.
+of Fonticons, Inc.
 
 ## Research Consulted
 
