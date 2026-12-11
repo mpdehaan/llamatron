@@ -11,6 +11,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
 };
@@ -170,6 +171,32 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(test_names::LEAD), "{added}");
     assert!(tracker.app.document.setlist().pattern(&added).is_some());
+}
+
+/// Asks a new pattern for the clip, erases the name offered and types `typed`.
+fn name_a_new_pattern(tracker: &mut Tracker, typed: &str) {
+    press(tracker, &Keys::ADD_PATTERN);
+    tracker.press(crate::keys::constants::keys::DOWN);
+    press(tracker, &ChoiceDialog::CHOOSE);
+    for _ in 0..MAX_NAME_LENGTH {
+        press(tracker, &PromptKeys::ERASE);
+    }
+    for character in typed.chars() {
+        tracker.press(&character.to_string());
+    }
+    press(tracker, &PromptKeys::DONE);
+}
+
+#[test]
+fn a_new_patterns_name_is_refused_empty_or_in_use_as_every_name_is() {
+    let mut tracker = clip_of_two_patterns();
+    let before = clip_patterns(&tracker);
+    name_a_new_pattern(&mut tracker, "");
+    assert_eq!(Screen::of(&tracker).status(), errors::ERR_EMPTY_NAME);
+    name_a_new_pattern(&mut tracker, test_names::TUNE);
+    let in_use = named(errors::ERR_NAME_IN_USE, &[(fill::NAME, test_names::TUNE.into())]);
+    assert_eq!(Screen::of(&tracker).status(), in_use);
+    assert_eq!(clip_patterns(&tracker), before);
 }
 
 #[test]

@@ -13,7 +13,8 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{messages, names};
 
-use crate::dialogs::{DialogAnswer, PickerDialog, PickerOption, PromptDialog};
+use crate::dialogs::rename::NameQuestion;
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
@@ -371,18 +372,11 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
 
 fn ask_new_name(app: &mut App, clip: &ClipRef) {
     let suggested = app.document.new_name(SetSectionWords::PATTERNS, &clip.track);
+    let taken = app.document.names_taken(SetSectionWords::PATTERNS);
     let clip = clip.clone();
-    let prompt = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested);
-    let dialog = prompt.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
-        add_new_typed(app, &clip, answer);
-    }));
-    app.show_dialog(Box::new(dialog));
-}
-
-fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &DialogAnswer) {
-    if let DialogAnswer::Typed(text) = answer {
-        add_new(app, clip, text.trim());
-    }
+    let title = messages::MSG_NEW_PATTERN_PROMPT;
+    NameQuestion::naming(title, &suggested, taken, move |app, name| add_new(app, &clip, name))
+        .ask(app);
 }
 
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
@@ -397,9 +391,6 @@ fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
 }
 
 fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
-    if name.is_empty() {
-        return;
-    }
     let new = NewClipPattern { name, steps: new_pattern_steps(app) };
     let added = app.document.add_new_clip_pattern(clip.scene, &clip.track, &new);
     if let Err(problem) = added {

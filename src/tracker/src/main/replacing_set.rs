@@ -5,7 +5,7 @@
 
 use llamatron_strings::messages;
 
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer};
 use crate::document::Document;
 use crate::pages::set::open_page::OpenPage;
 use crate::prelude::*;
@@ -48,6 +48,6 @@ fn confirm_if_unsaved(app: &mut App, then: impl Fn(&mut App) + 'static) {
         DefaultAnswer::Yes,
         TitleKind::Confirm,
     );
-    let question = question.then(Box::new(move |app: &mut App, _answer: &DialogAnswer| then(app)));
+    let question = question.then(move |app: &mut App| then(app));
     app.show_dialog(Box::new(question));
 }

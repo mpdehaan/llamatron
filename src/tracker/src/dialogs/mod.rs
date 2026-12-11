@@ -32,7 +32,7 @@ pub use help::HelpDialog;
 pub use message::MessageDialog;
 pub use pick_many::MultiPickerDialog;
 pub use prompt::PromptDialog;
-pub(crate) use prompt::{typed_integer, typed_length};
+pub(crate) use prompt::{typed_integer, typed_length, IntegerRange};
 pub use quit::{QuitAnswer, QuitDialog};
 pub use sound::{Sound, SoundDialog};
 
@@ -44,7 +44,6 @@ const TITLE_GAP: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DialogAnswer {
-    Yes,
     Chosen(String),
     Typed(String),
     Picked(Vec<String>),
@@ -71,8 +70,6 @@ impl PickerOption<String> {
         names.iter().map(|name| PickerOption::name(name)).collect()
     }
 }
-
-pub type OnAnswer = Box<dyn FnMut(&mut App, &DialogAnswer)>;
 
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> =

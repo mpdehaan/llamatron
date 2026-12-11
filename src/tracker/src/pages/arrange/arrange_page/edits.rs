@@ -15,7 +15,7 @@ use llamatron_strings::messages;
 
 use super::grid_cursor::ArrangeGridCursor;
 use super::ArrangePage;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
@@ -47,9 +47,9 @@ pub(super) fn confirm_delete(
     then: Box<dyn Fn(&mut App) -> bool>,
 ) {
     let dialog = ConfirmDialog::new(question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &DialogAnswer| {
+        move |app: &mut App| {
             then(app);
-        }),
+        },
     );
     app.show_dialog(Box::new(dialog));
 }
@@ -71,13 +71,13 @@ pub(super) fn ask_fracture(app: &mut App) {
         DefaultAnswer::Yes,
         TitleKind::Confirm,
     )
-    .then(Box::new(|app: &mut App, _: &DialogAnswer| match app.document.fracture() {
+    .then(|app: &mut App| match app.document.fracture() {
         Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
         Ok(copies) => {
             app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
         }
         Err(problem) => app.refuse(&problem),
-    }));
+    });
     app.show_dialog(Box::new(dialog));
 }
 

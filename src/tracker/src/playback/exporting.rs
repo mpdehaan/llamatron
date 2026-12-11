@@ -17,7 +17,7 @@ use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::{errors, messages, names};
 
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, ExportDialog, MessageDialog};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, ExportDialog, MessageDialog};
 use crate::document::Document;
 use crate::page_core::everywhere::save_as;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
@@ -50,11 +50,11 @@ pub fn export(app: &mut App) {
             DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
+        .then(move |app: &mut App| {
             if asked.take().is_some() {
                 save_as(app, Some(Box::new(choose_export)));
             }
-        }));
+        });
         app.show_dialog(Box::new(question));
         return;
     }
@@ -90,9 +90,7 @@ fn export_chosen(app: &mut App, kind: &'static str) {
         DefaultAnswer::Yes,
         TitleKind::Confirm,
     )
-    .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
-        export_as(app, kind);
-    }));
+    .then(move |app: &mut App| export_as(app, kind));
     app.show_dialog(Box::new(question));
 }
 
@@ -118,10 +116,10 @@ fn export_as(app: &mut App, kind: &'static str) {
             DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
+        .then(move |app: &mut App| {
             app.session.confirmed_overwrites.push(path.clone());
             write_export(app, kind);
-        }));
+        });
         app.show_dialog(Box::new(question));
         return;
     }

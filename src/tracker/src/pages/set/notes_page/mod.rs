@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist;
 use llamatron_strings::{characters, messages};
 
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};
@@ -46,12 +46,12 @@ fn ask_clear(app: &mut App) {
         DefaultAnswer::No,
         TitleKind::Delete,
     )
-    .then(Box::new(|app: &mut App, _: &DialogAnswer| {
+    .then(|app: &mut App| {
         app.document.change_set(|setlist| {
             // Taking the Notes out is always allowed.
             let _ = setlist.set(&setlist::NOTES, None);
         });
-    }));
+    });
     app.show_dialog(Box::new(dialog));
 }
 

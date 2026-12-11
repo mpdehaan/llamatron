@@ -10,7 +10,7 @@ use llamatron_strings::{errors, messages};
 
 use super::{binding_of, ItemWords, ListPage, ListPageContent};
 use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::StepWay;
@@ -58,11 +58,11 @@ fn delete_after_checks(app: &mut App, words: &ItemWords, name: &str) {
     let name = name.to_string();
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let confirm = ConfirmDialog::new(&question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &DialogAnswer| {
+        move |app: &mut App| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);
             }
-        }),
+        },
     );
     app.show_dialog(Box::new(confirm));
 }

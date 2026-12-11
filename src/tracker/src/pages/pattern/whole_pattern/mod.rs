@@ -17,7 +17,7 @@ use llamatron_strings::{errors, messages};
 pub use self::munging::munge;
 pub use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::{typed_integer, ConfirmDialog, DefaultAnswer, DialogAnswer, PromptDialog};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, IntegerRange, PromptDialog};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
@@ -61,35 +61,22 @@ pub fn change_pattern(
 }
 
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
-    let dialog = PromptDialog::new(title, value).then(Box::new(
-        move |app: &mut App, answer: &DialogAnswer| {
-            if let DialogAnswer::Typed(text) = answer {
-                then(app, text);
-            }
-        },
-    ));
-    app.show_dialog(Box::new(dialog));
+    app.show_dialog(Box::new(PromptDialog::new(title, value).then(then)));
 }
 
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm)
-        .then(Box::new(move |app: &mut App, _: &DialogAnswer| then(app)));
+    let dialog =
+        ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm).then(then);
     app.show_dialog(Box::new(dialog));
 }
 
 pub fn ask_steps(app: &mut App, target: &PatternTarget) {
     let name = target.name.clone();
+    let range = IntegerRange::refused_as(MIN_STEPS, MAX_STEPS, errors::ERR_STEPS_OUT_OF_RANGE);
     ask_text(app, messages::MSG_STEPS_PROMPT, &target.steps.to_string(), move |app, text| {
-        let Some(steps) = typed_integer(app, text) else {
+        let Some(steps) = range.typed(app, text) else {
             return;
         };
-        if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
-            app.refuse(&named(
-                errors::ERR_STEPS_OUT_OF_RANGE,
-                &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, MAX_STEPS.into())],
-            ));
-            return;
-        }
         let lost = app
             .document
             .setlist()

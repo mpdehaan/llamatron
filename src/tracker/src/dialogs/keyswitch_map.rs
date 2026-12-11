@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 
-use crate::dialogs::{DialogAnswer, PromptDialog};
+use crate::dialogs::PromptDialog;
 use crate::document::settings::shown_octave;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
@@ -129,15 +129,13 @@ impl KeyswitchMapDialog {
     fn rename(&self, app: &mut App) {
         let place = self.cursor;
         let title = named(messages::MSG_KEYSWITCH_NAME_PROMPT, &[(fill::SLOT, place.into())]);
-        let mut prompt = PromptDialog::new(&title, &self.current().name.unwrap_or_default());
-        prompt.max_length = Some(MAX_NAME_LENGTH as usize);
+        let prompt = PromptDialog::new(&title, &self.current().name.unwrap_or_default())
+            .at_most(MAX_NAME_LENGTH as usize);
         let keyswitches = self.keyswitches.clone();
-        let prompt = prompt.then(Box::new(move |_: &mut App, answer: &DialogAnswer| {
-            if let DialogAnswer::Typed(text) = answer {
-                let text = text.trim();
-                keyswitches.borrow_mut()[place].name = (!text.is_empty()).then(|| text.to_string());
-            }
-        }));
+        let prompt = prompt.then(move |_, text| {
+            let text = text.trim();
+            keyswitches.borrow_mut()[place].name = (!text.is_empty()).then(|| text.to_string());
+        });
         app.show_dialog(Box::new(prompt));
     }
 

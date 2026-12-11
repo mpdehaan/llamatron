@@ -22,7 +22,7 @@ use super::{
     MIN_ROLL, MIN_STEPS_TO_REORDER, SPLIT_STEPS,
 };
 use crate::dialogs::grouped_choice::{Group, GroupedPickerDialog};
-use crate::dialogs::{typed_integer, MessageDialog, PickerDialog, PickerOption};
+use crate::dialogs::{IntegerRange, MessageDialog, PickerDialog, PickerOption};
 use crate::music::patterns::{covering_notes, scales_of_pattern};
 use crate::music::scene_notes::chord_scale;
 use crate::music::voice_leading::apply_voice_leading;
@@ -376,21 +376,16 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
         return;
     }
     let name = target.name.clone();
+    let range =
+        IntegerRange::refused_as(MIN_ROLL as i64, most as i64, errors::ERR_SPLIT_OUT_OF_RANGE);
     ask_text(
         app,
         messages::MSG_SPLIT_PROMPT,
         &SPLIT_STEPS.min(most).to_string(),
         move |app, text| {
-            let Some(steps) = typed_integer(app, text) else {
+            let Some(steps) = range.typed(app, text) else {
                 return;
             };
-            if !(MIN_ROLL as i64..=most as i64).contains(&steps) {
-                app.refuse(&named(
-                    errors::ERR_SPLIT_OUT_OF_RANGE,
-                    &[(fill::LOW, MIN_ROLL.into()), (fill::HIGH, most.into())],
-                ));
-                return;
-            }
             let made = match app.document.split_pattern(&name, steps as usize) {
                 Ok(made) => made,
                 Err(problem) => return app.refuse(&problem),
@@ -478,17 +473,11 @@ fn ask_number(
 ) {
     let NumberPrompt { title, low, high } = prompt;
     let name = name.to_string();
+    let range = IntegerRange::refused_as(low, high, errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE);
     ask_text(app, title, "", move |app, text| {
-        let Some(number) = typed_integer(app, text) else {
+        let Some(number) = range.typed(app, text) else {
             return;
         };
-        if !(low..=high).contains(&number) {
-            app.refuse(&named(
-                errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
-                &[(fill::LOW, low.into()), (fill::HIGH, high.into())],
-            ));
-            return;
-        }
         munge_pattern(app, &name, |pattern| way(pattern, number));
     });
 }
@@ -496,17 +485,12 @@ fn ask_number(
 fn ask_roll(app: &mut App, target: &PatternTarget, left: bool) {
     let (name, steps) = (target.name.clone(), target.steps);
     let title = if left { messages::MSG_ROLL_LEFT_PROMPT } else { messages::MSG_ROLL_RIGHT_PROMPT };
+    let range =
+        IntegerRange::refused_as(MIN_ROLL as i64, steps as i64, errors::ERR_ROLL_OUT_OF_RANGE);
     ask_text(app, title, "", move |app, text| {
-        let Some(count) = typed_integer(app, text) else {
+        let Some(count) = range.typed(app, text) else {
             return;
         };
-        if !(MIN_ROLL as i64..=steps as i64).contains(&count) {
-            app.refuse(&named(
-                errors::ERR_ROLL_OUT_OF_RANGE,
-                &[(fill::LOW, MIN_ROLL.into()), (fill::HIGH, steps.into())],
-            ));
-            return;
-        }
         let count = if left { count } else { -count };
         munge_pattern(app, &name, |pattern| pattern.roll(count));
     });

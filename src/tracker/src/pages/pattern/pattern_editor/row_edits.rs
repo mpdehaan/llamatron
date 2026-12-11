@@ -6,12 +6,9 @@
 use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
 use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_strings::errors;
 
 use super::PatternEditor;
-use crate::dialogs::{
-    typed_integer, typed_length, DialogAnswer, OnAnswer, PickerDialog, PickerOption, PromptDialog,
-};
+use crate::dialogs::{typed_length, IntegerRange, PickerDialog, PickerOption, PromptDialog};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
 use crate::page_core::typed_digits::Digit;
@@ -145,46 +142,27 @@ impl PatternEditor {
             self.ask_statement(app, step, &statement);
             return;
         }
-        let (title, shown, then): (String, String, OnAnswer) = match question {
+        let prompt = match question {
             RowQuestion::Chord { .. } | RowQuestion::Statement(_) => return,
             RowQuestion::Number { row, title, value, lowest, highest } => {
-                let label = row_label(&row).to_string();
-                let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
-                    let DialogAnswer::Typed(text) = answer else {
+                let range = IntegerRange::of_row(row_label(&row), lowest, highest);
+                PromptDialog::new(&title, &value.to_string()).then(move |app, text| {
+                    let Some(number) = range.typed(app, text) else {
                         return;
                     };
-                    let Some(number) = typed_integer(app, text) else {
-                        return;
-                    };
-                    if !(lowest..=highest).contains(&number) {
-                        let words = [
-                            (fill::ROW, label.as_str().into()),
-                            (fill::LOW, lowest.into()),
-                            (fill::HIGH, highest.into()),
-                        ];
-                        app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
-                        return;
-                    }
                     let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::whole(number)));
-                });
-                (title, value.to_string(), then)
+                })
             }
-            RowQuestion::Length { row, title, value, most } => {
-                let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
-                    let DialogAnswer::Typed(text) = answer else {
-                        return;
-                    };
+            RowQuestion::Length { row, title, value, most } => PromptDialog::new(&title, &value)
+                .then(move |app, text| {
                     let Some(length) = typed_length(app, text, most) else {
                         return;
                     };
                     let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::text(&length.to_string())));
-                });
-                (title, value, then)
-            }
+                }),
         };
-        let prompt = PromptDialog::new(&title, &shown).then(then);
         app.show_dialog(Box::new(prompt));
     }
 
@@ -192,26 +170,15 @@ impl PatternEditor {
         let name = self.name.clone();
         let change = question.change.clone();
         let Some(choices) = question.choices.clone() else {
-            let label = question.title.clone();
-            let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
-                let DialogAnswer::Typed(text) = answer else {
+            let range =
+                IntegerRange::of_row(&question.title, -MAX_STATEMENT_NUMBER, MAX_STATEMENT_NUMBER);
+            let then = move |app: &mut App, text: &str| {
+                let Some(number) = range.typed(app, text) else {
                     return;
                 };
-                let Some(number) = typed_integer(app, text) else {
-                    return;
-                };
-                if number.abs() > MAX_STATEMENT_NUMBER {
-                    let words = [
-                        (fill::ROW, label.as_str().into()),
-                        (fill::LOW, (-MAX_STATEMENT_NUMBER).into()),
-                        (fill::HIGH, MAX_STATEMENT_NUMBER.into()),
-                    ];
-                    app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
-                    return;
-                }
                 let edit = change.with_value(Some(Data::whole(number)));
                 write_statement(app, &name, step, edit);
-            });
+            };
             let prompt = PromptDialog::new(&question.title, &question.current_text()).then(then);
             app.show_dialog(Box::new(prompt));
             return;

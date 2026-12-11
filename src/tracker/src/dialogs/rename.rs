@@ -7,7 +7,7 @@ use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::errors;
 
-use crate::dialogs::{DialogAnswer, PromptDialog};
+use crate::dialogs::PromptDialog;
 use crate::prelude::*;
 
 /// A name to ask for: its title, the name the line starts on, the names it cannot be, and what takes the answer.
@@ -18,8 +18,6 @@ pub struct NameQuestion {
     /// Whether the line starts on the thing's own name, so that an answer leaving it unchanged does nothing.
     is_rename: bool,
     most: usize,
-    /// The one text refusing a name empty or in use, where the page gives one rather than a text for each.
-    refusal: Option<&'static str>,
     then: OnNameGiven,
 }
 
@@ -39,7 +37,6 @@ impl NameQuestion {
             taken,
             is_rename: false,
             most: MAX_NAME_LENGTH as usize,
-            refusal: None,
             then: Box::new(then),
         }
     }
@@ -77,18 +74,9 @@ impl NameQuestion {
         NameQuestion { most, ..self }
     }
 
-    /// Refuses a name empty or in use with one text.
-    pub fn refused_as(self, refusal: &'static str) -> NameQuestion {
-        NameQuestion { refusal: Some(refusal), ..self }
-    }
-
     pub fn ask(self, app: &mut App) {
-        let mut dialog = PromptDialog::new(&self.title, &self.initial);
-        dialog.max_length = Some(self.most);
-        let dialog = dialog.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
-            let DialogAnswer::Typed(typed) = answer else { return };
-            self.answer(app, typed.trim());
-        }));
+        let dialog = PromptDialog::new(&self.title, &self.initial).at_most(self.most);
+        let dialog = dialog.then(move |app, typed| self.answer(app, typed.trim()));
         app.show_dialog(Box::new(dialog));
     }
 
@@ -104,15 +92,11 @@ impl NameQuestion {
     }
 
     fn refused(&self, text: &str) -> Option<String> {
-        let is_empty = text.is_empty();
-        if !is_empty && !is_taken(text, &self.taken) {
-            return None;
-        }
-        if let Some(refusal) = self.refusal {
-            return Some(refusal.to_string());
-        }
-        if is_empty {
+        if text.is_empty() {
             return Some(errors::ERR_EMPTY_NAME.to_string());
+        }
+        if !is_taken(text, &self.taken) {
+            return None;
         }
         Some(named(errors::ERR_NAME_IN_USE, &[(fill::NAME, text.into())]))
     }

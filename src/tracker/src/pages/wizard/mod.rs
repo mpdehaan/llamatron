@@ -45,7 +45,7 @@ use self::genre_tab::{genre_tab, GenreTabInputs};
 use self::names::section_name;
 use self::state::{ChartPurpose, WizardState};
 use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::fields::field::Field;
 use crate::fields::field_page::{FieldPage, FieldPageContent, FormKeyEntry, FormKeyPress, Node};
 use crate::fields::tab_box::{FieldTab, TabBox};
@@ -276,9 +276,7 @@ fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let state = page.state.clone();
     let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::Yes, TitleKind::Delete)
-        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
-            delete_section(app, &state, place, &name);
-        }));
+        .then(move |app: &mut App| delete_section(app, &state, place, &name));
     app.show_dialog(Box::new(confirm));
 }
 

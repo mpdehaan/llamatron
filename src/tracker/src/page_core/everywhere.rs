@@ -10,7 +10,7 @@ use llamatron_strings::{errors, messages};
 
 use crate::constants::{characters, environment};
 use crate::dialogs::{
-    ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog, PromptDialog, QuitAnswer, QuitDialog,
+    ConfirmDialog, DefaultAnswer, MessageDialog, PromptDialog, QuitAnswer, QuitDialog,
 };
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
@@ -72,12 +72,11 @@ pub fn save_as(app: &mut App, then: Option<OnSaved>) {
         });
     let mut then = Some(then);
     let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string())
-        .then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
-            let DialogAnswer::Typed(typed) = answer else { return };
+        .then(move |app, typed| {
             if let Some(then) = then.take() {
                 save_to_typed_path(app, typed, then);
             }
-        }));
+        });
     app.show_dialog(Box::new(prompt));
 }
 
@@ -159,11 +158,11 @@ pub fn quit_program(app: &mut App) {
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: OnSaved) {
     let mut then = Some(then);
     let question = ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm).then(
-        Box::new(move |app: &mut App, _answer: &DialogAnswer| {
+        move |app: &mut App| {
             if let Some(then) = then.take() {
                 then(app);
             }
-        }),
+        },
     );
     app.show_dialog(Box::new(question));
 }

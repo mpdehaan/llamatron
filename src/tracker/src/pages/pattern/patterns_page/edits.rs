@@ -10,12 +10,12 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
-use llamatron_strings::{errors, messages, names};
+use llamatron_strings::{messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::list_page::choose_tab;
@@ -77,7 +77,7 @@ impl PatternsPage {
                 cursor_on_pattern(app, text);
                 app.show_page(open_pattern(text));
             });
-            question.refused_as(errors::ERR_NAME_EMPTY_OR_IN_USE).ask(app);
+            question.ask(app);
         });
         app.show_dialog(Box::new(NewPatternDialog::new(then)));
         None
@@ -122,7 +122,6 @@ impl PatternsPage {
                 let value = new_name(names::MSG_NEW_GROUP_WORD, &all);
                 let title = messages::MSG_NEW_GROUP_PROMPT;
                 NameQuestion::naming(title, &value, all.clone(), move |app, text| moved(app, text))
-                    .refused_as(errors::ERR_NAME_EMPTY_OR_IN_USE)
                     .ask(app);
             },
         );
@@ -140,7 +139,7 @@ impl PatternsPage {
             choose_tab(app, Keys::CLASS.name, text);
             app.cursor_to(BUTTON_ROW);
         });
-        question.refused_as(errors::ERR_NAME_EMPTY_OR_IN_USE).ask(app);
+        question.ask(app);
         None
     }
 
@@ -157,7 +156,7 @@ impl PatternsPage {
             app.document.rename_pattern_group(&old, text);
             choose_tab(app, Keys::CLASS.name, text);
         });
-        question.refused_as(errors::ERR_NAME_EMPTY_OR_IN_USE).ask(app);
+        question.ask(app);
         None
     }
 
@@ -167,11 +166,11 @@ impl PatternsPage {
         let lines = vec![messages::MSG_UNGROUP_QUESTION.to_string()];
         let made_here = self.new_groups.clone();
         let dialog = ConfirmDialog::new(&title, lines, DefaultAnswer::Yes, TitleKind::Confirm)
-            .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
+            .then(move |app: &mut App| {
                 made_here.borrow_mut().retain(|made| *made != group);
                 app.document.ungroup_patterns(&group);
                 choose_tab(app, Keys::CLASS.name, labels::MSG_UNGROUPED);
-            }));
+            });
         app.show_dialog(Box::new(dialog));
         None
     }
@@ -193,7 +192,7 @@ impl PatternsPage {
             app.say(&named(messages::MSG_GROUP_COPIED, &[(fill::NAME, text.into())]));
             choose_tab(app, Keys::CLASS.name, text);
         });
-        question.refused_as(errors::ERR_NAME_EMPTY_OR_IN_USE).ask(app);
+        question.ask(app);
         None
     }
 }

@@ -16,7 +16,7 @@ use super::kit::voice_name;
 use super::voice_part_settings::kit_of;
 use super::wiring::Write;
 use super::InstrumentEditor;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer};
 use crate::document::settings::named_in;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -114,11 +114,8 @@ impl InstrumentEditor {
         let editor = self.clone();
         let no_lines = Vec::new();
         let dialog =
-            ConfirmDialog::new(&question, no_lines, DefaultAnswer::Yes, TitleKind::Confirm).then(
-                Box::new(move |app: &mut App, _: &DialogAnswer| {
-                    editor.reset(app, target);
-                }),
-            );
+            ConfirmDialog::new(&question, no_lines, DefaultAnswer::Yes, TitleKind::Confirm)
+                .then(move |app: &mut App| editor.reset(app, target));
         app.show_dialog(Box::new(dialog));
     }
 

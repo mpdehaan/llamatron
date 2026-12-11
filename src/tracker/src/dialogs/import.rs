@@ -377,9 +377,8 @@ impl ImportDialog {
     }
 
     fn ask_song_name(&self, app: &mut App) {
-        let mut prompt =
-            PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name);
-        prompt.max_length = Some(MAX_NAME_LENGTH as usize);
+        let prompt = PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name)
+            .at_most(MAX_NAME_LENGTH as usize);
         app.show_dialog(Box::new(prompt));
     }
 

@@ -24,7 +24,7 @@ use llamatron_strings::{errors, legends, messages};
 
 use super::state::ChartPurpose;
 use super::SharedState;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::pages::pattern::open_pattern;
@@ -180,7 +180,7 @@ pub(super) fn change_rewriting(
         named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let answered = state.clone();
     let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::No, TitleKind::Confirm)
-        .then(Box::new(move |_: &mut App, _: &DialogAnswer| rewrite(&answered, node, &change)));
+        .then(move |_: &mut App| rewrite(&answered, node, &change));
     app.show_dialog(Box::new(confirm));
 }
 

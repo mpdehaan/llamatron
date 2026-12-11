@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks a question that is answered with YES or NO.
 
-use super::{message_lines, DialogAnswer, OnAnswer};
+use super::message_lines;
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
@@ -20,8 +20,11 @@ pub struct ConfirmDialog {
     messages: Vec<String>,
     asks: TitleKind,
     buttons: ButtonRow,
-    then: Option<OnAnswer>,
+    then: Option<OnYes>,
 }
+
+/// What a YES does.
+type OnYes = Box<dyn FnMut(&mut App)>;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum DefaultAnswer {
@@ -49,9 +52,9 @@ impl ConfirmDialog {
         }
     }
 
-    pub fn then(mut self, then: OnAnswer) -> ConfirmDialog {
-        self.then = Some(then);
-        self
+    /// `then` runs when the question is answered YES.
+    pub fn then(self, then: impl FnMut(&mut App) + 'static) -> ConfirmDialog {
+        ConfirmDialog { then: Some(Box::new(then)), ..self }
     }
 
     fn bind(binding: &'static Binding) -> KeyItem {
@@ -88,10 +91,8 @@ impl Keyed for ConfirmDialog {
         if chosen != YES {
             return;
         }
-        let answer = DialogAnswer::Yes;
-        match self.then.as_mut() {
-            Some(then) => then(app, &answer),
-            None => app.answer(answer),
+        if let Some(then) = self.then.as_mut() {
+            then(app);
         }
     }
 }

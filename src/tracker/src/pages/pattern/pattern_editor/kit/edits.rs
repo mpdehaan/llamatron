@@ -8,7 +8,7 @@ use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 
-use crate::dialogs::{typed_integer, DialogAnswer, MessageDialog, PromptDialog};
+use crate::dialogs::{IntegerRange, MessageDialog, PromptDialog};
 use crate::document::listened_instrument::ListenInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
 use crate::keys::stepping::StepWay;
@@ -74,23 +74,13 @@ impl PatternEditor {
         let name = self.name.clone();
         let sound = self.kit_row(app).sound;
         let step = self.cursor_step(app);
-        let then = move |app: &mut App, answer: &DialogAnswer| {
-            let DialogAnswer::Typed(text) = answer else {
-                return;
-            };
-            let Some(number) = typed_integer(app, text) else {
-                return;
-            };
+        let then = move |app: &mut App, text: &str| {
             let (lowest, highest) = lane.range();
-            if !(lowest..=highest).contains(&number) {
-                let words = [
-                    (fill::ROW, lane.label().as_str().into()),
-                    (fill::LOW, lowest.into()),
-                    (fill::HIGH, highest.into()),
-                ];
-                app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
+            let Some(number) =
+                IntegerRange::of_row(&lane.label(), lowest, highest).typed(app, text)
+            else {
                 return;
-            }
+            };
             change_pattern(app, &name, |pattern| {
                 let changed = lane.with_number(hit, number);
                 let stored = pattern.set_hit(sound, step, Some(changed));
@@ -98,7 +88,7 @@ impl PatternEditor {
             });
         };
         let number = lane.number(hit).to_string();
-        let prompt = PromptDialog::new(lane.title(), &number).then(Box::new(then));
+        let prompt = PromptDialog::new(lane.title(), &number).then(then);
         app.show_dialog(Box::new(prompt));
     }
 
