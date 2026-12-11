@@ -14,3 +14,9 @@ pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
 /// Where each page's picture is saved, in the scratch folder, never committed, and its kind of file.
 pub(crate) const PICTURES: &str = "../../../scratch/pictures";
 pub(crate) const PICTURE_EXTENSION: &str = "png";
+/// The keys list's picture's name.
+pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
+/// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
+pub(crate) const LIT: &str = "lit";
+/// The tabs of a track's page: as many clicks of a chevron as reach the last.
+pub(crate) const TRACK_TABS: u32 = 9;

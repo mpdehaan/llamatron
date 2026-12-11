@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `UxWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
-//! the window shows now, and what moves at the screen's rate.
+//! the window shows now, and what moves at the screen's rate; and the menu bar the engine builds the system's from.
 
 pub mod cursor_place;
 pub mod engine_request;
@@ -14,22 +14,26 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
+use crate::actions::{ActionId, ActionScope, ActionStanding, ButtonBar, UserAction};
+use crate::description::button_bar::bar_buttons;
 use crate::description::info_bar::InfoBarDescription;
+use crate::description::menu_bar::{menu_bar, MenuBarDescription};
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
-use crate::keys::constants::ESCAPE;
 use crate::keys::key_names::tracker_key;
+use crate::keys::resolver::action_for;
 use crate::lights::LightReport;
-use crate::sample_pages::moves::SampleMove;
+use crate::sample_pages::moves::{sidebar_step, SampleMove};
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
 use crate::window::input::{
-    ClickCount, DragPhase, DragStep, PointerButton, PointerPress, UserInput,
+    ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, PointerButton, PointerPress,
+    TextEntry, UserInput,
 };
 use crate::window::page_address::PageAddress;
 use crate::window::page_trail::PageTrail;
@@ -43,13 +47,16 @@ pub enum PageInput {
     Drag(CursorPlace, f64),
 }
 
-/// One window: the pages open with where each one's cursor is, the sidebar's cursor and whether keys go to it, what the
-/// info bar tells until the next input, and what was last described of each region.
+/// One window: the pages open with where each one's cursor is, the sidebar's cursor, the text its list is filtered
+/// by and whether keys go to it, the subwindow open over the page, what the info bar tells until the next input, and
+/// what was last described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar_cursor: Option<CursorPlace>,
+    sidebar_filter: String,
     is_in_sidebar: bool,
+    subwindow: SubwindowDescription,
     notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
@@ -72,7 +79,9 @@ impl Default for UxWindow {
             samples: SamplePages::read(),
             trail: PageTrail::at_arrange(),
             sidebar_cursor: None,
+            sidebar_filter: String::new(),
             is_in_sidebar: false,
+            subwindow: SubwindowDescription::Closed,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
@@ -90,29 +99,28 @@ impl UxWindow {
         };
         match window.samples.open(sample) {
             SampleOpening::Arrange => {}
-            SampleOpening::Page(address) => window.open_page(address),
+            SampleOpening::Page(address) => window.trail.open(address),
             SampleOpening::Sidebar => window.is_in_sidebar = true,
             SampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
         }
         window
     }
 
-    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until
-    /// the next input.
+    /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal, or a file
+    /// chosen or dropped, shows until the next input.
     pub fn perform(&mut self, input: UserInput) -> Vec<EngineRequest> {
         self.notice = InfoBarDescription::default();
         match input {
             UserInput::Key(stroke) => {
-                if let Some(key) = tracker_key(&stroke) {
-                    self.press(&key);
-                }
+                return tracker_key(&stroke).map(|key| self.press(&key)).unwrap_or_default()
             }
+            UserInput::Action(chosen) => return self.act(chosen.action),
             UserInput::Pointer(press) => self.point(&press),
             UserInput::Drag(step) => self.drag(&step),
-            UserInput::Text(_)
-            | UserInput::Dropped(_)
-            | UserInput::Chosen(_)
-            | UserInput::Closing => {}
+            UserInput::Text(entry) => self.type_into(entry),
+            UserInput::Dropped(DroppedFile { path })
+            | UserInput::Chosen(ChosenPath { path: Some(path) }) => self.notice.text = path,
+            UserInput::Chosen(ChosenPath { path: None }) | UserInput::Closing => {}
         }
         Vec::new()
     }
@@ -121,17 +129,21 @@ impl UxWindow {
     pub fn description(&mut self) -> WindowDescription {
         self.revision += 1;
         let page = self.describe_page();
-        let sidebar = self.samples.sidebar(self.sidebar_cursor.as_ref());
-        let mut top_bar = self.samples.top_bar_on(&self.trail.top().address);
+        let mut sidebar = self.sidebar();
+        sidebar.buttons = bar_buttons(self, &[ButtonBar::SidebarFoot]);
+        let mut top_bar = self.samples.top_bar().clone();
         top_bar.breadcrumbs = self.trail.breadcrumbs();
+        top_bar.buttons = bar_buttons(self, &[ButtonBar::Top]);
+        let mut info_bar = self.notice.clone();
+        info_bar.buttons = bar_buttons(self, &ButtonBar::PAGE_BARS);
         let described = &mut self.described;
         WindowDescription {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar: changed(&mut described.sidebar, sidebar),
             page: changed(&mut described.page, page),
-            subwindow: changed(&mut described.subwindow, SubwindowDescription::Closed),
-            info_bar: changed(&mut described.info_bar, self.notice.clone()),
+            subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
+            info_bar: changed(&mut described.info_bar, info_bar),
         }
     }
 
@@ -140,44 +152,114 @@ impl UxWindow {
         self.samples.lights().clone()
     }
 
+    /// The menu bar where the person is, for the engine to build the system's from and grey its items.
+    pub fn menu_bar(&self) -> MenuBarDescription {
+        menu_bar(self)
+    }
+
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
     pub fn show_failure(&mut self, text: String) {
-        self.notice = InfoBarDescription { text, is_refusal: true };
+        self.notice = InfoBarDescription { text, is_refusal: true, buttons: Vec::new() };
     }
 
-    /// Open a page over the others.
-    fn open_page(&mut self, address: PageAddress) {
-        self.trail.open(address);
+    /// The page shown, as its look describes it: the one place a page's description comes from.
+    pub(crate) fn describe_page(&self) -> PageDescription {
+        let visit = self.trail.top();
+        self.samples.describe(&visit.address, visit.cursor.as_ref())
     }
 
-    /// A key: `ESC` closes the page on top, never Arrange; any other goes to the sidebar or the page.
-    fn press(&mut self, key: &str) {
-        if key == ESCAPE {
-            self.trail.close();
+    /// The page shown, by what it shows.
+    pub(crate) fn page_address(&self) -> &PageAddress {
+        &self.trail.top().address
+    }
+
+    /// The sidebar as it shows now, filtered, its cursor on its row; its foot's buttons are the description's.
+    pub(crate) fn sidebar(&self) -> SidebarDescription {
+        self.samples.sidebar(self.sidebar_cursor.as_ref(), &self.sidebar_filter)
+    }
+
+    /// Where the keys go now: to the subwindow open, where only the window's own actions take them; to the sidebar's
+    /// list; or to the page.
+    pub(crate) fn key_scope(&self) -> ActionScope {
+        if self.has_subwindow() {
+            ActionScope::Window
         } else if self.is_in_sidebar {
-            if let SampleMove::Cursor(place) =
-                self.samples.perform_on_sidebar(self.sidebar_cursor.as_ref(), key)
-            {
-                self.sidebar_cursor = Some(place);
-            }
+            ActionScope::Sidebar
         } else {
-            self.perform_on_page(&PageInput::Key(key.to_string()));
+            ActionScope::Page
         }
     }
 
-    /// A click with the main button: on the program's name it goes home to Arrange; on Play or Stop it plays or stops;
-    /// on the sidebar's list it moves the sidebar's cursor and sends keys there; on the page it reaches the page, and
-    /// sends keys there.
+    pub(crate) fn is_playing(&self) -> bool {
+        self.samples.is_playing()
+    }
+
+    /// Play: until the window plays, only the lights of Play and Listen change.
+    pub(crate) fn play(&mut self) {
+        self.samples.play();
+    }
+
+    /// Stop everything playing.
+    pub(crate) fn stop(&mut self) {
+        self.samples.stop();
+    }
+
+    pub(crate) fn has_subwindow(&self) -> bool {
+        self.subwindow != SubwindowDescription::Closed
+    }
+
+    /// Open a subwindow over the page, the only one.
+    pub(crate) fn open_subwindow(&mut self, subwindow: SubwindowDescription) {
+        self.subwindow = subwindow;
+    }
+
+    /// Whether there is anything to close: a subwindow, or a page over Arrange.
+    pub(crate) fn can_go_back(&self) -> bool {
+        self.has_subwindow() || *self.page_address() != PageAddress::Arrange
+    }
+
+    /// Close the topmost thing, one layer at a time: a subwindow, then the page on top, never Arrange.
+    pub(crate) fn go_back(&mut self) {
+        if self.has_subwindow() {
+            self.subwindow = SubwindowDescription::Closed;
+        } else {
+            self.trail.close();
+        }
+    }
+
+    /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's or the
+    /// page's own move.
+    fn press(&mut self, key: &str) -> Vec<EngineRequest> {
+        if let Some(action) = action_for(self, key) {
+            return (action.perform)(self);
+        }
+        match self.key_scope() {
+            ActionScope::Window => {}
+            ActionScope::Sidebar => {
+                if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
+                    self.sidebar_cursor = Some(place);
+                }
+            }
+            ActionScope::Page => self.perform_on_page(&PageInput::Key(key.to_string())),
+        }
+        Vec::new()
+    }
+
+    /// An action chosen from the menu bar or pressed as a button, done where it applies.
+    fn act(&mut self, id: ActionId) -> Vec<EngineRequest> {
+        let applying =
+            UserAction::find(id).filter(|action| action.standing(self) == ActionStanding::Applies);
+        applying.map(|action| (action.perform)(self)).unwrap_or_default()
+    }
+
+    /// A click with the main button: on the program's name it goes home to Arrange; on the sidebar's list it moves
+    /// the sidebar's cursor and sends keys there; on the page it reaches the page, and sends keys there.
     fn point(&mut self, press: &PointerPress) {
         if press.button != PointerButton::Main {
             return;
         }
-        let bar = self.samples.top_bar();
-        let (home, play, stop) = (bar.home.target, bar.play.target, bar.stop.target);
-        if press.target == home {
+        if press.target == self.samples.top_bar().home.target {
             self.trail.close_all();
-        } else if press.target == play || press.target == stop {
-            self.samples.set_playing(press.target == play);
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.is_in_sidebar = true;
             self.sidebar_cursor = Some(place);
@@ -196,10 +278,11 @@ impl UxWindow {
         }
     }
 
-    /// The one place a page's description comes from.
-    fn describe_page(&self) -> PageDescription {
-        let visit = self.trail.top();
-        self.samples.describe(&visit.address, visit.cursor.as_ref())
+    /// Text typed into a box: the sidebar's filter is the only box yet.
+    fn type_into(&mut self, entry: TextEntry) {
+        if entry.target == self.sidebar().filter {
+            self.sidebar_filter = entry.text;
+        }
     }
 
     /// The one place an input reaches a page.
@@ -208,7 +291,7 @@ impl UxWindow {
         match self.samples.perform(&visit.address, visit.cursor.as_ref(), input) {
             SampleMove::Cursor(place) => visit.cursor = Some(place),
             SampleMove::TabShown => visit.cursor = None,
-            SampleMove::Open(address) => self.open_page(address),
+            SampleMove::Open(address) => self.trail.open(address),
             SampleMove::Refused => self.notice = self.samples.refusal().clone(),
             SampleMove::Nothing => {}
         }
@@ -221,7 +304,7 @@ impl UxWindow {
 
     /// The row of the sidebar's list a target stands for.
     fn sidebar_place(&self, target: TargetId) -> Option<CursorPlace> {
-        TargetTable::of(self.samples.sidebar(None).list.places()).place(target).cloned()
+        TargetTable::of(self.sidebar().list.places()).place(target).cloned()
     }
 }
 

@@ -1,13 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page's one listener for keys and one for pointers. Each input goes to Rust as it is, naming the target found on
-// the element; nothing here decides what an input means. A scroll arrow alone stays on the page, since how far an
-// area is scrolled is the page's. The web engine's own handling of a key is stopped (moving
-// focus, scrolling, going back), except a Command chord's, which the menu bar acts on only when the page lets it go.
+// The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
+// naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
+// a chevron of tabs alone stay on the page, since how far an area is scrolled is the page's. The web engine's own
+// handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
+// acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
+// leaves the box.
 import { perform } from './bridge';
-import type { DragPhase, Modifiers, TargetId, UserInput } from './generated/descriptions';
-import { scrollByArrow } from './widgets/scrolling';
+import type { ActionId, DragPhase, Modifiers, TargetId, UserInput } from './generated/descriptions';
+import { scrollByArrow, scrollTabsByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
 export let lastAnswer: Promise<number> = Promise.resolve(0);
@@ -25,8 +27,13 @@ function modifiers(event: KeyboardEvent | PointerEvent): Modifiers {
   return { shift: event.shiftKey, control: event.ctrlKey, alt: event.altKey, command: event.metaKey };
 }
 
+/** Whether an element is a text box, which keeps every key typed into it, as a Mac's text box does. */
+function isTextBox(element: EventTarget | null): element is HTMLInputElement {
+  return element instanceof HTMLInputElement;
+}
+
 function onKey(event: KeyboardEvent): void {
-  if (event.metaKey) return;
+  if (event.metaKey || isTextBox(event.target)) return;
   event.preventDefault();
   send({ kind: 'Key', key: event.key, code: event.code, modifiers: modifiers(event) });
 }
@@ -90,9 +97,23 @@ function askFrame(): void {
   requestAnimationFrame(sendLatestMove);
 }
 
+/** A button of a bar pressed: its action sent; false where the element is no such button. */
+function pressButton(element: Element): boolean {
+  const button = element.closest<HTMLElement>('[data-action]');
+  if (!button) return false;
+  send({ kind: 'Action', action: button.dataset.action as ActionId });
+  return true;
+}
+
 function onPointerDown(event: PointerEvent): void {
-  if (event.target instanceof Element && scrollByArrow(event.target)) return;
-  const element = targetElement(event.target as Element | null);
+  if (isTextBox(event.target)) return;
+  if (isTextBox(document.activeElement)) document.activeElement.blur();
+  if (!(event.target instanceof Element)) return;
+  if (scrollByArrow(event.target) || scrollTabsByChevron(event.target) || pressButton(event.target)) {
+    event.preventDefault();
+    return;
+  }
+  const element = targetElement(event.target);
   if (!element) return;
   event.preventDefault();
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
@@ -116,8 +137,16 @@ function onPointerEnd(event: PointerEvent): void {
   drag = null;
 }
 
+/** Text typed into a box, sent as it stands after each change. */
+function onTyped(event: Event): void {
+  const box = event.target;
+  if (!isTextBox(box) || !box.dataset.target) return;
+  send({ kind: 'Text', target: targetId(box), text: box.value });
+}
+
 export function listenForInputs(): void {
   window.addEventListener('keydown', onKey, { capture: true });
+  window.addEventListener('input', onTyped);
   window.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerEnd);

@@ -13,6 +13,7 @@ mod arrange;
 mod constants;
 mod details;
 mod lists;
+mod menus;
 mod window;
 
 use std::fmt;
@@ -47,11 +48,17 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// these words; drag a field's gauge to a share of its width; say which layout rules the glass breaks; report the tab
 /// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon; scroll Arrange's
 /// grid to its far corner; click a scroll arrow of the glass's box a number of times; report every name on the glass;
-/// say how the page area is covered; and, on the headless page alone, save a picture of the page at a path.
+/// say how the page area is covered; click the button that says a hint under the pointer; type into the sidebar's
+/// filter box; say what the subwindow shows; click the tabs' after-chevron a number of times and say which ends have
+/// more; and, on the headless page alone, save a picture of the page at a path.
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
 pub enum DoorStep {
+    Button { hint: String },
+    TypeFilter { text: String },
+    Subwindow,
+    TabEnds { chevrons: u32 },
     Picture { path: PathBuf },
     Regions,
     Press { keys: Vec<String>, count: u32 },

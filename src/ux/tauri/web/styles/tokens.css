@@ -130,6 +130,20 @@
   --breadcrumbs-height: 28px;
   /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
+
+  /* The bars of buttons: their height on the top bar and the info bar, the gap between buttons and the wider one
+     before a group, and the ink of a button greyed. */
+  --bar-button-height: var(--clock-line);
+  --bar-gap: var(--gap);
+  --bar-group-gap: calc(var(--gap) * 2);
+  --greyed-ink: #5a6068;
+  /* The sidebar's modes in rows of four, their icons larger than the text's; the box its list is filtered by. */
+  --modes-a-row: 4;
+  --mode-height: 32px;
+  --mode-icon-size: 18px;
+  --filter-height: calc(var(--glass-line) + var(--gap));
+  /* How far a subwindow stands in from the page's glass. */
+  --subwindow-inset: var(--glass-padding);
 }
 
 /* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs), with the caption's ink the tracker

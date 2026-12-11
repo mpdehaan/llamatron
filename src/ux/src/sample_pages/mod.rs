@@ -14,8 +14,6 @@ pub mod stress;
 #[cfg(test)]
 mod tests;
 
-use llamatron_strings::text::window::MSG_WINDOW_SAMPLE_LISTEN;
-
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::DetailsDescription;
 use crate::description::info_bar::InfoBarDescription;
@@ -47,6 +45,7 @@ pub struct SamplePages {
     sidebar: SidebarDescription,
     lights: LightReport,
     stress: StressTable,
+    is_playing: bool,
 }
 
 impl SamplePages {
@@ -62,6 +61,7 @@ impl SamplePages {
             sidebar: SampleFile::SidebarPatterns.read(),
             lights: SampleFile::Lights.read(),
             stress: StressTable::default(),
+            is_playing: false,
         }
     }
 
@@ -69,18 +69,17 @@ impl SamplePages {
         &self.top_bar
     }
 
-    /// The top bar as a page shows it: Play says Listen, with its key, where the page has something to listen to.
-    pub fn top_bar_on(&self, address: &PageAddress) -> TopBarDescription {
-        let mut bar = self.top_bar.clone();
-        if address.is_listened_to() {
-            bar.play.title = MSG_WINDOW_SAMPLE_LISTEN.to_string();
-        }
-        bar
+    pub fn is_playing(&self) -> bool {
+        self.is_playing
     }
 
-    /// Play or Stop pressed: until the window plays, only Play's light changes.
-    pub fn set_playing(&mut self, is_playing: bool) {
-        self.top_bar.is_playing = is_playing;
+    /// Play pressed: until the window plays, only the lights of Play and Listen change.
+    pub fn play(&mut self) {
+        self.is_playing = true;
+    }
+
+    pub fn stop(&mut self) {
+        self.is_playing = false;
     }
 
     pub fn refusal(&self) -> &InfoBarDescription {
@@ -91,9 +90,15 @@ impl SamplePages {
         &self.lights
     }
 
-    /// The sidebar, its cursor on a row where one is given, else where its sample puts it.
-    pub fn sidebar(&self, cursor: Option<&CursorPlace>) -> SidebarDescription {
+    /// The sidebar, its list holding only the rows whose name holds the filter's text, whatever its letters' case, and
+    /// the row that adds one; its cursor on a row where one is given, else where its sample puts it.
+    pub fn sidebar(&self, cursor: Option<&CursorPlace>, filter: &str) -> SidebarDescription {
         let mut sidebar = self.sidebar.clone();
+        let filter = filter.to_lowercase();
+        sidebar
+            .list
+            .rows
+            .retain(|row| row.is_new_item || row.name().to_lowercase().contains(&filter));
         if let Some(place) = cursor {
             sidebar.list.cursor = TargetTable::of(sidebar.list.places()).target(place);
         }
@@ -167,13 +172,6 @@ impl SamplePages {
             }
         });
         pages.find(is_kind).map_or(SampleOpening::Arrange, SampleOpening::Page)
-    }
-
-    /// Where Up or Down moves the cursor in the sidebar's list.
-    pub fn perform_on_sidebar(&self, cursor: Option<&CursorPlace>, key: &str) -> SampleMove {
-        let list = self.sidebar(cursor).list;
-        let rows: Vec<CursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
-        step_along(&rows, list.cursor_place().as_ref(), key)
     }
 
     /// What an input does on a details sample: keys as `press_on_details` says, a click on a tab shows it, a click

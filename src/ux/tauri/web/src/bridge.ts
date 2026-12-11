@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The only file that calls Rust: the three calls, and the test door's steps and answers. A description older than the
-// last applied is dropped.
+// The only file that calls Rust: the three calls, the descriptions Rust sends unasked, and the test door's steps and
+// answers. A description older than the last applied is dropped.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { LightReport, UserInput, WindowDescription } from './generated/descriptions';
@@ -18,9 +18,12 @@ function receive(description: WindowDescription): void {
   apply(description);
 }
 
-/** Asks for the whole window once, and applies every description from then on. */
+/** Asks for the whole window once, and applies every description from then on: each answer to an input, and each
+ * description sent unasked when something outside the page changed the window (a menu item chosen, a file chosen or
+ * dropped). */
 export async function connect(applyDescription: Apply): Promise<void> {
   apply = applyDescription;
+  void listen<string>('description', (event) => receive(JSON.parse(event.payload) as WindowDescription));
   receive(await invoke<WindowDescription>('describe'));
 }
 

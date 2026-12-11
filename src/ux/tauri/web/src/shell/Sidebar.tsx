@@ -1,12 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The sidebar, always beside the page: its modes as icons, each named with its key under the pointer, the chosen one
-// inverted; the chosen mode's name as its heading, so a person knows which mode it is in; under it, where the mode has
-// groups, the dropdown that picks the list's group, showing the group's name; the list on a pane of glass, scrolling
-// inside it; and the buttons at its foot.
+// The sidebar, always beside the page, laid out alike in every mode (answer 1121): its modes as icons in two rows of
+// four, each named with its key under the pointer, the chosen one inverted; the chosen mode's name as its heading;
+// the box its list is filtered by, always there, whose text is the page's until it is sent; the list on a pane of
+// glass, scrolling inside it, its row that adds one last; and at its foot the group's dropdown where the mode has
+// groups, then the mode's buttons.
 import type { SidebarDescription, SidebarMode } from '../generated/descriptions';
 import { Icon, MODE_ICONS } from '../icons';
+import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
@@ -29,21 +31,18 @@ export function Sidebar({ sidebar }: { sidebar: SidebarDescription | null }) {
             ))}
           </nav>
           <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
-          {sidebar.group && (
-            <span class="group" data-target={sidebar.group.target}>
-              {sidebar.group.title}
-              <span class="picker-mark" />
-            </span>
-          )}
+          <input class="filter" type="text" spellcheck={false} data-target={sidebar.filter} />
           <div class={`${SCROLL_AREA} sidebar-list`} ref={area}>
             <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
           </div>
-          <div class="sidebar-buttons">
-            {sidebar.buttons.map((button) => (
-              <span class="button" data-target={button.target}>
-                {button.title}
+          <div class="sidebar-foot">
+            {sidebar.group && (
+              <span class="group" data-target={sidebar.group.target}>
+                {sidebar.group.title}
+                <span class="picker-mark" />
               </span>
-            ))}
+            )}
+            <ButtonBar buttons={sidebar.buttons} />
           </div>
         </>
       )}

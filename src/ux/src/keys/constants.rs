@@ -54,13 +54,40 @@ pub const SPACE_BAR: &str = " ";
 /// The marks the tracker's pages take as keys of their own, each its own name.
 pub const MARKS: &str = ".[]/=+-#";
 
+pub const CTRL_S: &str = "ctrl+s";
+pub const CTRL_O: &str = "ctrl+o";
+pub const CTRL_X: &str = "ctrl+x";
+pub const CTRL_T: &str = "ctrl+t";
+pub const CTRL_Z: &str = "ctrl+z";
+pub const CTRL_Y: &str = "ctrl+y";
+pub const CTRL_C: &str = "ctrl+c";
+
 /// The letters taken with Control, each named as the tracker names it: "ctrl+" and the letter.
 pub const CONTROL_LETTERS: [(&str, &str); 7] = [
-    ("s", "ctrl+s"),
-    ("o", "ctrl+o"),
-    ("x", "ctrl+x"),
-    ("t", "ctrl+t"),
-    ("z", "ctrl+z"),
-    ("y", "ctrl+y"),
-    ("c", "ctrl+c"),
+    ("s", CTRL_S),
+    ("o", CTRL_O),
+    ("x", CTRL_X),
+    ("t", CTRL_T),
+    ("z", CTRL_Z),
+    ("y", CTRL_Y),
+    ("c", CTRL_C),
 ];
+
+/// The letters and the mark the window's actions are pressed with, each its own name.
+pub const B: &str = "b";
+pub const D: &str = "d";
+pub const E: &str = "e";
+pub const F: &str = "f";
+pub const G: &str = "g";
+pub const H: &str = "h";
+pub const I: &str = "i";
+pub const K: &str = "k";
+pub const L: &str = "l";
+pub const M: &str = "m";
+pub const O: &str = "o";
+pub const P: &str = "p";
+pub const R: &str = "r";
+pub const S: &str = "s";
+pub const W: &str = "w";
+pub const X: &str = "x";
+pub const PERIOD: &str = ".";

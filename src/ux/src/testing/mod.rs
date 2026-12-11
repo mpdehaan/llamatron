@@ -5,6 +5,7 @@
 //! the words on the page, and presses keys and clicks and drags named things through `UxWindow::perform`, moving the
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
+pub mod constants;
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +14,7 @@ use crate::description::details::{DetailsDescription, FieldDescription};
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
+use crate::description::subwindow::SubwindowDescription;
 use crate::keys::constants::{CONTROL_LETTERS, DOWN, NAMED_KEYS, SPACE, SPACE_BAR, UP};
 use crate::sample_pages::sample_start::SampleStart;
 use crate::window::cursor_place::CursorPlace;
@@ -31,6 +33,7 @@ pub struct DescriptionReader {
     window: UxWindow,
     sidebar: Option<SidebarDescription>,
     page: Option<PageDescription>,
+    subwindow: Option<SubwindowDescription>,
     info_bar: Option<InfoBarDescription>,
 }
 
@@ -43,7 +46,13 @@ impl DescriptionReader {
     /// The window opened on a sample, as its command line opens it.
     pub fn opened_on(sample: Option<SampleStart>) -> DescriptionReader {
         let window = UxWindow::on_sample(sample);
-        let mut reader = DescriptionReader { window, sidebar: None, page: None, info_bar: None };
+        let mut reader = DescriptionReader {
+            window,
+            sidebar: None,
+            page: None,
+            subwindow: None,
+            info_bar: None,
+        };
         reader.read();
         reader
     }
@@ -53,6 +62,7 @@ impl DescriptionReader {
         let described = self.window.description();
         self.sidebar = described.sidebar.or(self.sidebar.take());
         self.page = described.page.or(self.page.take());
+        self.subwindow = described.subwindow.or(self.subwindow.take());
         self.info_bar = described.info_bar.or(self.info_bar.take());
     }
 
@@ -162,7 +172,12 @@ impl DescriptionReader {
         self.sidebar.as_ref()?.list.cursor_place()
     }
 
-    /// The info bar's text, and whether it is a refusal.
+    /// The subwindow over the page, as last shown.
+    pub fn subwindow(&self) -> Option<&SubwindowDescription> {
+        self.subwindow.as_ref()
+    }
+
+    /// The info bar's text, whether it is a refusal, and the page's buttons.
     pub fn info_bar(&self) -> Option<&InfoBarDescription> {
         self.info_bar.as_ref()
     }

@@ -7,6 +7,7 @@
 
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{DetailsDescription, FieldControl, FieldDescription};
+use crate::description::list::ListDescription;
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::sample_pages::constants::{GAUGE_STEPS, PERCENT};
 use crate::window::cursor_place::CursorPlace;
@@ -70,6 +71,12 @@ pub fn step_along(places: &[CursorPlace], current: Option<&CursorPlace>, key: &s
     };
     let reached = moved.and_then(|at| places.get(at)).cloned();
     reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
+}
+
+/// Where Up or Down moves the cursor in the sidebar's list.
+pub fn sidebar_step(list: &ListDescription, key: &str) -> SampleMove {
+    let rows: Vec<CursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
+    step_along(&rows, list.cursor_place().as_ref(), key)
 }
 
 /// A details sample's places Up and Down move over: its list's rows, the tab shown, then its fields.

@@ -1,28 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page region: the breadcrumbs' row, empty on Arrange, so that nothing under it moves from page to page; the stripe in the page's color with its caption, and the
-// glass. Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it when it
-// opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it comes and
-// the glass that leaves takes no pointer.
+// The page region: the breadcrumbs' row, empty on Arrange, so that nothing under it moves from page to page; the
+// stripe in the page's color with its caption, and the glass. Arrange's glass, or a list's, lies under every details
+// page; a details page's glass slides in over it when it opens and away when it closes; the slide never holds back an
+// input, since every input goes to Rust as it comes and the glass that leaves takes no pointer. A subwindow stands
+// over them all.
 import { useRef, useState } from 'preact/hooks';
-import type { DetailsDescription, PageDescription } from '../generated/descriptions';
-import { Arrange } from '../looks/Arrange';
+import type { DetailsDescription, PageDescription, SubwindowDescription } from '../generated/descriptions';
 import { Details } from '../looks/Details';
-import { List } from '../looks/List';
+import { Look } from '../looks/Look';
+import { Subwindow } from './Subwindow';
 
-function Under({ page }: { page: PageDescription | null }) {
-  switch (page?.look) {
-    case 'Arrange':
-      return <Arrange arrange={page} />;
-    case 'List':
-      return <List list={page} />;
-    default:
-      return null;
-  }
-}
+type Frame = { page: PageDescription | null; breadcrumbs: string[]; subwindow: SubwindowDescription | null };
 
-export function PageFrame({ page, breadcrumbs }: { page: PageDescription | null; breadcrumbs: string[] }) {
+export function PageFrame({ page, breadcrumbs, subwindow }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<PageDescription | null>(null);
   const before = useRef<DetailsDescription | null>(null);
@@ -47,9 +39,7 @@ export function PageFrame({ page, breadcrumbs }: { page: PageDescription | null;
         {details?.stripe.caption}
       </div>
       <div class="glass-stack">
-        <div class="glass">
-          <Under page={under.current} />
-        </div>
+        <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (
           <div class="glass arriving" key="details">
             <Details details={details} />
@@ -60,6 +50,7 @@ export function PageFrame({ page, breadcrumbs }: { page: PageDescription | null;
             <Details details={leaving.current} />
           </div>
         )}
+        <Subwindow subwindow={subwindow} />
       </div>
     </main>
   );

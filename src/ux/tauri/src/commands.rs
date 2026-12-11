@@ -1,15 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The three calls the page makes: what the window shows, what an input does, and the lights. A description is turned
-//! into text on the session thread, so the whole of Rust's part of an answer is spent there.
+//! The three calls the page makes: what the window shows, what an input does, and the lights; and the inputs that
+//! come from outside the page (a menu item chosen, a file chosen in the system's chooser, a file dropped), whose
+//! answer is sent to the page unasked. A description is turned into text on the session thread, so the whole of
+//! Rust's part of an answer is spent there.
 
 use llamatron_ux::lights::LightReport;
 use llamatron_ux::window::input::UserInput;
 use llamatron_ux::window::UxWindow;
 use tauri::ipc::Response;
-use tauri::State;
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
+use crate::constants::DESCRIPTION_EVENT;
+use crate::engine::carry_out;
+use crate::menu_bar::grey_menu_items;
 use crate::session_thread::SessionThread;
 
 /// What the window shows now, the regions unchanged since the last description left out.
@@ -22,15 +27,13 @@ pub(crate) fn describe(session: State<'_, SessionThread>) -> Result<Response, St
 /// What an input does, answered with what the window then shows. Where the window failed, the failure is in the info
 /// bar of the description that answers.
 #[tauri::command]
-pub(crate) fn perform(
+#[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
+pub(crate) fn perform<R: Runtime>(
+    app: AppHandle<R>,
     session: State<'_, SessionThread>,
     input: UserInput,
 ) -> Result<Response, String> {
-    let performed = session.run(move |window| {
-        let _requests = window.perform(input);
-        described(window)
-    });
-    match performed {
+    match answer(&app, &session, input) {
         Ok(text) => Ok(Response::new(text)),
         Err(_) => describe(session),
     }
@@ -41,6 +44,27 @@ pub(crate) fn perform(
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
 pub(crate) fn lights(session: State<'_, SessionThread>) -> Result<LightReport, String> {
     session.run(|window| window.lights())
+}
+
+/// An input from outside the page performed, and what the window then shows sent to the page.
+pub(crate) fn push<R: Runtime>(app: &AppHandle<R>, input: UserInput) {
+    let session = app.state::<SessionThread>();
+    if let Ok(text) = answer(app, &session, input) {
+        let _ = app.emit(DESCRIPTION_EVENT, text);
+    }
+}
+
+/// What an input does: the window changes, the engine does what it was asked, the menu bar's items are greyed
+/// afresh; the description that answers, as text.
+fn answer<R: Runtime>(
+    app: &AppHandle<R>,
+    session: &SessionThread,
+    input: UserInput,
+) -> Result<String, String> {
+    let (requests, text) = session.run(move |window| (window.perform(input), described(window)))?;
+    carry_out(app, requests);
+    grey_menu_items(app);
+    Ok(text)
 }
 
 /// The window's description as the text the bridge carries.

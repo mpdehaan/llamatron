@@ -81,6 +81,25 @@ fn a_key_gives_back_only_the_regions_it_changed() {
 }
 
 #[test]
+fn a_file_chosen_in_the_systems_chooser_arrives_as_an_input_and_is_named_in_the_info_bar() {
+    let (_app, window) = program();
+    let _: WindowAnswer = call(&window, DESCRIBE, json!({}));
+    let path = "/Users/someone/sets/duck_blur.yml";
+    let chosen = json!({"input": {"kind": "Chosen", "path": path}});
+    let answered: WindowAnswer = call(&window, PERFORM, chosen);
+    assert_eq!(answered.info_bar.map(|bar| bar.text).as_deref(), Some(path));
+}
+
+#[test]
+fn a_button_pressed_arrives_as_its_action() {
+    let (_app, window) = program();
+    let _: WindowAnswer = call(&window, DESCRIBE, json!({}));
+    let pressed = json!({"input": {"kind": "Action", "action": "Play"}});
+    let answered: WindowAnswer = call(&window, PERFORM, pressed);
+    assert!(answered.top_bar.is_some(), "Play is lit on the top bar");
+}
+
+#[test]
 fn the_lights_give_the_clock_and_each_light() {
     let (_app, window) = program();
     let report: LightReport = call(&window, LIGHTS, json!({}));

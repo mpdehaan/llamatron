@@ -2,9 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A row of tabs drawn on the glass itself: the chosen one inverted, the others outlined, a gap before each group, each
-// with its icon, where it has one, before its name, and the toggle of a tab that switches something on.
+// with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
+// not fit the glass never wrap: the row scrolls sideways, the tab under the cursor or else the chosen one kept in view,
+// with a chevron at each end that has more tabs past it (answer 1112).
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { TabLabel, TargetId } from '../generated/descriptions';
-import { Icon, TAB_ICONS } from '../icons';
+import { ICONS, Icon, TAB_ICONS } from '../icons';
+import { SCROLL_AREA, TAB_ROW, keepInView, markTabEnds } from './scrolling';
 import { Toggle } from './Toggle';
 
 function tabClass(tab: TabLabel, cursor: TargetId | null): string {
@@ -13,18 +17,34 @@ function tabClass(tab: TabLabel, cursor: TargetId | null): string {
 }
 
 export function GlassTabs({ labels, kind, cursor }: { labels: TabLabel[]; kind: 'sides' | 'tabs'; cursor: TargetId | null }) {
+  const row = useRef<HTMLElement>(null);
+  const shown = labels.find((tab) => tab.target === cursor) ?? labels.find((tab) => tab.is_chosen);
+  useLayoutEffect(() => {
+    const strip = row.current;
+    const tab = strip?.querySelector<HTMLElement>(`[data-target="${shown?.target}"]`);
+    if (strip && tab) keepInView(strip, tab);
+    if (strip) markTabEnds(strip);
+  });
   return (
-    <nav class={kind}>
-      {labels.map((tab) => {
-        const icon = TAB_ICONS[tab.title];
-        return (
-          <span class={tabClass(tab, cursor)} data-target={tab.target}>
-            {icon && <Icon icon={icon} />}
-            <span class="tab-title">{tab.title}</span>
-            {tab.is_on !== null && <Toggle isOn={tab.is_on} />}
-          </span>
-        );
-      })}
-    </nav>
+    <div class={`${TAB_ROW} ${kind}-row`}>
+      <span class="chevron before" data-scroll-tabs="-1">
+        <Icon icon={ICONS.before} />
+      </span>
+      <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
+        {labels.map((tab) => {
+          const icon = TAB_ICONS[tab.title];
+          return (
+            <span class={tabClass(tab, cursor)} data-target={tab.target}>
+              {icon && <Icon icon={icon} />}
+              <span class="tab-title">{tab.title}</span>
+              {tab.is_on !== null && <Toggle isOn={tab.is_on} />}
+            </span>
+          );
+        })}
+      </nav>
+      <span class="chevron after" data-scroll-tabs="1">
+        <Icon icon={ICONS.after} />
+      </span>
+    </div>
   );
 }

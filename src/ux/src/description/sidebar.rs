@@ -6,18 +6,20 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::description::button_bar::BarButton;
 use crate::description::list::ListDescription;
 use crate::window::targets::TargetId;
 
-/// The sidebar: its modes as letters with their names, the group its list shows where the mode has groups, the list,
-/// and the buttons at its foot.
+/// The sidebar: its modes, the box its list is filtered by, the list, and at its foot the group its list shows where
+/// the mode has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarDescription {
     pub modes: Vec<SidebarMode>,
-    pub group: Option<ButtonDescription>,
+    pub filter: TargetId,
     pub list: ListDescription,
-    pub buttons: Vec<ButtonDescription>,
+    pub group: Option<ButtonDescription>,
+    pub buttons: Vec<BarButton>,
 }
 
 /// One of the sidebar's modes: its letter, its name shown under the pointer, and whether it is the mode shown.

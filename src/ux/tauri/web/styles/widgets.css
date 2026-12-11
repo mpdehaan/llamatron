@@ -5,17 +5,48 @@
    that scrolls, lights, and Arrange's grid. A width in character cells is a width in the glass's pixel type, whose
    every character is one cell. */
 
-.sides,
-.tabs {
-  display: flex;
-  align-items: stretch;
+/* A row of tabs never wraps: it scrolls sideways inside the glass, a chevron standing over each end that has more. */
+.tab-row {
+  position: relative;
 }
 
-.sides {
+.tab-row .scroll-area {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.sides-row {
   margin-bottom: var(--glass-line);
 }
 
+.chevron {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  padding: 0 calc(var(--glass-cell) / 2);
+  background: var(--glass-ink);
+  color: var(--glass-backlight);
+  cursor: pointer;
+}
+
+.chevron.before {
+  left: 0;
+}
+
+.chevron.after {
+  right: 0;
+}
+
+.tab-row[data-more-before] .chevron.before,
+.tab-row[data-more-after] .chevron.after {
+  display: flex;
+}
+
 .tab {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--glass-cell);
@@ -171,11 +202,13 @@
 .scroll-area {
   overflow: auto;
   scrollbar-width: none;
-  scroll-snap-type: y mandatory;
 }
 
+/* A box of rows stops only where its rows line up with it; a longer list, of any height, stops anywhere, so that its
+   last row comes whole into view. */
 .scroll-box .scroll-area {
   height: calc(var(--shown-rows) * var(--glass-line));
+  scroll-snap-type: y mandatory;
 }
 
 .scroll-arrows {
@@ -256,7 +289,6 @@
   width: max-content;
   max-width: 100%;
   scroll-padding: var(--arrange-header-height) 0 0 var(--arrange-scene-width);
-  scroll-snap-type: none;
   white-space: pre;
 }
 

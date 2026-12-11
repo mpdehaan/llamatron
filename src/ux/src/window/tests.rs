@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::keys::constants::O;
 use crate::lights::{LightId, LightState};
-use crate::window::input::{KeyStroke, Modifiers};
+use crate::testing::constants::SAMPLE_TRACK;
+use crate::window::engine_request::FileChoice;
+use crate::window::input::{ChosenAction, KeyStroke, Modifiers};
 
 /// A key as the web engine names it.
 fn key(web: &str) -> UserInput {
@@ -71,8 +74,8 @@ fn a_click_on_the_programs_name_closes_every_page_over_arrange() {
     let mut window = UxWindow::default();
     let track = "chords";
     let scene = "intro";
-    window.open_page(PageAddress::Track { track: track.to_string() });
-    window.open_page(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    window.trail.open(PageAddress::Track { track: track.to_string() });
+    window.trail.open(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
     let home = window.samples.top_bar().home.target;
     window.perform(UserInput::Pointer(PointerPress {
         target: home,
@@ -96,44 +99,101 @@ fn the_lights_report_gives_each_light_named_on_arrange_its_state() {
     assert_eq!(first_scene.map(|reading| reading.state), Some(LightState::Playing));
 }
 
-/// A click with the main button on a target.
-fn click(target: TargetId) -> UserInput {
-    UserInput::Pointer(PointerPress {
-        target,
-        button: PointerButton::Main,
-        clicks: ClickCount::Single,
-        modifiers: Modifiers::default(),
-    })
-}
-
 /// The top bar the window describes now.
 fn top_bar(window: &mut UxWindow) -> TopBarDescription {
     window.described.top_bar = None;
     window.description().top_bar.expect("a top bar forgotten is described again")
 }
 
+/// The standing of the top bar's button for an action; none where the bar has no such button.
+fn top_button(window: &mut UxWindow, action: ActionId) -> Option<ActionStanding> {
+    let bar = top_bar(window);
+    bar.buttons.iter().find(|button| button.action == action).map(|button| button.standing)
+}
+
+/// A button pressed, or a menu item chosen.
+fn choose(action: ActionId) -> UserInput {
+    UserInput::Action(ChosenAction { action })
+}
+
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
     let mut window = UxWindow::default();
-    let bar = top_bar(&mut window);
-    assert!(!bar.is_playing);
-    window.perform(click(bar.play.target));
-    assert!(top_bar(&mut window).is_playing);
-    window.perform(click(bar.stop.target));
-    assert!(!top_bar(&mut window).is_playing);
+    assert_eq!(top_button(&mut window, ActionId::Play), Some(ActionStanding::Applies));
+    assert_eq!(top_button(&mut window, ActionId::Stop), Some(ActionStanding::Greyed));
+    window.perform(choose(ActionId::Play));
+    assert_eq!(top_button(&mut window, ActionId::Play), Some(ActionStanding::Lit));
+    window.perform(choose(ActionId::Stop));
+    assert_eq!(top_button(&mut window, ActionId::Play), Some(ActionStanding::Applies));
+}
+
+#[test]
+fn space_plays_on_arrange_and_stops_while_something_plays() {
+    let mut window = UxWindow::default();
+    window.perform(key(" "));
+    assert!(window.is_playing());
+    window.perform(key(" "));
+    assert!(!window.is_playing());
 }
 
 #[test]
 fn the_breadcrumbs_name_each_page_over_arrange_and_play_listens_on_a_clips_page() {
     let mut window = UxWindow::default();
     let (track, scene) = ("chords", "intro");
-    let on_arrange = top_bar(&mut window);
-    assert!(on_arrange.breadcrumbs.is_empty());
-    window.open_page(PageAddress::Track { track: track.to_string() });
+    assert!(top_bar(&mut window).breadcrumbs.is_empty());
+    window.trail.open(PageAddress::Track { track: track.to_string() });
     assert_eq!(top_bar(&mut window).breadcrumbs, ["track: chords"]);
-    window.open_page(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
-    let on_clip = top_bar(&mut window);
-    assert_eq!(on_clip.breadcrumbs, ["track: chords", "clip: (intro, chords)"]);
-    assert_eq!(on_clip.play.title, "Listen (L)");
-    assert_ne!(on_arrange.play.title, on_clip.play.title);
+    window.trail.open(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    assert_eq!(top_bar(&mut window).breadcrumbs, ["track: chords", "clip: (intro, chords)"]);
+    assert_eq!(top_button(&mut window, ActionId::Listen), Some(ActionStanding::Applies));
+    assert_eq!(top_button(&mut window, ActionId::Play), None);
+}
+
+#[test]
+fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
+    let mut window = UxWindow::default();
+    window.trail.open(PageAddress::Track { track: SAMPLE_TRACK.to_string() });
+    window.perform(key("F1"));
+    assert!(window.has_subwindow());
+    window.perform(key("Escape"));
+    assert!(!window.has_subwindow());
+    assert_ne!(window.trail.top().address, PageAddress::Arrange);
+    window.perform(key("Escape"));
+    assert_eq!(window.trail.top().address, PageAddress::Arrange);
+}
+
+#[test]
+fn a_file_chosen_or_dropped_is_named_in_the_info_bar_as_given_until_the_next_input() {
+    let mut window = UxWindow::default();
+    let path = "/Users/someone/sets/duck_blur.yml";
+    assert_eq!(window.perform(key(O)), Vec::new(), "a plain o opens nothing");
+    window.perform(UserInput::Chosen(ChosenPath { path: Some(path.to_string()) }));
+    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(path));
+    window.perform(key("ArrowDown"));
+    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(""));
+    window.perform(UserInput::Dropped(DroppedFile { path: path.to_string() }));
+    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(path));
+}
+
+#[test]
+fn open_and_an_export_ask_the_engine_for_its_chooser() {
+    let mut window = UxWindow::default();
+    let control_o = UserInput::Key(KeyStroke {
+        key: O.to_string(),
+        code: String::new(),
+        modifiers: Modifiers { control: true, ..Modifiers::default() },
+    });
+    assert_eq!(window.perform(control_o), [EngineRequest::ChooseFile(FileChoice::Open)]);
+    let wav = window.perform(choose(ActionId::ExportWav));
+    assert_eq!(wav, [EngineRequest::ChooseFile(FileChoice::ExportFolder)]);
+    assert_eq!(window.perform(key("F3")), [EngineRequest::ShowAbout]);
+}
+
+#[test]
+fn a_greyed_action_chosen_does_nothing() {
+    let mut window = UxWindow::default();
+    window.perform(choose(ActionId::Stop));
+    window.perform(choose(ActionId::Play));
+    assert!(window.is_playing());
+    assert_eq!(window.perform(choose(ActionId::Save)), Vec::new());
 }

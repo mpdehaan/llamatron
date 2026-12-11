@@ -13,5 +13,55 @@ pub const MSG_WINDOW_SAMPLE_TRACK_TAB: &str = "a track's page on its {tab} tab";
 pub const MSG_WINDOW_SAMPLE_CLIP: &str = "a clip's page: its patterns in a box of four rows that scrolls, over its Settings tab";
 pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's long list of patterns";
 pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of their six states";
-pub const MSG_WINDOW_SAMPLE_LISTEN: &str = "Listen (L)";
 pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
+
+/// What a button says under the pointer: the action, and the key it is pressed with.
+pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
+/// What parts an action's keys where it has more than one, as the tracker shows them.
+pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
+
+/// The menus' titles.
+pub const MSG_WINDOW_MENU_APP: &str = "llamatron";
+pub const MSG_WINDOW_MENU_FILE: &str = "File";
+pub const MSG_WINDOW_MENU_EDIT: &str = "Edit";
+pub const MSG_WINDOW_MENU_WINDOW: &str = "Window";
+pub const MSG_WINDOW_MENU_HELP: &str = "Help";
+
+/// The actions' titles, in the menus, on the buttons and in the keys list.
+pub const MSG_WINDOW_OPEN: &str = "Open…";
+pub const MSG_WINDOW_UNDO: &str = "Undo";
+pub const MSG_WINDOW_REDO: &str = "Redo";
+pub const MSG_WINDOW_CUT: &str = "Cut";
+pub const MSG_WINDOW_COPY: &str = "Copy";
+pub const MSG_WINDOW_PASTE: &str = "Paste";
+pub const MSG_WINDOW_DELETE: &str = "Delete";
+pub const MSG_WINDOW_KEYS_LIST: &str = "Keys on this page";
+pub const MSG_WINDOW_BACK: &str = "Back";
+pub const MSG_WINDOW_PREVIEW_PATTERN: &str = "Preview pattern";
+pub const MSG_WINDOW_PLAY: &str = "Play";
+pub const MSG_WINDOW_LISTEN: &str = "Listen";
+pub const MSG_WINDOW_STOP: &str = "Stop";
+pub const MSG_WINDOW_SILENCE: &str = "Silence everything";
+pub const MSG_WINDOW_INSERT_SCENE: &str = "Insert scene";
+pub const MSG_WINDOW_INSERT_TRACK: &str = "Insert track";
+pub const MSG_WINDOW_BLANK_PATTERN: &str = "Blank pattern";
+pub const MSG_WINDOW_FRACTURE: &str = "Fracture";
+pub const MSG_WINDOW_SCENE_VIEW: &str = "Scene view";
+pub const MSG_WINDOW_KEYSWITCH_MAP: &str = "Keyswitch map";
+pub const MSG_WINDOW_RESET_PART: &str = "Reset part";
+pub const MSG_WINDOW_STEPS_OR_PIANO_ROLL: &str = "Steps or piano roll";
+pub const MSG_WINDOW_INSERT_STEP: &str = "Insert step";
+pub const MSG_WINDOW_REMOVE_STEP: &str = "Remove step";
+pub const MSG_WINDOW_SIZE: &str = "Size";
+pub const MSG_WINDOW_MUNGE: &str = "Munge";
+pub const MSG_WINDOW_RECONFIGURE: &str = "Reconfigure";
+pub const MSG_WINDOW_LOAD_OVER: &str = "Load over";
+pub const MSG_WINDOW_CHORD: &str = "Chord";
+pub const MSG_WINDOW_KEYSWITCH: &str = "Keyswitch";
+pub const MSG_WINDOW_GRAB: &str = "Grab";
+pub const MSG_WINDOW_SPLIT: &str = "Split";
+pub const MSG_WINDOW_SHARP_OR_FLAT: &str = "Sharp or flat";
+pub const MSG_WINDOW_ENTRY_SIZE: &str = "Entry size";
+pub const MSG_WINDOW_GROUP: &str = "Group";
+pub const MSG_WINDOW_UNGROUP: &str = "Ungroup";
+pub const MSG_WINDOW_SORT: &str = "Sort";

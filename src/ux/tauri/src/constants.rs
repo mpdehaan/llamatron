@@ -5,5 +5,7 @@
 
 /// The window's label in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";
+/// The event that carries a description the page did not ask for (`src/ux/tauri/web/src/bridge.ts`).
+pub const DESCRIPTION_EVENT: &str = "description";
 /// The test door's answer from the page to the step that asks whether it listens (`src/end_to_end/door.ts`).
 pub const READY_ANSWER: &str = "ready";

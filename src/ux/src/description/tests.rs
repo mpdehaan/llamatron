@@ -4,10 +4,12 @@
 
 use ts_rs::{Config, TS};
 
+use crate::actions::{ActionId, ActionStanding};
 use crate::description::arrange::{
     ArrangeCell, ArrangeCorner, ArrangeDescription, ClipSummary, SceneHeader, SceneRow, TrackGroup,
     TrackHeader,
 };
+use crate::description::button_bar::BarButton;
 use crate::description::details::{
     ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldControl,
     FieldDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
@@ -21,8 +23,8 @@ use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
 use crate::lights::{LightId, LightReading, LightReport, LightState};
 use crate::window::input::{
-    ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyStroke, Modifiers, PointerButton,
-    PointerPress, TextEntry, UserInput,
+    ChosenAction, ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyStroke, Modifiers,
+    PointerButton, PointerPress, TextEntry, UserInput,
 };
 use crate::window::targets::TargetId;
 
@@ -35,9 +37,12 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 46] = [
+const DECLARATIONS: [fn(&Config) -> String; 50] = [
     WindowDescription::decl,
     TopBarDescription::decl,
+    BarButton::decl,
+    ActionId::decl,
+    ActionStanding::decl,
     SidebarDescription::decl,
     SidebarMode::decl,
     ButtonDescription::decl,
@@ -80,6 +85,7 @@ const DECLARATIONS: [fn(&Config) -> String; 46] = [
     DragStep::decl,
     DragPhase::decl,
     TextEntry::decl,
+    ChosenAction::decl,
     DroppedFile::decl,
     ChosenPath::decl,
 ];

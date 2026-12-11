@@ -77,7 +77,7 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
 #[test]
 fn no_two_targets_of_one_description_share_a_number() {
     // The keys of a description that name a target of its own; the cursor names one of them.
-    let target_keys = ["target", "play", "add_track", "add_scene"];
+    let target_keys = ["target", "play", "add_track", "add_scene", "filter"];
     for file in SampleFile::ALL {
         let text = file.text().expect("the sample file is in the fixtures folder");
         let mut found = Vec::new();

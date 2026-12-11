@@ -6,10 +6,11 @@
 use serde::Deserialize;
 use ts_rs::TS;
 
+use crate::actions::ActionId;
 use crate::window::targets::TargetId;
 
-/// One input: a key, a click or a drag on a target, text typed into a target, a file dropped on the window, a file
-/// chosen in the system's chooser, or the window's close button.
+/// One input: a key, a click or a drag on a target, text typed into a target, an action chosen from the menu bar or
+/// a button, a file dropped on the window, a file chosen in the system's chooser, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UserInput {
@@ -17,9 +18,17 @@ pub enum UserInput {
     Pointer(PointerPress),
     Drag(DragStep),
     Text(TextEntry),
+    Action(ChosenAction),
     Dropped(DroppedFile),
     Chosen(ChosenPath),
     Closing,
+}
+
+/// An action chosen from the menu bar or pressed as a button.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ChosenAction {
+    pub action: ActionId,
 }
 
 /// A key as the web engine names it, the key's own name and its place on the keyboard, with the modifiers held.

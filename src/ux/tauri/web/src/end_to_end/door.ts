@@ -22,7 +22,11 @@ type DoorStep =
   | { step: 'ScrollGrid' }
   | { step: 'ScrollArrow'; down: boolean; count: number }
   | { step: 'Names' }
-  | { step: 'Covering' };
+  | { step: 'Covering' }
+  | { step: 'Button'; hint: string }
+  | { step: 'TypeFilter'; text: string }
+  | { step: 'Subwindow' }
+  | { step: 'TabEnds'; chevrons: number };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -238,6 +242,62 @@ function names(): object[] {
   }));
 }
 
+/** The button a person would point at by what it says under the pointer, clicked: its classes after the answer. */
+async function button(hint: string): Promise<object> {
+  const found = [...document.querySelectorAll<HTMLElement>('[data-action]')].find((element) => element.title === hint);
+  if (!found) return { error: `no button says ${hint}` };
+  clickOn(found);
+  await lastAnswer;
+  await painted();
+  const after = [...document.querySelectorAll<HTMLElement>('[data-action]')].find((element) => element.title === hint);
+  return { classes: after?.className ?? null };
+}
+
+/** Text typed into the sidebar's filter box a letter at a time, each key sent as a person's is: how many keys the page
+ * took from the box, and how many rows the sidebar's list then shows. */
+async function typeFilter(text: string): Promise<object> {
+  const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
+  if (!box) return { error: 'the sidebar has no filter box' };
+  clickOn(box);
+  box.focus();
+  let taken = 0;
+  for (const letter of text) {
+    const key = new KeyboardEvent('keydown', { key: letter, code: letter, bubbles: true, cancelable: true });
+    if (!box.dispatchEvent(key)) taken += 1;
+    box.value += letter;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await lastAnswer;
+  }
+  await painted();
+  return { taken, rows: document.querySelectorAll('.sidebar .table-row').length };
+}
+
+/** The subwindow over the page: its title and its rows' words, none where no subwindow is open. */
+function subwindow(): object | null {
+  const frame = document.querySelector('.subwindow');
+  if (!frame) return null;
+  const rows = [...frame.querySelectorAll('.table-row')].map((row) => row.textContent ?? '');
+  return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows };
+}
+
+/** The glass's row of tabs after its after-chevron is clicked a number of times: whether more tabs lie before and
+ * after, and whether the row fits the glass. */
+async function tabEnds(chevrons: number): Promise<object> {
+  const row = shownGlass()?.querySelector<HTMLElement>('.tabs-row');
+  if (!row) return { error: 'no row of tabs is on the glass' };
+  for (let click = 0; click < chevrons; click += 1) {
+    const chevron = row.querySelector('.chevron.after');
+    if (chevron) clickOn(chevron);
+    await painted();
+  }
+  const glass = shownGlass()!.getBoundingClientRect();
+  return {
+    before: row.hasAttribute('data-more-before'),
+    after: row.hasAttribute('data-more-after'),
+    fits: isInside(row.getBoundingClientRect(), glass),
+  };
+}
+
 async function press(keys: string[], count: number): Promise<object> {
   const ownWork: number[] = [];
   const whole: number[] = [];
@@ -291,6 +351,14 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(names());
     case 'Covering':
       return JSON.stringify(covering());
+    case 'Button':
+      return JSON.stringify(await button(step.hint));
+    case 'TypeFilter':
+      return JSON.stringify(await typeFilter(step.text));
+    case 'Subwindow':
+      return JSON.stringify(subwindow());
+    case 'TabEnds':
+      return JSON.stringify(await tabEnds(step.chevrons));
   }
 }
 

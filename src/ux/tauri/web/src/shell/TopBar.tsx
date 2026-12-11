@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar across the top: the program's name above the sidebar, which goes home to Arrange; the set's name over the
 // song's, whether the set is saved; then, at its right, the clock on a pane of glass, which the lights' loop moves,
-// and the Play and Stop buttons, each saying under the pointer what it does with its key, Play lit while playing.
+// and the top bar's buttons: Preview pattern, Play or Listen, Stop and Silence everything.
 import type { TopBarDescription } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
+import { ButtonBar } from '../widgets/ButtonBar';
 
 export function TopBar({ bar }: { bar: TopBarDescription | null }) {
   return (
@@ -21,12 +21,7 @@ export function TopBar({ bar }: { bar: TopBarDescription | null }) {
           </div>
           <span class="saved">{bar.saved_text}</span>
           <span class="clock">{bar.clock_text}</span>
-          <span class={bar.is_playing ? 'transport lit' : 'transport'} data-target={bar.play.target} title={bar.play.title}>
-            <Icon icon={ICONS.play} />
-          </span>
-          <span class="transport" data-target={bar.stop.target} title={bar.stop.title}>
-            <Icon icon={ICONS.stop} />
-          </span>
+          <ButtonBar buttons={bar.buttons} />
         </>
       )}
     </header>

@@ -27,13 +27,21 @@ required-features = ["end-to-end"]
 # The test door: steps read from standard input, run inside the page, answered on standard output.
 end-to-end = []
 
+# Tauri's and tauri-build's lines are written as Tauri's command-line tool writes them when it packages the app
+# (`make build-app`), with the features `tauri.conf.json` asks for, none, so that packaging leaves this file as it is.
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 llamatron-ux = { path = ".." }
 serde_json = "1"
-tauri = "2"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+# The system's own About, asked of the application on macOS (src/platform.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder"] }
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }

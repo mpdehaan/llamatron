@@ -8,11 +8,14 @@ export type WindowDescription = {
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
 revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, };
-export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, play: ButtonDescription, stop: ButtonDescription, is_playing: boolean, };
-export type SidebarDescription = { modes: Array<SidebarMode>, group: ButtonDescription | null, list: ListDescription, buttons: Array<ButtonDescription>, };
+export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, buttons: Array<BarButton>, };
+export type BarButton = { action: ActionId, title: string, hint: string, standing: ActionStanding, starts_group: boolean, };
+export type ActionId = "About" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "Back" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Group" | "Ungroup" | "Sort";
+export type ActionStanding = "Applies" | "Lit" | "Greyed" | "Absent";
+export type SidebarDescription = { modes: Array<SidebarMode>, filter: TargetId, list: ListDescription, group: ButtonDescription | null, buttons: Array<BarButton>, };
 export type SidebarMode = { target: TargetId, letter: string, title: string, is_chosen: boolean, };
 export type ButtonDescription = { target: TargetId, title: string, };
-export type InfoBarDescription = { text: string, is_refusal: boolean, };
+export type InfoBarDescription = { text: string, is_refusal: boolean, buttons: Array<BarButton>, };
 export type PageDescription = { "look": "Details" } & DetailsDescription | { "look": "List" } & ListDescription | { "look": "Arrange" } & ArrangeDescription;
 export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, look: PageDescription, };
 export type DetailsDescription = { stripe: PageStripe, list: ListDescription | null, sides: Array<TabLabel>, tabs: Array<TabLabel>, tab_box: TabBoxMeasure, groups: Array<ColumnGroupDescription>, cursor: TargetId | null, };
@@ -42,7 +45,7 @@ export type LightState = "Playing" | "QueuedToStart" | "QueuedToStop" | "Stopped
 export type LightReport = { clock_text: string, lights: Array<LightReading>, };
 export type LightReading = { light: LightId, state: LightState, };
 export type TargetId = number;
-export type UserInput = { "kind": "Key" } & KeyStroke | { "kind": "Pointer" } & PointerPress | { "kind": "Drag" } & DragStep | { "kind": "Text" } & TextEntry | { "kind": "Dropped" } & DroppedFile | { "kind": "Chosen" } & ChosenPath | { "kind": "Closing" };
+export type UserInput = { "kind": "Key" } & KeyStroke | { "kind": "Pointer" } & PointerPress | { "kind": "Drag" } & DragStep | { "kind": "Text" } & TextEntry | { "kind": "Action" } & ChosenAction | { "kind": "Dropped" } & DroppedFile | { "kind": "Chosen" } & ChosenPath | { "kind": "Closing" };
 export type KeyStroke = { key: string, code: string, modifiers: Modifiers, };
 export type Modifiers = { shift: boolean, control: boolean, alt: boolean, command: boolean, };
 export type PointerPress = { target: TargetId, button: PointerButton, clicks: ClickCount, modifiers: Modifiers, };
@@ -51,5 +54,6 @@ export type ClickCount = "Single" | "Double";
 export type DragStep = { target: TargetId, phase: DragPhase, fraction: number, rows: number, over: TargetId | null, modifiers: Modifiers, };
 export type DragPhase = "Start" | "Move" | "End" | "Cancel";
 export type TextEntry = { target: TargetId, text: string, };
+export type ChosenAction = { action: ActionId, };
 export type DroppedFile = { path: string, };
 export type ChosenPath = { path: string | null, };

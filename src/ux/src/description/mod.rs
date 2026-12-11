@@ -5,9 +5,11 @@
 //! page. The page's types are generated from these by `ts-rs`, so a description is declared once, here.
 
 pub mod arrange;
+pub mod button_bar;
 pub mod details;
 pub mod info_bar;
 pub mod list;
+pub mod menu_bar;
 pub mod page;
 pub mod sidebar;
 pub mod subwindow;

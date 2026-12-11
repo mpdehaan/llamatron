@@ -99,22 +99,42 @@ body {
   text-align: right;
 }
 
-.transport {
+/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply, lit where it is on. */
+.button-bar {
   display: flex;
   align-items: center;
-  height: var(--clock-line);
+  gap: var(--bar-gap);
+}
+
+.bar-button {
+  display: flex;
+  align-items: center;
+  height: var(--bar-button-height);
   padding: 0 var(--clock-padding);
   border: var(--hairline) solid var(--panel-border);
   border-radius: calc(var(--panel-corner) / 2);
   color: var(--label-ink);
+  font-size: var(--heading-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+  white-space: pre;
   cursor: pointer;
 }
 
-.transport:hover {
+.bar-button.group-start:not(:first-child) {
+  margin-left: var(--bar-group-gap);
+}
+
+.bar-button:hover:not(.greyed) {
   color: var(--heading-ink);
 }
 
-.transport.lit {
+.bar-button.greyed {
+  color: var(--greyed-ink);
+  cursor: default;
+}
+
+.bar-button.lit {
   color: var(--green-lit);
   box-shadow: var(--light-glow) var(--green-glow);
 }
@@ -136,14 +156,27 @@ body {
   flex-shrink: 0;
 }
 
+/* The modes' icons, larger than the text's, in two rows of four, each in a cell of the same size. */
 .modes {
+  display: grid;
+  grid-template-columns: repeat(var(--modes-a-row), 1fr);
+  gap: var(--gap);
+}
+
+.mode {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  height: var(--mode-height);
+}
+
+.mode .icon {
+  width: var(--mode-icon-size);
+  height: var(--mode-icon-size);
 }
 
 .mode,
-.group,
-.sidebar-buttons .button {
+.group {
   padding: calc(var(--gap) / 2) var(--gap);
   border: var(--hairline) solid var(--panel-border);
   border-radius: calc(var(--panel-corner) / 3);
@@ -155,8 +188,7 @@ body {
 }
 
 .mode:hover,
-.group:hover,
-.sidebar-buttons .button:hover {
+.group:hover {
   color: var(--heading-ink);
 }
 
@@ -180,15 +212,65 @@ body {
   gap: var(--gap);
 }
 
+/* The box the sidebar's list is filtered by: a strip of glass whose text is typed. */
+.filter {
+  height: var(--filter-height);
+  padding: 0 var(--gap);
+  border: none;
+  outline: none;
+  flex-shrink: 0;
+}
+
+.filter:focus {
+  box-shadow: var(--glass-bezel), 0 0 0 var(--hairline) var(--amber-border);
+}
+
 .sidebar-list {
   flex: 1;
   min-height: 0;
   padding: var(--gap);
 }
 
-.sidebar-buttons {
+.sidebar-foot {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--gap);
+}
+
+.sidebar-foot .bar-button {
+  height: auto;
+  padding: calc(var(--gap) / 2) var(--gap);
+  border-radius: calc(var(--panel-corner) / 3);
+  font-size: var(--label-size);
+}
+
+/* A subwindow: a panel over the page's glass, its title above a pane of glass of its own. */
+.subwindow {
+  position: absolute;
+  inset: var(--subwindow-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--gap);
+  background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
+  border: var(--hairline) solid var(--panel-border);
+  border-radius: var(--panel-corner);
+  box-shadow: var(--panel-highlight), var(--panel-shadow);
+}
+
+.subwindow .glass {
+  position: relative;
+  inset: auto;
+  flex: 1;
+}
+
+.subwindow-title {
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
+  text-transform: uppercase;
+  color: var(--heading-ink);
 }
 
 .page-frame {
@@ -214,6 +296,8 @@ body {
 /* The info bar: a pane of glass across the foot, in the same place and of the same height on every page. */
 .info-bar {
   display: flex;
+  align-items: center;
+  gap: var(--gap);
   height: var(--info-bar-height);
   padding: var(--gap);
   box-sizing: border-box;
@@ -223,12 +307,17 @@ body {
 .info-lcd {
   display: flex;
   flex: 1;
+  align-self: stretch;
   align-items: center;
   gap: var(--glass-cell);
   padding: 0 calc(var(--gap) * 2);
   font-size: var(--info-size);
   line-height: var(--info-line);
   white-space: pre;
+}
+
+.info-bar .bar-button {
+  height: var(--info-line);
 }
 
 .info-bar.refusal .info-lcd {
