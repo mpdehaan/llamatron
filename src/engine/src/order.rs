@@ -12,14 +12,14 @@ use llamatron_model::file::constants::file_format::{PatternOrderWords, StepDirec
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a
 /// new take each time.
-pub struct DrawnWhenAsked {
+pub struct SeededRandom {
     seed: Option<String>,
     random: Option<MersenneTwister>,
 }
 
-impl DrawnWhenAsked {
-    pub fn new(seed: Option<String>) -> DrawnWhenAsked {
-        DrawnWhenAsked { seed, random: None }
+impl SeededRandom {
+    pub fn new(seed: Option<String>) -> SeededRandom {
+        SeededRandom { seed, random: None }
     }
 
     pub fn source(&mut self) -> &mut MersenneTwister {
@@ -37,12 +37,12 @@ impl DrawnWhenAsked {
 
 /// Where a clip is in each list of steps, carried across its passes.
 pub struct StepOrder {
-    choices: DrawnWhenAsked,
+    choices: SeededRandom,
     places: HashMap<(String, String), i64>,
 }
 
 impl StepOrder {
-    pub fn new(choices: DrawnWhenAsked) -> StepOrder {
+    pub fn new(choices: SeededRandom) -> StepOrder {
         StepOrder { choices, places: HashMap::new() }
     }
 
@@ -120,7 +120,7 @@ pub fn ordered_patterns(
     names: &[String],
     order: Option<&str>,
     place: i64,
-    rolls: &mut DrawnWhenAsked,
+    rolls: &mut SeededRandom,
 ) -> Vec<String> {
     let mut names = names.to_vec();
     let backward: Vec<String> = names.iter().rev().cloned().collect();

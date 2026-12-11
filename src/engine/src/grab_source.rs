@@ -9,7 +9,7 @@ use llamatron_model::values::scale::Scale;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::{struck_sounds, Sound};
+use crate::sound::{struck_sounds, Playable};
 use crate::timing::degree_note;
 
 pub struct GrabSource {
@@ -35,11 +35,11 @@ impl GrabSource {
     }
 }
 
-fn root(sound: &Sound, scale: Option<&Scale>) -> Rendered<i64> {
+fn root(sound: &Playable, scale: Option<&Scale>) -> Rendered<i64> {
     match sound {
-        Sound::Note(note) => Ok(note.midi),
-        Sound::Chord { notes, .. } => Ok(notes.first().map(|note| note.midi).unwrap_or(0)),
-        Sound::Degree { .. } => Ok(degree_note(sound, scale)?.map_or(0, |note| note.midi)),
+        Playable::Note(note) => Ok(note.midi),
+        Playable::Chord { notes, .. } => Ok(notes.first().map(|note| note.midi).unwrap_or(0)),
+        Playable::Degree { .. } => Ok(degree_note(sound, scale)?.map_or(0, |note| note.midi)),
         _ => Ok(0),
     }
 }

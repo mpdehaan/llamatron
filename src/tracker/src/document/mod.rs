@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::layout::as_file_layout;
@@ -329,7 +329,7 @@ impl Document {
         format!("{}_{}", self.title(), self.current)
     }
 
-    pub fn rendered(&self) -> Result<Grid, String> {
+    pub fn rendered(&self) -> Result<ExportedSong, String> {
         SongRealizer::new(&self.setlist, self.song(), None).render().map_err(|error| match error {
             RenderError::Refused(problem) => problem,
         })

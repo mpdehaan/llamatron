@@ -6,7 +6,7 @@
 //! its longest clip. Played in real time, it stops playback: nothing of the scenes after it is sent, whether the song
 //! reaches it or it is launched by hand.
 
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track, SongFileKind};
@@ -35,7 +35,7 @@ const TUNE_AROUND_AN_EMPTY_SCENE: &str = "playing/empty_scene_between.yml";
 const LOOPING_ABOVE_AN_EMPTY_SCENE: &str = "playing/looping_above_an_empty_scene.yml";
 
 /// The scenario's song, rendered.
-fn tune_around_an_empty_scene() -> Grid {
+fn tune_around_an_empty_scene() -> ExportedSong {
     let setlist = read_set(TUNE_AROUND_AN_EMPTY_SCENE);
     let song = setlist.song(spec::SONG).expect("the song");
     SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders")

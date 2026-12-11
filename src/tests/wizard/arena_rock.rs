@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::{Omission, PatternRowWords, StrokeWords};
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
@@ -156,7 +156,7 @@ fn the_guitar_plays_only_power_chords() {
 
 /// The pitch classes a track sounds in each bar of a scene.
 #[cfg(test)]
-fn classes_by_bar(grid: &Grid, scene: usize, track: &str) -> Vec<BTreeSet<i64>> {
+fn classes_by_bar(grid: &ExportedSong, scene: usize, track: &str) -> Vec<BTreeSet<i64>> {
     let Some(clip) = grid.rows[scene].clip_of(track) else {
         return Vec::new();
     };

@@ -6,7 +6,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_importers::import::{ImportChoices, Imported, MidiImport, LONGEST_PATTERN_CHOICES};
+use llamatron_importers::import::{
+    ImportChoices, ImportResult, MidiImport, LONGEST_PATTERN_CHOICES,
+};
 use llamatron_importers::writing::default_scale_name;
 use llamatron_math::Rational;
 use llamatron_model::objects::naming::copy_name;
@@ -69,7 +71,7 @@ pub struct ImportDialog {
     choices: ImportChoices,
     row: usize,
     button: usize,
-    cache: RefCell<Vec<(ImportChoices, Rc<Imported>)>>,
+    cache: RefCell<Vec<(ImportChoices, Rc<ImportResult>)>>,
 }
 
 impl ImportDialog {
@@ -89,7 +91,7 @@ impl ImportDialog {
         }
     }
 
-    fn imported(&self, app: &App) -> Rc<Imported> {
+    fn imported(&self, app: &App) -> Rc<ImportResult> {
         if let Some((_, imported)) =
             self.cache.borrow().iter().find(|(choices, _)| *choices == self.choices)
         {
@@ -186,7 +188,7 @@ impl ImportDialog {
         )
     }
 
-    fn makes_text(&self, imported: &Imported) -> String {
+    fn makes_text(&self, imported: &ImportResult) -> String {
         if imported.long_patterns != 0 {
             return named(
                 importing::MSG_IMPORT_MAKES_LONG,

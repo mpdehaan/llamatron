@@ -13,7 +13,7 @@ use llamatron_model::file::constants::file_format::BASS_NOTES;
 use llamatron_model::schema::tables::limits::MAX_GATE;
 
 use crate::keys::{degree_of, drum_note_of, MusicalKey};
-use crate::voices::{Played, Voice};
+use crate::voices::{ImportedLine, ImportedLineEvent};
 
 const SCALE_DEGREES: i64 = 7;
 const ROUNDING: f64 = 0.5;
@@ -58,12 +58,12 @@ pub struct ControlStep {
     pub slide: bool,
 }
 
-pub type Steps = Vec<Option<Step>>;
+pub type ImportedSteps = Vec<Option<Step>>;
 pub type ControlSteps = Vec<Option<ControlStep>>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneSteps {
-    pub steps: Steps,
+    pub steps: ImportedSteps,
     pub gated: Vec<(i64, Rational)>,
     pub lanes: Vec<Vec<Option<i64>>>,
     pub changes: bool,
@@ -91,14 +91,14 @@ impl SceneSpan {
 }
 
 /// A note as a step writes it: its degree, its sharp or flat, and its octave.
-struct WrittenNote {
+struct StoredNote {
     degree: StepDegree,
     accidental: Option<&'static str>,
     octave: i64,
 }
 
 /// A voice's steps over a scene's span, in a key.
-pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
+pub fn scene_steps(voice: &ImportedLine, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
     let SceneSpan { start, end, step_size } = span;
     let mut steps = held_on_steps(voice, span);
     let mut gated = Vec::new();
@@ -109,10 +109,10 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
         let written =
             if voice.drum {
                 let (letter, accidental, octave) = drum_note_of(played.pitches[0]);
-                Some(WrittenNote { degree: StepDegree::Letter(letter), accidental, octave })
+                Some(StoredNote { degree: StepDegree::Letter(letter), accidental, octave })
             } else {
                 degree_of(played.written_pitch(), key).map(|(degree, accidental, octave)| {
-                    WrittenNote { degree: StepDegree::Number(degree), accidental, octave }
+                    StoredNote { degree: StepDegree::Number(degree), accidental, octave }
                 })
             };
         let Some(written) = written else {
@@ -147,12 +147,12 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
 }
 
 fn note_step(
-    played: &Played,
-    written: WrittenNote,
+    played: &ImportedLineEvent,
+    written: StoredNote,
     gate: Option<Rational>,
     bass: Option<&'static str>,
 ) -> Step {
-    let WrittenNote { degree, accidental, octave } = written;
+    let StoredNote { degree, accidental, octave } = written;
     Step::Note(Box::new(NoteStep {
         degree,
         accidental,
@@ -171,7 +171,7 @@ fn note_step(
 }
 
 /// A chord's Bass as a scale note some steps above its root, off it by its sharp or flat, or None where it has none.
-fn bass_note_of(played: &Played, key: &MusicalKey) -> Option<&'static str> {
+fn bass_note_of(played: &ImportedLineEvent, key: &MusicalKey) -> Option<&'static str> {
     let bass = played.bass?;
     let (root_degree, _, _) = degree_of(played.written_pitch(), key)?;
     let (bass_degree, bass_accidental, _) = degree_of(bass, key)?;
@@ -189,9 +189,9 @@ fn bass_note_of(played: &Played, key: &MusicalKey) -> Option<&'static str> {
 }
 
 /// The steps a note carried into a scene from before holds, as ties.
-fn held_on_steps(voice: &Voice, span: SceneSpan) -> Steps {
+fn held_on_steps(voice: &ImportedLine, span: SceneSpan) -> ImportedSteps {
     let SceneSpan { start, end, step_size } = span;
-    let mut steps: Steps = vec![None; (end - start) as usize];
+    let mut steps: ImportedSteps = vec![None; (end - start) as usize];
     if let Some(carried) = voice.carried_into(span.time_of(start)) {
         let reach = ((carried.end / step_size).ceil() as i64).min(end) - start;
         for tied in 0..reach.max(0) {
@@ -209,7 +209,7 @@ fn lane_changes(values: &[Option<i64>], before: Option<i64>) -> bool {
 }
 
 /// The value of a CC number in force just before a time.
-fn value_before(voice: &Voice, number: i64, time: Rational) -> Option<i64> {
+fn value_before(voice: &ImportedLine, number: i64, time: Rational) -> Option<i64> {
     let mut value = None;
     for control in &voice.controls {
         if control.time >= time {
@@ -222,7 +222,7 @@ fn value_before(voice: &Voice, number: i64, time: Rational) -> Option<i64> {
     value
 }
 
-fn lane_values(voice: &Voice, number: i64, span: SceneSpan) -> Vec<Option<i64>> {
+fn lane_values(voice: &ImportedLine, number: i64, span: SceneSpan) -> Vec<Option<i64>> {
     let sent: Vec<_> = voice.controls.iter().filter(|control| control.number == number).collect();
     (span.start..span.end)
         .map(|step| {
@@ -409,7 +409,11 @@ struct PlacedControl {
 const SLIDE_STEP: (i128, i128) = (1, 64);
 
 /// How many of a voice's CC messages from start to end a pattern's CC steps don't send where and as the file does.
-pub fn controls_between_steps(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+pub fn controls_between_steps(
+    voice: &ImportedLine,
+    span: SceneSpan,
+    controls: &ControlSteps,
+) -> i64 {
     let step_size = span.step_size;
     let length = controls.len() as i128;
     let begin = span.time_of(span.start);
@@ -433,7 +437,7 @@ pub fn controls_between_steps(voice: &Voice, span: SceneSpan, controls: &Control
     count + slides_astray(voice, span, controls)
 }
 
-fn slides_astray(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+fn slides_astray(voice: &ImportedLine, span: SceneSpan, controls: &ControlSteps) -> i64 {
     let SceneSpan { start, end, .. } = span;
     let length = controls.len();
     let held: Vec<(Vec<Rational>, Vec<i64>)> = voice
@@ -490,7 +494,7 @@ fn pass_slides(controls: &ControlSteps, span: SceneSpan, pass_start: i64) -> Vec
 }
 
 /// How far the file's CC values stray from what a scene's steps send, the most of any message.
-pub fn control_error(voice: &Voice, span: SceneSpan, found: &SceneSteps) -> i64 {
+pub fn control_error(voice: &ImportedLine, span: SceneSpan, found: &SceneSteps) -> i64 {
     let begin = span.time_of(span.start);
     let finish = span.time_of(span.end);
     let mut error = 0;
@@ -535,7 +539,7 @@ fn on_a_slide(controls: &ControlSteps, sent: &PlacedControl, step_size: Rational
     slide.value_at(time) == value
 }
 
-fn leading_ties_cleared(steps: &[Option<Step>]) -> Steps {
+fn leading_ties_cleared(steps: &[Option<Step>]) -> ImportedSteps {
     let mut cleared = steps.to_vec();
     for step in cleared.iter_mut() {
         if *step != Some(Step::Tied) {
@@ -558,7 +562,7 @@ pub fn repeated_pattern(
     steps: &[Option<Step>],
     gated: &[(i64, Rational)],
     lanes: &[Vec<Option<i64>>],
-) -> ((Steps, ControlSteps), i64) {
+) -> ((ImportedSteps, ControlSteps), i64) {
     let count = steps.len();
     for length in 1..=count {
         if !count.is_multiple_of(length) || gate_crosses_a_pass(gated, length as i64) {

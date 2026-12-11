@@ -17,9 +17,9 @@ use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::{GeneratorPlace, GeneratorState};
+use crate::generators::{GeneratorContext, GeneratorState};
 use crate::positions::fit_to_length;
-use crate::sound::{along_scale, NoteSound, Sound};
+use crate::sound::{along_scale, NoteSound, Playable};
 
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;
@@ -48,10 +48,10 @@ impl Arp {
     pub fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
-        place: &GeneratorPlace,
+        place: &GeneratorContext,
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
-        let GeneratorPlace { bar, seed, .. } = *place;
+        let GeneratorContext { bar, seed, .. } = *place;
         let step = match settings.step() {
             None => pattern_step,
             Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
@@ -106,23 +106,27 @@ impl Arp {
         self.offsets.is_some() || self.octave_range > 1
     }
 
-    fn arpeggiate(&self, positions: &[Sound], pass: &mut ArpPass<'_>) -> Rendered<Vec<Sound>> {
+    fn arpeggiate(
+        &self,
+        positions: &[Playable],
+        pass: &mut ArpPass<'_>,
+    ) -> Rendered<Vec<Playable>> {
         let mut result = Vec::new();
         for position in positions {
             match position {
-                Sound::Held { length, sound } => result.push(Sound::phrase(
+                Playable::Held { length, sound } => result.push(Playable::phrase(
                     self.arpeggiate(std::slice::from_ref(sound), pass)?,
                     *length,
                 )),
-                Sound::Phrase { length, parts } => {
-                    result.push(Sound::phrase(self.arpeggiate(parts, pass)?, *length));
+                Playable::Phrase { length, parts } => {
+                    result.push(Playable::phrase(self.arpeggiate(parts, pass)?, *length));
                 }
-                Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
+                Playable::Chord { notes, length } => result.extend(self.arpeggiate_chord(
                     &lowest_to_highest(notes),
                     length.unwrap_or(Rational::ZERO),
                     pass,
                 )?),
-                Sound::Note(note) if self.plays_single_notes() => {
+                Playable::Note(note) if self.plays_single_notes() => {
                     result.extend(self.arpeggiate_chord(
                         std::slice::from_ref(note),
                         note.length.unwrap_or(Rational::ZERO),
@@ -140,7 +144,7 @@ impl Arp {
         chord: &[NoteSound],
         length: Rational,
         pass: &mut ArpPass<'_>,
-    ) -> Rendered<Vec<Sound>> {
+    ) -> Rendered<Vec<Playable>> {
         let notes = self.climb(chord)?;
         let pattern = self.pattern(&notes);
         let mut result = Vec::new();
@@ -155,7 +159,7 @@ impl Arp {
             };
             place += 1;
             match offset {
-                None => result.push(Sound::Rest(length)),
+                None => result.push(Playable::Rest(length)),
                 Some(offset) => {
                     let note = match &pattern {
                         Some(pattern) => pattern[index % pattern.len()],
@@ -163,7 +167,7 @@ impl Arp {
                     };
                     let moved = along_scale(note, offset, pass.scale)
                         .map_err(|problem| RenderError::Refused(problem.0))?;
-                    result.push(Sound::Note(NoteSound { length: Some(length), ..moved }));
+                    result.push(Playable::Note(NoteSound { length: Some(length), ..moved }));
                     index += 1;
                 }
             }

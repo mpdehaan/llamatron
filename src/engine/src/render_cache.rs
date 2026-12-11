@@ -13,12 +13,12 @@ use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
 use crate::pattern_player::step_values::PatternSteps;
-use crate::realizer::chains::{ChainStep, EndState, GeneratorKey};
-use crate::registers::{Change, DrawPlay, Timeline, Values};
+use crate::realizer::chains::{ChainStep, EndState, GeneratorRunId};
+use crate::registers::{DrawPositions, StepDrawEvent, Timeline, Values};
 use crate::timing::NoteEvent;
 
 /// A clip played to count what its steps draw, with what they draw.
-pub(crate) type CountingRun = (Clip, Vec<Change>);
+pub(crate) type CountingRun = (Clip, Vec<StepDrawEvent>);
 
 /// What a Hocket deals out in a scene: the notes each track takes, by the track.
 pub(crate) type HocketParts = Vec<(String, Vec<NoteEvent>)>;
@@ -50,7 +50,7 @@ type SceneTrack = (i64, String);
 /// last round made.
 #[derive(Clone)]
 pub(crate) enum Guess {
-    Solo { start: Values, draws: Option<Box<DrawPlay>>, chooser: Rc<RefCell<MersenneTwister>> },
+    Solo { start: Values, draws: Option<Box<DrawPositions>>, chooser: Rc<RefCell<MersenneTwister>> },
     Trial(Rc<Timeline>),
 }
 
@@ -90,8 +90,8 @@ impl DrawCache {
     pub(crate) fn timeline_from(
         &self,
         start: Values,
-        changes: &[Change],
-        draws: Option<&DrawPlay>,
+        changes: &[StepDrawEvent],
+        draws: Option<&DrawPositions>,
     ) -> Timeline {
         Timeline::new(start, changes, &mut self.chooser.borrow_mut(), draws)
     }
@@ -158,7 +158,7 @@ impl DrawCache {
 pub(crate) struct GeneratorOfClip<'a> {
     pub(crate) scene: i64,
     pub(crate) track: &'a str,
-    pub(crate) key: GeneratorKey,
+    pub(crate) key: GeneratorRunId,
 }
 
 /// The cache of the clips: each finished clip, the state each generator left it in, what each Hocket deals
@@ -166,7 +166,7 @@ pub(crate) struct GeneratorOfClip<'a> {
 #[derive(Default)]
 pub(crate) struct ClipCache {
     clips: RefCell<HashMap<SceneTrack, Rc<Clip>>>,
-    end_states: RefCell<HashMap<(i64, String, GeneratorKey), EndState>>,
+    end_states: RefCell<HashMap<(i64, String, GeneratorRunId), EndState>>,
     dealt: RefCell<HashMap<SceneTrack, HocketParts>>,
     chord_counts: RefCell<HashMap<SceneTrack, i64>>,
     chains: RefCell<HashMap<SceneTrack, Rc<Vec<ChainStep>>>>,
@@ -188,7 +188,7 @@ impl ClipCache {
         &self,
         scene: i64,
         track: &str,
-        key: &GeneratorKey,
+        key: &GeneratorRunId,
     ) -> Option<EndState> {
         let place = (scene, track.to_string(), key.clone());
         self.end_states.borrow().get(&place).cloned()

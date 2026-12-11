@@ -66,32 +66,32 @@ fn bar() -> Rational {
     Rational::whole(1)
 }
 
-fn place() -> GeneratorPlace {
-    GeneratorPlace { bar: bar(), beat: Rational::new(1, QUARTERS_IN_A_BAR), seed: None }
+fn place() -> GeneratorContext {
+    GeneratorContext { bar: bar(), beat: Rational::new(1, QUARTERS_IN_A_BAR), seed: None }
 }
 
 /// Notes some half steps above a C, struck together and heard for a length.
-fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Sound {
+fn chord_above(c: NoteSound, above: &[i64], length: Rational) -> Playable {
     let notes: Vec<NoteSound> =
         above.iter().map(|steps| c.half_step(*steps).expect("in range")).collect();
-    lasting(&Sound::chord(notes), length)
+    lasting(&Playable::chord(notes), length)
 }
 
 /// A C major triad held for a bar and then an F major triad, from middle C.
-fn c_then_f_triads() -> Vec<Sound> {
+fn c_then_f_triads() -> Vec<Playable> {
     let c = c_in(MIDDLE_OCTAVE);
     let f_triad = [C_TO_F, C_TO_F + MAJOR_THIRD, C_TO_F + PERFECT_FIFTH];
     vec![chord_above(c, TRIAD_STEPS, bar()), chord_above(c, &f_triad, bar())]
 }
 
 /// A bass C held for a bar and then a bass F.
-fn c_then_f_roots() -> Vec<Sound> {
+fn c_then_f_roots() -> Vec<Playable> {
     let c = c_in(BASS_OCTAVE);
     vec![chord_above(c, &[0], bar()), chord_above(c, &[C_TO_F], bar())]
 }
 
 /// A clip in the key of C that plays sounds one after another.
-fn clip_of(sounds: Vec<Sound>) -> Clip {
+fn clip_of(sounds: Vec<Playable>) -> Clip {
     Clip {
         name: None,
         sounds,
@@ -114,13 +114,13 @@ fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
 }
 
 /// What a keys/band Accompaniment in a style plays over a clip of sounds, its chords the clip's own.
-fn played(style: AccompanimentStyle, sounds: Vec<Sound>) -> Vec<Heard> {
+fn played(style: AccompanimentStyle, sounds: Vec<Playable>) -> Vec<Heard> {
     let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
     let clip = keys_band.generate(&clip_of(sounds)).expect("the figure plays");
     heard(&parts_of(&clip.sounds))
 }
 
-fn heard(parts: &[Part]) -> Vec<Heard> {
+fn heard(parts: &[ClipEvent]) -> Vec<Heard> {
     let sixteenth = Rational::new(1, SIXTEENTHS_A_WHOLE_NOTE);
     let mut heard = Vec::new();
     for part in parts.iter().filter(|part| part.is_note()) {
@@ -464,7 +464,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
         note(0, eighth),
         note(MAJOR_THIRD, eighth),
         note(PERFECT_FIFTH, quarter),
-        Sound::Rest(bar() - quarter - quarter),
+        Playable::Rest(bar() - quarter - quarter),
         chord_above(c, &[C_TO_F], bar()),
     ];
     let next_bar = SIXTEENTHS_A_WHOLE_NOTE;

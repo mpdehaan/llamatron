@@ -25,10 +25,10 @@ use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, put, put_first};
 use llamatron_strings::{importing, named};
 
-use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};
+use crate::cutting::{CutPattern, CutScene, CutSong, SceneClip};
 use crate::keys::MusicalKey;
 use crate::steps::{ControlSteps, NoteStep, Step, StepDegree};
-use crate::voices::Voice;
+use crate::voices::ImportedLine;
 
 const NOTE_ROWS: [&str; 11] = [
     file_format::PatternRowWords::DEGREE,
@@ -233,7 +233,7 @@ fn suggested_word(text: &str) -> String {
 }
 
 /// The instrument a voice's track holds: its sound through FluidSynth.
-fn fluidsynth_instrument(voice: &Voice) -> Data {
+fn fluidsynth_instrument(voice: &ImportedLine) -> Data {
     let mut settings = vec![(InstrumentWords::DEVICE, text(FLUIDSYNTH_DEVICE))];
     if let Some(sound) = voice.sound {
         settings.push((InstrumentWords::GM_SOUND, Data::whole(sound)));
@@ -242,7 +242,7 @@ fn fluidsynth_instrument(voice: &Voice) -> Data {
 }
 
 /// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
-fn silent_instrument(voice: &Voice) -> Data {
+fn silent_instrument(voice: &ImportedLine) -> Data {
     let mut instrument = fluidsynth_instrument(voice);
     instrument.set(InstrumentWords::KIND, text(InstrumentKind::OFF));
     instrument
@@ -259,10 +259,10 @@ fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
         || name.to_lowercase() == legacy.to_lowercase()
 }
 
-pub struct SongWriter<'w> {
+pub struct ImportedSongBuilder<'w> {
     pub setlist: &'w Setlist,
-    pub voices: &'w [Voice],
-    pub cut: &'w Cut,
+    pub voices: &'w [ImportedLine],
+    pub cut: &'w CutSong,
     pub bars: &'w [Rational],
     pub step_size: Rational,
     /// Whether a pattern the set has already, note for note, is played in place of a new one.
@@ -297,7 +297,7 @@ struct SongNames<'n> {
     scene_scales: &'n [String],
 }
 
-impl SongWriter<'_> {
+impl ImportedSongBuilder<'_> {
     pub fn track_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for voice in self.voices {
@@ -352,7 +352,7 @@ impl SongWriter<'_> {
         }
     }
 
-    fn track_data(&self, voice: &Voice, instrument: Data) -> Data {
+    fn track_data(&self, voice: &ImportedLine, instrument: Data) -> Data {
         let mut data = vec![(file_format::TrackWords::INSTRUMENT, instrument)];
         if voice.drum {
             data.push((file_format::TrackWords::DRUM, Data::Bool(true)));

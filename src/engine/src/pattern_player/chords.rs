@@ -20,7 +20,7 @@ use crate::pattern_player::step_values::{
     scale_type_written, BassAbove, BorrowedScale, StepValues,
 };
 use crate::pattern_player::PatternPlayer;
-use crate::sound::{NoteSound, ScaleNote, Sound};
+use crate::sound::{NoteSound, Playable, ScaleNote};
 use crate::tables::DoubledNotes;
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
@@ -56,8 +56,8 @@ pub(super) struct ScaleAsked<'s> {
 
 /// A chord with its tensions added, each its half steps above the chord's first note, the root; a single note has none, and
 /// a tension the chord holds already or that would leave the MIDI range is left out.
-fn with_tensions(sound: Sound, tensions: &[String]) -> Sound {
-    let Sound::Chord { notes, .. } = &sound else {
+fn with_tensions(sound: Playable, tensions: &[String]) -> Playable {
+    let Playable::Chord { notes, .. } = &sound else {
         return sound;
     };
     let root = notes[0];
@@ -74,13 +74,13 @@ fn with_tensions(sound: Sound, tensions: &[String]) -> Sound {
             notes.push(added);
         }
     }
-    Sound::chord(notes)
+    Playable::chord(notes)
 }
 
 /// A chord with the notes its Omit row names left out by their role among its own first notes, built up from the root; a
 /// tension is never left out, and a chord that would be left with nothing is as it is.
-fn omitted(sound: Sound, chord_tones: usize, roles: &[&str]) -> Sound {
-    let Sound::Chord { notes, .. } = &sound else {
+fn omitted(sound: Playable, chord_tones: usize, roles: &[&str]) -> Playable {
+    let Playable::Chord { notes, .. } = &sound else {
         return sound;
     };
     let root = notes[0].midi;
@@ -95,17 +95,17 @@ fn omitted(sound: Sound, chord_tones: usize, roles: &[&str]) -> Sound {
         .collect();
     match kept.len() {
         0 => sound,
-        1 => Sound::Note(kept[0]),
-        _ => Sound::chord(kept),
+        1 => Playable::Note(kept[0]),
+        _ => Playable::chord(kept),
     }
 }
 
 /// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
 /// would leave the MIDI range, is left out.
-fn doubled(sound: Sound, doubling: DoubledNotes) -> Sound {
+fn doubled(sound: Playable, doubling: DoubledNotes) -> Playable {
     let mut notes = match &sound {
-        Sound::Note(note) => vec![*note],
-        Sound::Chord { notes, .. } => notes.clone(),
+        Playable::Note(note) => vec![*note],
+        Playable::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
     let DoubledNotes { first, last, octaves } = doubling;
@@ -130,7 +130,7 @@ fn doubled(sound: Sound, doubling: DoubledNotes) -> Sound {
         notes.push(again);
         held.push(note.midi + half_steps);
     }
-    Sound::chord(notes)
+    Playable::chord(notes)
 }
 
 impl<'a> PatternPlayer<'a> {
@@ -171,12 +171,12 @@ impl<'a> PatternPlayer<'a> {
     /// left out, its Inversion, its Double, and last its Bass under it all.
     pub(super) fn voiced(
         &self,
-        sound: Sound,
+        sound: Playable,
         values: &StepValues,
         place: ScalePlace<'_>,
-    ) -> Rendered<Sound> {
+    ) -> Rendered<Playable> {
         let chord_tones = match &sound {
-            Sound::Chord { notes, .. } => notes.len(),
+            Playable::Chord { notes, .. } => notes.len(),
             _ => 1,
         };
         let mut sound = sound;
@@ -201,10 +201,10 @@ impl<'a> PatternPlayer<'a> {
     /// leave the MIDI range is left out.
     fn with_bass(
         &self,
-        sound: Sound,
+        sound: Playable,
         values: &StepValues,
         under: BassPlace<'_>,
-    ) -> Rendered<Sound> {
+    ) -> Rendered<Playable> {
         let Some(scale_name) = self.scale_name.as_deref() else {
             return Ok(sound);
         };
@@ -214,8 +214,8 @@ impl<'a> PatternPlayer<'a> {
         let ScalePlace { octave, shift, effects } = under.place;
         let BassAbove { steps, half_steps } = under.bass;
         let notes = match &sound {
-            Sound::Note(note) => vec![*note],
-            Sound::Chord { notes, .. } => notes.clone(),
+            Playable::Note(note) => vec![*note],
+            Playable::Chord { notes, .. } => notes.clone(),
             _ => return Ok(sound),
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
@@ -241,7 +241,7 @@ impl<'a> PatternPlayer<'a> {
             under.insert(0, below);
         }
         under.extend(notes);
-        Ok(Sound::chord(under))
+        Ok(Playable::chord(under))
     }
 
     /// How many notes a move needs to go up an octave: the size of the scale, or 12 half steps for drums. The scale's

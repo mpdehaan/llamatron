@@ -32,14 +32,14 @@ pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
 ];
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Groove {
+pub struct GrooveOffsets {
     cell_length: Rational,
     offsets: Vec<Rational>,
 }
 
-impl Groove {
-    fn of(cells: &[i64], cell_length: Rational) -> Groove {
-        Groove {
+impl GrooveOffsets {
+    fn of(cells: &[i64], cell_length: Rational) -> GrooveOffsets {
+        GrooveOffsets {
             cell_length,
             offsets: cells
                 .iter()
@@ -49,19 +49,19 @@ impl Groove {
     }
 
     /// A groove by name: a factory groove, or one of the set's own.
-    pub fn named(setlist: &Setlist, name: &str) -> Rendered<Groove> {
+    pub fn named(setlist: &Setlist, name: &str) -> Rendered<GrooveOffsets> {
         if let Some((_, cells, (numerator, denominator))) =
             FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
         {
-            return Ok(Groove::of(cells, Rational::new(*numerator, *denominator)));
+            return Ok(GrooveOffsets::of(cells, Rational::new(*numerator, *denominator)));
         }
         let Some(written) = setlist.groove(name) else {
             return Err(refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, &name)]));
         };
-        Groove::written(written)
+        GrooveOffsets::written(written)
     }
 
-    fn written(written: &WrittenGroove) -> Rendered<Groove> {
+    fn written(written: &WrittenGroove) -> Rendered<GrooveOffsets> {
         let text = written.cell_length().cloned().unwrap_or(Data::text(DEFAULT_GROOVE_CELL_LENGTH));
         let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
             .map_err(|problem| RenderError::Refused(problem.message))?;
@@ -73,7 +73,7 @@ impl Groove {
             .filter_map(Data::as_whole)
             .map(|amount| amount as i64)
             .collect();
-        Ok(Groove::of(&cells, cell_length))
+        Ok(GrooveOffsets::of(&cells, cell_length))
     }
 
     pub fn is_straight(&self) -> bool {
@@ -90,13 +90,13 @@ impl Groove {
 
 /// The groove choices, from the most specific to the least, settle on: a false anywhere switches grooving off; otherwise the
 /// first name wins, and a straight groove is none.
-pub fn groove_for(setlist: &Setlist, choices: &[Option<&Data>]) -> Rendered<Option<Groove>> {
+pub fn groove_for(setlist: &Setlist, choices: &[Option<&Data>]) -> Rendered<Option<GrooveOffsets>> {
     if choices.contains(&Some(&Data::Bool(false))) {
         return Ok(None);
     }
     let Some(name) = choices.iter().flatten().find(|choice| !choice.is_null()) else {
         return Ok(None);
     };
-    let groove = Groove::named(setlist, &name.as_written())?;
+    let groove = GrooveOffsets::named(setlist, &name.as_written())?;
     Ok((!groove.is_straight()).then_some(groove))
 }

@@ -19,7 +19,7 @@ use llamatron_strings::{errors, named};
 
 /// A note that would leave the MIDI range or the octaves, an error a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
-pub struct OutOfRange(pub String);
+pub struct NoteRangeError(pub String);
 
 /// The finest a float length is taken to: the nearest millionth of a whole note.
 pub const FINEST_LENGTH: i128 = 1_000_000;
@@ -45,27 +45,27 @@ pub struct NoteSound {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Sound {
+pub enum Playable {
     Rest(Rational),
     Note(NoteSound),
     Chord { length: Option<Rational>, notes: Vec<NoteSound> },
     Degree { length: Option<Rational>, number: i64, octave: i64, scale_notes: i64, half_steps: i64 },
-    Held { length: Rational, sound: Box<Sound> },
-    Phrase { length: Rational, parts: Vec<Sound> },
+    Held { length: Rational, sound: Box<Playable> },
+    Phrase { length: Rational, parts: Vec<Playable> },
 }
 
-impl Sound {
+impl Playable {
     /// The note a name and an octave spell, or what a Note says is wrong with one outside the octaves or the MIDI range.
     pub fn named_note(
         spelling: Spelling<'_>,
         length: Option<Rational>,
         velocity: Option<i64>,
         glide: bool,
-    ) -> Result<NoteSound, OutOfRange> {
+    ) -> Result<NoteSound, NoteRangeError> {
         let Spelling { name, octave } = spelling;
         let semitones = semitones_above_c(name).ok_or_else(|| {
             llamatron_strings::out_of_line(|| {
-                OutOfRange(named(
+                NoteRangeError(named(
                     errors::ERR_NO_SUCH_NOTE_NAME,
                     &[(fill::NAME, (name).to_string().into())],
                 ))
@@ -80,16 +80,16 @@ impl Sound {
         let expression = Expression { velocity, glide, ..Expression::default() };
         let refusal =
             Note::new(spelling, expression).err().map(|problem| problem.0).unwrap_or_default();
-        Err(OutOfRange(refusal))
+        Err(NoteRangeError(refusal))
     }
 
     /// A chord of a root and the notes some half steps above it, or what is wrong where one leaves the MIDI range.
-    pub fn chord_above(root: NoteSound, half_steps: &[i64]) -> Result<Sound, OutOfRange> {
+    pub fn chord_above(root: NoteSound, half_steps: &[i64]) -> Result<Playable, NoteRangeError> {
         let mut notes = vec![root];
         for above in half_steps {
             notes.push(root.half_step(*above).ok_or_else(|| {
                 llamatron_strings::out_of_line(|| {
-                    OutOfRange(named(
+                    NoteRangeError(named(
                         errors::ERR_NOTE_ABOVE_LEAVES_MIDI_RANGE,
                         &[
                             (fill::ABOVE, (above).to_string().into()),
@@ -99,21 +99,21 @@ impl Sound {
                 })
             })?);
         }
-        Ok(Sound::chord(notes))
+        Ok(Playable::chord(notes))
     }
 
     /// A note, chord or degree held past its place: the next position starts after length while the sound lasts its own.
-    pub fn held(sound: Sound, length: Rational) -> Sound {
-        Sound::Held { length, sound: Box::new(sound) }
+    pub fn held(sound: Playable, length: Rational) -> Playable {
+        Playable::Held { length, sound: Box::new(sound) }
     }
 
     /// Sounds played one after another from a held place, while the next position starts after length.
-    pub fn phrase(parts: Vec<Sound>, length: Rational) -> Sound {
-        Sound::Phrase { length, parts }
+    pub fn phrase(parts: Vec<Playable>, length: Rational) -> Playable {
+        Playable::Phrase { length, parts }
     }
 
     pub fn is_rest(&self) -> bool {
-        matches!(self, Sound::Rest(_))
+        matches!(self, Playable::Rest(_))
     }
 
     /// The length a render's sound always has.
@@ -122,7 +122,7 @@ impl Sound {
     }
 
     /// A chord of notes, as long as its longest note, or of no length where any note has none.
-    pub fn chord(notes: Vec<NoteSound>) -> Sound {
+    pub fn chord(notes: Vec<NoteSound>) -> Playable {
         let mut length: Option<Rational> = None;
         for note in &notes {
             let Some(own) = note.length else {
@@ -133,45 +133,45 @@ impl Sound {
                 length = Some(own);
             }
         }
-        Sound::Chord { length, notes }
+        Playable::Chord { length, notes }
     }
 
     /// How long until the next position starts, or none for a sound that takes the clip's note length.
     pub fn length(&self) -> Option<Rational> {
         match self {
-            Sound::Rest(length) => Some(*length),
-            Sound::Note(note) => note.length,
-            Sound::Chord { length, .. } | Sound::Degree { length, .. } => *length,
-            Sound::Held { length, .. } | Sound::Phrase { length, .. } => Some(*length),
+            Playable::Rest(length) => Some(*length),
+            Playable::Note(note) => note.length,
+            Playable::Chord { length, .. } | Playable::Degree { length, .. } => *length,
+            Playable::Held { length, .. } | Playable::Phrase { length, .. } => Some(*length),
         }
     }
 
     /// The same sound with another length; a held sound and a phrase keep sounding as they did.
-    pub fn with_length(&self, length: Option<Rational>) -> Sound {
+    pub fn with_length(&self, length: Option<Rational>) -> Playable {
         match self {
-            Sound::Rest(_) => Sound::Rest(length.unwrap_or(Rational::ZERO)),
-            Sound::Note(note) => Sound::Note(NoteSound { length, ..*note }),
-            Sound::Chord { notes, .. } => Sound::Chord { length, notes: notes.clone() },
-            Sound::Degree { number, octave, scale_notes, half_steps, .. } => Sound::Degree {
+            Playable::Rest(_) => Playable::Rest(length.unwrap_or(Rational::ZERO)),
+            Playable::Note(note) => Playable::Note(NoteSound { length, ..*note }),
+            Playable::Chord { notes, .. } => Playable::Chord { length, notes: notes.clone() },
+            Playable::Degree { number, octave, scale_notes, half_steps, .. } => Playable::Degree {
                 length,
                 number: *number,
                 octave: *octave,
                 scale_notes: *scale_notes,
                 half_steps: *half_steps,
             },
-            Sound::Held { sound, .. } => {
-                Sound::Held { length: length.unwrap_or(Rational::ZERO), sound: sound.clone() }
+            Playable::Held { sound, .. } => {
+                Playable::Held { length: length.unwrap_or(Rational::ZERO), sound: sound.clone() }
             }
-            Sound::Phrase { parts, .. } => {
-                Sound::Phrase { length: length.unwrap_or(Rational::ZERO), parts: parts.clone() }
+            Playable::Phrase { parts, .. } => {
+                Playable::Phrase { length: length.unwrap_or(Rational::ZERO), parts: parts.clone() }
             }
         }
     }
 
     /// A note or chord with every note in it lasting a length.
-    pub fn lasting(&self, length: Option<Rational>) -> Sound {
+    pub fn lasting(&self, length: Option<Rational>) -> Playable {
         match self {
-            Sound::Chord { notes, .. } => Sound::Chord {
+            Playable::Chord { notes, .. } => Playable::Chord {
                 length,
                 notes: notes.iter().map(|note| NoteSound { length, ..*note }).collect(),
             },
@@ -241,7 +241,7 @@ impl ScaleNote {
     pub fn sound_in(
         &self,
         scale: &llamatron_model::values::scale::Scale,
-    ) -> Result<NoteSound, OutOfRange> {
+    ) -> Result<NoteSound, NoteRangeError> {
         let steps = scale.scale_type().shape();
         let size = steps.len() as i64;
         let moved =
@@ -254,7 +254,7 @@ impl ScaleNote {
             + self.half_steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
             return Err(llamatron_strings::out_of_line(|| {
-                OutOfRange(named(
+                NoteRangeError(named(
                     errors::ERR_DEGREE_LEAVES_MIDI_RANGE,
                     &[(fill::DEGREE, (self.degree).to_string().into())],
                 ))
@@ -273,7 +273,7 @@ impl ScaleNote {
 
 /// Each note, chord or degree a run of sounds strikes before an end, with when it strikes, from the run's start; the
 /// first struck at each time is kept. A held sound strikes what it holds, and a phrase each of its parts in turn.
-pub fn struck_sounds(sounds: &[Sound], end: Rational) -> Vec<(Rational, &Sound)> {
+pub fn struck_sounds(sounds: &[Playable], end: Rational) -> Vec<(Rational, &Playable)> {
     let mut struck = Vec::new();
     let mut start = Rational::ZERO;
     for sound in sounds {
@@ -285,21 +285,21 @@ pub fn struck_sounds(sounds: &[Sound], end: Rational) -> Vec<(Rational, &Sound)>
 
 /// What one sound strikes from a start before an end, added to what is struck already.
 fn strike<'a>(
-    sound: &'a Sound,
+    sound: &'a Playable,
     start: Rational,
     end: Rational,
-    struck: &mut Vec<(Rational, &'a Sound)>,
+    struck: &mut Vec<(Rational, &'a Playable)>,
 ) {
     match sound {
-        Sound::Held { sound, .. } => strike(sound, start, end, struck),
-        Sound::Phrase { parts, .. } => {
+        Playable::Held { sound, .. } => strike(sound, start, end, struck),
+        Playable::Phrase { parts, .. } => {
             let mut start = start;
             for part in parts {
                 strike(part, start, end, struck);
                 start = start + part.place();
             }
         }
-        Sound::Rest(_) => {}
+        Playable::Rest(_) => {}
         other => {
             if start < end && !struck.iter().any(|(time, _)| *time == start) {
                 struck.push((start, other));
@@ -308,11 +308,11 @@ fn strike<'a>(
     }
 }
 
-impl Sound {
+impl Playable {
     /// A chord with its lowest notes, as many as its inversion says but never all of them, moved up an octave; anything but
     /// a chord, or no inversion, as it is. A note that would leave the MIDI range stays where it is.
-    pub fn inverted(&self, inversion: Option<i64>) -> Sound {
-        let (Some(inversion), Sound::Chord { notes, .. }) =
+    pub fn inverted(&self, inversion: Option<i64>) -> Playable {
+        let (Some(inversion), Playable::Chord { notes, .. }) =
             (inversion.filter(|inversion| *inversion != 0), self)
         else {
             return self.clone();
@@ -326,7 +326,7 @@ impl Sound {
                 notes[*place] = up;
             }
         }
-        Sound::chord(notes)
+        Playable::chord(notes)
     }
 }
 
@@ -336,14 +336,14 @@ pub fn along_scale(
     note: NoteSound,
     steps: i64,
     scale: Option<&llamatron_model::values::scale::Scale>,
-) -> Result<NoteSound, OutOfRange> {
+) -> Result<NoteSound, NoteRangeError> {
     if steps == 0 {
         return Ok(note);
     }
     let moved = |half_steps: i64| {
         note.half_step(half_steps).ok_or_else(|| {
             llamatron_strings::out_of_line(|| {
-                OutOfRange(named(
+                NoteRangeError(named(
                     errors::ERR_MOVED_NOTE_LEAVES_MIDI_RANGE,
                     &[(fill::STEPS, (half_steps).to_string().into())],
                 ))

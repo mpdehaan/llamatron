@@ -67,12 +67,12 @@ struct Overrides {
 
 /// A drift's settings as a set writes them, or none for a drift the set does not hold.
 #[derive(Clone, Copy)]
-struct DriftWritten<'d> {
+struct StoredDrift<'d> {
     settings: &'d GeneratorSettings,
     bar: Rational,
 }
 
-impl DriftWritten<'_> {
+impl StoredDrift<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
         match self.settings.every() {
@@ -124,7 +124,7 @@ struct Drift {
 
 impl Drift {
     /// A drift from its settings, which draws from its own seed, the song's and its name.
-    fn of(written: DriftWritten<'_>, name: &str, seed: Option<i64>) -> Drift {
+    fn of(written: StoredDrift<'_>, name: &str, seed: Option<i64>) -> Drift {
         let chooser = match seed {
             Some(seed) => {
                 let text = crate::constants::name_templates::drift_seed(&seed.to_string(), name);
@@ -235,7 +235,7 @@ fn overridden(
 }
 
 /// Every drift of a song as it plays, worked out a trigger at a time and remembered.
-pub struct DriftPlay {
+pub struct SongDrifts {
     seed: Option<i64>,
     bar: Rational,
     settings: HashMap<String, GeneratorSettings>,
@@ -245,18 +245,18 @@ pub struct DriftPlay {
     drifts: HashMap<String, Drift>,
 }
 
-impl DriftPlay {
+impl SongDrifts {
     pub fn new(
         seed: Option<i64>,
         bar: Rational,
         settings: HashMap<String, GeneratorSettings>,
-    ) -> DriftPlay {
-        DriftPlay { seed, bar, settings, at_defaults: drift_at_defaults(), drifts: HashMap::new() }
+    ) -> SongDrifts {
+        SongDrifts { seed, bar, settings, at_defaults: drift_at_defaults(), drifts: HashMap::new() }
     }
 
     /// A drift's settings as the set writes them, or none for a drift the set does not hold.
-    fn written(&self, name: &str) -> DriftWritten<'_> {
-        DriftWritten {
+    fn written(&self, name: &str) -> StoredDrift<'_> {
+        StoredDrift {
             settings: self.settings.get(name).unwrap_or(&self.at_defaults),
             bar: self.bar,
         }

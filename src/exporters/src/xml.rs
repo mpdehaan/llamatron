@@ -211,10 +211,10 @@ fn unescaped(text: &str) -> String {
 
 /// What is wrong with a document that is not XML this reader reads.
 #[derive(Debug)]
-pub struct NotXml(pub String);
+pub struct XmlError(pub String);
 
 /// The root element of a document, its declaration, comments and processing instructions passed over, as ElementTree reads.
-pub fn parse(text: &str) -> Result<Element, NotXml> {
+pub fn parse(text: &str) -> Result<Element, XmlError> {
     let mut reader = Reader { text: text.replace("\r\n", "\n"), place: 0 };
     reader.skip_prolog();
     let mut root = reader.element()?;
@@ -261,9 +261,9 @@ impl Reader {
         found
     }
 
-    fn element(&mut self) -> Result<Element, NotXml> {
+    fn element(&mut self) -> Result<Element, XmlError> {
         if !self.rest().starts_with(TAG_OPENING) {
-            return Err(NotXml(named(
+            return Err(XmlError(named(
                 errors::ERR_XML_EXPECTED_ELEMENT,
                 &[(fill::AT, (self.place).to_string().into())],
             )));
@@ -295,7 +295,7 @@ impl Reader {
                 .rest()
                 .chars()
                 .next()
-                .ok_or_else(|| NotXml(errors::ERR_XML_ATTRIBUTE_NO_VALUE.to_string()))?;
+                .ok_or_else(|| XmlError(errors::ERR_XML_ATTRIBUTE_NO_VALUE.to_string()))?;
             self.place += 1;
             let value = self.until(quote);
             self.place += 1;
@@ -337,7 +337,7 @@ impl Reader {
                 continue;
             }
             if self.rest().is_empty() {
-                return Err(NotXml(named(
+                return Err(XmlError(named(
                     errors::ERR_XML_ELEMENT_NOT_CLOSED,
                     &[(fill::ELEMENT, (element.tag).to_string().into())],
                 )));

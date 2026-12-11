@@ -19,7 +19,7 @@ use llamatron_backend::protocol::offline::{RenderRequest, ScheduledMidi, Schedul
 use llamatron_backend::protocol::FluidSettings;
 use llamatron_core::data::Data;
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
@@ -101,7 +101,7 @@ pub fn fluidsynth_installed() -> bool {
 }
 
 /// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
-pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), String> {
+pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(), String> {
     let setlist = document.setlist();
     let instrument_of = |track: &str| instrument_of(document, track);
     let sounding: Vec<&str> = grid
@@ -395,7 +395,7 @@ impl TimedMidi {
 
 /// The FluidSynth tracks' MIDI, on the channels their routes give them, in the order it plays.
 fn fluid_midi(
-    grid: &Grid,
+    grid: &ExportedSong,
     tracks: &[String],
     routes: &[(String, Route)],
 ) -> Result<Vec<ScheduledMidi>, String> {

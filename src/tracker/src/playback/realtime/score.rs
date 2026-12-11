@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
@@ -150,7 +150,7 @@ impl Score {
     fn read_rows(
         &mut self,
         index: usize,
-        grid: &Grid,
+        grid: &ExportedSong,
         realizer: &SongRealizer<'_>,
     ) -> Rendered<f64> {
         let mut scene_start = 0.0;

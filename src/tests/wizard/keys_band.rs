@@ -9,7 +9,7 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
@@ -147,13 +147,13 @@ fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<Played> {
 }
 
 /// A made song played into clips.
-fn rendered(set: &Setlist) -> Grid {
+fn rendered(set: &Setlist) -> ExportedSong {
     let song = set.song(SONG).expect("the made song");
     SongRealizer::new(set, song, Some(RENDER_SEED)).render().expect("the made song plays")
 }
 
 /// What a track sounds in a scene: each note or chord's start and its MIDI numbers, lowest first.
-fn heard_in(grid: &Grid, scene: usize, track: &str) -> Vec<Heard> {
+fn heard_in(grid: &ExportedSong, scene: usize, track: &str) -> Vec<Heard> {
     let Some(clip) = grid.rows[scene].clip_of(track) else {
         return Vec::new();
     };
@@ -179,7 +179,7 @@ fn pitch_class(note: i64) -> i64 {
 }
 
 /// The pitch class of each bar's chord root in a scene, the lowest note the `CHORDS` guide strikes in the bar.
-fn chord_roots(grid: &Grid, scene: usize, bars: usize) -> Vec<i64> {
+fn chord_roots(grid: &ExportedSong, scene: usize, bars: usize) -> Vec<i64> {
     let guide = heard_in(grid, scene, MSG_WIZARD_CHORDS_TRACK);
     (0..bars).map(|bar| lowest_class(&in_bar(&guide, bar))).collect()
 }
@@ -199,7 +199,7 @@ fn beats_of(bar: usize) -> Vec<Rational> {
 /// Holds that a bass line walks through a scene, bar by bar but the scene's last: a note on every beat, the first
 /// on the bar's chord root, and the last a half step from the next bar's root where the root changes; the number of
 /// bars that step into a new root.
-fn assert_walks(grid: &Grid, played: &Played, chart: &Chart) -> usize {
+fn assert_walks(grid: &ExportedSong, played: &Played, chart: &Chart) -> usize {
     let track = chart.band[played.member].style.track;
     let bars = chart.sections[played.scene].bars();
     let line = heard_in(grid, played.scene, track);
@@ -225,7 +225,7 @@ fn assert_walks(grid: &Grid, played: &Played, chart: &Chart) -> usize {
 
 /// Holds that a player's clip in a scene sounds, in every bar it strikes a note, the root of the bar's chord in the
 /// `CHORDS` guide; the number of bars held.
-fn assert_sounds_roots(grid: &Grid, scene: usize, track: &str, bars: usize) -> usize {
+fn assert_sounds_roots(grid: &ExportedSong, scene: usize, track: &str, bars: usize) -> usize {
     let roots = chord_roots(grid, scene, bars);
     let line = heard_in(grid, scene, track);
     let mut held = 0;
@@ -323,7 +323,7 @@ fn beat_chords_held(subgenre: &'static Subgenre, seed: i64) -> usize {
 
 /// Holds that a keyboard plays a chord style's onsets in every bar of a scene: a chord on each beat and nothing
 /// between, each as many notes as the style strikes there; the number of bars held.
-fn assert_strikes_the_beats(grid: &Grid, played: &Played, chart: &Chart) -> usize {
+fn assert_strikes_the_beats(grid: &ExportedSong, played: &Played, chart: &Chart) -> usize {
     let member = &chart.band[played.member];
     let section = &chart.sections[played.scene];
     let Some(counts) = style_in(member, section).and_then(notes_on_the_beats) else {

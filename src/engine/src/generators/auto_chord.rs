@@ -18,7 +18,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::{triad_above, NoteSound, Sound};
+use crate::sound::{triad_above, NoteSound, Playable};
 
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
@@ -43,40 +43,40 @@ impl AutoChord {
             .resolved_sounds()?
             .iter()
             .map(|sound| self.chorded(sound, scale))
-            .collect::<Rendered<Vec<Sound>>>()?;
+            .collect::<Rendered<Vec<Playable>>>()?;
         Ok(Clip { sounds, ..clip.clone() })
     }
 
     /// A sound with each single note in it made a chord: a held sound's and each part of a phrase's too.
-    fn chorded(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+    fn chorded(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
         Ok(match sound {
-            Sound::Held { length, sound } => {
-                Sound::Held { length: *length, sound: Box::new(self.chorded(sound, scale)?) }
+            Playable::Held { length, sound } => {
+                Playable::Held { length: *length, sound: Box::new(self.chorded(sound, scale)?) }
             }
-            Sound::Phrase { length, parts } => Sound::Phrase {
+            Playable::Phrase { length, parts } => Playable::Phrase {
                 length: *length,
                 parts: parts
                     .iter()
                     .map(|part| self.chorded(part, scale))
                     .collect::<Rendered<_>>()?,
             },
-            Sound::Degree { .. } if scale.is_some() => {
+            Playable::Degree { .. } if scale.is_some() => {
                 self.chorded(&super::chords::resolve_degree(sound, scale)?, scale)?
             }
-            Sound::Chord { notes, .. } if notes.len() == 1 => self.built(&notes[0], scale),
-            Sound::Note(note) => self.built(note, scale),
+            Playable::Chord { notes, .. } if notes.len() == 1 => self.built(&notes[0], scale),
+            Playable::Note(note) => self.built(note, scale),
             other => other.clone(),
         })
     }
 
     /// A single note's chord, or the note itself where From scale finds it outside the scale, or there is no scale.
-    fn built(&self, note: &NoteSound, scale: Option<&Scale>) -> Sound {
+    fn built(&self, note: &NoteSound, scale: Option<&Scale>) -> Playable {
         let fixed = lookup(&FIXED_CHORDS, &self.chord).map(|above| above.to_vec());
         let above = match fixed {
             Some(above) => above,
             None => match scale.and_then(|scale| triad_above(note, scale)) {
                 Some(above) => above,
-                None => return Sound::Note(*note),
+                None => return Playable::Note(*note),
             },
         };
         chord_on(note, &above, self.on_top)
@@ -85,7 +85,7 @@ impl AutoChord {
 
 /// A chord of a note and the notes some half steps above it, or, on top, the same chord ending on the note: each other note
 /// an octave lower, so that a melody keeps its line. A note that would fall outside MIDI's range is left out.
-fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
+fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Playable {
     let mut steps: Vec<i64> = std::iter::once(0).chain(above.iter().copied()).collect();
     if on_top {
         steps = above
@@ -96,7 +96,7 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Sound {
         steps.sort();
         steps.dedup();
     }
-    Sound::chord(steps.iter().filter_map(|half_steps| note.half_step(*half_steps)).collect())
+    Playable::chord(steps.iter().filter_map(|half_steps| note.half_step(*half_steps)).collect())
 }
 
 #[cfg(test)]
@@ -116,16 +116,16 @@ mod tests {
     fn c4() -> NoteSound {
         let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
         let no_glide = false;
-        match Sound::named_note(middle_c, None, None, no_glide) {
+        match Playable::named_note(middle_c, None, None, no_glide) {
             Ok(note) => note,
             Err(problem) => panic!("{}", problem.0),
         }
     }
 
-    fn midis(sound: &Sound) -> Vec<i64> {
+    fn midis(sound: &Playable) -> Vec<i64> {
         match sound {
-            Sound::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
-            Sound::Note(note) => vec![note.midi],
+            Playable::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
+            Playable::Note(note) => vec![note.midi],
             _ => Vec::new(),
         }
     }

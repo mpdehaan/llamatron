@@ -9,7 +9,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::{struck_sounds, Sound};
+use crate::sound::{struck_sounds, Playable};
 use crate::timing::degree_note;
 
 /// A chord as a follower hears it: its root's MIDI number, and its notes within an octave.
@@ -58,11 +58,11 @@ impl ChordSource {
     }
 }
 
-fn chord_of(sound: &Sound, scale: Option<&Scale>) -> Rendered<HeardChord> {
+fn chord_of(sound: &Playable, scale: Option<&Scale>) -> Rendered<HeardChord> {
     let numbers: Vec<i64> = match sound {
-        Sound::Note(note) => vec![note.midi],
-        Sound::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
-        Sound::Degree { .. } => {
+        Playable::Note(note) => vec![note.midi],
+        Playable::Chord { notes, .. } => notes.iter().map(|note| note.midi).collect(),
+        Playable::Degree { .. } => {
             degree_note(sound, scale)?.map_or(Vec::new(), |note| vec![note.midi])
         }
         _ => Vec::new(),

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Says what an import made, and its warnings.
 
-use llamatron_importers::import::Imported;
+use llamatron_importers::import::ImportResult;
 use llamatron_strings::text::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
@@ -20,7 +20,7 @@ pub struct ImportedDialog {
 }
 
 impl ImportedDialog {
-    pub fn new(imported: &Imported) -> ImportedDialog {
+    pub fn new(imported: &ImportResult) -> ImportedDialog {
         let mut messages = vec![named(
             importing::MSG_IMPORTED_SONG,
             &[

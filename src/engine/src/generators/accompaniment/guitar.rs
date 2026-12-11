@@ -28,8 +28,8 @@ use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
 use crate::generators::accompaniment::Technique;
 use crate::generators::chords::resolve_degree;
-use crate::generators::parts::{lasting, parts_of, Part};
-use crate::sound::{triad_above, NoteSound, Sound};
+use crate::generators::parts::{lasting, parts_of, ClipEvent};
+use crate::sound::{triad_above, NoteSound, Playable};
 use crate::units::{
     milliseconds_as_whole_notes, HALVES, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT,
     PERFECT_FIFTH, PERFECT_FOURTH,
@@ -73,8 +73,8 @@ type ScoredHold = ((i64, Vec<i64>), Vec<Option<i64>>);
 
 /// One note or chord as it sounds: what is played, from when to when.
 #[derive(Clone, Copy)]
-struct Sounding<'s> {
-    played: &'s Sound,
+struct SoundingSpan<'s> {
+    played: &'s Playable,
     start: Rational,
     end: Rational,
 }
@@ -118,12 +118,12 @@ fn short_stroke(stroke: &str) -> Option<Rational> {
 
 /// What the strokes make of a clip, before the positions are laid out: a struck string, or a position passed on as it is.
 #[derive(Clone)]
-enum Event {
+enum GuitarEvent {
     Struck(NoteSound),
-    PassedOn(Sound),
+    PassedOn(Playable),
 }
 
-type Timed = (Rational, Event, Rational);
+type Timed = (Rational, GuitarEvent, Rational);
 
 /// An Accompaniment in guitar mode, fretted and struck: its fretting hand, its strokes and its strum.
 pub struct Guitar {
@@ -217,35 +217,35 @@ impl Guitar {
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
-    fn shaped_position(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+    fn shaped_position(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
         Ok(match sound {
-            Sound::Held { length, sound } => {
-                Sound::Held { length: *length, sound: Box::new(self.shaped(sound, scale)?) }
+            Playable::Held { length, sound } => {
+                Playable::Held { length: *length, sound: Box::new(self.shaped(sound, scale)?) }
             }
-            Sound::Note(_) | Sound::Chord { .. } | Sound::Degree { .. } => {
+            Playable::Note(_) | Playable::Chord { .. } | Playable::Degree { .. } => {
                 self.shaped(sound, scale)?
             }
             other => other.clone(),
         })
     }
 
-    fn shaped(&self, sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+    fn shaped(&self, sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
         let sound = resolve_degree(sound, scale)?;
         if !self.shape {
             return Ok(sound);
         }
-        if let Sound::Chord { notes, .. } = &sound {
+        if let Playable::Chord { notes, .. } = &sound {
             if notes.len() > 1 {
                 return self.voiced(&sound);
             }
         }
         let note = match &sound {
-            Sound::Chord { notes, .. } => notes[0],
-            Sound::Note(note) => *note,
+            Playable::Chord { notes, .. } => notes[0],
+            Playable::Note(note) => *note,
             _ => return Ok(sound),
         };
         let chord_above = |above: &[i64]| {
-            Sound::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
+            Playable::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
         };
         match self.single_notes.as_str() {
             SingleNotes::POWER_CHORD => return self.power_chord(&note),
@@ -265,7 +265,7 @@ impl Guitar {
                 }
             }
             SingleNotes::DOUBLE_STOP if note.midi >= FOURTH_BELOW => {
-                return Ok(Sound::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note]))
+                return Ok(Playable::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note]))
             }
             _ => {}
         }
@@ -303,7 +303,7 @@ impl Guitar {
 
     /// A single note as a power chord on the low strings: its root on the lowest string that can play it, the fifth and the
     /// octave above.
-    fn power_chord(&self, note: &NoteSound) -> Rendered<Sound> {
+    fn power_chord(&self, note: &NoteSound) -> Rendered<Playable> {
         let lowest = self.open[0] + self.position;
         let root = lowest + (note.midi - lowest).rem_euclid(HALF_STEPS_PER_OCTAVE);
         let mut notes = Vec::new();
@@ -312,12 +312,12 @@ impl Guitar {
                 notes.push(moved(note, root + above)?);
             }
         }
-        Ok(Sound::chord(notes))
+        Ok(Playable::chord(notes))
     }
 
     /// A chord as a hand holds it on the strings, from the lowest string up, each note the chord's own nearest of its class.
-    fn voiced(&self, chord: &Sound) -> Rendered<Sound> {
-        let Sound::Chord { notes, .. } = chord else {
+    fn voiced(&self, chord: &Playable) -> Rendered<Playable> {
+        let Playable::Chord { notes, .. } = chord else {
             return Ok(chord.clone());
         };
         let mut sorted = notes.clone();
@@ -342,24 +342,24 @@ impl Guitar {
             };
             voiced.push(moved(note, pitch)?);
         }
-        Ok(Sound::chord(voiced))
+        Ok(Playable::chord(voiced))
     }
 
     /// The positions the bar of strokes makes of the shaped ones.
-    fn struck(&self, sounds: &[Sound]) -> Rendered<Vec<Sound>> {
+    fn struck(&self, sounds: &[Playable]) -> Rendered<Vec<Playable>> {
         let mut events: Vec<Timed> = Vec::new();
         let mut time = Rational::ZERO;
         let mut before: Option<Vec<i64>> = None;
         for (place, sound) in sounds.iter().enumerate() {
             let length = sound.place();
             let played = match sound {
-                Sound::Held { sound, .. } => sound.as_ref(),
+                Playable::Held { sound, .. } => sound.as_ref(),
                 other => other,
             };
             match played {
-                Sound::Note(_) | Sound::Chord { .. } => {
+                Playable::Note(_) | Playable::Chord { .. } => {
                     let end = time + self.sounding_length(sound, played, length);
-                    let sounding = Sounding { played, start: time, end };
+                    let sounding = SoundingSpan { played, start: time, end };
                     let mut strokes = self.strokes_on(sounding, place)?;
                     let pitches = pitches_of(played);
                     if self.approach != Approach::OFF
@@ -370,8 +370,8 @@ impl Guitar {
                     before = Some(pitches);
                     events.extend(strokes);
                 }
-                Sound::Rest(_) => {}
-                _ => events.push((time, Event::PassedOn(sound.clone()), time + length)),
+                Playable::Rest(_) => {}
+                _ => events.push((time, GuitarEvent::PassedOn(sound.clone()), time + length)),
             }
             time = time + length;
         }
@@ -379,8 +379,8 @@ impl Guitar {
     }
 
     /// A new chord's strokes with the chord first played a fret away for a moment, whatever was struck then struck after.
-    fn approached(&self, sounding: Sounding<'_>, strokes: Vec<Timed>) -> Rendered<Vec<Timed>> {
-        let Sounding { played, start, end } = sounding;
+    fn approached(&self, sounding: SoundingSpan<'_>, strokes: Vec<Timed>) -> Rendered<Vec<Timed>> {
+        let SoundingSpan { played, start, end } = sounding;
         let moment =
             Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
@@ -396,7 +396,7 @@ impl Guitar {
         for note in &strings {
             events.push((
                 start,
-                Event::Struck(NoteSound {
+                GuitarEvent::Struck(NoteSound {
                     length: Some(moment),
                     ..moved(note, note.midi + from_fret)?
                 }),
@@ -410,8 +410,8 @@ impl Guitar {
                 if stops <= begins {
                     continue;
                 }
-                if let Event::Struck(note) = event {
-                    event = Event::Struck(NoteSound { length: Some(stops - begins), ..note });
+                if let GuitarEvent::Struck(note) = event {
+                    event = GuitarEvent::Struck(NoteSound { length: Some(stops - begins), ..note });
                 }
             }
             events.push((begins, event, stops));
@@ -419,16 +419,16 @@ impl Guitar {
         Ok(events)
     }
 
-    fn sounding_length(&self, sound: &Sound, played: &Sound, length: Rational) -> Rational {
+    fn sounding_length(&self, sound: &Playable, played: &Playable, length: Rational) -> Rational {
         match (sound, played.length()) {
-            (Sound::Held { .. }, Some(own)) => own,
+            (Playable::Held { .. }, Some(own)) => own,
             _ => length,
         }
     }
 
     /// The events of the strokes that fall while one note or chord sounds, from start to end.
-    fn strokes_on(&self, sounding: Sounding<'_>, place: usize) -> Rendered<Vec<Timed>> {
-        let Sounding { played, start, end } = sounding;
+    fn strokes_on(&self, sounding: SoundingSpan<'_>, place: usize) -> Rendered<Vec<Timed>> {
+        let SoundingSpan { played, start, end } = sounding;
         let mut strings = crate::positions::notes_of(played);
         strings.sort_by_key(|note| note.midi);
         let mut struck: Vec<StruckCell<'_>> = Vec::new();
@@ -467,7 +467,7 @@ impl Guitar {
                     * fade_share(self.fade, string as i64, chosen.len() as i64);
                 events.push((
                     begins,
-                    Event::Struck(softened(
+                    GuitarEvent::Struck(softened(
                         NoteSound { length: Some(stops - begins), ..*note },
                         share,
                     )),
@@ -583,7 +583,7 @@ fn rung_until(note: &NoteSound, later: &[StruckCell<'_>], end: Rational) -> Rati
     restruck.map_or(end, |cell| cell.time)
 }
 
-fn pitches_of(played: &Sound) -> Vec<i64> {
+fn pitches_of(played: &Playable) -> Vec<i64> {
     let mut pitches: Vec<i64> =
         crate::positions::notes_of(played).iter().map(|note| note.midi).collect();
     pitches.sort();
@@ -715,8 +715,8 @@ fn missing_cost(missing: i64, root: i64) -> i64 {
 
 /// A clip's positions from timed events: notes struck at one moment are one chord, each place lasting until the next
 /// starts, and a struck note sounding for its own length, as a held sound.
-fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
-    let mut groups: Vec<(Rational, Vec<(Event, Rational)>)> = Vec::new();
+fn positions(events: Vec<Timed>, total: Rational) -> Vec<Playable> {
+    let mut groups: Vec<(Rational, Vec<(GuitarEvent, Rational)>)> = Vec::new();
     for (start, event, end) in events {
         match groups.iter_mut().find(|(found, _)| *found == start) {
             Some((_, group)) => group.push((event, end)),
@@ -728,11 +728,11 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
     let mut time = Rational::ZERO;
     for (place, (start, group)) in groups.iter().enumerate() {
         if *start > time {
-            positions.push(Sound::Rest(*start - time));
+            positions.push(Playable::Rest(*start - time));
         }
         let following = groups.get(place + 1).map(|(start, _)| *start).unwrap_or(total);
-        if let Some((Event::PassedOn(sound), end)) =
-            group.iter().find(|(event, _)| matches!(event, Event::PassedOn(_)))
+        if let Some((GuitarEvent::PassedOn(sound), end)) =
+            group.iter().find(|(event, _)| matches!(event, GuitarEvent::PassedOn(_)))
         {
             let end = (*end).min(following);
             positions.push(sound.with_length(Some(end - *start)));
@@ -742,16 +742,17 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Sound> {
         let notes: Vec<NoteSound> = group
             .iter()
             .filter_map(|(event, _)| match event {
-                Event::Struck(note) => Some(*note),
-                Event::PassedOn(_) => None,
+                GuitarEvent::Struck(note) => Some(*note),
+                GuitarEvent::PassedOn(_) => None,
             })
             .collect();
-        let played = if notes.len() > 1 { Sound::chord(notes) } else { Sound::Note(notes[0]) };
-        positions.push(Sound::held(played, following - *start));
+        let played =
+            if notes.len() > 1 { Playable::chord(notes) } else { Playable::Note(notes[0]) };
+        positions.push(Playable::held(played, following - *start));
         time = following;
     }
     if total > time {
-        positions.push(Sound::Rest(total - time));
+        positions.push(Playable::Rest(total - time));
     }
     positions
 }
@@ -783,12 +784,12 @@ fn chorded(clip: &Clip, chords: &ChordSource) -> Rendered<Clip> {
             parts.push(part);
         }
     }
-    let sounds = parts.iter().flat_map(Part::sounds).collect();
+    let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
     Ok(Clip { sounds, ..clip.clone() })
 }
 
 /// A part cut where the chord heard changes under it, each piece the chord heard there.
-fn chorded_part(part: &Part, chords: &ChordSource) -> Rendered<Vec<Part>> {
+fn chorded_part(part: &ClipEvent, chords: &ChordSource) -> Rendered<Vec<ClipEvent>> {
     let end = part.start + part.place;
     let mut pieces = Vec::new();
     let mut start = part.start;
@@ -805,14 +806,14 @@ fn chorded_part(part: &Part, chords: &ChordSource) -> Rendered<Vec<Part>> {
 /// the heard chord's note of the same role, so that a power chord stays a power chord. The part's own sound plays
 /// before any chord is heard.
 fn chord_piece(
-    part: &Part,
+    part: &ClipEvent,
     chord: Option<&HeardChord>,
     (start, end): (Rational, Rational),
-) -> Rendered<Part> {
+) -> Rendered<ClipEvent> {
     let length = end - start;
     let written = part.notes();
     let (Some(chord), Some(&lowest)) = (chord, written.iter().min_by_key(|note| note.midi)) else {
-        return Ok(Part::struck(start, length, lasting(&part.sound, length)));
+        return Ok(ClipEvent::struck(start, length, lasting(&part.sound, length)));
     };
     let base = nearest(chord.0, lowest.midi);
     let pitches: Vec<i64> = if written.len() == 1 {
@@ -822,8 +823,8 @@ fn chord_piece(
     };
     let notes =
         pitches.iter().map(|pitch| moved(&lowest, *pitch)).collect::<Rendered<Vec<NoteSound>>>()?;
-    let sound = lasting(&Sound::chord(notes), length);
-    Ok(Part::struck(start, length, sound))
+    let sound = lasting(&Playable::chord(notes), length);
+    Ok(ClipEvent::struck(start, length, sound))
 }
 
 /// Every note of a heard chord, upward from its root placed at a pitch.

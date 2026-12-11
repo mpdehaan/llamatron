@@ -13,7 +13,7 @@ use llamatron_model::schema::validation::BarsOrLength;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 
 /// A part's row of steps, on or off, and how long each step is.
 struct StepRow {
@@ -47,14 +47,14 @@ impl StepRow {
     }
 }
 
-enum Change {
+enum NoteChange {
     Glide(Rational),
     Shorten(Rational),
 }
 
 /// Glide and then Shorten, the parts that change notes, each a lit row.
 pub struct TimingGenerator {
-    rows: Vec<(StepRow, Change)>,
+    rows: Vec<(StepRow, NoteChange)>,
     offset: Rational,
 }
 
@@ -67,18 +67,18 @@ impl TimingGenerator {
     ) -> Rendered<TimingGenerator> {
         let mut rows = Vec::new();
         if let Some(row) = StepRow::of(settings, TimingPart::Glide, pattern_step, bar) {
-            rows.push((row, Change::Glide(settings.glide_amount())));
+            rows.push((row, NoteChange::Glide(settings.glide_amount())));
         }
         if let Some(row) = StepRow::of(settings, TimingPart::Shorten, pattern_step, bar) {
             let shorten = settings.part_share(TimingPart::Shorten);
-            rows.push((row, Change::Shorten(shorten)));
+            rows.push((row, NoteChange::Shorten(shorten)));
         }
         Ok(TimingGenerator { rows, offset })
     }
 
     /// The generator without its Glide row, for a track whose instrument has Glide off, where a glide plays nothing.
     pub fn without_glide(mut self) -> TimingGenerator {
-        self.rows.retain(|(_, change)| !matches!(change, Change::Glide(_)));
+        self.rows.retain(|(_, change)| !matches!(change, NoteChange::Glide(_)));
         self
     }
 
@@ -89,7 +89,7 @@ impl TimingGenerator {
             let mut now = Rational::ZERO;
             for (place, sound) in sounds.iter().enumerate() {
                 match sound {
-                    Sound::Note(note) if row.is_on(now, self.offset) => {
+                    Playable::Note(note) if row.is_on(now, self.offset) => {
                         result.extend(changed(note, change, &sounds[place + 1..]));
                     }
                     other => result.push(other.clone()),
@@ -103,27 +103,27 @@ impl TimingGenerator {
 }
 
 /// The positions a note starting on a lit step becomes.
-fn changed(note: &NoteSound, change: &Change, following: &[Sound]) -> Vec<Sound> {
+fn changed(note: &NoteSound, change: &NoteChange, following: &[Playable]) -> Vec<Playable> {
     let length = note.length.unwrap_or(Rational::ZERO);
     match change {
-        Change::Glide(amount) => {
+        NoteChange::Glide(amount) => {
             let next = match following.first() {
-                Some(Sound::Note(next)) => Some(next.midi),
+                Some(Playable::Note(next)) => Some(next.midi),
                 _ => None,
             };
             if next.is_none() || next == Some(note.midi) {
-                return vec![Sound::Note(*note)];
+                return vec![Playable::Note(*note)];
             }
-            vec![Sound::held(
-                Sound::Note(NoteSound { length: Some(length + *amount), ..*note }),
+            vec![Playable::held(
+                Playable::Note(NoteSound { length: Some(length + *amount), ..*note }),
                 length,
             )]
         }
-        Change::Shorten(share) => {
+        NoteChange::Shorten(share) => {
             let short = length * *share;
             vec![
-                Sound::Note(NoteSound { length: Some(short), ..*note }),
-                Sound::Rest(length - short),
+                Playable::Note(NoteSound { length: Some(short), ..*note }),
+                Playable::Rest(length - short),
             ]
         }
     }

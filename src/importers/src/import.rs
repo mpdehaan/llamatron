@@ -12,31 +12,31 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 
 use crate::cutting::{
-    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, Cut, Cutter,
-    Longest, UncutSong,
+    auto_step_sizes, bar_lines, finest_step_size, grid_for, snapped, step_size_for, CutSong,
+    Cutter, PatternLengthLimit, UncutSong,
 };
 use crate::keys::{key_of_notes, key_of_signature, MusicalKey};
-use crate::reading::{read_midi, Change, MidiContents, MidiPart, PartNote};
-use crate::voices::{voices_of, Voice};
-use crate::writing::{ImportedSong, SongWriter};
+use crate::reading::{read_midi, MidiContents, MidiPart, PartNote, TimedFileChange};
+use crate::voices::{voices_of, ImportedLine};
+use crate::writing::{ImportedSong, ImportedSongBuilder};
 
 const DEFAULT_LONGEST_PATTERN: i64 = 32;
 
 /// What is wrong with a MIDI file the import can't make a song of.
 #[derive(Debug)]
-pub struct ImportProblem(pub String);
+pub struct ImportError(pub String);
 
 /// The song's keys in time order: the file's key signatures, or the key its notes are in where it has none from the start.
-fn keys(contents: &MidiContents) -> Vec<Change<MusicalKey>> {
-    let mut keys: Vec<Change<MusicalKey>> = Vec::new();
+fn keys(contents: &MidiContents) -> Vec<TimedFileChange<MusicalKey>> {
+    let mut keys: Vec<TimedFileChange<MusicalKey>> = Vec::new();
     for change in &contents.keys {
         let key = key_of_signature(&change.value);
         match keys.last_mut() {
             Some(last) if last.time == change.time => {
-                *last = Change { time: change.time, value: key }
+                *last = TimedFileChange { time: change.time, value: key }
             }
             Some(last) if last.value == key => {}
-            _ => keys.push(Change { time: change.time, value: key }),
+            _ => keys.push(TimedFileChange { time: change.time, value: key }),
         }
     }
     if keys.first().is_none_or(|first| first.time != Rational::ZERO) {
@@ -48,7 +48,7 @@ fn keys(contents: &MidiContents) -> Vec<Change<MusicalKey>> {
                 key_of_notes(&notes)
             }
         };
-        keys.insert(0, Change { time: Rational::ZERO, value: first });
+        keys.insert(0, TimedFileChange { time: Rational::ZERO, value: first });
     }
     keys
 }
@@ -90,7 +90,7 @@ impl ImportChoices {
 
 /// What a MIDI file holds, as the import dialog says it: its tracks that play notes, its bars, its first time signature and
 /// tempo, and its keys in order.
-pub struct Found {
+pub struct MidiSummary {
     pub tracks: usize,
     pub bars: usize,
     pub time_signature: Option<String>,
@@ -99,7 +99,7 @@ pub struct Found {
 }
 
 /// A song made from a MIDI file, ready to add to the set, and what it holds and what changed, for the dialog to say.
-pub struct Imported {
+pub struct ImportResult {
     pub song: ImportedSong,
     pub step_size: Rational,
     pub tracks: usize,
@@ -116,16 +116,16 @@ pub struct MidiImport {
 
 impl MidiImport {
     /// A MIDI file's bytes read for importing, or why they cannot be.
-    pub fn new(midi: &[u8]) -> Result<MidiImport, ImportProblem> {
-        let contents = read_midi(midi).map_err(|problem| ImportProblem(problem.0))?;
+    pub fn new(midi: &[u8]) -> Result<MidiImport, ImportError> {
+        let contents = read_midi(midi).map_err(|problem| ImportError(problem.0))?;
         if contents.note_count() == 0 {
-            return Err(ImportProblem(llamatron_strings::errors::ERR_MIDI_NO_NOTES.to_string()));
+            return Err(ImportError(llamatron_strings::errors::ERR_MIDI_NO_NOTES.to_string()));
         }
         Ok(MidiImport { contents })
     }
 
     /// What the file holds: its MIDI tracks that play notes, its bars, its first time signature and tempo, and its keys.
-    pub fn found(&self) -> Found {
+    pub fn found(&self) -> MidiSummary {
         let contents = &self.contents;
         let end = contents
             .parts
@@ -137,7 +137,7 @@ impl MidiImport {
         let mut names: Vec<&str> = contents.parts.iter().map(|part| part.name.as_str()).collect();
         names.sort_unstable();
         names.dedup();
-        Found {
+        MidiSummary {
             tracks: names.len(),
             bars: bars.len().saturating_sub(1),
             time_signature: time_signature_text(contents.time_signatures[0].value),
@@ -147,7 +147,7 @@ impl MidiImport {
     }
 
     /// The song this file makes for a set, with the choices given, leaving the set as it is.
-    pub fn imported(&self, setlist: &Setlist, choices: &ImportChoices) -> Imported {
+    pub fn imported(&self, setlist: &Setlist, choices: &ImportChoices) -> ImportResult {
         let contents = &self.contents;
         let (found_size, _) = step_size_for(&contents.parts, finest_step_size());
         let step_size = choices.step_size.unwrap_or(found_size);
@@ -176,8 +176,11 @@ impl MidiImport {
             Some(size) => size,
             None => grid_for(&voices, step_size),
         };
-        let longest =
-            Longest { steps: choices.longest_pattern, bars: None, bar: bars[1] - bars[0] };
+        let longest = PatternLengthLimit {
+            steps: choices.longest_pattern,
+            bars: None,
+            bar: bars[1] - bars[0],
+        };
         let cutter = Cutter::new(UncutSong {
             voices: &voices,
             step_size: grid,
@@ -188,7 +191,7 @@ impl MidiImport {
             longest,
         });
         let cut = cutter.best_cut();
-        let writer = SongWriter {
+        let writer = ImportedSongBuilder {
             setlist,
             voices: &voices,
             cut: &cut,
@@ -206,7 +209,7 @@ impl MidiImport {
                 &[(fill::COUNT, song.silent.into()), (fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())],
             ));
         }
-        Imported {
+        ImportResult {
             patterns: song.patterns.len(),
             song,
             step_size,
@@ -224,10 +227,10 @@ impl MidiImport {
     )]
     fn warnings(
         &self,
-        voices: &[Voice],
+        voices: &[ImportedLine],
         parts: &[MidiPart],
         firsts: &[usize],
-        cut: &Cut,
+        cut: &CutSong,
         grid: Rational,
         moved: i64,
         controls: bool,
@@ -294,7 +297,7 @@ impl MidiImport {
 
 /// The tempo of the scene that plays at a time, in microseconds a quarter note, which differs from a tempo change at that
 /// time where the change could not start a scene.
-fn scene_tempo_at(cut: &Cut, time: Rational, step_size: Rational) -> i64 {
+fn scene_tempo_at(cut: &CutSong, time: Rational, step_size: Rational) -> i64 {
     let mut tempo = cut.scenes[0].tempo;
     for scene in &cut.scenes {
         if Rational::whole(scene.start as i128) * step_size > time {
@@ -311,7 +314,7 @@ pub fn imported(
     midi: &[u8],
     setlist: &Setlist,
     song_name: &str,
-) -> Result<ImportedSong, ImportProblem> {
+) -> Result<ImportedSong, ImportError> {
     let import = MidiImport::new(midi)?;
     Ok(import.imported(setlist, &ImportChoices::named(song_name)).song)
 }

@@ -7,7 +7,7 @@ use llamatron_math::Rational;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
-use crate::sound::Sound;
+use crate::sound::Playable;
 
 pub struct TuneSource {
     stretches: Vec<(Rational, Rational)>,
@@ -32,17 +32,17 @@ impl TuneSource {
     }
 }
 
-fn place_stretch(sound: &Sound, start: Rational, stretches: &mut Vec<(Rational, Rational)>) {
+fn place_stretch(sound: &Playable, start: Rational, stretches: &mut Vec<(Rational, Rational)>) {
     match sound {
-        Sound::Held { sound, .. } => place_stretch(sound, start, stretches),
-        Sound::Phrase { parts, .. } => {
+        Playable::Held { sound, .. } => place_stretch(sound, start, stretches),
+        Playable::Phrase { parts, .. } => {
             let mut start = start;
             for part in parts {
                 place_stretch(part, start, stretches);
                 start = start + part.place();
             }
         }
-        Sound::Rest(_) => {}
+        Playable::Rest(_) => {}
         other => stretches.push((start, start + other.place())),
     }
 }

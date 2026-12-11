@@ -5,7 +5,7 @@
 //! octave, and each step after, which reads the scale the render kept.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_engine::sound::Sound;
+use llamatron_engine::sound::Playable;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 
@@ -15,9 +15,9 @@ const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";
 const MAJOR_SCALE_FROM_ITS_ROOT: [i64; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
 
 /// A note's MIDI number, or nothing for a sound that is not one note.
-fn midi_of(sound: &Sound) -> Option<i64> {
+fn midi_of(sound: &Playable) -> Option<i64> {
     match sound {
-        Sound::Note(note) => Some(note.midi),
+        Playable::Note(note) => Some(note.midi),
         _ => None,
     }
 }

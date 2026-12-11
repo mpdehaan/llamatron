@@ -12,15 +12,15 @@ use llamatron_model::schema::tables::limits::MAX_PROBABILITY;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::order::DrawnWhenAsked;
-use crate::sound::{NoteSound, Sound};
+use crate::order::SeededRandom;
+use crate::sound::{NoteSound, Playable};
 
 /// The notes that a kit sends in place of its sounds' own numbers, by sound.
 pub(super) struct KitNotes(Vec<(i64, i64)>);
 
 /// What a step adds to its hits: how long they last, the velocity of an accent, and the velocity drifts add. A pass that
 /// only counts plays every hit, whatever its chance.
-pub(super) struct HitPlay {
+pub(super) struct HitAdditions {
     pub(super) length: Rational,
     pub(super) accent: i64,
     pub(super) velocity_added: i64,
@@ -39,7 +39,7 @@ impl KitNotes {
         found.map_or(sound, |(_, note)| *note)
     }
 
-    fn note(&self, sound: i64, hit: &KitHit, play: &HitPlay) -> NoteSound {
+    fn note(&self, sound: i64, hit: &KitHit, play: &HitAdditions) -> NoteSound {
         let midi = self.note_of(sound);
         let accent = if hit.accent { play.accent } else { 0 };
         let velocity = hit.velocity + accent + play.velocity_added;
@@ -56,9 +56,9 @@ impl KitNotes {
     pub(super) fn sound(
         &self,
         hits: &[(i64, KitHit)],
-        play: &HitPlay,
-        rolls: &mut DrawnWhenAsked,
-    ) -> Option<Sound> {
+        play: &HitAdditions,
+        rolls: &mut SeededRandom,
+    ) -> Option<Playable> {
         let mut notes = Vec::with_capacity(hits.len());
         for (sound, hit) in hits {
             if play.counting || plays(hit, rolls) {
@@ -67,13 +67,13 @@ impl KitNotes {
         }
         match notes.as_slice() {
             [] => None,
-            [note] => Some(Sound::Note(*note)),
-            _ => Some(Sound::chord(notes)),
+            [note] => Some(Playable::Note(*note)),
+            _ => Some(Playable::chord(notes)),
         }
     }
 }
 
-fn plays(hit: &KitHit, rolls: &mut DrawnWhenAsked) -> bool {
+fn plays(hit: &KitHit, rolls: &mut SeededRandom) -> bool {
     hit.chance.is_none_or(|chance| {
         chance >= MAX_PROBABILITY || rolls.random() * (MAX_PROBABILITY as f64) < chance as f64
     })

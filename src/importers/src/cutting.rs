@@ -14,12 +14,12 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 
 use crate::keys::MusicalKey;
-use crate::reading::{value_at, Change, MidiPart, PartNote};
+use crate::reading::{value_at, MidiPart, PartNote, TimedFileChange};
 use crate::steps::{
-    control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps, SceneSpan,
-    SceneSteps, Step, Steps,
+    control_error, controls_between_steps, repeated_pattern, scene_steps, ControlSteps,
+    ImportedSteps, SceneSpan, SceneSteps, Step,
 };
-use crate::voices::Voice;
+use crate::voices::ImportedLine;
 
 /// The step sizes the import tries, as parts of a whole note, coarsest first, and the finest; how near a time must be to
 /// a step, a share of it, and the percent of times that must be so near for a size to fit.
@@ -43,7 +43,7 @@ const OFF_THE_BAR_COST: f64 = 1.0;
 const CONTROL_TOLERANCE: i64 = 4;
 
 /// A pattern as the cut finds it: whether it is a drum's, its step size, its steps and its CC steps.
-pub type CutPattern = (bool, Rational, Steps, ControlSteps);
+pub type CutPattern = (bool, Rational, ImportedSteps, ControlSteps);
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneClip {
@@ -56,7 +56,7 @@ pub struct SceneClip {
 struct VoiceClip {
     size: Rational,
     found: SceneSteps,
-    pattern: (Steps, ControlSteps),
+    pattern: (ImportedSteps, ControlSteps),
     repeats: i64,
     controls_moved: i64,
     error: i64,
@@ -91,7 +91,7 @@ impl CutScene {
 }
 
 #[derive(Clone, Debug)]
-pub struct Cut {
+pub struct CutSong {
     pub scenes: Vec<CutScene>,
     pub patterns: Vec<CutPattern>,
     pub lengths_changed: i64,
@@ -140,7 +140,7 @@ fn longest_step_for(times: &[Rational]) -> Option<Rational> {
 }
 
 /// The grid the cut works on: the step size, or a finer one every CC message falls on, or keeps every lane near the file.
-pub fn grid_for(voices: &[Voice], step_size: Rational) -> Rational {
+pub fn grid_for(voices: &[ImportedLine], step_size: Rational) -> Rational {
     let times: Vec<Rational> = voices
         .iter()
         .flat_map(|voice| voice.controls.iter().map(|control| control.time))
@@ -164,7 +164,7 @@ pub fn grid_for(voices: &[Voice], step_size: Rational) -> Rational {
     }
 }
 
-fn most_off(voices: &[Voice], step_size: Rational) -> i64 {
+fn most_off(voices: &[ImportedLine], step_size: Rational) -> i64 {
     let mut error = 0;
     for voice in voices {
         let mut held: HashMap<i64, i64> = HashMap::new();
@@ -213,7 +213,7 @@ pub fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) 
 
 /// Where each bar starts, to the end of the bar the last note ends in, and past holding, the last CC message's time.
 pub fn bar_lines(
-    time_signatures: &[Change<(i64, i64)>],
+    time_signatures: &[TimedFileChange<(i64, i64)>],
     end: Rational,
     holding: Option<Rational>,
 ) -> Vec<Rational> {
@@ -230,13 +230,13 @@ pub fn bar_lines(
 
 /// The longest a pattern may be: its steps, or its bars where asked, and a bar's length.
 #[derive(Clone, Copy, Debug)]
-pub struct Longest {
+pub struct PatternLengthLimit {
     pub steps: i64,
     pub bars: Option<i64>,
     pub bar: Rational,
 }
 
-impl Longest {
+impl PatternLengthLimit {
     fn is_passed_by(&self, steps: usize, size: Rational) -> bool {
         match self.bars {
             None => steps as i64 > self.steps,
@@ -255,13 +255,13 @@ impl Longest {
 }
 
 pub struct Cutter<'v> {
-    voices: &'v [Voice],
+    voices: &'v [ImportedLine],
     step_size: Rational,
     clip_step_sizes: Vec<Rational>,
     bars: Vec<Rational>,
-    keys: Vec<Change<MusicalKey>>,
-    tempos: Vec<Change<i64>>,
-    longest: Longest,
+    keys: Vec<TimedFileChange<MusicalKey>>,
+    tempos: Vec<TimedFileChange<i64>>,
+    longest: PatternLengthLimit,
     end: i64,
     blocked: HashSet<i64>,
     clips: std::cell::RefCell<HashMap<(usize, i64, i64), VoiceClip>>,
@@ -270,13 +270,13 @@ pub struct Cutter<'v> {
 /// A song as the cutter is given it: its voices, its bar lines, key changes and tempo changes, and the step size it is
 /// read at, the step sizes its clips may take, and the longest a pattern may be.
 pub struct UncutSong<'v> {
-    pub voices: &'v [Voice],
+    pub voices: &'v [ImportedLine],
     pub step_size: Rational,
     pub clip_step_sizes: &'v [Rational],
     pub bars: Vec<Rational>,
-    pub keys: Vec<Change<MusicalKey>>,
-    pub tempos: Vec<Change<i64>>,
-    pub longest: Longest,
+    pub keys: Vec<TimedFileChange<MusicalKey>>,
+    pub tempos: Vec<TimedFileChange<i64>>,
+    pub longest: PatternLengthLimit,
 }
 
 impl<'v> Cutter<'v> {
@@ -494,7 +494,7 @@ impl<'v> Cutter<'v> {
                 }
             }
             if clips.is_empty() {
-                let empty: Steps = vec![None; (end - start) as usize];
+                let empty: ImportedSteps = vec![None; (end - start) as usize];
                 let ((sounds, controls), repeats) = repeated_pattern(&empty, &[], &[]);
                 clips.push(SceneClip {
                     voice: 0,
@@ -518,7 +518,7 @@ impl<'v> Cutter<'v> {
         (scenes, lengths_changed, too_low, controls_moved)
     }
 
-    fn cut(&self, length: i64) -> Cut {
+    fn cut(&self, length: i64) -> CutSong {
         let (cuts, off) = self.cuts(length);
         let (scenes, lengths_changed, too_low, controls_moved) = self.scenes_of(&cuts);
         let patterns = patterns_of(&scenes);
@@ -532,12 +532,12 @@ impl<'v> Cutter<'v> {
                 + SCENE_COST * scenes.len() as f64
                 + OFF_THE_BAR_COST * off as f64,
         );
-        Cut { scenes, patterns, lengths_changed, too_low, controls_moved, long_patterns, cost }
+        CutSong { scenes, patterns, lengths_changed, too_low, controls_moved, long_patterns, cost }
     }
 
     /// The cut of the lowest cost among every phrase length, the first of two as low.
-    pub fn best_cut(&self) -> Cut {
-        let mut best: Option<Cut> = None;
+    pub fn best_cut(&self) -> CutSong {
+        let mut best: Option<CutSong> = None;
         for length in self.phrase_lengths() {
             let cut = self.cut(length);
             if best.as_ref().is_none_or(|found| {

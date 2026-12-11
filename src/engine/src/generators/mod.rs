@@ -28,7 +28,7 @@ use crate::error::Rendered;
 /// Where a generator plays: the song's bar and beat, and the seed its place along a clip's chains gives, if the song has
 /// one.
 #[derive(Clone, Copy)]
-pub struct GeneratorPlace {
+pub struct GeneratorContext {
     pub bar: Rational,
     pub beat: Rational,
     pub seed: Option<i128>,

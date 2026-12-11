@@ -6,7 +6,7 @@
 //! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
 //! time to a MIDI port, and left out of the General MIDI file.
 
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
@@ -23,14 +23,14 @@ const STACCATO_NOTE: i64 = 25;
 const SEED: i64 = 7;
 
 /// The scenario's song, rendered.
-fn keyswitched() -> Grid {
+fn keyswitched() -> ExportedSong {
     let setlist = read_set("playing/keyswitched.yml");
     let song = setlist.song(spec::SONG).expect("the song");
     SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders")
 }
 
 /// The keyswitch notes a track's clip sends: start, end and note.
-fn switches(grid: &Grid, track: &str) -> Vec<(Rational, Rational, i64)> {
+fn switches(grid: &ExportedSong, track: &str) -> Vec<(Rational, Rational, i64)> {
     let clip =
         &grid.rows[0].clips.iter().find(|(name, _)| name == track).expect("the track's clip").1;
     let length = Rational::whole(1);

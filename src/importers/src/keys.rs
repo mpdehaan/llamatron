@@ -97,13 +97,13 @@ pub fn key_of_signature(text: &str) -> MusicalKey {
 }
 
 /// A span of a note heard, for working out a key.
-pub trait Heard {
+pub trait TimedPitch {
     fn start(&self) -> Rational;
     fn end(&self) -> Rational;
     fn pitch(&self) -> i64;
 }
 
-impl Heard for PartNote {
+impl TimedPitch for PartNote {
     fn start(&self) -> Rational {
         self.start
     }
@@ -132,7 +132,7 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
 }
 
 /// The key some notes are in, by how long each note of the octave sounds against the profiles.
-pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
+pub fn key_of_notes(notes: &[impl TimedPitch]) -> MusicalKey {
     let mut weights = [0.0f64; NOTES_AN_OCTAVE];
     for note in notes {
         weights[note.pitch().rem_euclid(HALF_STEPS_PER_OCTAVE) as usize] +=

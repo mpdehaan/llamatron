@@ -21,7 +21,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::BarsOrLength;
 
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
 
 const FULL: i128 = 100;
@@ -216,17 +216,17 @@ fn scaled(level: Rational, percent: Option<Rational>) -> Rational {
 /// One loudness ramp as a clip or a scene holds it: its ends as percentages and its bars, each blank where unset, and
 /// whether its bars are the clip's own.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct WrittenRampParts {
+pub struct StoredRampParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
     pub over: Option<Rational>,
     pub of_clip: bool,
 }
 
-impl WrittenRampParts {
+impl StoredRampParts {
     /// The clip's parts where it gives them, else the scene's, part by part; the bars the clip's own where it gives them.
-    fn over(&self, scene: &WrittenRampParts) -> WrittenRampParts {
-        WrittenRampParts {
+    fn over(&self, scene: &StoredRampParts) -> StoredRampParts {
+        StoredRampParts {
             start: self.start.or(scene.start),
             end: self.end.or(scene.end),
             over: self.over.or(scene.over),
@@ -251,25 +251,25 @@ impl WrittenRampParts {
 
 /// A clip's or a scene's loudness as it holds it: its level and its ramps in and out.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct WrittenVelocity {
+pub struct StoredLoudness {
     pub level: Option<Rational>,
-    pub ramp_in: WrittenRampParts,
-    pub ramp_out: WrittenRampParts,
+    pub ramp_in: StoredRampParts,
+    pub ramp_out: StoredRampParts,
 }
 
-impl WrittenVelocity {
+impl StoredLoudness {
     /// A scene's loudness, through its own getters.
-    pub fn of_scene(scene: &Scene) -> WrittenVelocity {
+    pub fn of_scene(scene: &Scene) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
-        WrittenVelocity {
+        StoredLoudness {
             level: percent(scene.own(&scene::VELOCITY)),
-            ramp_in: WrittenRampParts {
+            ramp_in: StoredRampParts {
                 start: percent(scene.own(&scene::VELOCITY_IN.start)),
                 end: percent(scene.own(&scene::VELOCITY_IN.end)),
                 over: percent(scene.own(&scene::VELOCITY_IN.over)),
                 of_clip: false,
             },
-            ramp_out: WrittenRampParts {
+            ramp_out: StoredRampParts {
                 start: percent(scene.own(&scene::VELOCITY_OUT.start)),
                 end: percent(scene.own(&scene::VELOCITY_OUT.end)),
                 over: percent(scene.own(&scene::VELOCITY_OUT.over)),
@@ -279,17 +279,17 @@ impl WrittenVelocity {
     }
 
     /// A clip's loudness, through its own getters.
-    pub fn of_clip(clip: &ClipSlot) -> WrittenVelocity {
+    pub fn of_clip(clip: &ClipSlot) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
-        WrittenVelocity {
+        StoredLoudness {
             level: percent(clip.velocity_percent()),
-            ramp_in: WrittenRampParts {
+            ramp_in: StoredRampParts {
                 start: percent(clip.velocity_in_start()),
                 end: percent(clip.velocity_in_end()),
                 over: percent(clip.velocity_in_over()),
                 of_clip: false,
             },
-            ramp_out: WrittenRampParts {
+            ramp_out: StoredRampParts {
                 start: percent(clip.velocity_out_start()),
                 end: percent(clip.velocity_out_end()),
                 over: percent(clip.velocity_out_over()),
@@ -300,25 +300,25 @@ impl WrittenVelocity {
 }
 
 /// How loud a clip plays: its level, and its ramps in and out.
-pub struct Velocity {
+pub struct ClipLoudness {
     pub level: Rational,
     pub ramp_in: Option<VelocityRamp>,
     pub ramp_out: Option<VelocityRamp>,
 }
 
-impl Velocity {
+impl ClipLoudness {
     /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
     /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
     pub fn of(
-        scene: &WrittenVelocity,
-        clip: &WrittenVelocity,
+        scene: &StoredLoudness,
+        clip: &StoredLoudness,
         outer: &[Option<Rational>],
-    ) -> Velocity {
+    ) -> ClipLoudness {
         let mut level = Rational::whole(UNCHANGED_PERCENT);
         for share in outer.iter().copied().chain([scene.level, clip.level]) {
             level = scaled(level, share);
         }
-        Velocity {
+        ClipLoudness {
             level,
             ramp_in: clip.ramp_in.over(&scene.ramp_in).placed_at(level),
             ramp_out: clip.ramp_out.over(&scene.ramp_out).placed_at(level),
@@ -385,7 +385,7 @@ fn plays_at(density: Rational, level: i64) -> bool {
 }
 
 /// What shapes a clip's sounds, each shape where it runs or None, with its velocity, over the clip's span.
-pub struct Reshaping {
+pub struct ClipShapes {
     pub density: Option<PlacedShape>,
     pub swell: Option<PlacedShape>,
     pub articulate: Option<PlacedShape>,
@@ -395,9 +395,9 @@ pub struct Reshaping {
     pub beat: Rational,
 }
 
-impl Reshaping {
+impl ClipShapes {
     /// A clip's sounds reshaped, each keeping its place.
-    pub fn reshaped(&self, sounds: &[Sound]) -> Vec<Sound> {
+    pub fn reshaped(&self, sounds: &[Playable]) -> Vec<Playable> {
         let mut starts = Vec::new();
         let mut now = Rational::ZERO;
         for sound in sounds {
@@ -423,7 +423,7 @@ impl Reshaping {
             let level = strength(time, self.bar, self.beat);
             if let Some(density) = &self.density {
                 if !plays_at(density.percent_at(time), level) {
-                    result.push(Sound::Rest(sound.place()));
+                    result.push(Playable::Rest(sound.place()));
                     continue;
                 }
             }
@@ -460,17 +460,17 @@ fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
 }
 
 /// A sound with every note's velocity scaled by a percentage, held to the velocities MIDI allows.
-fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
+fn with_velocity(sound: &Playable, scale: Rational) -> Playable {
     match sound {
-        Sound::Note(note) => Sound::Note(scaled_note(note, scale)),
-        Sound::Chord { length, notes } => Sound::Chord {
+        Playable::Note(note) => Playable::Note(scaled_note(note, scale)),
+        Playable::Chord { length, notes } => Playable::Chord {
             length: *length,
             notes: notes.iter().map(|note| scaled_note(note, scale)).collect(),
         },
-        Sound::Held { length, sound } => {
-            Sound::Held { length: *length, sound: Box::new(with_velocity(sound, scale)) }
+        Playable::Held { length, sound } => {
+            Playable::Held { length: *length, sound: Box::new(with_velocity(sound, scale)) }
         }
-        Sound::Phrase { length, parts } => Sound::Phrase {
+        Playable::Phrase { length, parts } => Playable::Phrase {
             length: *length,
             parts: parts.iter().map(|part| with_velocity(part, scale)).collect(),
         },
@@ -480,16 +480,16 @@ fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
 
 /// The positions a sound becomes when it sounds for a share of its written length, held past its place where longer but
 /// never past room, the time until the track's next note.
-fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
-    if let Sound::Phrase { .. } = sound {
+fn with_length(sound: &Playable, share: Rational, room: Rational) -> Vec<Playable> {
+    if let Playable::Phrase { .. } = sound {
         return vec![sound.clone()];
     }
     let played = match sound {
-        Sound::Held { sound, .. } => sound.as_ref(),
+        Playable::Held { sound, .. } => sound.as_ref(),
         other => other,
     };
     let written = match played {
-        Sound::Chord { notes, .. } => {
+        Playable::Chord { notes, .. } => {
             notes.iter().filter_map(|note| note.length).max().unwrap_or(Rational::ZERO)
         }
         other => other.place(),
@@ -501,7 +501,7 @@ fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
         return vec![played.lasting(Some(lasting))];
     }
     if lasting < place {
-        return vec![played.lasting(Some(lasting)), Sound::Rest(place - lasting)];
+        return vec![played.lasting(Some(lasting)), Playable::Rest(place - lasting)];
     }
-    vec![Sound::held(played.lasting(Some(lasting)), place)]
+    vec![Playable::held(played.lasting(Some(lasting)), place)]
 }

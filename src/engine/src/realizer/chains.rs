@@ -18,14 +18,14 @@ use crate::error::{refused, Rendered};
 use crate::generators::chords::Continuation;
 use crate::generators::GeneratorState;
 use crate::realizer::{
-    ClipAt, SongRealizer, WrittenScene, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
+    ClipLocation, SceneRepeat, SongRealizer, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
 use crate::render_cache::GeneratorOfClip;
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's chains.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct GeneratorKey {
+pub struct GeneratorRunId {
     pub kind: GeneratorKind,
     pub name: String,
     pub times_before: i64,
@@ -66,7 +66,7 @@ impl<'a> SongRealizer<'a> {
     /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
-    pub fn chains_of(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
+    pub fn chains_of(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
         if let Some(kept) = self.clip_cache.chain(scene.number, track) {
             return Ok(kept);
         }
@@ -76,7 +76,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A clip's chain, read from the set.
-    fn chain_steps(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
+    fn chain_steps(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Vec::new());
         };
@@ -140,8 +140,8 @@ impl<'a> SongRealizer<'a> {
     /// track's latest clip before in the run left it in, the clips before played first if they are not yet.
     pub fn continuation(
         &self,
-        clip: ClipAt<'_, 'a>,
-        key: &GeneratorKey,
+        clip: ClipLocation<'_, 'a>,
+        key: &GeneratorRunId,
         restart: Option<GeneratorRestart>,
     ) -> Rendered<Continuation> {
         let offset = self.run_offset(clip.scene, restart)?;
@@ -159,9 +159,9 @@ impl<'a> SongRealizer<'a> {
     /// it is not yet; none where no clip of them left one.
     fn earlier_state(
         &self,
-        before: &[WrittenScene<'a>],
+        before: &[SceneRepeat<'a>],
         track: &str,
-        key: &GeneratorKey,
+        key: &GeneratorRunId,
     ) -> Rendered<EndState> {
         for written in before.iter().rev() {
             if written.scene.clip_slot(track).is_none() {
@@ -176,7 +176,12 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
-    pub fn cache_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
+    pub fn cache_end_state(
+        &self,
+        clip: ClipLocation<'_, '_>,
+        key: GeneratorRunId,
+        state: EndState,
+    ) {
         let generator = GeneratorOfClip { scene: clip.scene.number, track: clip.track, key };
         self.clip_cache.cache_end_state(generator, state);
     }
@@ -184,7 +189,7 @@ impl<'a> SongRealizer<'a> {
     /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
     pub fn chain_step_seed(
         &self,
-        scene: &WrittenScene<'_>,
+        scene: &SceneRepeat<'_>,
         track: &str,
         index: i128,
     ) -> Rendered<Option<i128>> {

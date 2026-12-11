@@ -8,42 +8,42 @@
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 
 #[derive(Clone, Debug)]
-pub struct Part {
+pub struct ClipEvent {
     pub start: Rational,
     pub place: Rational,
     pub heard: Rational,
-    pub sound: Sound,
+    pub sound: Playable,
     pub strikes: i64,
 }
 
-impl Part {
-    fn of(start: Rational, sound: &Sound) -> Part {
+impl ClipEvent {
+    fn of(start: Rational, sound: &Playable) -> ClipEvent {
         let place = sound.place();
         let sound = match sound {
-            Sound::Held { sound, .. } => sound.as_ref().clone(),
+            Playable::Held { sound, .. } => sound.as_ref().clone(),
             other => other.clone(),
         };
         let heard = sound.length().unwrap_or(place);
-        Part { start, place, heard, sound, strikes: 1 }
+        ClipEvent { start, place, heard, sound, strikes: 1 }
     }
 
     /// A note or chord struck at a time, heard for its own length, in a place that lasts until the next part starts.
-    pub fn struck(start: Rational, place: Rational, sound: Sound) -> Part {
+    pub fn struck(start: Rational, place: Rational, sound: Playable) -> ClipEvent {
         let heard = sound.length().unwrap_or(place);
-        Part { start, place, heard, sound, strikes: 1 }
+        ClipEvent { start, place, heard, sound, strikes: 1 }
     }
 
     /// A rest that fills a place.
-    pub fn rest(start: Rational, place: Rational) -> Part {
-        Part { start, place, heard: place, sound: Sound::Rest(place), strikes: 1 }
+    pub fn rest(start: Rational, place: Rational) -> ClipEvent {
+        ClipEvent { start, place, heard: place, sound: Playable::Rest(place), strikes: 1 }
     }
 
     /// Whether the sound is a note or a chord, which a generator reshapes; a rest and a phrase are left as they are.
     pub fn is_note(&self) -> bool {
-        matches!(self.sound, Sound::Note(_) | Sound::Chord { .. })
+        matches!(self.sound, Playable::Note(_) | Playable::Chord { .. })
     }
 
     pub fn notes(&self) -> Vec<NoteSound> {
@@ -67,7 +67,7 @@ impl Part {
 
     /// Make the sound a rest as long as its place.
     pub fn silence(&mut self) {
-        self.sound = Sound::Rest(self.place);
+        self.sound = Playable::Rest(self.place);
         self.heard = self.place;
         self.strikes = 1;
     }
@@ -77,8 +77,8 @@ impl Part {
         let moved: Option<Vec<NoteSound>> =
             self.notes().iter().map(|note| note.half_step(half_steps)).collect();
         match (&self.sound, moved) {
-            (Sound::Chord { .. }, Some(notes)) => self.sound = Sound::chord(notes),
-            (Sound::Note(_), Some(notes)) => self.sound = Sound::Note(notes[0]),
+            (Playable::Chord { .. }, Some(notes)) => self.sound = Playable::chord(notes),
+            (Playable::Note(_), Some(notes)) => self.sound = Playable::Note(notes[0]),
             _ => {}
         }
     }
@@ -86,36 +86,36 @@ impl Part {
     /// Make the sound louder or softer by steps of velocity, held to what MIDI allows.
     pub fn louder_by(&mut self, steps: i64) {
         self.sound = match &self.sound {
-            Sound::Chord { notes, .. } => {
-                Sound::chord(notes.iter().map(|note| louder(note, steps)).collect())
+            Playable::Chord { notes, .. } => {
+                Playable::chord(notes.iter().map(|note| louder(note, steps)).collect())
             }
-            Sound::Note(note) => Sound::Note(louder(note, steps)),
+            Playable::Note(note) => Playable::Note(louder(note, steps)),
             other => other.clone(),
         };
     }
 
     /// The sounds that take this one's place: itself as heard, held where it outlasts its place and followed by a rest where
     /// it stops short.
-    pub fn sounds(&self) -> Vec<Sound> {
+    pub fn sounds(&self) -> Vec<Playable> {
         if !self.is_note() {
-            if matches!(self.sound, Sound::Rest(_) | Sound::Phrase { .. }) {
+            if matches!(self.sound, Playable::Rest(_) | Playable::Phrase { .. }) {
                 return vec![self.sound.with_length(Some(self.place))];
             }
             if self.heard == self.place {
                 return vec![self.sound.clone()];
             }
-            return vec![Sound::held(self.sound.clone(), self.place)];
+            return vec![Playable::held(self.sound.clone(), self.place)];
         }
         if self.strikes > 1 {
             let strikes = Rational::whole(self.strikes as i128);
             let struck = lasting(&self.sound, self.heard / strikes);
             if self.heard > self.place {
-                let each = Sound::held(struck, self.place / strikes);
+                let each = Playable::held(struck, self.place / strikes);
                 return vec![each; self.strikes as usize];
             }
             let mut sounds = vec![struck; self.strikes as usize];
             if self.heard < self.place {
-                sounds.push(Sound::Rest(self.place - self.heard));
+                sounds.push(Playable::Rest(self.place - self.heard));
             }
             return sounds;
         }
@@ -124,27 +124,27 @@ impl Part {
             return vec![played];
         }
         if self.heard > self.place {
-            return vec![Sound::held(played, self.place)];
+            return vec![Playable::held(played, self.place)];
         }
-        vec![played, Sound::Rest(self.place - self.heard)]
+        vec![played, Playable::Rest(self.place - self.heard)]
     }
 }
 
 /// Each sound of a clip as a part, with the time it starts at from the clip's start.
-pub fn parts_of(sounds: &[Sound]) -> Vec<Part> {
+pub fn parts_of(sounds: &[Playable]) -> Vec<ClipEvent> {
     let mut parts = Vec::new();
     let mut now = Rational::ZERO;
     for sound in sounds {
-        parts.push(Part::of(now, sound));
+        parts.push(ClipEvent::of(now, sound));
         now = now + sound.place();
     }
     parts
 }
 
 /// A note or chord heard for a time, every note of a chord that long.
-pub fn lasting(sound: &Sound, heard: Rational) -> Sound {
+pub fn lasting(sound: &Playable, heard: Rational) -> Playable {
     match sound {
-        Sound::Chord { notes, .. } => Sound::chord(
+        Playable::Chord { notes, .. } => Playable::chord(
             notes.iter().map(|note| NoteSound { length: Some(heard), ..*note }).collect(),
         ),
         other => other.with_length(Some(heard)),

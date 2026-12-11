@@ -10,7 +10,7 @@
 use llamatron_backend::constants::wire::{self, TEMPO_PART};
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::grid::{Grid, GridRow};
+use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
@@ -88,13 +88,13 @@ impl Playing {
 }
 
 /// A row's clock, from its tempo and the changes inside it.
-pub fn clock_of(grid: &Grid, row: &GridRow) -> RowClock {
+pub fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
     RowClock::new(&tempos_in(grid, row))
 }
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
 /// or a muted one is left out.
-pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
+pub fn song_timeline(grid: &ExportedSong, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
     let starts = row_starts(grid)?;
     let mut events = Vec::new();
     let mut scene_seconds = 0.0;

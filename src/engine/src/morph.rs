@@ -11,9 +11,9 @@ use llamatron_model::objects::clip::constants::morph_styles;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
-use crate::clip::{Clip, Control};
+use crate::clip::{Clip, ControlChange};
 use crate::error::{refused, Rendered};
-use crate::sound::Sound;
+use crate::sound::Playable;
 use crate::units::HALVES;
 
 const AMOUNT_PRECISION: i128 = 1_000_000;
@@ -54,7 +54,7 @@ impl Blend<'_> {
     }
 
     /// The clip's sounds moved towards the target, which lasts as long.
-    pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Sound>> {
+    pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Playable>> {
         let total = clip.total_length()?;
         let other = self.target.total_length()?;
         if other != total {
@@ -101,11 +101,11 @@ pub fn morph_controls(
     target: &Clip,
     start: Rational,
     end: Rational,
-) -> Rendered<Vec<Control>> {
+) -> Rendered<Vec<ControlChange>> {
     if end <= start {
         return Ok(source.controls.clone());
     }
-    let mut result: Vec<Control> =
+    let mut result: Vec<ControlChange> =
         source.controls.iter().filter(|control| control.time < start).copied().collect();
     result.extend(carried_to(target, start));
     result.extend(
@@ -119,8 +119,8 @@ pub fn morph_controls(
 }
 
 /// The values a clip's lanes held just before a time, sent again at that time, each lane in the order it was first sent.
-fn carried_to(clip: &Clip, time: Rational) -> Vec<Control> {
-    let mut latest: Vec<Control> = Vec::new();
+fn carried_to(clip: &Clip, time: Rational) -> Vec<ControlChange> {
+    let mut latest: Vec<ControlChange> = Vec::new();
     for control in clip.controls.iter().filter(|control| control.time <= time) {
         match latest.iter_mut().find(|found| found.number == control.number) {
             Some(found) => *found = *control,
@@ -130,6 +130,6 @@ fn carried_to(clip: &Clip, time: Rational) -> Vec<Control> {
     latest
         .into_iter()
         .filter(|control| control.time < time)
-        .map(|control| Control { time, ..control })
+        .map(|control| ControlChange { time, ..control })
         .collect()
 }

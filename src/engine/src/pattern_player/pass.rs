@@ -6,13 +6,13 @@
 
 use llamatron_math::Rational;
 
-use crate::clip::Control;
+use crate::clip::ControlChange;
 use crate::keyswitch::SwitchedSlots;
-use crate::order::DrawnWhenAsked;
+use crate::order::SeededRandom;
 use crate::pattern_player::step_values::{PatternSteps, StatementKind, StepValues};
 use crate::pattern_player::ties::tied;
-use crate::registers::{holds, Registers, StepDraws, Values};
-use crate::sound::Sound;
+use crate::registers::{holds, DrawAccess, StepDraws, Values};
+use crate::sound::Playable;
 use crate::units::DRAW_COUNT;
 
 /// What a pass keeps the same for every step: where it starts in the clip, the registers its statements read, its
@@ -20,7 +20,7 @@ use crate::units::DRAW_COUNT;
 /// do.
 pub(super) struct PassPlan<'p> {
     pub(super) start: Rational,
-    pub(super) registers: &'p Registers,
+    pub(super) registers: &'p DrawAccess,
     pub(super) steps: &'p PatternSteps,
     /// What each step draws, or None for a pass that draws nothing.
     pub(super) step_draws: Option<Vec<StepDraws>>,
@@ -147,9 +147,9 @@ impl PassPlan<'_> {
 /// ratchet; the CC values and the keyswitch slots; which sound and which keyswitch a tie would lengthen; how many ties
 /// the pass started with; and the draws of the steps' Probability, which each step that plays takes from.
 pub(super) struct PassSoFar<'r> {
-    pub(super) rolls: &'r mut DrawnWhenAsked,
-    pub(super) sounding: Vec<(Rational, Vec<Sound>)>,
-    pub(super) controls: Vec<Control>,
+    pub(super) rolls: &'r mut SeededRandom,
+    pub(super) sounding: Vec<(Rational, Vec<Playable>)>,
+    pub(super) controls: Vec<ControlChange>,
     pub(super) keyswitches: Vec<SwitchedSlots>,
     pub(super) tied_to: Option<usize>,
     switch_tied_to: Option<usize>,
@@ -158,7 +158,7 @@ pub(super) struct PassSoFar<'r> {
 
 impl<'r> PassSoFar<'r> {
     /// A pass with nothing played yet.
-    pub(super) fn new(rolls: &'r mut DrawnWhenAsked) -> PassSoFar<'r> {
+    pub(super) fn new(rolls: &'r mut SeededRandom) -> PassSoFar<'r> {
         PassSoFar {
             rolls,
             sounding: Vec::new(),
@@ -174,7 +174,7 @@ impl<'r> PassSoFar<'r> {
     pub(super) fn add_controls(&mut self, now: &StepNow<'_>) {
         for (lane, value) in now.values.cc.iter().enumerate() {
             if let Some(value) = value {
-                self.controls.push(Control {
+                self.controls.push(ControlChange {
                     time: now.time,
                     number: lane as i64,
                     value: *value,

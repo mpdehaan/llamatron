@@ -17,7 +17,7 @@ use llamatron_strings::text::fill;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
-use crate::sound::{NoteSound, ScaleNote, Sound};
+use crate::sound::{NoteSound, Playable, ScaleNote};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
 /// A down-up strum turns every second chord.
@@ -155,7 +155,7 @@ pub fn timed_events(
 
 /// The slots a clip's sounds make, each a start and the notes that sound there, in time order; a stable sort keeps
 /// positions that start together in the clip's order.
-fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
+fn slots_of(positions: &[Playable], scale: Option<&Scale>) -> Rendered<Vec<OnsetNotes>> {
     let mut slots = Vec::new();
     let mut start = Rational::ZERO;
     for position in positions {
@@ -168,7 +168,7 @@ fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
 
 /// A clip's own notes as NoteEvents, each moved by the clip's onset, strummed where the clip strums, and held within
 /// the clip, a glided note overlapping a different note that follows.
-fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEvent> {
+fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational) -> Vec<NoteEvent> {
     let mut timed = Vec::new();
     let mut strummed = 0;
     for (place, (slot_start, notes)) in slots.iter().enumerate() {
@@ -267,18 +267,18 @@ fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     timed
 }
 
-type Slot = (Rational, Vec<(i64, NoteSound)>);
+type OnsetNotes = (Rational, Vec<(i64, NoteSound)>);
 
 /// Add the slots a position sounds from a start, everything a held sound holds included.
 fn place(
-    position: &Sound,
+    position: &Playable,
     start: Rational,
     scale: Option<&Scale>,
-    slots: &mut Vec<Slot>,
+    slots: &mut Vec<OnsetNotes>,
 ) -> Rendered<()> {
     match position {
-        Sound::Held { sound, .. } => place(sound, start, scale, slots),
-        Sound::Phrase { parts, .. } => {
+        Playable::Held { sound, .. } => place(sound, start, scale, slots),
+        Playable::Phrase { parts, .. } => {
             let mut start = start;
             for part in parts {
                 place(part, start, scale, slots)?;
@@ -295,8 +295,8 @@ fn place(
 
 /// The note a degree plays in its scale, keeping the degree's length, and nothing for a sound that is no degree.
 /// Refused where the degree has no scale, or its note is outside the MIDI range.
-pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
-    let Sound::Degree { length, number, octave, scale_notes, half_steps } = sound else {
+pub fn degree_note(sound: &Playable, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
+    let Playable::Degree { length, number, octave, scale_notes, half_steps } = sound else {
         return Ok(None);
     };
     let Some(scale) = scale else {
@@ -310,19 +310,19 @@ pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<Note
 }
 
 /// A degree as the note its scale plays; anything else as it is.
-fn resolve_degree(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+fn resolve_degree(position: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
     match degree_note(position, scale)? {
-        Some(note) => Ok(Sound::Note(note)),
+        Some(note) => Ok(Playable::Note(note)),
         None => Ok(position.clone()),
     }
 }
 
 /// The notes one position sounds by MIDI number, in the order it holds them, keeping the longest of any pitch in the place of
 /// its first.
-fn sounding_notes(position: &Sound) -> Vec<(i64, NoteSound)> {
+fn sounding_notes(position: &Playable) -> Vec<(i64, NoteSound)> {
     match position {
-        Sound::Note(note) => vec![(note.midi, *note)],
-        Sound::Chord { notes, .. } => {
+        Playable::Note(note) => vec![(note.midi, *note)],
+        Playable::Chord { notes, .. } => {
             let mut found: Vec<(i64, NoteSound)> = Vec::new();
             for note in notes {
                 match found.iter_mut().find(|(midi, _)| *midi == note.midi) {

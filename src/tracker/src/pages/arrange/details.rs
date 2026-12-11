@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout as _;
-use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
+use llamatron_engine::shapes::{ShapeParts, StoredLoudness, StoredRampParts};
 use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
@@ -129,11 +129,11 @@ fn whole_percent(percent: Option<Rational>) -> i64 {
 }
 
 /// Whether a loudness ramp sets anything.
-fn sets_a_ramp(ramp: &WrittenRampParts) -> bool {
+fn sets_a_ramp(ramp: &StoredRampParts) -> bool {
     ramp.start.is_some() || ramp.end.is_some() || ramp.over.is_some()
 }
 
-fn velocity_lines(velocity: &WrittenVelocity) -> Vec<DetailLine> {
+fn velocity_lines(velocity: &StoredLoudness) -> Vec<DetailLine> {
     let ramps = sets_a_ramp(&velocity.ramp_in) || sets_a_ramp(&velocity.ramp_out);
     if velocity.level.is_none() && !ramps {
         return Vec::new();
@@ -230,7 +230,7 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
             lines.push(plain(named(marks::MSG_DETAILS_ADVANCE, &[(fill::ACTION, shown.into())])));
         }
     }
-    lines.extend(velocity_lines(&WrittenVelocity::of_clip(clip)));
+    lines.extend(velocity_lines(&StoredLoudness::of_clip(clip)));
     let shapes: Vec<(&str, ShapeParts)> =
         PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_clip(clip, shape))).collect();
     lines.extend(shape_lines(&shapes));
@@ -261,7 +261,7 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
         lines.push(plain(named(marks::MSG_DETAILS_TEMPO, &[(fill::TEMPO, tempo.as_str().into())])));
     }
     lines.extend(choice_groove_lines(scene.own(&scene::GROOVE)));
-    lines.extend(velocity_lines(&WrittenVelocity::of_scene(scene)));
+    lines.extend(velocity_lines(&StoredLoudness::of_scene(scene)));
     let shapes: Vec<(&str, ShapeParts)> =
         PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_scene(scene, shape))).collect();
     lines.extend(shape_lines(&shapes));

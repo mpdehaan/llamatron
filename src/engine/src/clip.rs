@@ -16,39 +16,39 @@ use llamatron_strings::text::fill;
 
 use crate::error::{refused, RenderError, Rendered};
 use crate::generators::timing::NudgePlan;
-use crate::groove::Groove;
+use crate::groove::GrooveOffsets;
 use crate::keyswitch::SwitchNote;
 use crate::positions::{fit_to_length, piece_of};
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 use crate::timing::{NoteEvent, StrumPlan};
 
 /// A CC value a clip sends: when, its number (a lane until the clip is finished, then the track's CC number), its value, and
 /// whether it slides to the next value for the same number rather than holding.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Control {
+pub struct ControlChange {
     pub time: Rational,
     pub number: i64,
     pub value: i64,
     pub slide: bool,
 }
 
-impl Control {
-    pub fn moved_by(&self, offset: Rational) -> Control {
-        Control { time: self.time + offset, ..*self }
+impl ControlChange {
+    pub fn moved_by(&self, offset: Rational) -> ControlChange {
+        ControlChange { time: self.time + offset, ..*self }
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
     pub name: Option<String>,
-    pub sounds: Vec<Sound>,
+    pub sounds: Vec<Playable>,
     pub scale: Option<Scale>,
     pub length: Option<Rational>,
     pub note_length: Option<Rational>,
     pub looping: bool,
     pub time_signature: Option<TimeSignature>,
     /// The CC values the clip sends, in time order.
-    pub controls: Vec<Control>,
+    pub controls: Vec<ControlChange>,
     /// The keyswitch notes the clip sends, in time order, which only the timing of what reaches an instrument plugin reads.
     pub keyswitches: Vec<SwitchNote>,
 }
@@ -58,7 +58,7 @@ pub struct Clip {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClipTiming {
     /// The groove the clip plays with.
-    pub groove: Option<Groove>,
+    pub groove: Option<GrooveOffsets>,
     /// How the clip's notes are rushed and dragged, or None.
     pub nudge: Option<NudgePlan>,
     /// How the clip strums its chords at the very end, or None.
@@ -136,7 +136,7 @@ impl Deref for FinishedClip {
 
 impl Clip {
     /// A clip of sounds in a scale, of no length of its own.
-    pub fn of(sounds: Vec<Sound>, scale: Option<Scale>) -> Clip {
+    pub fn of(sounds: Vec<Playable>, scale: Option<Scale>) -> Clip {
         Clip {
             name: None,
             sounds,
@@ -151,28 +151,28 @@ impl Clip {
     }
 
     /// The clip with CC values, put in time order, those at one time kept in the order given.
-    pub fn with_controls(mut self, mut controls: Vec<Control>) -> Clip {
+    pub fn with_controls(mut self, mut controls: Vec<ControlChange>) -> Clip {
         controls.sort_by_key(|control| control.time);
         self.controls = controls;
         self
     }
 
     /// The sounds with every missing length filled in from the note length, which a rendered clip's already are.
-    pub fn resolved_sounds(&self) -> Rendered<Vec<Sound>> {
+    pub fn resolved_sounds(&self) -> Rendered<Vec<Playable>> {
         self.sounds.iter().map(|sound| self.filled(sound)).collect()
     }
 
-    fn filled(&self, sound: &Sound) -> Rendered<Sound> {
+    fn filled(&self, sound: &Playable) -> Rendered<Playable> {
         Ok(match sound {
-            Sound::Phrase { length, parts } => Sound::Phrase {
+            Playable::Phrase { length, parts } => Playable::Phrase {
                 length: *length,
                 parts: parts.iter().map(|part| self.filled(part)).collect::<Rendered<_>>()?,
             },
-            Sound::Held { length, sound } => {
-                Sound::Held { length: *length, sound: Box::new(self.filled(sound)?) }
+            Playable::Held { length, sound } => {
+                Playable::Held { length: *length, sound: Box::new(self.filled(sound)?) }
             }
             other if other.length().is_some() => other.clone(),
-            Sound::Chord { notes, .. } => Sound::chord(
+            Playable::Chord { notes, .. } => Playable::chord(
                 notes.iter().map(|note| self.filled_note(note)).collect::<Rendered<_>>()?,
             ),
             other => other.with_length(Some(self.missing_length()?)),
@@ -192,7 +192,7 @@ impl Clip {
     }
 
     /// The resolved sounds, filling the clip's own length where it has one.
-    pub fn played_sounds(&self) -> Rendered<Vec<Sound>> {
+    pub fn played_sounds(&self) -> Rendered<Vec<Playable>> {
         let sounds = self.resolved_sounds()?;
         Ok(match self.length {
             None => sounds,
@@ -214,19 +214,19 @@ impl Clip {
 
     /// How long a sound lasts once its missing lengths are filled in, refused where filling it would be, worked out
     /// without making the filled sound.
-    fn filled_place(&self, sound: &Sound) -> Rendered<Rational> {
+    fn filled_place(&self, sound: &Playable) -> Rendered<Rational> {
         match sound {
-            Sound::Phrase { length, parts } => {
+            Playable::Phrase { length, parts } => {
                 for part in parts {
                     self.filled_place(part)?;
                 }
                 Ok(*length)
             }
-            Sound::Held { length, sound } => {
+            Playable::Held { length, sound } => {
                 self.filled_place(sound)?;
                 Ok(*length)
             }
-            Sound::Chord { length: None, notes } => self.longest_filled(notes),
+            Playable::Chord { length: None, notes } => self.longest_filled(notes),
             other => match other.length() {
                 Some(length) => Ok(length),
                 None => self.missing_length(),
@@ -280,7 +280,7 @@ impl Clip {
             sound_start = sound_end;
         }
         if sound_start < end {
-            sounds.push(Sound::Rest(end - sound_start.max(start)));
+            sounds.push(Playable::Rest(end - sound_start.max(start)));
         }
         Ok(Clip {
             name: self.name.clone(),
