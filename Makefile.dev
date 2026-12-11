@@ -30,6 +30,19 @@ test:  ## every crate's tests, in the quick build
 test-release:  ## every crate's tests, in the release build the push holds
 	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
+# The window's tests that open the real window, off the visible screen, one at a time; never run by the check.
+WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-to-end --profile commit-check \
+	--test end_to_end
+.PHONY: test-window measure-window
+
+test-window:  ## the window's tests through its test door, each opening the window off the visible screen
+	npm --prefix src/ux/tauri/web run --silent build
+	$(WINDOW_TESTS) -- --test-threads=1
+
+measure-window:  ## the window's speed: a key pressed 200 times through the test door, its numbers printed
+	npm --prefix src/ux/tauri/web run --silent build
+	$(WINDOW_TESTS) -- --nocapture painted_inside_the_budget
+
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 

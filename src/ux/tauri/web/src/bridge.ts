@@ -1,0 +1,42 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The only file that calls Rust: the three calls, and the test door's steps and answers. A description older than the
+// last applied is dropped.
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import type { LightReport, UserInput, WindowDescription } from './generated/descriptions';
+
+export type Apply = (description: WindowDescription) => void;
+
+let lastApplied = 0;
+let apply: Apply = () => {};
+
+function receive(description: WindowDescription): void {
+  if (description.revision <= lastApplied) return;
+  lastApplied = description.revision;
+  apply(description);
+}
+
+/** Asks for the whole window once, and applies every description from then on. */
+export async function connect(applyDescription: Apply): Promise<void> {
+  apply = applyDescription;
+  receive(await invoke<WindowDescription>('describe'));
+}
+
+/** Sends an input; resolves when its answer has been applied, at the time it was. */
+export async function perform(input: UserInput): Promise<number> {
+  receive(await invoke<WindowDescription>('perform', { input }));
+  return performance.now();
+}
+
+export function lights(): Promise<LightReport> {
+  return invoke<LightReport>('lights');
+}
+
+/** Runs each step the test door sends and gives back its answer; only a build with the door sends any. */
+export function onDoorStep(run: (step: string) => Promise<string>): Promise<unknown> {
+  return listen<string>('door-step', async (event) => {
+    await invoke('door_answer', { text: await run(event.payload) });
+  });
+}

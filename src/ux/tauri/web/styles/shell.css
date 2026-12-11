@@ -1,0 +1,136 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The shell: the top bar, the sidebar beside the page region, and the info bar, each a panel on the charcoal ground,
+   in the same place and of the same size on every page. */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at top, var(--ground-light), var(--ground-dark));
+  color: var(--number-ink);
+  font-family: var(--font-labels);
+  user-select: none;
+  cursor: default;
+}
+
+#window {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  height: 100%;
+  padding: var(--gap);
+  box-sizing: border-box;
+}
+
+.top-bar,
+.sidebar,
+.page-frame,
+.info-bar {
+  background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
+  border: var(--hairline) solid var(--panel-border);
+  border-radius: var(--panel-corner);
+  box-shadow: var(--panel-highlight), var(--panel-shadow);
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--gap) * 3);
+  height: var(--top-bar-height);
+  padding: 0 calc(var(--gap) * 2);
+  flex-shrink: 0;
+}
+
+.breadcrumbs {
+  display: flex;
+  gap: var(--gap);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
+  text-transform: uppercase;
+  color: var(--heading-ink);
+}
+
+.crumb {
+  text-decoration: underline;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+  color: var(--label-ink);
+}
+
+.saved {
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  color: var(--label-ink);
+}
+
+.clock {
+  margin-left: auto;
+  font-family: var(--font-numbers);
+  font-size: var(--number-size);
+  font-weight: var(--number-weight);
+  color: var(--number-ink);
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+}
+
+.page-frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stripe {
+  height: var(--stripe-height);
+  line-height: var(--stripe-height);
+  padding: 0 calc(var(--gap) * 2);
+  background: var(--page-color, transparent);
+  color: var(--page-caption, var(--heading-ink));
+  font-size: var(--label-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--label-spacing);
+  flex-shrink: 0;
+}
+
+.info-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  height: var(--info-bar-height);
+  padding: 0 calc(var(--gap) * 2);
+  flex-shrink: 0;
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  color: var(--label-ink);
+}
+
+.info-bar.refusal {
+  color: var(--heading-ink);
+}
+
+.icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: currentColor;
+}

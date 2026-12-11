@@ -17,6 +17,19 @@ check_started=$(date +%s)
 sh development/scripts/check_repository.sh
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
+    # The window's page, which the window's program embeds when it compiles: its type check and its build, where the
+    # change touches the window or the built page is missing.
+    page=src/ux/tauri/web
+    if printf '%s\n' "$changed" | grep -q '^src/ux/' || [ ! -f "$page/dist/index.html" ]; then
+        if [ ! -d "$page/node_modules" ]; then
+            echo "check before commit: the window's page needs its packages: run sh setup.sh" >&2
+            exit 1
+        fi
+        npm --prefix "$page" run --silent check
+        npm --prefix "$page" run --silent build
+    fi
+fi
+if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
     # commit check's own build, which the comparisons run (CLAUDE.md). The steps that take time run side by
     # side, each into a file of its own, which is shown whole where its step fails.

@@ -1,0 +1,43 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-ux-tauri"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The program with the window: the web engine's frame around llamatron-ux, the only code that names Tauri"
+publish = false
+
+[lib]
+name = "llamatron_ux_tauri"
+doctest = false
+
+[[bin]]
+name = "llamatron-window"
+path = "src/main.rs"
+
+# The tests of the real window, built only with the test door, run by `make -f Makefile.dev test-window`.
+[[test]]
+name = "end_to_end"
+path = "tests/end_to_end/main.rs"
+required-features = ["end-to-end"]
+
+[features]
+# The test door: steps read from standard input, run inside the page, answered on standard output.
+end-to-end = []
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+llamatron-ux = { path = ".." }
+serde_json = "1"
+tauri = "2"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = ["test"] }
+
+[lints]
+workspace = true

@@ -38,6 +38,27 @@ The graphical window's code is compiled with these libraries:
 | [serde](https://github.com/serde-rs/serde) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | Writing what the window shows for its page to draw, and reading what the page reports back (`src/ux/`) |
 | [serde_json](https://github.com/serde-rs/json) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | That writing and reading as JSON text, and the window's sample pages read from JSON files (`src/ux/`) |
 | [ts-rs](https://github.com/Aleph-Alpha/ts-rs) | Moritz Bischof | MIT | The page's TypeScript types, written from the window's Rust types (`src/ux/`) |
+| [Tauri](https://github.com/tauri-apps/tauri), with its [wry](https://github.com/tauri-apps/wry) and [tao](https://github.com/tauri-apps/tao) | the Tauri Programme within The Commons Conservancy; tao with the winit contributors | MIT or Apache-2.0 (tao Apache-2.0) | The window itself: the system's web engine showing the page, and the calls between the page and llamatron (`src/ux/tauri/`) |
+| [option-ext](https://github.com/soc/option-ext) | Simon Ochsenreither | MPL-2.0 | A helper of the library that finds the system's folders for Tauri, built into the window's program; its source is on crates.io under its license |
+| [cssparser](https://github.com/servo/rust-cssparser) and cssparser-macros | Simon Sapin | MPL-2.0 | Only while building: Tauri reads the built page with them before embedding it |
+| [selectors](https://github.com/servo/stylo) | the Servo Project Developers | MPL-2.0 | Only while building, as cssparser |
+| [dtoa-short](https://github.com/upsuper/dtoa-short) | Xidorn Quan | MPL-2.0 | Only while building, as cssparser |
+| [Preact](https://github.com/preactjs/preact) | Jason Miller | MIT | Putting what the window shows on its page, changing only what differs (`src/ux/tauri/web/`) |
+| [Tauri's JavaScript library](https://github.com/tauri-apps/tauri) | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | The page's calls to llamatron (`src/ux/tauri/web/src/bridge.ts`) |
+| [Font Awesome Free](https://github.com/FortAwesome/Font-Awesome), its solid icons | the Font Awesome Team, Fonticons, Inc. | the icons CC-BY-4.0, the code MIT | The icons on the window's page, only those it draws (`src/ux/tauri/web/src/icons.tsx`) |
+| [Inter](https://github.com/rsms/inter) | the Inter Project Authors | OFL-1.1 | The type of the window's labels and headings, its latin letters as the Fontsource project publishes them, with its license (`src/ux/tauri/web/fonts/labels/`) |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | the JetBrains Mono Project Authors | OFL-1.1 | The type of the window's numbers, as Inter, with its license (`src/ux/tauri/web/fonts/numbers/`) |
+| [VT323](https://github.com/phoikoi/VT323) | the VT323 Project Authors (Peter Hull) | OFL-1.1 | The pixel type on the window's glass, as Inter, with its license (`src/ux/tauri/web/fonts/glass/`) |
+
+The window's page is built with these tools, none of which is part of the program:
+
+| Work | Author | License | What llamatron uses |
+| --- | --- | --- | --- |
+| [Vite](https://github.com/vitejs/vite) | Evan You and the Vite contributors | MIT | Building the page into the files the program embeds |
+| [@preact/preset-vite](https://github.com/preactjs/preset-vite) | the Preact Team | MIT | Building the page's Preact code |
+| [TypeScript](https://github.com/microsoft/TypeScript) | the TypeScript authors | Apache-2.0 | Checking the page's types |
+| [Lightning CSS](https://github.com/parcel-bundler/lightningcss) | Devon Govett and the Parcel contributors | MPL-2.0 | Vite's reading of the page's style sheets |
+| [caniuse-lite](https://github.com/browserslist/caniuse-lite) | Ben Briggs, from the data of caniuse.com by Alexis Deveria | CC-BY-4.0 | Which web engines the built page must work in, for Vite's tools |
 
 ## Research Consulted
 

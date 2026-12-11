@@ -1,0 +1,35 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
+// toolkit changes only what differs.
+import { render } from 'preact';
+import type { WindowDescription } from './generated/descriptions';
+import { InfoBar } from './shell/InfoBar';
+import { PageFrame } from './shell/PageFrame';
+import { Sidebar } from './shell/Sidebar';
+import { TopBar } from './shell/TopBar';
+
+type Regions = Pick<WindowDescription, 'top_bar' | 'page' | 'info_bar'>;
+
+const shown: Regions = { top_bar: null, page: null, info_bar: null };
+
+function Window({ regions }: { regions: Regions }) {
+  return (
+    <>
+      <TopBar bar={regions.top_bar} />
+      <div class="middle">
+        <Sidebar />
+        <PageFrame page={regions.page} />
+      </div>
+      <InfoBar bar={regions.info_bar} />
+    </>
+  );
+}
+
+export function apply(description: WindowDescription): void {
+  shown.top_bar = description.top_bar ?? shown.top_bar;
+  shown.page = description.page ?? shown.page;
+  shown.info_bar = description.info_bar ?? shown.info_bar;
+  render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
+}

@@ -1,0 +1,4 @@
+# What the window's builds make again each time: the page's packages, which sh setup.sh installs from the lock file,
+# and the schemas tauri-build writes. The built page, web/dist/, is ignored with every dist/ folder.
+web/node_modules/
+gen/

@@ -1,0 +1,102 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The one place a color, a size, a font or a shadow is named; every other style sheet reads these. The fonts are
+   named by their part on the page, each in fonts/ with its license file. */
+
+@font-face {
+  font-family: 'labels';
+  font-weight: 600;
+  src: url('/labels/labels-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'labels';
+  font-weight: 700;
+  src: url('/labels/labels-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'numbers';
+  font-weight: 700;
+  src: url('/numbers/numbers-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'glass';
+  font-weight: 400;
+  src: url('/glass/glass-400.woff2') format('woff2');
+}
+
+:root {
+  /* The ground and the panels on it: depth by shading, never heavy borders. */
+  --ground-light: #23272c;
+  --ground-dark: #121417;
+  --panel-top: #22262b;
+  --panel-bottom: #1b1e22;
+  --panel-border: #2c3036;
+  --panel-corner: 12px;
+  --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
+  --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  --hairline: 1px;
+
+  /* Type: labels and headings, numbers, and the glass's pixel type. */
+  --font-labels: 'labels', sans-serif;
+  --font-numbers: 'numbers', monospace;
+  --font-glass: 'glass', monospace;
+  --label-size: 11px;
+  --label-weight: 600;
+  --label-spacing: 0.1em;
+  --label-ink: #a3aab4;
+  --heading-size: 13px;
+  --heading-weight: 700;
+  --heading-spacing: 0.14em;
+  --heading-ink: #f1f3f5;
+  --number-size: 13px;
+  --number-weight: 700;
+  --number-ink: #e3e7ec;
+  --glass-size: 20px;
+
+  /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
+  --amber-light: #ffd08a;
+  --amber-dark: #ff9a2e;
+  --amber-border: #ffb347;
+  --amber-number: #ffc56e;
+  --green-lit: #7dffb0;
+  --green-glow: #47ff98;
+  --green-off: #26392e;
+  --red-hot: #ff6b4a;
+  --set-value-ink: #ffffff;
+
+  /* The glass: backlit, its ink, the unlit segments, the bezel's shadow and the faint scanlines. */
+  --glass-backlight: #b6c784;
+  --glass-ink: #1b2810;
+  --glass-unlit: rgb(27 40 16 / 16%);
+  --glass-bezel: inset 0 2px 8px rgb(0 0 0 / 55%);
+  --glass-scanline: rgb(27 40 16 / 6%);
+  --glass-scanline-pitch: 3px;
+  --glass-corner: 6px;
+  --glass-margin: 36px;
+
+  /* The shell's regions. */
+  --gap: 8px;
+  --top-bar-height: 52px;
+  --info-bar-height: 32px;
+  --sidebar-width: 260px;
+  --stripe-height: 24px;
+  --icon-size: 1em;
+}
+
+/* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs), with the caption's ink the tracker
+   puts on it: black on a light color, white on a dark one. The color shows only in the stripe. */
+[data-page-color='Arrange'] { --page-color: rgb(0 200 230); --page-caption: #000000; }
+[data-page-color='Songs'] { --page-color: rgb(0 90 255); --page-caption: #ffffff; }
+[data-page-color='Patterns'] { --page-color: rgb(220 0 0); --page-caption: #ffffff; }
+[data-page-color='Generators'] { --page-color: rgb(220 0 220); --page-caption: #ffffff; }
+[data-page-color='Scales'] { --page-color: rgb(0 170 170); --page-caption: #ffffff; }
+[data-page-color='Grooves'] { --page-color: rgb(255 128 0); --page-caption: #000000; }
+[data-page-color='Mixers'] { --page-color: rgb(230 60 110); --page-caption: #ffffff; }
+[data-page-color='Instruments'] { --page-color: rgb(230 200 0); --page-caption: #000000; }
+[data-page-color='Draws'] { --page-color: rgb(190 90 255); --page-caption: #ffffff; }
+[data-page-color='SetFile'] { --page-color: rgb(128 128 128); --page-caption: #ffffff; }
+[data-page-color='Wizard'] { --page-color: rgb(0 255 255); --page-caption: #000000; }

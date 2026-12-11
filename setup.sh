@@ -49,6 +49,18 @@ else
     echo "jq was not installed; the corpus download and the build pruner after each commit need it."
 fi
 
+# The packages the window's page is built from, installed by npm from the page's lock file into
+# src/ux/tauri/web/node_modules/, only on a yes.
+if [ -d src/ux/tauri/web/node_modules ]; then
+    echo "The window's page packages are installed."
+elif ! command -v npm >/dev/null 2>&1; then
+    echo "npm is not installed, so the window's page cannot be built: install Node.js, then run sh setup.sh again."
+elif asked_yes "Install the window's page packages with npm, from the page's lock file?"; then
+    npm --prefix src/ux/tauri/web ci
+else
+    echo "The window's page packages were not installed; the window cannot be built without them."
+fi
+
 sh build.sh
 # The tools the commit check runs, for working on llamatron rather than using it, each installed only on a yes.
 sh development/scripts/install_check_tools.sh

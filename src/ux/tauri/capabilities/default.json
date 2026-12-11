@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The window's page may call the program's own commands and hear its events, and nothing else of the system",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}

@@ -1,0 +1,24 @@
+{
+  "productName": "llamatron",
+  "identifier": "net.laserllama.llamatron",
+  "build": {
+    "frontendDist": "web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "llamatron",
+        "width": 1280,
+        "height": 800,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}

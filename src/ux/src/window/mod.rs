@@ -42,14 +42,14 @@ pub enum PageInput {
     Drag(CursorPlace, f64),
 }
 
-/// One window: the pages open with where each one's cursor is, the sidebar's cursor and whether keys go to it, a
-/// refusal to show, and what was last described of each region.
+/// One window: the pages open with where each one's cursor is, the sidebar's cursor and whether keys go to it, what the
+/// info bar tells until the next input, and what was last described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar_cursor: Option<CursorPlace>,
     is_in_sidebar: bool,
-    is_refused: bool,
+    notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
 }
@@ -72,7 +72,7 @@ impl Default for UxWindow {
             trail: PageTrail::at_arrange(),
             sidebar_cursor: None,
             is_in_sidebar: false,
-            is_refused: false,
+            notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
         }
@@ -83,7 +83,7 @@ impl UxWindow {
     /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until
     /// the next input.
     pub fn perform(&mut self, input: UserInput) -> Vec<EngineRequest> {
-        self.is_refused = false;
+        self.notice = InfoBarDescription::default();
         match input {
             UserInput::Key(stroke) => {
                 if let Some(key) = tracker_key(&stroke) {
@@ -105,11 +105,6 @@ impl UxWindow {
         self.revision += 1;
         let page = self.describe_page();
         let sidebar = self.samples.sidebar(self.sidebar_cursor.as_ref());
-        let info_bar = if self.is_refused {
-            self.samples.refusal().clone()
-        } else {
-            InfoBarDescription::default()
-        };
         let described = &mut self.described;
         WindowDescription {
             revision: self.revision,
@@ -117,13 +112,18 @@ impl UxWindow {
             sidebar: changed(&mut described.sidebar, sidebar),
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, SubwindowDescription::Closed),
-            info_bar: changed(&mut described.info_bar, info_bar),
+            info_bar: changed(&mut described.info_bar, self.notice.clone()),
         }
     }
 
     /// What moves at the screen's rate: each light's state and the clock.
     pub fn lights(&self) -> LightReport {
         self.samples.lights().clone()
+    }
+
+    /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
+    pub fn show_failure(&mut self, text: String) {
+        self.notice = InfoBarDescription { text, is_refusal: true };
     }
 
     /// Open a page over the others.
@@ -183,7 +183,7 @@ impl UxWindow {
             SampleMove::Cursor(place) => visit.cursor = Some(place),
             SampleMove::TabShown => visit.cursor = None,
             SampleMove::Open(address) => self.open_page(address),
-            SampleMove::Refused => self.is_refused = true,
+            SampleMove::Refused => self.notice = self.samples.refusal().clone(),
             SampleMove::Nothing => {}
         }
     }

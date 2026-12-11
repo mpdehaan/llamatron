@@ -1,0 +1,21 @@
+{
+  "name": "llamatron-window-page",
+  "description": "The page llamatron's window draws: descriptions from Rust put on the page, inputs sent back",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "vite build --logLevel warn"
+  },
+  "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "7.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

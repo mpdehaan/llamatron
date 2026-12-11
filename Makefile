@@ -11,6 +11,7 @@ MANIFEST := --manifest-path src/Cargo.toml
 
 .PHONY: help setup build clean run record site docs serve-docs install-fluidsynth install-blackhole demos-midi \
 	demos-wav demos-live fetch-corpus
+.PHONY: newux-build
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
@@ -26,6 +27,10 @@ clean:  ## remove what the builds and the tools make and can make again, leaving
 
 run: build  ## open the tracker, on SET= where given
 	./llamatron.sh $(SET)
+
+newux-build:  ## build llamatron's window and open it on its sample pages
+	sh development/scripts/build_window.sh
+	src/target/release/llamatron-window
 
 install-fluidsynth:  ## install FluidSynth and a General MIDI SoundFont, each on a yes
 	sh user_scripts/install_fluidsynth.sh
