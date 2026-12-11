@@ -16,7 +16,7 @@ use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, MIX, SCRAPE, STEREO, UN
 use crate::dsp::tape_transport::{
     MotionAmounts, TransportRates, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::FULL_PERCENT;
 
 /// The tape machine whose transport sways the sound.

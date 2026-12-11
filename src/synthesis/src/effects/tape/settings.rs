@@ -13,7 +13,7 @@ use llamatron_strings::synths;
 use super::{
     constants, text, ASPERITY, BUMP, DRIVE, DROPOUTS, FLUTTER, HISS, MIX, SPEED, STEREO, WEAR, WOW,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 /// How fast the tape runs, in inches a second.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

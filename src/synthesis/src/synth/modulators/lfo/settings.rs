@@ -13,7 +13,7 @@ use llamatron_core::units::seconds;
 use super::{DIVISION, FADE_IN, KEY, RATE, RATIO, RESTART, SHAPE, SPEED, SYNC};
 use crate::constants::spec;
 use crate::registry;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::modulators::{slot_layout, CompiledLfo, LfoRestart, LfoShape, ON, SHAPES};
 use crate::synth::speeds as speed;
 

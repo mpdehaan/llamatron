@@ -10,7 +10,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
 use super::{constants, text, HIGH_FREQ, HIGH_SLOPE, LOW_FREQ, LOW_SLOPE};
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CutFilterEffect {

@@ -13,7 +13,7 @@ use super::{
     constants, BASS, CROSSOVER, DECAY_OPTIMUM, DEPTH, DIFFUSION, MID, MIX, MODE_ENHANCE, PRE_DELAY,
     PROGRAM, TREBLE_DECAY,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reverb1Effect {

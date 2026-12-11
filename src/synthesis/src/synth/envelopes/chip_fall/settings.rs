@@ -10,7 +10,7 @@ use llamatron_core::editing::settings::Settings;
 use super::sound::Repeat;
 use super::{ChipFall, LOOP, PACE};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 #[derive(Clone, Debug, PartialEq)]

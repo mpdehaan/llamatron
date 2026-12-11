@@ -10,7 +10,7 @@ use llamatron_core::editing::word::ClosedSet;
 
 use super::{ACID_WAVE, TUNING};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::{
     detuning, oscillators_layout, CompiledOscillators, OscillatorSettings,
 };

@@ -14,7 +14,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpCircuit, CompiledAmp};
 
 /// A saturating circuit: its type's name, its kind, and its Response and Drive, each starting where the circuit does.

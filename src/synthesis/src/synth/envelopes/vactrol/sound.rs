@@ -36,6 +36,7 @@ pub fn vactrol(cell: VactrolCell) -> CompiledEnvelope {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
+    use llamatron_core::units::seconds_from_tenths;
 
     use crate::constants::spec;
     use crate::dsp::PERCENT;
@@ -49,8 +50,6 @@ mod tests {
     fn a_struck_vactrol_peaks_and_falls_to_a_tenth_by_its_fall_time() {
         let slow_cell = (photocell::SLOW_RESPONSE * PERCENT).round() as i64;
         let (_, fall) = photocell::rested_times(photocell::SLOW_RESPONSE);
-        let tenths_a_second =
-            crate::Read::SecondsFromTenths.divisor().expect("tenths read as seconds");
         let at_fall = |strike_tenths: i64| {
             let part = compiled(
                 &spec(&[
@@ -61,7 +60,7 @@ mod tests {
                 ]),
                 0.0,
             );
-            let strike = strike_tenths as f64 / tenths_a_second;
+            let strike = seconds_from_tenths(strike_tenths);
             let mut memory = EnvelopeMemory::default();
             let (mut state, _, _) = part.start(&mut memory, 1.0, 0.0);
             let level_at = |state: &mut EnvelopeState, age: f64| {

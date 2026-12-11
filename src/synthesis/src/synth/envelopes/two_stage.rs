@@ -11,7 +11,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::seconds;
 
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::adsr::{compiled, EnvelopeStages, Stages};
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 

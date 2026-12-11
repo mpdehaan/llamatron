@@ -5,9 +5,15 @@
 //! built from, by the name a spec gives it. A name no registry holds builds nothing rather than falling through to
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
-#[cfg(test)]
+use llamatron_core::data::Data;
+
 use crate::constants::spec;
 use crate::Part;
+
+/// What a part's data starts with, before its settings: its type's word.
+pub fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
+    vec![(spec::TYPE, Data::text(kind))]
+}
 
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
 pub struct RegistryEntry<Build: 'static> {

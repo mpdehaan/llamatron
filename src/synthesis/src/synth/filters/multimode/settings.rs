@@ -10,7 +10,7 @@ use llamatron_core::editing::word::ClosedSet;
 
 use super::MODE;
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
     filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,

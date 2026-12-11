@@ -9,11 +9,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
-use llamatron_core::editing::format::Zone;
+use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{shown, synths};
-
-use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
 pub mod constants;
 pub mod declared;
@@ -21,7 +18,6 @@ pub mod drums;
 pub mod dsp;
 pub mod effects;
 pub mod registry;
-pub mod settings;
 pub mod synth;
 pub mod values;
 
@@ -67,35 +63,6 @@ impl Preset {
             _ => None,
         }
     }
-}
-
-/// What a setting is on the instrument page.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Control {
-    /// A whole number between its ends, typed or stepped.
-    Number { lowest: i64, highest: i64 },
-    /// A whole number between its ends drawn as a gauge, its value shown in its unit, or by a word where it is zero.
-    Bounded { lowest: i64, highest: i64, unit: &'static str, zero: Option<&'static str> },
-    /// A number between its ends drawn as a gauge, shown in its unit.
-    Gauge { lowest: i64, highest: i64, unit: Unit },
-    /// On or off.
-    Toggle,
-    /// One of a list of choices, each shown by the name at its place.
-    Choice { choices: &'static [&'static str], names: &'static [&'static str] },
-    /// One of a list of numbers, stored as its number and shown through its format; 0, first where it is offered,
-    /// is shown by a word of its own, such as Off.
-    Steps { values: &'static [i64], format: StepFormat },
-    /// One of the parts its kind registers, the empty one first, then each by its name.
-    Part,
-    /// A rate of the SID chip's envelope, 0 to its highest, shown with the milliseconds it takes, which the list holds
-    /// for each step.
-    SidTime { highest: i64, milliseconds: &'static [i64] },
-    /// A Rate in percent at the Speed of the setting of this key, shown with the hertz it gives there.
-    Rate { speed: &'static str },
-    /// A value its tab draws with fields of its own, such as Basic's oscillators or a kit's voices.
-    ByTab,
-    /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.
-    Zoned { highest: i64, zones: &'static [Zone] },
 }
 
 /// The unit a gauge's number is shown in.
@@ -155,126 +122,8 @@ impl Unit {
     }
 }
 
-/// How a choice among numbers shows its numbers: a frequency in hertz or kilohertz, a slope in decibels an octave, an
-/// organ's footage, a sub's octaves under its oscillator, or a plain count. Each shows 0, where offered, by its word.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StepFormat {
-    Frequency,
-    Slope,
-    Footage,
-    SubOctaves,
-    Count,
-}
-
-impl StepFormat {
-    /// A number as the format shows it.
-    pub fn shown(self, number: i64) -> String {
-        match self {
-            StepFormat::Frequency => shown::frequency(number),
-            StepFormat::Slope => shown::slope(number),
-            StepFormat::Footage => shown::footage(number),
-            StepFormat::SubOctaves => shown::sub_octaves(number),
-            StepFormat::Count => shown::count(number),
-        }
-    }
-}
-
-/// How the backend reads a setting: as it is written, a percentage as a fraction, or milliseconds or tenths of one
-/// as seconds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Read {
-    AsWritten,
-    Fraction,
-    Seconds,
-    SecondsFromTenths,
-}
-
-const TENTHS_OF_MILLISECONDS: f64 = 10000.0;
-
-impl Read {
-    /// What the written number is divided by for the backend, where it is read as a number of another unit.
-    pub fn divisor(self) -> Option<f64> {
-        match self {
-            Read::AsWritten => None,
-            Read::Fraction => Some(PERCENT),
-            Read::Seconds => Some(MILLISECONDS_A_SECOND),
-            Read::SecondsFromTenths => Some(TENTHS_OF_MILLISECONDS),
-        }
-    }
-}
-
-/// The most a percent holds, and the longest time a time's gauge reaches, in milliseconds.
+/// The most a percent holds.
 pub const FULL_PERCENT: i64 = 100;
-const LONGEST_TIME_MS: i64 = 10_000;
-
-impl Control {
-    /// A number between its ends drawn as a gauge, shown in its unit.
-    pub const fn gauge(lowest: i64, highest: i64, unit: Unit) -> Control {
-        Control::Gauge { lowest, highest, unit }
-    }
-}
-
-impl Setting {
-    /// A setting of a control, starting at its default: read as it is written, with no short label.
-    pub const fn new(
-        key: &'static str,
-        label: &'static str,
-        control: Control,
-        default: Preset,
-    ) -> Setting {
-        Setting { key, label, shown: None, control, default, read: Read::AsWritten }
-    }
-
-    /// A share from none to all, in percent, drawn as a gauge and read as a fraction.
-    pub const fn percent(key: &'static str, label: &'static str, default: i64) -> Setting {
-        Setting {
-            read: Read::Fraction,
-            ..Setting::new(
-                key,
-                label,
-                Control::gauge(0, FULL_PERCENT, Unit::Percent),
-                Preset::Whole(default),
-            )
-        }
-    }
-
-    /// A time from none to ten seconds, in milliseconds, drawn as a gauge and read as seconds.
-    pub const fn time(key: &'static str, label: &'static str, default: i64) -> Setting {
-        Setting {
-            read: Read::Seconds,
-            ..Setting::new(
-                key,
-                label,
-                Control::gauge(0, LONGEST_TIME_MS, Unit::Milliseconds),
-                Preset::Whole(default),
-            )
-        }
-    }
-
-    /// A setting that is on or off, and starts on.
-    pub const fn on(key: &'static str, label: &'static str) -> Setting {
-        Setting::new(key, label, Control::Toggle, Preset::Flag(true))
-    }
-
-    /// A setting that is on or off, and starts off.
-    pub const fn off(key: &'static str, label: &'static str) -> Setting {
-        Setting::new(key, label, Control::Toggle, Preset::Flag(false))
-    }
-}
-
-/// One setting of a part.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Setting {
-    /// Its key in the set file and the spec.
-    pub key: &'static str,
-    /// Its label, filled with the number of the slot it is in, and the short label its tab shows beside it, where it
-    /// shows one.
-    pub label: &'static str,
-    pub shown: Option<&'static str>,
-    pub control: Control,
-    pub default: Preset,
-    pub read: Read,
-}
 
 /// One part, such as an oscillator: its name in the set file and on a picker, what it offers the Mod Matrix and the
 /// connections it switches off. Its settings are its object's.

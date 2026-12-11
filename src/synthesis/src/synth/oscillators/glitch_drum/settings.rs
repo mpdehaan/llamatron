@@ -15,7 +15,7 @@ use super::{
     text, ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, MODE, MORPH, SOURCE, SPREAD,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::grain::GRAIN;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 

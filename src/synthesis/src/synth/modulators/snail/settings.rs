@@ -12,7 +12,7 @@ use super::{
     CIRCUIT_COUNT, LANES, SLOW, SLOWER, SLOWER_SPEED, SLOWEST_SPEED, SLOW_SPEED, WEIGHTED_COUNT,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::modulators::{slot_layout, ON};
 
 /// A Snail's settings as its sound reads them: its weightings, each a share from -1 to 1, and about how long a trip of

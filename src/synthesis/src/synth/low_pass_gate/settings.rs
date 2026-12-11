@@ -23,7 +23,7 @@ use super::{
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 impl ClosedSet for GateTrigger {
     const ALL: &'static [GateTrigger] = &[

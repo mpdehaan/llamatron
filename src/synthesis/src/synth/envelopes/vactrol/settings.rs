@@ -11,7 +11,7 @@ use llamatron_core::units::{seconds_from_tenths, share};
 
 use super::{vactrol, VactrolCell, AGE, MEMORY, RESPONSE, STABILITY, TRIGGER, TRIGGER_TIME};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 use crate::synth::photocell::CellLighting;
 

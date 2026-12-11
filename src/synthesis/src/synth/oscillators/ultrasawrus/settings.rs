@@ -12,7 +12,7 @@ use llamatron_strings::synths;
 
 use super::{text, CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
 /// How many saws the main stack holds.

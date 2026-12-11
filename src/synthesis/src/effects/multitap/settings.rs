@@ -24,7 +24,7 @@ use super::{
     TAP_MS_WIDTH, TIME_CHANGE, TONE, WOW,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 /// How a tap reaches a changed time: fading from the old to the new, or gliding the head along the line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

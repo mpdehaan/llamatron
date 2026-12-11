@@ -11,7 +11,7 @@ use llamatron_core::editing::word::ClosedSet;
 use super::tones::{DRIVERS, LETTERS};
 use super::{DRIVEN_BY, TONE};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::grain::GRAIN;
 use crate::synth::oscillators::{oscillators_layout, CompiledOscillators, OscillatorSettings};
 

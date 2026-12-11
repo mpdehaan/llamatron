@@ -15,7 +15,7 @@ use super::{
     AcidGate, ACCENT, ACCENT_DECAY, ACCENT_SWEEP, ACCENT_THRESHOLD, AMP_DECAY, CIRCUIT, SOFT_ATTACK,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, SHORTEST_ATTACK, SHORTEST_TIME};
 

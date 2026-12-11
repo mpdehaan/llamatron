@@ -9,7 +9,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
 use super::{constants, BITS, DITHER, MIX, RATE};
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct BitcrushEffect {

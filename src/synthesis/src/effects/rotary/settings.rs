@@ -14,7 +14,7 @@ use super::{
     constants, DrumSpeed, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, MIX, SPEED, WIDTH,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 impl ClosedSet for DrumSpeed {
     const ALL: &'static [DrumSpeed] = &[DrumSpeed::WithHorn, DrumSpeed::Slow, DrumSpeed::Stopped];

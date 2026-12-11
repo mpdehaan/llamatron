@@ -13,7 +13,7 @@ use super::{
     constants, text, BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ,
     MIX, SHELF,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgramEqEffect {

@@ -18,11 +18,9 @@ use crate::{every_rust_file, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPA
 
 /// The names two declarations may still share, each exactly twice, until the change that deletes the second; a name
 /// leaves the list in that change, and one no longer declared twice is reported, so the list cannot go stale.
-const ALLOWED_TWICE: [&str; 2] = [
+const ALLOWED_TWICE: [&str; 1] = [
     // The generator views' choice of page layout goes with those views, leaving the tracker's layout of a page.
     "PageLayout",
-    // The synthesis crate's old description of a setting goes, leaving the model's.
-    "Setting",
 ];
 /// How many declarations an allowed name has until the second goes.
 const ALLOWED_COUNT: usize = 2;

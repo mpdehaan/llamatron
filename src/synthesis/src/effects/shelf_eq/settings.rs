@@ -13,7 +13,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
 use super::{constants, text, HIGH_BAND, LOW_BAND};
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 /// One shelf's keys: where it starts, in hertz, how far it lifts or cuts, in half decibels, and its slope, in decibels
 /// an octave.

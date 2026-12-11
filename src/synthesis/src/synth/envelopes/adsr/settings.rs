@@ -10,7 +10,7 @@ use llamatron_core::units::{seconds, share};
 
 use super::{compiled, EnvelopeStages, Stages, DECAY, HOLD, SNAP, SUSTAIN};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 
 #[derive(Clone, Debug, PartialEq)]

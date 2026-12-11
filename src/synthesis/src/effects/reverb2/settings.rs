@@ -14,7 +14,7 @@ use super::{
     constants, DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY,
     HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, MIX, POSITION, PRE_DELAY, PROGRAM,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 /// Reverb 2's programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

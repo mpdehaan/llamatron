@@ -17,7 +17,7 @@ use super::{
     CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::{
     part_column_heading, text, CompiledOscillators, OscillatorSettings,
 };

@@ -12,7 +12,7 @@ use llamatron_core::units::share;
 use super::{envelope_mapping, CIRCUIT, DIODE_PUSH, ENV_MOD_DIP, FILTER_FM, FM_OCTAVES};
 use crate::constants::spec;
 use crate::dsp::OCTAVE;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{

@@ -11,7 +11,7 @@ use llamatron_core::units::share;
 
 use super::{AMP_CHARACTER, RESPONSE};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::amp::{amp_layout, AmpCircuit, CompiledAmp};
 
 #[derive(Clone, Debug, PartialEq)]

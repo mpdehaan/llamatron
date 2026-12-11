@@ -9,7 +9,7 @@ use llamatron_core::editing::settings::Settings;
 
 use super::{sid_adsr, SidSteps, ATTACK, DECAY, RELEASE, SUSTAIN};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 #[derive(Clone, Debug, PartialEq)]

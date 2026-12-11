@@ -11,7 +11,7 @@ use llamatron_core::editing::word::ClosedSet;
 use super::{ChipSteps, LEVEL_DIRECTION, LEVEL_PACE, START_LEVEL};
 use crate::constants::file_format::ChipDirection;
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 /// Which way the chip steps its level.

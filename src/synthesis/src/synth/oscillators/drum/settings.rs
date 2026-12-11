@@ -8,7 +8,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::{drum_voice, oscillators_layout};
 
 #[derive(Clone, Debug, PartialEq)]

@@ -11,7 +11,7 @@ use llamatron_core::units::share;
 use super::{BASS_COMPENSATION, SLOPE};
 use crate::constants::spec;
 use crate::dsp::four_stages::STAGES;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
     filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,

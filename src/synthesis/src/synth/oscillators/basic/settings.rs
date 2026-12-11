@@ -15,7 +15,7 @@ use llamatron_strings::text::fill;
 use super::oscillator::{BasicOscillator, OscillatorWave};
 use super::{PLAYED, SHOWN_NUMBER, WAVEFORM};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::text;
 
 /// How the page edits one oscillator.

@@ -14,7 +14,7 @@ use llamatron_strings::{messages, named};
 use super::arpeggio::MOST_STEPS;
 use super::{ARPEGGIO, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::{
     detuning, oscillators_layout, CompiledOscillators, OscillatorSettings, SidWave,
 };

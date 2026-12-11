@@ -15,7 +15,7 @@ use llamatron_strings::synths;
 
 use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::oscillators::chip::{DUTY, NOISE};
 use crate::synth::oscillators::{detuning, CompiledOscillators, OscillatorSettings};
 

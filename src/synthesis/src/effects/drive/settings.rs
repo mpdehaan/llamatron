@@ -11,7 +11,7 @@ use llamatron_strings::synths;
 
 use super::{DriveCurve, AMOUNT, CURVE, MIX};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 impl ClosedSet for DriveCurve {
     const ALL: &'static [DriveCurve] =

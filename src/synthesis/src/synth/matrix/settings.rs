@@ -11,7 +11,7 @@ use llamatron_strings::synths;
 
 use super::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
 /// Whether a route that reads a source swinging both ways moves its destination both ways, or one way alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
