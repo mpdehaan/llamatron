@@ -12,9 +12,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
 use llamatron_core::editing::format::Zone;
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::RotaryEffect;
 pub use self::sound::*;
@@ -29,29 +29,31 @@ const SPEED_ZONES: [Zone; 3] = [
     Zone::from(constants::FAST, text::MSG_FAST_SHOWN),
 ];
 
-pub static SPEED: Key<Whole> =
+pub static SPEED: SettingDeclaration<Whole> =
     keys::zoned(constants::SPEED, text::MSG_SPEED_LABEL, constants::FAST, &SPEED_ZONES)
         .starting(constants::SLOW)
         .short(text::MSG_SPEED_SHOWN);
-pub static DRUM_SPEED: Key<Choice<DrumSpeed>> = Key::new(
+pub static DRUM_SPEED: SettingDeclaration<Choice<DrumSpeed>> = SettingDeclaration::new(
     constants::DRUM_SPEED,
     text::MSG_DRUM_SPEED_LABEL,
     Choice::named(text::MSG_DRUM_SPEED_NAMES),
 )
 .short(text::MSG_DRUM_SPEED_SHOWN);
 /// How quickly the rotors change speed: at its middle the cabinet's own times, quicker above, slower below.
-pub static ACCELERATION: Key<Whole> =
+pub static ACCELERATION: SettingDeclaration<Whole> =
     keys::percent(constants::ACCELERATION, text::MSG_ACCELERATION_LABEL, 50)
         .short(text::MSG_ACCELERATION_SHOWN);
-pub static DRIVE: Key<Whole> =
+pub static DRIVE: SettingDeclaration<Whole> =
     keys::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 20).short(text::MSG_DRIVE_SHOWN);
-pub static DISTANCE: Key<Whole> = keys::percent(constants::DISTANCE, text::MSG_DISTANCE_LABEL, 40)
-    .short(text::MSG_DISTANCE_SHOWN);
-pub static WIDTH: Key<Whole> =
+pub static DISTANCE: SettingDeclaration<Whole> =
+    keys::percent(constants::DISTANCE, text::MSG_DISTANCE_LABEL, 40)
+        .short(text::MSG_DISTANCE_SHOWN);
+pub static WIDTH: SettingDeclaration<Whole> =
     keys::percent(constants::WIDTH, text::MSG_WIDTH_LABEL, 70).short(text::MSG_WIDTH_SHOWN);
-pub static BALANCE: Key<Whole> = keys::signed_percent(constants::BALANCE, text::MSG_BALANCE_LABEL)
-    .short(text::MSG_BALANCE_SHOWN);
-pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+pub static BALANCE: SettingDeclaration<Whole> =
+    keys::signed_percent(constants::BALANCE, text::MSG_BALANCE_LABEL)
+        .short(text::MSG_BALANCE_SHOWN);
+pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: spec::ROTARY,

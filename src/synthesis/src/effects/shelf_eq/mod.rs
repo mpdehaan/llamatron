@@ -16,9 +16,9 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
 pub use self::settings::{ShelfBand, ShelfEqEffect};
@@ -44,25 +44,29 @@ const SLOPE_START: i64 = 6;
 const FIRM_SLOPE: i64 = 12;
 
 /// A shelf's gain, up to its most either way.
-const fn gain(name: &'static str, label: &'static str) -> Key<Whole> {
+const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
     keys::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
 }
 
 /// A shelf's slope, gentle or firm.
-const fn slope(name: &'static str, label: &'static str) -> Key<Step> {
+const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<Step> {
     keys::steps(name, label, &SLOPES, shown::slope)
         .starting(SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN)
 }
 
-pub static LOW_FREQ: Key<Step> =
+pub static LOW_FREQ: SettingDeclaration<Step> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_GAIN: Key<Whole> = gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub static LOW_SLOPE: Key<Step> = slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub static HIGH_FREQ: Key<Step> =
+pub static LOW_GAIN: SettingDeclaration<Whole> =
+    gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
+pub static LOW_SLOPE: SettingDeclaration<Step> =
+    slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
+pub static HIGH_FREQ: SettingDeclaration<Step> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_GAIN: Key<Whole> = gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub static HIGH_SLOPE: Key<Step> = slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
+pub static HIGH_GAIN: SettingDeclaration<Whole> =
+    gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
+pub static HIGH_SLOPE: SettingDeclaration<Step> =
+    slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.
 const LOW_BAND: ShelfBand = ShelfBand { frequency: &LOW_FREQ, gain: &LOW_GAIN, slope: &LOW_SLOPE };

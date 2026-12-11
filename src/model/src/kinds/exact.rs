@@ -7,10 +7,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::Offered;
 use llamatron_core::editing::control::Control;
-use llamatron_core::editing::key::Wording;
 use llamatron_core::editing::kind::Kind;
 use llamatron_core::editing::plain::{AsPlain, Plain};
 use llamatron_core::editing::refusal::{Refusal, Refused};
+use llamatron_core::editing::setting_declaration::Wording;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, Value};

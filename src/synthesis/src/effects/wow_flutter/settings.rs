@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::Word;
 use llamatron_strings::synths;
@@ -57,7 +57,9 @@ pub struct WowFlutterEffect {
 impl WowFlutterEffect {
     /// How much each of its movements sways the tape, each a share from 0 to 1.
     pub fn movement(&self) -> Movement {
-        let share = |key: &Key<Whole>| (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0);
+        let share = |key: &SettingDeclaration<Whole>| {
+            (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0)
+        };
         Movement {
             wow: share(&WOW),
             flutter: share(&FLUTTER),

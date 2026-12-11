@@ -12,11 +12,11 @@ use crate::editing::band::Band;
 use crate::editing::column::Column;
 use crate::editing::control::Control;
 use crate::editing::format::Format;
-use crate::editing::key::{Key, KeyId};
 use crate::editing::kind::Kind;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::{Refusal, Refused};
 use crate::editing::row::{Line, Row};
+use crate::editing::setting_declaration::{KeyId, SettingDeclaration};
 use crate::editing::settings::Settings;
 use crate::editing::shown::Shown;
 use crate::editing::tab::Tab;
@@ -44,17 +44,21 @@ pub trait Described<C = ()>: Clone + 'static {
     }
 
     /// What plays: its own value, else the key's start.
-    fn get<K: Kind>(&self, key: &Key<K>) -> K::Value {
+    fn get<K: Kind>(&self, key: &SettingDeclaration<K>) -> K::Value {
         self.settings().get(key)
     }
 
     /// The value the object holds; None where it leaves the setting out.
-    fn own<K: Kind>(&self, key: &Key<K>) -> Option<K::Value> {
+    fn own<K: Kind>(&self, key: &SettingDeclaration<K>) -> Option<K::Value> {
         self.settings().own(key)
     }
 
     /// Stores a value the key takes, None taking the setting out; otherwise the key's refusal.
-    fn set<K: Kind>(&mut self, key: &Key<K>, value: Option<K::Value>) -> Result<(), Refusal> {
+    fn set<K: Kind>(
+        &mut self,
+        key: &SettingDeclaration<K>,
+        value: Option<K::Value>,
+    ) -> Result<(), Refusal> {
         self.settings_mut().set(key, value)
     }
 }
@@ -87,13 +91,13 @@ pub struct Entry<O, C = ()> {
 }
 
 impl<O: Described<C>, C> Entry<O, C> {
-    pub fn of<K: Kind>(key: &'static Key<K>) -> Entry<O, C> {
+    pub fn of<K: Kind>(key: &'static SettingDeclaration<K>) -> Entry<O, C> {
         Entry::through(key, |object: &mut O, value| object.set(key, value))
     }
 
     /// A key whose value is stored through a method of the object that does more than store it.
     pub fn through<K: Kind>(
-        key: &'static Key<K>,
+        key: &'static SettingDeclaration<K>,
         set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + Clone + 'static,
     ) -> Entry<O, C> {
         Entry {
@@ -160,7 +164,7 @@ impl<O: Described<C>, C> Entry<O, C> {
 /// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
 /// the key is optional.
 fn key_value<O: Described<C>, C, K: Kind>(
-    key: &'static Key<K>,
+    key: &'static SettingDeclaration<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
 ) -> Value<O> {
     let own = move |object: &O| plain_of(key, object.own(key));
@@ -172,12 +176,15 @@ fn key_value<O: Described<C>, C, K: Kind>(
     Value::plain(own, store, played)
 }
 
-fn plain_of<K: Kind>(key: &Key<K>, value: Option<K::Value>) -> Plain {
+fn plain_of<K: Kind>(key: &SettingDeclaration<K>, value: Option<K::Value>) -> Plain {
     value.map_or(Plain::Nothing, |value| key.kind().to_plain(&value))
 }
 
 /// The typed value a plain value stands for, None for nothing; refused where it is of another kind.
-fn typed_value<K: Kind>(key: &Key<K>, plain: &Plain) -> Result<Option<K::Value>, Refusal> {
+fn typed_value<K: Kind>(
+    key: &SettingDeclaration<K>,
+    plain: &Plain,
+) -> Result<Option<K::Value>, Refusal> {
     if *plain == Plain::Nothing {
         return Ok(None);
     }
@@ -186,7 +193,7 @@ fn typed_value<K: Kind>(key: &Key<K>, plain: &Plain) -> Result<Option<K::Value>,
 
 /// A setting's value as the data writes it, where the object holds one the key takes; left out where it is the
 /// key's start, unless the key is optional and plays nothing of its own when left out.
-fn written_value<K: Kind>(settings: &Settings, key: &Key<K>) -> Option<Data> {
+fn written_value<K: Kind>(settings: &Settings, key: &SettingDeclaration<K>) -> Option<Data> {
     let held = settings.held(key.name())?;
     let own = key.taken(held).ok()?;
     (key.is_optional() || own != key.start()).then(|| held.clone())
@@ -329,12 +336,13 @@ mod tests {
     }
     use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME};
 
-    static LEVEL: Key<Whole> = Key::new(LEVEL_NAME, LEVEL_LABEL, Whole::between(0, LEVEL_HIGHEST))
-        .starting(LEVEL_START)
-        .refused_with(REFUSED_LEVEL);
-    static ON: Key<Flag> = Key::new(ON_NAME, ON_LABEL, Flag);
-    static DEPTH: Key<Whole> =
-        Key::optional(DEPTH_NAME, DEPTH_LABEL, Whole::between(0, LEVEL_HIGHEST));
+    static LEVEL: SettingDeclaration<Whole> =
+        SettingDeclaration::new(LEVEL_NAME, LEVEL_LABEL, Whole::between(0, LEVEL_HIGHEST))
+            .starting(LEVEL_START)
+            .refused_with(REFUSED_LEVEL);
+    static ON: SettingDeclaration<Flag> = SettingDeclaration::new(ON_NAME, ON_LABEL, Flag);
+    static DEPTH: SettingDeclaration<Whole> =
+        SettingDeclaration::optional(DEPTH_NAME, DEPTH_LABEL, Whole::between(0, LEVEL_HIGHEST));
 
     /// A made-up object with a level, a switch, and a depth that plays nothing when left out, shown only while it is
     /// on; it writes its depth first and shows it last.

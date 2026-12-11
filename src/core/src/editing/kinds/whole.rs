@@ -6,11 +6,11 @@
 use crate::data::Data;
 use crate::editing::allowed::Offered;
 use crate::editing::control::Control;
-use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
 use crate::editing::kinds::out_of_range;
 use crate::editing::plain::{AsPlain, Plain};
 use crate::editing::refusal::Refused;
+use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Whole {

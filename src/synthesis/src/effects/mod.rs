@@ -26,8 +26,8 @@ pub mod tilt_eq;
 pub mod wow_flutter;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::Editor;
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 
 use self::bitcrush::Bitcrush;
@@ -102,7 +102,7 @@ pub struct Entry {
     pub name: &'static str,
     pub shown_name: &'static str,
     pub offers: Offers,
-    pub mix: Option<&'static Key<Whole>>,
+    pub mix: Option<&'static SettingDeclaration<Whole>>,
     pub editor: Editor,
     pub compiled: fn(&Data, f64) -> Kind,
     /// Its settings' words in the file.
@@ -143,13 +143,13 @@ pub static REGISTRY: &[Entry] = &[
 const WHOLE: f64 = 1.0;
 
 /// An effect's Mix as a share of the whole, from its block's data.
-fn share_of(spec: &Data, mix: &'static Key<Whole>) -> f64 {
+fn share_of(spec: &Data, mix: &'static SettingDeclaration<Whole>) -> f64 {
     let settings = Settings::read(spec, std::iter::once(mix.name()));
     settings.get(mix) as f64 / FULL_PERCENT as f64
 }
 
 /// An effect's Mix, starting where the effect starts it.
-pub(crate) const fn mix(start: i64) -> Key<Whole> {
+pub(crate) const fn mix(start: i64) -> SettingDeclaration<Whole> {
     keys::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, start).short(text::MSG_EFFECT_MIX_SHOWN)
 }
 

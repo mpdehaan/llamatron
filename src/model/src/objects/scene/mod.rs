@@ -10,8 +10,8 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Layout, TabPlacing};
-use llamatron_core::editing::key::KeyId;
 use llamatron_core::editing::row::Row;
+use llamatron_core::editing::setting_declaration::KeyId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};

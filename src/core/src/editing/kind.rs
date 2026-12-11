@@ -8,9 +8,9 @@
 use crate::data::Data;
 use crate::editing::allowed::Offered;
 use crate::editing::control::Control;
-use crate::editing::key::Wording;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refused;
+use crate::editing::setting_declaration::Wording;
 
 pub trait Kind: Copy + 'static {
     /// The typed value a caller gets and gives.

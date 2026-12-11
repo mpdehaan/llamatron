@@ -18,9 +18,9 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::ProgramEqEffect;
 pub use self::sound::*;
@@ -32,26 +32,26 @@ use crate::{keys, Offers, FULL_PERCENT};
 /// The place the bandwidth starts on, its middle.
 const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
 
-pub static LOW_FREQ: Key<Step> =
+pub static LOW_FREQ: SettingDeclaration<Step> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_BOOST: Key<Whole> =
+pub static LOW_BOOST: SettingDeclaration<Whole> =
     keys::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0).short(text::MSG_BOOST_SHOWN);
-pub static LOW_ATTEN: Key<Whole> =
+pub static LOW_ATTEN: SettingDeclaration<Whole> =
     keys::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0).short(text::MSG_ATTEN_SHOWN);
-pub static HIGH_FREQ: Key<Step> =
+pub static HIGH_FREQ: SettingDeclaration<Step> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_BOOST: Key<Whole> =
+pub static HIGH_BOOST: SettingDeclaration<Whole> =
     keys::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);
-pub static BANDWIDTH: Key<Whole> =
+pub static BANDWIDTH: SettingDeclaration<Whole> =
     keys::percent(constants::BANDWIDTH, text::MSG_BANDWIDTH_LABEL, BANDWIDTH_MIDDLE)
         .short(text::MSG_BANDWIDTH_SHOWN);
-pub static HIGH_ATTEN: Key<Whole> =
+pub static HIGH_ATTEN: SettingDeclaration<Whole> =
     keys::percent(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, 0)
         .short(text::MSG_ATTEN_SHOWN);
-pub static SHELF: Key<Step> =
+pub static SHELF: SettingDeclaration<Step> =
     SHELF_STEPS.key(constants::SHELF, text::MSG_SHELF_LABEL).short(text::MSG_SHELF_SHOWN);
-pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: constants::NAME,

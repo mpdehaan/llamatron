@@ -6,8 +6,8 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::AdsrEnvelope;
 pub use self::sound::*;
@@ -20,11 +20,13 @@ const LONGEST_HOLD: i64 = 2_000;
 const STARTING_DECAY: i64 = 300;
 const STARTING_SUSTAIN: i64 = 60;
 
-pub static HOLD: Key<Whole> = keys::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
-pub static DECAY: Key<Whole> =
+pub static HOLD: SettingDeclaration<Whole> =
+    keys::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
+pub static DECAY: SettingDeclaration<Whole> =
     keys::milliseconds(spec::DECAY, text::MSG_DECAY, (0, LONGEST_DECAY)).starting(STARTING_DECAY);
-pub static SNAP: Key<Whole> = keys::percent(spec::SNAP, text::MSG_SNAP, 0);
-pub static SUSTAIN: Key<Whole> = keys::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
+pub static SNAP: SettingDeclaration<Whole> = keys::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub static SUSTAIN: SettingDeclaration<Whole> =
+    keys::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,

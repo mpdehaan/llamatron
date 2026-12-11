@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, seconds_from_tenths, share};
 
@@ -27,7 +27,7 @@ pub struct AcidGateEnvelope {
 impl AcidGateEnvelope {
     /// A classic modification's setting as the sound reads it: its own on the Modded circuit, and on Stock the
     /// circuit's own value, its start, whatever is written.
-    fn modification(&self, key: &'static Key<Whole>) -> i64 {
+    fn modification(&self, key: &'static SettingDeclaration<Whole>) -> i64 {
         match self.get(&CIRCUIT) {
             Circuit::Modded => self.get(key),
             Circuit::Stock => key.start(),

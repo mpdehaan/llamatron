@@ -8,11 +8,11 @@ use std::marker::PhantomData;
 use crate::data::Data;
 use crate::editing::allowed::{Choice as Offering, Offered};
 use crate::editing::control::Control;
-use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refused;
+use crate::editing::setting_declaration::Wording;
 use crate::editing::word::Word;
 
 /// One value of a closed set, each shown by the name its table gives its word.

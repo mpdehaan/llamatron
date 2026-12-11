@@ -46,7 +46,7 @@ enum LeftOut {
 }
 
 #[derive(Clone, Copy)]
-pub struct Key<K: Kind> {
+pub struct SettingDeclaration<K: Kind> {
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
@@ -58,9 +58,9 @@ pub struct Key<K: Kind> {
     format: Format,
 }
 
-impl<K: Kind> Key<K> {
-    pub const fn new(name: &'static str, label: &'static str, kind: K) -> Key<K> {
-        Key {
+impl<K: Kind> SettingDeclaration<K> {
+    pub const fn new(name: &'static str, label: &'static str, kind: K) -> SettingDeclaration<K> {
+        SettingDeclaration {
             name,
             label,
             short_label: None,
@@ -74,31 +74,38 @@ impl<K: Kind> Key<K> {
     }
 
     /// A setting that plays nothing of its own when left out: it is written whenever it is set, whatever it holds.
-    pub const fn optional(name: &'static str, label: &'static str, kind: K) -> Key<K> {
-        Key { left_out: LeftOut::PlaysNothing, ..Key::new(name, label, kind) }
+    pub const fn optional(
+        name: &'static str,
+        label: &'static str,
+        kind: K,
+    ) -> SettingDeclaration<K> {
+        SettingDeclaration {
+            left_out: LeftOut::PlaysNothing,
+            ..SettingDeclaration::new(name, label, kind)
+        }
     }
 
-    pub const fn starting(self, start: K::Start) -> Key<K> {
-        Key { start: Some(start), ..self }
+    pub const fn starting(self, start: K::Start) -> SettingDeclaration<K> {
+        SettingDeclaration { start: Some(start), ..self }
     }
 
     /// The shorter label a column shows beside the value.
-    pub const fn short(self, short_label: &'static str) -> Key<K> {
-        Key { short_label: Some(short_label), ..self }
+    pub const fn short(self, short_label: &'static str) -> SettingDeclaration<K> {
+        SettingDeclaration { short_label: Some(short_label), ..self }
     }
 
     /// The text the setting refuses a value with, in place of its kind's.
-    pub const fn refused_with(self, text: &'static str) -> Key<K> {
-        Key { refusal: Some(text), ..self }
+    pub const fn refused_with(self, text: &'static str) -> SettingDeclaration<K> {
+        SettingDeclaration { refusal: Some(text), ..self }
     }
 
     /// A control other than the kind's own, such as a gauge.
-    pub const fn drawn(self, control: Control) -> Key<K> {
-        Key { control: Some(control), ..self }
+    pub const fn drawn(self, control: Control) -> SettingDeclaration<K> {
+        SettingDeclaration { control: Some(control), ..self }
     }
 
-    pub const fn shown_as(self, format: Format) -> Key<K> {
-        Key { format, ..self }
+    pub const fn shown_as(self, format: Format) -> SettingDeclaration<K> {
+        SettingDeclaration { format, ..self }
     }
 
     pub fn name(&self) -> &'static str {

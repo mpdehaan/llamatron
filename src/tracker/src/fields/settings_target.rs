@@ -4,8 +4,8 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::key::KeyId;
 use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::setting_declaration::KeyId;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};

@@ -6,8 +6,8 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::marks;
 
 pub use self::settings::SidAdsrEnvelope;
@@ -44,14 +44,14 @@ const STARTING_FALL: i64 = 9;
 const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
-pub static ATTACK: Key<Whole> =
+pub static ATTACK: SettingDeclaration<Whole> =
     keys::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
-pub static DECAY: Key<Whole> =
+pub static DECAY: SettingDeclaration<Whole> =
     keys::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS).starting(STARTING_FALL);
-pub static SUSTAIN: Key<Whole> =
+pub static SUSTAIN: SettingDeclaration<Whole> =
     keys::bounded(spec::SUSTAIN, text::MSG_SUSTAIN, (0, LOUDEST_SUSTAIN), marks::MSG_LEVEL_SHOWN)
         .starting(STARTING_SUSTAIN);
-pub static RELEASE: Key<Whole> =
+pub static RELEASE: SettingDeclaration<Whole> =
     keys::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS).starting(STARTING_FALL);
 
 pub static SID_ADSR: Part = Part {

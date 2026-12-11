@@ -16,8 +16,8 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, Value};
 
 use crate::data::Data;
-use crate::editing::key::Wording;
 use crate::editing::refusal::{Refusal, Refused};
+use crate::editing::setting_declaration::Wording;
 
 /// A refusal in the key's wording, else the kind's, filled with the setting's name, the value the data gave and what
 /// else the text names.

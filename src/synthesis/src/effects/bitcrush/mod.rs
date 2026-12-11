@@ -11,10 +11,10 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::flag::Flag;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{shown, synths};
 
 pub use self::settings::BitcrushEffect;
@@ -33,7 +33,7 @@ pub const CRUSH_RATES: [i64; 11] =
 /// The sample rate that leaves the sound's own rate as it is.
 const OWN_RATE: i64 = 0;
 
-pub static BITS: Key<Whole> = keys::bounded(
+pub static BITS: SettingDeclaration<Whole> = keys::bounded(
     constants::BITS,
     text::MSG_EFFECT_BITS_LABEL,
     (MIN_BITS, MAX_BITS),
@@ -41,13 +41,14 @@ pub static BITS: Key<Whole> = keys::bounded(
 )
 .starting(STARTING_BITS)
 .short(text::MSG_EFFECT_BITS_SHOWN);
-pub static DITHER: Key<Flag> = Key::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, Flag)
-    .short(text::MSG_EFFECT_DITHER_SHOWN);
+pub static DITHER: SettingDeclaration<Flag> =
+    SettingDeclaration::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, Flag)
+        .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub static RATE: Key<Step> =
+pub static RATE: SettingDeclaration<Step> =
     keys::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
         .short(text::MSG_EFFECT_RATE_SHOWN);
-pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
 
 /// A sample rate in hertz, the sound's own rate by the word for it.
 fn rate_shown(hertz: i64) -> String {

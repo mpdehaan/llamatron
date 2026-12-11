@@ -11,10 +11,10 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::kinds::flag::Flag;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::{TapeMachine, WowFlutterEffect};
 pub use self::sound::*;
@@ -25,26 +25,30 @@ use crate::{keys, Offers, FULL_PERCENT};
 const HALF: i64 = FULL_PERCENT / 2;
 const SOME: i64 = 30;
 
-pub static MACHINE: Key<Choice<TapeMachine>> =
-    Key::new(constants::MACHINE, text::MSG_MACHINE_LABEL, Choice::named(text::MSG_MACHINE_NAMES))
-        .starting(TapeMachine::Cassette)
-        .short(text::MSG_MACHINE_SHOWN);
-pub static WOW: Key<Whole> =
+pub static MACHINE: SettingDeclaration<Choice<TapeMachine>> = SettingDeclaration::new(
+    constants::MACHINE,
+    text::MSG_MACHINE_LABEL,
+    Choice::named(text::MSG_MACHINE_NAMES),
+)
+.starting(TapeMachine::Cassette)
+.short(text::MSG_MACHINE_SHOWN);
+pub static WOW: SettingDeclaration<Whole> =
     keys::percent(constants::WOW, text::MSG_WOW_LABEL, HALF).short(text::MSG_WOW_SHOWN);
-pub static FLUTTER: Key<Whole> =
+pub static FLUTTER: SettingDeclaration<Whole> =
     keys::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, SOME).short(text::MSG_FLUTTER_SHOWN);
-pub static UNEVEN: Key<Whole> =
+pub static UNEVEN: SettingDeclaration<Whole> =
     keys::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF).short(text::MSG_UNEVEN_SHOWN);
-pub static DRIFT: Key<Whole> =
+pub static DRIFT: SettingDeclaration<Whole> =
     keys::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, SOME).short(text::MSG_DRIFT_SHOWN);
-pub static SCRAPE: Key<Whole> =
+pub static SCRAPE: SettingDeclaration<Whole> =
     keys::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, SOME).short(text::MSG_SCRAPE_SHOWN);
-pub static CATCHES: Key<Whole> =
+pub static CATCHES: SettingDeclaration<Whole> =
     keys::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME).short(text::MSG_CATCHES_SHOWN);
-pub static STEREO: Key<Flag> = Key::new(constants::STEREO, text::MSG_STEREO_LABEL, Flag)
-    .starting(true)
-    .short(text::MSG_STEREO_SHOWN);
-pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+pub static STEREO: SettingDeclaration<Flag> =
+    SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, Flag)
+        .starting(true)
+        .short(text::MSG_STEREO_SHOWN);
+pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: constants::NAME,

@@ -7,11 +7,11 @@
 use crate::data::Data;
 use crate::editing::allowed::{Choice, Offered};
 use crate::editing::control::Control;
-use crate::editing::key::Wording;
 use crate::editing::kind::Kind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::Plain;
 use crate::editing::refusal::Refused;
+use crate::editing::setting_declaration::Wording;
 
 /// The words offered, in their order: each shown by the name beside it, or each shown as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

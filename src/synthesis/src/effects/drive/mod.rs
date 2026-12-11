@@ -10,9 +10,9 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::DriveEffect;
 pub use self::sound::*;
@@ -23,14 +23,17 @@ use crate::{keys, Offers, FULL_PERCENT};
 /// How hard Drive starts pushing the sound, in percent.
 const STARTING_AMOUNT: i64 = 33;
 
-pub static CURVE: Key<Choice<Curve>> =
-    Key::new(spec::CURVE, text::MSG_EFFECT_CURVE_LABEL, Choice::named(text::MSG_CURVE_NAMES))
-        .starting(Curve::Warm)
-        .short(text::MSG_EFFECT_CURVE_SHOWN);
-pub static AMOUNT: Key<Whole> =
+pub static CURVE: SettingDeclaration<Choice<Curve>> = SettingDeclaration::new(
+    spec::CURVE,
+    text::MSG_EFFECT_CURVE_LABEL,
+    Choice::named(text::MSG_CURVE_NAMES),
+)
+.starting(Curve::Warm)
+.short(text::MSG_EFFECT_CURVE_SHOWN);
+pub static AMOUNT: SettingDeclaration<Whole> =
     keys::percent(spec::AMOUNT, text::MSG_EFFECT_AMOUNT_LABEL, STARTING_AMOUNT)
         .short(text::MSG_EFFECT_AMOUNT_SHOWN);
-pub static MIX: Key<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: spec::DRIVE_EFFECT,

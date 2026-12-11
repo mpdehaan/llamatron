@@ -7,9 +7,9 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::VactrolEnvelope;
 pub use self::sound::*;
@@ -26,17 +26,21 @@ const STARTING_RESPONSE: i64 = 67;
 const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
-pub static TRIGGER: Key<Choice<Lit>> =
-    Key::new(spec::TRIGGER, text::MSG_TRIGGER, Choice::named(text::MSG_VACTROL_TRIGGER_NAMES))
-        .starting(Lit::ByFlash);
-pub static TRIGGER_TIME: Key<Whole> =
+pub static TRIGGER: SettingDeclaration<Choice<Lit>> = SettingDeclaration::new(
+    spec::TRIGGER,
+    text::MSG_TRIGGER,
+    Choice::named(text::MSG_VACTROL_TRIGGER_NAMES),
+)
+.starting(Lit::ByFlash);
+pub static TRIGGER_TIME: SettingDeclaration<Whole> =
     keys::gauge(spec::TRIGGER_TIME, text::MSG_TRIGGER_TIME, FLASH_TENTHS, Unit::TenthMilliseconds)
         .starting(STARTING_FLASH);
-pub static RESPONSE: Key<Whole> =
+pub static RESPONSE: SettingDeclaration<Whole> =
     keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static MEMORY: Key<Whole> = keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
-pub static AGE: Key<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: Key<Whole> =
+pub static MEMORY: SettingDeclaration<Whole> =
+    keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
+pub static AGE: SettingDeclaration<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
+pub static STABILITY: SettingDeclaration<Whole> =
     keys::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
 
 pub static VACTROL: Part = Part {

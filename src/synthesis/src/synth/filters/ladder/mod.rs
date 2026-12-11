@@ -6,9 +6,9 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
 pub use self::settings::LadderFilter;
@@ -25,9 +25,9 @@ const STARTING_SLOPE: i64 = 24;
 const STARTING_BASS_COMPENSATION: i64 = 80;
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole.
-pub static SLOPE: Key<Step> =
+pub static SLOPE: SettingDeclaration<Step> =
     keys::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope).starting(STARTING_SLOPE);
-pub static BASS_COMPENSATION: Key<Whole> =
+pub static BASS_COMPENSATION: SettingDeclaration<Whole> =
     keys::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, STARTING_BASS_COMPENSATION);
 
 pub static LADDER: Part = Part {

@@ -8,12 +8,12 @@ use llamatron_core::editing::above::Source;
 use llamatron_core::editing::allowed::Choice;
 use llamatron_core::editing::control::Control;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::{Key, KeyId};
 use llamatron_core::editing::kinds::flag::Flag;
 use llamatron_core::editing::kinds::one_of::OneOf;
 use llamatron_core::editing::kinds::text::Text;
 use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels, messages};
 
@@ -49,33 +49,40 @@ const TEMPO_PERCENT: Exact = Exact::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT
 const RAMP_BARS: Whole = Whole::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
 const VELOCITY_PERCENT: Whole = Whole::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
 
-pub static NAME: Key<Text> = Key::optional(SceneSetting::NAME, labels::MSG_NAME_LABEL, Text)
-    .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
-pub static SECTION: Key<OneOf> = Key::optional(
+pub static NAME: SettingDeclaration<Text> =
+    SettingDeclaration::optional(SceneSetting::NAME, labels::MSG_NAME_LABEL, Text)
+        .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
+pub static SECTION: SettingDeclaration<OneOf> = SettingDeclaration::optional(
     SceneSetting::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
     OneOf::as_written(SECTION_KINDS),
 )
 .refused_with(errors::ERR_BAD_SECTION);
-pub static REPEAT: Key<Whole> = Key::new(
+pub static REPEAT: SettingDeclaration<Whole> = SettingDeclaration::new(
     SceneSetting::REPEAT,
     labels::MSG_REPEAT_LABEL,
     Whole::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
 )
 .starting(DEFAULT_REPEAT)
 .refused_with(errors::ERR_BAD_REPEAT);
-pub static LAUNCH_TOGETHER: Key<Flag> =
-    Key::new(SceneSetting::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, Flag)
+pub static LAUNCH_TOGETHER: SettingDeclaration<Flag> =
+    SettingDeclaration::new(SceneSetting::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, Flag)
         .starting(true)
         .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
-pub static SCALE: Key<Checked<String>> =
-    Key::optional(SceneSetting::SCALE, labels::MSG_SCALE_LABEL, Checked::by(Check::SceneScaleName))
-        .drawn(Control::Picked);
-pub static GROOVE: Key<Checked<GrooveChoice>> =
-    Key::optional(SceneSetting::GROOVE, labels::MSG_GROOVE_LABEL, Checked::by(Check::GrooveChoice))
-        .drawn(Control::Chosen);
-pub static TEMPO: Key<Exact> =
-    Key::optional(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL, TEMPO_PERCENT)
+pub static SCALE: SettingDeclaration<Checked<String>> = SettingDeclaration::optional(
+    SceneSetting::SCALE,
+    labels::MSG_SCALE_LABEL,
+    Checked::by(Check::SceneScaleName),
+)
+.drawn(Control::Picked);
+pub static GROOVE: SettingDeclaration<Checked<GrooveChoice>> = SettingDeclaration::optional(
+    SceneSetting::GROOVE,
+    labels::MSG_GROOVE_LABEL,
+    Checked::by(Check::GrooveChoice),
+)
+.drawn(Control::Chosen);
+pub static TEMPO: SettingDeclaration<Exact> =
+    SettingDeclaration::optional(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL, TEMPO_PERCENT)
         .refused_with(errors::ERR_BAD_TEMPO_PERCENT);
 pub static TEMPO_IN: RampKeys<Exact> = RampKeys {
     start: tempo(SceneSetting::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL),
@@ -87,18 +94,21 @@ pub static TEMPO_OUT: RampKeys<Exact> = RampKeys {
     end: tempo(SceneSetting::TEMPO_OUT_END, labels::MSG_TEMPO_OUT_END_LABEL),
     over: bars(SceneSetting::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
 };
-pub static RESET_DRAWS: Key<Checked<Vec<String>>> = Key::optional(
+pub static RESET_DRAWS: SettingDeclaration<Checked<Vec<String>>> = SettingDeclaration::optional(
     SceneSetting::RESET_DRAWS,
     labels::MSG_RESET_DRAWS_TAB,
     Checked::by(Check::ResetDraws),
 );
-pub static CHAINS: Key<Checked<Vec<String>>> = Key::optional(
+pub static CHAINS: SettingDeclaration<Checked<Vec<String>>> = SettingDeclaration::optional(
     SceneSetting::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
     Checked::by(Check::ChainNames),
 );
-pub static VELOCITY: Key<Whole> =
-    Key::optional(TrackSetting::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, VELOCITY_PERCENT);
+pub static VELOCITY: SettingDeclaration<Whole> = SettingDeclaration::optional(
+    TrackSetting::VELOCITY,
+    labels::MSG_VELOCITY_PERCENT_LABEL,
+    VELOCITY_PERCENT,
+);
 pub static VELOCITY_IN: RampKeys<Whole> = RampKeys {
     start: velocity(VelocitySetting::IN_START, labels::MSG_VELOCITY_IN_START_LABEL),
     end: velocity(VelocitySetting::IN_END, labels::MSG_VELOCITY_IN_END_LABEL),
@@ -129,18 +139,19 @@ pub static ARTICULATE: ShapeKeys = shape(
 );
 
 /// A part of a tempo ramp, as a percentage of the song's tempo.
-const fn tempo(name: &'static str, label: &'static str) -> Key<Exact> {
-    Key::optional(name, label, TEMPO_PERCENT).refused_with(errors::ERR_BAD_TEMPO_PERCENT)
+const fn tempo(name: &'static str, label: &'static str) -> SettingDeclaration<Exact> {
+    SettingDeclaration::optional(name, label, TEMPO_PERCENT)
+        .refused_with(errors::ERR_BAD_TEMPO_PERCENT)
 }
 
 /// The bars a ramp takes.
-const fn bars(name: &'static str, label: &'static str) -> Key<Whole> {
-    Key::optional(name, label, RAMP_BARS).refused_with(errors::ERR_BAD_RAMP_BARS)
+const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
+    SettingDeclaration::optional(name, label, RAMP_BARS).refused_with(errors::ERR_BAD_RAMP_BARS)
 }
 
 /// A part of a velocity ramp, as a percentage of the scene's loudness.
-const fn velocity(name: &'static str, label: &'static str) -> Key<Whole> {
-    Key::optional(name, label, VELOCITY_PERCENT)
+const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
+    SettingDeclaration::optional(name, label, VELOCITY_PERCENT)
 }
 
 /// How many parts a shape is set by: its start, end, length and what it does after.
@@ -152,10 +163,10 @@ const fn shape(
     percent: Whole,
 ) -> ShapeKeys {
     ShapeKeys {
-        start: Key::optional(start.0, start.1, percent),
-        end: Key::optional(end.0, end.1, percent),
-        over: Key::optional(over.0, over.1, Checked::by(Check::TimeLength)),
-        then: Key::optional(then.0, then.1, OneOf::as_written(SHAPE_THENS)),
+        start: SettingDeclaration::optional(start.0, start.1, percent),
+        end: SettingDeclaration::optional(end.0, end.1, percent),
+        over: SettingDeclaration::optional(over.0, over.1, Checked::by(Check::TimeLength)),
+        then: SettingDeclaration::optional(then.0, then.1, OneOf::as_written(SHAPE_THENS)),
     }
 }
 

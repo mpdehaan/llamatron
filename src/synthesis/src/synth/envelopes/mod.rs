@@ -32,8 +32,8 @@ pub const ENV3_PLACE: usize = 2;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, Described, Layout};
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{marks, synths};
 
 use self::acid_gate::AcidGateEnvelope;
@@ -261,13 +261,13 @@ const STARTING_RELEASE: i64 = 200;
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
-pub static ATTACK: Key<Whole> =
+pub static ATTACK: SettingDeclaration<Whole> =
     keys::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
         .starting(STARTING_ATTACK);
-pub static RELEASE: Key<Whole> =
+pub static RELEASE: SettingDeclaration<Whole> =
     keys::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
         .starting(STARTING_RELEASE);
-pub static ATTACK_CURVE: Key<Whole> = keys::bounded(
+pub static ATTACK_CURVE: SettingDeclaration<Whole> = keys::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
     (-MOST_CURVE, MOST_CURVE),

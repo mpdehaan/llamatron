@@ -8,8 +8,8 @@ use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -21,8 +21,8 @@ use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpKind, AmpPart};
 pub trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const KIND: AmpKind;
-    const RESPONSE: &'static Key<Whole>;
-    const DRIVE: &'static Key<Whole>;
+    const RESPONSE: &'static SettingDeclaration<Whole>;
+    const DRIVE: &'static SettingDeclaration<Whole>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,8 +31,8 @@ pub struct Transistor;
 impl SaturatingCircuit for Transistor {
     const NAME: &'static str = spec::TRANSISTOR;
     const KIND: AmpKind = AmpKind::Transistor;
-    const RESPONSE: &'static Key<Whole> = &transistor::RESPONSE;
-    const DRIVE: &'static Key<Whole> = &transistor::DRIVE;
+    const RESPONSE: &'static SettingDeclaration<Whole> = &transistor::RESPONSE;
+    const DRIVE: &'static SettingDeclaration<Whole> = &transistor::DRIVE;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,8 +41,8 @@ pub struct Ota;
 impl SaturatingCircuit for Ota {
     const NAME: &'static str = spec::OTA_VCA;
     const KIND: AmpKind = AmpKind::Ota;
-    const RESPONSE: &'static Key<Whole> = &ota_vca::RESPONSE;
-    const DRIVE: &'static Key<Whole> = &ota_vca::DRIVE;
+    const RESPONSE: &'static SettingDeclaration<Whole> = &ota_vca::RESPONSE;
+    const DRIVE: &'static SettingDeclaration<Whole> = &ota_vca::DRIVE;
 }
 
 #[derive(Clone, Debug, PartialEq)]

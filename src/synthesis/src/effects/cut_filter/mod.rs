@@ -14,8 +14,8 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
 pub use self::settings::CutFilterEffect;
@@ -40,15 +40,15 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub static LOW_FREQ: Key<Step> =
+pub static LOW_FREQ: SettingDeclaration<Step> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_SLOPE: Key<Step> =
+pub static LOW_SLOPE: SettingDeclaration<Step> =
     keys::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
         .starting(LOW_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
-pub static HIGH_FREQ: Key<Step> =
+pub static HIGH_FREQ: SettingDeclaration<Step> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_SLOPE: Key<Step> =
+pub static HIGH_SLOPE: SettingDeclaration<Step> =
     keys::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
         .starting(HIGH_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);

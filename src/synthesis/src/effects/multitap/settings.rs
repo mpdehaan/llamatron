@@ -7,12 +7,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::flag::Flag;
 use llamatron_core::editing::kinds::one_of::OneOf;
 use llamatron_core::editing::kinds::whole::Whole;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::Line;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::Word;
 use llamatron_strings::synths;
@@ -53,10 +53,10 @@ impl Word for DelayMode {
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
 pub struct TapKeys {
-    pub division: Key<OneOf>,
-    pub ms: Key<Whole>,
-    pub level: Key<Whole>,
-    pub on: Key<Flag>,
+    pub division: SettingDeclaration<OneOf>,
+    pub ms: SettingDeclaration<Whole>,
+    pub level: SettingDeclaration<Whole>,
+    pub on: SettingDeclaration<Flag>,
 }
 
 impl TapKeys {

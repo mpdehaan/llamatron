@@ -7,9 +7,9 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::AcidGateEnvelope;
 pub use self::sound::*;
@@ -31,29 +31,30 @@ const STARTING_AMP_DECAY: i64 = 1_500;
 const SOFT_ATTACK_TENTHS: (i64, i64) = (3, 300);
 const STARTING_SOFT_ATTACK: i64 = 30;
 
-pub static CIRCUIT: Key<Choice<Circuit>> = Key::new(
+pub static CIRCUIT: SettingDeclaration<Choice<Circuit>> = SettingDeclaration::new(
     part_values::CIRCUIT,
     text::MSG_CIRCUIT,
     Choice::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
 )
 .starting(Circuit::Stock);
-pub static ACCENT: Key<Whole> = keys::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
-pub static ACCENT_THRESHOLD: Key<Whole> = keys::bounded(
+pub static ACCENT: SettingDeclaration<Whole> =
+    keys::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
+pub static ACCENT_THRESHOLD: SettingDeclaration<Whole> = keys::bounded(
     spec::ACCENT_THRESHOLD,
     text::MSG_ACCENT_THRESHOLD,
     THRESHOLD_VELOCITY,
     text::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT,
 )
 .starting(STARTING_THRESHOLD);
-pub static ACCENT_SWEEP: Key<Whole> =
+pub static ACCENT_SWEEP: SettingDeclaration<Whole> =
     keys::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, STARTING_SWEEP);
-pub static ACCENT_DECAY: Key<Whole> =
+pub static ACCENT_DECAY: SettingDeclaration<Whole> =
     keys::milliseconds(spec::ACCENT_DECAY, text::MSG_ACCENT_DECAY, ACCENT_DECAY_MILLISECONDS)
         .starting(STARTING_ACCENT_DECAY);
-pub static AMP_DECAY: Key<Whole> =
+pub static AMP_DECAY: SettingDeclaration<Whole> =
     keys::milliseconds(spec::AMP_DECAY, text::MSG_AMP_DECAY, AMP_DECAY_MILLISECONDS)
         .starting(STARTING_AMP_DECAY);
-pub static SOFT_ATTACK: Key<Whole> = keys::gauge(
+pub static SOFT_ATTACK: SettingDeclaration<Whole> = keys::gauge(
     spec::SOFT_ATTACK,
     text::MSG_SOFT_ATTACK,
     SOFT_ATTACK_TENTHS,

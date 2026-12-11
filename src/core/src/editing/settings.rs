@@ -5,9 +5,9 @@
 //! written only through each setting's key.
 
 use crate::data::Data;
-use crate::editing::key::Key;
 use crate::editing::kind::Kind;
 use crate::editing::refusal::Refusal;
+use crate::editing::setting_declaration::SettingDeclaration;
 
 /// The values an object is set to, each under its key's word in the file, as the set's data writes it.
 #[derive(Clone, Debug, Default)]
@@ -39,17 +39,21 @@ impl Settings {
     }
 
     /// The value the object is set to; None where the setting is left out, or set to what its key does not take.
-    pub fn own<K: Kind>(&self, key: &Key<K>) -> Option<K::Value> {
+    pub fn own<K: Kind>(&self, key: &SettingDeclaration<K>) -> Option<K::Value> {
         key.taken(self.held(key.name())?).ok()
     }
 
     /// What plays: the value the object is set to, else the key's start.
-    pub fn get<K: Kind>(&self, key: &Key<K>) -> K::Value {
+    pub fn get<K: Kind>(&self, key: &SettingDeclaration<K>) -> K::Value {
         self.own(key).unwrap_or_else(|| key.start())
     }
 
     /// Sets a value the key takes; None takes the setting out.
-    pub fn set<K: Kind>(&mut self, key: &Key<K>, value: Option<K::Value>) -> Result<(), Refusal> {
+    pub fn set<K: Kind>(
+        &mut self,
+        key: &SettingDeclaration<K>,
+        value: Option<K::Value>,
+    ) -> Result<(), Refusal> {
         let checked = value.map(|value| key.checked(&value)).transpose()?;
         self.values.retain(|(name, _)| *name != key.name());
         if let Some(value) = checked {
@@ -60,7 +64,7 @@ impl Settings {
 
     /// Changes a setting's value as the data writes it, in place, where the object holds one, such as a name renamed
     /// wherever it stands in the value.
-    pub fn change<K: Kind>(&mut self, key: &Key<K>, change: impl FnOnce(&mut Data)) {
+    pub fn change<K: Kind>(&mut self, key: &SettingDeclaration<K>, change: impl FnOnce(&mut Data)) {
         if let Some((_, data)) = self.values.iter_mut().find(|(held, _)| *held == key.name()) {
             change(data);
         }

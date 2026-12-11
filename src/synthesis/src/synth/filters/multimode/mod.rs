@@ -6,8 +6,8 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::MultimodeFilter;
 pub use self::sound::*;
@@ -15,8 +15,8 @@ use super::{text, FilterMode};
 use crate::constants::spec;
 use crate::{Layout, Offers, Part};
 
-pub static MODE: Key<Choice<FilterMode>> =
-    Key::new(spec::MODE, text::MSG_MODE, Choice::named(text::MSG_MULTIMODE_MODES))
+pub static MODE: SettingDeclaration<Choice<FilterMode>> =
+    SettingDeclaration::new(spec::MODE, text::MSG_MODE, Choice::named(text::MSG_MULTIMODE_MODES))
         .starting(FilterMode::Low);
 
 pub static MULTIMODE: Part = Part {

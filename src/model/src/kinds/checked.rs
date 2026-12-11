@@ -10,10 +10,10 @@ use std::marker::PhantomData;
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::Offered;
 use llamatron_core::editing::control::Control;
-use llamatron_core::editing::key::{Key, Wording};
 use llamatron_core::editing::kind::Kind;
 use llamatron_core::editing::plain::{AsPlain, Plain};
 use llamatron_core::editing::refusal::{Refusal, Refused};
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, Wording};
 use llamatron_core::editing::settings::Settings;
 
 use super::refused_by;
@@ -81,8 +81,11 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> Kind for Checked<V> {
 
 /// The settings with a checked setting left out where a name it holds is none the set it is read in has, for a check
 /// that looks a name up there, such as a scene's scale.
-pub fn leave_out_unnamed<V>(settings: &mut Settings, key: &Key<Checked<V>>, set: &dyn Context)
-where
+pub fn leave_out_unnamed<V>(
+    settings: &mut Settings,
+    key: &SettingDeclaration<Checked<V>>,
+    set: &dyn Context,
+) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
     let named = |data: &Data| checked(key.kind().check, &[], data, Some(set)).is_ok();

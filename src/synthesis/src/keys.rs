@@ -7,9 +7,9 @@
 
 use llamatron_core::editing::control::{Control, Gauge, Strides};
 use llamatron_core::editing::format::{Format, MeasureKind, Zone};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::synths;
 use llamatron_strings::text::fill;
 
@@ -21,14 +21,18 @@ pub const fn gauge(
     label: &'static str,
     (lowest, highest): (i64, i64),
     unit: Unit,
-) -> Key<Whole> {
-    Key::new(name, label, Whole::between(lowest, highest))
+) -> SettingDeclaration<Whole> {
+    SettingDeclaration::new(name, label, Whole::between(lowest, highest))
         .drawn(Control::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() }))
         .shown_as(Format::filled(unit.template(), fill::NUMBER).divided_by(unit.divisor()))
 }
 
 /// A share from none to all, in whole percent, drawn as a gauge stepping by fives.
-pub const fn percent(name: &'static str, label: &'static str, start: i64) -> Key<Whole> {
+pub const fn percent(
+    name: &'static str,
+    label: &'static str,
+    start: i64,
+) -> SettingDeclaration<Whole> {
     gauge(name, label, (0, FULL_PERCENT), Unit::Percent).starting(start)
 }
 
@@ -38,16 +42,16 @@ pub const fn bounded(
     label: &'static str,
     (lowest, highest): (i64, i64),
     unit: &'static str,
-) -> Key<Whole> {
-    Key::new(name, label, Whole::between(lowest, highest))
+) -> SettingDeclaration<Whole> {
+    SettingDeclaration::new(name, label, Whole::between(lowest, highest))
         .drawn(Control::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(Format::filled(unit, fill::NUMBER))
 }
 
 /// A share from full one way to full the other, in whole percent, none in its middle, drawn as a gauge stepping by
 /// fives.
-pub const fn signed_percent(name: &'static str, label: &'static str) -> Key<Whole> {
-    Key::new(name, label, Whole::between(-FULL_PERCENT, FULL_PERCENT))
+pub const fn signed_percent(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
+    SettingDeclaration::new(name, label, Whole::between(-FULL_PERCENT, FULL_PERCENT))
         .drawn(Control::Gauge(Gauge::even(Strides::PERCENT)))
         .shown_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::NUMBER))
 }
@@ -57,7 +61,7 @@ pub const fn milliseconds(
     name: &'static str,
     label: &'static str,
     (lowest, highest): (i64, i64),
-) -> Key<Whole> {
+) -> SettingDeclaration<Whole> {
     gauge(name, label, (lowest, highest), Unit::Milliseconds)
 }
 
@@ -68,11 +72,11 @@ pub const fn shelf(
     label: &'static str,
     most: i64,
     steps_a_decibel: i64,
-) -> Key<Whole> {
+) -> SettingDeclaration<Whole> {
     let decibels =
         if steps_a_decibel == 1 { synths::MSG_DB_SHOWN } else { synths::MSG_TENTHS_DB_SHOWN };
     let steps = most * steps_a_decibel;
-    Key::new(name, label, Whole::between(-steps, steps))
+    SettingDeclaration::new(name, label, Whole::between(-steps, steps))
         .drawn(Control::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(
             Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign(),
@@ -85,8 +89,8 @@ pub const fn zoned(
     label: &'static str,
     highest: i64,
     zones: &'static [Zone],
-) -> Key<Whole> {
-    Key::new(name, label, Whole::between(0, highest))
+) -> SettingDeclaration<Whole> {
+    SettingDeclaration::new(name, label, Whole::between(0, highest))
         .drawn(Control::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(Format::zoned(zones, fill::NUMBER))
 }
@@ -97,8 +101,8 @@ pub const fn steps(
     label: &'static str,
     values: &'static [i64],
     shown: fn(i64) -> String,
-) -> Key<Step> {
-    Key::new(name, label, Step::shown_by(values, shown))
+) -> SettingDeclaration<Step> {
+    SettingDeclaration::new(name, label, Step::shown_by(values, shown))
 }
 
 /// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives
@@ -107,8 +111,8 @@ pub const fn rate_step(
     name: &'static str,
     label: &'static str,
     milliseconds: &'static [i64],
-) -> Key<Whole> {
-    Key::new(name, label, Whole::between(0, milliseconds.len() as i64 - 1))
+) -> SettingDeclaration<Whole> {
+    SettingDeclaration::new(name, label, Whole::between(0, milliseconds.len() as i64 - 1))
         .drawn(Control::Stepped)
         .shown_as(
             Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)

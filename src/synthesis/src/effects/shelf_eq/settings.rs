@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -19,9 +19,9 @@ use crate::settings::part_heading;
 /// an octave.
 #[derive(Clone, Copy)]
 pub struct ShelfBand {
-    pub frequency: &'static Key<Step>,
-    pub gain: &'static Key<Whole>,
-    pub slope: &'static Key<Step>,
+    pub frequency: &'static SettingDeclaration<Step>,
+    pub gain: &'static SettingDeclaration<Whole>,
+    pub slope: &'static SettingDeclaration<Step>,
 }
 
 impl ShelfBand {

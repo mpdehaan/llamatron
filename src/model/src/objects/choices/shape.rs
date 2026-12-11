@@ -4,9 +4,9 @@
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
 use llamatron_core::editing::described::{Described, Entry};
-use llamatron_core::editing::key::{Key, KeyId};
 use llamatron_core::editing::kinds::one_of::OneOf;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
@@ -102,10 +102,10 @@ impl ShapePart {
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
 pub struct ShapeKeys {
-    pub start: Key<Whole>,
-    pub end: Key<Whole>,
-    pub over: Key<Checked<WrittenLength>>,
-    pub then: Key<OneOf>,
+    pub start: SettingDeclaration<Whole>,
+    pub end: SettingDeclaration<Whole>,
+    pub over: SettingDeclaration<Checked<WrittenLength>>,
+    pub then: SettingDeclaration<OneOf>,
 }
 
 impl ShapeKeys {

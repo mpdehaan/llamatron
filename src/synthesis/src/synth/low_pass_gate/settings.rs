@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The low-pass gate's settings as an object, written once for both places it stands in: what lights it and a flash's
-//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and Key track, and its
+//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and SettingDeclaration track, and its
 //! cell's Response, Memory, Age and Stability. Each place says its type's name and its own choices of what lights the
 //! gate and what it shuts.
 
@@ -10,8 +10,8 @@ use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::Word;
 use llamatron_core::units::{seconds_from_tenths, share};
@@ -47,8 +47,8 @@ impl Word for GateSignal {
 /// settings are drawn on.
 pub trait GatePlace: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const TRIGGER: &'static Key<Choice<GateLight>>;
-    const GATE_MODE: &'static Key<Choice<GateMode>>;
+    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>>;
+    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>>;
     const TAB: &'static str;
 }
 
@@ -58,8 +58,8 @@ pub struct InFilter;
 
 impl GatePlace for InFilter {
     const NAME: &'static str = IN_FILTER.name;
-    const TRIGGER: &'static Key<Choice<GateLight>> = &TRIGGER;
-    const GATE_MODE: &'static Key<Choice<GateMode>> = &GATE_MODE;
+    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER;
+    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE;
     const TAB: &'static str = synths::MSG_FILTER_TAB;
 }
 
@@ -69,8 +69,8 @@ pub struct InAmp;
 
 impl GatePlace for InAmp {
     const NAME: &'static str = IN_AMP.name;
-    const TRIGGER: &'static Key<Choice<GateLight>> = &TRIGGER_IN_AMP;
-    const GATE_MODE: &'static Key<Choice<GateMode>> = &GATE_MODE_IN_AMP;
+    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER_IN_AMP;
+    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE_IN_AMP;
     const TAB: &'static str = synths::MSG_AMP_TAB;
 }
 

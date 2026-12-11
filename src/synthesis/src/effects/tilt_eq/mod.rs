@@ -14,9 +14,9 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::Described;
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::step::Step;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::TiltEqEffect;
 pub use self::sound::*;
@@ -33,10 +33,10 @@ const STEPS_A_DECIBEL: i64 = 2;
 const PIVOT_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[250, 500, 1_000, 2_000], start: 1_000 };
 
-pub static TILT: Key<Whole> =
+pub static TILT: SettingDeclaration<Whole> =
     keys::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
         .short(text::MSG_TILT_SHOWN);
-pub static PIVOT: Key<Step> =
+pub static PIVOT: SettingDeclaration<Step> =
     PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
 pub const ENTRY: Entry = Entry {

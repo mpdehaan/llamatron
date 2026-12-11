@@ -25,8 +25,8 @@ pub mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, Described, Layout};
 use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::key::Key;
 use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{marks, synths};
 
 use self::common::CompiledCommon;
@@ -63,16 +63,16 @@ const STARTING_RESONANCE: i64 = 25;
 const STARTING_ENV_AMOUNT: i64 = 50;
 const STARTING_KEY_TRACK: i64 = 50;
 
-pub static CUTOFF: Key<Whole> =
+pub static CUTOFF: SettingDeclaration<Whole> =
     keys::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
         .starting(STARTING_CUTOFF);
-pub static RESONANCE: Key<Whole> =
+pub static RESONANCE: SettingDeclaration<Whole> =
     keys::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
-pub static ENV_AMOUNT: Key<Whole> =
+pub static ENV_AMOUNT: SettingDeclaration<Whole> =
     keys::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT).starting(STARTING_ENV_AMOUNT);
-pub static KEY_TRACK: Key<Whole> =
+pub static KEY_TRACK: SettingDeclaration<Whole> =
     keys::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
-pub static DRIVE: Key<Whole> = keys::percent(spec::DRIVE, text::MSG_DRIVE, 0);
+pub static DRIVE: SettingDeclaration<Whole> = keys::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
