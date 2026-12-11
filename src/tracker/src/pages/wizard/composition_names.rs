@@ -6,10 +6,10 @@
 
 use llamatron_song_writing::chorus_methods::lines::Ending;
 use llamatron_song_writing::chorus_methods::operations::Operation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
 use llamatron_song_writing::chorus_methods::ChorusWriter;
 use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
-use llamatron_song_writing::verse_tune::Thread;
+use llamatron_song_writing::verse_tune::HookBorrowing;
 
 use crate::prelude::*;
 
@@ -18,8 +18,12 @@ pub(super) const WRITERS: [ChorusWriter; 3] =
     [ChorusWriter::StockFigures, ChorusWriter::Expectation, ChorusWriter::StockHookExpectedRest];
 
 /// The threads a verse may borrow from the hook, in the order a person is offered them.
-pub(super) const THREADS: [Thread; 4] =
-    [Thread::Nothing, Thread::RhythmEcho, Thread::OppositeShape, Thread::SameFigureThinner];
+pub(super) const THREADS: [HookBorrowing; 4] = [
+    HookBorrowing::Nothing,
+    HookBorrowing::RhythmEcho,
+    HookBorrowing::OppositeShape,
+    HookBorrowing::SameFigureThinner,
+];
 
 pub(super) fn writer_name(writer: ChorusWriter) -> &'static str {
     match writer {
@@ -56,29 +60,29 @@ pub(super) fn pre_chorus_plan_name(plan: PreChorusPlan) -> &'static str {
     }
 }
 
-pub(super) fn thread_name(thread: Thread) -> &'static str {
+pub(super) fn thread_name(thread: HookBorrowing) -> &'static str {
     match thread {
-        Thread::Nothing => labels::MSG_WIZARD_THREAD_NONE,
-        Thread::RhythmEcho => labels::MSG_WIZARD_THREAD_RHYTHM_ECHO,
-        Thread::OppositeShape => labels::MSG_WIZARD_THREAD_OPPOSITE_SHAPE,
-        Thread::SameFigureThinner => labels::MSG_WIZARD_THREAD_FIGURE_THINNER,
+        HookBorrowing::Nothing => labels::MSG_WIZARD_THREAD_NONE,
+        HookBorrowing::RhythmEcho => labels::MSG_WIZARD_THREAD_RHYTHM_ECHO,
+        HookBorrowing::OppositeShape => labels::MSG_WIZARD_THREAD_OPPOSITE_SHAPE,
+        HookBorrowing::SameFigureThinner => labels::MSG_WIZARD_THREAD_FIGURE_THINNER,
     }
 }
 
-pub(super) fn role_name(role: Role) -> &'static str {
+pub(super) fn role_name(role: LineRole) -> &'static str {
     match role {
-        Role::Hook => labels::MSG_WIZARD_ROLE_HOOK,
-        Role::FromHook(_) => labels::MSG_WIZARD_ROLE_FROM_HOOK,
-        Role::Answer => labels::MSG_WIZARD_ROLE_ANSWER,
-        Role::AnswerAgain => labels::MSG_WIZARD_ROLE_ANSWER_AGAIN,
-        Role::FromAnswer(_) => labels::MSG_WIZARD_ROLE_FROM_ANSWER,
-        Role::Higher => labels::MSG_WIZARD_ROLE_HIGHER,
-        Role::HigherAgain => labels::MSG_WIZARD_ROLE_HIGHER_AGAIN,
-        Role::Build => labels::MSG_WIZARD_ROLE_BUILD,
-        Role::FromBuild(_) => labels::MSG_WIZARD_ROLE_FROM_BUILD,
-        Role::Chant => labels::MSG_WIZARD_ROLE_CHANT,
-        Role::ChantTurned => labels::MSG_WIZARD_ROLE_CHANT_TURNED,
-        Role::Closing => labels::MSG_WIZARD_ROLE_CLOSING,
+        LineRole::Hook => labels::MSG_WIZARD_ROLE_HOOK,
+        LineRole::FromHook(_) => labels::MSG_WIZARD_ROLE_FROM_HOOK,
+        LineRole::Answer => labels::MSG_WIZARD_ROLE_ANSWER,
+        LineRole::AnswerAgain => labels::MSG_WIZARD_ROLE_ANSWER_AGAIN,
+        LineRole::FromAnswer(_) => labels::MSG_WIZARD_ROLE_FROM_ANSWER,
+        LineRole::Higher => labels::MSG_WIZARD_ROLE_HIGHER,
+        LineRole::HigherAgain => labels::MSG_WIZARD_ROLE_HIGHER_AGAIN,
+        LineRole::Build => labels::MSG_WIZARD_ROLE_BUILD,
+        LineRole::FromBuild(_) => labels::MSG_WIZARD_ROLE_FROM_BUILD,
+        LineRole::Chant => labels::MSG_WIZARD_ROLE_CHANT,
+        LineRole::ChantTurned => labels::MSG_WIZARD_ROLE_CHANT_TURNED,
+        LineRole::Closing => labels::MSG_WIZARD_ROLE_CLOSING,
     }
 }
 

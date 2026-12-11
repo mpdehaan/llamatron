@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::constants::generators::{
 };
 use llamatron_model::objects::generators::field::GeneratorField;
 
-use crate::band::{PlayerStyle, PlayerType};
+use crate::band::{MemberStyle, MemberType};
 use crate::last_chorus::LeadDouble;
 
 /// How loose the player who shows off plays, on the Musician's Looseness.
@@ -22,9 +22,9 @@ pub type TouchSetting = (GeneratorField, PlainValue);
 
 /// A person's choices about one player, each None until made.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct PlayerChoice {
+pub struct MemberChoices {
     pub is_in: Option<bool>,
-    pub player_type: Option<PlayerType>,
+    pub player_type: Option<MemberType>,
     pub sound: Option<i64>,
     /// The Musician's settings a person set, each over what the type sets.
     pub touch: Vec<TouchSetting>,
@@ -32,7 +32,7 @@ pub struct PlayerChoice {
     pub double: Option<LeadDouble>,
 }
 
-impl PlayerChoice {
+impl MemberChoices {
     /// The touch setting a person set, by the setting's field.
     pub fn touch_of(&self, setting: GeneratorField) -> Option<&PlainValue> {
         self.touch.iter().find(|(field, _)| *field == setting).map(|(_, value)| value)
@@ -50,9 +50,9 @@ impl PlayerChoice {
 /// One player as the song plays it: the subgenre's player with a person's choices laid over it.
 #[derive(Clone, Debug)]
 pub struct BandMember {
-    pub style: &'static PlayerStyle,
+    pub style: &'static MemberStyle,
     pub is_in: bool,
-    pub player_type: PlayerType,
+    pub player_type: MemberType,
     pub sound: i64,
     /// Every Musician setting the player's type and a person set, the person's last.
     pub touch: Vec<TouchSetting>,
@@ -62,7 +62,7 @@ pub struct BandMember {
 
 impl BandMember {
     /// A subgenre's player as a person's choice leaves it.
-    pub fn of(style: &'static PlayerStyle, choice: &PlayerChoice) -> BandMember {
+    pub fn of(style: &'static MemberStyle, choice: &MemberChoices) -> BandMember {
         let player_type = choice.player_type.unwrap_or(style.player_type);
         let mut touch = player_type.touch();
         for (setting, value) in &choice.touch {
@@ -93,20 +93,20 @@ fn accents(word: &str) -> TouchSetting {
     word_of(GeneratorField::MusicianAccents, word)
 }
 
-impl PlayerType {
+impl MemberType {
     /// The Musician settings the type plays by.
     pub fn touch(self) -> Vec<TouchSetting> {
         match self {
-            PlayerType::Anchors => vec![activity(AS_WRITTEN), accents(DOWNBEAT)],
-            PlayerType::Busy => vec![activity(BUSY), accents(OFFBEATS)],
-            PlayerType::Melodic => vec![
+            MemberType::Anchors => vec![activity(AS_WRITTEN), accents(DOWNBEAT)],
+            MemberType::Busy => vec![activity(BUSY), accents(OFFBEATS)],
+            MemberType::Melodic => vec![
                 word_of(GeneratorField::Range, HIGH),
                 word_of(GeneratorField::MusicianNotes, AS_WRITTEN),
             ],
-            PlayerType::LeavesMostOut => {
+            MemberType::LeavesMostOut => {
                 vec![activity(LIGHT), word_of(GeneratorField::GivesWay, OFTEN)]
             }
-            PlayerType::ShowsOff => vec![
+            MemberType::ShowsOff => vec![
                 activity(VERY_BUSY),
                 (GeneratorField::Looseness, PlainValue::Whole(SHOWING_OFF_LOOSENESS)),
             ],

@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_model::schema::validation::plain_data;
-use llamatron_song_writing::band_choices::{PlayerChoice, TouchSetting};
+use llamatron_song_writing::band_choices::{MemberChoices, TouchSetting};
 
 use super::marked_choice::MarkedChoice;
 use super::names::from;
@@ -114,7 +114,7 @@ fn whole_of(value: &plain::PlainValue) -> Option<i64> {
 pub(super) struct PlayerTouch<'a> {
     pub(super) state: &'a SharedState,
     pub(super) player: usize,
-    pub(super) choice: &'a PlayerChoice,
+    pub(super) choice: &'a MemberChoices,
     pub(super) from_type: &'a [TouchSetting],
 }
 

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the song wizard's page shows for the wizard's arcs, kinds of player, jobs and sections.
 
-use llamatron_song_writing::band::{Job, PlayerType};
-use llamatron_song_writing::chart::{Part, Section};
+use llamatron_song_writing::band::{Job, MemberType};
+use llamatron_song_writing::chart::{Section, SectionKind};
 use llamatron_song_writing::energy::Arc;
 
 use crate::prelude::*;
@@ -25,13 +25,13 @@ pub(super) fn arc_name(arc: Arc) -> &'static str {
     }
 }
 
-pub(super) fn type_name(player_type: PlayerType) -> &'static str {
+pub(super) fn type_name(player_type: MemberType) -> &'static str {
     match player_type {
-        PlayerType::Anchors => labels::MSG_WIZARD_TYPE_ANCHORS,
-        PlayerType::Busy => labels::MSG_WIZARD_TYPE_BUSY,
-        PlayerType::Melodic => labels::MSG_WIZARD_TYPE_MELODIC,
-        PlayerType::LeavesMostOut => labels::MSG_WIZARD_TYPE_LEAVES_MOST_OUT,
-        PlayerType::ShowsOff => labels::MSG_WIZARD_TYPE_SHOWS_OFF,
+        MemberType::Anchors => labels::MSG_WIZARD_TYPE_ANCHORS,
+        MemberType::Busy => labels::MSG_WIZARD_TYPE_BUSY,
+        MemberType::Melodic => labels::MSG_WIZARD_TYPE_MELODIC,
+        MemberType::LeavesMostOut => labels::MSG_WIZARD_TYPE_LEAVES_MOST_OUT,
+        MemberType::ShowsOff => labels::MSG_WIZARD_TYPE_SHOWS_OFF,
     }
 }
 
@@ -61,12 +61,14 @@ pub(super) fn section_name(sections: &[Section], section: &Section) -> String {
 
 /// The node of the Composition tab's tree that holds a kind of section's tune: a statement of the main idea where the
 /// song starts or ends, else a melody.
-pub(super) fn tune_node_name(part: Part) -> String {
+pub(super) fn tune_node_name(part: SectionKind) -> String {
     let template = match part {
-        Part::Intro | Part::Ending => labels::MSG_WIZARD_STATEMENT_NODE,
-        Part::Verse | Part::PreChorus | Part::Chorus | Part::Bridge | Part::Solo => {
-            labels::MSG_WIZARD_MELODY_NODE
-        }
+        SectionKind::Intro | SectionKind::Ending => labels::MSG_WIZARD_STATEMENT_NODE,
+        SectionKind::Verse
+        | SectionKind::PreChorus
+        | SectionKind::Chorus
+        | SectionKind::Bridge
+        | SectionKind::Solo => labels::MSG_WIZARD_MELODY_NODE,
     };
     named(template, &[(fill::PART, part.section_kind().into())])
 }

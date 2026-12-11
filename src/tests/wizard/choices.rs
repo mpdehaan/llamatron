@@ -13,7 +13,7 @@ use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
-use llamatron_song_writing::chart::{Chart, Choices, OwnSection, Part};
+use llamatron_song_writing::chart::{Chart, ChosenSection, SectionKind, WizardChoices};
 use llamatron_song_writing::energy::Arc;
 use llamatron_song_writing::form::section;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
@@ -30,13 +30,13 @@ const LOW_CONTRAST: i64 = 2;
 const HIGH_CONTRAST: i64 = 9;
 
 #[cfg(test)]
-fn choices_of(seed: i64) -> Choices {
+fn choices_of(seed: i64) -> WizardChoices {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
-    Choices::new(subgenre, seed)
+    WizardChoices::new(subgenre, seed)
 }
 
 #[cfg(test)]
-fn made_set(choices: &Choices) -> Setlist {
+fn made_set(choices: &WizardChoices) -> Setlist {
     let empty = Setlist::empty().expect("an empty set");
     make_song(&empty, choices, SONG).expect("the made song")
 }
@@ -66,7 +66,7 @@ fn scale_checked_apart(subgenre: &'static Subgenre, scale: ScaleType) -> JoinHan
 
 /// Holds that a scale chosen for a subgenre is the chart's scale, and that the song is made.
 fn assert_scale_is_the_songs(subgenre: &'static Subgenre, scale: ScaleType) {
-    let mut choices = Choices::new(subgenre, SEEDS[0]);
+    let mut choices = WizardChoices::new(subgenre, SEEDS[0]);
     choices.set_scale(Some(scale));
     let chart = Chart::write(&choices);
     assert_eq!(chart.frame.scale_kind(), scale.file_name(), "{}", subgenre.name);
@@ -79,8 +79,8 @@ fn assert_scale_is_the_songs(subgenre: &'static Subgenre, scale: ScaleType) {
 fn a_persons_own_form_is_the_songs_scenes() {
     let mut choices = choices_of(SEEDS[0]);
     let own = vec![
-        OwnSection::of(section(Part::Verse, VERSE_BARS)),
-        OwnSection::of(section(Part::Chorus, CHORUS_BARS)),
+        ChosenSection::of(section(SectionKind::Verse, VERSE_BARS)),
+        ChosenSection::of(section(SectionKind::Chorus, CHORUS_BARS)),
     ];
     choices.set_form(Some(own));
     let mut document = Document::new(made_set(&choices), None);

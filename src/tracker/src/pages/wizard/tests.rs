@@ -21,7 +21,7 @@ use llamatron_screen_reader::reader::{
     go_up_to, press, press_until_visible, turn_to_tab, Screen,
 };
 use llamatron_song_writing::genres::SUBGENRES;
-use llamatron_song_writing::grid::{Grid, GRIDS};
+use llamatron_song_writing::grid::{RhythmGrid, GRIDS};
 use llamatron_song_writing::last_chorus::LEAD_DOUBLES;
 use llamatron_song_writing::returns::PICKED_CHANGES;
 use llamatron_song_writing::writing::fills::ENTRIES;
@@ -603,7 +603,7 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
         .filter_map(|scene| scene.clip_slot(kick))
         .filter_map(|clip| setlist.pattern(&clip.first_pattern_name()))
         .find_map(|pattern| pattern.step_size());
-    let triplet = llamatron_math::Rational::new(1, Grid::Triplets.steps_in_a_bar() as i128);
+    let triplet = llamatron_math::Rational::new(1, RhythmGrid::Triplets.steps_in_a_bar() as i128);
     assert_eq!(step, Some(triplet));
 }
 

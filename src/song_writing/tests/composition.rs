@@ -9,14 +9,14 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::{Chart, WizardChoices};
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::chorus_methods::ChorusWriter;
 use llamatron_song_writing::composition::{Composition, TuneNode};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
-use llamatron_song_writing::verse_tune::Thread;
+use llamatron_song_writing::verse_tune::HookBorrowing;
 
 const SEED: i64 = 3;
 const HAND_STEP: i64 = 26;
@@ -25,7 +25,7 @@ const WRITES_ARENA_ROCK: &str = "the wizard writes arena rock";
 /// An arena rock song written with some Composition choices.
 fn song_with(composition: Composition) -> Option<Chart> {
     let subgenre = presets_of(ROCK, ARENA_ROCK)?;
-    let mut choices = Choices::new(subgenre, SEED);
+    let mut choices = WizardChoices::new(subgenre, SEED);
     choices.set_composition(composition);
     Some(Chart::write(&choices))
 }
@@ -79,7 +79,7 @@ fn the_chosen_writer_and_plans_are_the_ones_written_to() {
     composition.chorus_writer = Some(ChorusWriter::Expectation);
     composition.chorus_plan = Some(LinePlan::QuestionAndAnswerTwice);
     composition.verse_plan = Some(LinePlan::VerseOneLineTurning);
-    composition.thread = Some(Thread::OppositeShape);
+    composition.thread = Some(HookBorrowing::OppositeShape);
     composition.pre_chorus_plan = Some(PreChorusPlan::LineAndLineRaised);
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
     assert_eq!(chart.chorus.map(|tune| tune.plan), Some(LinePlan::QuestionAndAnswerTwice));

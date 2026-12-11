@@ -15,14 +15,15 @@ use crate::touch::Touch;
 
 /// The grid a style plays on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grid {
+pub enum RhythmGrid {
     Eighths,
     Sixteenths,
     Triplets,
 }
 
 /// Every grid, in the order a person picks among them.
-pub const GRIDS: [Grid; 3] = [Grid::Eighths, Grid::Sixteenths, Grid::Triplets];
+pub const GRIDS: [RhythmGrid; 3] =
+    [RhythmGrid::Eighths, RhythmGrid::Sixteenths, RhythmGrid::Triplets];
 
 /// The steps a beat holds on each grid.
 const EIGHTHS_IN_A_BEAT: usize = 2;
@@ -37,12 +38,12 @@ const EIGHTH: &str = "1/8";
 const SIXTEENTH: &str = "1/16";
 const TRIPLET: &str = "1/12";
 
-impl Grid {
+impl RhythmGrid {
     pub fn steps_in_a_beat(self) -> usize {
         match self {
-            Grid::Eighths => EIGHTHS_IN_A_BEAT,
-            Grid::Sixteenths => SIXTEENTHS_IN_A_BEAT,
-            Grid::Triplets => TRIPLETS_IN_A_BEAT,
+            RhythmGrid::Eighths => EIGHTHS_IN_A_BEAT,
+            RhythmGrid::Sixteenths => SIXTEENTHS_IN_A_BEAT,
+            RhythmGrid::Triplets => TRIPLETS_IN_A_BEAT,
         }
     }
 
@@ -58,9 +59,9 @@ impl Grid {
     /// A step's length as a length is written, such as a guitar's cell.
     pub fn step_length(self) -> &'static str {
         match self {
-            Grid::Eighths => EIGHTH,
-            Grid::Sixteenths => SIXTEENTH,
-            Grid::Triplets => TRIPLET,
+            RhythmGrid::Eighths => EIGHTH,
+            RhythmGrid::Sixteenths => SIXTEENTH,
+            RhythmGrid::Triplets => TRIPLET,
         }
     }
 
@@ -75,11 +76,11 @@ impl Grid {
         let beat = eighth / EIGHTHS_IN_A_BEAT;
         let on_the_and = !eighth.is_multiple_of(EIGHTHS_IN_A_BEAT);
         let into_the_beat = match self {
-            Grid::Eighths => usize::from(on_the_and),
-            Grid::Sixteenths => {
+            RhythmGrid::Eighths => usize::from(on_the_and),
+            RhythmGrid::Sixteenths => {
                 usize::from(on_the_and) * (SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
             }
-            Grid::Triplets => usize::from(on_the_and) * SHUFFLED_AND,
+            RhythmGrid::Triplets => usize::from(on_the_and) * SHUFFLED_AND,
         };
         beat * self.steps_in_a_beat() + into_the_beat
     }

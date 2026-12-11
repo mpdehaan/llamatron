@@ -12,9 +12,9 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_TAMBOURINE_TRACK, MSG_WIZARD_TOMS_TRACK,
 };
 
-use crate::drums::{Drum, DrumBar, DrumStyle, DrumTrack, DRUM_TRACKS};
-use crate::grid::Grid;
-use crate::writing::figure::{Figure, Sound, Stroke};
+use crate::drums::{DrumBar, DrumStyle, DrumTrack, KitPieceKind, DRUM_TRACKS};
+use crate::grid::RhythmGrid;
+use crate::writing::figure::{StepFigure, StepSound, Stroke};
 use crate::writing::section_drums::SectionBar;
 
 /// How hard the crash lands a section.
@@ -69,23 +69,23 @@ fn strikes_on(bar: &DrumBar, track: DrumTrack) -> bool {
 }
 
 /// A drum bar's strokes on one track, as a bar on a grid.
-pub fn groove_on(bar: &DrumBar, track: DrumTrack, grid: Grid) -> Figure {
+pub fn groove_on(bar: &DrumBar, track: DrumTrack, grid: RhythmGrid) -> StepFigure {
     SectionBar::of(bar, grid).on_track(track)
 }
 
 /// The crash on a section's first beat.
-pub fn crash(grid: Grid) -> Figure {
-    struck_on_the_one(Drum::Crash, CRASH_HIT, grid)
+pub fn crash(grid: RhythmGrid) -> StepFigure {
+    struck_on_the_one(KitPieceKind::Crash, CRASH_HIT, grid)
 }
 
 /// The snare struck with the crash and the kick on the song's last hit.
-pub fn last_snare(grid: Grid) -> Figure {
-    struck_on_the_one(Drum::Snare, LAST_SNARE_HIT, grid)
+pub fn last_snare(grid: RhythmGrid) -> StepFigure {
+    struck_on_the_one(KitPieceKind::Snare, LAST_SNARE_HIT, grid)
 }
 
 /// A drum struck once, on a bar's first beat.
-fn struck_on_the_one(drum: Drum, velocity: i64, grid: Grid) -> Figure {
-    Figure::of_steps(grid, |place| {
-        (place == 0).then_some(Stroke::struck(Sound::Drum(drum.piece()), velocity))
+fn struck_on_the_one(drum: KitPieceKind, velocity: i64, grid: RhythmGrid) -> StepFigure {
+    StepFigure::of_steps(grid, |place| {
+        (place == 0).then_some(Stroke::struck(StepSound::Drum(drum.piece()), velocity))
     })
 }

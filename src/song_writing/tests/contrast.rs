@@ -8,7 +8,7 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BUBBLEGUM, POP, PUNK, ROCK};
 use llamatron_music_theory::tune::{eighths, TuneNote};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::contrast::PreChorusShare;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::subgenre::Subgenre;
@@ -20,7 +20,7 @@ const EIGHTHS_IN_A_BEAT: usize = 2;
 const LEAST_PUNK_SHARE: f64 = 0.35;
 
 fn charts_of(subgenre: &'static Subgenre) -> Vec<Chart> {
-    SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))).collect()
+    SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))).collect()
 }
 
 fn peak_of(notes: &[TuneNote]) -> i64 {
@@ -28,7 +28,7 @@ fn peak_of(notes: &[TuneNote]) -> i64 {
 }
 
 fn has_a_pre_chorus(chart: &Chart) -> bool {
-    chart.sections.iter().any(|section| section.part == Part::PreChorus)
+    chart.sections.iter().any(|section| section.part == SectionKind::PreChorus)
 }
 
 /// The highest step of a song's verse before its hand-off, and the verse's ceiling under its chorus by the subgenre's
@@ -61,7 +61,7 @@ fn forms_have_a_pre_chorus(subgenre: &Subgenre) -> bool {
         .forms
         .entries()
         .iter()
-        .any(|form| form.value.iter().any(|each| each.part == Part::PreChorus))
+        .any(|form| form.value.iter().any(|each| each.part == SectionKind::PreChorus))
 }
 
 #[test]

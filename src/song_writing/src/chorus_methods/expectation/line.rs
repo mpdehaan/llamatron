@@ -10,7 +10,7 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chorus_methods::expectation::weights::LineContext;
+use crate::chorus_methods::expectation::weights::LineWeighingInputs;
 
 /// A note this surprising or more is a surprise, in bits.
 pub const SURPRISING_BITS: f64 = 4.0;
@@ -23,12 +23,12 @@ const PLAIN_MOST_BITS: f64 = 2.6;
 pub const TRIES: usize = 40;
 
 /// Steps drawn for a line's first places, and each drawn note's surprise in bits.
-pub struct Drawn {
+pub struct DrawnSteps {
     pub steps: Vec<i64>,
     pub bits: Vec<f64>,
 }
 
-impl Drawn {
+impl DrawnSteps {
     /// Whether a plain line's notes are as surprising as a plain line should be.
     pub fn is_plain(&self) -> bool {
         let Some(mean) = mean_of(&self.bits) else {
@@ -44,15 +44,15 @@ impl Drawn {
     }
 }
 
-impl LineContext<'_> {
+impl LineWeighingInputs<'_> {
     /// The steps already given, then drawn up to a place of the row.
     pub fn drawn_until(
         &self,
         given: &[i64],
         until: usize,
         generator: &mut MersenneTwister,
-    ) -> Drawn {
-        let mut drawn = Drawn { steps: given.to_vec(), bits: Vec::new() };
+    ) -> DrawnSteps {
+        let mut drawn = DrawnSteps { steps: given.to_vec(), bits: Vec::new() };
         while drawn.steps.len() < until.min(self.row.len()) {
             let (step, bits) = self.drawn_step(&drawn.steps, generator);
             drawn.steps.push(step);

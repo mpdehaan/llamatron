@@ -9,7 +9,7 @@
 use std::rc::Rc;
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Part, Section, PARTS};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind, PARTS};
 use llamatron_song_writing::chorus_methods::lines::{LINES, STRONG_BEAT_TICKS};
 use llamatron_song_writing::chorus_methods::operations::Operation;
 use llamatron_song_writing::chorus_methods::plans::{
@@ -19,7 +19,7 @@ use llamatron_song_writing::chorus_methods::ChorusWriter;
 use llamatron_song_writing::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
 use llamatron_song_writing::composition::{Composition, TuneNode};
 use llamatron_song_writing::pre_chorus_tune::{PreChorusPlan, PRE_CHORUS_PLANS};
-use llamatron_song_writing::verse_tune::Thread;
+use llamatron_song_writing::verse_tune::HookBorrowing;
 use llamatron_strings::{legends, messages};
 
 use super::composition_editing::{change_rewriting, edit_notes_button, CompositionChange};
@@ -106,7 +106,7 @@ fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
 
 /// Edit Notes and Another Take on a kind of section's node where it has one; Listen and Listen With Band stand under
 /// the tab's box.
-fn buttons(view: &CompositionView<'_>, part: Part, node: Option<TuneNode>) -> Vec<Field> {
+fn buttons(view: &CompositionView<'_>, part: SectionKind, node: Option<TuneNode>) -> Vec<Field> {
     let mut fields = Vec::new();
     fields.extend(node.map(|node| edit_notes_button(view.state, node, part)));
     fields.extend(node.map(|node| another_take_button(view.state, node)));
@@ -210,7 +210,7 @@ fn set_verse_plan(composition: &mut Composition, plan: Option<LinePlan>) {
     composition.verse_plan = plan;
 }
 
-fn set_thread(composition: &mut Composition, thread: Option<Thread>) {
+fn set_thread(composition: &mut Composition, thread: Option<HookBorrowing>) {
     composition.thread = thread;
 }
 
@@ -293,7 +293,7 @@ pub(super) fn line_panel(line: &LineOf<'_>) -> TabColumn {
 /// The node a main tune is in the chain, and the plans its Line plan offers: the chorus's, or a refrain verse's.
 fn main_tune_node(tune: &ChorusTune) -> (TuneNode, &'static [LinePlan]) {
     match tune.part {
-        Part::Verse => (TuneNode::Verse, &REFRAIN_PLANS),
+        SectionKind::Verse => (TuneNode::Verse, &REFRAIN_PLANS),
         _ => (TuneNode::Chorus, &LINE_PLANS),
     }
 }
@@ -363,9 +363,9 @@ pub(super) fn main_tune_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
     Some(TabColumn::panel(&heading, fields).with_remarks(remarks))
 }
 
-fn tune_node_heading(part: Part) -> String {
+fn tune_node_heading(part: SectionKind) -> String {
     let name = match part {
-        Part::Verse => labels::MSG_WIZARD_VERSE_NODE,
+        SectionKind::Verse => labels::MSG_WIZARD_VERSE_NODE,
         _ => labels::MSG_WIZARD_CHORUS_NODE,
     };
     name.to_uppercase()
@@ -412,7 +412,7 @@ pub(super) fn verse_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
         set: set_verse_plan,
     };
     let mut fields = vec![plan.field(view.state)];
-    fields.extend(buttons(view, Part::Verse, Some(TuneNode::Verse)));
+    fields.extend(buttons(view, SectionKind::Verse, Some(TuneNode::Verse)));
     let mut remarks = against_the_chorus(view.chart);
     remarks.extend(line_summaries(verse.plan, &[None; LINES]));
     remarks.insert(0, written_by(&composition, TuneNode::Verse));
@@ -454,7 +454,7 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
     };
     let values = PRE_CHORUS_PLANS.iter().map(|plan| (*plan, pre_chorus_plan_name(*plan))).collect();
     let mut fields = vec![choice.field(view.state, values, set_pre_chorus_plan)];
-    fields.extend(buttons(view, Part::PreChorus, Some(TuneNode::PreChorus)));
+    fields.extend(buttons(view, SectionKind::PreChorus, Some(TuneNode::PreChorus)));
     let mut remarks: Vec<String> = hand_off_summary(view.chart).into_iter().collect();
     if let Some(chorus) = view.chart.chorus.as_ref() {
         remarks.push(named(
@@ -469,7 +469,7 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
 
 /// A kind of section's tune outside the chain: how many notes over how many bars, the first section of the kind
 /// standing for the rest.
-pub(super) fn tune_panel(view: &CompositionView<'_>, part: Part) -> Option<TabColumn> {
+pub(super) fn tune_panel(view: &CompositionView<'_>, part: SectionKind) -> Option<TabColumn> {
     let section = view.chart.sections.iter().find(|section| section.part == part)?;
     let summary = named(
         labels::MSG_WIZARD_TUNE_SUMMARY,

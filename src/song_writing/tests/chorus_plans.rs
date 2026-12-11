@@ -12,7 +12,7 @@ use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
 use llamatron_song_writing::chorus_methods::operations::Operation;
 use llamatron_song_writing::chorus_methods::plans::{
-    written_chorus, ChorusRequest, LinePlan, Role, LINE_PLANS, REFRAIN_PLANS,
+    written_chorus, ChorusInputs, LinePlan, LineRole, LINE_PLANS, REFRAIN_PLANS,
 };
 use llamatron_song_writing::chorus_methods::stock::StockWriter;
 use llamatron_song_writing::chorus_methods::writer::Writer;
@@ -36,7 +36,7 @@ fn rhythm_of(notes: &[TuneNote]) -> Vec<(usize, usize)> {
 
 /// A chorus by a writer to a plan, from a seed.
 fn chorus_by(writer: &dyn Writer, plan: LinePlan, seed: i128) -> Vec<TuneNote> {
-    let request = ChorusRequest::new(&CHORDS, writer, plan);
+    let request = ChorusInputs::new(&CHORDS, writer, plan);
     written_chorus(&request, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 
@@ -85,12 +85,12 @@ fn a_line_made_from_the_hook_unchanged_keeps_the_hooks_rhythm() {
 
 fn assert_hook_returns(notes: &[TuneNote], plan: LinePlan) {
     let lines = plan.lines();
-    let Some(hook_place) = lines.iter().position(|planned| planned.role == Role::Hook) else {
+    let Some(hook_place) = lines.iter().position(|planned| planned.role == LineRole::Hook) else {
         return;
     };
     let hook = rhythm_of(&line_of(notes, hook_place));
     for (place, planned) in lines.iter().enumerate() {
-        if planned.role == Role::FromHook(&[Operation::Exact]) {
+        if planned.role == LineRole::FromHook(&[Operation::Exact]) {
             assert_eq!(rhythm_of(&line_of(notes, place)), hook, "{plan:?}, line {place}");
         }
     }

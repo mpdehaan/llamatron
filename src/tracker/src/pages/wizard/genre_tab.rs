@@ -8,7 +8,7 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::KeyScale;
-use llamatron_song_writing::chart::Frame;
+use llamatron_song_writing::chart::TempoAndKey;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 
 use super::marked_choice::MarkedChoice;
@@ -27,7 +27,7 @@ const LINES_BESIDE_HEADING: usize = 2;
 /// song's name.
 pub(super) struct GenreView<'a> {
     pub(super) state: &'a SharedState,
-    pub(super) drawn_key: Frame,
+    pub(super) drawn_key: TempoAndKey,
     pub(super) drawn_scale: KeyScale,
     pub(super) name: &'a str,
 }

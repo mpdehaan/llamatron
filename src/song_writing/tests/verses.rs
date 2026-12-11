@@ -7,7 +7,7 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, PUNK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS, STRONG_BEAT_TICKS};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -22,13 +22,13 @@ fn charts() -> Vec<Chart> {
         [ARENA_ROCK, PUNK].iter().filter_map(|name| presets_of(ROCK, name)).collect();
     let mut charts = Vec::new();
     for subgenre in styles {
-        charts.extend(SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))));
+        charts.extend(SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))));
     }
     charts
 }
 
 /// The tune of the first section of a part.
-fn first_tune(chart: &Chart, part: Part) -> Option<&Vec<TuneNote>> {
+fn first_tune(chart: &Chart, part: SectionKind) -> Option<&Vec<TuneNote>> {
     chart.sections.iter().find(|section| section.part == part).map(|section| &section.tune)
 }
 
@@ -76,9 +76,10 @@ fn no_line_of_a_verse_ends_home() {
 #[test]
 fn a_verse_hands_off_to_its_chorus() {
     for chart in charts() {
-        let leads_into = chart.sections.iter().any(|section| section.part == Part::PreChorus);
+        let leads_into =
+            chart.sections.iter().any(|section| section.part == SectionKind::PreChorus);
         let (Some(verse), Some(chorus)) =
-            (first_tune(&chart, Part::Verse), first_tune(&chart, Part::Chorus))
+            (first_tune(&chart, SectionKind::Verse), first_tune(&chart, SectionKind::Chorus))
         else {
             continue;
         };

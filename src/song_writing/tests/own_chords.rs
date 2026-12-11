@@ -7,7 +7,7 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, VI};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::genres::presets_of;
 
 const SEEDS: std::ops::Range<i64> = 1..5;
@@ -15,14 +15,14 @@ const SEEDS: std::ops::Range<i64> = 1..5;
 const SECOND_BAR: usize = 1;
 
 /// The choices of an arena rock song left to the style, under a seed.
-fn arena_rock(seed: i64) -> Option<Choices> {
-    Some(Choices::new(presets_of(ROCK, ARENA_ROCK)?, seed))
+fn arena_rock(seed: i64) -> Option<WizardChoices> {
+    Some(WizardChoices::new(presets_of(ROCK, ARENA_ROCK)?, seed))
 }
 
 const WRITES_ARENA_ROCK: &str = "the wizard writes arena rock";
 
 /// Each section of a part's chords, in order.
-fn chords_of(chart: &Chart, part: Part) -> Vec<Vec<Numeral>> {
+fn chords_of(chart: &Chart, part: SectionKind) -> Vec<Vec<Numeral>> {
     chart
         .sections
         .iter()
@@ -36,11 +36,11 @@ fn a_chosen_chord_plays_in_every_section_of_its_kind_and_nowhere_else() {
     for seed in SEEDS {
         let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
         let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-        chosen.set_chord(Part::Verse, SECOND_BAR, Some(FLAT_VII));
+        chosen.set_chord(SectionKind::Verse, SECOND_BAR, Some(FLAT_VII));
         let changed = Chart::write(&chosen);
-        let verses = chords_of(&changed, Part::Verse);
+        let verses = chords_of(&changed, SectionKind::Verse);
         assert!(!verses.is_empty(), "seed {seed}");
-        for (verse, before) in verses.iter().zip(chords_of(&drawn, Part::Verse)) {
+        for (verse, before) in verses.iter().zip(chords_of(&drawn, SectionKind::Verse)) {
             assert_eq!(verse[SECOND_BAR], FLAT_VII, "seed {seed}");
             let others_kept = (0..verse.len())
                 .filter(|bar| *bar != SECOND_BAR)
@@ -48,8 +48,8 @@ fn a_chosen_chord_plays_in_every_section_of_its_kind_and_nowhere_else() {
             assert!(others_kept, "seed {seed}: {verse:?} against {before:?}");
         }
         assert_eq!(
-            chords_of(&changed, Part::Bridge),
-            chords_of(&drawn, Part::Bridge),
+            chords_of(&changed, SectionKind::Bridge),
+            chords_of(&drawn, SectionKind::Bridge),
             "seed {seed}"
         );
     }
@@ -59,11 +59,11 @@ fn a_chosen_chord_plays_in_every_section_of_its_kind_and_nowhere_else() {
 fn a_chosen_last_bar_into_a_chorus_takes_the_place_of_the_approach_chord() {
     let seed = SEEDS.start;
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
-    let verse_bars = chords_of(&drawn, Part::Verse)[0].len();
+    let verse_bars = chords_of(&drawn, SectionKind::Verse)[0].len();
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(Part::Verse, verse_bars - 1, Some(VI));
+    chosen.set_chord(SectionKind::Verse, verse_bars - 1, Some(VI));
     let changed = Chart::write(&chosen);
-    for verse in chords_of(&changed, Part::Verse) {
+    for verse in chords_of(&changed, SectionKind::Verse) {
         if verse.len() == verse_bars {
             assert_eq!(verse.last(), Some(&VI));
         }
@@ -75,7 +75,10 @@ fn a_bar_given_back_plays_the_styles_chord_again() {
     let seed = SEEDS.start;
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(Part::Chorus, SECOND_BAR, Some(FLAT_VII));
-    chosen.set_chord(Part::Chorus, SECOND_BAR, None);
-    assert_eq!(chords_of(&Chart::write(&chosen), Part::Chorus), chords_of(&drawn, Part::Chorus));
+    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, Some(FLAT_VII));
+    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, None);
+    assert_eq!(
+        chords_of(&Chart::write(&chosen), SectionKind::Chorus),
+        chords_of(&drawn, SectionKind::Chorus)
+    );
 }

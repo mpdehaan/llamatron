@@ -13,7 +13,7 @@ use crate::touch::Touch;
 
 /// A player's states, from the lightest to the fullest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum State {
+pub enum Intensity {
     Light,
     Medium,
     Strong,
@@ -21,10 +21,11 @@ pub enum State {
 }
 
 /// The states in order, each at its index in a player's ways and entries.
-pub const STATES: [State; 4] = [State::Light, State::Medium, State::Strong, State::Full];
+pub const STATES: [Intensity; 4] =
+    [Intensity::Light, Intensity::Medium, Intensity::Strong, Intensity::Full];
 pub const STATE_COUNT: usize = STATES.len();
 
-impl State {
+impl Intensity {
     /// The state's index among a player's ways and entries.
     pub fn index(self) -> usize {
         STATES.iter().position(|state| *state == self).unwrap_or(0)
@@ -49,7 +50,7 @@ pub enum Job {
 /// alone, the root and fifth together as a power chord, or the whole triad, low or an octave up. The third, sixth and
 /// seventh are the scale's steps above the chord's root, as a boogie, a walking bass or a falling line plays them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tone {
+pub enum HitTone {
     Root,
     Third,
     Fifth,
@@ -66,12 +67,12 @@ pub enum Tone {
 pub struct Hit {
     pub at: usize,
     pub eighths: usize,
-    pub tone: Tone,
+    pub tone: HitTone,
     pub touch: Touch,
 }
 
 /// A hit as a subgenre's file writes it: the eighth it starts on, the eighths it lasts, its tone and its touch.
-pub const fn hit(at: usize, eighths: usize, tone: Tone, touch: Touch) -> Hit {
+pub const fn hit(at: usize, eighths: usize, tone: HitTone, touch: Touch) -> Hit {
     Hit { at, eighths, tone, touch }
 }
 
@@ -83,7 +84,7 @@ pub struct Way {
 
 /// The kind of player a band member is, which sets how the player's Musician plays the ways (WIZ-21.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlayerType {
+pub enum MemberType {
     Anchors,
     Busy,
     Melodic,
@@ -106,7 +107,7 @@ pub struct GuitarStyle {
 
 impl GuitarStyle {
     /// The strokes of a state, where it has them.
-    pub fn bar_in(&self, state: State) -> Option<&StrokeBar> {
+    pub fn bar_in(&self, state: Intensity) -> Option<&StrokeBar> {
         self.bars[state.index()].as_ref()
     }
 }
@@ -120,7 +121,7 @@ pub struct KeysBandStyle {
 
 impl KeysBandStyle {
     /// The style of a state, where it has one.
-    pub fn style_in(&self, state: State) -> Option<AccompanimentStyle> {
+    pub fn style_in(&self, state: Intensity) -> Option<AccompanimentStyle> {
         self.styles[state.index()]
     }
 }
@@ -128,24 +129,24 @@ impl KeysBandStyle {
 /// How a player's ways reach the song: played as written, strummed or picked through an Accompaniment in guitar
 /// mode, or turned into a style's figure through an Accompaniment in keys/band mode.
 #[derive(Clone, Copy, Debug)]
-pub enum Accompaniment {
+pub enum BarRouting {
     AsWritten,
     Guitar(&'static GuitarStyle),
     KeysBand(&'static KeysBandStyle),
 }
 
 /// The kinds of player, in the order a person is offered them.
-pub const PLAYER_TYPES: [PlayerType; 5] = [
-    PlayerType::Anchors,
-    PlayerType::Busy,
-    PlayerType::Melodic,
-    PlayerType::LeavesMostOut,
-    PlayerType::ShowsOff,
+pub const PLAYER_TYPES: [MemberType; 5] = [
+    MemberType::Anchors,
+    MemberType::Busy,
+    MemberType::Melodic,
+    MemberType::LeavesMostOut,
+    MemberType::ShowsOff,
 ];
 
 /// One melodic player of a subgenre's band.
 #[derive(Debug)]
-pub struct PlayerStyle {
+pub struct MemberStyle {
     pub job: Job,
     /// The player's track's name, a text of the strings crate.
     pub track: &'static str,
@@ -153,7 +154,7 @@ pub struct PlayerStyle {
     pub sound: i64,
     /// The kind of Musician that plays the ways over the chords.
     pub musician: &'static str,
-    pub player_type: PlayerType,
+    pub player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
     pub octave: i64,
     /// The way of each state, light to full; None where the state plays nothing.
@@ -161,17 +162,17 @@ pub struct PlayerStyle {
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],
     /// How the ways reach the song: as written, through a guitar's strokes, or through a keys/band style.
-    pub accompaniment: Accompaniment,
+    pub accompaniment: BarRouting,
 }
 
-impl PlayerStyle {
+impl MemberStyle {
     /// The state the player is in at an Energy, or None where the player is out.
-    pub fn state_at(&self, energy: i64) -> Option<State> {
+    pub fn state_at(&self, energy: i64) -> Option<Intensity> {
         STATES.iter().rev().find(|state| energy >= self.enters[state.index()]).copied()
     }
 
     /// The way the player plays in a state, or None where the state plays nothing.
-    pub fn way_in(&self, state: State) -> Option<&'static Way> {
+    pub fn way_in(&self, state: Intensity) -> Option<&'static Way> {
         self.ways[state.index()]
     }
 }

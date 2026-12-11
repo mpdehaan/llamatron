@@ -11,7 +11,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
 
 use crate::chorus_methods::lines::{tones_at, LINE_TICKS, STRONG_BEAT_TICKS};
-use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
+use crate::chorus_methods::writer::{rhythm_of, NewLineInputs, Writer};
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The major pentatonic's degrees, which sit over any of the key's chords without a clash.
@@ -52,7 +52,7 @@ pub enum Operation {
 }
 
 /// What an operation works on: the hook, the line's chords, and the writer for the operations that need new notes.
-pub struct LineSource<'a> {
+pub struct OperationInputs<'a> {
     pub hook: &'a [TuneNote],
     pub chords: &'a [Numeral],
     pub writer: &'a dyn Writer,
@@ -60,7 +60,11 @@ pub struct LineSource<'a> {
 
 impl Operation {
     /// The line this operation makes from the hook.
-    pub fn line(self, source: &LineSource<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    pub fn line(
+        self,
+        source: &OperationInputs<'_>,
+        generator: &mut MersenneTwister,
+    ) -> Vec<TuneNote> {
         match self {
             Operation::Exact => source.hook.to_vec(),
             Operation::Sequence => sequenced(source, &SEQUENCE_MOVES),
@@ -87,7 +91,7 @@ fn moved_by(notes: &[TuneNote], steps: i64) -> Vec<TuneNote> {
 
 /// The hook moved, among some moves taken nearest first, by the one that puts the most of its strong-beat notes on its
 /// chords' tones.
-fn sequenced(source: &LineSource<'_>, moves: &[i64]) -> Vec<TuneNote> {
+fn sequenced(source: &OperationInputs<'_>, moves: &[i64]) -> Vec<TuneNote> {
     let mut best = source.hook.to_vec();
     let mut best_fit = None;
     for steps in moves.iter().copied() {
@@ -110,26 +114,26 @@ fn strong_tones(notes: &[TuneNote], chords: &[Numeral]) -> usize {
         .count()
 }
 
-fn renoted(source: &LineSource<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+fn renoted(source: &OperationInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let rhythm = rhythm_of(source.hook);
     let from = source.hook.first().map_or(0, |note| note.step);
-    let line = NewNotes { rhythm: &rhythm, from, chords: source.chords };
+    let line = NewLineInputs { rhythm: &rhythm, from, chords: source.chords };
     source.writer.notes_on(&line, generator)
 }
 
 /// The hook's first bar, then new notes on the hook's second-bar rhythm, starting near the first bar's last note.
-fn with_new_tail(source: &LineSource<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+fn with_new_tail(source: &OperationInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let (head, tail): (Vec<TuneNote>, Vec<TuneNote>) =
         source.hook.iter().partition(|note| note.start < TICKS_IN_A_BAR);
     let from = head.last().map_or(0, |note| note.step);
     let rhythm = rhythm_of(&tail);
-    let line = NewNotes { rhythm: &rhythm, from, chords: source.chords };
+    let line = NewLineInputs { rhythm: &rhythm, from, chords: source.chords };
     let mut notes = head;
     notes.extend(source.writer.notes_on(&line, generator));
     notes
 }
 
-fn peak_lifted(source: &LineSource<'_>) -> Vec<TuneNote> {
+fn peak_lifted(source: &OperationInputs<'_>) -> Vec<TuneNote> {
     let mut notes = source.hook.to_vec();
     let Some(peak) = notes.iter_mut().max_by_key(|note| note.step) else {
         return notes;

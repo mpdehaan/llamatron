@@ -40,7 +40,7 @@ impl Touch {
 
 /// A drum's bar, each step struck with a touch or left silent: eight eighths, or the steps of the subgenre's grid where
 /// it is written on the grid itself.
-pub type Beats = &'static [Option<Touch>];
+pub type TouchBar = &'static [Option<Touch>];
 
 /// The marks a drum bar is written with in a subgenre's file: loud, plain, soft, a ghost note, and silent.
 pub const L: Option<Touch> = Some(Touch::Accent);

@@ -21,9 +21,9 @@ use llamatron_model::objects::generators::constants::generators::{
 };
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_song_writing::band::{Accompaniment, Job, State};
+use llamatron_song_writing::band::{BarRouting, Intensity, Job};
 use llamatron_song_writing::band_choices::BandMember;
-use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind, WizardChoices};
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -67,7 +67,7 @@ fn joined_count(handle: JoinHandle<usize>) -> usize {
 }
 
 fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
-    let choices = Choices::new(subgenre, seed);
+    let choices = WizardChoices::new(subgenre, seed);
     let empty = Setlist::empty().expect("an empty set");
     let set = make_song(&empty, &choices, SONG).expect("the made song");
     (Chart::write(&choices), set)
@@ -75,14 +75,14 @@ fn made(subgenre: &'static Subgenre, seed: i64) -> (Chart, Setlist) {
 
 /// The keys/band style a member plays in a section, where the member plays one of its states there with a style.
 fn style_in(member: &BandMember, section: &Section) -> Option<AccompanimentStyle> {
-    let Accompaniment::KeysBand(keys_band) = member.style.accompaniment else {
+    let BarRouting::KeysBand(keys_band) = member.style.accompaniment else {
         return None;
     };
-    let solo = section.part == Part::Solo && member.style.job == Job::Lead;
-    if section.part == Part::Ending || solo {
+    let solo = section.part == SectionKind::Solo && member.style.job == Job::Lead;
+    if section.part == SectionKind::Ending || solo {
         return None;
     }
-    let state = member.style.state_at(section.energy).unwrap_or(State::Light);
+    let state = member.style.state_at(section.energy).unwrap_or(Intensity::Light);
     member.style.way_in(state)?;
     keys_band.style_in(state)
 }
@@ -249,7 +249,7 @@ fn assert_sounds_roots(grid: &ExportedSong, scene: usize, track: &str, bars: usi
 
 /// Whether a member plays a section through an Accompaniment: a guitarist's strokes, or a keys/band style.
 fn accompanies(member: &BandMember, section: &Section) -> bool {
-    matches!(member.style.accompaniment, Accompaniment::Guitar(_))
+    matches!(member.style.accompaniment, BarRouting::Guitar(_))
         || style_in(member, section).is_some()
 }
 
@@ -260,7 +260,7 @@ fn roots_held(subgenre: &'static Subgenre, seed: i64) -> usize {
     let grid = rendered(&set);
     let mut held = 0;
     for (scene, section) in chart.sections.iter().enumerate() {
-        if matches!(section.part, Part::Solo | Part::Ending) {
+        if matches!(section.part, SectionKind::Solo | SectionKind::Ending) {
             continue;
         }
         for (place, member) in chart.band.iter().enumerate() {
@@ -286,7 +286,7 @@ fn every_walking_bass_steps_quarter_by_quarter_into_each_next_chords_root() {
 
 /// Holds the walking bass of a subgenre's song from a seed; the steps into a new root held.
 fn walking_steps_held(subgenre: &'static Subgenre, seed: i64) -> usize {
-    let chart = Chart::write(&Choices::new(subgenre, seed));
+    let chart = Chart::write(&WizardChoices::new(subgenre, seed));
     let scenes = scenes_playing(&chart, &[AccompanimentStyle::WalkingBass]);
     if scenes.is_empty() {
         return 0;
@@ -311,7 +311,7 @@ const BEAT_CHORD_STYLES: [AccompanimentStyle; 2] =
 
 /// Holds the keyboards striking chords on the beats in a subgenre's song from a seed; the bars held.
 fn beat_chords_held(subgenre: &'static Subgenre, seed: i64) -> usize {
-    let chart = Chart::write(&Choices::new(subgenre, seed));
+    let chart = Chart::write(&WizardChoices::new(subgenre, seed));
     let scenes = scenes_playing(&chart, &BEAT_CHORD_STYLES);
     if scenes.is_empty() {
         return 0;

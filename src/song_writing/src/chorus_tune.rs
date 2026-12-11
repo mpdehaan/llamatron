@@ -13,18 +13,18 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::chart::Part;
+use crate::chart::SectionKind;
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
 use crate::chorus_methods::operations::Operation;
 use crate::chorus_methods::plans::{
-    written_chorus_on, written_hook, ChorusRequest, LinePlan, WrittenChorus,
+    written_chorus_on, written_hook, ChorusInputs, ComposedChorus, LinePlan,
 };
-use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarRequest, TWELVE_BARS};
+use crate::chorus_methods::twelve_bar::{twelve_bar_tune, TwelveBarInputs, TWELVE_BARS};
 use crate::chorus_methods::writer::Writer;
 use crate::chorus_methods::ChorusWriter;
 use crate::composition::{Composition, TuneNode};
 use crate::contrast::Strength;
-use crate::draws::{Draws, Source};
+use crate::draws::{DrawSource, SeededPicks};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::subgenre::{Subgenre, TICKS_IN_A_BAR};
@@ -38,7 +38,7 @@ const SHORT_CHORUS_LINES: usize = 2;
 
 /// Whether a pre-chorus leads into the chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Arrival {
+pub enum ChorusLeadIn {
     AfterPreChorus,
     FromTheVerse,
 }
@@ -48,7 +48,7 @@ pub enum Arrival {
 /// return that its form stands in for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChorusTune {
-    pub part: Part,
+    pub part: SectionKind,
     pub plan: LinePlan,
     pub bars: usize,
     pub notes: Vec<TuneNote>,
@@ -61,25 +61,25 @@ pub struct ChorusTune {
 
 /// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the
 /// chords of its part over its eight bars, and how the chorus is reached.
-pub struct ChorusFrame<'a> {
+pub struct MainTuneInputs<'a> {
     pub subgenre: &'static Subgenre,
     pub composition: &'a Composition,
     pub kind: SongKind,
     pub scale: KeyScale,
     pub chords: &'a [Numeral],
-    pub arrival: Arrival,
+    pub arrival: ChorusLeadIn,
     /// How much of the chorus's hook is long notes, as the song's contrast says.
     pub long_notes: Strength,
 }
 
 /// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
 /// its chorus; the verse where it has a refrain.
-pub fn main_tune_part(kind: SongKind) -> Option<Part> {
+pub fn main_tune_part(kind: SongKind) -> Option<SectionKind> {
     let chorus_kinds = [SongKind::TwelveBar, SongKind::GrooveAndChant];
     if kind.has_chorus() || chorus_kinds.contains(&kind) {
-        return Some(Part::Chorus);
+        return Some(SectionKind::Chorus);
     }
-    kind.has_refrain().then_some(Part::Verse)
+    kind.has_refrain().then_some(SectionKind::Verse)
 }
 
 /// The bars of a song's main tune as written: twelve for a twelve-bar, eight otherwise.
@@ -94,25 +94,26 @@ pub fn main_tune_bars(kind: SongKind) -> usize {
 /// The song's main tune, where its kind has a chorus or a refrain.
 /// The hook is drawn in the main idea's take, or written by hand; the other lines in the take of the main tune's own
 /// node (the chorus, or the verse that carries a refrain), or written by hand.
-pub fn written_chorus_tune(frame: &ChorusFrame<'_>, draws: &Draws) -> Option<ChorusTune> {
+pub fn written_chorus_tune(frame: &MainTuneInputs<'_>, draws: &SeededPicks) -> Option<ChorusTune> {
     let part = main_tune_part(frame.kind)?;
     let composition = frame.composition;
-    let mut generator = draws.from_take(Source::ChorusTune, composition.take(TuneNode::MainIdea));
+    let mut generator =
+        draws.from_take(DrawSource::ChorusTune, composition.take(TuneNode::MainIdea));
     let writer = writer_choice(frame.subgenre, composition).writer(frame.scale, &mut generator);
     if frame.kind == SongKind::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
     }
     let plan = plan_of(frame, part, &mut generator);
     let request =
-        ChorusRequest::new(frame.chords, writer.as_ref(), plan).with_long_notes(frame.long_notes);
+        ChorusInputs::new(frame.chords, writer.as_ref(), plan).with_long_notes(frame.long_notes);
     let hook = match composition.by_hand(TuneNode::MainIdea) {
         Some(notes) => notes.to_vec(),
         None => written_hook(&request, &mut generator),
     };
     let node = own_node(part);
-    let mut lines = draws.from_take(Source::ChorusLines, composition.take(node));
+    let mut lines = draws.from_take(DrawSource::ChorusLines, composition.take(node));
     let written = match composition.by_hand(node) {
-        Some(notes) => WrittenChorus::by_hand(notes),
+        Some(notes) => ComposedChorus::by_hand(notes),
         None => written_chorus_on(&request, hook, &mut lines),
     };
     Some(ChorusTune::of(part, plan, written))
@@ -124,8 +125,8 @@ pub fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWr
 }
 
 /// The Composition tab's node a main tune of a part is: the chorus, or the verse that carries a refrain.
-fn own_node(part: Part) -> TuneNode {
-    if part == Part::Verse {
+fn own_node(part: SectionKind) -> TuneNode {
+    if part == SectionKind::Verse {
         TuneNode::Verse
     } else {
         TuneNode::Chorus
@@ -134,7 +135,7 @@ fn own_node(part: Part) -> TuneNode {
 
 impl ChorusTune {
     /// An eight-bar main tune of a part, written to a plan, its hook line taken from where the plan puts it.
-    fn of(part: Part, plan: LinePlan, written: WrittenChorus) -> ChorusTune {
+    fn of(part: SectionKind, plan: LinePlan, written: ComposedChorus) -> ChorusTune {
         let hook = line_of(&written.notes, plan.hook_line());
         ChorusTune {
             part,
@@ -150,21 +151,21 @@ impl ChorusTune {
 
 /// A twelve-bar song's main tune, in a form drawn from the subgenre's; None where its chorus is not twelve bars.
 fn twelve_bar_main_tune(
-    frame: &ChorusFrame<'_>,
+    frame: &MainTuneInputs<'_>,
     writer: &dyn Writer,
     generator: &mut MersenneTwister,
 ) -> Option<ChorusTune> {
     if frame.chords.len() != TWELVE_BARS {
         return None;
     }
-    let request = TwelveBarRequest {
+    let request = TwelveBarInputs {
         writer,
         chords: frame.chords,
         form: *frame.subgenre.twelve_bar_forms.draw(generator),
     };
     let tune = twelve_bar_tune(&request, generator);
     Some(ChorusTune {
-        part: Part::Chorus,
+        part: SectionKind::Chorus,
         plan: LinePlan::StatementRestatementDepartureReturn,
         bars: TWELVE_BARS,
         notes: tune.notes,
@@ -176,19 +177,23 @@ fn twelve_bar_main_tune(
 
 /// The main tune's plan: a verse's drawn from the subgenre's refrain plans; a chorus's from its chorus plans, the
 /// arriving ones alone after a pre-chorus, and hook every line where the subgenre offers none of those.
-fn plan_of(frame: &ChorusFrame<'_>, part: Part, generator: &mut MersenneTwister) -> LinePlan {
+fn plan_of(
+    frame: &MainTuneInputs<'_>,
+    part: SectionKind,
+    generator: &mut MersenneTwister,
+) -> LinePlan {
     let chosen = match part {
-        Part::Verse => frame.composition.verse_plan,
+        SectionKind::Verse => frame.composition.verse_plan,
         _ => frame.composition.chorus_plan,
     };
     if let Some(plan) = chosen {
         return plan;
     }
-    if part == Part::Verse {
+    if part == SectionKind::Verse {
         return *frame.subgenre.refrain_plans.draw(generator);
     }
     let plans = &frame.subgenre.chorus_plans;
-    if frame.arrival == Arrival::FromTheVerse {
+    if frame.arrival == ChorusLeadIn::FromTheVerse {
         return *plans.draw(generator);
     }
     plans

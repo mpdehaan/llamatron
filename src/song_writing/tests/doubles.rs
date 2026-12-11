@@ -6,7 +6,7 @@
 
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::midi_of;
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::last_chorus::{fitting_double, Pitches};
 
@@ -25,7 +25,8 @@ type Case = (i64, i64, i64);
 
 /// Holds a lead's double of a song's first chorus to its octave and its instrument's highest note.
 fn assert_double(chart: &Chart, (sound, moved, highest): Case) {
-    let Some(chorus) = chart.sections.iter().find(|section| section.part == Part::Chorus) else {
+    let Some(chorus) = chart.sections.iter().find(|section| section.part == SectionKind::Chorus)
+    else {
         return;
     };
     let frame = chart.frame;
@@ -51,7 +52,7 @@ fn a_lead_doubles_in_the_octave_its_instrument_fits() {
     ];
     let charts = SUBGENRES
         .iter()
-        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))));
+        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))));
     for chart in charts {
         for case in cases {
             assert_double(&chart, case);

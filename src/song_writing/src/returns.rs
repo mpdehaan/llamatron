@@ -11,10 +11,10 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
 
-use crate::chart::{OwnSection, Part, Section};
+use crate::chart::{ChosenSection, Section, SectionKind};
 use crate::chorus_methods::lines::LINE_TICKS;
-use crate::draws::{Draws, Source};
-use crate::shares::{share, Share, Shares};
+use crate::draws::{DrawSource, SeededPicks};
+use crate::shares::{share, Weighted, WeightedChoices};
 
 /// A change a returning verse takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,14 +62,14 @@ impl ChosenChanges {
 }
 
 /// How often each change is drawn (judgment).
-static CHANGE_SHARES: [Share<VerseChange>; 5] = [
+static CHANGE_SHARES: [Weighted<VerseChange>; 5] = [
     share(VerseChange::NewPickups, 25.0),
     share(VerseChange::SplitNote, 20.0),
     share(VerseChange::JoinedNotes, 15.0),
     share(VerseChange::Fills, 25.0),
     share(VerseChange::HalfLength, 15.0),
 ];
-const CHANGES: Shares<VerseChange> = Shares::new(&CHANGE_SHARES);
+const CHANGES: WeightedChoices<VerseChange> = WeightedChoices::new(&CHANGE_SHARES);
 /// The chance a returning verse takes a second change (judgment).
 const SECOND_CHANGE_CHANCE: f64 = 0.4;
 /// The number of the first verse that returns, counted from 1.
@@ -104,10 +104,10 @@ pub struct VerseReturns {
 
 impl VerseReturns {
     /// The changes of every verse after the first in a form, drawn.
-    pub fn drawn(form: &[OwnSection], length: VerseLength, draws: &Draws) -> VerseReturns {
-        let mut generator = draws.from(Source::VerseReturns);
-        let verses: Vec<&OwnSection> =
-            form.iter().filter(|own| own.section.part == Part::Verse).collect();
+    pub fn drawn(form: &[ChosenSection], length: VerseLength, draws: &SeededPicks) -> VerseReturns {
+        let mut generator = draws.from(DrawSource::VerseReturns);
+        let verses: Vec<&ChosenSection> =
+            form.iter().filter(|own| own.section.part == SectionKind::Verse).collect();
         let drawn: Vec<Vec<VerseChange>> = verses
             .iter()
             .skip(1)
@@ -122,7 +122,7 @@ impl VerseReturns {
 
     /// The changes the wizard drew for a section: a verse's by its number, none for any other section.
     pub fn drawn_of(&self, section: &Section) -> &[VerseChange] {
-        if section.part == Part::Verse {
+        if section.part == SectionKind::Verse {
             self.drawn_of_verse(section.number)
         } else {
             &[]
@@ -142,8 +142,8 @@ impl VerseReturns {
     }
 
     /// A form with each verse that returns at half length halved.
-    pub fn shortened(&self, mut form: Vec<OwnSection>) -> Vec<OwnSection> {
-        let verses = form.iter_mut().filter(|own| own.section.part == Part::Verse);
+    pub fn shortened(&self, mut form: Vec<ChosenSection>) -> Vec<ChosenSection> {
+        let verses = form.iter_mut().filter(|own| own.section.part == SectionKind::Verse);
         for (number, own) in (1..).zip(verses) {
             own.section.bars = self.bars_of(number, own.section.bars);
         }
@@ -166,7 +166,7 @@ fn may_halve(length: VerseLength, bars: usize) -> bool {
     length == VerseLength::MayHalve && bars.is_multiple_of(VERSE_TUNE_BARS)
 }
 
-impl OwnSection {
+impl ChosenSection {
     /// The changes kept for the section when the form became a person's, else the ones drawn now.
     fn kept_or(&self, drawn: Vec<VerseChange>) -> Vec<VerseChange> {
         if self.drawn_changes.is_empty() {

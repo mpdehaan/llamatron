@@ -52,17 +52,20 @@ use llamatron_strings::song_wizard::{
 use llamatron_strings::text::fill;
 use llamatron_synthesis::constants::spec::{self, DRIVE_EFFECT, ROTARY};
 
-use crate::band::{Accompaniment, Job, PlayerStyle, State};
+use crate::band::{BarRouting, Intensity, Job, MemberStyle};
 use crate::band_choices::BandMember;
-use crate::chart::{Chart, Fade, Part, Section};
+use crate::chart::{Chart, Fade, Section, SectionKind};
 use crate::drums::DrumTrack;
-use crate::grid::Grid;
+use crate::grid::RhythmGrid;
 use crate::last_chorus::{fitted_to_lead, last_chorus_place, Pitches};
 use crate::riff::Riff;
 use crate::song_kind::SongKind;
 use crate::writing::drummer::{crash, groove_on, last_snare, tracks_needed};
-use crate::writing::figure::Figure;
-use crate::writing::fills::{fill_bar, Arrival, Choruses, Entry, Fill, Join, Loudness, PlayedFill};
+use crate::writing::figure::StepFigure;
+use crate::writing::fills::{
+    fill_bar, ChorusForm, Fill, LastChorusLeadIn, LoudnessChange, PlayedFill, SectionEntry,
+    SectionJoin,
+};
 use crate::writing::guide::guide_pattern;
 use crate::writing::guitarist::guitar_accompaniments;
 use crate::writing::keys_band::keys_band_accompaniments;
@@ -118,9 +121,9 @@ struct ClipPlan<'p> {
     track: &'p str,
     kind: TrackKind,
     wanted: String,
-    figure: Figure,
+    figure: StepFigure,
     repeat: i64,
-    state: Option<State>,
+    state: Option<Intensity>,
 }
 
 /// A song being written: the set it is written into and the song's name, its chart, each shared pattern added so far by the name it
@@ -132,7 +135,7 @@ struct SongWriter<'c> {
     song: String,
     chart: &'c Chart,
     patterns: Vec<(String, String)>,
-    accompaniments: Vec<((usize, State), GeneratorSettings)>,
+    accompaniments: Vec<((usize, Intensity), GeneratorSettings)>,
     following_musicians: Vec<(usize, GeneratorSettings)>,
     drum_tracks: Vec<DrumTrack>,
     /// The scale of the key the last chorus rises to, where the song changes key.
@@ -347,8 +350,8 @@ impl SongWriter<'_> {
             return;
         }
         let on_track = match member.style.accompaniment {
-            Accompaniment::KeysBand(_) | Accompaniment::Guitar(_) => &musician,
-            Accompaniment::AsWritten => &following,
+            BarRouting::KeysBand(_) | BarRouting::Guitar(_) => &musician,
+            BarRouting::AsWritten => &following,
         };
         self.set_track_built_in(member.style.track, MUSICIAN, on_track);
         self.following_musicians.push((place, following));
@@ -359,11 +362,11 @@ impl SongWriter<'_> {
     /// track's chords.
     fn keep_accompaniments(&mut self, place: usize, member: &BandMember) {
         let accompaniments = match member.style.accompaniment {
-            Accompaniment::AsWritten => return,
-            Accompaniment::Guitar(guitar) => {
+            BarRouting::AsWritten => return,
+            BarRouting::Guitar(guitar) => {
                 guitar_accompaniments(guitar, self.chart.frame.drummer.grid)
             }
-            Accompaniment::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
+            BarRouting::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
         for (state, accompaniment) in accompaniments.into_iter().map(reading_the_guide) {
             self.accompaniments.push(((place, state), accompaniment));
@@ -380,7 +383,7 @@ impl SongWriter<'_> {
     }
 
     /// The Accompaniment a member plays in a state, where it has one.
-    fn accompaniment_of(&self, place: usize, state: State) -> Option<GeneratorSettings> {
+    fn accompaniment_of(&self, place: usize, state: Intensity) -> Option<GeneratorSettings> {
         self.accompaniments
             .iter()
             .find(|(key, _)| *key == (place, state))
@@ -441,7 +444,8 @@ impl SongWriter<'_> {
         self.raise_key_from_the_last_chorus(place, index)?;
         self.fade_scene(section, index)?;
         let spot = SceneSpot { index, scene: &scene };
-        let guide = OwnClip { track: MSG_WIZARD_CHORDS_TRACK, pattern: guide_pattern(section)? };
+        let guide =
+            SectionClip { track: MSG_WIZARD_CHORDS_TRACK, pattern: guide_pattern(section)? };
         self.put_own_pattern(&spot, guide)?;
         self.put_tune(&spot, section)?;
         for member in 0..self.chart.band.len() {
@@ -512,10 +516,10 @@ impl SongWriter<'_> {
         let accompaniment = plan.state.and_then(|state| self.accompaniment_of(place, state));
         let built_in = match (accompaniment, member.style.accompaniment) {
             (Some(accompaniment), _) => Some((ACCOMPANIMENT, accompaniment)),
-            (None, Accompaniment::KeysBand(_) | Accompaniment::Guitar(_)) => {
+            (None, BarRouting::KeysBand(_) | BarRouting::Guitar(_)) => {
                 self.following_musician_of(place).map(|musician| (MUSICIAN, musician))
             }
-            (None, Accompaniment::AsWritten) => None,
+            (None, BarRouting::AsWritten) => None,
         };
         let built_ins: Vec<(&str, &GeneratorSettings)> =
             built_in.iter().map(|(kind, settings)| (*kind, settings)).collect();
@@ -543,7 +547,7 @@ impl SongWriter<'_> {
         section: &Section,
         spot: &SceneSpot<'_>,
     ) -> Result<(), String> {
-        if section.part == Part::Ending {
+        if section.part == SectionKind::Ending {
             return self.put_last_hit(spot);
         }
         let shape = DrumShape::of(section, self.chart.subgenre_draws.pre_chorus_drums);
@@ -598,9 +602,10 @@ impl SongWriter<'_> {
         if self.drum_tracks.contains(&DrumTrack::Snare) {
             self.put_own_figure(spot, DrumTrack::Snare, &last_snare(grid))?;
         }
-        let full = self.chart.subgenre.drums.bar_in(State::Full);
+        let full = self.chart.subgenre.drums.bar_in(Intensity::Full);
         let kick = groove_on(full, DrumTrack::Kick, grid);
-        let first_only = Figure::of_steps(grid, |place| kick.steps[place].filter(|_| place == 0));
+        let first_only =
+            StepFigure::of_steps(grid, |place| kick.steps[place].filter(|_| place == 0));
         self.put_own_figure(spot, DrumTrack::Kick, &first_only)
     }
 
@@ -609,18 +614,22 @@ impl SongWriter<'_> {
         &mut self,
         spot: &SceneSpot<'_>,
         track: DrumTrack,
-        figure: &Figure,
+        figure: &StepFigure,
     ) -> Result<(), String> {
         if figure.is_silent() {
             return Ok(());
         }
         let pattern = figure.to_pattern(track.track_name(), TrackKind::Drum)?;
-        let own = OwnClip { track: track.track_name(), pattern };
+        let own = SectionClip { track: track.track_name(), pattern };
         self.put_own_pattern(spot, own)
     }
 
     /// A pattern of a section's own on a track, named for the track and the scene, played once in the scene.
-    fn put_own_pattern(&mut self, spot: &SceneSpot<'_>, own: OwnClip<'_>) -> Result<(), String> {
+    fn put_own_pattern(
+        &mut self,
+        spot: &SceneSpot<'_>,
+        own: SectionClip<'_>,
+    ) -> Result<(), String> {
         let name = self.add_own_pattern(spot, own.track, own.pattern)?;
         let clip = clip_playing(&name, 1, &[]).map_err(Refusal::into_message)?;
         self.put_clip(spot.index, own.track, clip);
@@ -657,15 +666,15 @@ impl SongWriter<'_> {
 
 /// A state's Accompaniment reading its chords from the guide track.
 fn reading_the_guide(
-    (state, mut accompaniment): (State, GeneratorSettings),
-) -> (State, GeneratorSettings) {
+    (state, mut accompaniment): (Intensity, GeneratorSettings),
+) -> (Intensity, GeneratorSettings) {
     // The guide track's name is text, which Chords from takes.
     let _ = accompaniment.set_chords_from(Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
     (state, accompaniment)
 }
 
 /// A pattern of a section's own to put on a track.
-struct OwnClip<'o> {
+struct SectionClip<'o> {
     track: &'o str,
     pattern: Pattern,
 }
@@ -674,10 +683,10 @@ struct OwnClip<'o> {
 /// strikes as the section's shape plays it.
 struct PlayedGroove {
     track: DrumTrack,
-    grid: Grid,
-    groove: Figure,
-    state: State,
-    bars: Vec<Figure>,
+    grid: RhythmGrid,
+    groove: StepFigure,
+    state: Intensity,
+    bars: Vec<StepFigure>,
     ending: SectionEnds,
 }
 
@@ -685,7 +694,7 @@ impl PlayedGroove {
     /// The groove through the section as a figure of its own, where the section's shape changes a bar, its first bar
     /// opens on the crash, the riding cymbal giving the crash its first stroke, or its last bar ends in a fill; None
     /// where the shared groove plays unchanged.
-    fn own_figure(&self) -> Option<Figure> {
+    fn own_figure(&self) -> Option<StepFigure> {
         let (first, last) = (self.bars.first()?, self.bars.last()?);
         let fill = self.ending.fill.and_then(|fill| fill_bar(self.track, last, fill));
         let opening = self.opening(first);
@@ -700,13 +709,13 @@ impl PlayedGroove {
         if let (Some(fill), Some(ending)) = (fill, bars.last_mut()) {
             *ending = fill;
         }
-        Some(Figure::joined(self.grid, &bars))
+        Some(StepFigure::joined(self.grid, &bars))
     }
 
     /// The section's first bar where it opens on the crash: the crash itself on the crash's track, the groove resting
     /// on its first eighth on the riding cymbal's; None elsewhere, or where the section has no crash.
-    fn opening(&self, first: &Figure) -> Option<Figure> {
-        if self.ending.crashes == Crash::None {
+    fn opening(&self, first: &StepFigure) -> Option<StepFigure> {
+        if self.ending.crashes == OpensOnCrash::None {
             return None;
         }
         match self.track {
@@ -721,12 +730,12 @@ impl PlayedGroove {
 #[derive(Clone, Copy)]
 struct SectionEnds {
     fill: Option<PlayedFill>,
-    crashes: Crash,
+    crashes: OpensOnCrash,
 }
 
 /// Whether a section opens on the crash.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Crash {
+enum OpensOnCrash {
     OnTheOne,
     None,
 }
@@ -736,7 +745,7 @@ enum Crash {
 struct MemberPart<'a> {
     member: &'a BandMember,
     riff: Option<&'a Riff>,
-    grid: Grid,
+    grid: RhythmGrid,
     /// The lead's own line in the section, in its own register.
     line: Option<Vec<TuneNote>>,
 }
@@ -758,17 +767,17 @@ fn member_plan(
     spot: &SceneSpot<'_>,
 ) -> Option<ClipPlan<'static>> {
     let (style, grid) = (part.member.style, part.grid);
-    if section.part == Part::Ending {
+    if section.part == SectionKind::Ending {
         return Some(last_chord_plan(style, grid));
     }
     if let Some(riff) = part.riff {
         return style.state_at(section.energy).map(|_| riff_plan(style, riff, section, grid));
     }
     if let Some(line) = part.own_line() {
-        let line = OwnLine::of(line, section);
+        let line = SectionLine::of(line, section);
         return Some(own_line_plan(style, &line, spot, grid));
     }
-    let state = style.state_at(section.energy).unwrap_or(State::Light);
+    let state = style.state_at(section.energy).unwrap_or(Intensity::Light);
     Some(ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
@@ -781,7 +790,12 @@ fn member_plan(
 
 /// The riff, a bar said through the section: written over the home chord, played with no state so that the player's
 /// Musician moves each note onto the chord heard, keeping its role, instead of an accompaniment playing it again.
-fn riff_plan(style: &PlayerStyle, riff: &Riff, section: &Section, grid: Grid) -> ClipPlan<'static> {
+fn riff_plan(
+    style: &MemberStyle,
+    riff: &Riff,
+    section: &Section,
+    grid: RhythmGrid,
+) -> ClipPlan<'static> {
     ClipPlan {
         track: style.track,
         kind: TrackKind::Normal,
@@ -793,7 +807,7 @@ fn riff_plan(style: &PlayerStyle, riff: &Riff, section: &Section, grid: Grid) ->
 }
 
 /// A player's last chord, struck once.
-fn last_chord_plan(style: &PlayerStyle, grid: Grid) -> ClipPlan<'static> {
+fn last_chord_plan(style: &MemberStyle, grid: RhythmGrid) -> ClipPlan<'static> {
     let fills = [(fill::NAME, style.track.into())];
     ClipPlan {
         track: style.track,
@@ -807,10 +821,10 @@ fn last_chord_plan(style: &PlayerStyle, grid: Grid) -> ClipPlan<'static> {
 
 /// The lead's own line in a section, its solo, its answers or its double of the tune, a pattern of the section's own.
 fn own_line_plan(
-    style: &PlayerStyle,
-    line: &OwnLine<'_>,
+    style: &MemberStyle,
+    line: &SectionLine<'_>,
     spot: &SceneSpot<'_>,
-    grid: Grid,
+    grid: RhythmGrid,
 ) -> ClipPlan<'static> {
     let fills = [(fill::NAME, style.track.into()), (fill::SCENE, spot.scene.into())];
     ClipPlan {
@@ -825,21 +839,21 @@ fn own_line_plan(
 
 /// A line the lead plays as a section's own pattern, its solo, its answers or its double of the tune, over the
 /// section's bars.
-struct OwnLine<'a> {
+struct SectionLine<'a> {
     notes: &'a [TuneNote],
     bars: usize,
     loudness: LineLoudness,
 }
 
-impl<'a> OwnLine<'a> {
+impl<'a> SectionLine<'a> {
     /// A section's own line, struck growing louder through a solo and evenly elsewhere.
-    fn of(notes: &'a [TuneNote], section: &Section) -> OwnLine<'a> {
-        let loudness = if section.part == Part::Solo {
+    fn of(notes: &'a [TuneNote], section: &Section) -> SectionLine<'a> {
+        let loudness = if section.part == SectionKind::Solo {
             LineLoudness::Rising { from: SOLO_STARTS, to: SOLO_PEAKS }
         } else {
             LineLoudness::Even(SOLO_STRENGTH)
         };
-        OwnLine { notes, bars: section.bars(), loudness }
+        SectionLine { notes, bars: section.bars(), loudness }
     }
 }
 
@@ -859,31 +873,31 @@ fn instrument_of(member: &BandMember) -> Instrument {
 
 /// Whether a section lifts the song, so that the drums land it with the crash: a chorus, a solo, a half-time bridge
 /// (WIZ-26.24), or a section louder than the one before it; never a section that opens with the drums out.
-fn crashes(chart: &Chart, place: usize, shape: DrumShape) -> Crash {
+fn crashes(chart: &Chart, place: usize, shape: DrumShape) -> OpensOnCrash {
     if shape.opens_silent() {
-        return Crash::None;
+        return OpensOnCrash::None;
     }
     if shape == DrumShape::HalfTime {
-        return Crash::OnTheOne;
+        return OpensOnCrash::OnTheOne;
     }
     let section = &chart.sections[place];
     let loudness = place
         .checked_sub(1)
-        .map_or(Loudness::Level, |before| loudness_between(&chart.sections[before], section));
-    let arrives = matches!(section.part, Part::Chorus | Part::Solo);
+        .map_or(LoudnessChange::Level, |before| loudness_between(&chart.sections[before], section));
+    let arrives = matches!(section.part, SectionKind::Chorus | SectionKind::Solo);
     match loudness {
-        Loudness::Rising => Crash::OnTheOne,
-        Loudness::Level if arrives => Crash::OnTheOne,
-        Loudness::Level | Loudness::Falling => Crash::None,
+        LoudnessChange::Rising => OpensOnCrash::OnTheOne,
+        LoudnessChange::Level if arrives => OpensOnCrash::OnTheOne,
+        LoudnessChange::Level | LoudnessChange::Falling => OpensOnCrash::None,
     }
 }
 
 /// How the loudness moves from one section to the next, by their Energy.
-fn loudness_between(before: &Section, after: &Section) -> Loudness {
+fn loudness_between(before: &Section, after: &Section) -> LoudnessChange {
     match after.energy.cmp(&before.energy) {
-        std::cmp::Ordering::Greater => Loudness::Rising,
-        std::cmp::Ordering::Equal => Loudness::Level,
-        std::cmp::Ordering::Less => Loudness::Falling,
+        std::cmp::Ordering::Greater => LoudnessChange::Rising,
+        std::cmp::Ordering::Equal => LoudnessChange::Level,
+        std::cmp::Ordering::Less => LoudnessChange::Falling,
     }
 }
 
@@ -906,10 +920,10 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
 
 /// How the band enters the section at a place where a person chooses nothing: by the fill the join into it asks for.
 /// None for the song's first section, which nothing joins.
-pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<Entry> {
+pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<SectionEntry> {
     let before = place.checked_sub(1)?;
     let join = join_after(chart, before)?;
-    Some(Entry::of_fill(join.fill_size()))
+    Some(SectionEntry::of_fill(join.fill_size()))
 }
 
 /// A scene's loudness, as a percentage of its clips', at full and where a fade starts or ends (judgment).
@@ -949,42 +963,46 @@ fn drum_bars_of(
 /// Whether the band enters the section after a place on a build.
 fn builds_into_next(chart: &Chart, place: usize) -> bool {
     let next = chart.sections.get(place + 1).and_then(|next| next.enters);
-    next == Some(Entry::Build)
+    next == Some(SectionEntry::Build)
 }
 
 /// The join at a section's end, where another section follows.
-fn join_after(chart: &Chart, place: usize) -> Option<Join> {
+fn join_after(chart: &Chart, place: usize) -> Option<SectionJoin> {
     let section = chart.sections.get(place)?;
     let next = chart.sections.get(place + 1)?;
-    let last_chorus = chart.sections.iter().rposition(|later| later.part == Part::Chorus);
-    let arrival = if last_chorus == Some(place + 1) { Arrival::LastChorus } else { Arrival::Other };
-    Some(Join {
+    let last_chorus = chart.sections.iter().rposition(|later| later.part == SectionKind::Chorus);
+    let arrival = if last_chorus == Some(place + 1) {
+        LastChorusLeadIn::LastChorus
+    } else {
+        LastChorusLeadIn::Other
+    };
+    Some(SectionJoin {
         from: section.part,
         to: next.part,
         loudness: loudness_between(section, next),
         arrival,
         choruses: if chart.kind == SongKind::TwelveBar {
-            Choruses::TwelveBar
+            ChorusForm::TwelveBar
         } else {
-            Choruses::Other
+            ChorusForm::Other
         },
     })
 }
 
 /// The name a track's pattern for a state wants.
-fn state_pattern_name(track: &str, state: State) -> String {
+fn state_pattern_name(track: &str, state: Intensity) -> String {
     let fills = [(fill::NAME, track.into()), (fill::STATE, state.word().into())];
     named(MSG_WIZARD_STATE_PATTERN, &fills)
 }
 
-impl State {
+impl Intensity {
     /// The state's word in a pattern's name.
     fn word(self) -> &'static str {
         match self {
-            State::Light => MSG_WIZARD_LIGHT_STATE,
-            State::Medium => MSG_WIZARD_MEDIUM_STATE,
-            State::Strong => MSG_WIZARD_STRONG_STATE,
-            State::Full => MSG_WIZARD_FULL_STATE,
+            Intensity::Light => MSG_WIZARD_LIGHT_STATE,
+            Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
+            Intensity::Strong => MSG_WIZARD_STRONG_STATE,
+            Intensity::Full => MSG_WIZARD_FULL_STATE,
         }
     }
 }

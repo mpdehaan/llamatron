@@ -4,12 +4,12 @@
 //! A subgenre's drummer: a bar for each of four states, light to full, each a different thing to strike (WIZ-26.4),
 //! and the Energy at which the drummer enters each. Each piece of the kit plays on a track of its own (SW13).
 
-use crate::band::{State, STATES, STATE_COUNT};
-use crate::touch::Beats;
+use crate::band::{Intensity, STATES, STATE_COUNT};
+use crate::touch::TouchBar;
 
 /// A piece of the kit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Drum {
+pub enum KitPieceKind {
     Kick,
     Snare,
     SideStick,
@@ -54,19 +54,23 @@ pub const DRUM_TRACKS: [DrumTrack; 9] = [
     DrumTrack::Cowbell,
 ];
 
-impl Drum {
+impl KitPieceKind {
     /// The track the piece plays on.
     pub fn track(self) -> DrumTrack {
         match self {
-            Drum::Kick => DrumTrack::Kick,
-            Drum::Snare | Drum::SideStick => DrumTrack::Snare,
-            Drum::Clap => DrumTrack::Clap,
-            Drum::ClosedHat | Drum::OpenHat | Drum::PedalHat => DrumTrack::Hats,
-            Drum::Ride => DrumTrack::Ride,
-            Drum::Crash => DrumTrack::Crash,
-            Drum::HighTom | Drum::MiddleTom | Drum::LowTom => DrumTrack::Toms,
-            Drum::Tambourine => DrumTrack::Tambourine,
-            Drum::Cowbell => DrumTrack::Cowbell,
+            KitPieceKind::Kick => DrumTrack::Kick,
+            KitPieceKind::Snare | KitPieceKind::SideStick => DrumTrack::Snare,
+            KitPieceKind::Clap => DrumTrack::Clap,
+            KitPieceKind::ClosedHat | KitPieceKind::OpenHat | KitPieceKind::PedalHat => {
+                DrumTrack::Hats
+            }
+            KitPieceKind::Ride => DrumTrack::Ride,
+            KitPieceKind::Crash => DrumTrack::Crash,
+            KitPieceKind::HighTom | KitPieceKind::MiddleTom | KitPieceKind::LowTom => {
+                DrumTrack::Toms
+            }
+            KitPieceKind::Tambourine => DrumTrack::Tambourine,
+            KitPieceKind::Cowbell => DrumTrack::Cowbell,
         }
     }
 }
@@ -74,19 +78,19 @@ impl Drum {
 /// One bar the drummer plays in a state: the kick's eighths, the backbeat on its piece, the cymbal that keeps time,
 /// and any other pieces.
 pub struct DrumBar {
-    pub kick: Beats,
-    pub backbeat: Drum,
-    pub backbeat_beats: Beats,
-    pub cymbal: Drum,
-    pub cymbal_beats: Beats,
-    pub others: &'static [(Drum, Beats)],
+    pub kick: TouchBar,
+    pub backbeat: KitPieceKind,
+    pub backbeat_beats: TouchBar,
+    pub cymbal: KitPieceKind,
+    pub cymbal_beats: TouchBar,
+    pub others: &'static [(KitPieceKind, TouchBar)],
 }
 
 impl DrumBar {
     /// Every piece the bar strikes, each with its eighths.
-    pub fn pieces(&self) -> Vec<(Drum, Beats)> {
+    pub fn pieces(&self) -> Vec<(KitPieceKind, TouchBar)> {
         let mut pieces = vec![
-            (Drum::Kick, self.kick),
+            (KitPieceKind::Kick, self.kick),
             (self.backbeat, self.backbeat_beats),
             (self.cymbal, self.cymbal_beats),
         ];
@@ -102,7 +106,7 @@ pub struct DrumStyle {
     pub enters: [i64; STATE_COUNT],
     pub feel: DrumFeel,
     /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
-    pub second_bar: &'static [(Drum, Beats)],
+    pub second_bar: &'static [(KitPieceKind, TouchBar)],
     pub fills: FillStyle,
 }
 
@@ -180,17 +184,17 @@ impl DrumFeel {
 
 impl DrumStyle {
     /// The state the drummer plays at an Energy: the lightest below its entry, since the drums keep time throughout.
-    pub fn state_at(&self, energy: i64) -> State {
+    pub fn state_at(&self, energy: i64) -> Intensity {
         STATES
             .iter()
             .rev()
             .find(|state| energy >= self.enters[state.index()])
             .copied()
-            .unwrap_or(State::Light)
+            .unwrap_or(Intensity::Light)
     }
 
     /// The bar the drummer plays in a state.
-    pub fn bar_in(&self, state: State) -> &DrumBar {
+    pub fn bar_in(&self, state: Intensity) -> &DrumBar {
         &self.bars[state.index()]
     }
 }

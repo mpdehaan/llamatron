@@ -7,7 +7,7 @@
 //! Nothing in the set changes.
 
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_song_writing::chart::Part;
+use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
@@ -51,7 +51,7 @@ impl Hearing {
 /// What a listen plays: a kind of section, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Listened {
-    pub(super) part: Part,
+    pub(super) part: SectionKind,
     pub(super) hearing: Hearing,
 }
 
@@ -77,7 +77,7 @@ pub(super) fn listen_button(app: &App, state: &SharedState, listened: Listened) 
 }
 
 /// Listen and Listen With Band for a kind of section, the buttons that stand in a row under the tab box.
-pub(super) fn listen_buttons(app: &App, state: &SharedState, part: Part) -> Vec<Field> {
+pub(super) fn listen_buttons(app: &App, state: &SharedState, part: SectionKind) -> Vec<Field> {
     [Hearing::Alone, Hearing::WithBand]
         .into_iter()
         .map(|hearing| listen_button(app, state, Listened { part, hearing }))

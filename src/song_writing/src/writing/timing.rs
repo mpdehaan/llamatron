@@ -8,7 +8,7 @@ use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::PlayerType;
+use crate::band::MemberType;
 use crate::drums::{DrumFeel, DrumTrack};
 
 /// The length of each step of a Timing row: an eighth, so that the one step of the row covers every eighth.
@@ -27,15 +27,15 @@ pub enum Lean {
     Behind(i64),
 }
 
-impl PlayerType {
+impl MemberType {
     /// Where the type sits against the beat, or None for one who plays on it.
     pub fn lean(self) -> Option<Lean> {
         match self {
-            PlayerType::Anchors => None,
-            PlayerType::Busy => Some(Lean::Ahead(PUSHED)),
-            PlayerType::ShowsOff => Some(Lean::Ahead(SHOWN_OFF)),
-            PlayerType::Melodic => Some(Lean::Behind(LAID_BACK)),
-            PlayerType::LeavesMostOut => Some(Lean::Behind(WELL_BACK)),
+            MemberType::Anchors => None,
+            MemberType::Busy => Some(Lean::Ahead(PUSHED)),
+            MemberType::ShowsOff => Some(Lean::Ahead(SHOWN_OFF)),
+            MemberType::Melodic => Some(Lean::Behind(LAID_BACK)),
+            MemberType::LeavesMostOut => Some(Lean::Behind(WELL_BACK)),
         }
     }
 }

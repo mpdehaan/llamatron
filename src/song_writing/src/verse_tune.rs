@@ -16,9 +16,9 @@ use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_TICKS, STRONG_BEAT_TICKS};
-use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LinePlan};
-use crate::chorus_methods::writer::{rhythm_of, split_long, NewNotes, Rhythm, Writer};
-use crate::chorus_tune::{Arrival, ChorusTune};
+use crate::chorus_methods::plans::{written_chorus, ChorusInputs, LinePlan};
+use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
+use crate::chorus_tune::{ChorusLeadIn, ChorusTune};
 use crate::contrast::ContrastStrengths;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -36,7 +36,7 @@ const EVERY_OTHER: usize = 2;
 
 /// The thread a verse borrows from its song's hook: one at most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Thread {
+pub enum HookBorrowing {
     /// Nothing but the frame: contrast alone carries the song.
     Nothing,
     /// The hook's first bar's rhythm, once, in the verse's last line, on lower notes.
@@ -49,12 +49,12 @@ pub enum Thread {
 
 /// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its plan, its thread,
 /// and how the chorus is reached.
-pub struct VerseFrame<'a> {
+pub struct VerseInputs<'a> {
     pub writer: &'a dyn Writer,
     pub chords: &'a [Numeral],
     pub plan: LinePlan,
-    pub thread: Thread,
-    pub arrival: Arrival,
+    pub thread: HookBorrowing,
+    pub arrival: ChorusLeadIn,
     /// How far under the chorus and how much busier the verse stands, by the subgenre's strengths.
     pub contrast: ContrastStrengths,
 }
@@ -68,14 +68,14 @@ pub struct VerseTune {
 
 /// The verse tune, written against the song's chorus tune.
 pub fn written_verse_tune(
-    frame: &VerseFrame<'_>,
+    frame: &VerseInputs<'_>,
     chorus: &ChorusTune,
     generator: &mut MersenneTwister,
 ) -> VerseTune {
     let ceiling =
         peak_of(&chorus.notes).min(peak_of(&chorus.hook)) - frame.contrast.verse_under_the_chorus();
     let writer = verse_writer(frame, chorus, ceiling);
-    let request = ChorusRequest::new(frame.chords, &writer, frame.plan);
+    let request = ChorusInputs::new(frame.chords, &writer, frame.plan);
     let mut notes = written_chorus(&request, generator);
     endings_under(&mut notes, frame.plan, ceiling);
     let handing = HandOff { chorus, arrival: frame.arrival, ceiling };
@@ -85,7 +85,7 @@ pub fn written_verse_tune(
 
 /// The chorus's writer as it writes the verse under a ceiling, on the verse's busier rhythm.
 fn verse_writer<'a>(
-    frame: &VerseFrame<'a>,
+    frame: &VerseInputs<'a>,
     chorus: &'a ChorusTune,
     ceiling: i64,
 ) -> VerseWriter<'a> {
@@ -123,7 +123,7 @@ fn verse_rhythm(hook: &[TuneNote], chorus_notes: usize, busier_by: f64) -> Rhyth
 /// How the verse hands off to its chorus: the chorus, how it is reached, and the verse's ceiling.
 struct HandOff<'a> {
     chorus: &'a ChorusTune,
-    arrival: Arrival,
+    arrival: ChorusLeadIn,
     ceiling: i64,
 }
 
@@ -132,7 +132,7 @@ impl HandOff<'_> {
     /// rising into it, or degree 5 beneath that note where the step would rise over the verse's ceiling; after a
     /// pre-chorus, ending half.
     fn applied(&self, notes: &mut [TuneNote]) {
-        if self.arrival == Arrival::AfterPreChorus {
+        if self.arrival == ChorusLeadIn::AfterPreChorus {
             ended_half(notes, self.ceiling);
             return;
         }
@@ -211,7 +211,7 @@ struct VerseWriter<'a> {
     inner: &'a dyn Writer,
     rhythm: Rhythm,
     ceiling: i64,
-    thread: Thread,
+    thread: HookBorrowing,
     hook: &'a [TuneNote],
 }
 
@@ -228,9 +228,9 @@ impl VerseWriter<'_> {
     /// The verse's opening line as its thread shapes it.
     fn threaded(&self, line: Vec<TuneNote>) -> Vec<TuneNote> {
         match self.thread {
-            Thread::Nothing | Thread::RhythmEcho => line,
-            Thread::OppositeShape => turned_over(&line, self.hook),
-            Thread::SameFigureThinner => thinner(self.hook),
+            HookBorrowing::Nothing | HookBorrowing::RhythmEcho => line,
+            HookBorrowing::OppositeShape => turned_over(&line, self.hook),
+            HookBorrowing::SameFigureThinner => thinner(self.hook),
         }
     }
 }
@@ -238,7 +238,7 @@ impl VerseWriter<'_> {
 impl Writer for VerseWriter<'_> {
     fn hook(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let from = self.ceiling - A_THIRD;
-        let line = NewNotes { rhythm: &self.rhythm, from, chords };
+        let line = NewLineInputs { rhythm: &self.rhythm, from, chords };
         let written = self.inner.notes_on(&line, generator);
         self.lowered(self.threaded(written))
     }
@@ -250,14 +250,17 @@ impl Writer for VerseWriter<'_> {
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         let from = hook.last().map_or(self.ceiling, |note| note.step);
-        let line = NewNotes { rhythm: &self.rhythm, from, chords };
+        let line = NewLineInputs { rhythm: &self.rhythm, from, chords };
         let answer = self.inner.notes_on(&line, generator);
-        let answer =
-            if self.thread == Thread::RhythmEcho { echoed(&answer, self.hook) } else { answer };
+        let answer = if self.thread == HookBorrowing::RhythmEcho {
+            echoed(&answer, self.hook)
+        } else {
+            answer
+        };
         self.lowered(answer)
     }
 
-    fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    fn notes_on(&self, line: &NewLineInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         self.lowered(self.inner.notes_on(line, generator))
     }
 }

@@ -15,10 +15,10 @@ use llamatron_music_theory::numeral::{Numeral, DEGREES_IN_A_SCALE, I};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote, TICKS_IN_AN_EIGHTH};
 
 use crate::chorus_methods::lines::{end, moved, tones_at, Ending, STRONG_BEAT_TICKS};
-use crate::chorus_methods::writer::{rhythm_of, split_long, NewNotes, Rhythm, Writer};
+use crate::chorus_methods::writer::{rhythm_of, split_long, NewLineInputs, Rhythm, Writer};
 use crate::chorus_tune::ChorusTune;
 use crate::riff::Riff;
-use crate::shares::Shares;
+use crate::shares::WeightedChoices;
 use crate::song_kind::SongKind;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::verse_tune::VerseTune;
@@ -197,13 +197,13 @@ pub enum PreChorusEnding {
 
 /// A style's pre-chorus: its plans, its cells' sources, and how it stops.
 pub struct PreChorusStyle {
-    pub plans: Shares<PreChorusPlan>,
-    pub cells: Shares<CellSource>,
+    pub plans: WeightedChoices<PreChorusPlan>,
+    pub cells: WeightedChoices<CellSource>,
     pub ending: PreChorusEnding,
 }
 
 /// What a pre-chorus is written from: the chorus's writer, its chords, the finished verse and chorus, and the riff.
-pub struct PreChorusFrame<'a> {
+pub struct PreChorusInputs<'a> {
     pub writer: &'a dyn Writer,
     pub chords: &'a [Numeral],
     pub verse: &'a VerseTune,
@@ -227,7 +227,7 @@ pub struct PreChorusTune {
 }
 
 /// What the pre-chorus measures in its verse and its chorus.
-struct Measures {
+struct PreChorusMetrics {
     verse_middle: i64,
     verse_top: i64,
     verse_a_bar: f64,
@@ -236,15 +236,15 @@ struct Measures {
     chorus_a_bar: f64,
 }
 
-impl Measures {
-    fn of(verse: &VerseTune, chorus: &ChorusTune) -> Measures {
+impl PreChorusMetrics {
+    fn of(verse: &VerseTune, chorus: &ChorusTune) -> PreChorusMetrics {
         let chorus_first = chorus
             .notes
             .iter()
             .find(|note| note.start.is_multiple_of(STRONG_BEAT_TICKS))
             .or(chorus.notes.first())
             .map_or(0, |note| note.step);
-        Measures {
+        PreChorusMetrics {
             verse_middle: middle_of(&verse.notes),
             verse_top: peak_of(&verse.notes),
             verse_a_bar: verse.notes.len() as f64 / VERSE_BARS as f64,
@@ -297,7 +297,7 @@ fn middle_of(notes: &[TuneNote]) -> i64 {
     steps.get(steps.len() / 2).copied().unwrap_or(0)
 }
 
-impl PreChorusFrame<'_> {
+impl PreChorusInputs<'_> {
     /// The choices drawn from a style: a plan that the verse's busyness and the chords allow, the sentence or the long
     /// rising notes where the style offers none, and a cell's source.
     pub fn drawn_choices(
@@ -306,7 +306,7 @@ impl PreChorusFrame<'_> {
         kind: SongKind,
         generator: &mut MersenneTwister,
     ) -> PreChorusChoices {
-        let needed = Measures::of(self.verse, self.chorus).needed_busyness(kind);
+        let needed = PreChorusMetrics::of(self.verse, self.chorus).needed_busyness(kind);
         let motion = motion_of(self.chords);
         let fallback = match needed {
             Busyness::PullBack => PreChorusPlan::LongRisingNotes,
@@ -323,7 +323,7 @@ impl PreChorusFrame<'_> {
     /// The cell: one bar's notes from its source, narrowed to a fourth with one leap at most, its top at step 0.
     fn cell(&self, source: CellSource, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let rhythm = self.cell_rhythm(source);
-        let line = NewNotes {
+        let line = NewLineInputs {
             rhythm: &rhythm,
             from: middle_of(&self.verse.notes),
             chords: &self.chords[..1],
@@ -431,18 +431,18 @@ fn limited_move(wanted: i64, leapt: &mut bool) -> i64 {
 }
 
 /// Where the pre-chorus climbs from and to: its first unit's top and its last note.
-struct Aim {
+struct ClimbEnds {
     first_top: i64,
     hand_off: i64,
 }
 
 /// A pre-chorus laid out: its units, each at its level, and the notes that rise into the hand-off, ending on it.
-struct Layout {
+struct PreChorusLayout {
     units: Vec<Vec<TuneNote>>,
     approach: Vec<TuneNote>,
 }
 
-impl Layout {
+impl PreChorusLayout {
     /// The units fitted onto their chords as they climb, the tightening plan's held as laid out, since its misfit
     /// against the moving chords is the point; then the approach.
     fn placed(self, plan: PreChorusPlan, chords: &[Numeral], climb: &Climb) -> Vec<TuneNote> {
@@ -475,7 +475,7 @@ fn first_half(cell: &[TuneNote]) -> Vec<TuneNote> {
 }
 
 /// Notes at a bar, their top at a level, their last note moved to the hand-off.
-fn ending_on(notes: &[TuneNote], at: usize, aim: &Aim) -> Vec<TuneNote> {
+fn ending_on(notes: &[TuneNote], at: usize, aim: &ClimbEnds) -> Vec<TuneNote> {
     let mut ending = moved(notes, at, aim.hand_off - 1);
     if let Some(last) = ending.last_mut() {
         last.step = aim.hand_off;
@@ -485,7 +485,12 @@ fn ending_on(notes: &[TuneNote], at: usize, aim: &Aim) -> Vec<TuneNote> {
 
 impl PreChorusPlan {
     /// The plan laid out from a cell toward its aim.
-    fn layout(self, cell: &[TuneNote], aim: &Aim, generator: &mut MersenneTwister) -> Layout {
+    fn layout(
+        self,
+        cell: &[TuneNote],
+        aim: &ClimbEnds,
+        generator: &mut MersenneTwister,
+    ) -> PreChorusLayout {
         match self {
             PreChorusPlan::ShortShortLong => short_short_long(cell, aim),
             PreChorusPlan::ClimbingSteps => climbing_steps(cell, aim),
@@ -499,7 +504,7 @@ impl PreChorusPlan {
 }
 
 /// The cell in bars 1 and 2, its first half twice in bar 3, each higher, then a line rising to the hand-off.
-fn short_short_long(cell: &[TuneNote], aim: &Aim) -> Layout {
+fn short_short_long(cell: &[TuneNote], aim: &ClimbEnds) -> PreChorusLayout {
     let half = first_half(cell);
     let tops = levels(SENTENCE_UNITS.len(), aim.first_top, aim.hand_off - 1);
     let half_bar = TICKS_IN_A_BAR / 2;
@@ -517,22 +522,22 @@ fn short_short_long(cell: &[TuneNote], aim: &Aim) -> Layout {
             step: aim.hand_off - under,
         })
         .collect();
-    Layout { units, approach }
+    PreChorusLayout { units, approach }
 }
 
 /// The cell a step higher each bar for three bars, from four steps under the hand-off, then once more a step higher,
 /// ending on the hand-off.
-fn climbing_steps(cell: &[TuneNote], aim: &Aim) -> Layout {
+fn climbing_steps(cell: &[TuneNote], aim: &ClimbEnds) -> PreChorusLayout {
     let sayings = PRE_CHORUS_BARS - 1;
     let first = aim.hand_off - 1 - sayings as i64;
     let units =
         (0..sayings).map(|bar| moved(cell, bar * TICKS_IN_A_BAR, first + bar as i64)).collect();
     let approach = ending_on(cell, sayings * TICKS_IN_A_BAR, aim);
-    Layout { units, approach }
+    PreChorusLayout { units, approach }
 }
 
 /// One long note a bar, starting where the cell starts, each higher, the last the hand-off.
-fn long_rising_notes(cell: &[TuneNote], aim: &Aim) -> Layout {
+fn long_rising_notes(cell: &[TuneNote], aim: &ClimbEnds) -> PreChorusLayout {
     let start = cell.first().map_or(0, |note| note.start);
     let long = vec![TuneNote { start, length: LONG_NOTE.min(TICKS_IN_A_BAR - start), step: 0 }];
     let sayings = PRE_CHORUS_BARS - 1;
@@ -543,12 +548,12 @@ fn long_rising_notes(cell: &[TuneNote], aim: &Aim) -> Layout {
         .map(|(bar, top)| moved(&long, bar * TICKS_IN_A_BAR, *top))
         .collect();
     let approach = moved(&long, sayings * TICKS_IN_A_BAR, aim.hand_off);
-    Layout { units, approach }
+    PreChorusLayout { units, approach }
 }
 
 /// The cell's rhythm on one pitch, the fifth under the hand-off where it lies within a third, denser each bar, then
 /// the pitch twice and a step or a third up to the hand-off.
-fn one_note_tightening(cell: &[TuneNote], aim: &Aim) -> Layout {
+fn one_note_tightening(cell: &[TuneNote], aim: &ClimbEnds) -> PreChorusLayout {
     let pitch = (aim.hand_off - TIGHTENED_UNDER_THE_HAND_OFF - 1..aim.hand_off)
         .rev()
         .find(|step| degree_of(*step) == FIFTH_DEGREE)
@@ -568,7 +573,7 @@ fn one_note_tightening(cell: &[TuneNote], aim: &Aim) -> Layout {
         length: CUT_LENGTH,
         step: aim.hand_off,
     });
-    Layout { units, approach }
+    PreChorusLayout { units, approach }
 }
 
 /// A rhythm's notes on one pitch, placed from a tick.
@@ -580,12 +585,15 @@ fn on_one_pitch(rhythm: &[(usize, usize)], at: usize, step: i64) -> Vec<TuneNote
 }
 
 /// A two-bar line (the cell, then its first half), then the line raised by a third or a fourth, ending on the hand-off.
-fn line_and_line_raised(cell: &[TuneNote], aim: &Aim, raise: i64) -> Layout {
+fn line_and_line_raised(cell: &[TuneNote], aim: &ClimbEnds, raise: i64) -> PreChorusLayout {
     let mut line = cell.to_vec();
     line.extend(moved(&first_half(cell), TICKS_IN_A_BAR, 0));
     let level = aim.hand_off - 1 - raise;
     let half_way = PRE_CHORUS_BARS / 2 * TICKS_IN_A_BAR;
-    Layout { units: vec![moved(&line, 0, level)], approach: ending_on(&line, half_way, aim) }
+    PreChorusLayout {
+        units: vec![moved(&line, 0, level)],
+        approach: ending_on(&line, half_way, aim),
+    }
 }
 
 /// How high a unit may sit: its top no lower than the unit's before it, and no higher than the ceiling.
@@ -715,31 +723,31 @@ fn tones_with_seventh(chord: Numeral) -> Vec<i64> {
 
 /// The pre-chorus tune, written to its choices.
 pub fn written_pre_chorus_tune(
-    frame: &PreChorusFrame<'_>,
+    frame: &PreChorusInputs<'_>,
     choices: PreChorusChoices,
     generator: &mut MersenneTwister,
 ) -> PreChorusTune {
-    let measures = Measures::of(frame.verse, frame.chorus);
+    let measures = PreChorusMetrics::of(frame.verse, frame.chorus);
     let ceiling = measures.ceiling();
     let last_chord = frame.chords.last().copied().unwrap_or(I);
     let hand_off = hand_off_step(measures.chorus_first, last_chord, ceiling);
-    let aim = Aim { first_top: measures.first_top(hand_off, choices.plan.rise()), hand_off };
+    let aim = ClimbEnds { first_top: measures.first_top(hand_off, choices.plan.rise()), hand_off };
     let cell = frame.cell(choices.cell, generator);
     let layout = choices.plan.layout(&cell, &aim, generator);
     let climb = Climb { rise: choices.plan.rise(), ceiling: ceiling.min(hand_off - 1) };
     let notes = layout.placed(choices.plan, frame.chords, &climb);
-    let finish = Finish { measures: &measures, ceiling, ending: choices.ending };
+    let finish = FinalChecks { measures: &measures, ceiling, ending: choices.ending };
     PreChorusTune { choices, notes: finish.finished(notes) }
 }
 
 /// What the written notes are checked against at the end: the measures, the ceiling, and how the pre-chorus stops.
-struct Finish<'a> {
-    measures: &'a Measures,
+struct FinalChecks<'a> {
+    measures: &'a PreChorusMetrics,
     ceiling: i64,
     ending: PreChorusEnding,
 }
 
-impl Finish<'_> {
+impl FinalChecks<'_> {
     /// The notes in order, each ending by the next's start, none over the ceiling, the chorus's first strong note kept
     /// out of the last bar but for the hand-off, the last bar thinned where it is far busier than the chorus, and the
     /// hole left before the chorus.

@@ -12,10 +12,10 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::{KeysBandStyle, State, STATES};
+use crate::band::{Intensity, KeysBandStyle, STATES};
 
 /// The Accompaniment of each state that has a style, with its state.
-pub fn keys_band_accompaniments(keys_band: &KeysBandStyle) -> Vec<(State, GeneratorSettings)> {
+pub fn keys_band_accompaniments(keys_band: &KeysBandStyle) -> Vec<(Intensity, GeneratorSettings)> {
     let mut found = Vec::new();
     for state in STATES {
         let Some(style) = keys_band.style_in(state) else {

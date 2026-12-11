@@ -8,27 +8,27 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 
 /// One choice and its weight among the list's.
-pub struct Share<T: 'static> {
+pub struct Weighted<T: 'static> {
     pub value: T,
     pub weight: f64,
 }
 
 /// A choice and its weight, as a subgenre's file writes it.
-pub const fn share<T>(value: T, weight: f64) -> Share<T> {
-    Share { value, weight }
+pub const fn share<T>(value: T, weight: f64) -> Weighted<T> {
+    Weighted { value, weight }
 }
 
 /// Choices with their weights. A subgenre's list is never empty, which its tests hold.
-pub struct Shares<T: 'static> {
-    entries: &'static [Share<T>],
+pub struct WeightedChoices<T: 'static> {
+    entries: &'static [Weighted<T>],
 }
 
-impl<T> Shares<T> {
-    pub const fn new(entries: &'static [Share<T>]) -> Shares<T> {
-        Shares { entries }
+impl<T> WeightedChoices<T> {
+    pub const fn new(entries: &'static [Weighted<T>]) -> WeightedChoices<T> {
+        WeightedChoices { entries }
     }
 
-    pub fn entries(&self) -> &'static [Share<T>] {
+    pub fn entries(&self) -> &'static [Weighted<T>] {
         self.entries
     }
 
@@ -60,7 +60,7 @@ impl<T> Shares<T> {
         is_allowed: impl Fn(&T) -> bool,
         generator: &mut MersenneTwister,
     ) -> Option<&'static T> {
-        let allowed: Vec<&'static Share<T>> =
+        let allowed: Vec<&'static Weighted<T>> =
             self.entries.iter().filter(|share| is_allowed(&share.value)).collect();
         let weights: Vec<f64> = allowed.iter().map(|share| share.weight).collect();
         if weights.is_empty() {

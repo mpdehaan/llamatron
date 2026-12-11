@@ -11,7 +11,7 @@ use llamatron_music_theory::tune::TuneNote;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::ChorusWriter;
 use crate::pre_chorus_tune::PreChorusPlan;
-use crate::verse_tune::Thread;
+use crate::verse_tune::HookBorrowing;
 
 /// A node of the Composition tab's chain that holds notes, in the order each is written from the one before.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,7 +38,7 @@ pub struct Composition {
     pub chorus_writer: Option<ChorusWriter>,
     pub chorus_plan: Option<LinePlan>,
     pub verse_plan: Option<LinePlan>,
-    pub thread: Option<Thread>,
+    pub thread: Option<HookBorrowing>,
     pub pre_chorus_plan: Option<PreChorusPlan>,
     takes: [u32; TUNE_NODES.len()],
     by_hand: [Option<Vec<TuneNote>>; TUNE_NODES.len()],

@@ -5,7 +5,7 @@
 //! step, and the four strengths of contrast between verse and chorus, each the subgenre's until a person picks another,
 //! Bksp giving it back.
 
-use llamatron_song_writing::chart::{Chart, Choices, KeyChanges};
+use llamatron_song_writing::chart::{Chart, ChosenLift, WizardChoices};
 use llamatron_song_writing::contrast::{Strength, STRENGTHS};
 use llamatron_song_writing::song_kind::SongKind;
 
@@ -16,7 +16,7 @@ use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
 /// The choices of whether the last chorus rises.
-const KEY_CHANGES: [KeyChanges; 2] = [KeyChanges::Rises, KeyChanges::Kept];
+const KEY_CHANGES: [ChosenLift; 2] = [ChosenLift::Rises, ChosenLift::Kept];
 
 /// Every kind of song, by which a picked kind's name is found; a subgenre offers only its own.
 const SONG_KINDS: [SongKind; 8] = [
@@ -53,10 +53,10 @@ fn kind_name(kind: SongKind) -> String {
     .to_string()
 }
 
-fn key_change_name(change: KeyChanges) -> String {
+fn key_change_name(change: ChosenLift) -> String {
     match change {
-        KeyChanges::Rises => labels::MSG_WIZARD_KEY_RISES,
-        KeyChanges::Kept => labels::MSG_WIZARD_KEY_KEPT,
+        ChosenLift::Rises => labels::MSG_WIZARD_KEY_RISES,
+        ChosenLift::Kept => labels::MSG_WIZARD_KEY_KEPT,
     }
     .to_string()
 }
@@ -71,33 +71,33 @@ fn strength_name(strength: Strength) -> String {
     .to_string()
 }
 
-fn keep_kind(choices: &mut Choices, kind: Option<SongKind>) {
+fn keep_kind(choices: &mut WizardChoices, kind: Option<SongKind>) {
     choices.set_kind(kind);
 }
 
-fn keep_key_change(choices: &mut Choices, change: Option<KeyChanges>) {
+fn keep_key_change(choices: &mut WizardChoices, change: Option<ChosenLift>) {
     choices.set_key_change(change);
 }
 
-fn keep_height(choices: &mut Choices, strength: Option<Strength>) {
+fn keep_height(choices: &mut WizardChoices, strength: Option<Strength>) {
     let mut contrast = choices.contrast_choice();
     contrast.height = strength;
     choices.set_contrast_choice(contrast);
 }
 
-fn keep_busyness(choices: &mut Choices, strength: Option<Strength>) {
+fn keep_busyness(choices: &mut WizardChoices, strength: Option<Strength>) {
     let mut contrast = choices.contrast_choice();
     contrast.busyness = strength;
     choices.set_contrast_choice(contrast);
 }
 
-fn keep_long_notes(choices: &mut Choices, strength: Option<Strength>) {
+fn keep_long_notes(choices: &mut WizardChoices, strength: Option<Strength>) {
     let mut contrast = choices.contrast_choice();
     contrast.long_notes = strength;
     choices.set_contrast_choice(contrast);
 }
 
-fn keep_band(choices: &mut Choices, strength: Option<Strength>) {
+fn keep_band(choices: &mut WizardChoices, strength: Option<Strength>) {
     let mut contrast = choices.contrast_choice();
     contrast.band = strength;
     choices.set_contrast_choice(contrast);
@@ -108,7 +108,7 @@ fn keep_band(choices: &mut Choices, strength: Option<Strength>) {
 struct SongPick<T: 'static> {
     values: &'static [T],
     name: fn(T) -> String,
-    keep: fn(&mut Choices, Option<T>),
+    keep: fn(&mut WizardChoices, Option<T>),
 }
 
 impl<T: Copy + PartialEq + 'static> SongPick<T> {
@@ -163,7 +163,7 @@ fn kind_field(state: &SharedState, chart: &Chart, chosen: Option<SongKind>) -> F
 fn strength_field(
     state: &SharedState,
     label: &'static str,
-    keep: fn(&mut Choices, Option<Strength>),
+    keep: fn(&mut WizardChoices, Option<Strength>),
     (given, chosen): (Strength, Option<Strength>),
 ) -> Field {
     let pick = SongPick { values: &STRENGTHS, name: strength_name, keep };
@@ -172,7 +172,7 @@ fn strength_field(
 }
 
 /// The key change's field: whether the last chorus rises, the subgenre's draw until a person picks.
-fn key_change_field(state: &SharedState, chart: &Chart, chosen: Option<KeyChanges>) -> Field {
+fn key_change_field(state: &SharedState, chart: &Chart, chosen: Option<ChosenLift>) -> Field {
     let pick = SongPick { values: &KEY_CHANGES, name: key_change_name, keep: keep_key_change };
     let view = SongChoiceView {
         label: labels::MSG_WIZARD_KEY_CHANGE_LABEL,

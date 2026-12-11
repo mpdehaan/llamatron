@@ -6,7 +6,7 @@
 //! valley at least three steps under it just before, and the first chorus kept two or more steps under the peak
 //! (WIZ-47.13). No player reads Energy directly: each player turns it into a state of its own.
 
-use crate::chart::Part;
+use crate::chart::SectionKind;
 use crate::form::FormSection;
 
 /// The least and the most Energy a section has.
@@ -27,7 +27,7 @@ const QUIET: i64 = 3;
 const BREAKDOWN: i64 = 2;
 
 /// A subgenre's Energy for each kind of section, and its peak, the last chorus's.
-pub struct PartEnergy {
+pub struct SectionEnergy {
     pub intro: i64,
     pub verse: i64,
     pub pre_chorus: i64,
@@ -38,17 +38,17 @@ pub struct PartEnergy {
     pub peak: i64,
 }
 
-impl PartEnergy {
+impl SectionEnergy {
     /// The subgenre's Energy for a kind of section.
-    pub fn of(&self, part: Part) -> i64 {
+    pub fn of(&self, part: SectionKind) -> i64 {
         match part {
-            Part::Intro => self.intro,
-            Part::Verse => self.verse,
-            Part::PreChorus => self.pre_chorus,
-            Part::Chorus => self.chorus,
-            Part::Bridge => self.bridge,
-            Part::Solo => self.solo,
-            Part::Ending => self.ending,
+            SectionKind::Intro => self.intro,
+            SectionKind::Verse => self.verse,
+            SectionKind::PreChorus => self.pre_chorus,
+            SectionKind::Chorus => self.chorus,
+            SectionKind::Bridge => self.bridge,
+            SectionKind::Solo => self.solo,
+            SectionKind::Ending => self.ending,
         }
     }
 }
@@ -82,14 +82,14 @@ pub const ARCS: [Arc; 10] = [
 ];
 
 /// What an Energy plan is made from: the form, the subgenre's levels, the arc and the Contrast.
-pub struct EnergyPlan<'p> {
+pub struct EnergyInputs<'p> {
     pub form: &'p [FormSection],
-    pub levels: &'p PartEnergy,
+    pub levels: &'p SectionEnergy,
     pub arc: Arc,
     pub contrast: i64,
 }
 
-impl EnergyPlan<'_> {
+impl EnergyInputs<'_> {
     /// Each section's Energy, in the form's order.
     pub fn energies(&self) -> Vec<i64> {
         let shaped = match self.arc {
@@ -126,7 +126,7 @@ impl EnergyPlan<'_> {
 
     /// The peak at the last chorus, the valley just before it, and the first chorus under the peak.
     fn place_peak(&self, energies: &mut [i64]) {
-        let Some(last) = self.last_of(Part::Chorus) else {
+        let Some(last) = self.last_of(SectionKind::Chorus) else {
             return;
         };
         let peak = self.levels.peak;
@@ -134,7 +134,7 @@ impl EnergyPlan<'_> {
         if let Some(before) = last.checked_sub(1) {
             energies[before] = energies[before].min(peak - VALLEY_UNDER_PEAK).max(LEAST_ENERGY);
         }
-        if let Some(first) = self.first_of(Part::Chorus).filter(|first| *first != last) {
+        if let Some(first) = self.first_of(SectionKind::Chorus).filter(|first| *first != last) {
             energies[first] = energies[first].min(peak - FIRST_CHORUS_UNDER_PEAK);
         }
     }
@@ -154,7 +154,7 @@ impl EnergyPlan<'_> {
     /// The intro at the peak's level, dropping to the verse, then rising in steps.
     fn big_start(&self) -> Vec<i64> {
         let mut energies = self.rising_in_steps();
-        if self.form.first().is_some_and(|section| section.part == Part::Intro) {
+        if self.form.first().is_some_and(|section| section.part == SectionKind::Intro) {
             energies[0] = self.levels.peak - 1;
         }
         energies
@@ -165,7 +165,7 @@ impl EnergyPlan<'_> {
         self.form
             .iter()
             .map(|section| match section.part {
-                Part::Chorus => self.levels.peak,
+                SectionKind::Chorus => self.levels.peak,
                 other => self.levels.of(other),
             })
             .collect()
@@ -195,7 +195,7 @@ impl EnergyPlan<'_> {
     /// Rising in steps, then quiet after the last chorus.
     fn quiet_close(&self) -> Vec<i64> {
         let mut energies = self.rising_in_steps();
-        if let Some(last) = self.last_of(Part::Chorus) {
+        if let Some(last) = self.last_of(SectionKind::Chorus) {
             energies[last + 1..].iter_mut().for_each(|energy| *energy = QUIET);
         }
         energies
@@ -216,17 +216,17 @@ impl EnergyPlan<'_> {
         self.form
             .iter()
             .map(|section| match section.part {
-                Part::Chorus => ground + 1,
+                SectionKind::Chorus => ground + 1,
                 _ => ground,
             })
             .collect()
     }
 
-    fn first_of(&self, part: Part) -> Option<usize> {
+    fn first_of(&self, part: SectionKind) -> Option<usize> {
         self.form.iter().position(|section| section.part == part)
     }
 
-    fn last_of(&self, part: Part) -> Option<usize> {
+    fn last_of(&self, part: SectionKind) -> Option<usize> {
         self.form.iter().rposition(|section| section.part == part)
     }
 
@@ -234,13 +234,15 @@ impl EnergyPlan<'_> {
     fn middle_chorus(&self) -> Option<usize> {
         let middle = self.form.len() / 2;
         (0..self.form.len())
-            .filter(|place| self.form[*place].part == Part::Chorus)
+            .filter(|place| self.form[*place].part == SectionKind::Chorus)
             .min_by_key(|place| place.abs_diff(middle))
     }
 
     /// The bridge or solo, or else the section at the middle of the form.
     fn middle_section(&self) -> Option<usize> {
-        self.form.iter().position(|section| matches!(section.part, Part::Bridge | Part::Solo))
+        self.form
+            .iter()
+            .position(|section| matches!(section.part, SectionKind::Bridge | SectionKind::Solo))
     }
 }
 

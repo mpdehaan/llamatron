@@ -9,7 +9,7 @@ use llamatron_music_theory::numeral::I;
 use llamatron_music_theory::tune::{
     eighths, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH, TICKS_IN_A_TRIPLET_EIGHTH,
 };
-use llamatron_song_writing::chart::{Fade, Part, Section};
+use llamatron_song_writing::chart::{Fade, Section, SectionKind};
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 use llamatron_song_writing::writing::tune::tune_pattern;
 
@@ -20,7 +20,7 @@ const QUARTER: usize = eighths(2);
 /// the bar's end.
 fn one_bar_with_second_note_at(ticks: usize) -> Section {
     Section {
-        part: Part::Chorus,
+        part: SectionKind::Chorus,
         number: 1,
         chords: vec![I],
         tune: vec![

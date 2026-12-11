@@ -49,7 +49,7 @@ impl ChordLock {
         if self == ChordLock::Floating {
             return first;
         }
-        let mut best = Best::of(first, &misses);
+        let mut best = BestLine::of(first, &misses);
         let mut draws = 1;
         while best.missed > 0 && draws < MOST_DRAWS {
             best = best.or(draw(generator), &misses);
@@ -60,20 +60,20 @@ impl ChordLock {
 }
 
 /// The best line drawn so far, and how many of its long notes miss their chords.
-struct Best {
+struct BestLine {
     line: Vec<TuneNote>,
     missed: usize,
 }
 
-impl Best {
-    fn of(line: Vec<TuneNote>, misses: &impl Fn(&[TuneNote]) -> usize) -> Best {
+impl BestLine {
+    fn of(line: Vec<TuneNote>, misses: &impl Fn(&[TuneNote]) -> usize) -> BestLine {
         let missed = misses(&line);
-        Best { line, missed }
+        BestLine { line, missed }
     }
 
     /// The better of this and a new line: the new one only where it misses fewer.
-    fn or(self, line: Vec<TuneNote>, misses: &impl Fn(&[TuneNote]) -> usize) -> Best {
-        let drawn = Best::of(line, misses);
+    fn or(self, line: Vec<TuneNote>, misses: &impl Fn(&[TuneNote]) -> usize) -> BestLine {
+        let drawn = BestLine::of(line, misses);
         if drawn.missed < self.missed {
             drawn
         } else {

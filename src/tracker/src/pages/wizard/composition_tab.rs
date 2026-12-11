@@ -5,7 +5,7 @@
 //! the one before (the main tune, the verse written against it, the pre-chorus), each holding a node a line where it
 //! has lines, and a node for each other kind of section with a tune, beside the panel of the node under the cursor.
 
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::chorus_methods::lines::LINES;
 
 use super::composition_panels::{
@@ -28,11 +28,11 @@ enum CompositionNode {
     Verse,
     VerseLine(usize),
     PreChorus,
-    Tune(Part),
+    Tune(SectionKind),
 }
 
 /// The kinds of section whose sections carry a tune.
-fn kinds_with_tunes(chart: &Chart) -> Vec<Part> {
+fn kinds_with_tunes(chart: &Chart) -> Vec<SectionKind> {
     first_of_each_kind(chart)
         .into_iter()
         .map(|section| section.part)
@@ -41,15 +41,15 @@ fn kinds_with_tunes(chart: &Chart) -> Vec<Part> {
 }
 
 /// Whether any section of a kind carries a tune.
-fn has_a_tune(chart: &Chart, part: Part) -> bool {
+fn has_a_tune(chart: &Chart, part: SectionKind) -> bool {
     chart.sections.iter().any(|section| section.part == part && !section.tune.is_empty())
 }
 
 /// The node that holds a part's tune in the chain, by its name.
-fn chain_node_name(part: Part) -> &'static str {
+fn chain_node_name(part: SectionKind) -> &'static str {
     match part {
-        Part::Verse => labels::MSG_WIZARD_VERSE_NODE,
-        Part::PreChorus => labels::MSG_WIZARD_PRE_CHORUS_NODE,
+        SectionKind::Verse => labels::MSG_WIZARD_VERSE_NODE,
+        SectionKind::PreChorus => labels::MSG_WIZARD_PRE_CHORUS_NODE,
         _ => labels::MSG_WIZARD_CHORUS_NODE,
     }
 }
@@ -76,13 +76,13 @@ fn with_lines(
 }
 
 /// The parts the chain's nodes stand for, which the other tune nodes leave out.
-fn chained_parts(chart: &Chart) -> Vec<Part> {
-    let mut parts: Vec<Part> = main_tune(chart).map(|tune| tune.part).into_iter().collect();
+fn chained_parts(chart: &Chart) -> Vec<SectionKind> {
+    let mut parts: Vec<SectionKind> = main_tune(chart).map(|tune| tune.part).into_iter().collect();
     if chart.verse.is_some() {
-        parts.push(Part::Verse);
+        parts.push(SectionKind::Verse);
     }
     if chart.pre_chorus.is_some() {
-        parts.push(Part::PreChorus);
+        parts.push(SectionKind::PreChorus);
     }
     parts
 }
@@ -147,7 +147,7 @@ pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> Tab {
 }
 
 /// The kind of section the Composition tab's chosen node is heard in, which the Listen buttons play.
-pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option<Part> {
+pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option<SectionKind> {
     let nodes = composition_nodes(app, view.chart);
     let chosen =
         view.state.borrow().chosen(TreeTab::Composition).min(nodes.len().saturating_sub(1));
@@ -156,15 +156,15 @@ pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option
 
 /// The kind of section a node's tune is heard in: the main tune's for the main idea and its lines, the verse's for
 /// the verse and its lines; None for the chords.
-fn part_of(chart: &Chart, node: CompositionNode) -> Option<Part> {
+fn part_of(chart: &Chart, node: CompositionNode) -> Option<SectionKind> {
     let main_tune_part = chart.chorus.as_ref().map(|tune| tune.part);
     match node {
         CompositionNode::Chords => None,
         CompositionNode::MainIdea
         | CompositionNode::MainTune
         | CompositionNode::MainTuneLine(_) => main_tune_part,
-        CompositionNode::Verse | CompositionNode::VerseLine(_) => Some(Part::Verse),
-        CompositionNode::PreChorus => Some(Part::PreChorus),
+        CompositionNode::Verse | CompositionNode::VerseLine(_) => Some(SectionKind::Verse),
+        CompositionNode::PreChorus => Some(SectionKind::PreChorus),
         CompositionNode::Tune(part) => Some(part),
     }
 }

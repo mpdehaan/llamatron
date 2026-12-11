@@ -9,7 +9,7 @@ use llamatron_music_theory::numeral::{
     Numeral, FLAT_III, FLAT_VI, FLAT_VII, I, II, III, IV, MINOR_IV, V, VI, VII,
 };
 
-use crate::chart::Part;
+use crate::chart::SectionKind;
 
 /// The chords a person may choose for a bar: the key's own on each degree, then the four borrowed from the minor key.
 pub const CHORD_CHOICES: [Numeral; 11] =
@@ -17,13 +17,13 @@ pub const CHORD_CHOICES: [Numeral; 11] =
 
 /// A person's chords, by kind of section, each a bar's chord or None where the style's stands.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OwnChords {
-    by_part: Vec<(Part, Vec<Option<Numeral>>)>,
+pub struct ChosenChords {
+    by_part: Vec<(SectionKind, Vec<Option<Numeral>>)>,
 }
 
-impl OwnChords {
+impl ChosenChords {
     /// The chords a person chose for a kind of section, bar by bar; empty where none.
-    pub fn of(&self, part: Part) -> &[Option<Numeral>] {
+    pub fn of(&self, part: SectionKind) -> &[Option<Numeral>] {
         self.by_part
             .iter()
             .find(|(each, _)| *each == part)
@@ -31,7 +31,7 @@ impl OwnChords {
     }
 
     /// A bar's chord for every section of a kind, or None to give the bar back to the style.
-    pub fn set(&mut self, part: Part, bar: usize, chord: Option<Numeral>) {
+    pub fn set(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
         if !self.by_part.iter().any(|(each, _)| *each == part) {
             self.by_part.push((part, Vec::new()));
         }
@@ -45,7 +45,7 @@ impl OwnChords {
     }
 
     /// A section's chords with its kind's chosen chords laid over them, bar by bar.
-    pub fn over_section(&self, part: Part, chords: &mut [Numeral]) {
+    pub fn over_section(&self, part: SectionKind, chords: &mut [Numeral]) {
         for (chord, chosen) in chords.iter_mut().zip(self.of(part)) {
             *chord = chosen.unwrap_or(*chord);
         }

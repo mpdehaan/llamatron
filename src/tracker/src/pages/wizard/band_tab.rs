@@ -5,7 +5,7 @@
 //! drum track, beside the panel of the node under the cursor. A player's panel holds whether it plays, its type, its
 //! sound and its Musician's touch.
 
-use llamatron_song_writing::band::{Job, PlayerStyle, State, PLAYER_TYPES, STATES};
+use llamatron_song_writing::band::{Intensity, Job, MemberStyle, PLAYER_TYPES, STATES};
 use llamatron_song_writing::band_choices::BandMember;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::drums::DrumTrack;
@@ -103,7 +103,7 @@ fn choose_type(state: &SharedState, player: usize, edit: &Edit) {
     }
 }
 
-fn type_field(state: &SharedState, player: usize, style: &PlayerStyle) -> Field {
+fn type_field(state: &SharedState, player: usize, style: &MemberStyle) -> Field {
     let chosen = state.borrow().choices().players()[player].player_type;
     let values = PLAYER_TYPES
         .iter()
@@ -159,7 +159,7 @@ fn sound_field(state: &SharedState, player: usize, member: &BandMember) -> Field
 }
 
 /// What a player's panel sums up: its job, and the Energy at which it enters each state it plays.
-fn player_summary(style: &PlayerStyle) -> Vec<String> {
+fn player_summary(style: &MemberStyle) -> Vec<String> {
     let job = named(labels::MSG_WIZARD_JOB_SUMMARY, &[(fill::WHAT, job_name(style.job).into())]);
     let mut entries = Vec::new();
     for state in STATES {
@@ -179,12 +179,12 @@ fn player_summary(style: &PlayerStyle) -> Vec<String> {
     vec![job, states]
 }
 
-fn state_name(state: State) -> &'static str {
+fn state_name(state: Intensity) -> &'static str {
     match state {
-        State::Light => MSG_WIZARD_LIGHT_STATE,
-        State::Medium => MSG_WIZARD_MEDIUM_STATE,
-        State::Strong => MSG_WIZARD_STRONG_STATE,
-        State::Full => MSG_WIZARD_FULL_STATE,
+        Intensity::Light => MSG_WIZARD_LIGHT_STATE,
+        Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
+        Intensity::Strong => MSG_WIZARD_STRONG_STATE,
+        Intensity::Full => MSG_WIZARD_FULL_STATE,
     }
 }
 

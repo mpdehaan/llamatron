@@ -11,7 +11,7 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::stock::StockWriter;
-use crate::chorus_methods::writer::{NewNotes, Writer};
+use crate::chorus_methods::writer::{NewLineInputs, Writer};
 
 /// The hook from the stock figures, the rest from expectation.
 pub struct MixedWriter {
@@ -42,7 +42,7 @@ impl Writer for MixedWriter {
         self.expected.answer(hook, chords, generator)
     }
 
-    fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    fn notes_on(&self, line: &NewLineInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         self.expected.notes_on(line, generator)
     }
 }

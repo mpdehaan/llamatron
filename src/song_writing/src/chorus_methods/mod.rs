@@ -25,7 +25,7 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::mixed::MixedWriter;
-use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LINE_PLANS};
+use crate::chorus_methods::plans::{written_chorus, ChorusInputs, LINE_PLANS};
 use crate::chorus_methods::stock::StockWriter;
 use crate::chorus_methods::writer::Writer;
 
@@ -68,7 +68,7 @@ fn planned_chorus(
     chords: &[Numeral],
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let request = ChorusRequest::new(chords, writer, *generator.choice(&LINE_PLANS));
+    let request = ChorusInputs::new(chords, writer, *generator.choice(&LINE_PLANS));
     written_chorus(&request, generator)
 }
 

@@ -6,7 +6,7 @@
 //! of; and Fades, whether the section fades in or out.
 
 use llamatron_song_writing::chart::{Chart, Fade, FADES};
-use llamatron_song_writing::writing::fills::{Entry, ENTRIES};
+use llamatron_song_writing::writing::fills::{SectionEntry, ENTRIES};
 use llamatron_song_writing::writing::subgenre_entry;
 
 use super::marked_choice::MarkedChoice;
@@ -15,14 +15,14 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
-fn entry_name(entry: Entry) -> String {
+fn entry_name(entry: SectionEntry) -> String {
     match entry {
-        Entry::StraightIn => labels::MSG_WIZARD_ENTRY_STRAIGHT_IN,
-        Entry::OneBeatFill => labels::MSG_WIZARD_ENTRY_ONE_BEAT,
-        Entry::TwoBeatFill => labels::MSG_WIZARD_ENTRY_TWO_BEAT,
-        Entry::OneBarFill => labels::MSG_WIZARD_ENTRY_ONE_BAR,
-        Entry::Stop => labels::MSG_WIZARD_ENTRY_STOP,
-        Entry::Build => labels::MSG_WIZARD_ENTRY_BUILD,
+        SectionEntry::StraightIn => labels::MSG_WIZARD_ENTRY_STRAIGHT_IN,
+        SectionEntry::OneBeatFill => labels::MSG_WIZARD_ENTRY_ONE_BEAT,
+        SectionEntry::TwoBeatFill => labels::MSG_WIZARD_ENTRY_TWO_BEAT,
+        SectionEntry::OneBarFill => labels::MSG_WIZARD_ENTRY_ONE_BAR,
+        SectionEntry::Stop => labels::MSG_WIZARD_ENTRY_STOP,
+        SectionEntry::Build => labels::MSG_WIZARD_ENTRY_BUILD,
     }
     .to_string()
 }

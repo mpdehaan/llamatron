@@ -13,14 +13,14 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 
-use crate::grid::Grid;
+use crate::grid::RhythmGrid;
 use crate::touch::MUTED_GATE;
 use crate::writing::kit::KitPiece;
 
 /// What a step sounds: a degree of the home chord in an octave, alone, as the triad on it, as a power chord (its
 /// root and fifth), or a piece of the kit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Sound {
+pub enum StepSound {
     Note { degree: i64, octave: i64 },
     Chord { degree: i64, octave: i64 },
     Power { degree: i64, octave: i64 },
@@ -31,7 +31,7 @@ pub enum Sound {
 /// short.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stroke {
-    pub sound: Sound,
+    pub sound: StepSound,
     pub velocity: i64,
     pub held: usize,
     pub muted: bool,
@@ -39,30 +39,30 @@ pub struct Stroke {
 
 impl Stroke {
     /// A stroke one step long, not muted.
-    pub fn struck(sound: Sound, velocity: i64) -> Stroke {
+    pub fn struck(sound: StepSound, velocity: i64) -> Stroke {
         Stroke { sound, velocity, held: 0, muted: false }
     }
 }
 
 /// A player's steps, each a stroke or a rest, and the length of each step in whole notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Figure {
+pub struct StepFigure {
     pub steps: Vec<Option<Stroke>>,
     pub step_size: Rational,
 }
 
-impl Figure {
+impl StepFigure {
     /// A bar on a grid, each step made by a function of its place.
-    pub fn of_steps(grid: Grid, stroke_at: impl Fn(usize) -> Option<Stroke>) -> Figure {
-        Figure {
+    pub fn of_steps(grid: RhythmGrid, stroke_at: impl Fn(usize) -> Option<Stroke>) -> StepFigure {
+        StepFigure {
             steps: (0..grid.steps_in_a_bar()).map(stroke_at).collect(),
             step_size: grid.step_size(),
         }
     }
 
     /// A figure of a number of bars on a grid, every step empty.
-    pub fn silent(grid: Grid, bars: usize) -> Figure {
-        Figure { steps: vec![None; bars * grid.steps_in_a_bar()], step_size: grid.step_size() }
+    pub fn silent(grid: RhythmGrid, bars: usize) -> StepFigure {
+        StepFigure { steps: vec![None; bars * grid.steps_in_a_bar()], step_size: grid.step_size() }
     }
 
     /// Whether no step of the figure sounds.
@@ -71,18 +71,18 @@ impl Figure {
     }
 
     /// The figure with a rest on one step: a cymbal giving a stroke to the crash.
-    pub fn with_rest_at(&self, step: usize) -> Figure {
+    pub fn with_rest_at(&self, step: usize) -> StepFigure {
         let mut steps = self.steps.clone();
         if let Some(rested) = steps.get_mut(step) {
             *rested = None;
         }
-        Figure { steps, step_size: self.step_size }
+        StepFigure { steps, step_size: self.step_size }
     }
 
     /// Bars on one grid played one after another, as one figure.
-    pub fn joined(grid: Grid, bars: &[Figure]) -> Figure {
+    pub fn joined(grid: RhythmGrid, bars: &[StepFigure]) -> StepFigure {
         let steps = bars.iter().flat_map(|bar| bar.steps.iter().copied()).collect();
-        Figure { steps, step_size: grid.step_size() }
+        StepFigure { steps, step_size: grid.step_size() }
     }
 
     /// The figure as a pattern of a kind in a track's group.
@@ -126,21 +126,21 @@ fn write_stroke(pattern: &mut Pattern, place: usize, stroke: &Stroke) -> Result<
 }
 
 /// The rows a sound sets on its step.
-fn sound_rows(sound: Sound) -> Vec<(&'static str, Data)> {
+fn sound_rows(sound: StepSound) -> Vec<(&'static str, Data)> {
     match sound {
-        Sound::Note { degree, octave } => pitch_rows(degree, octave),
-        Sound::Chord { degree, octave } => {
+        StepSound::Note { degree, octave } => pitch_rows(degree, octave),
+        StepSound::Chord { degree, octave } => {
             let mut rows = pitch_rows(degree, octave);
             rows.push((PatternRowWords::CHORD, Data::whole(TRIAD_NOTES)));
             rows
         }
-        Sound::Power { degree, octave } => {
+        StepSound::Power { degree, octave } => {
             let mut rows = pitch_rows(degree, octave);
             rows.push((PatternRowWords::CHORD, Data::whole(TRIAD_NOTES)));
             rows.push((PatternRowWords::OMIT, Data::text(Omission::NO_THIRD)));
             rows
         }
-        Sound::Drum(piece) => drum_rows(piece),
+        StepSound::Drum(piece) => drum_rows(piece),
     }
 }
 

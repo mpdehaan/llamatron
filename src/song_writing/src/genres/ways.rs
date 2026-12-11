@@ -5,7 +5,7 @@
 //! keyboard's. A subgenre's file picks among these for each player's states and writes its own where none fits.
 //! Every way is a recipe, judgment until it is measured.
 
-use crate::band::{hit, Tone, Way};
+use crate::band::{hit, HitTone, Way};
 use crate::touch::Touch;
 
 /// Eighth-note places in a bar, which a subgenre's own ways are written with too.
@@ -25,154 +25,156 @@ pub(crate) const HALF: usize = 4;
 pub(crate) const WHOLE: usize = 8;
 
 /// A power chord struck once and left to ring through the bar.
-pub static POWER_RINGING: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Power, Touch::Accent)] };
+pub static POWER_RINGING: Way = Way { hits: &[hit(ONE, WHOLE, HitTone::Power, Touch::Accent)] };
 
 /// A chord held through the bar.
-pub static TRIAD_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Triad, Touch::Plain)] };
+pub static TRIAD_HELD: Way = Way { hits: &[hit(ONE, WHOLE, HitTone::Triad, Touch::Plain)] };
 
 /// A chord an octave up held through the bar, struck harder.
-pub static HIGH_TRIAD_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::HighTriad, Touch::Accent)] };
+pub static HIGH_TRIAD_HELD: Way =
+    Way { hits: &[hit(ONE, WHOLE, HitTone::HighTriad, Touch::Accent)] };
 
 /// A chord held for half the bar and struck again on three.
 pub static TRIAD_HALVES: Way = Way {
     hits: &[
-        hit(ONE, HALF, Tone::Triad, Touch::Accent),
-        hit(THREE, HALF, Tone::Triad, Touch::Plain),
+        hit(ONE, HALF, HitTone::Triad, Touch::Accent),
+        hit(THREE, HALF, HitTone::Triad, Touch::Plain),
     ],
 };
 
 /// The root held through the bar.
-pub static ROOT_HELD: Way = Way { hits: &[hit(ONE, WHOLE, Tone::Root, Touch::Plain)] };
+pub static ROOT_HELD: Way = Way { hits: &[hit(ONE, WHOLE, HitTone::Root, Touch::Plain)] };
 
 /// The root on the kick's places, one, the and of two and three: locked with the kick.
 pub static ROOT_WITH_THE_KICK: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(THREE, HALF, Tone::Root, Touch::Plain),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(THREE, HALF, HitTone::Root, Touch::Plain),
     ],
 };
 
 /// The root on every eighth, pumping.
 pub static ROOT_EIGHTHS: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(TWO, EIGHTH, Tone::Root, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(THREE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Root, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Root, Touch::Plain),
+        hit(ONE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(TWO, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(THREE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Root, Touch::Plain),
     ],
 };
 
 /// The root pumping in eighths, jumping to the octave on four.
 pub static ROOT_EIGHTHS_TO_OCTAVE: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(TWO, EIGHTH, Tone::Root, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(THREE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Octave, Touch::Accent),
-        hit(FOUR_AND, EIGHTH, Tone::Root, Touch::Plain),
+        hit(ONE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(TWO, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(THREE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Octave, Touch::Accent),
+        hit(FOUR_AND, EIGHTH, HitTone::Root, Touch::Plain),
     ],
 };
 
 /// A held note at the bar's end, where the tune has landed: the lead's answer.
-pub static ANSWER_AT_THE_END: Way = Way { hits: &[hit(FOUR, QUARTER, Tone::Octave, Touch::Plain)] };
+pub static ANSWER_AT_THE_END: Way =
+    Way { hits: &[hit(FOUR, QUARTER, HitTone::Octave, Touch::Plain)] };
 
 /// The fifth then the octave, rising into the next bar: a fuller answer.
 pub static ANSWER_RISING: Way = Way {
     hits: &[
-        hit(THREE, QUARTER, Tone::Fifth, Touch::Plain),
-        hit(FOUR, QUARTER, Tone::Octave, Touch::Accent),
+        hit(THREE, QUARTER, HitTone::Fifth, Touch::Plain),
+        hit(FOUR, QUARTER, HitTone::Octave, Touch::Accent),
     ],
 };
 
 /// The octave then the fifth, falling back toward the tune: an answer that settles.
 pub static ANSWER_FALLING: Way = Way {
     hits: &[
-        hit(THREE, QUARTER, Tone::Octave, Touch::Accent),
-        hit(FOUR, QUARTER, Tone::Fifth, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Octave, Touch::Accent),
+        hit(FOUR, QUARTER, HitTone::Fifth, Touch::Plain),
     ],
 };
 
 /// The fifth, the sixth and the octave run up in the bar's second half: the retired sixties template's flute figure.
 pub static LITTLE_RUN_UP: Way = Way {
     hits: &[
-        hit(THREE, EIGHTH, Tone::Fifth, Touch::Soft),
-        hit(THREE_AND, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR, QUARTER, Tone::Octave, Touch::Accent),
+        hit(THREE, EIGHTH, HitTone::Fifth, Touch::Soft),
+        hit(THREE_AND, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR, QUARTER, HitTone::Octave, Touch::Accent),
     ],
 };
 
 /// The chord on every beat: the retired templates' "organ held", which strikes it in quarters.
 pub static TRIAD_QUARTERS: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Triad, Touch::Accent),
-        hit(TWO, QUARTER, Tone::Triad, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Triad, Touch::Accent),
-        hit(FOUR, QUARTER, Tone::Triad, Touch::Plain),
+        hit(ONE, QUARTER, HitTone::Triad, Touch::Accent),
+        hit(TWO, QUARTER, HitTone::Triad, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Triad, Touch::Accent),
+        hit(FOUR, QUARTER, HitTone::Triad, Touch::Plain),
     ],
 };
 
 /// The chord on every eighth, the beats leaned on: a piano pounding.
 pub static TRIAD_EIGHTHS: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::Triad, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Triad, Touch::Soft),
-        hit(TWO, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Triad, Touch::Soft),
-        hit(THREE, EIGHTH, Tone::Triad, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Triad, Touch::Soft),
-        hit(FOUR, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Triad, Touch::Soft),
+        hit(ONE, EIGHTH, HitTone::Triad, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Triad, Touch::Soft),
+        hit(TWO, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Triad, Touch::Soft),
+        hit(THREE, EIGHTH, HitTone::Triad, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Triad, Touch::Soft),
+        hit(FOUR, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Triad, Touch::Soft),
     ],
 };
 
 /// The chord an octave up on every eighth, every one struck hard: the pounding at its fullest.
 pub static HIGH_TRIAD_EIGHTHS: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::HighTriad, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::HighTriad, Touch::Plain),
-        hit(TWO, EIGHTH, Tone::HighTriad, Touch::Accent),
-        hit(TWO_AND, EIGHTH, Tone::HighTriad, Touch::Plain),
-        hit(THREE, EIGHTH, Tone::HighTriad, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::HighTriad, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::HighTriad, Touch::Accent),
-        hit(FOUR_AND, EIGHTH, Tone::HighTriad, Touch::Plain),
+        hit(ONE, EIGHTH, HitTone::HighTriad, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::HighTriad, Touch::Plain),
+        hit(TWO, EIGHTH, HitTone::HighTriad, Touch::Accent),
+        hit(TWO_AND, EIGHTH, HitTone::HighTriad, Touch::Plain),
+        hit(THREE, EIGHTH, HitTone::HighTriad, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::HighTriad, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::HighTriad, Touch::Accent),
+        hit(FOUR_AND, EIGHTH, HitTone::HighTriad, Touch::Plain),
     ],
 };
 
 /// The chord short on every and, the beats left to the drums: the retired sixties template's "organ stabs".
 pub static TRIAD_OFFBEATS: Way = Way {
     hits: &[
-        hit(ONE_AND, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(THREE_AND, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Triad, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(THREE_AND, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Triad, Touch::Accent),
     ],
 };
 
 /// A short chord on the and of two and a longer one on three: the retired templates' horns answering.
 pub static HORN_PUSH_TO_THREE: Way = Way {
     hits: &[
-        hit(TWO_AND, EIGHTH, Tone::Triad, Touch::Accent),
-        hit(THREE, QUARTER, Tone::Triad, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Triad, Touch::Accent),
+        hit(THREE, QUARTER, HitTone::Triad, Touch::Plain),
     ],
 };
 
 /// One short chord on the first beat, the rest of the bar left open: a stab.
-pub static HORN_STAB_ON_ONE: Way = Way { hits: &[hit(ONE, EIGHTH, Tone::Triad, Touch::Accent)] };
+pub static HORN_STAB_ON_ONE: Way = Way { hits: &[hit(ONE, EIGHTH, HitTone::Triad, Touch::Accent)] };
 
 /// A short chord on the and of three and a held one on four, answering the line before.
 pub static HORN_ANSWER_LATE: Way = Way {
     hits: &[
-        hit(THREE_AND, EIGHTH, Tone::HighTriad, Touch::Accent),
-        hit(FOUR, QUARTER, Tone::HighTriad, Touch::Plain),
+        hit(THREE_AND, EIGHTH, HitTone::HighTriad, Touch::Accent),
+        hit(FOUR, QUARTER, HitTone::HighTriad, Touch::Plain),
     ],
 };
 
@@ -180,135 +182,138 @@ pub static HORN_ANSWER_LATE: Way = Way {
 /// "answering" voices.
 pub static VOICES_ANSWER: Way = Way {
     hits: &[
-        hit(THREE, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(THREE_AND, EIGHTH, Tone::Triad, Touch::Plain),
-        hit(FOUR, QUARTER, Tone::Triad, Touch::Accent),
+        hit(THREE, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(THREE_AND, EIGHTH, HitTone::Triad, Touch::Plain),
+        hit(FOUR, QUARTER, HitTone::Triad, Touch::Accent),
     ],
 };
 
 /// The root on every beat.
 pub static ROOT_QUARTERS: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO, QUARTER, Tone::Root, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Root, Touch::Accent),
-        hit(FOUR, QUARTER, Tone::Root, Touch::Plain),
+        hit(ONE, QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO, QUARTER, HitTone::Root, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Root, Touch::Accent),
+        hit(FOUR, QUARTER, HitTone::Root, Touch::Plain),
     ],
 };
 
 /// The root held for half the bar and the fifth for the other half.
 pub static ROOT_AND_FIFTH_HALVES: Way = Way {
-    hits: &[hit(ONE, HALF, Tone::Root, Touch::Accent), hit(THREE, HALF, Tone::Fifth, Touch::Plain)],
+    hits: &[
+        hit(ONE, HALF, HitTone::Root, Touch::Accent),
+        hit(THREE, HALF, HitTone::Fifth, Touch::Plain),
+    ],
 };
 
 /// The root and the fifth, each a dotted quarter with a pickup of its own: the retired templates' "roots and fifths".
 pub static ROOT_AND_FIFTH: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Soft),
-        hit(THREE, DOTTED_QUARTER, Tone::Fifth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Fifth, Touch::Soft),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Soft),
+        hit(THREE, DOTTED_QUARTER, HitTone::Fifth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
     ],
 };
 
 /// The root and the fifth with a rest after each: the verse's roots and fifths, leaving space.
 pub static ROOT_AND_FIFTH_SPACED: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(THREE, DOTTED_QUARTER, Tone::Fifth, Touch::Plain),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(THREE, DOTTED_QUARTER, HitTone::Fifth, Touch::Plain),
     ],
 };
 
 /// The root and the fifth, jumping to the octave at the bar's end: the chorus's roots and fifths.
 pub static ROOT_FIFTH_TO_OCTAVE: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Soft),
-        hit(THREE, QUARTER, Tone::Fifth, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Fifth, Touch::Soft),
-        hit(FOUR_AND, EIGHTH, Tone::Octave, Touch::Accent),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Soft),
+        hit(THREE, QUARTER, HitTone::Fifth, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Fifth, Touch::Soft),
+        hit(FOUR_AND, EIGHTH, HitTone::Octave, Touch::Accent),
     ],
 };
 
 /// The root, third, fifth and sixth, one a beat: the boogie's walk.
 pub static BOOGIE_WALK: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO, QUARTER, Tone::Third, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Fifth, Touch::Accent),
-        hit(FOUR, QUARTER, Tone::Sixth, Touch::Plain),
+        hit(ONE, QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO, QUARTER, HitTone::Third, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Fifth, Touch::Accent),
+        hit(FOUR, QUARTER, HitTone::Sixth, Touch::Plain),
     ],
 };
 
 /// The boogie's walk with each note struck twice, in eighths.
 pub static BOOGIE_EIGHTHS: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Root, Touch::Soft),
-        hit(TWO, EIGHTH, Tone::Third, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Third, Touch::Soft),
-        hit(THREE, EIGHTH, Tone::Fifth, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Fifth, Touch::Soft),
-        hit(FOUR, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Sixth, Touch::Soft),
+        hit(ONE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Root, Touch::Soft),
+        hit(TWO, EIGHTH, HitTone::Third, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Third, Touch::Soft),
+        hit(THREE, EIGHTH, HitTone::Fifth, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
+        hit(FOUR, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Sixth, Touch::Soft),
     ],
 };
 
 /// The boogie up to the octave and back down in eighths: the retired templates' "walking boogie" in one bar.
 pub static BOOGIE_UP_AND_BACK: Way = Way {
     hits: &[
-        hit(ONE, EIGHTH, Tone::Root, Touch::Accent),
-        hit(ONE_AND, EIGHTH, Tone::Third, Touch::Plain),
-        hit(TWO, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(THREE, EIGHTH, Tone::Octave, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Third, Touch::Plain),
+        hit(ONE, EIGHTH, HitTone::Root, Touch::Accent),
+        hit(ONE_AND, EIGHTH, HitTone::Third, Touch::Plain),
+        hit(TWO, EIGHTH, HitTone::Fifth, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(THREE, EIGHTH, HitTone::Octave, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Fifth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Third, Touch::Plain),
     ],
 };
 
 /// The octave, seventh, sixth and fifth, one a beat: the retired sixties template's "walking down".
 pub static WALKING_DOWN: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Octave, Touch::Accent),
-        hit(TWO, QUARTER, Tone::Seventh, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Sixth, Touch::Plain),
-        hit(FOUR, QUARTER, Tone::Fifth, Touch::Plain),
+        hit(ONE, QUARTER, HitTone::Octave, Touch::Accent),
+        hit(TWO, QUARTER, HitTone::Seventh, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Sixth, Touch::Plain),
+        hit(FOUR, QUARTER, HitTone::Fifth, Touch::Plain),
     ],
 };
 
 /// The root held, then the third, the fifth and back through the sixth: the retired templates' "melodic and busy".
 pub static MELODIC_BUSY: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO, EIGHTH, Tone::Root, Touch::Soft),
-        hit(TWO_AND, EIGHTH, Tone::Third, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Fifth, Touch::Accent),
-        hit(FOUR, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Fifth, Touch::Soft),
+        hit(ONE, QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO, EIGHTH, HitTone::Root, Touch::Soft),
+        hit(TWO_AND, EIGHTH, HitTone::Third, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Fifth, Touch::Accent),
+        hit(FOUR, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
     ],
 };
 
 /// The busy melodic line reaching up to the octave and falling back.
 pub static MELODIC_BUSY_HIGH: Way = Way {
     hits: &[
-        hit(ONE, QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(TWO_AND, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(THREE, QUARTER, Tone::Octave, Touch::Accent),
-        hit(FOUR, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Fifth, Touch::Soft),
+        hit(ONE, QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO, EIGHTH, HitTone::Fifth, Touch::Plain),
+        hit(TWO_AND, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(THREE, QUARTER, HitTone::Octave, Touch::Accent),
+        hit(FOUR, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
     ],
 };
 
 /// The root long with a pickup, then the fifth, the sixth and the fifth: the retired blues template's "slow walk".
 pub static SLOW_WALK: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(TWO_AND, EIGHTH, Tone::Root, Touch::Soft),
-        hit(THREE, QUARTER, Tone::Fifth, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Sixth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Fifth, Touch::Soft),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(TWO_AND, EIGHTH, HitTone::Root, Touch::Soft),
+        hit(THREE, QUARTER, HitTone::Fifth, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Sixth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Fifth, Touch::Soft),
     ],
 };

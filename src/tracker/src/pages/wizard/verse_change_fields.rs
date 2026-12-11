@@ -5,7 +5,7 @@
 //! change as it returns, the wizard's draw until a person picks another, Bksp giving it back. Half its length is not
 //! offered, since a verse's Bars field makes its length.
 
-use llamatron_song_writing::chart::{Chart, Part, Section};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::returns::{ChosenChanges, SecondChange, VerseChange, PICKED_CHANGES};
 
 use super::marked_choice::MarkedChoice;
@@ -76,7 +76,9 @@ impl ReturningVerse {
 /// tune is not the verse's, since that tune's hook never changes.
 fn returns_changed(chart: &Chart, section: &Section) -> bool {
     let main_tune_part = chart.chorus.as_ref().map(|tune| tune.part);
-    section.part == Part::Verse && section.number > 1 && main_tune_part != Some(Part::Verse)
+    section.part == SectionKind::Verse
+        && section.number > 1
+        && main_tune_part != Some(SectionKind::Verse)
 }
 
 /// The person's changes for the section at a place, as kept in the form.

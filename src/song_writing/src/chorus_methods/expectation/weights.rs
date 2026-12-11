@@ -57,14 +57,14 @@ const LATE_FROM: f64 = 2.0 / 3.0;
 const LATE_FALL: f64 = 1.5;
 
 /// What a line's notes are weighed against: the chords under the line, the tune's middle step and the line's rhythm.
-pub struct LineContext<'a> {
+pub struct LineWeighingInputs<'a> {
     pub chords: &'a [Numeral],
     pub middle: i64,
     pub row: &'a Row,
     pub degree_weights: &'static DegreeWeights,
 }
 
-impl LineContext<'_> {
+impl LineWeighingInputs<'_> {
     /// Each step within the range, and its weight as the next note after the steps drawn.
     pub fn weighted_steps(&self, drawn: &[i64]) -> Vec<(i64, f64)> {
         (self.middle - RANGE..=self.middle + RANGE)

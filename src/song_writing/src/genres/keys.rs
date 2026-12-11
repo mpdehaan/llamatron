@@ -7,9 +7,9 @@
 
 use llamatron_model::values::tables::note::NoteName;
 
-use crate::shares::{share, Share};
+use crate::shares::{share, Weighted};
 
-pub static GUITAR_KEYS: [Share<&str>; 5] = [
+pub static GUITAR_KEYS: [Weighted<&str>; 5] = [
     share(NoteName::E, 30.0),
     share(NoteName::A, 25.0),
     share(NoteName::D, 20.0),
@@ -17,7 +17,7 @@ pub static GUITAR_KEYS: [Share<&str>; 5] = [
     share(NoteName::C, 10.0),
 ];
 
-pub static PIANO_KEYS: [Share<&str>; 5] = [
+pub static PIANO_KEYS: [Weighted<&str>; 5] = [
     share(NoteName::C, 30.0),
     share(NoteName::G, 25.0),
     share(NoteName::F, 20.0),
@@ -25,7 +25,7 @@ pub static PIANO_KEYS: [Share<&str>; 5] = [
     share(NoteName::A, 10.0),
 ];
 
-pub static HORN_KEYS: [Share<&str>; 4] = [
+pub static HORN_KEYS: [Weighted<&str>; 4] = [
     share(NoteName::F, 35.0),
     share(NoteName::C, 30.0),
     share(NoteName::G, 20.0),

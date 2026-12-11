@@ -8,7 +8,7 @@
 
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::own_chords::CHORD_CHOICES;
 use llamatron_strings::legends;
 
@@ -22,7 +22,7 @@ use crate::prelude::*;
 #[derive(Clone)]
 struct ChordBar {
     state: SharedState,
-    part: Part,
+    part: SectionKind,
     bar: usize,
 }
 

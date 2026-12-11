@@ -15,7 +15,7 @@ pub type Rhythm = Vec<(usize, usize)>;
 const SPLITTABLE: usize = eighths(2);
 
 /// A line to fill with new notes: its rhythm, the step its first note starts near, and its chords.
-pub struct NewNotes<'a> {
+pub struct NewLineInputs<'a> {
     pub rhythm: &'a [(usize, usize)],
     pub from: i64,
     pub chords: &'a [Numeral],
@@ -34,7 +34,7 @@ pub trait Writer {
     ) -> Vec<TuneNote>;
 
     /// New notes on a rhythm.
-    fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote>;
+    fn notes_on(&self, line: &NewLineInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote>;
 }
 
 /// A line's rhythm.

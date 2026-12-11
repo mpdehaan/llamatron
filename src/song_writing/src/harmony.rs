@@ -7,8 +7,8 @@
 
 use llamatron_music_theory::numeral::{Numeral, I, V};
 
-use crate::chart::Part;
-use crate::own_chords::OwnChords;
+use crate::chart::SectionKind;
+use crate::own_chords::ChosenChords;
 use crate::song_kind::SongKind;
 use crate::subgenre::ChordLoop;
 
@@ -20,20 +20,25 @@ pub struct Loops {
     pub chorus: Vec<Numeral>,
     pub bridge: Vec<Numeral>,
     pub approach: Numeral,
-    pub own: OwnChords,
+    pub own: ChosenChords,
 }
 
 /// A section's chords, a bar each, and the chord it ends on where the next section is a chorus; the chords a person
 /// chose for its kind laid over them, the approach chord included.
-pub fn chords_of(part: Part, bars: usize, next: Option<Part>, loops: &Loops) -> Vec<Numeral> {
+pub fn chords_of(
+    part: SectionKind,
+    bars: usize,
+    next: Option<SectionKind>,
+    loops: &Loops,
+) -> Vec<Numeral> {
     let mut chords: Vec<Numeral> = match part {
-        Part::Intro | Part::Chorus => repeated(&loops.chorus, bars),
-        Part::Verse | Part::Solo => repeated(&loops.verse, bars),
-        Part::PreChorus => repeated(&loops.pre_chorus, bars),
-        Part::Bridge => repeated(&loops.bridge, bars),
-        Part::Ending => vec![I; bars],
+        SectionKind::Intro | SectionKind::Chorus => repeated(&loops.chorus, bars),
+        SectionKind::Verse | SectionKind::Solo => repeated(&loops.verse, bars),
+        SectionKind::PreChorus => repeated(&loops.pre_chorus, bars),
+        SectionKind::Bridge => repeated(&loops.bridge, bars),
+        SectionKind::Ending => vec![I; bars],
     };
-    let leads_into_chorus = next == Some(Part::Chorus) && part != Part::Chorus;
+    let leads_into_chorus = next == Some(SectionKind::Chorus) && part != SectionKind::Chorus;
     if let Some(last) = chords.last_mut().filter(|_| leads_into_chorus) {
         *last = loops.approach;
     }
@@ -49,25 +54,25 @@ fn repeated(chord_loop: &[Numeral], bars: usize) -> Vec<Numeral> {
 /// How a song's loops are drawn: by how well each fits its section's job, in a song with a chorus of its own, or by
 /// their weights alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LoopDraw {
+pub enum LoopPick {
     ByJob,
     ByWeight,
 }
 
-impl LoopDraw {
-    pub fn for_kind(kind: SongKind) -> LoopDraw {
+impl LoopPick {
+    pub fn for_kind(kind: SongKind) -> LoopPick {
         if kind.has_chorus() {
-            LoopDraw::ByJob
+            LoopPick::ByJob
         } else {
-            LoopDraw::ByWeight
+            LoopPick::ByWeight
         }
     }
 
     /// How well a loop fits, as this way of drawing weighs it.
     pub fn fit(self, fit: fn(&ChordLoop) -> f64, chords: &ChordLoop) -> f64 {
         match self {
-            LoopDraw::ByJob => fit(chords),
-            LoopDraw::ByWeight => 1.0,
+            LoopPick::ByJob => fit(chords),
+            LoopPick::ByWeight => 1.0,
         }
     }
 }

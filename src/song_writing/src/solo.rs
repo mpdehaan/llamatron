@@ -22,7 +22,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::{degree_of, eighths, TuneNote};
 
-use crate::grid::Grid;
+use crate::grid::RhythmGrid;
 use crate::main_idea::shape::nearest_tone;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -39,15 +39,15 @@ pub enum SoloStyle {
 /// What a solo is written from beyond its chords and hook: the style, the grid its bursts play on, and the song's
 /// scale, whose pentatonic notes rock, blues and soul walk.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SoloSetting {
+pub struct SoloInputs {
     pub style: SoloStyle,
-    pub grid: Grid,
+    pub grid: RhythmGrid,
     pub scale: KeyScale,
 }
 
 /// A solo's stages, in order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage {
+enum SoloPhase {
     Statement,
     Development,
     Climb,
@@ -100,7 +100,7 @@ const BURST_BEATS: usize = 1;
 pub fn written_solo(
     chords: &[Numeral],
     hook: &[TuneNote],
-    setting: SoloSetting,
+    setting: SoloInputs,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let peak = hook.iter().map(|note| note.step).max().unwrap_or(0);
@@ -128,20 +128,20 @@ pub fn written_solo(
 }
 
 /// Each stage, with the bar it starts on and the bars it lasts: a quarter, a quarter, three eighths, the rest.
-fn stages_of(bars: usize) -> Vec<(Stage, usize, usize)> {
+fn stages_of(bars: usize) -> Vec<(SoloPhase, usize, usize)> {
     let quarter = (bars / STATEMENT_SHARE).max(1);
     let climb = (bars * CLIMB_SHARE.0 / CLIMB_SHARE.1).max(1);
     let lengths = [quarter, quarter, climb];
     let mut stages = Vec::new();
     let mut start = 0;
     for (stage, length) in
-        [Stage::Statement, Stage::Development, Stage::Climb].into_iter().zip(lengths)
+        [SoloPhase::Statement, SoloPhase::Development, SoloPhase::Climb].into_iter().zip(lengths)
     {
         let length = length.min(bars.saturating_sub(start + 1));
         stages.push((stage, start, length));
         start += length;
     }
-    stages.push((Stage::Peak, start, bars - start));
+    stages.push((SoloPhase::Peak, start, bars - start));
     stages.retain(|(_, _, length)| *length > 0);
     stages
 }
@@ -149,7 +149,7 @@ fn stages_of(bars: usize) -> Vec<(Stage, usize, usize)> {
 /// The solo as it is written: its setting, chords, the hook and its highest note, the phrase before, how many
 /// sequences have run, and the draws.
 struct SoloWriter<'a> {
-    setting: SoloSetting,
+    setting: SoloInputs,
     chords: &'a [Numeral],
     hook: &'a [TuneNote],
     peak: i64,
@@ -165,8 +165,8 @@ struct SoloWriter<'a> {
 
 impl SoloWriter<'_> {
     /// A stage's phrases, one after another from its first bar.
-    fn stage(&mut self, stage: Stage, start: usize, bars: usize) -> Vec<TuneNote> {
-        if stage == Stage::Peak {
+    fn stage(&mut self, stage: SoloPhase, start: usize, bars: usize) -> Vec<TuneNote> {
+        if stage == SoloPhase::Peak {
             return self.peak_and_cue(start, bars);
         }
         self.last = None;
@@ -182,8 +182,8 @@ impl SoloWriter<'_> {
     }
 
     /// How long a stage's phrases are, rest included: two bars, a climb's one, a ballad's two throughout.
-    fn phrase_length(&self, stage: Stage) -> usize {
-        let climbs = stage == Stage::Climb && self.setting.style != SoloStyle::Ballad;
+    fn phrase_length(&self, stage: SoloPhase) -> usize {
+        let climbs = stage == SoloPhase::Climb && self.setting.style != SoloStyle::Ballad;
         if climbs {
             TICKS_IN_A_BAR
         } else {
@@ -203,7 +203,7 @@ impl SoloWriter<'_> {
 
     /// One phrase: the phrase before said again higher where a sequence is drawn, else a new one in the stage's
     /// rhythm, arching through the stage's span.
-    fn phrase(&mut self, stage: Stage, at: usize, length: usize) -> Vec<TuneNote> {
+    fn phrase(&mut self, stage: SoloPhase, at: usize, length: usize) -> Vec<TuneNote> {
         let phrase = match self.sequenced(at, length) {
             Some(sequence) => sequence,
             None => {
@@ -244,11 +244,11 @@ impl SoloWriter<'_> {
     /// A phrase's notes as places and lengths in ticks from its start, leaving a breath at its end: the hook's own in
     /// the statement, rests and all, eighths in the development, eighths with a beat of the grid's finer notes in the
     /// climb, a ballad's quarters there; each ending on a long note.
-    fn rhythm(&self, stage: Stage, length: usize) -> Vec<(usize, usize)> {
+    fn rhythm(&self, stage: SoloPhase, length: usize) -> Vec<(usize, usize)> {
         let room = length.saturating_sub(BREATH);
         let lengths = match stage {
-            Stage::Statement => return hook_rhythm(self.hook, room),
-            Stage::Development => vec![eighths(1); room / eighths(1)],
+            SoloPhase::Statement => return hook_rhythm(self.hook, room),
+            SoloPhase::Development => vec![eighths(1); room / eighths(1)],
             _ if self.setting.style == SoloStyle::Ballad => vec![BEAT; room / BEAT],
             _ => self.climbing_lengths(room),
         };
@@ -271,7 +271,7 @@ impl SoloWriter<'_> {
     /// A phrase's notes on its rhythm, built from one of the solo's motifs, changed as drawn, starting from the stage's
     /// low step and kept inside its span: a move past the top answered by a leap back down, one past the bottom by a
     /// leap up. The phrase holds its highest note and ends falling a step, each bar's first note a tone of its chord.
-    fn shaped(&mut self, stage: Stage, at: usize, rhythm: &[(usize, usize)]) -> Vec<TuneNote> {
+    fn shaped(&mut self, stage: SoloPhase, at: usize, rhythm: &[(usize, usize)]) -> Vec<TuneNote> {
         let (low, high) = self.span(stage);
         let span = (self.peak + low, self.peak + high);
         let moves = self.drawn_moves();
@@ -336,11 +336,11 @@ impl SoloWriter<'_> {
     }
 
     /// A stage's lowest and highest steps from the hook's highest note.
-    fn span(&self, stage: Stage) -> (i64, i64) {
+    fn span(&self, stage: SoloPhase) -> (i64, i64) {
         match stage {
-            Stage::Statement => STATEMENT_SPAN,
-            Stage::Development => DEVELOPMENT_SPAN,
-            Stage::Climb | Stage::Peak => CLIMB_SPAN,
+            SoloPhase::Statement => STATEMENT_SPAN,
+            SoloPhase::Development => DEVELOPMENT_SPAN,
+            SoloPhase::Climb | SoloPhase::Peak => CLIMB_SPAN,
         }
     }
 

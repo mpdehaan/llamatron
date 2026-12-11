@@ -6,7 +6,7 @@
 //! section's holds its kind, bars, chords, Energy and who plays in it.
 
 use llamatron_math::Rational;
-use llamatron_song_writing::chart::{Chart, OwnSection, Part, PARTS};
+use llamatron_song_writing::chart::{Chart, ChosenSection, SectionKind, PARTS};
 use llamatron_song_writing::energy::{
     ARCS, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
 };
@@ -52,7 +52,7 @@ struct SectionPlace {
 }
 
 impl SectionPlace {
-    fn change(&self, change: impl FnOnce(&mut OwnSection)) {
+    fn change(&self, change: impl FnOnce(&mut ChosenSection)) {
         self.state.borrow_mut().change_section(self.place, change);
     }
 
@@ -215,7 +215,7 @@ fn song_panel(view: &FormView<'_>) -> TabColumn {
     TabColumn::panel(labels::MSG_WIZARD_SONG_HEADING, fields).with_remarks(song_summary(view.chart))
 }
 
-fn kind_field(section: &SectionPlace, part: Part) -> Field {
+fn kind_field(section: &SectionPlace, part: SectionKind) -> Field {
     let choices = PARTS.iter().map(|part| part.section_kind().to_string()).collect();
     let changed = section.clone();
     Field::choice(ChoiceField {
@@ -368,7 +368,7 @@ pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> Tab {
 }
 
 /// The kind of the Form tab's chosen section, which the Listen buttons play; None on the song's node.
-pub(super) fn form_heard(view: &FormView<'_>) -> Option<Part> {
+pub(super) fn form_heard(view: &FormView<'_>) -> Option<SectionKind> {
     let chosen = view.state.borrow().chosen(TreeTab::Form);
     let place = chosen.checked_sub(1)?;
     view.chart.sections.get(place).map(|section| section.part)

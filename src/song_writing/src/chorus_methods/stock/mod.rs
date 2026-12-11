@@ -18,10 +18,10 @@ use llamatron_music_theory::tune::TuneNote;
 use crate::chorus_methods::expectation::line::TRIES;
 use crate::chorus_methods::lines::tones_at;
 use crate::chorus_methods::stock::figures::{
-    Figure, MIDDLES, OPENERS, OPENER_WEIGHTS, OPEN_CLOSERS,
+    MelodicFigure, MIDDLES, OPENERS, OPENER_WEIGHTS, OPEN_CLOSERS,
 };
-use crate::chorus_methods::stock::ladder::{tones_of, Ladder, Placing};
-use crate::chorus_methods::writer::{NewNotes, Writer};
+use crate::chorus_methods::stock::ladder::{tones_of, FigurePlacement, PentatonicRungs};
+use crate::chorus_methods::writer::{NewLineInputs, Writer};
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// How much a join of each number of rungs weighs, from the first figure's last note to the second's first: none,
@@ -40,18 +40,18 @@ const WALK_MOVES: [i64; 7] = [0, 1, -1, 1, -1, 2, -2];
 
 /// The stock-figure writer, on its song's scale's pentatonic.
 pub struct StockWriter {
-    ladder: Ladder,
+    ladder: PentatonicRungs,
 }
 
 impl StockWriter {
     pub fn on(scale: KeyScale) -> StockWriter {
-        StockWriter { ladder: Ladder::of(scale) }
+        StockWriter { ladder: PentatonicRungs::of(scale) }
     }
 }
 
 /// How a line's pair of figures is drawn, and what the fitted line must pass.
 struct PairRule {
-    draw: fn(&mut MersenneTwister) -> Pair,
+    draw: fn(&mut MersenneTwister) -> FigurePair,
     passes: fn(&[TuneNote], &[Numeral]) -> bool,
 }
 
@@ -60,9 +60,9 @@ const HOOK_RULE: PairRule = PairRule { draw: hook_pair, passes: is_hook_shaped }
 const ANSWER_RULE: PairRule = PairRule { draw: answer_pair, passes: is_any_line };
 
 /// Two figures for a line: the first bar's and the second bar's.
-struct Pair {
-    first: &'static Figure,
-    second: &'static Figure,
+struct FigurePair {
+    first: &'static MelodicFigure,
+    second: &'static MelodicFigure,
 }
 
 impl Writer for StockWriter {
@@ -79,7 +79,7 @@ impl Writer for StockWriter {
         self.line_of_pairs(&ANSWER_RULE, chords, generator)
     }
 
-    fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    fn notes_on(&self, line: &NewLineInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let mut rung = self.ladder.rung_near(line.from);
         let mut notes = Vec::new();
         for (start, length) in line.rhythm {
@@ -118,14 +118,14 @@ impl StockWriter {
     /// A pair's figures, each fitted whole to its bar's chord; None where either cannot be.
     fn fitted_pair(
         &self,
-        pair: &Pair,
+        pair: &FigurePair,
         chords: &[Numeral],
         generator: &mut MersenneTwister,
     ) -> Option<Vec<TuneNote>> {
         let first_tones = tones_of(chords.first());
         let second_tones = tones_of(chords.get(1));
-        let first = Placing { bar_start: 0, tones: &first_tones };
-        let second = Placing { bar_start: TICKS_IN_A_BAR, tones: &second_tones };
+        let first = FigurePlacement { bar_start: 0, tones: &first_tones };
+        let second = FigurePlacement { bar_start: TICKS_IN_A_BAR, tones: &second_tones };
         let mut notes = self.ladder.fitted(pair.first, &first, generator)?;
         notes.extend(self.ladder.fitted(pair.second, &second, generator)?);
         Some(notes)
@@ -133,8 +133,8 @@ impl StockWriter {
 }
 
 /// A middle figure and an open closer, drawn.
-fn answer_pair(generator: &mut MersenneTwister) -> Pair {
-    Pair { first: generator.choice(&MIDDLES), second: generator.choice(&OPEN_CLOSERS) }
+fn answer_pair(generator: &mut MersenneTwister) -> FigurePair {
+    FigurePair { first: generator.choice(&MIDDLES), second: generator.choice(&OPEN_CLOSERS) }
 }
 
 /// Every line passes: an answer needs only to fit its chords.
@@ -143,13 +143,13 @@ fn is_any_line(_notes: &[TuneNote], _chords: &[Numeral]) -> bool {
 }
 
 /// An opener, by its odds, and an open closer, by its join to the opener and the pair's contour.
-fn hook_pair(generator: &mut MersenneTwister) -> Pair {
+fn hook_pair(generator: &mut MersenneTwister) -> FigurePair {
     let first = &OPENERS[weighted_place(&OPENER_WEIGHTS, generator)];
     let weights: Vec<f64> = OPEN_CLOSERS
         .iter()
         .map(|second| join_weight(first, second) * contour_weight(first, second))
         .collect();
-    Pair { first, second: &OPEN_CLOSERS[weighted_place(&weights, generator)] }
+    FigurePair { first, second: &OPEN_CLOSERS[weighted_place(&weights, generator)] }
 }
 
 /// A place drawn by weight, or by even odds where no weight is above zero.
@@ -160,7 +160,7 @@ fn weighted_place(weights: &[f64], generator: &mut MersenneTwister) -> usize {
     generator.choices_places(weights.len(), Some(weights), 1)[0]
 }
 
-fn join_weight(first: &Figure, second: &Figure) -> f64 {
+fn join_weight(first: &MelodicFigure, second: &MelodicFigure) -> f64 {
     let (Some(last), Some(next)) = (first.rungs.last(), second.rungs.first()) else {
         return 0.0;
     };
@@ -168,31 +168,31 @@ fn join_weight(first: &Figure, second: &Figure) -> f64 {
     JOIN_WEIGHTS[rungs.min(JOIN_WEIGHTS.len() - 1)]
 }
 
-fn contour_weight(first: &Figure, second: &Figure) -> f64 {
+fn contour_weight(first: &MelodicFigure, second: &MelodicFigure) -> f64 {
     match (direction(first), direction(second)) {
-        (Direction::Rises, Direction::Falls) => ARCH_WEIGHT,
-        (Direction::Falls, Direction::Falls) => FALL_WEIGHT,
-        (Direction::Rises, Direction::Rises) => RISE_WEIGHT,
+        (FigureDirection::Rises, FigureDirection::Falls) => ARCH_WEIGHT,
+        (FigureDirection::Falls, FigureDirection::Falls) => FALL_WEIGHT,
+        (FigureDirection::Rises, FigureDirection::Rises) => RISE_WEIGHT,
         _ => OTHER_CONTOUR_WEIGHT,
     }
 }
 
 /// Which way a figure goes from its first note to its last.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Direction {
+enum FigureDirection {
     Rises,
     Falls,
     Holds,
 }
 
-fn direction(figure: &Figure) -> Direction {
+fn direction(figure: &MelodicFigure) -> FigureDirection {
     let (Some(first), Some(last)) = (figure.rungs.first(), figure.rungs.last()) else {
-        return Direction::Holds;
+        return FigureDirection::Holds;
     };
     match last.cmp(first) {
-        std::cmp::Ordering::Greater => Direction::Rises,
-        std::cmp::Ordering::Less => Direction::Falls,
-        std::cmp::Ordering::Equal => Direction::Holds,
+        std::cmp::Ordering::Greater => FigureDirection::Rises,
+        std::cmp::Ordering::Less => FigureDirection::Falls,
+        std::cmp::Ordering::Equal => FigureDirection::Holds,
     }
 }
 

@@ -15,7 +15,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::{Chart, WizardChoices};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
@@ -31,8 +31,8 @@ const SEEDS: [i64; 2] = [1, 17];
 
 /// The choices of an arena rock song left wholly to the subgenre, under a seed.
 #[cfg(test)]
-fn arena_rock_choices(seed: i64) -> Choices {
-    Choices::new(arena_rock(), seed)
+fn arena_rock_choices(seed: i64) -> WizardChoices {
+    WizardChoices::new(arena_rock(), seed)
 }
 
 #[cfg(test)]
@@ -42,7 +42,7 @@ fn arena_rock() -> &'static Subgenre {
 
 /// A document holding only the song the wizard makes from the choices.
 #[cfg(test)]
-fn made_document(choices: &Choices) -> Document {
+fn made_document(choices: &WizardChoices) -> Document {
     let empty = Setlist::empty().expect("an empty set");
     let set = make_song(&empty, choices, SONG).expect("the set takes the made song");
     let mut document = Document::new(set, None);
@@ -53,7 +53,7 @@ fn made_document(choices: &Choices) -> Document {
 /// Holds that a song made from the choices plays into clips, a scene for each section, each scene as long as its
 /// section's bars; the label names the song in a failure.
 #[cfg(test)]
-fn assert_made_song_plays(choices: &Choices, label: &str) {
+fn assert_made_song_plays(choices: &WizardChoices, label: &str) {
     let chart = Chart::write(choices);
     let grid =
         made_document(choices).rendered().unwrap_or_else(|problem| panic!("{label}: {problem}"));
@@ -87,7 +87,7 @@ fn songs_checked_apart(subgenre: &'static Subgenre) -> JoinHandle<()> {
 fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
     for seed in SEEDS {
         let label = format!("{}, seed {seed}", subgenre.name);
-        assert_made_song_plays(&Choices::new(subgenre, seed), &label);
+        assert_made_song_plays(&WizardChoices::new(subgenre, seed), &label);
     }
 }
 
@@ -117,7 +117,7 @@ fn two_made_songs_in_one_set_save_and_open_again() {
 #[cfg(test)]
 fn timing_amount(subgenre: &'static Subgenre, track: &str, part: TimingPart) -> Option<i64> {
     let empty = Setlist::empty().ok()?;
-    let set = make_song(&empty, &Choices::new(subgenre, SEEDS[0]), SONG).ok()?;
+    let set = make_song(&empty, &WizardChoices::new(subgenre, SEEDS[0]), SONG).ok()?;
     let song = set.song(SONG)?;
     song.track(track)?.built_in(TIMING)?.own_part_percent(part)
 }

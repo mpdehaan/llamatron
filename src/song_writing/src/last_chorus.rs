@@ -14,12 +14,12 @@ use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::chart::{Part, Section};
-use crate::draws::{Draws, Source};
+use crate::chart::{Section, SectionKind};
+use crate::draws::{DrawSource, SeededPicks};
 
 /// Whether a style's songs may change key for the last chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KeyChange {
+pub enum LiftAllowed {
     Never,
     HalfTheSongs,
 }
@@ -30,13 +30,13 @@ const KEY_CHANGE_CHANCE: f64 = 0.5;
 const WHOLE_STEP: i64 = 2;
 const HALF_STEPS_IN_AN_OCTAVE: i64 = 12;
 
-impl KeyChange {
+impl LiftAllowed {
     /// The key the last chorus rises to from a song's key, drawn, or None where the song keeps its key.
-    pub fn drawn(self, key: &'static str, draws: &Draws) -> Option<&'static str> {
-        if self == KeyChange::Never {
+    pub fn drawn(self, key: &'static str, draws: &SeededPicks) -> Option<&'static str> {
+        if self == LiftAllowed::Never {
             return None;
         }
-        let rises = draws.from(Source::KeyChange).random() < KEY_CHANGE_CHANCE;
+        let rises = draws.from(DrawSource::KeyChange).random() < KEY_CHANGE_CHANCE;
         rises.then(|| whole_step_above(key)).flatten()
     }
 }
@@ -51,9 +51,9 @@ pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
 
 /// The place of a song's last chorus among its sections, where it has two choruses or more, a chorus that returns.
 pub fn last_chorus_place(sections: &[Section]) -> Option<usize> {
-    let choruses = sections.iter().filter(|section| section.part == Part::Chorus).count();
+    let choruses = sections.iter().filter(|section| section.part == SectionKind::Chorus).count();
     let returns = choruses > 1;
-    let place = sections.iter().rposition(|section| section.part == Part::Chorus);
+    let place = sections.iter().rposition(|section| section.part == SectionKind::Chorus);
     place.filter(|_| returns)
 }
 

@@ -4,9 +4,9 @@
 //! The drummer's choices on the song wizard's Drums panel (233 A): the grid the band and drums play on, the swing,
 //! the drummer's feel and how the drummer fills, each the subgenre's until a person picks another, Bksp giving it back.
 
-use llamatron_song_writing::chart::{Chart, DrummerChoice};
+use llamatron_song_writing::chart::{Chart, DrummerChoices};
 use llamatron_song_writing::drums::{DrumFeel, FillStyle, FEELS, FILL_STYLES};
-use llamatron_song_writing::grid::{Grid, GRIDS};
+use llamatron_song_writing::grid::{RhythmGrid, GRIDS};
 use llamatron_song_writing::swing::{Swing, SWINGS};
 
 use super::marked_choice::MarkedChoice;
@@ -15,11 +15,11 @@ use crate::fields::field::{Edit, Field};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 
-fn grid_name(grid: Grid) -> String {
+fn grid_name(grid: RhythmGrid) -> String {
     match grid {
-        Grid::Eighths => labels::MSG_WIZARD_GRID_EIGHTHS,
-        Grid::Sixteenths => labels::MSG_WIZARD_GRID_SIXTEENTHS,
-        Grid::Triplets => labels::MSG_WIZARD_GRID_TRIPLETS,
+        RhythmGrid::Eighths => labels::MSG_WIZARD_GRID_EIGHTHS,
+        RhythmGrid::Sixteenths => labels::MSG_WIZARD_GRID_SIXTEENTHS,
+        RhythmGrid::Triplets => labels::MSG_WIZARD_GRID_TRIPLETS,
     }
     .to_string()
 }
@@ -60,7 +60,7 @@ struct DrummerSetting<T: 'static> {
     chosen: Option<T>,
     values: &'static [T],
     name: fn(T) -> String,
-    keep: fn(&mut DrummerChoice, Option<T>),
+    keep: fn(&mut DrummerChoices, Option<T>),
 }
 
 /// How one of the drummer's choices is picked: its values, how each is named, and where it is kept.
@@ -68,7 +68,7 @@ struct DrummerSetting<T: 'static> {
 struct DrummerPick<T: 'static> {
     values: &'static [T],
     name: fn(T) -> String,
-    keep: fn(&mut DrummerChoice, Option<T>),
+    keep: fn(&mut DrummerChoices, Option<T>),
 }
 
 impl<T: Copy + PartialEq + 'static> DrummerPick<T> {

@@ -9,12 +9,12 @@
 //! plays on a voice sound.
 
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin, III};
-use llamatron_song_writing::chart::Part;
+use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
-use llamatron_song_writing::shares::Shares;
+use llamatron_song_writing::shares::WeightedChoices;
 use llamatron_song_writing::subgenre::{ChordLoop, ScaleHarmony};
-use llamatron_song_writing::touch::{Beats, Touch};
+use llamatron_song_writing::touch::{Touch, TouchBar};
 
 /// Two strokes, the fewest that can differ in loudness.
 const PAIR: usize = 2;
@@ -39,7 +39,7 @@ fn no_subgenres_tune_plays_on_a_choir_or_voice_sound() {
 
 /// Whether a list can be drawn from: it holds entries, each weighed above zero.
 #[cfg(test)]
-fn can_be_drawn<T>(shares: &Shares<T>) -> bool {
+fn can_be_drawn<T>(shares: &WeightedChoices<T>) -> bool {
     let entries = shares.entries();
     let weighed = entries.iter().all(|share| share.weight > 0.0);
     !entries.is_empty() && weighed
@@ -47,7 +47,7 @@ fn can_be_drawn<T>(shares: &Shares<T>) -> bool {
 
 /// Every loop list of a scale's chords.
 #[cfg(test)]
-fn loop_lists(harmony: &ScaleHarmony) -> Vec<&Shares<ChordLoop>> {
+fn loop_lists(harmony: &ScaleHarmony) -> Vec<&WeightedChoices<ChordLoop>> {
     vec![&harmony.verse, &harmony.pre_chorus, &harmony.chorus, &harmony.bridge]
 }
 
@@ -67,7 +67,7 @@ fn every_subgenre_list_can_be_drawn_from() {
         assert!(can_be_drawn(&presets.kinds), "{name}: kinds of song");
         assert!(can_be_drawn(&presets.forms), "{name}: forms");
         assert!(can_be_drawn(&presets.arcs), "{name}: arcs");
-        let lists: Vec<&Shares<ChordLoop>> = presets
+        let lists: Vec<&WeightedChoices<ChordLoop>> = presets
             .harmony
             .entries()
             .iter()
@@ -84,7 +84,7 @@ fn every_loop_is_a_whole_number_of_phrases() {
         for harmony in presets.harmony.entries() {
             let loops: Vec<&ChordLoop> = loop_lists(&harmony.value)
                 .into_iter()
-                .flat_map(Shares::entries)
+                .flat_map(WeightedChoices::entries)
                 .map(|share| &share.value)
                 .collect();
             assert!(
@@ -116,7 +116,7 @@ fn no_major_loop_mixes_the_flat_side_with_iii() {
         };
         let loops: Vec<&ChordLoop> = loop_lists(major)
             .into_iter()
-            .flat_map(Shares::entries)
+            .flat_map(WeightedChoices::entries)
             .map(|share| &share.value)
             .collect();
         assert!(loops.iter().all(|chord_loop| !mixes_sides(chord_loop)), "{}", presets.name);
@@ -127,7 +127,7 @@ fn no_major_loop_mixes_the_flat_side_with_iii() {
 fn every_form_has_a_chorus() {
     for presets in SUBGENRES {
         for form in presets.forms.entries() {
-            let has_chorus = form.value.iter().any(|section| section.part == Part::Chorus);
+            let has_chorus = form.value.iter().any(|section| section.part == SectionKind::Chorus);
             assert!(has_chorus, "{}", presets.name);
         }
     }
@@ -135,7 +135,7 @@ fn every_form_has_a_chorus() {
 
 /// Whether a bar's strokes on a piece, where it strikes more than once, come in more than one loudness.
 #[cfg(test)]
-fn is_accented(beats: &Beats) -> bool {
+fn is_accented(beats: &TouchBar) -> bool {
     let mut touches: Vec<Touch> = beats.iter().flatten().copied().collect();
     let strokes = touches.len();
     touches.dedup();

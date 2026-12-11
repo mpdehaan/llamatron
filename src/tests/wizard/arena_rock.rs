@@ -23,7 +23,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::{
@@ -51,7 +51,7 @@ const MUTED_LENGTH: f64 = 0.5;
 #[cfg(test)]
 fn made(seed: i64) -> (Chart, Setlist) {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
-    let choices = Choices::new(subgenre, seed);
+    let choices = WizardChoices::new(subgenre, seed);
     let empty = Setlist::empty().expect("an empty set");
     let set = make_song(&empty, &choices, SONG).expect("the made song");
     (Chart::write(&choices), set)
@@ -67,7 +67,7 @@ fn pattern_in<'s>(set: &'s Setlist, scene: usize, track: &str) -> Option<&'s Pat
 
 /// The place of the first and the last section of a kind.
 #[cfg(test)]
-fn first_and_last(chart: &Chart, part: Part) -> (usize, usize) {
+fn first_and_last(chart: &Chart, part: SectionKind) -> (usize, usize) {
     let places: Vec<usize> =
         (0..chart.sections.len()).filter(|place| chart.sections[*place].part == part).collect();
     (places[0], places[places.len() - 1])
@@ -177,7 +177,7 @@ fn the_guitar_sounds_only_roots_and_fifths() {
     let song = set.song(SONG).expect("the song");
     let grid = SongRealizer::new(&set, song, Some(RENDER_SEED)).render().expect("the song plays");
     for (scene, section) in chart.sections.iter().enumerate() {
-        if section.part == Part::Ending {
+        if section.part == SectionKind::Ending {
             continue;
         }
         for (bar, classes) in
@@ -192,7 +192,7 @@ fn the_guitar_sounds_only_roots_and_fifths() {
 fn the_guitar_plays_through_its_accompaniment_then_its_musician() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (verse, _) = first_and_last(&chart, Part::Verse);
+        let (verse, _) = first_and_last(&chart, SectionKind::Verse);
         let kinds = kinds_of(&set, verse, MSG_WIZARD_GUITAR_TRACK);
         assert_eq!(kinds, vec![ACCOMPANIMENT, MUSICIAN], "seed {seed}");
     }
@@ -201,7 +201,7 @@ fn the_guitar_plays_through_its_accompaniment_then_its_musician() {
 #[test]
 fn every_drum_track_plays_through_the_drummers_musician() {
     let (chart, set) = made(SEEDS[0]);
-    let (verse, _) = first_and_last(&chart, Part::Verse);
+    let (verse, _) = first_and_last(&chart, SectionKind::Verse);
     assert_eq!(kinds_of(&set, verse, MSG_WIZARD_HATS_TRACK), vec![MUSICIAN]);
 }
 
@@ -209,7 +209,7 @@ fn every_drum_track_plays_through_the_drummers_musician() {
 fn every_drum_bar_accents_some_strokes_over_others() {
     let (chart, set) = made(SEEDS[0]);
     for (scene, section) in chart.sections.iter().enumerate() {
-        if section.part == Part::Ending {
+        if section.part == SectionKind::Ending {
             continue;
         }
         let Some(hats) = pattern_in(&set, scene, MSG_WIZARD_HATS_TRACK) else {
@@ -267,7 +267,7 @@ fn the_organ_plays_through_the_rotating_speaker() {
 fn the_melodic_lead_lays_back_through_timing() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (_, chorus) = first_and_last(&chart, Part::Chorus);
+        let (_, chorus) = first_and_last(&chart, SectionKind::Chorus);
         let kinds = kinds_of(&set, chorus, MSG_WIZARD_LEAD_TRACK);
         assert_eq!(kinds.last().copied(), Some(TIMING), "seed {seed}");
     }
@@ -277,7 +277,7 @@ fn the_melodic_lead_lays_back_through_timing() {
 fn the_first_verse_guitar_is_palm_muted() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (verse, _) = first_and_last(&chart, Part::Verse);
+        let (verse, _) = first_and_last(&chart, SectionKind::Verse);
         let strokes: Vec<String> = strokes_of(&set, verse, MSG_WIZARD_GUITAR_TRACK)
             .into_iter()
             .filter(|stroke| *stroke != StrokeWords::NOTHING)
@@ -291,8 +291,8 @@ fn the_first_verse_guitar_is_palm_muted() {
 fn the_last_chorus_guitar_rings_twice_as_long_as_the_first_verse() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (verse, _) = first_and_last(&chart, Part::Verse);
-        let (_, chorus) = first_and_last(&chart, Part::Chorus);
+        let (verse, _) = first_and_last(&chart, SectionKind::Verse);
+        let (_, chorus) = first_and_last(&chart, SectionKind::Chorus);
         let verse_length = mean_stroke_length(&strokes_of(&set, verse, MSG_WIZARD_GUITAR_TRACK));
         let chorus_length = mean_stroke_length(&strokes_of(&set, chorus, MSG_WIZARD_GUITAR_TRACK));
         assert!(
@@ -306,8 +306,8 @@ fn the_last_chorus_guitar_rings_twice_as_long_as_the_first_verse() {
 fn the_last_chorus_has_more_players_than_the_first_verse() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (verse, _) = first_and_last(&chart, Part::Verse);
-        let (_, chorus) = first_and_last(&chart, Part::Chorus);
+        let (verse, _) = first_and_last(&chart, SectionKind::Verse);
+        let (_, chorus) = first_and_last(&chart, SectionKind::Chorus);
         assert!(players_in(&chart, &set, chorus) > players_in(&chart, &set, verse), "seed {seed}");
     }
 }
@@ -316,8 +316,8 @@ fn the_last_chorus_has_more_players_than_the_first_verse() {
 fn the_chorus_keeps_time_off_the_closed_hats() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (verse, _) = first_and_last(&chart, Part::Verse);
-        let (_, chorus) = first_and_last(&chart, Part::Chorus);
+        let (verse, _) = first_and_last(&chart, SectionKind::Verse);
+        let (_, chorus) = first_and_last(&chart, SectionKind::Chorus);
         assert!(
             pattern_in(&set, verse, MSG_WIZARD_HATS_TRACK).is_some(),
             "seed {seed}: verse hats"
@@ -332,11 +332,11 @@ fn the_chorus_keeps_time_off_the_closed_hats() {
 fn the_backing_voices_sing_only_in_the_last_chorus() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
-        let (_, last_chorus) = first_and_last(&chart, Part::Chorus);
+        let (_, last_chorus) = first_and_last(&chart, SectionKind::Chorus);
         for scene in 0..chart.sections.len() {
             let sings = pattern_in(&set, scene, MSG_WIZARD_VOICES_TRACK).is_some();
             let in_last_chorus = scene == last_chorus;
-            let ending = chart.sections[scene].part == Part::Ending;
+            let ending = chart.sections[scene].part == SectionKind::Ending;
             assert!(sings == in_last_chorus || ending, "seed {seed}, scene {scene}");
         }
     }
@@ -347,7 +347,7 @@ fn the_lead_plays_every_solo() {
     for seed in SEEDS {
         let (chart, set) = made(seed);
         for (scene, section) in chart.sections.iter().enumerate() {
-            if section.part != Part::Solo {
+            if section.part != SectionKind::Solo {
                 continue;
             }
             assert!(pattern_in(&set, scene, MSG_WIZARD_LEAD_TRACK).is_some(), "seed {seed}");

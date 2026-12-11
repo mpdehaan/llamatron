@@ -6,7 +6,7 @@
 
 use llamatron_model::values::tables::note::NoteName;
 
-use crate::drums::Drum;
+use crate::drums::KitPieceKind;
 
 /// A piece of the kit as a note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,24 +39,24 @@ pub const RIDE: KitPiece = piece(NoteName::D, true, HIGH_OCTAVE);
 pub const TAMBOURINE: KitPiece = piece(NoteName::F, true, HIGH_OCTAVE);
 pub const COWBELL: KitPiece = piece(NoteName::G, true, HIGH_OCTAVE);
 
-impl Drum {
+impl KitPieceKind {
     /// The note the piece sounds.
     pub fn piece(self) -> KitPiece {
         match self {
-            Drum::Kick => KICK,
-            Drum::Snare => SNARE,
-            Drum::SideStick => SIDE_STICK,
-            Drum::Clap => CLAP,
-            Drum::ClosedHat => CLOSED_HAT,
-            Drum::OpenHat => OPEN_HAT,
-            Drum::PedalHat => PEDAL_HAT,
-            Drum::Ride => RIDE,
-            Drum::Crash => CRASH,
-            Drum::HighTom => HIGH_TOM,
-            Drum::MiddleTom => MIDDLE_TOM,
-            Drum::LowTom => LOW_TOM,
-            Drum::Tambourine => TAMBOURINE,
-            Drum::Cowbell => COWBELL,
+            KitPieceKind::Kick => KICK,
+            KitPieceKind::Snare => SNARE,
+            KitPieceKind::SideStick => SIDE_STICK,
+            KitPieceKind::Clap => CLAP,
+            KitPieceKind::ClosedHat => CLOSED_HAT,
+            KitPieceKind::OpenHat => OPEN_HAT,
+            KitPieceKind::PedalHat => PEDAL_HAT,
+            KitPieceKind::Ride => RIDE,
+            KitPieceKind::Crash => CRASH,
+            KitPieceKind::HighTom => HIGH_TOM,
+            KitPieceKind::MiddleTom => MIDDLE_TOM,
+            KitPieceKind::LowTom => LOW_TOM,
+            KitPieceKind::Tambourine => TAMBOURINE,
+            KitPieceKind::Cowbell => COWBELL,
         }
     }
 }

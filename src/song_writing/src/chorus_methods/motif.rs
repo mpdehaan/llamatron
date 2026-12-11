@@ -16,17 +16,17 @@ use crate::subgenre::TICKS_IN_A_BAR;
 
 /// A cell: each note's start and length in eighths within a bar, and the move in scale steps into each note after
 /// the first.
-struct Cell {
+struct RhythmCell {
     rhythm: &'static [(usize, usize)],
     moves: &'static [i64],
 }
 
-const CELLS: [Cell; 5] = [
-    Cell { rhythm: &[(0, 2), (2, 2), (4, 4)], moves: &[1, 1] },
-    Cell { rhythm: &[(0, 1), (1, 1), (2, 2), (4, 4)], moves: &[0, 1, -1] },
-    Cell { rhythm: &[(0, 3), (3, 3), (6, 2)], moves: &[2, -1] },
-    Cell { rhythm: &[(1, 1), (2, 2), (4, 4)], moves: &[-1, 2] },
-    Cell { rhythm: &[(0, 2), (2, 1), (3, 5)], moves: &[0, 2] },
+const CELLS: [RhythmCell; 5] = [
+    RhythmCell { rhythm: &[(0, 2), (2, 2), (4, 4)], moves: &[1, 1] },
+    RhythmCell { rhythm: &[(0, 1), (1, 1), (2, 2), (4, 4)], moves: &[0, 1, -1] },
+    RhythmCell { rhythm: &[(0, 3), (3, 3), (6, 2)], moves: &[2, -1] },
+    RhythmCell { rhythm: &[(1, 1), (2, 2), (4, 4)], moves: &[-1, 2] },
+    RhythmCell { rhythm: &[(0, 2), (2, 1), (3, 5)], moves: &[0, 2] },
 ];
 /// The degrees a hook may start on, the chord's tones in the singer's middle.
 const STARTING_DEGREES: [i64; 3] = [1, 3, 5];
@@ -56,7 +56,7 @@ pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNo
 }
 
 /// A cell said from a step, in a bar starting at a tick.
-fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
+fn said(cell: &RhythmCell, from: i64, bar_start: usize) -> Vec<TuneNote> {
     let mut step = from;
     let mut notes = Vec::new();
     for (place, (start, length)) in cell.rhythm.iter().enumerate() {
@@ -69,7 +69,7 @@ fn said(cell: &Cell, from: i64, bar_start: usize) -> Vec<TuneNote> {
 }
 
 /// The hook: the cell, then the cell again a little moved, its last note held to the line's end.
-fn hook_of(cell: &Cell, first: i64, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+fn hook_of(cell: &RhythmCell, first: i64, generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let mut hook = said(cell, first, 0);
     let again = first + *generator.choice(&SECOND_STATEMENT_MOVES);
     hook.extend(said(cell, again, TICKS_IN_A_BAR));
@@ -80,7 +80,7 @@ fn hook_of(cell: &Cell, first: i64, generator: &mut MersenneTwister) -> Vec<Tune
 }
 
 /// The cell's first two notes said three times, each a step higher, within the line.
-fn fragment_of(cell: &Cell, first: i64) -> Vec<TuneNote> {
+fn fragment_of(cell: &RhythmCell, first: i64) -> Vec<TuneNote> {
     let span = cell.rhythm.get(1).map_or(TICKS_IN_A_BAR, |(start, length)| eighths(start + length));
     let mut notes = Vec::new();
     for statement in 0..FRAGMENT_STATEMENTS {

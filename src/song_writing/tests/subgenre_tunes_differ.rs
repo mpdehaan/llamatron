@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::{Chart, WizardChoices};
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::chorus_methods::twelve_bar::TwelveBarForm;
 use llamatron_song_writing::chorus_methods::ChorusWriter;
@@ -24,7 +24,7 @@ const TENTHS: f64 = 10.0;
 
 /// What a subgenre's run of songs measures.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct Measures {
+struct SubgenreMetrics {
     kinds: BTreeSet<SongKind>,
     plans: BTreeSet<LinePlan>,
     bars: BTreeSet<usize>,
@@ -52,15 +52,15 @@ fn verse_under(chart: &Chart) -> Option<f64> {
     Some((peak(&chorus.notes) - peak(&verse.notes)) as f64)
 }
 
-fn measures_of(subgenre: &'static Subgenre) -> Measures {
+fn measures_of(subgenre: &'static Subgenre) -> SubgenreMetrics {
     let charts: Vec<Chart> =
-        SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))).collect();
+        SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))).collect();
     let tunes: Vec<_> = charts.iter().filter_map(|chart| chart.chorus.as_ref()).collect();
     let notes_a_bar: Vec<f64> =
         tunes.iter().map(|tune| tune.notes.len() as f64 / tune.bars.max(1) as f64).collect();
     let spans: Vec<f64> = tunes.iter().map(|tune| span_of(&tune.notes) as f64).collect();
     let unders: Vec<f64> = charts.iter().filter_map(verse_under).collect();
-    Measures {
+    SubgenreMetrics {
         kinds: charts.iter().map(|chart| chart.kind).collect(),
         plans: tunes.iter().map(|tune| tune.plan).collect(),
         bars: tunes.iter().map(|tune| tune.bars).collect(),
@@ -92,7 +92,7 @@ fn tune_settings(subgenre: &Subgenre) -> TuneSettings {
 }
 
 /// A subgenre measured.
-type Measured = (&'static Subgenre, Measures);
+type Measured = (&'static Subgenre, SubgenreMetrics);
 
 /// Every two subgenres whose settings for the tune differ, each with its measures.
 fn pairs_that_differ(measured: &[Measured]) -> Vec<(&Measured, &Measured)> {

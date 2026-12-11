@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_tune::CHORUS_TUNE_BARS;
 use llamatron_song_writing::composition::{Composition, TuneNode};
@@ -54,7 +54,7 @@ fn node_name(node: TuneNode) -> String {
 }
 
 /// Edit Notes on a node whose tune is heard in the sections of a part.
-pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Part) -> Field {
+pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: SectionKind) -> Field {
     let pressed = state.clone();
     Field::bracketed_button(labels::MSG_WIZARD_EDIT_NOTES_BUTTON, legends::MSG_EDIT_NOTES_WHAT)
         .on_press(move |app| edit_notes(app, &pressed, node, part))
@@ -62,7 +62,7 @@ pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Part)
 
 /// Opens the pattern editor on the tune of the first section of a part, in a draft of the set with the song the wizard
 /// would make.
-fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
+fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionKind) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -88,7 +88,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
 }
 
 /// The scene of the first section of a part, the made song holding a scene a section.
-fn scene_of(chart: &Chart, part: Part) -> usize {
+fn scene_of(chart: &Chart, part: SectionKind) -> usize {
     chart.sections.iter().position(|section| section.part == part).unwrap_or(0)
 }
 

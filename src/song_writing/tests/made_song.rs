@@ -8,7 +8,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 
@@ -27,7 +27,7 @@ impl MadeSong {
         reason = "a helper of the tests: its failure is the test's report"
     )]
     pub(crate) fn of(subgenre: &'static Subgenre, seed: i64) -> MadeSong {
-        let choices = Choices::new(subgenre, seed);
+        let choices = WizardChoices::new(subgenre, seed);
         let empty = Setlist::empty().expect("an empty set");
         let set = make_song(&empty, &choices, SONG).expect("the made song");
         MadeSong { chart: Chart::write(&choices), set }
@@ -57,6 +57,6 @@ impl MadeSong {
 
     /// The place of the song's last chorus.
     pub(crate) fn last_chorus(&self) -> Option<usize> {
-        self.chart.sections.iter().rposition(|section| section.part == Part::Chorus)
+        self.chart.sections.iter().rposition(|section| section.part == SectionKind::Chorus)
     }
 }

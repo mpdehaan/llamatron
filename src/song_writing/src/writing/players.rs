@@ -7,10 +7,10 @@
 
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::band::{Hit, Job, PlayerStyle, Tone, Way};
-use crate::grid::Grid;
+use crate::band::{Hit, HitTone, Job, MemberStyle, Way};
+use crate::grid::RhythmGrid;
 use crate::subgenre::TICKS_IN_A_BAR;
-use crate::writing::figure::{Figure, Sound, Stroke};
+use crate::writing::figure::{StepFigure, StepSound, Stroke};
 
 /// The home chord's degree, which every figure is written over, and its third, fifth, sixth and seventh.
 const HOME: i64 = 1;
@@ -22,13 +22,13 @@ const SEVENTH: i64 = 7;
 const LAST_CHORD: i64 = 104;
 
 /// A way of playing as a bar on a grid in an octave.
-pub fn way_figure(way: &Way, octave: i64, grid: Grid) -> Figure {
+pub fn way_figure(way: &Way, octave: i64, grid: RhythmGrid) -> StepFigure {
     hits_figure(way.hits, octave, grid)
 }
 
 /// Hits written in eighths as a bar on a grid in an octave, each placed on its eighth's step.
-pub fn hits_figure(hits: &[Hit], octave: i64, grid: Grid) -> Figure {
-    let mut figure = Figure::silent(grid, 1);
+pub fn hits_figure(hits: &[Hit], octave: i64, grid: RhythmGrid) -> StepFigure {
+    let mut figure = StepFigure::silent(grid, 1);
     for hit in hits {
         if let Some(step) = figure.steps.get_mut(grid.step_of_eighth(hit.at)) {
             *step = Some(hit_stroke(hit, octave, grid));
@@ -38,7 +38,7 @@ pub fn hits_figure(hits: &[Hit], octave: i64, grid: Grid) -> Figure {
 }
 
 /// The stroke a hit plays, held over the steps its eighths last on the grid.
-fn hit_stroke(hit: &Hit, octave: i64, grid: Grid) -> Stroke {
+fn hit_stroke(hit: &Hit, octave: i64, grid: RhythmGrid) -> Stroke {
     Stroke {
         sound: tone_sound(hit.tone, octave),
         velocity: hit.touch.velocity(),
@@ -48,35 +48,38 @@ fn hit_stroke(hit: &Hit, octave: i64, grid: Grid) -> Stroke {
 }
 
 /// What a tone sounds over the home chord in an octave.
-fn tone_sound(tone: Tone, octave: i64) -> Sound {
+fn tone_sound(tone: HitTone, octave: i64) -> StepSound {
     let (degree, above) = match tone {
-        Tone::Third => (THIRD, 0),
-        Tone::Fifth => (FIFTH, 0),
-        Tone::Sixth => (SIXTH, 0),
-        Tone::Seventh => (SEVENTH, 0),
-        Tone::Octave | Tone::HighTriad => (HOME, 1),
-        Tone::Root | Tone::Power | Tone::Triad => (HOME, 0),
+        HitTone::Third => (THIRD, 0),
+        HitTone::Fifth => (FIFTH, 0),
+        HitTone::Sixth => (SIXTH, 0),
+        HitTone::Seventh => (SEVENTH, 0),
+        HitTone::Octave | HitTone::HighTriad => (HOME, 1),
+        HitTone::Root | HitTone::Power | HitTone::Triad => (HOME, 0),
     };
     let octave = octave + above;
     match tone {
-        Tone::Root | Tone::Third | Tone::Fifth | Tone::Sixth | Tone::Seventh | Tone::Octave => {
-            Sound::Note { degree, octave }
-        }
-        Tone::Power => Sound::Power { degree, octave },
-        Tone::Triad | Tone::HighTriad => Sound::Chord { degree, octave },
+        HitTone::Root
+        | HitTone::Third
+        | HitTone::Fifth
+        | HitTone::Sixth
+        | HitTone::Seventh
+        | HitTone::Octave => StepSound::Note { degree, octave },
+        HitTone::Power => StepSound::Power { degree, octave },
+        HitTone::Triad | HitTone::HighTriad => StepSound::Chord { degree, octave },
     }
 }
 
 /// The last chord, struck together and held through the bar: the bass on the root, every other player on the tone
 /// its fullest way opens with, such as a guitar's power chord, or the triad.
-pub fn last_chord(style: &PlayerStyle, grid: Grid) -> Figure {
+pub fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
     let fullest = style.ways.iter().rev().flatten().next();
     let opening = fullest.and_then(|way| way.hits.first()).map(|hit| hit.tone);
     let tone = match style.job {
-        Job::Bass => Tone::Root,
-        Job::Chords | Job::Color | Job::Lead | Job::Voices => opening.unwrap_or(Tone::Triad),
+        Job::Bass => HitTone::Root,
+        Job::Chords | Job::Color | Job::Lead | Job::Voices => opening.unwrap_or(HitTone::Triad),
     };
-    let mut figure = Figure::silent(grid, 1);
+    let mut figure = StepFigure::silent(grid, 1);
     figure.steps[0] = Some(Stroke {
         sound: tone_sound(tone, style.octave),
         velocity: LAST_CHORD,
@@ -108,8 +111,13 @@ impl LineLoudness {
 
 /// A line of notes as the steps of a number of bars on a grid, each note held through its length. A note starting
 /// on neither the grid's steps nor an eighth is left out.
-pub fn line_figure(notes: &[TuneNote], bars: usize, loudness: LineLoudness, grid: Grid) -> Figure {
-    let mut figure = Figure::silent(grid, bars);
+pub fn line_figure(
+    notes: &[TuneNote],
+    bars: usize,
+    loudness: LineLoudness,
+    grid: RhythmGrid,
+) -> StepFigure {
+    let mut figure = StepFigure::silent(grid, bars);
     let length = bars * TICKS_IN_A_BAR;
     for note in notes {
         let Some(start) = grid.step_of_tick(note.start) else {
@@ -117,7 +125,7 @@ pub fn line_figure(notes: &[TuneNote], bars: usize, loudness: LineLoudness, grid
         };
         let end = grid.step_of_tick(note.end()).unwrap_or(note.end() / grid.ticks_in_a_step());
         let stroke = Stroke {
-            sound: Sound::Note { degree: note.degree(), octave: note.octave() },
+            sound: StepSound::Note { degree: note.degree(), octave: note.octave() },
             velocity: loudness.at(note.start, length),
             held: end.saturating_sub(start).saturating_sub(1),
             muted: false,

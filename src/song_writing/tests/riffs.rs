@@ -9,8 +9,8 @@
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::schema::tables::constants::genres::{FUNK, FUNK_GENRE, HARD_ROCK, ROCK};
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_song_writing::band::{Job, Tone};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::band::{HitTone, Job};
+use llamatron_song_writing::chart::{Chart, SectionKind, WizardChoices};
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::riff::{drawn_riff, RiffKind, RiffStyle};
@@ -31,7 +31,7 @@ fn every_riff_starts_on_the_one_with_its_root_struck_hardest_and_leaves_gaps() {
             let first = riff.hits.first().expect("a riff has hits");
             assert_eq!(
                 (first.at, first.tone, first.touch),
-                (0, Tone::Root, Touch::Accent),
+                (0, HitTone::Root, Touch::Accent),
                 "{kind:?}"
             );
             let gapped = riff.hits.len() < EIGHTHS_IN_A_BAR;
@@ -57,7 +57,7 @@ fn a_tune_note_on_a_riff_hit_moves_into_a_gap_of_its_half_bar() {
 fn in_a_hard_rock_song_the_guitar_carries_the_riff_in_verses_and_choruses_not_in_a_solo() {
     let subgenre = presets_of(ROCK, HARD_ROCK).expect("the wizard writes hard rock");
     for seed in SEEDS {
-        let chart = Chart::write(&Choices::new(subgenre, seed as i64));
+        let chart = Chart::write(&WizardChoices::new(subgenre, seed as i64));
         let carrier = chart
             .band
             .iter()
@@ -66,7 +66,10 @@ fn in_a_hard_rock_song_the_guitar_carries_the_riff_in_verses_and_choruses_not_in
         assert!(chart.riff_of(carrier).is_some(), "seed {seed}");
         for section in &chart.sections {
             let riffs = chart.plays_riff(carrier, section);
-            let expected = matches!(section.part, Part::Intro | Part::Verse | Part::Chorus);
+            let expected = matches!(
+                section.part,
+                SectionKind::Intro | SectionKind::Verse | SectionKind::Chorus
+            );
             assert_eq!(riffs, expected, "seed {seed}, {:?}", section.part);
         }
     }
@@ -76,7 +79,7 @@ fn in_a_hard_rock_song_the_guitar_carries_the_riff_in_verses_and_choruses_not_in
 fn a_funk_songs_chorus_is_a_chant_over_its_bass_groove() {
     let subgenre = presets_of(FUNK_GENRE, FUNK).expect("the wizard writes funk");
     for seed in SEEDS {
-        let chart = Chart::write(&Choices::new(subgenre, seed as i64));
+        let chart = Chart::write(&WizardChoices::new(subgenre, seed as i64));
         let plan = chart.chorus.as_ref().map(|tune| tune.plan);
         assert_eq!(plan, Some(LinePlan::Chant), "seed {seed}");
         let bass = chart.band.iter().position(|member| member.style.job == Job::Bass);
