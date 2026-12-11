@@ -10,6 +10,7 @@ use crate::constants::spec;
 use crate::dsp::testing::{HALF_SECOND, RATE};
 use crate::synth::matrix::rate_routes;
 use crate::synth::speeds as speed;
+use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
 /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.
 const FAST_HERTZ: f64 = 10.0;
@@ -185,4 +186,15 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
         path
     };
     assert_ne!(slow_y(&[]), slow_y(&[route]));
+}
+
+#[test]
+fn every_modulator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+    for entry in REGISTRY {
+        let editor = entry.kind.editor();
+        settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+            entry.name(),
+            &editor,
+        );
+    }
 }

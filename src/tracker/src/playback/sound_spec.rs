@@ -15,7 +15,7 @@ use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
 use llamatron_synthesis::constants::file_format::{FilterSharing, MatrixWords, SoundWords};
 use llamatron_synthesis::constants::spec::{
     AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FILTER_SHARING, GLIDE, GLIDES,
-    GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
+    GLIDE_SHAPE, LFOS, MATRIX, OSCILLATORS, TYPE, VOICES, VOLUME,
 };
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects;
@@ -84,24 +84,18 @@ fn part(sound: &Sound, part: &str) -> Data {
 
 /// The modulators in their places, every slot of the four, None for one that is off or that no Mod Matrix route reads,
 /// so that the matrix finds each by its number and the engine works out only what something hears; each other slot
-/// its type and every setting of its type's description, as the set holds them, its type's object converting them.
+/// its type and every setting of its type's object the set holds, its type's object converting them.
 fn lfos(sound: &Sound) -> Data {
     let read = lfos_read(sound);
-    let mut lfos = Vec::new();
-    for number in 1..=LFO_COUNT as usize {
+    let slot = |number: usize| {
         let setting = |name: &str| sound.lfo_setting(number, name);
-        let kind = text_of(&setting(TYPE));
-        let described = modulators::modulator(&kind);
-        let Some(described) =
-            described.filter(|_| !is_falsy(&setting(ON)) && read.contains(&number))
-        else {
-            lfos.push(Data::Null);
-            continue;
-        };
-        let names: Vec<&str> = described.settings.iter().map(|setting| setting.key).collect();
-        lfos.push(written_settings(described.name, &names, &setting));
-    }
-    Data::List(lfos)
+        let described = modulators::modulator(&text_of(&setting(TYPE)))?;
+        let names = modulators::names(described.name)?;
+        let slot = written_settings(described.name, &names, &setting);
+        (read.contains(&number) && modulators::is_on(&slot)).then_some(slot)
+    };
+    let slots = (1..=LFO_COUNT as usize).map(|number| slot(number).unwrap_or(Data::Null));
+    Data::List(slots.collect())
 }
 
 /// What each FluidSynth channel, counted from 0, plays into: the submixer its instrument chose, counted from 1, and
@@ -203,19 +197,6 @@ fn share(value: &Data, whole: f64) -> Data {
 /// A value's text, or nothing where it holds none.
 fn text_of(value: &Data) -> String {
     value.as_str().unwrap_or_default().to_string()
-}
-
-/// Whether a value counts as nothing, as Python's truth does: none, false, zero or empty.
-fn is_falsy(value: &Data) -> bool {
-    match value {
-        Data::Null | Data::Bool(false) => true,
-        Data::Bool(true) => false,
-        Data::Whole(whole) => *whole == 0,
-        Data::Float(float) => *float == 0.0,
-        Data::Text(text) => text.is_empty(),
-        Data::List(items) => items.is_empty(),
-        Data::Map(pairs) => pairs.is_empty(),
-    }
 }
 
 /// A described part with each of its settings as the set holds it: its type, then each setting.

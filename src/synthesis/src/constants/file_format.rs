@@ -164,11 +164,6 @@ impl DrumMachine {
 pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
     &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
-pub static LFO_SHAPES: &[&str] =
-    &["sine", "triangle", "saw_up", "saw_down", "square", "sample_and_hold", "smooth_random"];
-
-pub static LFO_RESTARTS: &[&str] = &["each_note", "each_scene", "on_play", "never"];
-
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
 
 pub static FILTER_SHARINGS: &[&str] = &["per_note", "shared"];

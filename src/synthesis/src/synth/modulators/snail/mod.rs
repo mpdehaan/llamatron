@@ -7,88 +7,63 @@
 mod settings;
 mod sound;
 
-use llamatron_strings::synths;
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_strings::text::fill;
 
 pub use self::settings::{CompiledSnail, SnailModulator};
 pub use self::sound::*;
-use super::{constants, text, ON};
+use super::{constants, text};
 use crate::constants::spec;
-use crate::{Control, Layout, MatrixOffers, Part, Preset, Read, Setting};
+use crate::{declared, Layout, MatrixOffers, Part};
 
-/// How far either way a weighting reaches, in percent.
-const WEIGHTING_REACH: i64 = 100;
+/// Each lane's speed: Slow's in seconds, Slower's in tenths of a minute and Slowest's in minutes, each its lowest,
+/// highest and where it starts; and the tenths Slower's is shown divided by.
+const SLOW_SECONDS: (i64, i64) = (5, 60);
+const STARTING_SLOW_SECONDS: i64 = 30;
+const SLOWER_TENTH_MINUTES: (i64, i64) = (10, 100);
+const STARTING_SLOWER_TENTH_MINUTES: i64 = 50;
+const SLOWEST_MINUTES: (i64, i64) = (10, 60);
+const STARTING_SLOWEST_MINUTES: i64 = 30;
+const TENTHS: i64 = 10;
 
-pub static SLOW: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SLOW),
-    read: Read::Fraction,
-    ..Setting::new(
-        spec::SLOW,
-        text::MSG_SLOW,
-        Control::Scaled {
-            lowest: -WEIGHTING_REACH,
-            highest: WEIGHTING_REACH,
-            unit: synths::MSG_SIGNED_PERCENT_SHOWN,
-            divisor: 1,
-        },
-        Preset::Whole(0),
-    )
-};
-pub static SLOWER: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SLOWER),
-    read: Read::Fraction,
-    ..Setting::new(
-        spec::SLOWER,
-        text::MSG_SLOWER,
-        Control::Scaled {
-            lowest: -WEIGHTING_REACH,
-            highest: WEIGHTING_REACH,
-            unit: synths::MSG_SIGNED_PERCENT_SHOWN,
-            divisor: 1,
-        },
-        Preset::Whole(0),
-    )
-};
-/// Slow's speed in seconds.
-pub static SLOW_SPEED: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SLOW_SPEED),
-    ..Setting::new(
-        spec::SLOW_SPEED,
-        text::MSG_SLOW_SPEED,
-        Control::Scaled { lowest: 5, highest: 60, unit: text::MSG_SECONDS, divisor: 1 },
-        Preset::Whole(30),
-    )
-};
-/// Slower's speed in tenths of a minute.
-pub static SLOWER_SPEED: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SLOWER_SPEED),
-    ..Setting::new(
-        spec::SLOWER_SPEED,
-        text::MSG_SLOWER_SPEED,
-        Control::Scaled { lowest: 10, highest: 100, unit: text::MSG_TENTH_MINUTES, divisor: 10 },
-        Preset::Whole(50),
-    )
-};
-/// Slowest's speed in minutes.
-pub static SLOWEST_SPEED: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SLOWEST_SPEED),
-    ..Setting::new(
-        spec::SLOWEST_SPEED,
-        text::MSG_SLOWEST_SPEED,
-        Control::Scaled { lowest: 10, highest: 60, unit: text::MSG_MINUTES, divisor: 1 },
-        Preset::Whole(30),
-    )
-};
+pub static SLOW: SettingDeclaration<WholeKind> =
+    declared::signed_percent(spec::SLOW, text::MSG_SLOW).short(text::MSG_SHORT_SLOW);
+pub static SLOWER: SettingDeclaration<WholeKind> =
+    declared::signed_percent(spec::SLOWER, text::MSG_SLOWER).short(text::MSG_SHORT_SLOWER);
+pub static SLOW_SPEED: SettingDeclaration<WholeKind> =
+    declared::bounded(spec::SLOW_SPEED, text::MSG_SLOW_SPEED, SLOW_SECONDS, text::MSG_SECONDS)
+        .defaulting_to(STARTING_SLOW_SECONDS)
+        .short(text::MSG_SHORT_SLOW_SPEED);
+pub static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+    spec::SLOWER_SPEED,
+    text::MSG_SLOWER_SPEED,
+    SLOWER_TENTH_MINUTES,
+    text::MSG_TENTH_MINUTES,
+)
+.shown_as(Format::filled(text::MSG_TENTH_MINUTES, fill::NUMBER).divided_by(TENTHS))
+.defaulting_to(STARTING_SLOWER_TENTH_MINUTES)
+.short(text::MSG_SHORT_SLOWER_SPEED);
+pub static SLOWEST_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+    spec::SLOWEST_SPEED,
+    text::MSG_SLOWEST_SPEED,
+    SLOWEST_MINUTES,
+    text::MSG_MINUTES,
+)
+.defaulting_to(STARTING_SLOWEST_MINUTES)
+.short(text::MSG_SHORT_SLOWEST_SPEED);
 
 /// Each lane's speed and the seconds one of its units lasts: Slow's in seconds, Slower's in tenths of a minute and
 /// Slowest's in minutes.
-const LANES: [(&Setting, f64); CIRCUIT_COUNT] =
+const LANES: [(&SettingDeclaration<WholeKind>, f64); CIRCUIT_COUNT] =
     [(&SLOW_SPEED, 1.0), (&SLOWER_SPEED, 6.0), (&SLOWEST_SPEED, 60.0)];
 
 pub static SNAIL: Part = Part {
     name: spec::SNAIL,
     shown_name: text::MSG_SNAIL_NAME,
-    settings: &[&SLOW, &SLOWER, &SLOW_SPEED, &SLOWER_SPEED, &SLOWEST_SPEED, &ON],
-    layout: Layout::InOrder,
+    settings: &[],
+    layout: Layout::Object,
     starts_on: &[],
     // Each lane's three outputs to read, and the two weightings to move.
     offers: MatrixOffers {

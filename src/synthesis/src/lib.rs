@@ -106,12 +106,6 @@ pub enum Control {
     Arpeggio,
     /// A value its tab draws with fields of its own, such as Basic's oscillators or a drum's knobs.
     ByTab,
-    /// A whole number between its ends drawn as a gauge, shown in its unit once divided by the divisor, such as a
-    /// time held in tenths of a minute.
-    Scaled { lowest: i64, highest: i64, unit: &'static str, divisor: i64 },
-    /// A time in milliseconds from none to its highest drawn as a gauge growing finer near none, shown by a word at
-    /// none.
-    TimeOrOff { highest: i64, off: &'static str },
     /// A list of whole numbers from none to its highest, each a gauge under its own label, as many as its labels.
     Gauges { highest: i64, labels: &'static [&'static str] },
     /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.

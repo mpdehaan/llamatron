@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::{
-    SoundWords, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+    SoundWords, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
@@ -142,10 +142,11 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     }
 }
 
-/// Every LFO shape the file names is registered, and every registered shape is one the file names.
+/// Every LFO shape its Shape setting offers is registered, and every registered shape is one it offers.
 #[test]
 fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered() {
-    let offered: BTreeSet<&str> = LFO_SHAPES.iter().copied().collect();
+    let offered: BTreeSet<&str> =
+        lfos::text::MSG_SHAPE_NAMES.iter().map(|(word, _)| *word).collect();
     let registered: BTreeSet<&str> = lfos::SHAPES.iter().map(|choice| choice.name).collect();
     assert_eq!(offered, registered);
 }

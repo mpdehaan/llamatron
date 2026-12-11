@@ -221,8 +221,8 @@ impl Sound {
         stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Preset::to_data))
     }
 
-    /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
-    /// LFO unless set.
+    /// One setting of a Modulators slot, by its number from 1, as the slot holds it, nothing where it leaves it out;
+    /// its type an LFO unless set.
     pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
         use llamatron_synthesis::synth::modulators;
         let slot = self
@@ -231,20 +231,11 @@ impl Sound {
             .and_then(|items| items.get(number - 1))
             .cloned()
             .unwrap_or(Data::Map(Vec::new()));
-        if let Some(stored) = slot.get(name) {
-            return stored.clone();
+        match slot.get(name) {
+            Some(stored) => stored.clone(),
+            None if name == spec::TYPE => Data::text(modulators::lfo::LFO.name),
+            None => Data::Null,
         }
-        let kind = slot
-            .get(spec::TYPE)
-            .and_then(Data::as_str)
-            .unwrap_or(modulators::lfo::LFO.name)
-            .to_string();
-        if name == spec::TYPE {
-            return Data::text(&kind);
-        }
-        modulators::modulator(&kind)
-            .and_then(|part| part.default_of(name))
-            .map_or(Data::Null, Preset::to_data)
     }
 }
 

@@ -173,8 +173,7 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
         Control::Toggle => vec![Data::Bool(false), Data::Bool(true)],
         Control::Number { lowest, highest, .. }
         | Control::Bounded { lowest, highest, .. }
-        | Control::Gauge { lowest, highest, .. }
-        | Control::Scaled { lowest, highest, .. } => {
+        | Control::Gauge { lowest, highest, .. } => {
             vec![Data::whole(lowest), Data::whole(highest)]
         }
         Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
@@ -183,9 +182,7 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
         }
         Control::Note => vec![Data::whole(MIN_MIDI_NUMBER), Data::whole(MAX_MIDI_NUMBER)],
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::TimeOrOff { highest, .. } | Control::Zoned { highest, .. } => {
-            vec![Data::Whole(0), Data::whole(highest)]
-        }
+        Control::Zoned { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
         Control::Arpeggio => {
             let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
             vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]

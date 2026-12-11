@@ -18,9 +18,10 @@ pub mod text;
 use std::f64::consts::PI;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::synths;
 
 use self::lfo::LfoModulator;
@@ -30,9 +31,8 @@ use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
-use crate::synth::one_column_tab;
 use crate::values::word;
-use crate::{Part, Setting};
+use crate::Part;
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
 const SMOOTHSTEP_THREE: f64 = 3.0;
@@ -119,8 +119,10 @@ pub struct LfoBank {
 }
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
-pub static ON: Setting =
-    Setting { shown: Some(text::MSG_SHORT_ON), ..Setting::on(spec::ON, text::MSG_ON) };
+pub static ON: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(spec::ON, text::MSG_ON, FlagKind)
+        .defaulting_to(true)
+        .short(text::MSG_SHORT_ON);
 
 /// Which type a Modulators slot holds, each building its type's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -137,6 +139,27 @@ impl ModulatorType {
             ModulatorType::Snail => SavedObjectAccess::of::<SnailModulator>(),
         }
     }
+
+    /// The words of the settings this type's object holds, in its file's order.
+    fn names(self) -> Vec<&'static str> {
+        match self {
+            ModulatorType::Lfo => LfoModulator::names(),
+            ModulatorType::Snail => SnailModulator::names(),
+        }
+    }
+
+    /// Whether a slot of this type, as its data holds it, is on.
+    fn is_on(self, slot: &Data) -> bool {
+        match self {
+            ModulatorType::Lfo => switched_on::<LfoModulator>(slot),
+            ModulatorType::Snail => switched_on::<SnailModulator>(slot),
+        }
+    }
+}
+
+/// Whether a slot's object, read from its data, has its On switch on.
+fn switched_on<O: HasLayout>(slot: &Data) -> bool {
+    O::from_data(slot).get(&ON)
 }
 
 /// One type a Modulators slot may hold: its description, and which type it is.
@@ -180,10 +203,22 @@ pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.kind.editor())
 }
 
-/// A slot type's settings: one tab, its settings in one column, which the page shows under the type in its slot's
-/// column of the Modulators tab.
-pub(crate) fn slot_tab<O>(rows: Vec<SettingRow<O, ()>>) -> Vec<Tab<O, ()>> {
-    one_column_tab(synths::MSG_LFOS_TAB, rows)
+/// The words of the settings the slot type of a name holds, in its file's order; None for a name no registry holds.
+pub fn names(name: &str) -> Option<Vec<&'static str>> {
+    Some(registry::entry(REGISTRY, name)?.kind.names())
+}
+
+/// Whether a slot, as its data holds it, is on: its type's On switch, as set or as it starts; never for a type no
+/// registry holds.
+pub fn is_on(slot: &Data) -> bool {
+    registry::entry(REGISTRY, word(slot, spec::TYPE, spec::LFO))
+        .is_some_and(|entry| entry.kind.is_on(slot))
+}
+
+/// A slot type's page: one tab, its settings in one column, which the page shows under the type in its slot's column
+/// of the Modulators tab.
+pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
+    ObjectLayout::column(synths::MSG_LFOS_TAB, entries)
 }
 
 /// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
@@ -249,7 +284,7 @@ fn slot_type(spec: &Data) -> Option<&str> {
 /// A slot's LFO, if its spec names one.
 fn lfo_of(spec: &Data, rate: f64) -> Option<Lfo> {
     slot_type(spec).filter(|named| *named != spec::SNAIL)?;
-    Some(Lfo::of(LfoModulator::from_data(spec).settings(), rate))
+    Some(Lfo::of(LfoModulator::from_data(spec).compiled(), rate))
 }
 
 /// The seed of a slot's Snail, from its instrument's number and its slot's place, so that two Snails differ.
@@ -260,7 +295,7 @@ fn snail_seed(instrument: u64, place: usize) -> u64 {
 /// A slot's Snail where its spec names one, seeded by an instrument's number.
 fn snail_of(spec: &Data, instrument: u64, place: usize) -> Option<Snail> {
     slot_type(spec).filter(|named| *named == spec::SNAIL)?;
-    let settings = SnailModulator::from_data(spec).settings();
+    let settings = SnailModulator::from_data(spec).compiled();
     Some(Snail::seeded(snail_seed(instrument, place), settings.weightings, settings.trips))
 }
 

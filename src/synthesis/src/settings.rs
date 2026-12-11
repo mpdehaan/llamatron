@@ -22,7 +22,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, marks, named, synths};
 
 use crate::synth::speeds as lfo_speed;
-use crate::{Control, Preset, Setting, Unit};
+use crate::{Control, Preset, Setting};
 
 /// A part's settings as data: each setting's key and value, in the description's order.
 pub type Written = Vec<(&'static str, Data)>;
@@ -43,11 +43,8 @@ impl Setting {
         match self.control {
             Control::Number { lowest, highest }
             | Control::Bounded { lowest, highest, .. }
-            | Control::Gauge { lowest, highest, .. }
-            | Control::Scaled { lowest, highest, .. } => Some((lowest, highest)),
-            Control::Zoned { highest, .. }
-            | Control::TimeOrOff { highest, .. }
-            | Control::SidTime { highest, .. } => Some((0, highest)),
+            | Control::Gauge { lowest, highest, .. } => Some((lowest, highest)),
+            Control::Zoned { highest, .. } | Control::SidTime { highest, .. } => Some((0, highest)),
             Control::Rate { .. } => Some((0, lfo_speed::MOST_PERCENT as i64)),
             Control::Gauges { highest, .. } => Some((0, highest)),
             Control::Note => Some((MIN_MIDI_NUMBER, MAX_MIDI_NUMBER)),
@@ -166,13 +163,7 @@ impl Setting {
             Control::Gauge { unit, .. } => {
                 Hint::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() })
             }
-            Control::Bounded { unit, .. } | Control::Scaled { unit, .. } => {
-                Hint::Gauge(Gauge::even(bounded_strides(unit)))
-            }
-            Control::TimeOrOff { .. } => {
-                let time = Unit::Milliseconds;
-                Hint::Gauge(Gauge { growth: time.growth(), strides: time.strides() })
-            }
+            Control::Bounded { unit, .. } => Hint::Gauge(Gauge::even(bounded_strides(unit))),
             Control::Zoned { .. }
             | Control::Rate { .. }
             | Control::Gauges { .. }
@@ -192,12 +183,6 @@ impl Setting {
             }
             Control::Bounded { unit, zero, .. } => {
                 Format::filled(unit, fill::NUMBER).with_zero(zero)
-            }
-            Control::Scaled { unit, divisor, .. } => {
-                Format::filled(unit, fill::NUMBER).divided_by(divisor)
-            }
-            Control::TimeOrOff { off, .. } => {
-                Format::filled(Unit::Milliseconds.template(), fill::NUMBER).with_zero(Some(off))
             }
             Control::Number { .. } => Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER),
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),

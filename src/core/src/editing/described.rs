@@ -15,7 +15,7 @@ use crate::editing::format::Format;
 use crate::editing::kind::ValueKind;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
-use crate::editing::row::{CellLine, SettingRow};
+use crate::editing::row::{CellLine, Readout, SettingRow};
 use crate::editing::setting_declaration::{SettingDeclaration, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::shown::Visibility;
@@ -88,6 +88,7 @@ pub struct ObjectSetting<O, C = ()> {
     taken: CheckData,
     shows: Option<fn(&O) -> bool>,
     line: Option<CellLine>,
+    measured: Option<fn(&O) -> f64>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     above: Option<InheritedValue<O, C>>,
 }
@@ -115,6 +116,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             taken: Box::new(move |data| setting.taken(data).map(|_| ())),
             shows: None,
             line: None,
+            measured: None,
             offering: None,
             above: None,
         }
@@ -128,6 +130,12 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, drawn as a cell of a line beside the other entries of its line.
     pub fn in_line(self, line: CellLine) -> ObjectSetting<O, C> {
         ObjectSetting { line: Some(line), ..self }
+    }
+
+    /// The entry, its format's measure beside its value worked out from the object, such as the hertz an LFO's Rate
+    /// gives at its Speed.
+    pub fn measured(self, measure: fn(&O) -> f64) -> ObjectSetting<O, C> {
+        ObjectSetting { measured: Some(measure), ..self }
     }
 
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
@@ -159,7 +167,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             allowed,
             control: self.control,
             format: self.format,
-            measured: None,
+            measured: self.measured.map(|measure| -> Readout<O> { Box::new(measure) }),
             prompt: None,
             shown,
             locked: None,
@@ -506,6 +514,15 @@ mod tests {
         assert_eq!(labels_shown(&off), [LEVEL_LABEL, ON_LABEL]);
         let on = Data::map_of(vec![(ON.name(), Data::Bool(true))]);
         assert_eq!(labels_shown(&on), [LEVEL_LABEL, ON_LABEL, DEPTH_LABEL]);
+    }
+
+    #[test]
+    fn a_measured_rows_measure_is_worked_out_from_its_object() {
+        let entry = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL)
+            .measured(|panel| (panel.get(&LEVEL) * LEVEL_HIGHEST) as f64);
+        let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
+        let measure = entry.row().measured.map(|measure| measure(&panel));
+        assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
     }
 
     #[test]
