@@ -12,7 +12,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub use self::settings::CleanAmp;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
 pub static RESPONSE: SettingDeclaration<WholeKind> =
@@ -23,9 +23,6 @@ pub static AMP_CHARACTER: SettingDeclaration<WholeKind> =
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,
     shown_name: text::MSG_CLEAN_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

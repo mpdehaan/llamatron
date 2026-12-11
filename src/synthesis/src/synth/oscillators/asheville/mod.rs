@@ -19,7 +19,7 @@ use self::settings::AshevilleModel;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
 /// 0, first.
@@ -108,9 +108,6 @@ pub static FEEDBACK: SettingDeclaration<WholeKind> =
 pub static ASHEVILLE: Part = Part {
     name: spec::ASHEVILLE,
     shown_name: text::MSG_ASHEVILLE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     // Each of the three oscillators, to read and to move, in place of one oscillator's.
     offers: MatrixOffers {
         sources: &[spec::OSC1, spec::OSC2, spec::OSC3],

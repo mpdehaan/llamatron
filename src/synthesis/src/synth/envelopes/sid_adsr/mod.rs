@@ -14,7 +14,7 @@ pub use self::settings::SidAdsrEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
@@ -63,9 +63,6 @@ pub static RELEASE: SettingDeclaration<WholeKind> =
 pub static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,
     shown_name: text::MSG_SID_ADSR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

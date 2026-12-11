@@ -9,14 +9,11 @@ mod settings;
 pub use self::settings::DrumOscillators;
 use super::text;
 use crate::constants::spec;
-use crate::{Layout, Part};
+use crate::Part;
 
 pub static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: text::MSG_DRUM_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

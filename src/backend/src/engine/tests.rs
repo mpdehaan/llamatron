@@ -518,17 +518,10 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     assert_eq!(assert_no_alloc::violation_count(), 0, "the callback's work allocated");
 }
 
-/// A type of part's spec of its every setting at its default, in the units the set's file holds, which the type's
-/// object reads; a setting with no default is left out.
+/// A type of part's spec of its every setting at its default: its type alone, each setting left out for the type's
+/// object to play at its default.
 fn part_of_defaults(part: &llamatron_synthesis::Part) -> Data {
-    let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
-    for setting in part.settings {
-        let value = setting.default.to_data();
-        if !value.is_null() {
-            pairs.push((setting.key.into(), value));
-        }
-    }
-    Data::Map(pairs)
+    Data::Map(vec![(spec::TYPE.into(), part.name.into())])
 }
 
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes

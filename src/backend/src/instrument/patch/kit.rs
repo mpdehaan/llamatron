@@ -8,11 +8,11 @@ use std::f64::consts::{FRAC_PI_4, SQRT_2};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
-use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::PERCENT;
 use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
-use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, LEVEL, MOST_PAN, NOTE, PAN};
-use llamatron_synthesis::values::list;
+use llamatron_synthesis::synth::oscillators::kit::{
+    Kit, KitVoiceSettings, LEVEL, MOST_PAN, NOTE, PAN,
+};
 
 use crate::instrument::patch::drum::Drum;
 
@@ -65,8 +65,10 @@ impl KitVoice {
 }
 
 impl Drums {
+    /// A kit's voices, each slot's starting voice where its part lists fewer.
     pub(super) fn kit(oscillators: &Data) -> Drums {
-        let voices = list(oscillators, spec::KIT_VOICES);
+        let voices = Kit::of(oscillators).voices_data();
+        let voices = voices.as_list().unwrap_or_default();
         Drums::Kit(voices.iter().map(KitVoice::compiled).collect())
     }
 

@@ -16,7 +16,7 @@ use self::oscillator::OscillatorWave;
 pub use self::sound::*;
 use super::{detuning, text};
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part, FULL_PERCENT};
+use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
 pub const PLAYED: usize = 1;
@@ -42,9 +42,6 @@ pub static LEVEL: SettingDeclaration<WholeKind> =
 pub static BASIC: Part = Part {
     name: spec::BASIC,
     shown_name: text::MSG_BASIC_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     // One oscillator's sources and destinations, and its Level.
     offers: MatrixOffers {
         sources: super::ONE_OSCILLATOR.sources,

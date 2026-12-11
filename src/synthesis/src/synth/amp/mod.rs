@@ -19,6 +19,7 @@ pub mod transistor;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_strings::synths;
 
 use self::clean::CleanAmp;
@@ -164,12 +165,15 @@ impl AmpType {
     }
 }
 
-/// One Amp type as the program knows it: its name, its description, which type it is, and whether a mixer offers it.
+/// One Amp type as the program knows it: its name, its description, which type it is, whether a mixer offers it, and
+/// those of its settings that act on a mixer, which holds the Amp open: all but its Response, which shapes how a note
+/// opens it.
 pub struct AmpEntry {
     pub name: &'static str,
     pub part: &'static Part,
     pub amp_type: AmpType,
     pub mixers: InMixers,
+    pub held_open: &'static [SettingId],
 }
 
 /// Whether an Amp type is offered as a mixer's Character, which holds it open over everything the mixer plays.
@@ -200,18 +204,21 @@ pub static REGISTRY: &[AmpEntry] = &[
         part: &clean::CLEAN,
         amp_type: AmpType::Clean,
         mixers: InMixers::Offered,
+        held_open: &[clean::AMP_CHARACTER.id()],
     },
     AmpEntry {
         name: transistor::TRANSISTOR.name,
         part: &transistor::TRANSISTOR,
         amp_type: AmpType::Transistor,
         mixers: InMixers::Offered,
+        held_open: &[transistor::DRIVE.id()],
     },
     AmpEntry {
         name: ota_vca::OTA.name,
         part: &ota_vca::OTA,
         amp_type: AmpType::Ota,
         mixers: InMixers::Offered,
+        held_open: &[ota_vca::DRIVE.id()],
     },
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
     // clean beside it.
@@ -220,6 +227,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         part: &low_pass_gate::IN_AMP,
         amp_type: AmpType::Gate,
         mixers: InMixers::Never,
+        held_open: &[],
     },
 ];
 
@@ -268,11 +276,10 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
     Some(registry::entry(REGISTRY, name)?.amp_type.names())
 }
 
-/// The words of the settings an Amp type holds that act on a mixer, which holds the Amp open: all but its Response,
-/// which shapes how a note opens it.
-pub fn held_open_names(name: &str) -> Vec<&'static str> {
-    let names = names(name).unwrap_or_default();
-    names.into_iter().filter(|name| *name != spec::RESPONSE).collect()
+/// The settings of the Amp type of a name that act on a mixer, which holds the Amp open; none for a name no registry
+/// holds.
+pub fn held_open(name: &str) -> &'static [SettingId] {
+    registry::entry(REGISTRY, name).map_or(&[], |entry| entry.held_open)
 }
 
 impl CompiledAmp {

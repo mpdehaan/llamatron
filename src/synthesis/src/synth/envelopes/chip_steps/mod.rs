@@ -18,7 +18,7 @@ pub use self::settings::{ChipStepDirection, ChipStepsEnvelope};
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The Chip steps' loudest level, where it starts, and its slowest pace, at whose zero it holds its level.
 const LOUDEST_LEVEL: i64 = 15;
@@ -49,9 +49,6 @@ pub static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
 pub static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,
     shown_name: text::MSG_CHIP_STEPS_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

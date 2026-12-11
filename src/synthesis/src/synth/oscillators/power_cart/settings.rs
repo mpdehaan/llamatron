@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
@@ -50,6 +51,12 @@ pub struct PowerCartOscillators {
 }
 
 impl PowerCartOscillators {
+    /// Whether the part's data plays the chip's triangle, which the chip sounds at one level, so that the Amp is
+    /// disconnected while it plays.
+    pub fn plays_a_triangle(part: &Data) -> bool {
+        PowerCartOscillators::from_data(part).get(&VOICE) == CartChannel::Triangle
+    }
+
     fn plays_pulse(&self) -> bool {
         self.get(&VOICE) == CartChannel::Pulse
     }

@@ -16,7 +16,7 @@ use self::settings::AcidWave;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, Part};
+use crate::{declared, Part};
 
 /// How far the Tuning reaches either way, in half steps: an octave.
 const MOST_TUNING: i64 = 12;
@@ -37,9 +37,6 @@ pub static TUNING: SettingDeclaration<WholeKind> = declared::bounded(
 pub static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

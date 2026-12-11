@@ -188,12 +188,13 @@ fn owners(
     (owners, naming)
 }
 
-/// Every setting's key of every type, a list's items' among them, which a type's name may share in its text.
+/// Every setting's key of every type, as each kind's registry lists its object's, which a type's name may share in its
+/// text.
 fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
-    let mut keys = Vec::new();
-    for part in types {
-        keys.extend(part.settings.iter().map(|setting| setting.key));
-    }
+    let kinds =
+        [oscillators::names, filters::names, envelopes::names, amp::names, modulators::names];
+    let named = |part: &&Part| kinds.map(|names| names(part.name)).into_iter().flatten().flatten();
+    let mut keys: Vec<&'static str> = types.iter().flat_map(named).collect();
     keys.extend(effects::REGISTRY.iter().flat_map(|entry| (entry.names)()));
     keys
 }

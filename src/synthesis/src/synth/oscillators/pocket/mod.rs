@@ -19,7 +19,7 @@ pub use self::sound::*;
 use super::chip::SweepDirection;
 use super::{text, ChipChannel};
 use crate::constants::spec;
-use crate::{declared, Layout, Part};
+use crate::{declared, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
 const SLOWEST_SWEEP_PACE: i64 = 7;
@@ -63,9 +63,6 @@ pub static SWEEP_STEP: SettingDeclaration<WholeKind> = declared::bounded(
 pub static POCKET: Part = Part {
     name: spec::POCKET,
     shown_name: text::MSG_POCKET_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

@@ -11,7 +11,7 @@ use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{labels, synths};
 
-use super::{LEVEL, NAME, NOTE, PAN, VOICES};
+use super::{starting_voices, LEVEL, NAME, NOTE, PAN};
 use crate::constants::spec::KIT_VOICES;
 use crate::synth::oscillators::drum_voice::{self, CHOKE, OVERLAP};
 use crate::synth::oscillators::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING};
@@ -64,11 +64,16 @@ pub struct Kit {
 impl Kit {
     /// The kit a part's data holds.
     pub fn of(oscillators: &Data) -> Kit {
-        let starting = VOICES.default.to_data();
+        let starting = starting_voices();
         let starting = starting.as_list().unwrap_or(&[]);
         let listed = oscillators.get(KIT_VOICES).and_then(Data::as_list).unwrap_or(&[]);
         let voice = |slot: usize| listed.get(slot).or(starting.get(slot)).cloned();
         Kit { voices: (0..starting.len().max(listed.len())).filter_map(voice).collect() }
+    }
+
+    /// The words of its settings in its file: its list of voices.
+    pub fn names() -> Vec<&'static str> {
+        vec![KIT_VOICES]
     }
 
     /// Its voices, each by its own name, else the name its slot starts with.

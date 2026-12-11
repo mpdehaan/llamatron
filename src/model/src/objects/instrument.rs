@@ -15,7 +15,6 @@ use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, MECHADRUM_SOUNDS};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::kit;
-use llamatron_synthesis::Preset;
 
 use crate::file::constants::file_format::{
     InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
@@ -277,7 +276,7 @@ pub fn kit_voices_filled(sound: &Data) -> Option<FilledVoices> {
     if listed.len() >= slots {
         return None;
     }
-    let Data::List(starting) = Preset::to_data(kit::VOICES.default) else {
+    let Data::List(starting) = kit::starting_voices() else {
         return None;
     };
     let mut voices = listed.to_vec();

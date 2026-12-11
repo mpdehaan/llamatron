@@ -15,7 +15,6 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     DRIFT, EFFECT, EFFECTS, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
@@ -25,11 +24,8 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide};
-use llamatron_synthesis::synth::sound::VOICE_PARTS;
-use llamatron_synthesis::Control;
-use llamatron_tests::sounds::{
-    list, modded_only, setting_control, settings, type_settings, DRUMS_FROM,
-};
+use llamatron_synthesis::synth::sound::{editor, setting_names, VOICE_PARTS};
+use llamatron_tests::sounds::{list, modded_only, moved, settings, shown_rows, DRUMS_FROM};
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::constants::spec::BYPASS;
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -153,34 +149,6 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
         start += CHUNK as i64;
     }
     out
-}
-
-/// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
-fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
-    // A value its tab draws with fields of its own, such as Basic's oscillators, is tried by the tests of those fields.
-    setting_control(part_type, setting).filter(|control| !matches!(control, Control::ByTab))
-}
-
-/// The values a setting can be moved to, at the ends of its range and each choice.
-pub(crate) fn values_of(kind: Control) -> Vec<Data> {
-    match kind {
-        Control::Choice { choices, .. } => {
-            choices.iter().map(|choice| Data::text(choice)).collect()
-        }
-        Control::Toggle => vec![Data::Bool(false), Data::Bool(true)],
-        Control::Number { lowest, highest, .. }
-        | Control::Bounded { lowest, highest, .. }
-        | Control::Gauge { lowest, highest, .. } => {
-            vec![Data::whole(lowest), Data::whole(highest)]
-        }
-        Control::SidTime { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Steps { values: numbers, .. } => {
-            numbers.iter().map(|number| Data::whole(*number)).collect()
-        }
-        Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
-        Control::Zoned { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Part | Control::ByTab => Vec::new(),
-    }
 }
 
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
@@ -312,7 +280,6 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ASHEVILLE, spec::OSC2_RATE) => &[(spec::OSC2_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::OSC3_RATE) => &[(spec::OSC3_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
-        (kind, name) if modded_only(kind, name) => &[(part_values::CIRCUIT, part_values::MODDED)],
         _ => &[],
     }
 }
@@ -339,6 +306,25 @@ fn written(value: &str) -> Data {
     }
 }
 
+/// The settings of a type tried: each its object writes, but a list it holds, and each a row of its page shows in the
+/// sound it is tried in, such as the first of Basic's oscillators'. None for a type no object edits, such as a kit,
+/// whose voices the kit's tests try.
+fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
+    let Some(editor) = editor(part, part_type) else {
+        return Vec::new();
+    };
+    let held = Sound::of(&instrument(tried_in(part, part_type))).part(part);
+    let is_list = |name: &&str| held.get(name).and_then(Data::as_list).is_some();
+    let mut tried: Vec<&'static str> = setting_names(part, part_type);
+    tried.retain(|name| !is_list(name));
+    for name in shown_rows(&editor, &held).into_iter().filter_map(|row| row.facts.setting) {
+        if !tried.contains(&name) {
+            tried.push(name);
+        }
+    }
+    tried
+}
+
 /// Every setting of every type of every part: moved across its range, at least two of its values sound different. The
 /// settings are tried side by side, one thread a setting, since each plays many notes.
 #[test]
@@ -349,7 +335,9 @@ fn every_synth_control_changes_the_sound() {
             offered_types(part).into_iter().map(move |(part_type, _)| (*part, part_type))
         })
         .flat_map(|(part, part_type)| {
-            type_settings(part_type).into_iter().map(move |setting| (part, part_type, setting))
+            tried_settings(part, part_type)
+                .into_iter()
+                .map(move |setting| (part, part_type, setting))
         })
         .collect();
     let unwired: Vec<String> = std::thread::scope(|scope| {
@@ -367,21 +355,29 @@ fn every_synth_control_changes_the_sound() {
     assert!(unwired.is_empty(), "these controls change nothing: {unwired:#?}");
 }
 
-/// A control of one type of part, named by its part, type and setting, when moving it across its range changes
-/// nothing; None when it changes the sound, or is tried apart or by other fields.
+/// A control of one type of part, named by its part, type and setting, when moving its row across its range changes
+/// nothing, or when its row is not shown in the company it sounds in; None when it changes the sound, or is tried apart.
 fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String> {
     if tried_apart(part_type, setting) {
         return None;
     }
-    let kind = kind_of(part_type, setting)?;
+    let editor = editor(part, part_type)?;
     let mut base = instrument(tried_in(part, part_type));
-    for (name, value) in company(part_type, setting) {
+    let modded = modded_only(&editor, part_type, setting)
+        .then_some((part_values::CIRCUIT, part_values::MODDED));
+    for (name, value) in company(part_type, setting).iter().chain(&modded) {
         base = with_sound(&base, Sound::of(&base).with_part_value(part, name, written(value)));
     }
     let sound = Sound::of(&base);
-    let playings: Vec<Vec<f32>> = values_of(kind)
+    let held = sound.part(part);
+    let rows = shown_rows(&editor, &held);
+    let Some(row) = rows.iter().find(|row| row.facts.setting == Some(setting)) else {
+        return Some(format!("{part} {part_type} {setting}: not shown"));
+    };
+    let playings: Vec<Vec<f32>> = moved(&row.facts)
         .into_iter()
-        .map(|value| played(&with_sound(&base, sound.with_part_value(part, setting, value))))
+        .filter_map(|value| (editor.store)(&held, row.key, &value).ok())
+        .map(|changed| played(&with_sound(&base, sound.with_part(part, changed))))
         .collect();
     let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
     (!any_differ).then(|| format!("{part} {part_type} {setting}"))

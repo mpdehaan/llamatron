@@ -19,7 +19,6 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit;
-use llamatron_synthesis::Preset;
 use llamatron_tests::{set_text, test_names};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
@@ -106,7 +105,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
         .and_then(Data::as_list)
         .expect("the kit's voices");
     let listed = 5;
-    let starting = Preset::to_data(kit::VOICES.default);
+    let starting = kit::starting_voices();
     assert_eq!(voices.len(), MECHADRUM_SOUNDS.len());
     assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
 }

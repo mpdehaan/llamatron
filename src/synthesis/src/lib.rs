@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the
-//! instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and
-//! its sound. The parts are registered in the lists of their kinds, which a reader sees whole; nothing is found by
-//! searching folders, and no part is added from outside the program. The tracker builds the page, the defaults and the
-//! spec from the descriptions, and the engine plays each part's sound.
+//! Every built-in synth and effect part in one subtree a part: its description, its object declaring its settings, each
+//! with its kind on the instrument page, its default, its label and its limits, its layout, its texts, and its sound.
+//! The parts are registered in the lists of their kinds, which a reader sees whole; nothing is found by searching
+//! folders, and no part is added from outside the program. The tracker builds the page, the defaults and the spec from
+//! the objects, and the engine plays each part's sound.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
@@ -179,64 +179,6 @@ impl StepFormat {
     }
 }
 
-/// What decides whether a layout's item shows, or which setting a cell holds.
-#[derive(Clone, Copy, Debug)]
-pub enum Condition {
-    /// The setting of this key is on, as it is unless set off.
-    On(&'static str),
-    /// The setting of this key holds this value.
-    Is(&'static str, &'static str),
-    /// The setting of this key holds anything but this value.
-    IsNot(&'static str, &'static str),
-    /// The setting of this key is off.
-    Off(&'static str),
-    /// Every one of these holds.
-    All(&'static [Condition]),
-    /// Any one of these holds.
-    Any(&'static [Condition]),
-}
-
-/// One cell of a row: a setting, padded to a width where one is given, or one of two settings, by a condition, each
-/// padded to its own width.
-#[derive(Clone, Copy, Debug)]
-pub enum Cell {
-    Setting(&'static Setting),
-    Either {
-        when: Condition,
-        then: &'static Setting,
-        then_width: usize,
-        otherwise: &'static Setting,
-        otherwise_width: usize,
-    },
-}
-
-/// A row of cells under one label, as a MultiTap tap's; its labels are filled with its place, counted from 1.
-#[derive(Clone, Copy, Debug)]
-pub struct Row {
-    pub label: &'static str,
-    pub shown_label: &'static str,
-    pub place: usize,
-    pub cells: &'static [Cell],
-}
-
-/// One item of a part's layout, top to bottom: a setting, a setting shown only by a condition, or a row of cells.
-#[derive(Clone, Copy, Debug)]
-pub enum LayoutItem {
-    Setting(&'static Setting),
-    When(Condition, &'static Setting),
-    Row(Row),
-}
-
-impl LayoutItem {
-    /// The setting the item lays out; None for a row of several.
-    pub fn setting(&self) -> Option<&'static Setting> {
-        match self {
-            LayoutItem::Setting(setting) | LayoutItem::When(_, setting) => Some(*setting),
-            LayoutItem::Row(_) => None,
-        }
-    }
-}
-
 /// How the backend reads a setting: as it is written, a percentage as a fraction, or milliseconds or tenths of one
 /// as seconds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -334,34 +276,13 @@ pub struct Setting {
     pub read: Read,
 }
 
-/// How a part's settings are laid out on its tab: each in order, by a layout of its own, its items in order, in
-/// columns side by side, each its items in order, or by the part's own object.
-#[derive(Clone, Copy, Debug)]
-pub enum Layout {
-    InOrder,
-    Items(&'static [LayoutItem]),
-    Columns(&'static [Column]),
-    /// The part's own object lays out its page, as its tabs.
-    Object,
-}
-
-/// One column of a part's layout: its heading, the part's own where it has none, and its items top to bottom.
-#[derive(Clone, Copy, Debug)]
-pub struct Column {
-    pub heading: Option<&'static str>,
-    pub items: &'static [LayoutItem],
-}
-
-/// One part, such as an oscillator: its name in the set file, its settings, its layout, and the settings it starts on
-/// where they differ from the same setting of the other parts of its kind.
+/// One part, such as an oscillator: its name in the set file and on a picker, what it offers the Mod Matrix and the
+/// connections it switches off. Its settings are its object's.
 #[derive(Clone, Copy, Debug)]
 pub struct Part {
     /// Its name in the set file, and its name as a picker shows it.
     pub name: &'static str,
     pub shown_name: &'static str,
-    pub settings: &'static [&'static Setting],
-    pub layout: Layout,
-    pub starts_on: &'static [(&'static str, Preset)],
     /// What the part gives the Mod Matrix to read and to move.
     pub offers: MatrixOffers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
@@ -369,20 +290,25 @@ pub struct Part {
     pub unhooks: &'static [Disconnection],
 }
 
-/// A connection that a type switches off, always or while a condition holds of its own settings.
+/// A connection that a type switches off, always or while its object, read from the part's data, says so.
 #[derive(Clone, Copy, Debug)]
 pub struct Disconnection {
     pub connection: &'static str,
-    pub condition: Option<Condition>,
+    pub when: Option<fn(&Data) -> bool>,
 }
 
 impl Disconnection {
     pub const fn always(connection: &'static str) -> Disconnection {
-        Disconnection { connection, condition: None }
+        Disconnection { connection, when: None }
     }
 
-    pub const fn when(connection: &'static str, condition: Condition) -> Disconnection {
-        Disconnection { connection, condition: Some(condition) }
+    pub const fn when(connection: &'static str, holds: fn(&Data) -> bool) -> Disconnection {
+        Disconnection { connection, when: Some(holds) }
+    }
+
+    /// Whether it switches its connection off for a part holding this data.
+    pub fn is_off(&self, part: &Data) -> bool {
+        self.when.is_none_or(|holds| holds(part))
     }
 }
 
@@ -397,17 +323,4 @@ pub struct MatrixOffers {
 impl MatrixOffers {
     /// Nothing beyond what every instrument has.
     pub const NOTHING: MatrixOffers = MatrixOffers { sources: &[], destinations: &[] };
-}
-
-impl Part {
-    /// One of the part's settings, by its key; None for a key the part has no setting of.
-    pub fn setting(&self, key: &str) -> Option<&'static Setting> {
-        self.settings.iter().copied().find(|setting| setting.key == key)
-    }
-
-    /// The default of one of the part's settings: what it starts on, else the setting's own default.
-    pub fn default_of(&self, key: &str) -> Option<Preset> {
-        let own = self.starts_on.iter().find(|(name, _)| *name == key);
-        own.map(|(_, preset)| *preset).or_else(|| self.setting(key).map(|setting| setting.default))
-    }
 }

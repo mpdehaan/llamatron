@@ -14,7 +14,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::settings::{Driver, GlitchTone};
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{Layout, MatrixOffers, Part, Preset};
+use crate::{MatrixOffers, Part};
 
 pub static TONE: SettingDeclaration<ChoiceKind<GlitchTone>> =
     SettingDeclaration::new(spec::TONE, text::MSG_TONE, ChoiceKind::named(&text::MSG_TONE_NAMES))
@@ -29,9 +29,6 @@ pub static DRIVEN_BY: SettingDeclaration<ChoiceKind<Driver>> = SettingDeclaratio
 pub static GLITCH_COMPUTER: Part = Part {
     name: spec::GLITCH_COMPUTER,
     shown_name: text::MSG_GLITCH_COMPUTER_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(1))],
     offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::TONE, spec::DRIVEN_BY, spec::GRAIN],

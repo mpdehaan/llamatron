@@ -16,7 +16,7 @@ pub use self::settings::{CompiledSnail, SnailModulator};
 pub use self::sound::*;
 use super::{constants, text};
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// Each lane's speed: Slow's in seconds, Slower's in tenths of a minute and Slowest's in minutes, each its lowest,
 /// highest and where it starts; and the tenths Slower's is shown divided by.
@@ -62,9 +62,6 @@ const LANES: [(&SettingDeclaration<WholeKind>, f64); CIRCUIT_COUNT] =
 pub static SNAIL: Part = Part {
     name: spec::SNAIL,
     shown_name: text::MSG_SNAIL_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     // Each lane's three outputs to read, and the two weightings to move.
     offers: MatrixOffers {
         sources: &[

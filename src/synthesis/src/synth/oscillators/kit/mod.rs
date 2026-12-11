@@ -6,6 +6,7 @@
 pub mod preset;
 mod settings;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -14,14 +15,13 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
-use llamatron_strings::{labels, marks, synths};
+use llamatron_strings::{labels, marks};
 
 pub use self::settings::{Kit, KitVoiceSettings};
 use super::text;
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
-use crate::constants::spec::KIT_VOICES;
-use crate::{declared, Control, Layout, MatrixOffers, Part, Preset, Setting};
+use crate::{declared, MatrixOffers, Part, Preset};
 
 /// A voice's level where it has none of its own, in percent.
 pub const DEFAULT_LEVEL: i64 = 100;
@@ -164,19 +164,14 @@ static STARTING_VOICES: [Preset; VOICE_COUNT] = [
     Preset::Map(&[machine(spec::COWBELL), note(GmDrum::COWBELL), (spec::LEVEL, Preset::Whole(44))]),
 ];
 
-pub static VOICES: Setting = Setting::new(
-    KIT_VOICES,
-    synths::MSG_VOICES_LABEL,
-    Control::ByTab,
-    Preset::List(&STARTING_VOICES),
-);
+/// The voices a kit starts with, as its part's data lists them.
+pub fn starting_voices() -> Data {
+    Preset::List(&STARTING_VOICES).to_data()
+}
 
 pub static KIT: Part = Part {
     name: spec::KIT,
     shown_name: text::MSG_KIT_NAME,
-    settings: &[&VOICES],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

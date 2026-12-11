@@ -7,7 +7,7 @@ use super::adsr::EnvelopeStages;
 use super::text;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use crate::constants::spec;
-use crate::{Layout, MatrixOffers, Part};
+use crate::{MatrixOffers, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Asr;
@@ -22,9 +22,6 @@ pub type AsrEnvelope = TwoStageEnvelope<Asr>;
 pub static ASR: Part = Part {
     name: spec::ASR,
     shown_name: text::MSG_ASR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

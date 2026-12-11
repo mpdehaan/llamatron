@@ -1,16 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A built-in sound and its instrument built as data, never written as text.
+//! A built-in sound and its instrument built as data, never written as text, and the rows a part's object shows.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{SavedObjectAccess, ShownRow};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentWords,
 };
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
-use llamatron_synthesis::synth::sound::described;
-use llamatron_synthesis::{Condition, Control, Layout, LayoutItem};
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;
@@ -36,25 +38,31 @@ pub fn built_in(sound: Data) -> Instrument {
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }
 
-/// A type's settings, in order.
-pub fn type_settings(kind: &str) -> Vec<&'static str> {
-    described(kind)
-        .map_or_else(Vec::new, |part| part.settings.iter().map(|setting| setting.key).collect())
+/// The rows an object's page shows for a part's data, as it stands, every column's one after another.
+pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<ShownRow> {
+    (editor.columns)(data).into_iter().flat_map(|column| column.rows).collect()
 }
 
-/// How a type shows one of its settings.
-pub fn setting_control(kind: &str, name: &str) -> Option<Control> {
-    let setting = described(kind)?.setting(name)?;
-    Some(setting.control)
+/// The values a row is moved to: each of its choices, the ends of its range, or a switch each way.
+pub fn moved(facts: &ResolvedRow) -> Vec<PlainValue> {
+    if let Some(choices) = &facts.choices {
+        return choices.iter().map(|choice| choice.value.clone()).collect();
+    }
+    if let Some((lowest, highest)) = facts.range {
+        return vec![PlainValue::Whole(lowest), PlainValue::Whole(highest)];
+    }
+    match facts.played {
+        PlainValue::Flag(_) => vec![PlainValue::Flag(false), PlainValue::Flag(true)],
+        _ => Vec::new(),
+    }
 }
 
-/// Whether a setting of a type shows only with the part's Circuit set to Modded.
-pub fn modded_only(kind: &str, name: &str) -> bool {
-    let Some(Layout::Items(items)) = described(kind).map(|part| part.layout) else {
-        return false;
+/// Whether a setting of a type's object shows only with the part's Circuit set to Modded.
+pub fn modded_only(editor: &SavedObjectAccess, kind: &str, name: &str) -> bool {
+    let shows = |pairs: &[(&str, Data)]| {
+        shown_rows(editor, &settings(pairs)).iter().any(|row| row.facts.setting == Some(name))
     };
-    items.iter().any(|item| {
-        matches!(item, LayoutItem::When(Condition::Is(key, value), setting)
-            if *key == part_values::CIRCUIT && *value == part_values::MODDED && setting.key == name)
-    })
+    let typed = (spec::TYPE, Data::text(kind));
+    let modded = (part_values::CIRCUIT, Data::text(part_values::MODDED));
+    !shows(std::slice::from_ref(&typed)) && shows(&[typed, modded])
 }

@@ -345,7 +345,7 @@ impl InstrumentEditor {
     }
 
     /// The fields of the Amp a mixer's Character holds open, as its type's object describes them: those of its settings
-    /// that act on a mixer, all but its Response.
+    /// that act on a mixer, as its type's registry entry lists them.
     pub(in crate::pages::set) fn held_open_fields(
         app: &App,
         wiring: &mut Wiring,
@@ -354,11 +354,11 @@ impl InstrumentEditor {
         let target =
             VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
         let kind = mixer.sound(app).part_type(spec::AMP);
-        let held_open = amp::held_open_names(&kind);
+        let held_open = amp::held_open(&kind);
         let context = TargetContext { app, target: &target };
         let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);
-        let acting =
-            rows.filter(|row| row.facts.setting.is_some_and(|name| held_open.contains(&name)));
+        let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
+        let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
         let fields = acting.map(|row| {
             wiring.with_reset(Write::PartType(spec::AMP), setting_field(row.key, &context))
         });

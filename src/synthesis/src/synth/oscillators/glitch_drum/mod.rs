@@ -17,7 +17,7 @@ use self::settings::GlitchDrumMode;
 pub use self::sound::*;
 use self::waves::WaveSource;
 use crate::constants::spec;
-use crate::{declared, Disconnection, Layout, MatrixOffers, Part, Preset, FULL_PERCENT};
+use crate::{declared, Disconnection, MatrixOffers, Part, FULL_PERCENT};
 
 pub const MOST_BEND: i64 = 72;
 pub const LONGEST_HOLD_MS: i64 = 500;
@@ -87,9 +87,6 @@ pub static BEND_TIME: SettingDeclaration<WholeKind> = declared::milliseconds(
 pub static GLITCH_DRUM: Part = Part {
     name: spec::GLITCH_DRUM,
     shown_name: text::MSG_GLITCH_DRUM_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(1))],
     offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[

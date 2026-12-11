@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
+//! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's; a
+//! part's type's object gives the defaults of the part's settings.
 
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
@@ -18,8 +19,8 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::sound::{described, type_default, SOUND_DEFAULTS, VOICE_PARTS};
-use llamatron_synthesis::{Condition, Preset};
+use llamatron_synthesis::synth::sound::{described, SOUND_DEFAULTS, VOICE_PARTS};
+use llamatron_synthesis::Preset;
 
 use crate::constants::spec::{MUTE, PERCUSSION};
 use crate::playback::effect_blocks::block_setting;
@@ -27,23 +28,6 @@ use crate::playback::realtime::transport::is_built_in;
 
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
-
-/// Whether a condition holds of settings that are read by their keys.
-pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
-    let is_on = |key: &str| value(key) != Data::Bool(false);
-    match condition {
-        Condition::On(key) => is_on(key),
-        Condition::Off(key) => !is_on(key),
-        Condition::Is(key, wanted) => value(key).as_str() == Some(wanted),
-        Condition::IsNot(key, wanted) => value(key).as_str() != Some(wanted),
-        Condition::All(conditions) => {
-            conditions.iter().all(|condition| condition_holds(condition, value))
-        }
-        Condition::Any(conditions) => {
-            conditions.iter().any(|condition| condition_holds(condition, value))
-        }
-    }
-}
 
 /// An instrument's sound as it holds it.
 pub struct Sound {
@@ -159,7 +143,7 @@ impl Sound {
     }
 
     fn oscillators_voices(&self) -> Option<Preset> {
-        let of_type = type_default(&self.part_type(OSCILLATORS), spec::VOICES);
+        let of_type = oscillators::voices(&self.part_type(OSCILLATORS)).map(Preset::Whole);
         of_type.or_else(|| self.oscillators_preset()?.get(spec::VOICES))
     }
 
@@ -190,20 +174,19 @@ impl Sound {
         self.part(part).get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string()
     }
 
-    /// One of a part's settings: its own, its preset's where the type is the preset's, or its type's default.
+    /// One of a part's settings: its own, else its preset's where the type is the preset's; nothing where both leave it
+    /// out, for its type's object to play its default.
     pub fn part_value(&self, part: &str, name: &str) -> Data {
         let stored = self.part(part);
         if let Some(value) = stored.get(name) {
             return value.clone();
         }
-        let kind = stored.get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string();
+        let kind = stored.get(spec::TYPE).and_then(Data::as_str).unwrap_or("");
         let preset = self.preset_part(part);
-        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
-            if let Some(value) = preset.get(name) {
-                return value.clone();
-            }
+        if preset.get(spec::TYPE).and_then(Data::as_str) != Some(kind) {
+            return Data::Null;
         }
-        type_default(&kind, name).map_or(Data::Null, Preset::to_data)
+        preset.get(name).cloned().unwrap_or(Data::Null)
     }
 
     /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
@@ -268,16 +251,12 @@ impl Sound {
         let Some(described) = described(&self.part_type(part)) else {
             return false;
         };
-        let holds = |condition: Condition| self.part_condition_holds(&condition, part);
+        let held = self.part(part);
         described
             .unhooks
             .iter()
             .filter(|unhook| unhook.connection == connection)
-            .any(|unhook| unhook.condition.is_none_or(holds))
-    }
-
-    pub fn part_condition_holds(&self, condition: &Condition, part: &str) -> bool {
-        condition_holds(condition, &|key| self.part_value(part, key))
+            .any(|unhook| unhook.is_off(&held))
     }
 
     pub fn with_value(&self, name: &str, value: Data) -> Data {
@@ -287,7 +266,7 @@ impl Sound {
     }
 
     /// The sound with a part replaced whole.
-    pub(crate) fn with_part(&self, part: &str, value: Data) -> Data {
+    pub fn with_part(&self, part: &str, value: Data) -> Data {
         let mut sound = self.written_or_empty();
         if ENVELOPE_PARTS.contains(&part) {
             let envelopes: Vec<Data> = ENVELOPE_PARTS

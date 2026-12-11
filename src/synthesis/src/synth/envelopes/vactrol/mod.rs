@@ -16,7 +16,7 @@ pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::synth::photocell::CellLighting;
-use crate::{declared, Layout, MatrixOffers, Part, Unit};
+use crate::{declared, MatrixOffers, Part, Unit};
 
 /// A flash's length, in tenths of a millisecond, and where it starts; where the cell's Response, Memory and Stability
 /// start, in percent.
@@ -50,9 +50,6 @@ pub static STABILITY: SettingDeclaration<WholeKind> =
 pub static VACTROL: Part = Part {
     name: spec::VACTROL,
     shown_name: text::MSG_VACTROL_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

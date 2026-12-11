@@ -16,7 +16,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::settings::{ChorusAmount, Saws, Width};
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part, Preset};
+use crate::{declared, MatrixOffers, Part};
 
 /// How far the saws are detuned from one another where they start, in percent.
 const STARTING_SPREAD: i64 = 50;
@@ -51,9 +51,6 @@ pub static CHORUS: SettingDeclaration<ChoiceKind<ChorusAmount>> = SettingDeclara
 pub static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,
     shown_name: text::MSG_ULTRASAWRUS_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(8))],
     offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[

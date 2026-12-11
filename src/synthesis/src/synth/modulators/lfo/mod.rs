@@ -19,7 +19,7 @@ pub use self::settings::LfoModulator;
 use super::{constants, text, LfoRestart};
 use crate::constants::spec;
 use crate::synth::speeds as speed;
-use crate::{declared, Layout, MatrixOffers, Part, Unit};
+use crate::{declared, MatrixOffers, Part, Unit};
 
 /// The longest an LFO fades in, in milliseconds.
 const LONGEST_FADE_IN: i64 = 10_000;
@@ -74,9 +74,6 @@ pub static RESTART: SettingDeclaration<ChoiceKind<LfoRestart>> = SettingDeclarat
 pub static LFO: Part = Part {
     name: spec::LFO,
     shown_name: text::MSG_LFO_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     // The LFO's value to read, and its rate to move.
     offers: MatrixOffers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
     unhooks: &[],

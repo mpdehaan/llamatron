@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description, its
-//! defaults and the editor of its object.
+//! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description, the
+//! words of its settings and the editor of its object.
 
 use llamatron_core::editing::edited::SavedObjectAccess;
 
@@ -31,9 +31,8 @@ pub fn described(kind: &str) -> Option<&'static Part> {
         .or_else(|| envelopes::envelope(kind))
 }
 
-/// The default of one of a type's settings.
-/// The words of the settings a type of a part holds, in its file's order: its object's, where its type is an object on
-/// keys, else its description's.
+/// The words of the settings a type of a part holds, in its file's order, as its object lists them; none for a type no
+/// registry of the part holds.
 pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
     let listed = match part {
         SoundWords::FILTER => filters::names(kind),
@@ -42,13 +41,7 @@ pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
         OSCILLATORS => oscillators::names(kind),
         _ => None,
     };
-    let described =
-        || described(kind).map(|part| part.settings.iter().map(|setting| setting.key).collect());
-    listed.or_else(described).unwrap_or_default()
-}
-
-pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
-    described(kind)?.default_of(name)
+    listed.unwrap_or_default()
 }
 
 /// The editor of the object a part of the voice is, by its slot and its type, for the page; None where that type is

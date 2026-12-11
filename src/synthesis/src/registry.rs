@@ -126,35 +126,6 @@ fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::SavedOb
     slots.into_iter().filter_map(editor).collect()
 }
 
-/// Every registered part of every kind, the shared ones once for each kind that offers them.
-#[cfg(test)]
-fn every_part() -> Vec<&'static Part> {
-    use crate::effects;
-    use crate::synth::{amp, envelopes, filters, modulators, oscillators};
-    let mut parts: Vec<&'static Part> = Vec::new();
-    parts.extend(oscillators::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(filters::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(envelopes::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(amp::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(effects::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(modulators::REGISTRY.iter().filter_map(Registered::part));
-    parts
-}
-
-/// The names a Mode setting shows for its choices, in the order it lists them, or None for a setting that is no Mode.
-#[cfg(test)]
-fn mode_names(setting: &crate::Setting) -> Option<Vec<&'static str>> {
-    use crate::Control;
-    let modes = [spec::MODE, spec::GATE_MODE];
-    if !modes.contains(&setting.key) {
-        return None;
-    }
-    match setting.control {
-        Control::Choice { names, .. } => Some(names.to_vec()),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     /// The tests' names of the parts' folders: the effects', the one kind of part that stands at the crate's top.
@@ -169,16 +140,6 @@ mod tests {
     /// Every part's Mode lists its choices by the names it shows, ignoring case, as UX_DRAWING.md's PK1 asks.
     #[test]
     fn every_parts_mode_lists_its_choices_by_name() {
-        for part in every_part() {
-            for setting in part.settings {
-                let Some(names) = mode_names(setting) else {
-                    continue;
-                };
-                let mut by_name = names.clone();
-                by_name.sort_by_key(|name| name.to_lowercase());
-                assert_eq!(names, by_name, "{} {}", part.name, setting.key);
-            }
-        }
         for (name, editor) in every_editor() {
             let rows = (editor.columns)(&Data::map_of(Vec::new()));
             let modes = rows.into_iter().flat_map(|column| column.rows);

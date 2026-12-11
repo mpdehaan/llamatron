@@ -17,7 +17,7 @@ use super::text;
 use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
-use crate::{declared, Layout, MatrixOffers, Part, Unit};
+use crate::{declared, MatrixOffers, Part, Unit};
 
 /// Where the Acid gate's settings start, and the ranges of its accent's threshold, in velocity, and of its times.
 const STARTING_ACCENT: i64 = 60;
@@ -65,9 +65,6 @@ pub static SOFT_ATTACK: SettingDeclaration<WholeKind> = declared::gauge(
 pub static ACID_GATE: Part = Part {
     name: spec::ACID_GATE,
     shown_name: text::MSG_ACID_GATE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

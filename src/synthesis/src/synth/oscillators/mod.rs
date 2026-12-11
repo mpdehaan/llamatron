@@ -225,16 +225,15 @@ pub fn tuning_cents(spec: &Data) -> f64 {
     registry::entry(REGISTRY, named).map_or(0.0, |entry| (entry.tuning)(spec))
 }
 
-/// How the page edits the oscillators of a type, by the type's name; None for a type its page edits by its
-/// description, such as a kit's.
+/// How the page edits the oscillators of a type, by the type's name; None for a kit's, whose voices its Kit tab edits.
 pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
 }
 
-/// The words of the settings the oscillator type of a name holds, in its file's order, where its object lists its
-/// settings; None otherwise.
+/// The words of the settings the oscillator type of a name holds, in its file's order; None for a name no registry
+/// holds.
 pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.names).map(|names| names())
+    registry::entry(REGISTRY, name).map(|entry| (entry.names)())
 }
 
 /// How an oscillator type is built: from its spec, at a sample rate.
@@ -312,21 +311,22 @@ pub enum Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, whether it offers Glide, and the whole sound an instrument starts with when it plays the type,
-/// where it has one.
+/// where it sounds best, whether it offers Glide, the whole sound an instrument starts with when it plays the type,
+/// where it has one, and the Voices it starts on, where that is its own and not its preset's.
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
     pub build: Build,
     pub tuning: fn(&Data) -> f64,
-    /// None for a type its page edits by its description.
+    /// None for a kit, whose voices its Kit tab edits.
     pub editor: Option<SavedObjectAccess>,
-    /// The words of its object's settings in its file's order; None for a type its description lists.
-    pub names: Option<fn() -> Vec<&'static str>>,
+    /// The words of its object's settings in its file's order.
+    pub names: fn() -> Vec<&'static str>,
     pub plays: Polyphony,
     pub range: Suitability,
     pub glide: GlideSupport,
     pub preset: Option<&'static Preset>,
+    pub voices: Option<i64>,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
@@ -370,6 +370,11 @@ pub fn preset(name: &str) -> Option<&'static Preset> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.preset)
 }
 
+/// The Voices the type of a name starts on, where that is its own and not its preset's.
+pub fn voices(name: &str) -> Option<i64> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.voices)
+}
+
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
     offers_glide(word(spec, spec::TYPE, spec::BASIC))
@@ -388,11 +393,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: |spec, _rate| basic::compiled(&basic::settings::BasicOscillators::from_data(spec)),
         tuning: untuned,
         editor: Some(basic::settings::EDITOR),
-        names: Some(basic::settings::BasicOscillators::names),
+        names: basic::settings::BasicOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
         preset: Some(&basic::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: asheville::ASHEVILLE.name,
@@ -400,11 +406,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<asheville::settings::AshevilleOscillators>,
         tuning: tuned::<asheville::settings::AshevilleOscillators>,
         editor: Some(SavedObjectAccess::of::<asheville::settings::AshevilleOscillators>()),
-        names: Some(asheville::settings::AshevilleOscillators::names),
+        names: asheville::settings::AshevilleOscillators::names,
         plays: Polyphony::OneVoice,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
         preset: Some(&asheville::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: sid::SID.name,
@@ -412,11 +419,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<sid::settings::SidOscillators>,
         tuning: tuned::<sid::settings::SidOscillators>,
         editor: Some(SavedObjectAccess::of::<sid::settings::SidOscillators>()),
-        names: Some(sid::settings::SidOscillators::names),
+        names: sid::settings::SidOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
         preset: Some(&sid::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: pocket::POCKET.name,
@@ -424,11 +432,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<pocket::settings::PocketOscillators>,
         tuning: tuned::<pocket::settings::PocketOscillators>,
         editor: Some(SavedObjectAccess::of::<pocket::settings::PocketOscillators>()),
-        names: Some(pocket::settings::PocketOscillators::names),
+        names: pocket::settings::PocketOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
         preset: Some(&pocket::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: oh3::ACID.name,
@@ -436,11 +445,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<oh3::settings::Oh3Oscillators>,
         tuning: tuned::<oh3::settings::Oh3Oscillators>,
         editor: Some(SavedObjectAccess::of::<oh3::settings::Oh3Oscillators>()),
-        names: Some(oh3::settings::Oh3Oscillators::names),
+        names: oh3::settings::Oh3Oscillators::names,
         plays: Polyphony::OneVoice,
         range: Suitability::Bass,
         glide: GlideSupport::Offered,
         preset: Some(&oh3::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: drum::DRUM.name,
@@ -448,11 +458,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: |_spec, _rate| CompiledOscillators::Silent,
         tuning: untuned,
         editor: Some(SavedObjectAccess::of::<drum::DrumOscillators>()),
-        names: Some(drum::DrumOscillators::names),
+        names: drum::DrumOscillators::names,
         plays: Polyphony::Hits,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
         preset: Some(&drum::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: kit::KIT.name,
@@ -460,11 +471,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: |_spec, _rate| CompiledOscillators::Silent,
         tuning: untuned,
         editor: None,
-        names: None,
+        names: kit::Kit::names,
         plays: Polyphony::Kit,
         range: Suitability::Kit,
         glide: GlideSupport::Never,
         preset: Some(&kit::preset::PRESET),
+        voices: None,
     },
     OscillatorEntry {
         name: glitch_computer::GLITCH_COMPUTER.name,
@@ -474,11 +486,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         editor: Some(
             SavedObjectAccess::of::<glitch_computer::settings::GlitchComputerOscillators>(),
         ),
-        names: Some(glitch_computer::settings::GlitchComputerOscillators::names),
+        names: glitch_computer::settings::GlitchComputerOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
         preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: glitch_drum::GLITCH_DRUM.name,
@@ -486,11 +499,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<glitch_drum::settings::GlitchDrumOscillators>,
         tuning: tuned::<glitch_drum::settings::GlitchDrumOscillators>,
         editor: Some(SavedObjectAccess::of::<glitch_drum::settings::GlitchDrumOscillators>()),
-        names: Some(glitch_drum::settings::GlitchDrumOscillators::names),
+        names: glitch_drum::settings::GlitchDrumOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
         preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: ultrasawrus::ULTRASAWRUS.name,
@@ -498,11 +512,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<ultrasawrus::settings::UltrasawrusOscillators>,
         tuning: tuned::<ultrasawrus::settings::UltrasawrusOscillators>,
         editor: Some(SavedObjectAccess::of::<ultrasawrus::settings::UltrasawrusOscillators>()),
-        names: Some(ultrasawrus::settings::UltrasawrusOscillators::names),
+        names: ultrasawrus::settings::UltrasawrusOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Chords,
         glide: GlideSupport::Offered,
         preset: None,
+        voices: Some(8),
     },
     OscillatorEntry {
         name: power_cart::POWER_CART.name,
@@ -510,11 +525,12 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<power_cart::settings::PowerCartOscillators>,
         tuning: tuned::<power_cart::settings::PowerCartOscillators>,
         editor: Some(SavedObjectAccess::of::<power_cart::settings::PowerCartOscillators>()),
-        names: Some(power_cart::settings::PowerCartOscillators::names),
+        names: power_cart::settings::PowerCartOscillators::names,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
         preset: None,
+        voices: Some(1),
     },
 ];
 
@@ -911,9 +927,8 @@ mod tests {
     #[test]
     fn every_oscillator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits()
     {
-        for entry in REGISTRY.iter().filter(|entry| entry.names.is_some()) {
-            let editor =
-                entry.editor.expect("an oscillator type on declared settings has an editor");
+        for entry in REGISTRY {
+            let Some(editor) = entry.editor else { continue };
             settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
                 entry.name, &editor,
             );

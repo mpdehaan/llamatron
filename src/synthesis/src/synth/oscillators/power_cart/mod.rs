@@ -15,12 +15,12 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, synths};
 
-use self::settings::{CartChannel, Channel};
+use self::settings::{CartChannel, Channel, PowerCartOscillators};
 pub use self::sound::*;
 use super::chip::SweepDirection;
 use super::text as shared;
 use crate::constants::spec;
-use crate::{declared, Condition, Disconnection, Layout, MatrixOffers, Part, Preset};
+use crate::{declared, Disconnection, MatrixOffers, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
 const SLOWEST_PACE: i64 = 8;
@@ -61,17 +61,32 @@ pub static CONSOLE_TONE: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE, FlagKind)
         .defaulting_to(true);
 
-const ON_TRIANGLE: Condition = Condition::Is(spec::CHIP_VOICE, spec::TRIANGLE);
-
 pub static POWER_CART: Part = Part {
     name: spec::POWER_CART,
     shown_name: text::MSG_POWER_CART_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(1))],
     offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
     },
-    unhooks: &[Disconnection::when(spec::DISCONNECT_AMP, ON_TRIANGLE)],
+    unhooks: &[Disconnection::when(spec::DISCONNECT_AMP, PowerCartOscillators::plays_a_triangle)],
 };
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::synth::testing::part_of;
+
+    #[test]
+    fn the_power_cart_disconnects_the_amp_on_a_triangle_and_on_no_other_voice() {
+        let [disconnection] = POWER_CART.unhooks else { panic!("one disconnection") };
+        assert_eq!(disconnection.connection, spec::DISCONNECT_AMP);
+        for (voice, is_off) in [(spec::TRIANGLE, true), (spec::PULSE, false), (spec::NOISE, false)]
+        {
+            let part = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(voice))]);
+            assert_eq!(disconnection.is_off(&part), is_off, "{voice}");
+        }
+        assert!(!disconnection.is_off(&part_of(spec::POWER_CART, &[])), "the pulse it starts on");
+    }
+}

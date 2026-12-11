@@ -13,7 +13,7 @@ pub use self::settings::AdsrEnvelope;
 pub use self::sound::*;
 use super::{text, LONGEST_DECAY};
 use crate::constants::spec;
-use crate::{declared, Layout, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The longest the ADSR holds full before its decay, in milliseconds, and where its Decay and Sustain start.
 const LONGEST_HOLD: i64 = 2_000;
@@ -32,9 +32,6 @@ pub static SUSTAIN: SettingDeclaration<WholeKind> =
 pub static ADSR: Part = Part {
     name: spec::ADSR,
     shown_name: text::MSG_ADSR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

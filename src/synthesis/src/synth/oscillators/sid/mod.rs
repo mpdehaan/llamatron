@@ -18,7 +18,7 @@ use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub use self::sound::*;
 use super::{text, SidWave};
 use crate::constants::spec;
-use crate::{declared, Layout, Part};
+use crate::{declared, Part};
 
 /// The pulse's width it starts on, in percent of a cycle: a square; and the half steps its second oscillator starts
 /// from the first: a fifth.
@@ -51,9 +51,6 @@ pub static ARPEGGIO: SettingDeclaration<ArpeggioKind> =
 pub static SID: Part = Part {
     name: spec::SID,
     shown_name: text::MSG_SID_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: super::ONE_OSCILLATOR,
     unhooks: &[],
 };

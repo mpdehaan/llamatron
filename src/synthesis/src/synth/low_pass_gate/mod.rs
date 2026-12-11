@@ -18,7 +18,7 @@ pub use self::settings::{GateInAmp, GateInFilter, GatePosition, InAmp, InFilter,
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::{declared, Disconnection, Layout, MatrixOffers, Part, Unit};
+use crate::{declared, Disconnection, MatrixOffers, Part, Unit};
 
 /// A flash's and a ping's length, in tenths of a millisecond, and where each starts; the gate's Open cutoff, in hertz,
 /// and where it starts; where its cell's Response, Memory and Stability start, in percent.
@@ -78,9 +78,6 @@ pub static STABILITY: SettingDeclaration<WholeKind> =
 pub static IN_FILTER: Part = Part {
     name: spec::LOW_PASS_GATE,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
     unhooks: &[Disconnection::always(spec::DISCONNECT_FILTER)],
@@ -105,9 +102,6 @@ pub static GATE_MODE_IN_AMP: SettingDeclaration<ChoiceKind<GateMode>> = SettingD
 pub static IN_AMP: Part = Part {
     name: part_values::LOW_PASS_GATE_AMP,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
     offers: MatrixOffers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.

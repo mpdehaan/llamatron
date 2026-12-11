@@ -13,14 +13,13 @@ use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, ShownRow};
-use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, moved, settings, shown_rows, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 
@@ -85,8 +84,7 @@ fn with_row(sound: &Data, voice: usize, key: RowIndex, value: &PlainValue) -> Op
 fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
     let held = Sound::of(&built_in(sound.clone()));
     let data = Kit::of(&held.part(OSCILLATORS)).voice(voice).map(|voice| voice.to_data());
-    let columns = (VOICE.columns)(&data.unwrap_or(Data::Null));
-    columns.into_iter().flat_map(|column| column.rows).collect()
+    shown_rows(&VOICE, &data.unwrap_or(Data::Null))
 }
 
 /// What a kit plays of notes, each a moment and a MIDI note.
@@ -143,20 +141,6 @@ fn kit_for_hearing() -> Data {
     let long = [middle, long_decay, middle, middle, middle];
     let sound = with_setting(&a_kit(), SNARE, spec::CHOKE, Data::Whole(most_choke));
     with_setting(&sound, KICK, spec::KNOBS, Data::List(long.map(Data::Whole).to_vec()))
-}
-
-/// The values a row is moved to: each of its choices, the ends of its range, or a switch turned the other way.
-fn moved(facts: &ResolvedRow) -> Vec<PlainValue> {
-    if let Some(choices) = &facts.choices {
-        return choices.iter().map(|choice| choice.value.clone()).collect();
-    }
-    if let Some((lowest, highest)) = facts.range {
-        return vec![PlainValue::Whole(lowest), PlainValue::Whole(highest)];
-    }
-    match facts.played {
-        PlainValue::Flag(on) => vec![PlainValue::Flag(!on)],
-        _ => Vec::new(),
-    }
 }
 
 /// Every row of a voice, under the first machine that shows it, changes what the kit plays.
