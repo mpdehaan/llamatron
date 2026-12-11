@@ -36,11 +36,6 @@ pub fn is_on(value: &Data, name: &str) -> bool {
     field(value, name).and_then(Data::as_bool).unwrap_or_default()
 }
 
-/// A truth of a mapping by name, which is on where the mapping says nothing.
-pub fn is_not_off(value: &Data, name: &str) -> bool {
-    field(value, name).and_then(Data::as_bool) != Some(false)
-}
-
 /// A list of a mapping by name, or an empty one.
 pub fn list<'a>(value: &'a Data, name: &str) -> &'a [Data] {
     field(value, name).and_then(Data::as_list).unwrap_or(&[])

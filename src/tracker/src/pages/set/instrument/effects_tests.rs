@@ -11,7 +11,7 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
+use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_FLUTTER_LABEL, MSG_EFFECT_MODE_LABEL,
@@ -26,7 +26,6 @@ use super::tests::{
 };
 use super::wiring::Write;
 use super::*;
-use crate::constants::spec::BYPASS;
 use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
 use crate::playback::sound_spec::{fluid_channel_effects, synth_spec};

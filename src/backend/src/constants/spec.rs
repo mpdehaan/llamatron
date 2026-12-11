@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
 
-pub const FILTER_PER_NOTE: &str = "filter_per_note";
-
 /// The main mixer in the mixers' spec, which the submixers feed.
 pub const MASTER: &str = "master";
 
@@ -12,7 +10,7 @@ pub const MASTER: &str = "master";
 pub const MIXER: &str = "mixer";
 pub const MIXERS: &str = "mixers";
 
-/// Where an instrument stands between the speakers, 0 left, 0.5 the middle, 1 right.
+/// Where an instrument stands between the speakers, 0 left, 50 the middle, 100 right.
 pub const PAN: &str = "pan";
 pub const TUNED_FROM: &str = "tuned_from";
 

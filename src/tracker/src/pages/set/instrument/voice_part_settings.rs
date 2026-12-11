@@ -17,7 +17,9 @@ use llamatron_core::editing::row::CellLine;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{
+    self, BYPASS, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS,
+};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
 use llamatron_synthesis::synth::sound::SynthSound;
@@ -27,7 +29,6 @@ use super::mixer_ref::MixerRef;
 use super::values::{part_label, text};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::constants::spec::BYPASS;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};

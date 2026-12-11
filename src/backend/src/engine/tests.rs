@@ -16,14 +16,14 @@ use super::*;
 use crate::constants::spec::MASTER;
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
-/// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
+/// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in milliseconds as a set holds them;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
 /// renders.
 const FOUR_VOICES: i64 = 4;
 /// An ADSR's attack and release as a set holds them, in milliseconds.
 const QUICK_ATTACK: i64 = 1;
 const SHORT_RELEASE: i64 = 50;
-const GLIDE_SECONDS: f64 = 0.06;
+const GLIDE_MILLISECONDS: i64 = 60;
 const VELOCITY: f64 = 100.0;
 const LOW_C: f64 = 48.0;
 const CHUNK: usize = 128;
@@ -55,7 +55,7 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
         (OSCILLATORS.into(), oscillators),
         (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::VOICES.into(), voices.into()),
-        (spec::GLIDE.into(), GLIDE_SECONDS.into()),
+        (spec::GLIDE.into(), GLIDE_MILLISECONDS.into()),
     ]);
     Box::new(Patch::compiled(&spec, RATE))
 }
@@ -447,13 +447,16 @@ fn key_tracking_follows_a_glide() {
     assert!(between.count() > fewest, "{followed:?}");
 }
 
-/// A drum whose hits overlap, struck by flat hits of some levels together and stopped a while after.
+/// A drum whose hits overlap and play through no filter, struck by flat hits of some levels together and stopped a
+/// while after.
 fn stopped_hits(levels: &[f32]) -> Vec<f32> {
     let oscillators = Data::Map(vec![
         (spec::TYPE.into(), spec::DRUM.into()),
         (spec::OVERLAP.into(), true.into()),
     ]);
-    let spec = Data::Map(vec![(OSCILLATORS.into(), oscillators)]);
+    let no_filter = Data::Map(vec![(spec::TYPE.into(), spec::NONE.into())]);
+    let spec =
+        Data::Map(vec![(OSCILLATORS.into(), oscillators), (SoundWords::FILTER.into(), no_filter)]);
     let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     for level in levels {

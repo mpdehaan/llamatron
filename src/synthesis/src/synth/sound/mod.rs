@@ -6,6 +6,7 @@
 //! the words of its settings and the editor of its object.
 
 mod kind;
+mod played;
 pub mod settings;
 #[cfg(test)]
 mod tests;

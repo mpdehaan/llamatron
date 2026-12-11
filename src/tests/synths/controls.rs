@@ -16,7 +16,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
-    DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
+    BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
 };
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
@@ -26,7 +26,6 @@ use llamatron_synthesis::synth::oscillators::{self, offers_glide};
 use llamatron_synthesis::synth::sound::{editor, setting_names, VOICE_PARTS};
 use llamatron_tests::sounds::{list, modded_only, moved, settings, shown_rows, DRUMS_FROM};
 use llamatron_tests::{set_text, test_names};
-use llamatron_tracker::constants::spec::BYPASS;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::tables::sounds::offered_types;
 

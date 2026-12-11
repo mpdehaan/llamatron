@@ -4,7 +4,6 @@
 //! Playing and exporting sound: real-time playback, the WAV export, the export dialog's work, the data the backend reads, and the built-in sounds.
 
 pub(crate) mod constants;
-pub mod effect_blocks;
 pub mod exporting;
 pub mod instrument_sound;
 pub mod realtime;

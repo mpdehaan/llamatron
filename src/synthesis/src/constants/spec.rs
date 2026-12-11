@@ -47,6 +47,8 @@ pub const BLOCK_SPEED: &str = "_speed";
 pub const BLOCK_TILT: &str = "_tilt";
 pub const BLUR: &str = "blur";
 pub const BOTH: &str = "both";
+/// Whether an effect block is bypassed: its sound flows on to the next block untouched.
+pub const BYPASS: &str = "bypass";
 pub const CC: &str = "cc";
 pub const CHANNEL: &str = "channel";
 pub const CHARACTER: &str = "character";

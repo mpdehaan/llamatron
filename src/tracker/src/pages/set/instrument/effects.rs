@@ -6,7 +6,7 @@
 
 use llamatron_backend::mixers::MIXER_EFFECT_BLOCKS;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::constants::spec::{self, BYPASS};
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
 
@@ -15,7 +15,6 @@ use super::values::{flag, sorted_by_name, text, type_choice};
 use super::voice_part_settings::{SoundOwner, VoicePartRef, VoicePlace};
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;
-use crate::constants::spec::BYPASS;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;

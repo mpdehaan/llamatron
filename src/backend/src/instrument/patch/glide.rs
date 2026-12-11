@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a voice slides from one pitch to the next: the glide's shape and its time.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_synthesis::constants::file_format::GlideShape;
-use llamatron_synthesis::constants::spec::{GLIDE, GLIDE_SHAPE};
-use llamatron_synthesis::dsp::SEMITONES_AN_OCTAVE;
-use llamatron_synthesis::values::{number, word};
+use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, SEMITONES_AN_OCTAVE};
+use llamatron_synthesis::synth::sound::settings::{GLIDE, GLIDE_SHAPE};
+use llamatron_synthesis::synth::sound::SynthSound;
 
 #[derive(Clone, Copy, PartialEq)]
 enum GlideCurve {
@@ -27,13 +27,14 @@ pub(crate) struct Glide {
 }
 
 impl Glide {
-    pub(crate) fn compiled(spec: &Data, rate: f64) -> Self {
-        let shape = match word(spec, GLIDE_SHAPE, GlideShape::FIXED_LOG) {
+    pub(crate) fn compiled(sound: &SynthSound, rate: f64) -> Self {
+        let shape = match sound.get(&GLIDE_SHAPE) {
             GlideShape::FIXED_LINEAR => GlideCurve::FixedLinear,
             GlideShape::LINEAR => GlideCurve::Linear,
             _ => GlideCurve::FixedLog,
         };
-        Self { shape, samples: number(spec, GLIDE, 0.0) * rate }
+        let seconds = sound.get(&GLIDE) as f64 / MILLISECONDS_A_SECOND;
+        Self { shape, samples: seconds * rate }
     }
 
     pub(crate) fn takes_time(self) -> bool {
@@ -56,11 +57,12 @@ impl Glide {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::data::Data;
     use llamatron_synthesis::dsp::testing::RATE;
 
     use super::*;
 
-    const GLIDE_SECONDS: f64 = 0.1;
+    const GLIDE_MILLISECONDS: i64 = 100;
     const A_FIFTH: f64 = 7.0;
     const HALF_THE_TIME: f64 = 0.5;
     const ALL_THE_TIME: f64 = 1.0;
@@ -68,11 +70,12 @@ mod tests {
 
     /// How far from its note a slide of a shape is after a share of the glide's time.
     fn left_after(shape: &str, distance: f64, share: f64) -> f64 {
-        let spec = Data::Map(vec![
-            (GLIDE.into(), GLIDE_SECONDS.into()),
-            (GLIDE_SHAPE.into(), shape.into()),
-        ]);
-        Glide::compiled(&spec, RATE).remaining(distance, share * GLIDE_SECONDS * RATE)
+        let sound = SynthSound::from_data(&Data::map_of(vec![
+            (GLIDE.name(), Data::whole(GLIDE_MILLISECONDS)),
+            (GLIDE_SHAPE.name(), Data::text(shape)),
+        ]));
+        let seconds = GLIDE_MILLISECONDS as f64 / MILLISECONDS_A_SECOND;
+        Glide::compiled(&sound, RATE).remaining(distance, share * seconds * RATE)
     }
 
     #[test]

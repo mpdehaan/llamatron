@@ -72,3 +72,26 @@ fn changing_a_parts_type_starts_the_part_again_and_leaves_the_others() {
     assert_eq!(sound.part(filter), in_preset(spec::OH3, filter));
     assert_eq!(sound.part(spec::OSCILLATORS), oscillators);
 }
+
+/// Every engine's preset, as the engine is sent it, plays each part of a voice whole: the preset's type, and every
+/// value the preset gives a setting of that type.
+#[test]
+fn every_engines_preset_is_played_with_each_part_whole() {
+    let engines = oscillators::REGISTRY.iter().filter(|entry| entry.preset.is_some());
+    for engine in engines.map(|entry| entry.name) {
+        let played = SynthSound::from_data(&sound_of(engine).played());
+        for part in VOICE_PARTS {
+            let preset = in_preset(engine, part);
+            let whole = played.part(part);
+            let kind = preset.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
+            assert_eq!(played.part_type(part), kind, "{engine} {part}");
+            for name in setting_names(part, kind) {
+                let given = preset.get(name).filter(|value| !value.is_null());
+                assert!(
+                    given.is_none_or(|value| whole.get(name) == Some(value)),
+                    "{engine} {name}"
+                );
+            }
+        }
+    }
+}

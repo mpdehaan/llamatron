@@ -47,7 +47,7 @@ use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
 use crate::dsp::resample::StereoPair;
 use crate::registry::{self, Registered};
-use crate::values::{number, word};
+use crate::values::{is_on, number, word};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
@@ -89,6 +89,21 @@ pub fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
         });
     }
     effects
+}
+
+/// The blocks that play, of the most there may be: each that holds an effect and is not bypassed, as it holds it, with
+/// its place among the blocks.
+pub fn playing_blocks(blocks: &[Data], most: usize) -> Data {
+    let plays =
+        |block: &Data| !is_on(block, spec::BYPASS) && word(block, spec::EFFECT, EMPTY) != EMPTY;
+    let placed = blocks.iter().take(most).enumerate().filter(|(_, block)| plays(block)).map(
+        |(place, block)| {
+            let mut placed = block.clone();
+            placed.set(spec::BLOCK, Data::whole(place as i64));
+            placed
+        },
+    );
+    Data::List(placed.collect())
 }
 
 /// An effect block's name when it holds none.
