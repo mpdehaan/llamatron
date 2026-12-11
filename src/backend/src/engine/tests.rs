@@ -572,21 +572,21 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
         .collect()
 }
 
+/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = part_of_defaults(part);
-    if let Data::Map(pairs) = &mut spec {
-        for (key, value) in pairs.iter_mut() {
-            *value = match key.as_str() {
-                Some(spec::TONE) => spec::TONE_A.into(),
-                Some(spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB) => Data::whole(0),
-                Some(spec::FOLD_OVER) => UNFOLDED.into(),
-                Some(spec::ENVELOPE) => Data::whole(FULL_PERCENT),
-                Some(spec::SAWS) => spec::SEVEN.into(),
-                Some(spec::MODE) => spec::NORMAL.into(),
-                Some(spec::HOLD | spec::DECAY) => Data::whole(STEADY_MILLISECONDS),
-                _ => continue,
-            };
-        }
+    for name in llamatron_synthesis::synth::sound::setting_names(OSCILLATORS, part.name) {
+        let steady = match name {
+            spec::TONE => spec::TONE_A.into(),
+            spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB => Data::whole(0),
+            spec::FOLD_OVER => UNFOLDED.into(),
+            spec::ENVELOPE => Data::whole(FULL_PERCENT),
+            spec::SAWS => spec::SEVEN.into(),
+            spec::MODE => spec::NORMAL.into(),
+            spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            _ => continue,
+        };
+        spec.set(name, steady);
     }
     spec
 }

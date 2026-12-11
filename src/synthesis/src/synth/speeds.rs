@@ -20,6 +20,8 @@ const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 /// The Speed at which an LFO runs at audio rate, as a modulator rather than a slow sweep.
 pub const AUDIO_SPEED: &str = part_values::VERY_HIGH;
 pub const MOST_PERCENT: f64 = 100.0;
+/// A new Rate, in percent across its Speed's span.
+pub const DEFAULT_RATE_PERCENT: i64 = 74;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
 pub const RATIOS: &[&str] =
     &["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];

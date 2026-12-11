@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The kinds of key the parts' settings share, each made once: a number drawn as a gauge in a unit, a share in
 //! percent, a number bounded in a unit of its own, a time in milliseconds, a shelf's gain in decibels, a number shown by
-//! the zone it is in, and a choice among numbers each shown by its text.
+//! the zone it is in, a choice among numbers each shown by its text, and an LFO's Rate across its Speed.
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
@@ -13,7 +13,19 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::synths;
 use llamatron_strings::text::fill;
 
+use crate::synth::speeds;
 use crate::{Unit, FULL_PERCENT};
+
+/// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
+pub const fn lfo_rate(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
+    SettingDeclaration::new(name, label, WholeKind::between(0, FULL_PERCENT))
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .shown_as(
+            Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
+                .measured(fill::HERTZ, ReadoutKind::Hertz),
+        )
+        .defaulting_to(speeds::DEFAULT_RATE_PERCENT)
+}
 
 /// A whole number between its ends, drawn as a gauge growing and stepping as its unit does, shown in its unit.
 pub const fn gauge(

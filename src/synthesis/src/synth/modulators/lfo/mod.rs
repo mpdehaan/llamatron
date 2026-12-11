@@ -7,24 +7,21 @@
 
 mod settings;
 
-use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
-use llamatron_core::editing::format::{Format, ReadoutKind};
+use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
-use llamatron_strings::synths;
 use llamatron_strings::text::fill;
 
 pub use self::settings::LfoModulator;
 use super::{constants, text, LfoRestart};
 use crate::constants::spec;
 use crate::synth::speeds as speed;
-use crate::{declared, Layout, MatrixOffers, Part, Unit, FULL_PERCENT};
+use crate::{declared, Layout, MatrixOffers, Part, Unit};
 
-/// A new LFO's Rate, in percent across its Speed's span; and the longest it fades in, in milliseconds.
-const DEFAULT_RATE_PERCENT: i64 = 74;
+/// The longest an LFO fades in, in milliseconds.
 const LONGEST_FADE_IN: i64 = 10_000;
 
 pub static SHAPE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
@@ -50,18 +47,8 @@ pub static DIVISION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
 .defaulting_to(speed::DEFAULT_DIVISION)
 .short(text::MSG_SHORT_RATE);
 /// The Rate, in percent across its Speed's span, shown with the hertz it gives there.
-pub static RATE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    spec::RATE_PERCENT,
-    text::MSG_RATE,
-    WholeKind::between(0, FULL_PERCENT),
-)
-.drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-.shown_as(
-    Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
-        .measured(fill::HERTZ, ReadoutKind::Hertz),
-)
-.defaulting_to(DEFAULT_RATE_PERCENT)
-.short(text::MSG_SHORT_RATE);
+pub static RATE: SettingDeclaration<WholeKind> =
+    declared::lfo_rate(spec::RATE_PERCENT, text::MSG_RATE).short(text::MSG_SHORT_RATE);
 pub static RATIO: SettingDeclaration<WordListKind> =
     SettingDeclaration::new(spec::RATIO, text::MSG_RATIO, WordListKind::as_written(speed::RATIOS))
         .defaulting_to(speed::DEFAULT_RATIO)

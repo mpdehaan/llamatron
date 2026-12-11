@@ -5,6 +5,7 @@
 
 use crate::constants::file_format::{ChipDirection, DutyWords};
 use crate::constants::spec;
+use crate::synth::constants::part_values;
 
 pub const MSG_OSC1_HEADING: &str = "OSC 1";
 pub const MSG_OSC2_HEADING: &str = "OSC 2";
@@ -15,24 +16,47 @@ pub const MSG_FINE: &str = "Fine";
 pub const MSG_OSCILLATORS: &str = "Oscillators";
 pub const MSG_BASIC_NAME: &str = "Basic";
 pub const MSG_MODEL: &str = "Model";
-pub const MSG_ASHEVILLE_MODEL_NAMES: [&str; 2] = ["Classic", "Continuous"];
+pub static MSG_ASHEVILLE_MODEL_NAMES: &[(&str, &str)] =
+    &[(spec::CLASSIC, "Classic"), (spec::CONTINUOUS, "Continuous")];
 pub const MSG_CHARACTER: &str = "Character";
-pub const MSG_ASHEVILLE_CHARACTER_NAMES: [&str; 3] = ["Warm", "Cold Start", "Worn"];
+pub static MSG_ASHEVILLE_CHARACTER_NAMES: &[(&str, &str)] =
+    &[(spec::WARM, "Warm"), (spec::COLD_START, "Cold Start"), (spec::WORN, "Worn")];
 pub const MSG_OSC1_SPEED: &str = "Osc 1 speed";
-pub const MSG_ASHEVILLE_OSC1_SPEED_NAMES: [&str; 4] = ["Audio", "Low", "Medium", "High"];
+/// The Speeds each of Asheville's oscillators offers, beside the words the file writes.
+pub static MSG_ASHEVILLE_SPEED_NAMES: &[(&str, &str)] = &[
+    (part_values::AUDIO, "Audio"),
+    (spec::LOW, "Low"),
+    (spec::MEDIUM, "Medium"),
+    (spec::HIGH, "High"),
+];
 pub const MSG_SHORT_SPEED: &str = "Speed";
 pub const MSG_OSC1_RATE: &str = "Osc 1 rate";
 pub const MSG_SHORT_RATE: &str = "Rate";
 pub const MSG_OSC1_RANGE: &str = "Osc 1 range";
 pub const MSG_SHORT_RANGE: &str = "Range";
 pub const MSG_OSC1_WAVE: &str = "Osc 1 wave";
-pub const MSG_ASHEVILLE_OSC1_WAVE_NAMES: [&str; 6] =
-    ["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"];
+/// The waves Osc 1 and Osc 2 offer, and Osc 3's, beside the words the file writes.
+pub static MSG_ASHEVILLE_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::TRIANGLE, "Triangle"),
+    (spec::SHARK, "Shark tooth"),
+    (spec::SAW, "Saw"),
+    (spec::SQUARE, "Square"),
+    (spec::WIDE, "Wide pulse"),
+    (spec::NARROW, "Narrow pulse"),
+];
+pub static MSG_ASHEVILLE_OSC3_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::TRIANGLE, "Triangle"),
+    (spec::REVERSE_SAW, "Reverse saw"),
+    (spec::SAW, "Saw"),
+    (spec::SQUARE, "Square"),
+    (spec::WIDE, "Wide pulse"),
+    (spec::NARROW, "Narrow pulse"),
+];
 pub const MSG_SHORT_WAVE: &str = "Wave";
 pub const MSG_OSC1_SHAPE: &str = "Osc 1 shape";
 pub const MSG_SHORT_SHAPE: &str = "Shape";
 pub const MSG_OSC1_TUNE: &str = "Osc 1 tune";
-pub const MSG_ASHEVILLE_OSC1_TUNE_UNIT: &str = "{number:+d} ct";
+pub const MSG_ASHEVILLE_TUNE_UNIT: &str = "{number:+d} ct";
 pub const MSG_SHORT_TUNE: &str = "Tune";
 pub const MSG_OSC1_FINE: &str = "Osc 1 fine";
 pub const MSG_SHORT_FINE: &str = "Fine";
@@ -43,29 +67,21 @@ pub const MSG_SHORT_SUB: &str = "Sub";
 pub const MSG_OSC1_ON: &str = "Osc 1 on";
 pub const MSG_SHORT_ON: &str = "On";
 pub const MSG_OSC2_SPEED: &str = "Osc 2 speed";
-pub const MSG_ASHEVILLE_OSC2_SPEED_NAMES: [&str; 4] = ["Audio", "Low", "Medium", "High"];
 pub const MSG_OSC2_RATE: &str = "Osc 2 rate";
 pub const MSG_OSC2_RANGE: &str = "Osc 2 range";
 pub const MSG_OSC2_WAVE: &str = "Osc 2 wave";
-pub const MSG_ASHEVILLE_OSC2_WAVE_NAMES: [&str; 6] =
-    ["Triangle", "Shark tooth", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 pub const MSG_OSC2_SHAPE: &str = "Osc 2 shape";
 pub const MSG_OSC2_TUNE: &str = "Osc 2 tune";
-pub const MSG_ASHEVILLE_OSC2_TUNE_UNIT: &str = "{number:+d} ct";
 pub const MSG_OSC2_FINE: &str = "Osc 2 fine";
 pub const MSG_OSC2_MIX: &str = "Osc 2 mix";
 pub const MSG_OSC2_SUB: &str = "Osc 2 sub";
 pub const MSG_OSC2_ON: &str = "Osc 2 on";
 pub const MSG_OSC3_SPEED: &str = "Osc 3 speed";
-pub const MSG_ASHEVILLE_OSC3_SPEED_NAMES: [&str; 4] = ["Audio", "Low", "Medium", "High"];
 pub const MSG_OSC3_RATE: &str = "Osc 3 rate";
 pub const MSG_OSC3_RANGE: &str = "Osc 3 range";
 pub const MSG_OSC3_WAVE: &str = "Osc 3 wave";
-pub const MSG_ASHEVILLE_OSC3_WAVE_NAMES: [&str; 6] =
-    ["Triangle", "Reverse saw", "Saw", "Square", "Wide pulse", "Narrow pulse"];
 pub const MSG_OSC3_SHAPE: &str = "Osc 3 shape";
 pub const MSG_OSC3_TUNE: &str = "Osc 3 tune";
-pub const MSG_ASHEVILLE_OSC3_TUNE_UNIT: &str = "{number:+d} ct";
 pub const MSG_OSC3_FINE: &str = "Osc 3 fine";
 pub const MSG_OSC3_MIX: &str = "Osc 3 mix";
 pub const MSG_OSC3_SUB: &str = "Osc 3 sub";

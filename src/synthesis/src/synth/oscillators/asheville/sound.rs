@@ -19,9 +19,12 @@
 
 use std::f64::consts::TAU;
 
-use super::oscillator::AshevilleOscillator;
-use super::settings::{AshevilleModel, AshevilleOscillators};
-use super::LOW_RANGE;
+use llamatron_core::editing::described::HasSettings;
+
+use super::settings::AshevilleOscillators;
+use super::{
+    CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
+};
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT, TWICE,
@@ -174,23 +177,24 @@ fn share(percent: i64) -> f64 {
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
-fn oscillator(settings: &AshevilleOscillator) -> Oscillator {
-    let footage = settings.range();
+fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
+    let own = &OSCILLATORS[place];
+    let footage = settings.get(&own.range);
     let range = FOOTAGE_HALF_STEPS
         .iter()
         .find(|(feet, _)| *feet == footage)
         .map_or(0.0, |(_, half_steps)| *half_steps);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
-    let hertz = settings.runs_as_lfo().then(|| settings.rate_hertz());
-    let cents = settings.tune() as f64 + settings.fine() as f64 / TENTHS_A_CENT;
+    let hertz = settings.runs_as_lfo(place).then(|| settings.rate_hertz(place));
+    let cents = settings.get(&own.tune) as f64 + settings.get(&own.fine) as f64 / TENTHS_A_CENT;
     Oscillator {
         range,
-        wave: settings.wave(),
-        shape: share(settings.shape()),
+        wave: settings.get(&own.wave),
+        shape: share(settings.get(&own.shape)),
         cents,
-        mix: share(settings.mix()),
-        on: settings.is_on(),
-        sub: (settings.sub() as f64).clamp(0.0, LOWEST_SUB) as u32,
+        mix: share(settings.get(&own.mix)),
+        on: settings.get(&own.on),
+        sub: (settings.get(&own.sub) as f64).clamp(0.0, LOWEST_SUB) as u32,
         hertz,
     }
 }
@@ -198,17 +202,17 @@ fn oscillator(settings: &AshevilleOscillator) -> Oscillator {
 /// Asheville from its settings: its three oscillators, its Model and Character, and its panel's Noise, Ring, Snap,
 /// Drift and Feedback, the knobs as shares, Feedback none while it is off.
 pub fn compiled(settings: &AshevilleOscillators) -> Asheville {
-    let oscillators = settings.oscillators().each_ref().map(oscillator);
-    let feedback = if settings.is_feedback_on() { share(settings.feedback()) } else { 0.0 };
+    let oscillators = std::array::from_fn(|place| oscillator(settings, place));
+    let feedback = if settings.get(&FEEDBACK_ON) { share(settings.get(&FEEDBACK)) } else { 0.0 };
     let mut asheville = Asheville {
         oscillators,
-        continuous: settings.model() == AshevilleModel::Continuous,
-        character: settings.character(),
-        drift: share(settings.drift()),
+        continuous: settings.is_continuous(),
+        character: settings.get(&CHARACTER),
+        drift: share(settings.get(&DRIFT)),
         feedback,
-        noise: share(settings.noise_level()),
-        ring: share(settings.ring()),
-        snap: settings.is_tune_snap_on(),
+        noise: share(settings.get(&NOISE_LEVEL)),
+        ring: share(settings.get(&RING)),
+        snap: settings.get(&TUNE_SNAP),
         spread: [0.0; OSCILLATOR_COUNT],
         wander_phases: [[0.0; WANDERINGS]; OSCILLATOR_COUNT],
     };

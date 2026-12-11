@@ -277,13 +277,17 @@ fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
 
 /// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
 fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
-    let heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied();
-    ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(heading, entries)])
+    ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(part_column_heading(), entries)])
+}
+
+/// The heading of a column of a type's page that has none of its own: the part's.
+fn part_column_heading() -> Option<&'static str> {
+    lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
 }
 
 /// A column of a type's page under a heading, the part's own where it has none.
 fn column<O>(heading: Option<&str>, rows: Vec<SettingRow<O, ()>>) -> Column<O, ()> {
-    let part_heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied().unwrap_or_default();
+    let part_heading = part_column_heading().unwrap_or_default();
     Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
 }
 
@@ -424,7 +428,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<asheville::settings::AshevilleOscillators>,
         tuning: tuned::<asheville::settings::AshevilleOscillators>,
         editor: Some(SavedObjectAccess::of::<asheville::settings::AshevilleOscillators>()),
-        names: None,
+        names: Some(asheville::settings::AshevilleOscillators::names),
         plays: Polyphony::OneVoice,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
@@ -522,7 +526,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<ultrasawrus::settings::UltrasawrusOscillators>,
         tuning: tuned::<ultrasawrus::settings::UltrasawrusOscillators>,
         editor: Some(SavedObjectAccess::of::<ultrasawrus::settings::UltrasawrusOscillators>()),
-        names: None,
+        names: Some(ultrasawrus::settings::UltrasawrusOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Chords,
         glide: GlideSupport::Offered,

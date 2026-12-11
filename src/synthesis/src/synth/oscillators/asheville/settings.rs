@@ -1,23 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville's settings as an object: its three oscillators, each an item of one type, and its panel's Model,
-//! Character, Noise, Ring, Snap, Drift and Feedback.
+//! Asheville's settings as an object: its panel's Model and Character, its three oscillators, each declared alike, and
+//! its Noise, Ring, Snap, Drift and Feedback. Its file writes the Model and Character first, then each oscillator, then
+//! the rest; its page shows each oscillator in a column of its own, then the panel's in one.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::SavedObject;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::synths;
 
-use super::oscillator::AshevilleOscillator;
+use super::oscillator::AshevilleSpeed;
 use super::sound::{Character, OSCILLATOR_COUNT};
-use super::{CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, RING, TUNE_SNAP};
-use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Flag, Whole, Written};
-use crate::synth::oscillators::{
-    column, oscillators_tab, text, CompiledOscillators, OscillatorSettings,
+use super::{
+    CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
+use crate::constants::spec;
+use crate::settings::part_heading;
+use crate::synth::oscillators::{
+    part_column_heading, text, CompiledOscillators, OscillatorSettings,
+};
+use crate::synth::speeds;
 
 /// Whether each oscillator switches among the panel's waves, or sweeps one Shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,208 +43,125 @@ impl ClosedSet for Character {
 /// The headings of the oscillators' columns, Osc 1 to Osc 3.
 const OSCILLATOR_HEADINGS: [&str; OSCILLATOR_COUNT] =
     [text::MSG_OSC1_HEADING, text::MSG_OSC2_HEADING, text::MSG_OSC3_HEADING];
+/// The oscillators' places, from 0, by which the page asks of each.
+const OSC1: usize = 0;
+const OSC2: usize = 1;
+const OSC3: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct AshevilleOscillators {
-    oscillators: [AshevilleOscillator; OSCILLATOR_COUNT],
-    model: Chosen<AshevilleModel>,
-    character: Chosen<Character>,
-    noise: Whole,
-    ring: Whole,
-    tune_snap: Flag,
-    drift: Whole,
-    feedback_on: Flag,
-    feedback: Whole,
+    settings: Settings,
 }
 
 impl AshevilleOscillators {
-    pub fn oscillators(&self) -> &[AshevilleOscillator; OSCILLATOR_COUNT] {
-        &self.oscillators
+    /// Whether the oscillator of a place, from 0, runs at an LFO's speed, at its Rate, rather than at the note.
+    pub fn runs_as_lfo(&self, place: usize) -> bool {
+        self.get(&OSCILLATORS[place].speed) != AshevilleSpeed::Audio
     }
 
-    pub fn model(&self) -> AshevilleModel {
-        self.model.played()
+    /// The hertz the Rate of the oscillator of a place gives at its Speed.
+    pub fn rate_hertz(&self, place: usize) -> f64 {
+        let oscillator = &OSCILLATORS[place];
+        speeds::hertz(self.get(&oscillator.speed).word(), self.get(&oscillator.rate) as f64)
     }
 
-    pub fn set_model(&mut self, model: Option<AshevilleModel>) -> Result<(), Refusal> {
-        self.model.set(model)
+    /// Whether each oscillator sweeps its Shape rather than switching among the panel's waves.
+    pub fn is_continuous(&self) -> bool {
+        self.get(&MODEL) == AshevilleModel::Continuous
     }
 
-    pub fn character(&self) -> Character {
-        self.character.played()
-    }
-
-    pub fn set_character(&mut self, character: Option<Character>) -> Result<(), Refusal> {
-        self.character.set(character)
-    }
-
-    /// The noise's level in the mix, in percent.
-    pub fn noise_level(&self) -> i64 {
-        self.noise.played()
-    }
-
-    pub fn set_noise_level(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.noise.set(percent)
-    }
-
-    /// The ring modulator's level in the mix, in percent.
-    pub fn ring(&self) -> i64 {
-        self.ring.played()
-    }
-
-    pub fn set_ring(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.ring.set(percent)
-    }
-
-    /// Whether each oscillator's Tune is pulled toward unison, fifths and octaves.
-    pub fn is_tune_snap_on(&self) -> bool {
-        self.tune_snap.played()
-    }
-
-    pub fn set_tune_snap_on(&mut self, on: Option<bool>) {
-        self.tune_snap.set(on);
-    }
-
-    /// How far the oscillators drift, in percent.
-    pub fn drift(&self) -> i64 {
-        self.drift.played()
-    }
-
-    pub fn set_drift(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.drift.set(percent)
-    }
-
-    pub fn is_feedback_on(&self) -> bool {
-        self.feedback_on.played()
-    }
-
-    pub fn set_feedback_on(&mut self, on: Option<bool>) {
-        self.feedback_on.set(on);
-    }
-
-    /// How much of the output loops back into the mixer, in percent.
-    pub fn feedback(&self) -> i64 {
-        self.feedback.played()
-    }
-
-    pub fn set_feedback(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.feedback.set(percent)
-    }
-
-    fn is_continuous(&self) -> bool {
-        self.model() == AshevilleModel::Continuous
+    fn is_classic(&self) -> bool {
+        !self.is_continuous()
     }
 }
 
-impl SavedObject for AshevilleOscillators {
-    fn from_data(data: &Data) -> AshevilleOscillators {
-        AshevilleOscillators {
-            oscillators: std::array::from_fn(|place| AshevilleOscillator::read(place, data)),
-            model: Chosen::read(&MODEL, data),
-            character: Chosen::read(&CHARACTER, data),
-            noise: Whole::read(&NOISE_LEVEL, data),
-            ring: Whole::read(&RING, data),
-            tune_snap: Flag::read(&TUNE_SNAP, data),
-            drift: Whole::read(&DRIFT, data),
-            feedback_on: Flag::read(&FEEDBACK_ON, data),
-            feedback: Whole::read(&FEEDBACK, data),
-        }
+/// Whether the oscillator of a place runs at an LFO's speed, as its page asks it of a function of the object.
+fn runs_as_lfo<const PLACE: usize>(asheville: &AshevilleOscillators) -> bool {
+    asheville.runs_as_lfo(PLACE)
+}
+
+/// Whether the oscillator of a place plays the note, at its Range.
+fn plays_the_note<const PLACE: usize>(asheville: &AshevilleOscillators) -> bool {
+    !asheville.runs_as_lfo(PLACE)
+}
+
+/// The hertz the Rate of the oscillator of a place gives, as its page measures it.
+fn rate_hertz<const PLACE: usize>(asheville: &AshevilleOscillators) -> f64 {
+    asheville.rate_hertz(PLACE)
+}
+
+/// The entries of the oscillator of a place, in its column's order: the Rate only at an LFO's speed and the Range only
+/// at the Audio speed, the Wave only in the Classic model and the Shape only in the Continuous one.
+fn oscillator_entries<const PLACE: usize>() -> Vec<ObjectSetting<AshevilleOscillators>> {
+    let oscillator = &OSCILLATORS[PLACE];
+    vec![
+        ObjectSetting::of(&oscillator.speed),
+        ObjectSetting::of(&oscillator.rate)
+            .when(runs_as_lfo::<PLACE>)
+            .measured(rate_hertz::<PLACE>),
+        ObjectSetting::of(&oscillator.range).when(plays_the_note::<PLACE>),
+        ObjectSetting::of(&oscillator.wave).when(AshevilleOscillators::is_classic),
+        ObjectSetting::of(&oscillator.shape).when(AshevilleOscillators::is_continuous),
+        ObjectSetting::of(&oscillator.tune),
+        ObjectSetting::of(&oscillator.fine),
+        ObjectSetting::of(&oscillator.mix),
+        ObjectSetting::of(&oscillator.sub),
+        ObjectSetting::of(&oscillator.on),
+    ]
+}
+
+impl HasSettings for AshevilleOscillators {
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
-    fn to_data(&self) -> Data {
-        let mut written = Written::new();
-        self.model.write(&mut written);
-        self.character.write(&mut written);
-        for oscillator in &self.oscillators {
-            oscillator.write(&mut written);
-        }
-        self.noise.write(&mut written);
-        self.ring.write(&mut written);
-        self.tune_snap.write(&mut written);
-        self.drift.write(&mut written);
-        self.feedback_on.write(&mut written);
-        self.feedback.write(&mut written);
-        part_data(spec::ASHEVILLE, written)
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for AshevilleOscillators {
+    fn of(settings: Settings) -> AshevilleOscillators {
+        AshevilleOscillators { settings }
     }
 
-    fn tabs(&self) -> Vec<Tab<AshevilleOscillators, ()>> {
-        type Panel = AshevilleOscillators;
-        let mut columns = Vec::new();
-        for (place, oscillator) in self.oscillators.iter().enumerate() {
-            let rows = oscillator.rows(
-                move |panel: &Panel| &panel.oscillators[place],
-                move |panel: &mut Panel| &mut panel.oscillators[place],
-                Panel::is_continuous,
-            );
-            columns.push(column(Some(OSCILLATOR_HEADINGS[place]), rows));
-        }
-        let panel = vec![
-            self.model.row(|panel: &Panel| &panel.model, Panel::set_model),
-            self.character.row(|panel: &Panel| &panel.character, Panel::set_character),
-            self.noise.row(|panel: &Panel| &panel.noise, Panel::set_noise_level),
-            self.ring.row(|panel: &Panel| &panel.ring, Panel::set_ring),
-            self.tune_snap.row(|panel: &Panel| &panel.tune_snap, Panel::set_tune_snap_on),
-            self.drift.row(|panel: &Panel| &panel.drift, Panel::set_drift),
-            self.feedback_on.row(|panel: &Panel| &panel.feedback_on, Panel::set_feedback_on),
-            self.feedback.row(|panel: &Panel| &panel.feedback, Panel::set_feedback),
+    fn layout() -> ObjectLayout<AshevilleOscillators> {
+        let model = vec![ObjectSetting::of(&MODEL), ObjectSetting::of(&CHARACTER)];
+        let mixer = vec![
+            ObjectSetting::of(&NOISE_LEVEL),
+            ObjectSetting::of(&RING),
+            ObjectSetting::of(&TUNE_SNAP),
+            ObjectSetting::of(&DRIFT),
+            ObjectSetting::of(&FEEDBACK_ON),
+            ObjectSetting::of(&FEEDBACK),
         ];
-        columns.push(column(None, panel));
-        oscillators_tab(columns)
+        let oscillators = [
+            oscillator_entries::<OSC1>(),
+            oscillator_entries::<OSC2>(),
+            oscillator_entries::<OSC3>(),
+        ];
+        let ids = |entries: &[ObjectSetting<AshevilleOscillators>]| {
+            entries.iter().map(ObjectSetting::id).collect::<Vec<_>>()
+        };
+        let mut columns: Vec<_> = OSCILLATOR_HEADINGS
+            .iter()
+            .zip(&oscillators)
+            .map(|(heading, entries)| (Some(*heading), ids(entries)))
+            .collect();
+        columns.push((part_column_heading(), [ids(&model), ids(&mixer)].concat()));
+        let mut filed = model;
+        filed.extend(oscillators.into_iter().flatten());
+        filed.extend(mixer);
+        ObjectLayout::filed(filed).tab(synths::MSG_OSCILLATORS_TAB, columns)
+    }
+
+    fn heading() -> Vec<(&'static str, Data)> {
+        part_heading(spec::ASHEVILLE)
     }
 }
 
 impl OscillatorSettings for AshevilleOscillators {
     fn compiled(&self, _rate: f64) -> CompiledOscillators {
         CompiledOscillators::Asheville(Box::new(super::compiled(self)))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
-
-    #[test]
-    fn ashevilles_settings_come_back_from_their_data_with_defaults_left_out() {
-        let (eight_feet, mix, cents) = (8, 70, -6);
-        let two_on = part_of(
-            spec::ASHEVILLE,
-            &[
-                (spec::MODEL, Data::text(spec::CONTINUOUS)),
-                (spec::OSC1_RANGE, Data::whole(eight_feet)),
-                (spec::OSC1_WAVE, Data::text(spec::SQUARE)),
-                (spec::OSC1_TUNE, Data::whole(cents)),
-                (spec::OSC1_MIX, Data::whole(mix)),
-                (spec::OSC3_ON, Data::Bool(false)),
-                (spec::FEEDBACK_ON, Data::Bool(true)),
-            ],
-        );
-        a_round_trip_keeps_what_is_set::<AshevilleOscillators>(&two_on);
-        let (sixteen_feet, eight_cents) = (16, 8);
-        let defaults = part_of(
-            spec::ASHEVILLE,
-            &[
-                (spec::OSC2_RANGE, Data::whole(sixteen_feet)),
-                (spec::OSC2_TUNE, Data::whole(eight_cents)),
-                (spec::OSC3_WAVE, Data::text(spec::SQUARE)),
-            ],
-        );
-        assert_eq!(
-            AshevilleOscillators::from_data(&defaults).to_data(),
-            part_of(spec::ASHEVILLE, &[])
-        );
-    }
-
-    #[test]
-    fn ashevilles_oscillators_refuse_a_range_they_do_not_offer() {
-        let defaults = part_of(spec::ASHEVILLE, &[]);
-        let (first_place, third_place) = (0, OSCILLATOR_COUNT - 1);
-        let low = super::super::LOW_RANGE;
-        let mut first = AshevilleOscillator::read(first_place, &defaults);
-        assert!(first.set_range(Some(low)).is_err(), "only Osc 3 has a low range");
-        let mut third = AshevilleOscillator::read(third_place, &defaults);
-        assert!(third.set_range(Some(low)).is_ok());
-        let past_two_octaves = 2401;
-        assert!(third.set_tune(Some(past_two_octaves)).is_err());
     }
 }

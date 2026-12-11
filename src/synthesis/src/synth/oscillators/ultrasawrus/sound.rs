@@ -5,10 +5,13 @@
 
 use std::f64::consts::{PI, SQRT_2};
 
+use llamatron_core::editing::described::HasSettings;
+
 use super::settings::{ChorusAmount, Saws, UltrasawrusOscillators, Width};
 use super::stack::{
     classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
 };
+use super::{CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::dsp::blep::sine;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::SmoothTanh;
@@ -133,18 +136,18 @@ impl Layers {
 /// Ultrasawrus from its settings, each layer's level a share of full.
 pub fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> CompiledOscillators {
     let share = |percent: i64| percent as f64 / PERCENT;
-    let (width, stereo) = match settings.width() {
+    let (width, stereo) = match settings.get(&WIDTH) {
         Width::Mono => (0.0, Stereo::Mono),
         Width::Half => (HALF_REACH, Stereo::Stereo),
         Width::Wide => (1.0, Stereo::Stereo),
     };
-    let chorus = match settings.chorus() {
+    let chorus = match settings.get(&CHORUS) {
         ChorusAmount::Light => Some(ChorusDepth::Light),
         ChorusAmount::Deep => Some(ChorusDepth::Deep),
         ChorusAmount::Off => None,
     };
-    let low_cut = if settings.is_low_cut_on() { LowCut::On } else { LowCut::Off };
-    let cents = main_cents(settings.saws());
+    let low_cut = if settings.get(&LOW_CUT) { LowCut::On } else { LowCut::Off };
+    let cents = main_cents(settings.get(&SAWS));
     let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
     let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
     let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
@@ -153,12 +156,12 @@ pub fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> CompiledOscilla
         main: lanes(&cents, set, StereoWidth(width)),
         up: lanes(&up, LANES, StereoWidth(width)),
         down: lanes(&down, LANES, StereoWidth(width * OCTAVE_DOWN_REACH)),
-        spread: share(settings.spread()),
+        spread: share(settings.get(&SPREAD)),
         low_cut,
-        octave_up: share(settings.octave_up()),
-        octave_down: share(settings.octave_down()),
-        sub: share(settings.sub()),
-        drive: share(settings.drive()),
+        octave_up: share(settings.get(&OCTAVE_UP)),
+        octave_down: share(settings.get(&OCTAVE_DOWN)),
+        sub: share(settings.get(&SUB)),
+        drive: share(settings.get(&DRIVE)),
         stereo,
         chorus,
         fast_rate: rate * RATE_FACTOR,
