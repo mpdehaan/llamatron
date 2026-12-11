@@ -28,6 +28,11 @@ if [ -n "$changed" ]; then
         npm --prefix "$page" run --silent check
         npm --prefix "$page" run --silent build
     fi
+    # The window's sample pages, made from the tracker's own screens into scratch/, which the window's tests read.
+    if printf '%s\n' "$changed" | grep -q '^src/' || [ ! -f scratch/window_samples/sidebar.json ]; then
+        PATH="$HOME/.cargo/bin:$PATH" cargo run --quiet --manifest-path src/Cargo.toml -p llamatron-ux-samples \
+            --profile commit-check -- scratch/window_samples
+    fi
 fi
 if [ -n "$changed" ]; then
     # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the

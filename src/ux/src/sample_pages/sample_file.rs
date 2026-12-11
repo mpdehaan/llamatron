@@ -7,7 +7,7 @@
 use serde::de::DeserializeOwned;
 
 use crate::sample_pages::constants::{
-    ARRANGE, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, SIDEBAR, TOP_BAR,
+    ARRANGE, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, MADE, SIDEBAR, TOP_BAR,
 };
 
 /// One sample file, which knows its file's name.
@@ -47,9 +47,10 @@ impl SampleFile {
         file_name.strip_suffix(FIXTURE_EXTENSION).unwrap_or(file_name)
     }
 
-    /// The file's text.
+    /// The file's text: the sidebar's from the samples made from the tracker's screens, the rest from the fixtures.
     pub fn text(self) -> std::io::Result<String> {
-        std::fs::read_to_string(std::path::Path::new(FIXTURES).join(self.file_name()))
+        let folder = if self == SampleFile::Sidebar { MADE } else { FIXTURES };
+        std::fs::read_to_string(std::path::Path::new(folder).join(self.file_name()))
     }
 
     /// The file read into its description's type.

@@ -182,6 +182,7 @@ flowchart TD
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `constants`, `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `comparing`, `constants`, `digests`, `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shell_command`, `shots`, `stale_build`, `steps`, `subcommands`, `text`, `workspace` |
 | ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `description`, `keys`, `lights`, `sample_pages`, `testing`, `window` |
+| ux-samples | `src/ux/samples/` | The window's development tool, until the window describes the model: its sample pages made from the tracker's own screens on duck_blur into `scratch/window_samples`, which git leaves out. | `arrange_pages`, `columns`, `screen_pages`, `sidebar_pages` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, and, built with the feature `end-to-end`, the test door. | `commands`, `end_to_end`, `session_thread` |
 <!-- end of the generated diagram -->
 

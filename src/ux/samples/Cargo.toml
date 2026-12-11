@@ -1,0 +1,27 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-ux-samples"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The window's development tool: its sample pages, made from the tracker's own screens on duck_blur, until the window describes the model itself"
+publish = false
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "llamatron-window-samples"
+path = "src/main.rs"
+
+[dependencies]
+llamatron-strings = { path = "../../strings" }
+llamatron-tracker = { path = "../../tracker" }
+llamatron-ux = { path = ".." }
+serde = "1"
+serde_json = "1"
+
+[lints]
+workspace = true

@@ -2189,6 +2189,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-ux-samples"
+version = "0.1.0"
+dependencies = [
+ "llamatron-strings",
+ "llamatron-tracker",
+ "llamatron-ux",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [

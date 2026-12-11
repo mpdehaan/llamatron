@@ -1,0 +1,112 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The maker of the samples: it reads the tracker's screens after keys, walks a page's tabs, and writes each page's
+//! file and the sidebar's.
+
+use std::path::{Path, PathBuf};
+
+use llamatron_ux::description::details::{DetailsDescription, PageColor};
+use llamatron_ux::sample_pages::page_sample::{PageFile, PageView};
+use llamatron_ux::window::page_address::PageAddress;
+use serde::Serialize;
+
+use crate::constants::{JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES};
+use crate::screen_pages::{rows_of, tab_row, tab_sample};
+use crate::screens::ScreenReader;
+
+/// The screens' reader, the folder the samples are written into, and how many files are written.
+pub struct SampleMaker {
+    reader: ScreenReader,
+    folder: PathBuf,
+    pub written: usize,
+}
+
+impl SampleMaker {
+    pub fn of(reader: ScreenReader, folder: &Path) -> SampleMaker {
+        SampleMaker { reader, folder: folder.to_path_buf(), written: 0 }
+    }
+
+    /// The screen after keys; no lines where the set does not open.
+    pub fn screen(&self, keys: &[&str]) -> Vec<String> {
+        self.reader.screen(keys).unwrap_or_default()
+    }
+
+    /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each
+    /// sample with the rows of the page's tallest tab.
+    pub fn tabs(&self, keys: &[&str], color: PageColor) -> Vec<DetailsDescription> {
+        let mut samples: Vec<DetailsDescription> = Vec::new();
+        let mut pressed = keys.to_vec();
+        for _ in 0..MOST_TABS {
+            let lines = self.screen(&pressed);
+            let Some(sample) = tab_row(&lines).and_then(|_| tab_sample(&lines, color)) else {
+                break;
+            };
+            let title = sample.chosen_tab().map(|tab| tab.title.clone());
+            if samples.iter().any(|seen| seen.chosen_tab().map(|tab| tab.title.clone()) == title) {
+                break;
+            }
+            samples.push(sample);
+            pressed.push(PAGEDOWN);
+        }
+        same_box(samples)
+    }
+
+    /// Write a page's file, its tabs' or its views' samples, named by its kind and its object's names.
+    pub fn write_page(
+        &mut self,
+        names: &[&str],
+        address: PageAddress,
+        samples: Samples,
+    ) -> Result<(), String> {
+        let (tabs, views) = match samples {
+            Samples::Tabs(tabs) => (tabs, Vec::new()),
+            Samples::Views(views) => (Vec::new(), views),
+        };
+        let path = self.folder.join(PAGES).join(file_name(names)).with_extension(JSON_EXTENSION);
+        self.write(&path, &PageFile { address, tabs, views })
+    }
+
+    /// Write a value as JSON at a path, its folder made where it is missing.
+    pub fn write(&mut self, path: &Path, value: &impl Serialize) -> Result<(), String> {
+        let text = serde_json::to_string(value).map_err(|problem| problem.to_string())?;
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(|problem| problem.to_string())?;
+        }
+        std::fs::write(path, text).map_err(|problem| problem.to_string())?;
+        self.written += 1;
+        Ok(())
+    }
+
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
+}
+
+/// A page's samples: a tab each, or a view each.
+pub enum Samples {
+    Tabs(Vec<DetailsDescription>),
+    Views(Vec<PageView>),
+}
+
+/// The samples of one page, each with the rows of its tallest tab, so that the tab box keeps its size.
+pub fn same_box(mut samples: Vec<DetailsDescription>) -> Vec<DetailsDescription> {
+    let tallest = samples.iter().map(rows_of).max().unwrap_or_default();
+    for sample in &mut samples {
+        sample.tab_box.rows = tallest;
+    }
+    samples
+}
+
+/// A page file's name: its kind's and its object's names, each a run of lowercase letters and digits.
+fn file_name(names: &[&str]) -> String {
+    let words = names.iter().map(|name| {
+        let marked: String = name
+            .to_lowercase()
+            .chars()
+            .map(|cell| if cell.is_alphanumeric() { cell } else { NAME_MARK })
+            .collect();
+        marked.trim_matches(NAME_MARK).to_string()
+    });
+    words.collect::<Vec<_>>().join(&NAME_JOIN.to_string())
+}

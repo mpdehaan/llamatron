@@ -12,6 +12,9 @@ pub const MSG_WINDOW_SAMPLE_ARRANGE: &str = "Arrange: the grid of scenes and tra
 pub const MSG_WINDOW_SAMPLE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
 pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
 pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of their six states";
+pub const MSG_WINDOW_SAMPLES_USAGE: &str = "usage: llamatron-window-samples FOLDER";
+pub const MSG_WINDOW_SAMPLES_WRITTEN: &str = "the window's samples: {count} files written in {text} seconds";
+pub const ERR_WINDOW_SAMPLES: &str = "the window's samples could not be made: {text}";
 pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
 
 /// What a button says under the pointer: the action, and the key it is pressed with.
