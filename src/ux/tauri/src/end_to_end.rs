@@ -4,7 +4,8 @@
 //! The test door, built only with the feature `end-to-end`. The window opens off the visible screen, where the system
 //! still draws it, so frames keep coming and its timings stay real. Each line of standard input is a step for the
 //! page, sent to it as an event; the page runs the step through the same listeners a person's key or click reaches
-//! and answers through `door_answer`; each answer goes out as one line of standard output after `ANSWER`. The door
+//! and answers through `door_answer`; each answer goes out as one line of standard output after `ANSWER`. Choosing a
+//! system's Edit item is the one step the door does itself, as the system's menu would, answering null. The door
 //! waits for the page to answer before it reads the first step, and the program ends when standard input does.
 
 use std::io::BufRead;
@@ -12,9 +13,13 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use llamatron_ux::actions::edit::SystemItem;
+use serde::Deserialize;
+use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Runtime, State, WebviewWindow};
 
 use crate::constants::READY_ANSWER;
+use crate::platform::choose_system_item;
 
 /// Far past the screen's top left corner; the system keeps a sliver of the window at the screen's edge.
 const OFF_SCREEN: PhysicalPosition<i32> = PhysicalPosition { x: -6000, y: -6000 };
@@ -30,6 +35,13 @@ const STEP_WAIT: Duration = Duration::from_secs(300);
 /// What starts each answer's line, and the line written where the page did not answer.
 const ANSWER_MARK: &str = "ANSWER";
 const NO_ANSWER: &str = "the page did not answer";
+
+/// The step the door does itself, as the system's menu would: a system's Edit item chosen.
+#[derive(Deserialize)]
+#[serde(tag = "step")]
+enum DoorOwnStep {
+    SystemItemChosen { item: SystemItem },
+}
 
 /// Where the page's answers arrive.
 pub(crate) struct TestDoor {
@@ -49,22 +61,41 @@ pub(crate) fn open<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>) ->
     let (answers, arriving) = channel();
     app.manage(TestDoor { answers });
     let app = app.clone();
-    thread::spawn(move || serve(&app, &arriving));
+    let window = window.clone();
+    thread::spawn(move || serve(&app, &window, &arriving));
     Ok(())
 }
 
-/// Every step of standard input sent to the page and answered, once the page listens; then the program ends.
-fn serve<R: Runtime>(app: &AppHandle<R>, arriving: &Receiver<String>) {
+/// Every step of standard input answered, once the page listens: a system's Edit item chosen by the door itself, any
+/// other step sent to the page; then the program ends.
+fn serve<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>, arriving: &Receiver<String>) {
     if is_page_listening(app, arriving) {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            let _ = app.emit(STEP_EVENT, line);
-            let answer = next_answer(arriving, STEP_WAIT).unwrap_or_else(|| NO_ANSWER.to_string());
-            println!("{ANSWER_MARK} {answer}");
+            println!("{ANSWER_MARK} {}", answer(app, window, arriving, line));
         }
     } else {
         println!("{ANSWER_MARK} {NO_ANSWER}");
     }
     app.exit(0);
+}
+
+/// One step's answer: the door's own step done, null where it went well; any other step the page's answer.
+fn answer<R: Runtime>(
+    app: &AppHandle<R>,
+    window: &WebviewWindow<R>,
+    arriving: &Receiver<String>,
+    line: String,
+) -> String {
+    match serde_json::from_str::<DoorOwnStep>(&line) {
+        Ok(DoorOwnStep::SystemItemChosen { item }) => match choose_system_item(window, item) {
+            Ok(()) => Value::Null.to_string(),
+            Err(failure) => failure.to_string(),
+        },
+        Err(_) => {
+            let _ = app.emit(STEP_EVENT, line);
+            next_answer(arriving, STEP_WAIT).unwrap_or_else(|| NO_ANSWER.to_string())
+        }
+    }
 }
 
 /// Whether the page answers the ready step, asked again and again while it loads.

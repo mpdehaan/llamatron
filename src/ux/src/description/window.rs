@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The whole window's description, one optional part a region.
+//! The whole window's description, one optional part a region, and the system's Edit items llamatron takes.
 
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::actions::ActionId;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
@@ -13,7 +14,9 @@ use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 
 /// What the window shows now. A region the same as when it was last described is left out, and the page drops a
-/// description whose revision is older than the last it applied.
+/// description whose revision is older than the last it applied. The system's Edit items that llamatron takes where
+/// no text box has the caret, those whose action applies, come whole every time: the system asks the page whether
+/// each is greyed, and the page answers from them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct WindowDescription {
     /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
@@ -24,4 +27,5 @@ pub struct WindowDescription {
     pub page: Option<PageDescription>,
     pub subwindow: Option<SubwindowDescription>,
     pub info_bar: Option<InfoBarDescription>,
+    pub system_items_taken: Vec<ActionId>,
 }

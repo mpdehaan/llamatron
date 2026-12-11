@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
-// toolkit changes only what differs.
+// toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener.
 import { render } from 'preact';
 import type { WindowDescription } from './generated/descriptions';
+import { takeSystemItems } from './input';
 import { InfoBar } from './shell/InfoBar';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
@@ -37,5 +38,6 @@ export function apply(description: WindowDescription): void {
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.info_bar = description.info_bar ?? shown.info_bar;
+  takeSystemItems(description.system_items_taken);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
 }

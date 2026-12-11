@@ -2,11 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The system's menu bar, built from the window's description of it: llamatron's menus with their items and
-//! shortcuts, the Window menu the system's own, the Help menu where the system puts its search. Each item is named by
-//! its action, sent back to the window as an input when chosen, and greyed afresh after every input.
+//! shortcuts, the Window menu and Edit's Cut, Copy, Paste and Delete the system's own, the Help menu where the system
+//! puts its search. Each of llamatron's items is named by its action, sent back to the window as an input when chosen,
+//! and greyed afresh after every input.
 
+use llamatron_ux::actions::edit::SystemItem;
 use llamatron_ux::actions::{ActionId, MenuPlace, MenuShortcut, ShortcutKey};
-use llamatron_ux::description::menu_bar::{MenuBarDescription, MenuDescription, MenuEntry};
+use llamatron_ux::description::menu_bar::{
+    MenuBarDescription, MenuDescription, MenuEntry, MenuItemDescription,
+};
 use llamatron_ux::window::input::{ChosenAction, UserInput};
 use serde_json::Value;
 use tauri::menu::{
@@ -62,17 +66,43 @@ fn submenu<R: Runtime>(
     };
     for entry in &menu.entries {
         match entry {
-            MenuEntry::Item(item) => {
-                let shortcut = item.shortcut.map(accelerator);
-                let id = item_id(item.action);
-                let made = MenuItem::with_id(app, id, &item.title, !item.is_greyed, shortcut)?;
-                built.append(&made)?;
-                items.push((item.action, made));
-            }
+            MenuEntry::Item(item) => match SystemItem::of(item.action) {
+                Some(system) => built.append(&system_item(app, system, &item.title)?)?,
+                None => {
+                    let made = own_item(app, item)?;
+                    built.append(&made)?;
+                    items.push((item.action, made));
+                }
+            },
             MenuEntry::Menu(under) => built.append(&submenu(app, under, items)?)?,
         }
     }
     Ok(built)
+}
+
+/// One of llamatron's own items, named by its action, with its shortcut.
+fn own_item<R: Runtime>(
+    app: &AppHandle<R>,
+    item: &MenuItemDescription,
+) -> tauri::Result<MenuItem<R>> {
+    let shortcut = item.shortcut.map(accelerator);
+    MenuItem::with_id(app, item_id(item.action), &item.title, !item.is_greyed, shortcut)
+}
+
+/// The system's own Edit item under its action's title, with the system's shortcut. The system greys it and sends it
+/// to the web view, which acts on a text box's text; anywhere else the page passes it on to llamatron's action.
+fn system_item<R: Runtime>(
+    app: &AppHandle<R>,
+    system: SystemItem,
+    title: &str,
+) -> tauri::Result<PredefinedMenuItem<R>> {
+    let title = Some(title);
+    match system {
+        SystemItem::Cut => PredefinedMenuItem::cut(app, title),
+        SystemItem::Copy => PredefinedMenuItem::copy(app, title),
+        SystemItem::Paste => PredefinedMenuItem::paste(app, title),
+        SystemItem::Delete => PredefinedMenuItem::delete(app, title),
+    }
 }
 
 /// The system's Window menu, as Tauri's own menu bar has it.

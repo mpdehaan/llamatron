@@ -7,7 +7,7 @@ export type WindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, };
+revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, system_items_taken: Array<ActionId>, };
 export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, buttons: Array<BarButton>, };
 export type BarButton = { action: ActionId, title: string, hint: string, standing: ActionStanding, starts_group: boolean, };
 export type ActionId = "About" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "Back" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Group" | "Ungroup" | "Sort";

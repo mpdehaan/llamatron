@@ -6,11 +6,13 @@
 // named here are built into the page. An icon is drawn in the color of the text around it, and one icon means one
 // thing wherever it stands.
 import {
+  faArrowDownAZ,
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
   faBezierCurve,
   faBolt,
+  faBurst,
   faChartLine,
   faChevronLeft,
   faChevronRight,
@@ -21,8 +23,11 @@ import {
   faDrum,
   faEllipsis,
   faEye,
+  faFile,
   faFilter,
+  faFolderMinus,
   faFolderOpen,
+  faFolderPlus,
   faGaugeHigh,
   faGear,
   faGears,
@@ -46,6 +51,7 @@ import {
   faStairs,
   faStop,
   faTableCells,
+  faTableColumns,
   faTriangleExclamation,
   faUser,
   faVolumeHigh,
@@ -135,8 +141,12 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Stop: faStop,
   Silence: faXmark,
   InsertScene: faSquarePlus,
+  InsertTrack: faTableColumns,
+  BlankPattern: faFile,
+  Fracture: faBurst,
   SceneView: faEye,
   KeyswitchMap: faKey,
+  ResetPart: faArrowRotateLeft,
   StepsOrPianoRoll: PIANO_KEYBOARD,
   InsertStep: faSquarePlus,
   RemoveStep: faSquareMinus,
@@ -146,6 +156,9 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Keyswitch: faKey,
   Grab: faHand,
   EntrySize: faRulerHorizontal,
+  Group: faFolderPlus,
+  Ungroup: faFolderMinus,
+  Sort: faArrowDownAZ,
 };
 
 export function Icon({ icon }: { icon: Drawing }) {

@@ -26,7 +26,9 @@ type DoorStep =
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
-  | { step: 'TabEnds'; chevrons: number };
+  | { step: 'TabEnds'; chevrons: number }
+  | { step: 'FilterBox' }
+  | { step: 'SystemItem'; event: string; in_box: boolean };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -272,6 +274,31 @@ async function typeFilter(text: string): Promise<object> {
   return { taken, rows: document.querySelectorAll('.sidebar .table-row').length };
 }
 
+/** The sidebar's filter box's text, all of it selected, the caret in the box. */
+function filterBox(): object {
+  const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
+  if (!box) return { error: 'the sidebar has no filter box' };
+  box.focus();
+  box.select();
+  return { text: box.value };
+}
+
+/** A system's Edit item as the web engine raises it, by its clipboard event, in the sidebar's filter box or on the
+ * page: whether the page took the engine's question whether the item is greyed (answering it is not), and whether it
+ * took the item chosen. */
+async function systemItem(event: string, inBox: boolean): Promise<object> {
+  const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
+  if (!box) return { error: 'the sidebar has no filter box' };
+  if (inBox) box.focus();
+  else box.blur();
+  const target = inBox ? box : document.body;
+  const isTaken = (type: string) => !target.dispatchEvent(new ClipboardEvent(type, { bubbles: true, cancelable: true }));
+  const isQuestionTaken = isTaken(`before${event}`);
+  const isChoiceTaken = isTaken(event);
+  await lastAnswer;
+  return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
+}
+
 /** The subwindow over the page: its title and its rows' words, none where no subwindow is open. */
 function subwindow(): object | null {
   const frame = document.querySelector('.subwindow');
@@ -357,6 +384,10 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await typeFilter(step.text));
     case 'Subwindow':
       return JSON.stringify(subwindow());
+    case 'FilterBox':
+      return JSON.stringify(filterBox());
+    case 'SystemItem':
+      return JSON.stringify(await systemItem(step.event, step.in_box));
     case 'TabEnds':
       return JSON.stringify(await tabEnds(step.chevrons));
   }

@@ -17,7 +17,8 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_UNDO,
 };
 
-use crate::actions::{ActionId, ActionPlace, ActionStanding, UserAction};
+use crate::actions::edit::SystemItem;
+use crate::actions::{ActionId, ActionPlace, ActionStanding, MenuPlace, UserAction};
 use crate::description::menu_bar::{MenuBarDescription, MenuDescription, MenuEntry};
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -215,4 +216,15 @@ fn save_and_every_edit_item_are_greyed_while_the_window_holds_no_set() {
     assert!(!is_greyed(file, MSG_WINDOW_OPEN));
     let edit = menu(&menus, MSG_WINDOW_MENU_EDIT);
     assert!(titles(edit).iter().all(|title| is_greyed(edit, title)));
+}
+
+#[test]
+fn cut_copy_paste_and_delete_are_the_systems_and_none_is_taken_while_no_set_is_held() {
+    let edit = UserAction::all().filter(|action| action.menu() == Some(MenuPlace::Edit));
+    let system: Vec<ActionId> =
+        edit.map(|action| action.id).filter(|id| SystemItem::of(*id).is_some()).collect();
+    assert_eq!(system, [ActionId::Cut, ActionId::Copy, ActionId::Paste, ActionId::Delete]);
+    for (name, mut window) in every_window() {
+        assert!(window.description().system_items_taken.is_empty(), "{name}");
+    }
 }

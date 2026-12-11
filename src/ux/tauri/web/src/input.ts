@@ -6,7 +6,9 @@
 // a chevron of tabs alone stay on the page, since how far an area is scrolled is the page's. The web engine's own
 // handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
 // acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
-// leaves the box.
+// leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
+// text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
+// where Rust says that action applies. The system's Delete raises no event outside a text box.
 import { perform } from './bridge';
 import type { ActionId, DragPhase, Modifiers, TargetId, UserInput } from './generated/descriptions';
 import { scrollByArrow, scrollTabsByChevron } from './widgets/scrolling';
@@ -30,6 +32,30 @@ function modifiers(event: KeyboardEvent | PointerEvent): Modifiers {
 /** Whether an element is a text box, which keeps every key typed into it, as a Mac's text box does. */
 function isTextBox(element: EventTarget | null): element is HTMLInputElement {
   return element instanceof HTMLInputElement;
+}
+
+/** The system's Edit items, by the clipboard event the web engine raises when each is chosen, and the word before it
+ * of the event it raises to ask whether the item is greyed. */
+const SYSTEM_ITEMS: Readonly<Record<string, ActionId>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
+const ASKING = 'before';
+
+/** The system's items Rust takes where no text box has the caret, as its last description said. */
+let systemItemsTaken: ActionId[] = [];
+
+export function takeSystemItems(taken: ActionId[]): void {
+  systemItemsTaken = taken;
+}
+
+/** Whether a system's item is greyed, asked by the web engine: an answer refused means it is not. */
+function onSystemItemAsked(event: Event): void {
+  const action = SYSTEM_ITEMS[event.type.slice(ASKING.length)];
+  if (!isTextBox(document.activeElement) && systemItemsTaken.includes(action)) event.preventDefault();
+}
+
+function onSystemItem(event: Event): void {
+  if (isTextBox(document.activeElement)) return;
+  event.preventDefault();
+  send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -152,4 +178,8 @@ export function listenForInputs(): void {
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);
   window.addEventListener('contextmenu', (event) => event.preventDefault());
+  for (const item of Object.keys(SYSTEM_ITEMS)) {
+    window.addEventListener(item, onSystemItem);
+    window.addEventListener(`${ASKING}${item}`, onSystemItemAsked);
+  }
 }

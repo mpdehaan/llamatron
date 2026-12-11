@@ -14,6 +14,7 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
+use crate::actions::edit::system_items_taken;
 use crate::actions::{ActionId, ActionScope, ActionStanding, ButtonBar, UserAction};
 use crate::description::button_bar::bar_buttons;
 use crate::description::info_bar::InfoBarDescription;
@@ -136,6 +137,7 @@ impl UxWindow {
         top_bar.buttons = bar_buttons(self, &[ButtonBar::Top]);
         let mut info_bar = self.notice.clone();
         info_bar.buttons = bar_buttons(self, &ButtonBar::PAGE_BARS);
+        let taken = system_items_taken(self);
         let described = &mut self.described;
         WindowDescription {
             revision: self.revision,
@@ -144,6 +146,7 @@ impl UxWindow {
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
             info_bar: changed(&mut described.info_bar, info_bar),
+            system_items_taken: taken,
         }
     }
 

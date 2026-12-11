@@ -21,6 +21,7 @@ use std::io::{BufRead, BufReader, Lines, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use llamatron_ux::actions::edit::SystemItem;
 use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::window::UxWindow;
@@ -49,14 +50,19 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon; scroll Arrange's
 /// grid to its far corner; click a scroll arrow of the glass's box a number of times; report every name on the glass;
 /// say how the page area is covered; click the button that says a hint under the pointer; type into the sidebar's
-/// filter box; say what the subwindow shows; click the tabs' after-chevron a number of times and say which ends have
-/// more; and, on the headless page alone, save a picture of the page at a path.
+/// filter box; select the filter box's text and say it; raise a system's Edit item as the web engine does, by its
+/// clipboard event, in the filter box or on the page; say what the subwindow shows; click the tabs' after-chevron a
+/// number of times and say which ends have more; on the headless page alone, save a picture of the page at a path; and,
+/// in the real window alone, a step the door does itself: choose a system's Edit item, its action sent to the web view.
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
 pub enum DoorStep {
     Button { hint: String },
     TypeFilter { text: String },
+    FilterBox,
+    SystemItem { event: String, in_box: bool },
+    SystemItemChosen { item: SystemItem },
     Subwindow,
     TabEnds { chevrons: u32 },
     Picture { path: PathBuf },

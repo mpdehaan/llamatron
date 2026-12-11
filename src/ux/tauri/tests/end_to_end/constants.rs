@@ -18,5 +18,7 @@ pub(crate) const PICTURE_EXTENSION: &str = "png";
 pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
+/// The clipboard events the web engine raises for the system's Cut, Copy and Paste.
+pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["cut", "copy", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.
 pub(crate) const TRACK_TABS: u32 = 9;

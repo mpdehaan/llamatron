@@ -24,8 +24,9 @@ path = "tests/end_to_end/main.rs"
 required-features = ["end-to-end"]
 
 [features]
-# The test door: steps read from standard input, run inside the page, answered on standard output.
-end-to-end = []
+# The test door: steps read from standard input, run inside the page, answered on standard output; the door's own
+# step read with serde.
+end-to-end = ["dep:serde"]
 
 # Tauri's and tauri-build's lines are written as Tauri's command-line tool writes them when it packages the app
 # (`make build-app`), with the features `tauri.conf.json` asks for, none, so that packaging leaves this file as it is.
@@ -34,6 +35,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 llamatron-ux = { path = ".." }
+serde = { version = "1", features = ["derive"], optional = true }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

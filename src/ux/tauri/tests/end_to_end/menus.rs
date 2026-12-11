@@ -2,20 +2,73 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The table of actions as the page shows it, on the headless page: the keys list on `F1`, a button of a bar, a
-//! letter typed into a text box, and the row of tabs that scrolls. The system's menu bar is read back by the test
-//! `menu_bar`; choosing one of its items, the system's chooser and a file dropped need the real window and a person.
+//! letter typed into a text box, the system's Edit items as the web engine raises them, and the row of tabs that
+//! scrolls. The system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's
+//! own menu items, the system's chooser and a file dropped need a person too.
 
 use std::fs;
 
+use llamatron_ux::actions::edit::SystemItem;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use serde::Deserialize;
 
-use crate::constants::{KEYS_LIST_PICTURE, LIT, PICTURES, PICTURE_EXTENSION, TRACK_TABS};
+use crate::constants::{
+    KEYS_LIST_PICTURE, LIT, PICTURES, PICTURE_EXTENSION, SYSTEM_ITEM_EVENTS, TRACK_TABS,
+};
 use crate::{from_crate, DoorStep, PageDoor};
 
 /// The keys list's title.
 const KEYS_LIST: &str = "Keys on this page";
+/// What is typed into the filter box, cut from it and pasted back.
+const FILTER_TEXT: &str = "bass 1";
+
+/// Whether the page took the web engine's question whether a system's item is greyed, and the item chosen.
+#[derive(Deserialize, Debug, PartialEq)]
+struct SystemItemRaised {
+    is_question_taken: bool,
+    is_choice_taken: bool,
+}
+
+/// The filter box's text.
+#[derive(Deserialize)]
+struct FilterText {
+    text: String,
+}
+
+/// The system's Cut, Copy and Paste in the filter box, left to the box; on the page while llamatron's actions are
+/// greyed, greyed, and taken by the page for llamatron when chosen.
+const LEFT_TO_THE_BOX: SystemItemRaised =
+    SystemItemRaised { is_question_taken: false, is_choice_taken: false };
+const GREYED_FOR_LLAMATRON: SystemItemRaised =
+    SystemItemRaised { is_question_taken: false, is_choice_taken: true };
+
+#[test]
+fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere() {
+    let mut door = PageDoor::headless();
+    for event in SYSTEM_ITEM_EVENTS {
+        let in_box = DoorStep::SystemItem { event: event.to_string(), in_box: true };
+        assert_eq!(door.ask::<SystemItemRaised>(&in_box), LEFT_TO_THE_BOX, "{event} in the box");
+        let on_page = DoorStep::SystemItem { event: event.to_string(), in_box: false };
+        assert_eq!(
+            door.ask::<SystemItemRaised>(&on_page),
+            GREYED_FOR_LLAMATRON,
+            "{event} on the page"
+        );
+    }
+}
+
+#[test]
+#[ignore = "opens the real window and replaces the clipboard's text: run by make -f Makefile.dev test-window"]
+fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
+    let mut door = PageDoor::in_window();
+    let _: Typed = door.ask(&DoorStep::TypeFilter { text: FILTER_TEXT.to_string() });
+    assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, FILTER_TEXT);
+    door.ask::<()>(&DoorStep::SystemItemChosen { item: SystemItem::Cut });
+    assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, "", "Cut took the box's text");
+    door.ask::<()>(&DoorStep::SystemItemChosen { item: SystemItem::Paste });
+    assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, FILTER_TEXT, "Paste put it back");
+}
 
 /// What the subwindow shows: its title, and its rows' words.
 #[derive(Deserialize, Debug)]
