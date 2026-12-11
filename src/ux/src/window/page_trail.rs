@@ -50,6 +50,11 @@ impl PageTrail {
         self.over.pop();
     }
 
+    /// The breadcrumbs of the pages open over Arrange, from the first opened to the top.
+    pub fn breadcrumbs(&self) -> Vec<String> {
+        self.over.iter().filter_map(|visit| visit.address.breadcrumb()).collect()
+    }
+
     /// Close every page over Arrange.
     pub fn close_all(&mut self) {
         self.over.clear();

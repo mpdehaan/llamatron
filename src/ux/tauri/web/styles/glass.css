@@ -1,21 +1,23 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The glass: one backlit pane in the page region, its pixel type in its own ink, behind a bezel, with faint
-   scanlines. A page's glass that opens over another slides in over it and away again, in the one rectangle. */
+/* The glass: one backlit pane in the page region, one in the sidebar under its list, the clock's and the info bar's,
+   its pixel type in its own ink, behind a bezel, with faint scanlines. A page's glass that opens over another slides
+   in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
+   through, and it cannot be scrolled. */
 
 .glass-stack {
   position: relative;
   flex: 1;
   margin: var(--glass-margin);
   border-radius: var(--glass-corner);
-  overflow: hidden;
+  overflow: clip;
 }
 
-.glass {
-  position: absolute;
-  inset: 0;
-  padding: var(--glass-padding);
+.glass,
+.sidebar-list,
+.clock,
+.info-lcd {
   box-sizing: border-box;
   border-radius: var(--glass-corner);
   background-color: var(--glass-backlight);
@@ -32,6 +34,16 @@
   font-size: var(--glass-size);
   line-height: var(--glass-line);
   overflow: hidden;
+}
+
+/* A page's glass is drawn in a layer of its own, so that what stays in place on the glass under it (Arrange's
+   headers) cannot be drawn over it, and clips without scrolling. */
+.glass {
+  position: absolute;
+  inset: 0;
+  padding: var(--glass-padding);
+  isolation: isolate;
+  overflow: clip;
 }
 
 .glass.arriving {

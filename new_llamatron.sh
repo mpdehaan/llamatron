@@ -3,8 +3,9 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Opens llamatron's window on its sample pages, while the tracker is still the program people play:
-#     ./new_llamatron.sh
+# Opens llamatron's window on its sample pages, while the tracker is still the program people play; --sample NAME
+# opens it on one sample, and --list-samples lists every sample's name with what it shows:
+#     ./new_llamatron.sh [--sample NAME | --list-samples]
 
 set -e
 

@@ -95,3 +95,45 @@ fn the_lights_report_gives_each_light_named_on_arrange_its_state() {
     let first_scene = report.lights.iter().find(|reading| reading.light == named[0]);
     assert_eq!(first_scene.map(|reading| reading.state), Some(LightState::Playing));
 }
+
+/// A click with the main button on a target.
+fn click(target: TargetId) -> UserInput {
+    UserInput::Pointer(PointerPress {
+        target,
+        button: PointerButton::Main,
+        clicks: ClickCount::Single,
+        modifiers: Modifiers::default(),
+    })
+}
+
+/// The top bar the window describes now.
+fn top_bar(window: &mut UxWindow) -> TopBarDescription {
+    window.described.top_bar = None;
+    window.description().top_bar.expect("a top bar forgotten is described again")
+}
+
+#[test]
+fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
+    let mut window = UxWindow::default();
+    let bar = top_bar(&mut window);
+    assert!(!bar.is_playing);
+    window.perform(click(bar.play.target));
+    assert!(top_bar(&mut window).is_playing);
+    window.perform(click(bar.stop.target));
+    assert!(!top_bar(&mut window).is_playing);
+}
+
+#[test]
+fn the_breadcrumbs_name_each_page_over_arrange_and_play_listens_on_a_clips_page() {
+    let mut window = UxWindow::default();
+    let (track, scene) = ("chords", "intro");
+    let on_arrange = top_bar(&mut window);
+    assert!(on_arrange.breadcrumbs.is_empty());
+    window.open_page(PageAddress::Track { track: track.to_string() });
+    assert_eq!(top_bar(&mut window).breadcrumbs, ["track: chords"]);
+    window.open_page(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    let on_clip = top_bar(&mut window);
+    assert_eq!(on_clip.breadcrumbs, ["track: chords", "clip: (intro, chords)"]);
+    assert_eq!(on_clip.play.title, "Listen (L)");
+    assert_ne!(on_arrange.play.title, on_clip.play.title);
+}

@@ -8,7 +8,7 @@ export type WindowDescription = {
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
 revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, };
-export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, };
+export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, play: ButtonDescription, stop: ButtonDescription, is_playing: boolean, };
 export type SidebarDescription = { modes: Array<SidebarMode>, group: ButtonDescription | null, list: ListDescription, buttons: Array<ButtonDescription>, };
 export type SidebarMode = { target: TargetId, letter: string, title: string, is_chosen: boolean, };
 export type ButtonDescription = { target: TargetId, title: string, };
@@ -30,8 +30,8 @@ export type ListHeading = { title: string, cells: number, };
 export type ListRow = { target: TargetId, cells: Array<ListCell>, light: LightId | null, is_new_item: boolean, };
 export type ListCell = { text: string, };
 export type ArrangeDescription = { corner: ArrangeCorner, track_groups: Array<TrackGroup>, scenes: Array<SceneRow>, add_scene: TargetId, cursor: TargetId | null, };
-export type ArrangeCorner = { target: TargetId, play: TargetId, title: string, };
-export type TrackGroup = { tracks: Array<TrackHeader>, add_track: TargetId, };
+export type ArrangeCorner = { target: TargetId, };
+export type TrackGroup = { tracks: Array<TrackHeader>, is_drums: boolean, add_track: TargetId, };
 export type TrackHeader = { target: TargetId, name: string, light: LightId, };
 export type SceneRow = { header: SceneHeader, cells: Array<ArrangeCell>, };
 export type SceneHeader = { target: TargetId, play: TargetId, number: number, name: string, length_text: string, light: LightId, };

@@ -1,30 +1,58 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tests of the real window, through the test door of the program built with the feature `end-to-end`. Each opens
-//! the window off the visible screen, so they run only by `make -f Makefile.dev test-window`, never in the check.
+//! The page's tests, through its test door. Most run the built page headless, with no window, in Playwright's WebKit
+//! (`src/ux/tauri/web/headless_page.mjs`), its calls answered by the program's own calls on Tauri's test runtime:
+//! `make -f Makefile.dev test-page`. Those that need the real window open it, so they are ignored and run only by
+//! `make -f Makefile.dev test-window`, never in the check.
 
+#[path = "../common/mod.rs"]
+mod common;
+
+mod arrange;
+mod constants;
 mod details;
+mod lists;
 mod window;
 
 use std::fmt;
 use std::io::{BufRead, BufReader, Lines, Write};
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
+use llamatron_ux::sample_pages::sample_start::SampleStart;
+use llamatron_ux::window::UxWindow;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::test::MockRuntime;
+use tauri::{App, WebviewWindow};
 
-/// What starts each line the door answers with.
+use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE};
+
+/// What starts each line the door answers with, each call the headless page makes, and each answer to a call.
 const ANSWER_MARK: &str = "ANSWER ";
+const CALL_MARK: &str = "CALL ";
+const RESULT_MARK: &str = "RESULT ";
+
+/// A path from this crate's folder.
+#[cfg(test)]
+pub fn from_crate(path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
+}
 
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): report each region's
 /// box; press keys in turn, each press timed to the frame that shows its change; click the thing on the glass with
 /// these words; drag a field's gauge to a share of its width; say which layout rules the glass breaks; report the tab
-/// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon.
+/// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon; scroll Arrange's
+/// grid to its far corner; click a scroll arrow of the glass's box a number of times; report every name on the glass;
+/// say how the page area is covered; and, on the headless page alone, save a picture of the page at a path.
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
 pub enum DoorStep {
+    Picture { path: PathBuf },
     Regions,
     Press { keys: Vec<String>, count: u32 },
     Click { text: String },
@@ -33,6 +61,20 @@ pub enum DoorStep {
     Boxes,
     Cursor,
     TabsWithoutIcon,
+    ScrollGrid,
+    ScrollArrow { down: bool, count: u32 },
+    Names,
+    Covering,
+}
+
+/// A box on the page, in the page's pixels.
+#[cfg(test)]
+#[derive(Deserialize, Debug, PartialEq, Clone, Copy)]
+pub struct PageBox {
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 /// The median, the 95th of 100 and the slowest of a run's times, in milliseconds.
@@ -74,48 +116,110 @@ impl fmt::Display for PressTimes {
     }
 }
 
-/// The program running with its door open: steps are written to it, and its answers read.
+/// The program on Tauri's test runtime that answers the headless page's calls, and its window.
 #[cfg(test)]
-pub struct WindowDoor {
+type CallAnswerer = (App<MockRuntime>, WebviewWindow<MockRuntime>);
+
+/// A call the headless page makes, as it carries it: the call's name and its arguments.
+#[cfg(test)]
+#[derive(Deserialize)]
+struct PageCall {
+    cmd: String,
+    args: Value,
+}
+
+/// The page running with its door open, headless or in the real window: steps are written to it, and its answers
+/// read; the headless page's calls are answered on the way.
+#[cfg(test)]
+pub struct PageDoor {
     program: Child,
     steps: Option<ChildStdin>,
     answers: Lines<BufReader<ChildStdout>>,
+    calls: Option<CallAnswerer>,
 }
 
 #[cfg(test)]
-impl WindowDoor {
-    /// The program started, its window off the visible screen.
-    pub fn open() -> WindowDoor {
-        let mut program = Command::new(env!("CARGO_BIN_EXE_llamatron-window"))
+impl PageDoor {
+    /// The built page run headless on Arrange.
+    pub fn headless() -> PageDoor {
+        PageDoor::headless_on(None)
+    }
+
+    /// The built page run headless on a sample, as the window's command line opens it.
+    pub fn headless_on(sample: Option<SampleStart>) -> PageDoor {
+        let mut command = Command::new(NODE);
+        command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
+        command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
+        PageDoor::start(command, Some(common::program(UxWindow::on_sample(sample))))
+    }
+
+    /// The program started on Arrange, its window open.
+    pub fn in_window() -> PageDoor {
+        PageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
+    }
+
+    /// The program started on a sample, as its command line opens it, its window open.
+    pub fn in_window_on(sample: SampleStart) -> PageDoor {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
+        command.args([SAMPLE_OPTION, sample.name()]);
+        PageDoor::start(command, None)
+    }
+
+    fn start(mut command: Command, calls: Option<CallAnswerer>) -> PageDoor {
+        let mut program = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
             .expect("the program starts");
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
-        WindowDoor { program, steps, answers }
+        PageDoor { program, steps, answers, calls }
+    }
+
+    /// A line written to the page.
+    fn send(&mut self, line: &str) {
+        let steps = self.steps.as_mut().expect("the door is open");
+        writeln!(steps, "{line}").expect("the line is sent");
+        steps.flush().expect("the line is sent");
+    }
+
+    /// The headless page's call answered by the program's own call.
+    fn answer(&mut self, call: &str) {
+        let call: PageCall = serde_json::from_str(call).expect("a call reads as the page makes it");
+        let (_app, window) =
+            self.calls.as_ref().expect("only the headless page makes its calls through the door");
+        let result = match common::call(window, &call.cmd, call.args) {
+            Ok(value) => json!({ "ok": value }),
+            Err(failure) => json!({ "error": failure }),
+        };
+        self.send(&format!("{RESULT_MARK}{result}"));
+    }
+
+    /// Keys pressed in turn, each timed to the frame that shows its change.
+    pub fn press(&mut self, keys: &[&str]) -> PressTimes {
+        let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
+        let count = u32::try_from(keys.len()).expect("a few keys");
+        self.ask(&DoorStep::Press { keys, count })
     }
 
     /// The page's answer to one step.
     pub fn ask<T: DeserializeOwned>(&mut self, step: &DoorStep) -> T {
-        let line = serde_json::to_string(step).expect("a step is written as JSON");
-        let steps = self.steps.as_mut().expect("the door is open");
-        writeln!(steps, "{line}").expect("the step is sent");
-        steps.flush().expect("the step is sent");
-        let answer = self
-            .answers
-            .by_ref()
-            .map_while(Result::ok)
-            .find_map(|line| line.strip_prefix(ANSWER_MARK).map(str::to_string))
-            .expect("the door answers");
-        serde_json::from_str(&answer)
-            .unwrap_or_else(|_| panic!("the door's answer reads as expected: {answer}"))
+        self.send(&serde_json::to_string(step).expect("a step is written as JSON"));
+        loop {
+            let line = self.answers.next().expect("the door answers").expect("its answer reads");
+            if let Some(call) = line.strip_prefix(CALL_MARK) {
+                self.answer(call);
+            } else if let Some(answer) = line.strip_prefix(ANSWER_MARK) {
+                return serde_json::from_str(answer)
+                    .unwrap_or_else(|_| panic!("the door's answer reads as expected: {answer}"));
+            }
+        }
     }
 }
 
 /// The door closed, which ends the program.
 #[cfg(test)]
-impl Drop for WindowDoor {
+impl Drop for PageDoor {
     fn drop(&mut self) {
         self.steps = None;
         let _ = self.program.wait();

@@ -2,10 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The test door's half in the page: runs each step it is sent through the same listeners a person's key or pointer
-// reaches, times a key from its press to the frame that shows its change, and reads the glass for the layout rules.
+// reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
+// rules.
 import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
-import { brokenRules, fieldBoxes, shownGlass } from './layout_rules';
+import { SCROLL_AREA, SCROLL_BOX } from '../widgets/scrolling';
+import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
 type DoorStep =
   | { step: 'Ready' }
@@ -16,26 +18,41 @@ type DoorStep =
   | { step: 'Layout' }
   | { step: 'Boxes' }
   | { step: 'Cursor' }
-  | { step: 'TabsWithoutIcon' };
+  | { step: 'TabsWithoutIcon' }
+  | { step: 'ScrollGrid' }
+  | { step: 'ScrollArrow'; down: boolean; count: number }
+  | { step: 'Names' }
+  | { step: 'Covering' };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
 
-/** The page's regions, by the names the door reports them under. */
-const REGIONS = { top_bar: '.top-bar', sidebar: '.sidebar', page: '.page-frame', info_bar: '.info-bar' };
+/** The page's regions, by the names the door reports them under; the glass the person sees is reported beside them. */
+const REGIONS = {
+  top_bar: '.top-bar',
+  sidebar: '.sidebar',
+  page: '.page-frame',
+  stripe: '.stripe',
+  info_bar: '.info-bar',
+};
 /** The engine's clock has a grain of a whole millisecond, so two callbacks of one frame may read this far apart. */
 const SAME_FRAME = 4;
 /** The longest wait before a press, so that presses arrive at every phase of the screen's refresh as a person's do. */
 const FRAME = 16;
 const NINETY_FIFTH = 0.95;
+/** The words a thing on the page is pointed at by: a tab's title, a field's label, a table's cell or a name. */
+const WORDS = '.tab-title, .label, .cell, .name';
+
+type Box = { left: number; top: number; width: number; height: number };
+
+function boxOf(element: Element | null | undefined): Box | null {
+  const box = element?.getBoundingClientRect();
+  return box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
+}
 
 function regions(): object {
-  return Object.fromEntries(
-    Object.entries(REGIONS).map(([name, selector]) => {
-      const box = document.querySelector(selector)?.getBoundingClientRect();
-      return [name, box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null];
-    }),
-  );
+  const named = Object.entries(REGIONS).map(([name, selector]) => [name, boxOf(document.querySelector(selector))]);
+  return { ...Object.fromEntries(named), glass: boxOf(shownGlass()) };
 }
 
 /** Every frame's start while a run lasts, to tell whether a frame went by between a key and its paint. */
@@ -75,10 +92,16 @@ function spread(values: number[]): object {
 /** What the window draws, marks such as the cursor's included. */
 const shownText = () => document.getElementById('window')?.innerHTML ?? '';
 
-/** The element on the glass a person would point at by its words: a tab's title or a field's label. */
+/** The words of a thing on the page. */
+function words(element: Element | null | undefined): string | null {
+  return element?.querySelector(WORDS)?.textContent ?? null;
+}
+
+/** The thing a person would point at by its words, on the glass they see first, then in the sidebar. */
 function named(text: string): HTMLElement | undefined {
-  const targets = shownGlass()?.querySelectorAll<HTMLElement>('[data-target]') ?? [];
-  return [...targets].find((element) => element.querySelector('.tab-title, .label')?.textContent === text);
+  const regions = [shownGlass(), document.querySelector('.sidebar')];
+  const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>('[data-target]') ?? [])]);
+  return targets.find((element) => words(element) === text);
 }
 
 function pointer(type: string, element: EventTarget, clientX: number, clientY: number): void {
@@ -86,13 +109,18 @@ function pointer(type: string, element: EventTarget, clientX: number, clientY: n
   element.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
 }
 
+/** A click in the middle of an element, through the page's one pointer listener. */
+function clickOn(element: Element): void {
+  const box = element.getBoundingClientRect();
+  pointer('pointerdown', element, box.left + box.width / 2, box.top + box.height / 2);
+  pointer('pointerup', element, box.left + box.width / 2, box.top + box.height / 2);
+}
+
 /** A click on the named thing, answered and painted. */
 async function click(text: string): Promise<object> {
   const element = named(text);
   if (!element) return { error: `nothing on the glass is named ${text}` };
-  const box = element.getBoundingClientRect();
-  pointer('pointerdown', element, box.left + box.width / 2, box.top + box.height / 2);
-  pointer('pointerup', element, box.left + box.width / 2, box.top + box.height / 2);
+  clickOn(element);
   await lastAnswer;
   await painted();
   return fieldBoxes();
@@ -116,22 +144,98 @@ async function drag(label: string, to: number, moves: number): Promise<object> {
   return { value: named(label)?.querySelector('.value')?.textContent ?? null };
 }
 
-/** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays. Presses never
- * wait for it, as a person's never do. */
+/** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
+ * blinking never ends and is not waited for. Presses never wait for it, as a person's never do. */
 async function settled(): Promise<void> {
-  await Promise.all(document.getAnimations().map((animation) => animation.finished));
+  const slides = document
+    .getAnimations()
+    .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+  await Promise.all(slides.map((animation) => animation.finished));
 }
 
-/** The words of whatever the cursor is on. */
+/** The words of whatever the cursor is on, on the glass and in the sidebar, and whether the sidebar's is in view inside
+ * the area its list scrolls in. */
 function cursor(): object {
-  const marked = shownGlass()?.querySelector('.cursor');
-  return { text: marked?.querySelector('.tab-title, .label')?.textContent ?? null };
+  const row = document.querySelector('.sidebar .cursor');
+  const area = row?.closest(`.${SCROLL_AREA}`);
+  const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
+  return { text: words(shownGlass()?.querySelector('.cursor')), sidebar: words(row), is_sidebar_in_view: isInView };
 }
 
 /** The titles of the tabs drawn without an icon. */
 function tabsWithoutIcon(): string[] {
   const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs .tab') ?? [];
   return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
+}
+
+/** Arrange's grid scrolled to its far corner: how far it went down and across, and where the first track's header and
+ * the first scene's header stood before and after. */
+async function scrollGrid(): Promise<object> {
+  const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
+  if (!grid) return { error: 'Arrange is not shown' };
+  const places = () => ({
+    header: boxOf(grid.querySelector('.track-header')),
+    scene: boxOf(grid.querySelector('.scene-header')),
+  });
+  const before = places();
+  grid.scrollTop = grid.scrollHeight;
+  grid.scrollLeft = grid.scrollWidth;
+  await painted();
+  return { down: grid.scrollTop, across: grid.scrollLeft, before, after: places() };
+}
+
+/** A scroll arrow of the glass's box clicked a number of times: the box's place before and after, the rows its area
+ * moved, and how far the glass itself scrolled. */
+async function scrollArrow(down: boolean, count: number): Promise<object> {
+  const glass = shownGlass();
+  const box = glass?.querySelector<HTMLElement>(`.${SCROLL_BOX}`);
+  const area = box?.querySelector<HTMLElement>(`.${SCROLL_AREA}`);
+  const arrow = box?.querySelector(`[data-scroll-rows="${down ? 1 : -1}"]`);
+  if (!glass || !box || !area || !arrow) return { error: 'no box with scroll arrows is on the glass' };
+  const before = boxOf(box);
+  const row = area.firstElementChild?.getBoundingClientRect().height ?? 1;
+  for (let click = 0; click < count; click += 1) {
+    clickOn(arrow);
+    await painted();
+  }
+  return { before, after: boxOf(box), rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
+}
+
+/** Whether an element shows at its middle, nothing drawn over it there. */
+function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
+  const box = element.getBoundingClientRect();
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  const isInArea = x > area.left && x < area.right && y > area.top && y < area.bottom;
+  const onTop = isInArea ? document.elementFromPoint(x, y) : null;
+  return onTop !== null && element.contains(onTop);
+}
+
+/** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
+ * glass is scrolled, how many of Arrange's headers and cells show, the stripe's caption, and the breadcrumbs. */
+function covering(): object {
+  const stack = document.querySelector<HTMLElement>('.glass-stack');
+  const glass = shownGlass();
+  if (!stack || !glass) return { error: 'the glass is not shown' };
+  const area = stack.getBoundingClientRect();
+  const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
+  return {
+    is_inside: isInside(glass.getBoundingClientRect(), area),
+    scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
+    arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
+    stripe: document.querySelector('.stripe')?.textContent ?? '',
+    breadcrumbs: [...document.querySelectorAll('.crumb')].map((crumb) => crumb.textContent ?? ''),
+  };
+}
+
+/** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */
+function names(): object[] {
+  const shown = [...(shownGlass()?.querySelectorAll<HTMLElement>('.name') ?? [])];
+  return shown.map((name) => ({
+    text: name.textContent,
+    title: name.title,
+    is_cut: name.scrollWidth > name.clientWidth,
+    ends_in_cut: getComputedStyle(name).textOverflow === CUT,
+  }));
 }
 
 async function press(keys: string[], count: number): Promise<object> {
@@ -179,6 +283,14 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(cursor());
     case 'TabsWithoutIcon':
       return JSON.stringify(tabsWithoutIcon());
+    case 'ScrollGrid':
+      return JSON.stringify(await scrollGrid());
+    case 'ScrollArrow':
+      return JSON.stringify(await scrollArrow(step.down, step.count));
+    case 'Names':
+      return JSON.stringify(names());
+    case 'Covering':
+      return JSON.stringify(covering());
   }
 }
 

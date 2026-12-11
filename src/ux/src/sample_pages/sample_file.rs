@@ -6,9 +6,9 @@
 use serde::de::DeserializeOwned;
 
 use crate::sample_pages::constants::{
-    ARRANGE, CLIP_SETTINGS, FIXTURES, INFO_BAR_REFUSAL, LIGHTS, SIDEBAR_PATTERNS, TOP_BAR,
-    TRACK_ACCOMPANIMENT, TRACK_ARP, TRACK_CHORDS, TRACK_MIDI_CCS, TRACK_MORE_GENERATORS,
-    TRACK_MUSICIAN, TRACK_PHRASING, TRACK_SETTINGS, TRACK_TIMING,
+    ARRANGE, CLIP_SETTINGS, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS,
+    SIDEBAR_PATTERNS, TOP_BAR, TRACK_ACCOMPANIMENT, TRACK_ARP, TRACK_CHORDS, TRACK_MIDI_CCS,
+    TRACK_MORE_GENERATORS, TRACK_MUSICIAN, TRACK_PHRASING, TRACK_SETTINGS, TRACK_TIMING,
 };
 
 /// One sample file, which knows its file's name.
@@ -83,6 +83,12 @@ impl SampleFile {
             SampleFile::SidebarPatterns => SIDEBAR_PATTERNS,
             SampleFile::Lights => LIGHTS,
         }
+    }
+
+    /// The sample's name: its file's name without its extension.
+    pub fn name(self) -> &'static str {
+        let file_name = self.file_name();
+        file_name.strip_suffix(FIXTURE_EXTENSION).unwrap_or(file_name)
     }
 
     /// The file's text.

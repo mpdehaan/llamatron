@@ -21,6 +21,14 @@ pub const TRACK_MORE_GENERATORS: &str = "track_more_generators.json";
 pub const CLIP_SETTINGS: &str = "clip_settings.json";
 pub const SIDEBAR_PATTERNS: &str = "sidebar_patterns.json";
 pub const LIGHTS: &str = "lights.json";
+/// What ends every sample file's name; a sample is named on the command line without it.
+pub const FIXTURE_EXTENSION: &str = ".json";
+/// The stress table's name on the command line, beside the sample files'.
+pub const STRESS_TABLE: &str = "stress_table";
+
+/// The window's options: open on a named sample; list the samples with what each shows.
+pub const SAMPLE_OPTION: &str = "--sample";
+pub const LIST_SAMPLES_OPTION: &str = "--list-samples";
 
 /// The stress table: 1,300 cells, every one of which changes on any key.
 pub const STRESS_ROWS: u32 = 50;

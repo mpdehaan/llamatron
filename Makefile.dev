@@ -30,18 +30,24 @@ test:  ## every crate's tests, in the quick build
 test-release:  ## every crate's tests, in the release build the push holds
 	$(CARGO) test $(MANIFEST) --workspace --release --quiet
 
-# The window's tests that open the real window, off the visible screen, one at a time; never run by the check.
+# The page's tests through its test door: those of the page, run headless in Playwright's WebKit, which opens no
+# window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks.
 WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-to-end --profile commit-check \
 	--test end_to_end
-.PHONY: test-window measure-window
+.PHONY: test-page test-window measure-window
 
-test-window:  ## the window's tests through its test door, each opening the window off the visible screen
+test-page:  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
 	npm --prefix src/ux/tauri/web run --silent build
-	$(WINDOW_TESTS) -- --test-threads=1
+	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
+	$(WINDOW_TESTS)
 
-measure-window:  ## the window's speed: a key pressed 200 times through the test door, its numbers printed
+test-window:  ## the tests that need the real window, each opening it; run only by a person
 	npm --prefix src/ux/tauri/web run --silent build
-	$(WINDOW_TESTS) -- --ignored --nocapture painted_inside_the_budget
+	$(WINDOW_TESTS) -- --ignored --skip inside_the_budget --test-threads=1
+
+measure-window:  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
+	npm --prefix src/ux/tauri/web run --silent build
+	$(WINDOW_TESTS) -- --ignored --nocapture --test-threads=1 inside_the_budget
 
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh

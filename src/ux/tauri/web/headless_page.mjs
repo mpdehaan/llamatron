@@ -1,0 +1,96 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The built page run headless, with no window, in Playwright's WebKit, for the page's tests: the page's calls to Rust
+// go out on standard output as `CALL` lines and their answers come back on standard input as `RESULT` lines, in
+// order, so the test answers them through the program's own calls; every other line of standard input is a test door
+// step, given to the page's door as the window's door gives it, and the door's answer goes out after `ANSWER`. The
+// step `Picture` is this program's own: it saves a picture of the page. It ends when standard input does.
+//
+//     node src/ux/tauri/web/headless_page.mjs DIST_FOLDER
+import { createInterface } from 'node:readline';
+import { join } from 'node:path';
+import { webkit } from 'playwright';
+
+/** The smallest window the page must look right in (answer 979), in the page's pixels. */
+const VIEWPORT = { width: 1280, height: 800 };
+/** Where the page is served from; nothing is fetched there, every file comes from the built page's folder. */
+const ORIGIN = 'http://llamatron.page';
+const CALL_MARK = 'CALL ';
+const RESULT_MARK = 'RESULT ';
+const ANSWER_MARK = 'ANSWER ';
+/** The calls that never reach Rust: the door's listener, and the door's answer. */
+const LISTEN = 'plugin:event|listen';
+const DOOR_ANSWER = 'door_answer';
+const DESCRIBE = 'describe';
+const DOOR_EVENT = 'door-step';
+const PICTURE = 'Picture';
+const SAVED = 'saved';
+
+const [dist] = process.argv.slice(2);
+const browser = await webkit.launch({ headless: true });
+const page = await browser.newPage({ viewport: VIEWPORT });
+page.on('pageerror', (error) => console.error(`the page failed: ${error.message}`));
+
+/** The page's calls waiting for Rust's answer, oldest first. */
+const waiting = [];
+/** Settled once the page has its first description, before which no step is given. */
+let markDescribed;
+const described = new Promise((resolve) => (markDescribed = resolve));
+await page.exposeFunction('llamatronCall', async (cmd, args) => {
+  if (cmd === DOOR_ANSWER) {
+    process.stdout.write(`${ANSWER_MARK}${args.text}\n`);
+    return null;
+  }
+  process.stdout.write(`${CALL_MARK}${JSON.stringify({ cmd, args })}\n`);
+  const result = await new Promise((answered) => waiting.push(answered));
+  if (cmd === DESCRIBE) setTimeout(markDescribed);
+  if ('error' in result) throw new Error(JSON.stringify(result.error));
+  return result.ok;
+});
+
+/** The engine's half of the bridge, as the window's web engine gives it to the page. */
+await page.addInitScript(
+  ({ listen, doorEvent }) => {
+    const callbacks = new Map();
+    window.__TAURI_INTERNALS__ = {
+      transformCallback(callback) {
+        const id = callbacks.size + 1;
+        callbacks.set(id, callback);
+        return id;
+      },
+      async invoke(cmd, args) {
+        if (cmd !== listen) return window.llamatronCall(cmd, args ?? {});
+        if (args.event === doorEvent) window.llamatronDoor = callbacks.get(args.handler);
+        return args.handler;
+      },
+    };
+  },
+  { listen: LISTEN, doorEvent: DOOR_EVENT },
+);
+await page.route(`${ORIGIN}/**`, (route) => {
+  const path = new URL(route.request().url()).pathname;
+  return route.fulfill({ path: join(dist, path === '/' ? 'index.html' : path) });
+});
+
+/** A step given to the page's door once the page has drawn its first description; a picture taken here. */
+async function step(line) {
+  await described;
+  await page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame)));
+  const { step: name, path } = JSON.parse(line);
+  if (name !== PICTURE) {
+    // Given, never awaited: the step answers through the door, and the test may end the page once it has.
+    await page.evaluate(([event, payload]) => void window.llamatronDoor({ event, id: 0, payload }), [DOOR_EVENT, line]);
+    return;
+  }
+  await page.screenshot({ path });
+  process.stdout.write(`${ANSWER_MARK}${JSON.stringify(SAVED)}\n`);
+}
+
+const lines = createInterface({ input: process.stdin });
+lines.on('line', (line) => {
+  if (line.startsWith(RESULT_MARK)) waiting.shift()?.(JSON.parse(line.slice(RESULT_MARK.length)));
+  else void step(line);
+});
+lines.on('close', () => void browser.close());
+await page.goto(`${ORIGIN}/`);

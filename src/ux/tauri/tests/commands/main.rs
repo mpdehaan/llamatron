@@ -3,24 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page's three calls, through Tauri's test runtime, with no window and no web engine.
 
+#[path = "../common/mod.rs"]
+mod common;
 mod constants;
 
 use llamatron_ux::description::info_bar::InfoBarDescription;
 use llamatron_ux::lights::LightReport;
 use llamatron_ux::window::UxWindow;
-use llamatron_ux_tauri::constants::MAIN_WINDOW;
 use llamatron_ux_tauri::session_thread::SessionThread;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use tauri::ipc::{CallbackFn, InvokeBody};
-use tauri::test::{
-    get_ipc_response, mock_builder, mock_context, noop_assets, MockRuntime, INVOKE_KEY,
-};
-use tauri::webview::InvokeRequest;
-use tauri::{App, Manager, WebviewWindow, WebviewWindowBuilder};
+use tauri::test::MockRuntime;
+use tauri::{App, Manager, WebviewWindow};
 
-use crate::constants::{DESCRIBE, LIGHTS, PAGE_ORIGIN, PERFORM};
+use crate::constants::{DESCRIBE, LIGHTS, PERFORM};
 
 /// The window's description as the page reads it: which regions it gives, and the info bar's.
 #[cfg(test)]
@@ -46,33 +43,17 @@ impl WindowAnswer {
     }
 }
 
-/// The program with its calls and a window named as the real one is, on the test runtime.
+/// The program on the test runtime, on Arrange.
 #[cfg(test)]
 fn program() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    let session = SessionThread::start(UxWindow::default());
-    let app = llamatron_ux_tauri::with_commands(mock_builder(), session)
-        .build(mock_context(noop_assets()))
-        .expect("the program builds");
-    let window = WebviewWindowBuilder::new(&app, MAIN_WINDOW, Default::default())
-        .build()
-        .expect("its window");
-    (app, window)
+    common::program(UxWindow::default())
 }
 
 /// The answer to one call, as the page reads it.
 #[cfg(test)]
 fn call<T: DeserializeOwned>(window: &WebviewWindow<MockRuntime>, command: &str, body: Value) -> T {
-    let request = InvokeRequest {
-        cmd: command.into(),
-        callback: CallbackFn(0),
-        error: CallbackFn(1),
-        url: PAGE_ORIGIN.parse().expect("the page's origin is a web address"),
-        body: InvokeBody::Json(body),
-        headers: Default::default(),
-        invoke_key: INVOKE_KEY.to_string(),
-    };
-    let answer = get_ipc_response(window, request).expect("the call is answered");
-    answer.deserialize().expect("the answer reads as the page reads it")
+    let answer = common::call(window, command, body).expect("the call is answered");
+    serde_json::from_value(answer).expect("the answer reads as the page reads it")
 }
 
 /// A key pressed with no modifier, as the page sends it.

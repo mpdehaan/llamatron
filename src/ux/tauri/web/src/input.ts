@@ -2,10 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page's one listener for keys and one for pointers. Each input goes to Rust as it is, naming the target found on
-// the element; nothing here decides what an input means. The web engine's own handling of a key is stopped (moving
+// the element; nothing here decides what an input means. A scroll arrow alone stays on the page, since how far an
+// area is scrolled is the page's. The web engine's own handling of a key is stopped (moving
 // focus, scrolling, going back), except a Command chord's, which the menu bar acts on only when the page lets it go.
 import { perform } from './bridge';
 import type { DragPhase, Modifiers, TargetId, UserInput } from './generated/descriptions';
+import { scrollByArrow } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
 export let lastAnswer: Promise<number> = Promise.resolve(0);
@@ -89,6 +91,7 @@ function askFrame(): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
+  if (event.target instanceof Element && scrollByArrow(event.target)) return;
   const element = targetElement(event.target as Element | null);
   if (!element) return;
   event.preventDefault();

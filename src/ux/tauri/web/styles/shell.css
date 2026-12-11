@@ -58,8 +58,11 @@ body {
 
 .breadcrumbs {
   display: flex;
+  align-items: center;
   gap: var(--gap);
-  padding: var(--gap) calc(var(--gap) * 2) 0;
+  height: var(--breadcrumbs-height);
+  padding: 0 calc(var(--gap) * 2);
+  flex-shrink: 0;
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
@@ -86,12 +89,34 @@ body {
   color: var(--label-ink);
 }
 
+/* The clock on its pane of glass, as an LCD's digits, at the bar's right beside Play and Stop. */
 .clock {
   margin-left: auto;
-  font-family: var(--font-numbers);
-  font-size: var(--number-size);
-  font-weight: var(--number-weight);
-  color: var(--number-ink);
+  min-width: var(--clock-width);
+  padding: 0 var(--clock-padding);
+  font-size: var(--clock-size);
+  line-height: var(--clock-line);
+  text-align: right;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  height: var(--clock-line);
+  padding: 0 var(--clock-padding);
+  border: var(--hairline) solid var(--panel-border);
+  border-radius: calc(var(--panel-corner) / 2);
+  color: var(--label-ink);
+  cursor: pointer;
+}
+
+.transport:hover {
+  color: var(--heading-ink);
+}
+
+.transport.lit {
+  color: var(--green-lit);
+  box-shadow: var(--light-glow) var(--green-glow);
 }
 
 .middle {
@@ -102,8 +127,68 @@ body {
 }
 
 .sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
   width: var(--sidebar-width);
+  padding: var(--gap);
+  box-sizing: border-box;
   flex-shrink: 0;
+}
+
+.modes {
+  display: flex;
+  justify-content: space-between;
+}
+
+.mode,
+.group,
+.sidebar-buttons .button {
+  padding: calc(var(--gap) / 2) var(--gap);
+  border: var(--hairline) solid var(--panel-border);
+  border-radius: calc(var(--panel-corner) / 3);
+  color: var(--label-ink);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+  cursor: pointer;
+}
+
+.mode:hover,
+.group:hover,
+.sidebar-buttons .button:hover {
+  color: var(--heading-ink);
+}
+
+.mode.chosen {
+  background: var(--label-ink);
+  color: var(--ground-dark);
+}
+
+.sidebar-heading {
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
+  text-transform: uppercase;
+  color: var(--heading-ink);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.sidebar-list {
+  flex: 1;
+  min-height: 0;
+  padding: var(--gap);
+}
+
+.sidebar-buttons {
+  display: flex;
+  gap: var(--gap);
 }
 
 .page-frame {
@@ -126,24 +211,35 @@ body {
   flex-shrink: 0;
 }
 
+/* The info bar: a pane of glass across the foot, in the same place and of the same height on every page. */
 .info-bar {
   display: flex;
-  align-items: center;
-  gap: var(--gap);
   height: var(--info-bar-height);
-  padding: 0 calc(var(--gap) * 2);
+  padding: var(--gap);
+  box-sizing: border-box;
   flex-shrink: 0;
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--label-ink);
 }
 
-.info-bar.refusal {
-  color: var(--heading-ink);
+.info-lcd {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--glass-cell);
+  padding: 0 calc(var(--gap) * 2);
+  font-size: var(--info-size);
+  line-height: var(--info-line);
+  white-space: pre;
 }
 
+.info-bar.refusal .info-lcd {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+/* An icon stands as tall as the capitals of the text beside it, wherever it is. */
 .icon {
   width: var(--icon-size);
   height: var(--icon-size);
+  flex-shrink: 0;
   fill: currentColor;
 }

@@ -1,14 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The layout rules, each a few lines that read the real boxes of the glass the person sees and say what breaks it;
-// the test door runs them. Rule 5, that nothing moves from tab to tab or as a value steps, is held by comparing the
-// boxes `fieldBoxes` gives before and after.
+// The layout rules, each a few lines that read the real boxes of what the person sees and say what breaks it; the test
+// door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
+// every page, is held by comparing the boxes the door's `Regions` gives from page to page; rule 5, that nothing moves
+// from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
+import { SCROLL_AREA } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
 /** The characters a cell is measured over, so that one character's rounding does not count. */
 const CELLS_MEASURED = 100;
+/** The cut a name too long for its cell ends in. */
+export const CUT = 'ellipsis';
+/** What an element that draws all it holds says of its overflow, and the most two boxes may share as one border. */
+const VISIBLE = 'visible';
+const SHARED_BORDER = 1;
 
 /** The glass the person sees: the one on top, never one sliding away. */
 export function shownGlass(): HTMLElement | null {
@@ -31,12 +38,16 @@ function isOneEdge(edges: number[]): boolean {
   return edges.every((edge) => Math.abs(edge - edges[0]) < SAME_EDGE);
 }
 
+function all(region: HTMLElement, selector: string): HTMLElement[] {
+  return [...region.querySelectorAll<HTMLElement>(selector)];
+}
+
 function columns(glass: HTMLElement): HTMLElement[] {
-  return [...glass.querySelectorAll<HTMLElement>('.column')];
+  return all(glass, '.column');
 }
 
 function parts(column: HTMLElement, part: 'label' | 'value'): HTMLElement[] {
-  return [...column.querySelectorAll<HTMLElement>(`.field > .${part}`)];
+  return all(column, `.field > .${part}`);
 }
 
 /** Rule 1: every value in a column starts at the same left edge; every label the same. */
@@ -65,16 +76,108 @@ function columnsMeasure(glass: HTMLElement): string[] {
   });
 }
 
+/** Whether an element stands inside an area of the region that scrolls inside its own box, where it may lie out of
+ * sight. */
+function isScrolledAway(element: HTMLElement, region: HTMLElement): boolean {
+  const area = element.parentElement?.closest(`.${SCROLL_AREA}`);
+  return area !== null && area !== undefined && region.contains(area);
+}
+
+/** Whether one box lies wholly inside another. */
+export function isInside(inner: DOMRect, outer: DOMRect): boolean {
+  const edge = SAME_EDGE;
+  return (
+    inner.left >= outer.left - edge &&
+    inner.top >= outer.top - edge &&
+    inner.right <= outer.right + edge &&
+    inner.bottom <= outer.bottom + edge
+  );
+}
+
+/** Two boxes overlap where they share more than a hairline border, as tabs drawn side by side share theirs. */
+function overlaps(one: DOMRect, other: DOMRect): boolean {
+  const across = Math.min(one.right, other.right) - Math.max(one.left, other.left);
+  const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+  return across > SHARED_BORDER && down > SHARED_BORDER;
+}
+
+/** Whether an element clips what it holds, so that what runs past its box is cut or scrolled, never drawn. */
+function isClipping(element: HTMLElement): boolean {
+  return getComputedStyle(element).overflowX !== VISIBLE;
+}
+
+/** Whether a clipping element's contents run past its box: down, or across where it is no name cut with "…". */
+function runsPast(element: HTMLElement): boolean {
+  if (element.clientWidth === 0 || !isClipping(element)) return false;
+  const isCutName = getComputedStyle(element).textOverflow === CUT;
+  const across = element.scrollWidth > element.clientWidth + SAME_EDGE && !isCutName;
+  return across || element.scrollHeight > element.clientHeight + SAME_EDGE;
+}
+
+/** Rule 3: nothing overlaps; nothing runs past the region; only an area that says it scrolls scrolls. */
+function nothingOverlapsOrRunsPast(region: HTMLElement): string[] {
+  const box = region.getBoundingClientRect();
+  const placed = all(region, `[data-target], .${SCROLL_AREA}`).filter((element) => !isScrolledAway(element, region));
+  const outside = placed
+    .filter((element) => !isInside(element.getBoundingClientRect(), box))
+    .map((element) => `3: "${element.textContent}" runs past its region`);
+  const overlapping = placed.flatMap((element, at) =>
+    placed
+      .slice(at + 1)
+      .filter((other) => !element.contains(other) && !other.contains(element))
+      .filter((other) => overlaps(element.getBoundingClientRect(), other.getBoundingClientRect()))
+      .map((other) => `3: "${element.textContent}" overlaps "${other.textContent}"`),
+  );
+  const scrolling = [region, ...all(region, '*')]
+    .filter((element) => !element.classList.contains(SCROLL_AREA) && runsPast(element))
+    .map((element) => `3: ${element.className || element.tagName} holds more than it shows, though it does not scroll`);
+  return [...outside, ...overlapping, ...scrolling];
+}
+
+/** Rule 6: a table's gaps between columns are all the one gap; its rows touch with no empty row between. */
+function tablesTouch(region: HTMLElement): string[] {
+  return all(region, '.table').flatMap((table, at) => {
+    const rows = all(table, '.table-row:not(.heading)').map((row) => row.getBoundingClientRect());
+    const gaps = all(table, '.table-row').flatMap((row) => {
+      const cells = all(row, '.cell').map((cell) => cell.getBoundingClientRect());
+      return cells.slice(1).map((cell, before) => cell.left - cells[before].right);
+    });
+    const parted = rows.slice(1).some((row, before) => Math.abs(row.top - rows[before].bottom) > SAME_EDGE);
+    return [
+      ...(isOneEdge(gaps) ? [] : [`6: the gaps between table ${at + 1}'s columns differ`]),
+      ...(parted ? [`6: table ${at + 1}'s rows do not touch`] : []),
+    ];
+  });
+}
+
+/** Rule 7: a name too long for its cell ends in "…" and carries the whole name for the mouse-over. */
+function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
+  return all(region, '*')
+    .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + SAME_EDGE)
+    .filter((element) => isClipping(element) && !element.classList.contains(SCROLL_AREA))
+    .filter((element) => getComputedStyle(element).textOverflow !== CUT || element.title !== element.textContent)
+    .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
+}
+
 /** Rule 8: exactly one cursor shows in the region that has it. */
-function oneCursor(glass: HTMLElement): string[] {
-  const count = glass.querySelectorAll('.cursor').length;
+function oneCursor(region: HTMLElement): string[] {
+  const count = region.querySelectorAll('.cursor').length;
   return count === 1 ? [] : [`8: ${count} cursors show`];
 }
 
-/** What breaks rules 1, 2 and 8 on the glass the person sees. */
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7 and 8) and on the sidebar (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
-  return glass ? [...rowsAlign(glass), ...columnsMeasure(glass), ...oneCursor(glass)] : ['the glass is not shown'];
+  const sidebar = document.querySelector<HTMLElement>('.sidebar');
+  if (!glass || !sidebar) return ['the glass or the sidebar is not shown'];
+  const everywhere = (region: HTMLElement) => [
+    ...nothingOverlapsOrRunsPast(region),
+    ...tablesTouch(region),
+    ...cutNamesCarryTheirWhole(region),
+    ...oneCursor(region),
+  ];
+  const onSidebar = everywhere(sidebar).map((problem) => `sidebar: ${problem}`);
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...everywhere(glass), ...onSidebar];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

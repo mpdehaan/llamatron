@@ -8,10 +8,13 @@
 pub mod constants;
 pub mod moves;
 pub mod sample_file;
+pub mod sample_start;
 pub mod stress;
 
 #[cfg(test)]
 mod tests;
+
+use llamatron_strings::text::window::MSG_WINDOW_SAMPLE_LISTEN;
 
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::DetailsDescription;
@@ -25,6 +28,7 @@ use crate::sample_pages::moves::{
     arrange_step, details_stops, flip_toggle, opened, set_gauge, step_along, step_gauge, SampleMove,
 };
 use crate::sample_pages::sample_file::SampleFile;
+use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::stress::StressTable;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
@@ -63,6 +67,20 @@ impl SamplePages {
 
     pub fn top_bar(&self) -> &TopBarDescription {
         &self.top_bar
+    }
+
+    /// The top bar as a page shows it: Play says Listen, with its key, where the page has something to listen to.
+    pub fn top_bar_on(&self, address: &PageAddress) -> TopBarDescription {
+        let mut bar = self.top_bar.clone();
+        if address.is_listened_to() {
+            bar.play.title = MSG_WINDOW_SAMPLE_LISTEN.to_string();
+        }
+        bar
+    }
+
+    /// Play or Stop pressed: until the window plays, only Play's light changes.
+    pub fn set_playing(&mut self, is_playing: bool) {
+        self.top_bar.is_playing = is_playing;
     }
 
     pub fn refusal(&self) -> &InfoBarDescription {
@@ -119,6 +137,36 @@ impl SamplePages {
                 SampleMove::Nothing
             }
         }
+    }
+
+    /// Where a window opened on a sample stands; a track's tab is shown on the track's page.
+    pub fn open(&mut self, sample: SampleStart) -> SampleOpening {
+        let SampleStart::File(file) = sample else {
+            return SampleOpening::Page(PageAddress::StressTable);
+        };
+        if let Some(tab) = SampleFile::TRACK_TABS.iter().position(|track_tab| *track_tab == file) {
+            self.shown_track_tab = tab;
+            return self.first_page(|address| matches!(address, PageAddress::Track { .. }));
+        }
+        match file {
+            SampleFile::ClipSettings => {
+                self.first_page(|address| matches!(address, PageAddress::Clip { .. }))
+            }
+            SampleFile::InfoBarRefusal => SampleOpening::Refusal,
+            SampleFile::SidebarPatterns => SampleOpening::Sidebar,
+            _ => SampleOpening::Arrange,
+        }
+    }
+
+    /// The first page of a kind that Arrange's sample opens, header by header and cell by cell.
+    fn first_page(&self, is_kind: fn(&PageAddress) -> bool) -> SampleOpening {
+        let mut pages = self.arrange.places().into_iter().filter_map(|(_, place)| {
+            match opened(&self.arrange, &place) {
+                SampleMove::Open(address) => Some(address),
+                _ => None,
+            }
+        });
+        pages.find(is_kind).map_or(SampleOpening::Arrange, SampleOpening::Page)
     }
 
     /// Where Up or Down moves the cursor in the sidebar's list.

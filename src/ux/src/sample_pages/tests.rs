@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sample pages' own tests, which go with the fixtures.
 
+use llamatron_strings::characters::TAB;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -18,7 +19,9 @@ use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::lights::LightReport;
+use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
 use crate::sample_pages::sample_file::SampleFile;
+use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
 use crate::testing::DescriptionReader;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
@@ -129,7 +132,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.click_cell(bass, intro, ClickCount::Single));
     reader.press(ENTER);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
-    assert_eq!(caption.as_deref(), Some("EDITING CLIP: (intro, chords)"));
+    assert_eq!(caption.as_deref(), Some("EDITING CLIP: (the bars, riff)"));
     reader.press(ESCAPE);
     assert!(reader.click_cell(bass, intro, ClickCount::Double));
     assert!(reader.details().is_some());
@@ -223,7 +226,7 @@ fn enter_flips_a_toggle() {
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = DescriptionReader::new();
-    let (first, second) = ("bounce", "drive");
+    let (first, second) = ("bass 1", "bass 2");
     assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first.to_string())));
     assert!(reader.click(second, ClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(second.to_string())));
@@ -235,7 +238,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
 
 #[test]
 fn any_key_on_the_stress_table_changes_every_cell() {
-    let mut reader = DescriptionReader::on_stress_table();
+    let mut reader = DescriptionReader::opened_on(Some(SampleStart::StressTable));
     let cells = |reader: &DescriptionReader| -> Vec<String> {
         let Some(PageDescription::List(ListDescription { rows, .. })) = reader.page() else {
             return Vec::new();
@@ -248,4 +251,77 @@ fn any_key_on_the_stress_table_changes_every_cell() {
     reader.press(DOWN);
     let after = cells(&reader);
     assert!(before.iter().zip(&after).all(|(was, now)| was != now));
+}
+
+/// What a window opened on a sample stands on: the caption and tab of a details page, the stress table, the refusal
+/// lit, the keys in the sidebar, or Arrange.
+fn where_it_opened(sample: SampleStart) -> String {
+    let mut reader = DescriptionReader::opened_on(Some(sample));
+    let (refusal, list, sidebar, arrange) = ("refusal", "list", "sidebar", "arrange");
+    if reader.info_bar().is_some_and(|bar| bar.is_refusal) {
+        return refusal.to_string();
+    }
+    match reader.page() {
+        Some(PageDescription::Details(details)) => {
+            let tab = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+            format!("{} {tab}", details.stripe.caption)
+        }
+        Some(PageDescription::List(_)) => list.to_string(),
+        _ => {
+            let before = reader.sidebar_cursor();
+            reader.press(DOWN);
+            let is_in_sidebar = reader.sidebar_cursor() != before;
+            if is_in_sidebar { sidebar } else { arrange }.to_string()
+        }
+    }
+}
+
+#[test]
+fn the_window_opens_on_every_sample_by_its_name_where_a_person_reaches_it() {
+    let opened: Vec<String> = SampleStart::all()
+        .map(|sample| SampleStart::named(sample.name()).expect("every sample is found by its name"))
+        .map(where_it_opened)
+        .collect();
+    let track = "EDITING TRACK: chords";
+    let (refusal, list, sidebar, arrange) = ("refusal", "list", "sidebar", "arrange");
+    let expected = [
+        arrange.to_string(),
+        refusal.to_string(),
+        arrange.to_string(),
+        format!("{track} Track Settings"),
+        format!("{track} MIDI CCs"),
+        format!("{track} Chords"),
+        format!("{track} Arp"),
+        format!("{track} Accompaniment"),
+        format!("{track} Musician"),
+        format!("{track} Timing"),
+        format!("{track} Phrasing"),
+        format!("{track} More Generators"),
+        "EDITING CLIP: (the bars, riff) Settings".to_string(),
+        sidebar.to_string(),
+        arrange.to_string(),
+        list.to_string(),
+    ];
+    assert_eq!(opened, expected.to_vec());
+}
+
+#[test]
+fn the_listing_has_a_line_for_each_sample_and_a_wrong_name_or_option_is_refused_with_it() {
+    let listing = SampleStart::listing();
+    let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
+    let all: Vec<&str> = SampleStart::all().map(SampleStart::name).collect();
+    assert_eq!(names, all);
+    assert!(listing.contains("a track's page on its Musician tab"), "{listing}");
+    let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
+    let wrong = "no such sample";
+    let refused = SampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));
+    assert!(refused.is_err_and(|text| text.contains(wrong) && text.contains(&listing)));
+    assert!(SampleRequest::read(&words(&[SAMPLE_OPTION])).is_err());
+    let unknown = "--no-such-option";
+    let refused = SampleRequest::read(&words(&[unknown]));
+    assert!(refused.is_err_and(|text| text.contains(unknown)));
+    assert_eq!(SampleRequest::read(&words(&[LIST_SAMPLES_OPTION])), Ok(SampleRequest::List));
+    assert_eq!(SampleRequest::read(&[]), Ok(SampleRequest::Open(None)));
+    let stress = SampleRequest::read(&words(&[SAMPLE_OPTION, STRESS_TABLE]));
+    assert_eq!(stress, Ok(SampleRequest::Open(Some(SampleStart::StressTable))));
 }

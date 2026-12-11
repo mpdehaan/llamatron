@@ -14,12 +14,12 @@ use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::keys::constants::{CONTROL_LETTERS, DOWN, NAMED_KEYS, SPACE, SPACE_BAR, UP};
+use crate::sample_pages::sample_start::SampleStart;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
 use crate::window::input::{
     ClickCount, DragPhase, DragStep, KeyStroke, Modifiers, PointerButton, PointerPress, UserInput,
 };
-use crate::window::page_address::PageAddress;
 use crate::window::targets::{TargetId, TargetTable};
 use crate::window::UxWindow;
 
@@ -37,16 +37,13 @@ pub struct DescriptionReader {
 impl DescriptionReader {
     /// The window as it starts, on Arrange.
     pub fn new() -> DescriptionReader {
-        let window = UxWindow::default();
-        let mut reader = DescriptionReader { window, sidebar: None, page: None, info_bar: None };
-        reader.read();
-        reader
+        DescriptionReader::opened_on(None)
     }
 
-    /// The window with the stress table open over Arrange.
-    pub fn on_stress_table() -> DescriptionReader {
-        let mut reader = DescriptionReader::new();
-        reader.window.open_page(PageAddress::StressTable);
+    /// The window opened on a sample, as its command line opens it.
+    pub fn opened_on(sample: Option<SampleStart>) -> DescriptionReader {
+        let window = UxWindow::on_sample(sample);
+        let mut reader = DescriptionReader { window, sidebar: None, page: None, info_bar: None };
         reader.read();
         reader
     }

@@ -34,7 +34,7 @@ export function FieldRow({ field, isCursor }: { field: FieldDescription; isCurso
       <span class="label">{field.label}</span>
       <span class="value">
         <Value field={field} />
-        {field.source_text}
+        {field.source_text !== null && <span>{field.source_text}</span>}
       </span>
       <span class="marks">
         {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}

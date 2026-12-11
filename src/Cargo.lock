@@ -2182,6 +2182,7 @@ dependencies = [
 name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
+ "llamatron-strings",
  "serde",
  "serde_json",
  "ts-rs",

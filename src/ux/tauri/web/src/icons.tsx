@@ -5,6 +5,7 @@
 // here are built into the page. An icon is drawn in the color of the text around it, and one icon means one thing
 // wherever it stands.
 import {
+  faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
   faBezierCurve,
@@ -12,15 +13,27 @@ import {
   faChartLine,
   faClock,
   faDiagramProject,
+  faDice,
+  faDrum,
+  faEllipsis,
   faFilter,
+  faFolderOpen,
+  faGaugeHigh,
+  faGears,
   faGuitar,
   faLayerGroup,
   faLock,
   faMicrophone,
   faMountain,
+  faMusic,
   faParagraph,
   faPeopleArrows,
+  faPlay,
   faScrewdriverWrench,
+  faSliders,
+  faStairs,
+  faStop,
+  faTableCells,
   faTriangleExclamation,
   faUser,
   faVolumeHigh,
@@ -34,9 +47,11 @@ export const ICONS = {
   refusal: faTriangleExclamation,
   locked: faLock,
   fromAbove: faArrowTurnDown,
+  play: faPlay,
+  stop: faStop,
 } as const;
 
-/** Each tab's icon, by the tab's title, which is the tab's identity in its description. */
+/** Each tab's icon, by the tab's title: the only identity a tab's description carries. */
 export const TAB_ICONS: Readonly<Record<string, IconDefinition>> = {
   'Track Settings': faScrewdriverWrench,
   'MIDI CCs': faChartLine,
@@ -49,6 +64,10 @@ export const TAB_ICONS: Readonly<Record<string, IconDefinition>> = {
   Hocket: faPeopleArrows,
   Drift: faWind,
   Shapes: faBezierCurve,
+  'More Generators': faEllipsis,
+  Settings: faScrewdriverWrench,
+  Velocity: faGaugeHigh,
+  'Reset Draws': faArrowRotateLeft,
   'Instrument Settings': faScrewdriverWrench,
   Oscillators: faWaveSquare,
   Envelopes: faMountain,
@@ -58,6 +77,18 @@ export const TAB_ICONS: Readonly<Record<string, IconDefinition>> = {
   Modulators: faWater,
   'Mod Matrix': faDiagramProject,
   Voice: faMicrophone,
+};
+
+/** Each of the sidebar's modes' icon, by the mode's title: the only identity a mode's description carries. */
+export const MODE_ICONS: Readonly<Record<string, IconDefinition>> = {
+  Set: faFolderOpen,
+  Song: faMusic,
+  Scales: faStairs,
+  Patterns: faTableCells,
+  Grooves: faDrum,
+  Mixers: faSliders,
+  Generators: faGears,
+  Draws: faDice,
 };
 
 export function Icon({ icon }: { icon: IconDefinition }) {

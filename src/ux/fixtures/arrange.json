@@ -1,8 +1,8 @@
 {
-  "corner": {"target": 1, "play": 2, "title": "song"},
+  "corner": {"target": 1},
   "track_groups": [
-    {"tracks": [{"target": 3, "name": "chords", "light": 1}, {"target": 4, "name": "lead", "light": 2}, {"target": 5, "name": "bass", "light": 3}], "add_track": 6},
-    {"tracks": [{"target": 7, "name": "drums", "light": 4}], "add_track": 8}
+    {"tracks": [{"target": 3, "name": "chords", "light": 1}, {"target": 4, "name": "lead", "light": 2}, {"target": 5, "name": "bass", "light": 3}], "is_drums": false, "add_track": 6},
+    {"tracks": [{"target": 7, "name": "drums", "light": 4}], "is_drums": true, "add_track": 8}
   ],
   "scenes": [
     {

@@ -62,20 +62,19 @@ impl ArrangeDescription {
     }
 }
 
-/// The grid's corner, which plays the song.
+/// The grid's corner, a place for the cursor; the top bar's Play plays the song.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeCorner {
     pub target: TargetId,
-    pub play: TargetId,
-    pub title: String,
 }
 
-/// Tracks side by side, and the column after them that adds a track of their kind.
+/// Tracks side by side, whether they are drum tracks, and the column after them that adds a track of their kind.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TrackGroup {
     pub tracks: Vec<TrackHeader>,
+    pub is_drums: bool,
     pub add_track: TargetId,
 }
 

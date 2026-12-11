@@ -24,6 +24,7 @@ use crate::keys::constants::ESCAPE;
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::SampleMove;
+use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
@@ -80,6 +81,22 @@ impl Default for UxWindow {
 }
 
 impl UxWindow {
+    /// The window opened on a sample, where a person reaches it from Arrange; on Arrange where none is named. Fixture
+    /// only: it goes in stage 1 with the samples.
+    pub fn on_sample(sample: Option<SampleStart>) -> UxWindow {
+        let mut window = UxWindow::default();
+        let Some(sample) = sample else {
+            return window;
+        };
+        match window.samples.open(sample) {
+            SampleOpening::Arrange => {}
+            SampleOpening::Page(address) => window.open_page(address),
+            SampleOpening::Sidebar => window.is_in_sidebar = true,
+            SampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
+        }
+        window
+    }
+
     /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal shows until
     /// the next input.
     pub fn perform(&mut self, input: UserInput) -> Vec<EngineRequest> {
@@ -105,10 +122,12 @@ impl UxWindow {
         self.revision += 1;
         let page = self.describe_page();
         let sidebar = self.samples.sidebar(self.sidebar_cursor.as_ref());
+        let mut top_bar = self.samples.top_bar_on(&self.trail.top().address);
+        top_bar.breadcrumbs = self.trail.breadcrumbs();
         let described = &mut self.described;
         WindowDescription {
             revision: self.revision,
-            top_bar: changed(&mut described.top_bar, self.samples.top_bar().clone()),
+            top_bar: changed(&mut described.top_bar, top_bar),
             sidebar: changed(&mut described.sidebar, sidebar),
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, SubwindowDescription::Closed),
@@ -127,7 +146,7 @@ impl UxWindow {
     }
 
     /// Open a page over the others.
-    pub fn open_page(&mut self, address: PageAddress) {
+    fn open_page(&mut self, address: PageAddress) {
         self.trail.open(address);
     }
 
@@ -146,14 +165,19 @@ impl UxWindow {
         }
     }
 
-    /// A click with the main button: on the program's name it goes home to Arrange; on the sidebar's list it moves the
-    /// sidebar's cursor and sends keys there; on the page it reaches the page, and sends keys there.
+    /// A click with the main button: on the program's name it goes home to Arrange; on Play or Stop it plays or stops;
+    /// on the sidebar's list it moves the sidebar's cursor and sends keys there; on the page it reaches the page, and
+    /// sends keys there.
     fn point(&mut self, press: &PointerPress) {
         if press.button != PointerButton::Main {
             return;
         }
-        if press.target == self.samples.top_bar().home.target {
+        let bar = self.samples.top_bar();
+        let (home, play, stop) = (bar.home.target, bar.play.target, bar.stop.target);
+        if press.target == home {
             self.trail.close_all();
+        } else if press.target == play || press.target == stop {
+            self.samples.set_playing(press.target == play);
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.is_in_sidebar = true;
             self.sidebar_cursor = Some(place);

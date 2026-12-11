@@ -10,16 +10,16 @@ import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<WindowDescription, 'top_bar' | 'page' | 'info_bar'>;
+type Regions = Pick<WindowDescription, 'top_bar' | 'sidebar' | 'page' | 'info_bar'>;
 
-const shown: Regions = { top_bar: null, page: null, info_bar: null };
+const shown: Regions = { top_bar: null, sidebar: null, page: null, info_bar: null };
 
 function Window({ regions }: { regions: Regions }) {
   return (
     <>
       <TopBar bar={regions.top_bar} />
       <div class="middle">
-        <Sidebar />
+        <Sidebar sidebar={regions.sidebar} />
         <PageFrame page={regions.page} breadcrumbs={regions.top_bar?.breadcrumbs ?? []} />
       </div>
       <InfoBar bar={regions.info_bar} />
@@ -29,6 +29,7 @@ function Window({ regions }: { regions: Regions }) {
 
 export function apply(description: WindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
+  shown.sidebar = description.sidebar ?? shown.sidebar;
   shown.page = description.page ?? shown.page;
   shown.info_bar = description.info_bar ?? shown.info_bar;
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);

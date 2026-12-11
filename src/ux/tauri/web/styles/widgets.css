@@ -1,8 +1,9 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The widgets drawn on the glass: tabs, the tab box, columns of fields, gauges, toggles and marks. A width in
-   character cells is a width in the glass's pixel type, whose every character is one cell. */
+/* The widgets drawn on the glass: tabs, the tab box, columns of fields, gauges, toggles and marks, tables and the box
+   that scrolls, lights, and Arrange's grid. A width in character cells is a width in the glass's pixel type, whose
+   every character is one cell. */
 
 .sides,
 .tabs {
@@ -77,7 +78,10 @@
   white-space: pre;
 }
 
-.field.cursor {
+/* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber. */
+.field.cursor,
+.table-row.cursor,
+.arrange-grid .cursor {
   background: var(--glass-ink);
   color: var(--amber-light);
 }
@@ -89,7 +93,7 @@
   gap: var(--glass-cell);
 }
 
-.field.cursor .cursor-mark {
+.cursor > .cursor-mark {
   justify-self: center;
   border-left: var(--mark-size) solid currentColor;
   border-top: calc(var(--mark-size) * 0.6) solid transparent;
@@ -131,4 +135,203 @@
 
 .gauge .segment.lit {
   background: currentColor;
+}
+
+/* A table: rows that touch, each a grid of the table's columns with the one gap between them. */
+.table {
+  width: max-content;
+  margin-bottom: var(--glass-line);
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: var(--table-columns);
+  column-gap: var(--table-gap);
+  align-items: center;
+  white-space: pre;
+  scroll-snap-align: start;
+}
+
+.table-row.heading {
+  text-transform: uppercase;
+}
+
+.table-row .cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A fixed number of rows in a box, scrolling inside it, its text arrows at its right. */
+.scroll-box {
+  display: flex;
+  width: max-content;
+  border: var(--hairline) solid var(--glass-ink);
+}
+
+.scroll-area {
+  overflow: auto;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+}
+
+.scroll-box .scroll-area {
+  height: calc(var(--shown-rows) * var(--glass-line));
+}
+
+.scroll-arrows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 var(--glass-cell);
+  border-left: var(--hairline) solid var(--glass-ink);
+}
+
+.scroll-arrow {
+  cursor: pointer;
+}
+
+/* A status light: dark when stopped, green while playing, blinking green or amber while queued, red muted, blue
+   soloed. */
+.light {
+  display: inline-block;
+  width: var(--light-size);
+  height: var(--light-size);
+  border-radius: 50%;
+  background: var(--glass-unlit);
+}
+
+.light[data-state='Playing'],
+.light[data-state='QueuedToStart'] {
+  background: var(--green-lit);
+  box-shadow: var(--light-glow) var(--green-glow);
+}
+
+.light[data-state='QueuedToStop'] {
+  background: var(--amber-dark);
+  box-shadow: var(--light-glow) var(--amber-border);
+}
+
+.light[data-state='QueuedToStart'],
+.light[data-state='QueuedToStop'] {
+  animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
+}
+
+.light[data-state='Muted'] {
+  background: var(--red-hot);
+}
+
+.light[data-state='Soloed'] {
+  background: var(--blue-solo);
+}
+
+@keyframes light-blinks {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A play button, its stop shown instead while its light plays. */
+.play-button {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.play-button .stop-icon,
+.play-button[data-state='Playing'] .play-icon {
+  display: none;
+}
+
+.play-button[data-state='Playing'] .stop-icon {
+  display: inline-flex;
+}
+
+/* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
+   its left. */
+.arrange-grid {
+  display: grid;
+  grid-template-columns: var(--arrange-columns);
+  grid-template-rows: var(--arrange-header-height);
+  grid-auto-rows: var(--arrange-row-height);
+  max-height: 100%;
+  width: max-content;
+  max-width: 100%;
+  scroll-padding: var(--arrange-header-height) 0 0 var(--arrange-scene-width);
+  scroll-snap-type: none;
+  white-space: pre;
+}
+
+.arrange-grid > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--arrange-cell-padding) var(--glass-cell);
+  box-sizing: border-box;
+  border-right: var(--hairline) solid var(--arrange-rule);
+  border-bottom: var(--hairline) solid var(--arrange-rule);
+}
+
+.arrange-grid .line {
+  display: flex;
+  align-items: center;
+  gap: var(--glass-cell);
+  min-width: 0;
+}
+
+.arrange-grid .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arrange-grid .length {
+  margin-left: auto;
+}
+
+.corner,
+.track-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--glass-cell);
+}
+
+.corner,
+.scene-header {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+/* What stays in place covers the cells scrolled under it. */
+.corner,
+.track-header,
+.scene-header {
+  background: var(--glass-backlight);
+}
+
+.corner {
+  z-index: 2;
+}
+
+.add {
+  align-items: center;
+}
+
+/* The darker lines: under the row of headers, right of the Scenes column, and left of the first drum track. */
+.corner,
+.track-header {
+  border-bottom: var(--arrange-divider-width) solid var(--arrange-divider);
+}
+
+.corner,
+.scene-header {
+  border-right: var(--arrange-divider-width) solid var(--arrange-divider);
+}
+
+.drums-start {
+  border-left: var(--arrange-divider-width) solid var(--arrange-divider);
 }

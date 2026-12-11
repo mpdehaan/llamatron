@@ -1,0 +1,16 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Where the page's tests find what they run, each path from this crate's folder.
+
+/// The program that runs the page headless, the runner it is started with, and the built page it loads.
+pub(crate) const HEADLESS_PAGE: &str = "web/headless_page.mjs";
+pub(crate) const NODE: &str = "node";
+pub(crate) const BUILT_PAGE: &str = "web/dist";
+/// Where Playwright keeps its browsers, fetched by `make -f Makefile.dev test-page` into the scratch folder, and the
+/// variable that tells it so.
+pub(crate) const BROWSERS: &str = "../../../scratch/playwright-browsers";
+pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
+/// Where each page's picture is saved, in the scratch folder, never committed, and its kind of file.
+pub(crate) const PICTURES: &str = "../../../scratch/pictures";
+pub(crate) const PICTURE_EXTENSION: &str = "png";
