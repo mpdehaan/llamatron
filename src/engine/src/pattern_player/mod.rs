@@ -25,7 +25,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
-use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
@@ -105,14 +105,15 @@ pub struct PassCall<'a> {
     pub pass_use: PassUse,
 }
 
-/// What a pass hands one step: its values, its gate, whether its pattern is a drum's, where it is in the song, the
-/// velocity and the degrees the draws add, the note a grab took, whether a statement lets it be heard, and whether the
-/// pass only counts its slices.
+/// What a pass hands one step: its values, its gate, whether its pattern is a drum's and the octave it plays in where
+/// it names none, where it is in the song, the velocity and the degrees the draws add, the note a grab took, whether a
+/// statement lets it be heard, and whether the pass only counts its slices.
 #[derive(Clone, Copy)]
 struct StepCall<'a> {
     values: &'a StepValues,
     length: Rational,
     drum: bool,
+    default_octave: i64,
     where_: &'a str,
     effects: &'a StepEffects,
     velocity_added: i64,
@@ -140,6 +141,8 @@ struct PlayedPattern {
     /// The direction the pattern's steps are played in where the clip names none.
     direction: String,
     drum: bool,
+    /// The octave a step plays in where it names none.
+    default_octave: i64,
 }
 
 /// Plays a track's patterns in one scene, a pass at a time.
@@ -150,8 +153,6 @@ pub struct PatternPlayer<'a> {
     transpose: i64,
     default_velocity: i64,
     accent: i64,
-    default_octave: i64,
-    default_drum_octave: i64,
     kit_notes: KitNotes,
     // The clip's scale, rooted at its octave, which a grabbed note moves along and builds its chord in.
     clip_scale: Option<Scale>,
@@ -280,8 +281,6 @@ impl<'a> PatternPlayer<'a> {
             transpose: track.transpose(),
             default_velocity: song.default_velocity_of(track),
             accent: song.accent_of(track),
-            default_octave: setlist.get(&setlist::DEFAULT_OCTAVE),
-            default_drum_octave: setlist.get(&setlist::DEFAULT_DRUM_OCTAVE),
             kit_notes: KitNotes::of(song, track),
         }
     }
@@ -347,6 +346,7 @@ impl<'a> PatternPlayer<'a> {
             steps: self.pattern_steps(name, pattern)?,
             direction: pattern.get(&DIRECTION).word().to_string(),
             drum: pattern.is_drum(),
+            default_octave: self.setlist.pattern_default_octave(pattern),
         });
         self.played.borrow_mut().push(Rc::clone(&played));
         Ok(played)
@@ -400,6 +400,7 @@ impl<'a> PatternPlayer<'a> {
             step_length,
             pass_length,
             drum: pattern.drum,
+            default_octave: pattern.default_octave,
             where_: &where_,
             played,
             draws,
@@ -484,6 +485,7 @@ impl<'a> PatternPlayer<'a> {
             values,
             length: gate,
             drum: plan.drum,
+            default_octave: plan.default_octave,
             where_: plan.where_,
             effects: &effects,
             velocity_added: accent + added.velocity + effects.velocity,
@@ -527,6 +529,7 @@ impl<'a> PatternPlayer<'a> {
             values,
             length,
             drum,
+            default_octave,
             where_,
             effects,
             velocity_added,
@@ -535,11 +538,7 @@ impl<'a> PatternPlayer<'a> {
             heard,
             counting,
         } = *call;
-        let octave = values.octave.unwrap_or(if drum {
-            self.default_drum_octave
-        } else {
-            self.default_octave
-        });
+        let octave = values.octave.unwrap_or(default_octave);
         let velocity = (values.velocity.unwrap_or(self.default_velocity) + velocity_added)
             .clamp(MIN_VELOCITY, MAX_VELOCITY);
         let ratchet = values.ratchet.filter(|ratchet| *ratchet != 0).unwrap_or(DEFAULT_RATCHET);

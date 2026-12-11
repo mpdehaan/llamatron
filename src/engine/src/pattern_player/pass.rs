@@ -27,6 +27,8 @@ pub(super) struct PassPlan<'p> {
     pub(super) step_length: Rational,
     pub(super) pass_length: Rational,
     pub(super) drum: bool,
+    /// The octave a step plays in where it names none.
+    pub(super) default_octave: i64,
     /// Where the pass is in the song, for messages.
     pub(super) where_: &'p str,
     /// Whether the clip plays the pass, which then grabs and changes the registers; the pass a morph aims at does
