@@ -34,9 +34,7 @@ use crate::page_core::page::{
     clock, editing_caption, follow_name, HasKeyClass, Identity, ReportedTime,
 };
 use crate::pages::arrange::arrange_page::new_pattern_steps;
-use crate::pages::arrange::arrange_tabs::{
-    self, built_in_kinds, is_built_in_on, tab_label_of, VelocityTab,
-};
+use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
@@ -85,18 +83,14 @@ impl SettingsPage for ClipPage {
         let kind = holder.track_kind(song);
         let mut columns = vec![order_column(clip, kind)];
         columns.extend(playing_column(kind));
-        let settings = TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, columns };
-        let velocity = VelocityTab {
-            document: &app.document,
-            target: &target,
-            above: Some(target.scene_ref()),
-        };
-        let mut tabs = vec![
-            settings,
-            TabLayout::Custom(velocity.build()),
+        let settings =
+            TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, top: Vec::new(), columns };
+        let mut tabs = vec![settings];
+        tabs.extend(ClipSlot::placed().into_iter().map(TabLayout::placed));
+        tabs.extend([
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
-        ];
+        ]);
         for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }

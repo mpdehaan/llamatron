@@ -18,7 +18,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    loudness_key, tempo_ramp_key, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
+    tempo_ramp_key, velocity_tab, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
     LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };

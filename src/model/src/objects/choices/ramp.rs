@@ -81,6 +81,11 @@ impl<K: ValueKind> RampSettings<K> {
         parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
     }
 
+    /// The keys of its parts, in the file's order.
+    pub fn ids(&self) -> Vec<SettingId> {
+        vec![self.start.id(), self.end.id(), self.over.id()]
+    }
+
     /// The ramp's entries, in the file's order.
     pub fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
         vec![

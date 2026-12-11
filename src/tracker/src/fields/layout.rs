@@ -33,7 +33,12 @@ pub struct ColumnLayout<K = &'static str> {
 }
 
 pub enum TabLayout<K = &'static str> {
-    Columns { label: &'static str, columns: Vec<ColumnLayout<K>> },
+    /// A tab's fields above its columns, and its columns.
+    Columns {
+        label: &'static str,
+        top: Vec<FieldLayout<K>>,
+        columns: Vec<ColumnLayout<K>>,
+    },
     Custom(tab_box::FieldTab),
 }
 
@@ -46,6 +51,7 @@ impl TabLayout<SettingId> {
         };
         TabLayout::Columns {
             label: tab.label,
+            top: tab.top.into_iter().map(FieldLayout::new).collect(),
             columns: tab.columns.into_iter().map(column).collect(),
         }
     }

@@ -25,6 +25,7 @@ use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords, MORPH_
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
+use crate::objects::choices::ramp::RampSettings;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
@@ -165,14 +166,45 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .from_above(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),
         ];
-        entries.extend(VELOCITY_IN.entries());
-        entries.extend(VELOCITY_OUT.entries());
+        entries.extend(ramp_from_scene::<RAMP_IN>());
+        entries.extend(ramp_from_scene::<RAMP_OUT>());
         entries.extend(DENSITY.entries());
         entries.extend(ARTICULATE.entries());
         entries.push(ObjectSetting::of(&BUILT_IN));
         entries.push(ObjectSetting::of(&RESET_DRAWS));
-        ObjectLayout::filed(entries)
+        ObjectLayout::filed(entries).with_tab(scene::velocity_tab())
     }
+}
+
+/// The clip's loudness ramps in and out, by their place.
+const VELOCITY_RAMPS: [&RampSettings<WholeKind>; 2] = [&VELOCITY_IN, &VELOCITY_OUT];
+const RAMP_IN: usize = 0;
+const RAMP_OUT: usize = 1;
+/// A ramp's parts, by their place in the file's order.
+const START_PART: usize = 0;
+const END_PART: usize = 1;
+const OVER_PART: usize = 2;
+
+/// The entries of a loudness ramp of the clip, each part playing the scene's where the clip leaves it out.
+fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipContext<'a>>> {
+    let ramp = VELOCITY_RAMPS[RAMP];
+    let from_scene = InheritedFrom::Scene;
+    vec![
+        ObjectSetting::of(&ramp.start).from_above(from_scene, scene_ramp_part::<RAMP, START_PART>),
+        ObjectSetting::of(&ramp.end).from_above(from_scene, scene_ramp_part::<RAMP, END_PART>),
+        ObjectSetting::of(&ramp.over).from_above(from_scene, scene_ramp_part::<RAMP, OVER_PART>),
+    ]
+}
+
+/// The scene's own value of a part of one of its loudness ramps, by its place; nothing where it has none.
+fn scene_ramp_part<const RAMP: usize, const PART: usize>(
+    _clip: &ClipSlot,
+    around: &ClipContext<'_>,
+) -> PlainValue {
+    let ramp = VELOCITY_RAMPS[RAMP];
+    let part = [&ramp.start, &ramp.end, &ramp.over][PART];
+    let scene = around.song.scenes().get(around.scene);
+    scene.and_then(|scene| scene.own(part)).map_or(PlainValue::Nothing, PlainValue::Whole)
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's

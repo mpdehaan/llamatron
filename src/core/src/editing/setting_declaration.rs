@@ -69,6 +69,7 @@ pub struct SettingDeclaration<K: ValueKind> {
     short_label: Option<&'static str>,
     kind: K,
     default: Option<K::Default>,
+    resting: Option<K::Default>,
     left_out: LeftOut,
     refusal: Option<&'static str>,
     control: Option<ControlKind>,
@@ -83,6 +84,7 @@ impl<K: ValueKind> SettingDeclaration<K> {
             short_label: None,
             kind,
             default: None,
+            resting: None,
             left_out: LeftOut::PlaysItsDefault,
             refusal: None,
             control: None,
@@ -104,6 +106,12 @@ impl<K: ValueKind> SettingDeclaration<K> {
 
     pub const fn defaulting_to(self, default: K::Default) -> SettingDeclaration<K> {
         SettingDeclaration { default: Some(default), ..self }
+    }
+
+    /// What an optional setting shows and steps from while it is left out, such as a loudness of 100%; it is no
+    /// default, so the setting stays written at that value.
+    pub const fn resting(self, resting: K::Default) -> SettingDeclaration<K> {
+        SettingDeclaration { resting: Some(resting), ..self }
     }
 
     /// The shorter label a column shows beside the value.
@@ -167,6 +175,11 @@ impl<K: ValueKind> SettingDeclaration<K> {
     pub fn default_value(&self) -> K::Value {
         self.default
             .map_or_else(|| self.kind.kind_default(), |default| self.kind.default_value(default))
+    }
+
+    /// What the setting shows and steps from while it is left out, where it names a value for that.
+    pub fn resting_value(&self) -> Option<K::Value> {
+        self.resting.map(|resting| self.kind.default_value(resting))
     }
 
     /// The value some data gives, where the key takes it; otherwise its refusal, with the nearest value it takes.

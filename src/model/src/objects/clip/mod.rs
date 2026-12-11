@@ -11,7 +11,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
@@ -119,6 +119,11 @@ impl ClipSlot {
     /// Every one of the clip's rows, in the file's order.
     pub fn rows<'a>() -> Vec<SettingRow<ClipSlot, ClipContext<'a>>> {
         layout().rows()
+    }
+
+    /// The tabs the clip's page places its keys on, after the Settings tab it places itself.
+    pub fn placed() -> Vec<SettingsTab> {
+        layout().placed()
     }
 
     /// A new clip playing one pattern once.

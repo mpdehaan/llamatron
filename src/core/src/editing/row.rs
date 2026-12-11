@@ -68,4 +68,6 @@ pub struct SettingRow<O, C> {
     /// The value the object plays where it leaves the setting out, worked out from the object, such as a switch on in one
     /// mode alone; None where that is the setting's own.
     pub default_by: Option<fn(&O) -> PlainValue>,
+    /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
+    pub resting: Option<PlainValue>,
 }

@@ -106,6 +106,7 @@ pub struct ObjectSetting<O, C = ()> {
     above: Option<InheritedValue<O, C>>,
     number: Option<usize>,
     default_by: Option<fn(&O) -> PlainValue>,
+    resting: Option<PlainValue>,
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -144,6 +145,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             above: None,
             number: None,
             default_by: None,
+            resting: setting.resting_value().map(|resting| setting.kind().to_plain(&resting)),
         }
     }
 
@@ -314,6 +316,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
                 .as_ref()
                 .map(|above| InheritedValue { source: above.source, value: above.value }),
             default_by: self.default_by,
+            resting: self.resting.clone(),
         }
     }
 }
@@ -378,10 +381,12 @@ fn written_value<K: ValueKind>(
     (setting.is_optional() || own != settings.start(setting)).then(|| held.clone())
 }
 
-/// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
+/// A page's tab as its keys are placed: its label, the keys it shows above its columns, and its columns, each headed or
+/// not, of the keys it shows.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub label: &'static str,
+    pub top: Vec<SettingId>,
     pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
 }
 
@@ -418,11 +423,17 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 
     /// The layout with a tab more, its columns of keys each headed or not.
     pub fn tab(
-        mut self,
+        self,
         label: &'static str,
         columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
-        self.tabs.push(SettingsTab { label, columns });
+        self.with_tab(SettingsTab { label, top: Vec::new(), columns })
+    }
+
+    /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
+    /// share.
+    pub fn with_tab(mut self, tab: SettingsTab) -> ObjectLayout<O, C> {
+        self.tabs.push(tab);
         self
     }
 
@@ -479,7 +490,8 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.entries.iter().find(|entry| entry.id == id).map(ObjectSetting::row)
     }
 
-    /// The page's tabs, each column's rows in the order the tab places its keys.
+    /// The page's tabs, each column's rows in the order the tab places its keys, the keys above its columns a band of
+    /// their own first.
     pub fn tabs(&self) -> Vec<Tab<O, C>> {
         let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
         let tab = |place: &SettingsTab| {
@@ -487,7 +499,12 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
                 heading: heading.map(str::to_string),
                 groups: vec![rows_of(ids)],
             });
-            Tab { label: place.label, bands: vec![ColumnGroup { columns: columns.collect() }] }
+            let top = (!place.top.is_empty()).then(|| ColumnGroup {
+                columns: vec![Column { heading: None, groups: vec![rows_of(&place.top)] }],
+            });
+            let mut bands: Vec<ColumnGroup<O, C>> = top.into_iter().collect();
+            bands.push(ColumnGroup { columns: columns.collect() });
+            Tab { label: place.label, bands }
         };
         self.tabs.iter().map(tab).collect()
     }

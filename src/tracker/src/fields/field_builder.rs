@@ -267,10 +267,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let format = self.writer.format;
         let setlist = self.context.app.document.setlist();
         let numbered = |held: i64| numbered(&format, held, setlist);
-        let default = self.default_value();
         let above = self.value_from_above();
         let own = self.own_value();
-        let left_out = above.clone().map(|(_, value)| value).or(default.clone());
+        let resting = self.facts.as_ref().and_then(|facts| facts.resting.clone());
+        let left_out = above.clone().map(|(_, value)| value).or(self.default_value()).or(resting);
         let held = own.clone().or(left_out.clone());
         let shown = match (&own, &above) {
             (None, Some((source, value))) => {
@@ -290,17 +290,24 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
             start: numbered(start.unwrap_or(0)),
-            shown: held_number.map(|_| shown),
+            shown: Some(held_number.map_or_else(|| self.left_out_text(), |_| shown)),
             typed_with: self.typed_with(),
             prompt: self.number_prompt(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        if (above.is_some() || default.is_some()) && self.spec().reset.is_none() {
-            field.clear = Some(Clearing::Reset);
+        if self.spec().reset.is_none() {
+            // A number that plays something when left out returns to it; one that plays nothing is cleared.
+            field.clear = Some(if left_out.is_some() { Clearing::Reset } else { Clearing::Clear });
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
+    }
+
+    /// What a number shows while the object leaves it out and it plays nothing: its row's text, else none.
+    fn left_out_text(&self) -> String {
+        let text = self.facts.as_ref().and_then(|facts| facts.left_out_text);
+        text.unwrap_or(marks::MSG_NONE_SHOWN).to_string()
     }
 
     /// A number its row draws as a gauge: the bar from where zero stands to the value in effect, and the value shown as
@@ -374,10 +381,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         Some(plain::PlainValue::Whole(default))
     }
 
-    /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
+    /// Where a value the object leaves out comes from, and the value there; None where it plays its default or where
+    /// nothing above holds one.
     fn value_from_above(&self) -> Option<(Above, plain::PlainValue)> {
         let (source, value) = self.facts.as_ref()?.above.clone()?;
-        Some((source.into(), value))
+        (value != plain::PlainValue::Nothing).then(|| (source.into(), value))
     }
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
@@ -626,18 +634,19 @@ pub(crate) fn setting_field<T: SettingsTarget>(
     BoundSetting::of(&FieldLayout::new(setting), context).field()
 }
 
-fn build_column<T: SettingsTarget>(
-    column: &ColumnLayout<T::SettingId>,
+/// The fields of those settings that show for the object as it is.
+fn shown_fields<T: SettingsTarget>(
+    fields: &[FieldLayout<T::SettingId>],
     context: &TargetContext<'_, T>,
-) -> TabColumn {
-    let mut fields = Vec::new();
-    for field in &column.fields {
+) -> Vec<field::Field> {
+    let mut shown = Vec::new();
+    for field in fields {
         let bound = BoundSetting::of(field, context);
         if bound.facts.as_ref().is_none_or(|facts| facts.is_shown) {
-            fields.push(bound.field());
+            shown.push(bound.field());
         }
     }
-    TabColumn::new(column.heading, fields)
+    shown
 }
 
 pub(crate) fn build_tab<T: SettingsTarget>(
@@ -646,12 +655,13 @@ pub(crate) fn build_tab<T: SettingsTarget>(
 ) -> tab_box::FieldTab {
     match tab {
         TabLayout::Custom(tab) => tab,
-        TabLayout::Columns { label, columns } => {
-            let mut built = Vec::new();
-            for column in columns {
-                built.push(build_column(&column, context));
-            }
-            tab_box::FieldTab::new(label, built)
+        TabLayout::Columns { label, top, columns } => {
+            let column = |column: &ColumnLayout<T::SettingId>| {
+                TabColumn::new(column.heading, shown_fields(&column.fields, context))
+            };
+            let mut built = tab_box::FieldTab::new(label, columns.iter().map(column).collect());
+            built.top = shown_fields(&top, context);
+            built
         }
     }
 }

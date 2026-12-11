@@ -8,7 +8,10 @@
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{
+    HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
+};
+use llamatron_core::editing::format::{Format, Zone};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -16,7 +19,9 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::{errors, labels, messages};
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, labels, marks, messages};
 
 use super::Scene;
 use crate::file::constants::file_format::{
@@ -47,6 +52,12 @@ pub struct SceneContext<'a> {
 const TEMPO_PERCENT: ExactKind = ExactKind::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT);
 const RAMP_BARS: WholeKind = WholeKind::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
 const VELOCITY_PERCENT: WholeKind = WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
+const PERCENT_SHOWN: Format = Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT);
+/// A ramp of one bar is said in the singular.
+static BARS_ZONES: [Zone; 2] = [
+    Zone::from(MIN_RAMP_BARS, marks::MSG_RAMP_ONE_BAR_SHOWN),
+    Zone::from(MIN_RAMP_BARS + 1, marks::MSG_RAMP_BARS_SHOWN),
+];
 
 pub static NAME: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
@@ -110,15 +121,21 @@ pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::optiona
     TrackWords::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
     VELOCITY_PERCENT,
-);
+)
+.resting(UNCHANGED_PERCENT)
+.shown_as(PERCENT_SHOWN);
 pub static VELOCITY_IN: RampSettings<WholeKind> = RampSettings {
-    start: velocity(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL),
-    end: velocity(VelocityWords::IN_END, labels::MSG_VELOCITY_IN_END_LABEL),
+    start: velocity(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: velocity(VelocityWords::IN_END, labels::MSG_VELOCITY_IN_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
     over: bars(VelocityWords::IN_OVER, labels::MSG_VELOCITY_IN_OVER_LABEL),
 };
 pub static VELOCITY_OUT: RampSettings<WholeKind> = RampSettings {
-    start: velocity(VelocityWords::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL),
-    end: velocity(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL),
+    start: velocity(VelocityWords::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL)
+        .short(labels::MSG_START_RAMP_PART),
+    end: velocity(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL)
+        .short(labels::MSG_END_RAMP_PART),
     over: bars(VelocityWords::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
 };
 pub static DENSITY: ShapeSettings = ShapeSettings::of(
@@ -148,12 +165,30 @@ const fn tempo(name: &'static str, label: &'static str) -> SettingDeclaration<Ex
 
 /// The bars a ramp takes.
 const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::optional(name, label, RAMP_BARS).refused_with(errors::ERR_BAD_RAMP_BARS)
+    SettingDeclaration::optional(name, label, RAMP_BARS)
+        .refused_with(errors::ERR_BAD_RAMP_BARS)
+        .short(labels::MSG_OVER_RAMP_PART)
+        .shown_as(Format::zoned(&BARS_ZONES, fill::BARS))
 }
 
-/// A part of a velocity ramp, as a percentage of the scene's loudness.
+/// A part of a velocity ramp, as a percentage of the scene's loudness, unchanged while it is left out.
 const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
     SettingDeclaration::optional(name, label, VELOCITY_PERCENT)
+        .resting(UNCHANGED_PERCENT)
+        .shown_as(PERCENT_SHOWN)
+}
+
+/// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
+pub fn velocity_tab() -> SettingsTab {
+    let ramp = |heading: &'static str, ramp: &RampSettings<WholeKind>| (Some(heading), ramp.ids());
+    SettingsTab {
+        label: labels::MSG_VELOCITY_TAB,
+        top: vec![VELOCITY.id()],
+        columns: vec![
+            ramp(labels::MSG_RAMP_IN_HEADING, &VELOCITY_IN),
+            ramp(labels::MSG_RAMP_OUT_HEADING, &VELOCITY_OUT),
+        ],
+    }
 }
 
 impl HasSettings for Scene {
@@ -196,20 +231,12 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.extend(ARTICULATE.entries());
         let playing =
             [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
-        ObjectLayout::filed(entries).tab(
-            labels::MSG_SETTINGS_TAB,
-            vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
-        )
-    }
-}
-
-/// The key of the scene's loudness level, or of one part of its ramp in or out, by the file's way and part.
-pub fn loudness_key(ramp: Option<(&str, &str)>) -> Option<SettingId> {
-    let Some((way, part)) = ramp else { return Some(VELOCITY.id()) };
-    match way {
-        RampWayWords::IN => VELOCITY_IN.id_of(part),
-        RampWayWords::OUT => VELOCITY_OUT.id_of(part),
-        _ => None,
+        ObjectLayout::filed(entries)
+            .tab(
+                labels::MSG_SETTINGS_TAB,
+                vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
+            )
+            .with_tab(velocity_tab())
     }
 }
 

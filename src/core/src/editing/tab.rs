@@ -93,6 +93,7 @@ mod tests {
                 can_clear: true,
                 above: None,
                 default_by: None,
+                resting: None,
             }
         }
 
@@ -122,6 +123,7 @@ mod tests {
                 can_clear: true,
                 above: None,
                 default_by: None,
+                resting: None,
             }
         }
     }

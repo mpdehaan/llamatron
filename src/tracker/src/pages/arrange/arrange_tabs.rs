@@ -6,167 +6,32 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
-};
-use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
+use llamatron_model::file::constants::file_format::{DRAW_NAMES, PLACED_SHAPES};
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::limits::{
-    MAX_RAMP_BARS, MAX_VELOCITY_PERCENT, MIN_RAMP_BARS, MIN_VELOCITY_PERCENT,
-};
-use llamatron_strings::{messages, shown};
+use llamatron_model::schema::tables::limits::MIN_RAMP_BARS;
+use llamatron_strings::messages;
 
 use crate::document::Document;
-use crate::fields::field::{Clearing, Field, NumberField};
-use crate::fields::pickers::AS_WRITTEN;
-use crate::fields::settings_target::{GeneratorOwner, SceneRef, SettingsTarget};
+use crate::fields::field::{Clearing, Field};
+use crate::fields::settings_target::{GeneratorOwner, SettingsTarget};
 use crate::fields::tab_box::{columns_of_sections, FieldTab, TabColumn};
-use crate::pages::arrange::text::MSG_VELOCITY_RAMP_LABELS;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::generators::shape_fields::shape_fields;
 use crate::pages::list_page::ListPage;
 use crate::prelude::*;
-use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub fn bars_text(bars: i64) -> String {
     if bars == MIN_RAMP_BARS {
         marks::MSG_RAMP_ONE_BAR_SHOWN.to_string()
     } else {
         named(marks::MSG_RAMP_BARS_SHOWN, &[(fill::BARS, bars.into())])
-    }
-}
-
-pub fn find_for_ramp(
-    table: &'static [(&'static [&'static str], &'static str)],
-    way: &str,
-    part: &str,
-) -> &'static str {
-    table.iter().find(|(key, _)| key[0] == way && key[1] == part).map_or("", |(_, label)| label)
-}
-
-/// `above` is the scene that a clip takes its ramps from. It is None if the target is a scene.
-pub struct VelocityTab<'a, T> {
-    pub document: &'a Document,
-    pub target: &'a T,
-    pub above: Option<SceneRef>,
-}
-
-impl<T: SettingsTarget<SettingId = SettingId>> VelocityTab<'_, T> {
-    /// The target's own loudness level, or one part of a ramp, where it holds one.
-    fn own(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
-        let key = scene::loudness_key(ramp)?;
-        self.target.stored_value(self.document, key)?.as_i64()
-    }
-
-    /// The scene's loudness part a clip takes where it holds none of its own.
-    fn inherited(&self, ramp: Option<(&str, &str)>) -> Option<i64> {
-        let key = scene::loudness_key(ramp)?;
-        self.above?.stored_value(self.document, key)?.as_i64()
-    }
-
-    /// A loudness field stored through the target's own key for its part.
-    fn stored(&self, field: Field, ramp: Option<(&str, &str)>) -> Field {
-        match scene::loudness_key(ramp) {
-            Some(key) => field.store_in_setting(self.target, key),
-            None => field,
-        }
-    }
-
-    pub fn build(&self) -> FieldTab {
-        let mut fields = Vec::new();
-        for way in RAMP_WAYS {
-            fields.extend(self.ramp_fields(way));
-        }
-        let mut tab = FieldTab::new(labels::MSG_VELOCITY_TAB, columns_of_sections(fields));
-        tab.top = vec![self.level_field()];
-        tab
-    }
-
-    fn level_field(&self) -> Field {
-        let level = self.own(None);
-        let field = Field::number(NumberField {
-            label: labels::MSG_VELOCITY_PERCENT_LABEL,
-            number: level,
-            lowest: Some(MIN_VELOCITY_PERCENT),
-            highest: Some(MAX_VELOCITY_PERCENT),
-            start: AS_WRITTEN,
-            shown: Some(shown::percent(level.unwrap_or(AS_WRITTEN))),
-            ..NumberField::default()
-        })
-        .with_clear(Clearing::Reset);
-        self.stored(field, None)
-    }
-
-    fn ramp_fields(&self, way: &str) -> Vec<Field> {
-        let is_set = RAMP_PARTS.iter().any(|part| self.own(Some((way, part))).is_some());
-        let heading = RampWay::from_word(way).map_or(way, |value| value.shown_name());
-        vec![
-            Field::heading(heading, is_set),
-            self.ramp_end_field(way, file_format::RampPartWords::START),
-            self.ramp_end_field(way, file_format::RampPartWords::END),
-            self.ramp_over_field(way),
-        ]
-    }
-
-    fn ramp_end_field(&self, way: &str, part: &str) -> Field {
-        let ramp = Some((way, part));
-        let own = self.own(ramp);
-        let taken = self.inherited(ramp);
-        let shown = match (own, taken) {
-            (Some(value), _) => shown::percent(value),
-            (None, Some(value)) => {
-                InheritedLabel { value: &shown::percent(value), above: Above::Scene }.shown()
-            }
-            (None, None) => shown::percent(AS_WRITTEN),
-        };
-        let field = Field::number(NumberField {
-            label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
-            number: own,
-            lowest: Some(MIN_VELOCITY_PERCENT),
-            highest: Some(MAX_VELOCITY_PERCENT),
-            start: taken.unwrap_or(AS_WRITTEN),
-            shown: Some(shown),
-            ..NumberField::default()
-        })
-        .with_clear(Clearing::Reset)
-        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
-        self.stored(field, ramp)
-    }
-
-    fn ramp_over_field(&self, way: &str) -> Field {
-        let part = file_format::RampPartWords::OVER;
-        let ramp = Some((way, part));
-        let own = self.own(ramp);
-        let taken = self.inherited(ramp);
-        let shown = match (own, taken) {
-            (Some(bars), _) => bars_text(bars),
-            (None, Some(bars)) => {
-                InheritedLabel { value: &bars_text(bars), above: Above::Scene }.shown()
-            }
-            (None, None) => marks::MSG_NONE_SHOWN.to_string(),
-        };
-        let cleared = if taken.is_some() { Clearing::Reset } else { Clearing::Clear };
-        let field = Field::number(NumberField {
-            label: find_for_ramp(MSG_VELOCITY_RAMP_LABELS, way, part),
-            number: own,
-            lowest: Some(MIN_RAMP_BARS),
-            highest: Some(MAX_RAMP_BARS),
-            start: taken.unwrap_or(MIN_RAMP_BARS),
-            shown: Some(shown),
-            ..NumberField::default()
-        })
-        .with_clear(cleared)
-        .with_label_override(RampPart::from_word(part).map_or(part, |value| value.shown_name()));
-        self.stored(field, ramp)
     }
 }
 

@@ -192,6 +192,12 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
         let settings_only = <T::Object as HasLayout<T::Context<'_>>>::of(object.settings().clone());
         Some(ResolvedRow::of(&row, &object, &context, &settings_only))
     }
+
+    /// A field shows its row's short label where it has one, its full label titling its prompt.
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
+        let shown = facts.short_label?.to_string();
+        Some(FieldLabels { full: facts.label.to_string(), shown })
+    }
 }
 
 /// A change in place to an object the set holds, its refusal as text.

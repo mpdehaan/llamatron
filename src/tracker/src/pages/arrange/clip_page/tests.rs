@@ -10,18 +10,19 @@ use llamatron_model::objects::choices::pattern_order::PatternOrder;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
 };
 use llamatron_strings::generator_texts::{arp, chords};
-use llamatron_strings::{errors, legends};
+use llamatron_strings::{errors, legends, shown};
 
 use super::*;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, ChoiceDialog, FieldPage as FieldKeys, OffsetsEditor, Page,
-    PromptDialog as PromptKeys,
+    PromptDialog as PromptKeys, ValueField as ValueKeys,
 };
 use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
@@ -486,6 +487,30 @@ fn pgdn_turns_past_an_empty_tab() {
     let screen = Screen::of(&tracker);
     assert!(screen.chosen_tab().is_some_and(|tab| tab.starts_with(chords_tab)));
     assert!(screen.cursor_row().is_some(), "the cursor is on a field of the Chords tab");
+}
+
+#[test]
+fn a_ramps_start_the_clip_leaves_out_shows_its_scenes_and_steps_from_it() {
+    const SCENE_START: i64 = 50;
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
+    let song = tracker.app.document.current_song_name().to_string();
+    tracker.app.document.change_set(|setlist| {
+        let scene = setlist.song_mut(&song).and_then(|song| song.scene_mut(0));
+        let started = scene.map(|scene| scene.set(&scene::VELOCITY_IN.start, Some(SCENE_START)));
+        assert!(started.is_some_and(|started| started.is_ok()));
+    });
+    go_to(&mut tracker, &[labels::MSG_FOLLOW_ACTION_LABEL]);
+    press(&mut tracker, &FieldKeys::TO_TABS);
+    turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_VELOCITY_TAB);
+    go_down_to(&mut tracker, labels::MSG_START_RAMP_PART);
+    let from_scene =
+        InheritedLabel { value: &shown::percent(SCENE_START), above: Above::Scene }.shown();
+    let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_START_RAMP_PART);
+    assert_eq!(shown, Some(from_scene));
+    press(&mut tracker, &ValueKeys::MORE);
+    let song = tracker.app.document.song();
+    let clip = song.scenes()[0].clip_slot(test_names::LEAD).expect("the lead's clip");
+    assert_eq!(clip.own(&clip::VELOCITY_IN.start), Some(SCENE_START + 1));
 }
 
 #[test]

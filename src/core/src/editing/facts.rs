@@ -25,6 +25,8 @@ pub struct ResolvedRow {
     pub choices: Option<Vec<ShownChoice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
     pub default: Option<PlainValue>,
+    /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
+    pub resting: Option<PlainValue>,
     /// The value in effect.
     pub played: PlainValue,
     /// The lowest and highest whole number the setting takes; None for a setting that is not a number.
@@ -75,6 +77,7 @@ impl ResolvedRow {
                 || played_left_out(row, settings_only),
                 |default| Some(default(settings_only)),
             ),
+            resting: row.resting.clone(),
             played: row.value.played(object),
             range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
             above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),

@@ -30,7 +30,7 @@ use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::music::lengths::{problem_line, Lengths};
 use crate::page_core::page::{clock, editing_caption, HasKeyClass, Identity, ReportedTime};
-use crate::pages::arrange::arrange_tabs::{self, bars_text, VelocityTab};
+use crate::pages::arrange::arrange_tabs::{self, bars_text};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
@@ -200,13 +200,11 @@ impl SettingsPage for ScenePage {
             return PageLayout::default();
         };
         let target = self.target();
-        let velocity = VelocityTab { document: &app.document, target: &target, above: None };
         let holder = GeneratorOwner::Scene(target);
         let crumbs = self.crumbs(app);
         let mut tabs: Vec<TabLayout<SettingId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
         tabs.extend([
-            TabLayout::Custom(velocity.build()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
