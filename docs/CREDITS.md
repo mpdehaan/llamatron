@@ -60,6 +60,8 @@ The window's page is built with these tools, none of which is part of the progra
 | [Lightning CSS](https://github.com/parcel-bundler/lightningcss) | Devon Govett and the Parcel contributors | MPL-2.0 | Vite's reading of the page's style sheets |
 | [caniuse-lite](https://github.com/browserslist/caniuse-lite) | Ben Briggs, from the data of caniuse.com by Alexis Deveria | CC-BY-4.0 | Which web engines the built page must work in, for Vite's tools |
 
+JetBrains Mono and Font Awesome are trademarks of their owners, named here only to credit the work llamatron uses.
+
 ## Research Consulted
 
 These projects were read to check how sounds behave and to choose designs.

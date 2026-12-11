@@ -6,12 +6,12 @@ added, renamed or changed. `CLAUDE.md` keeps only the commands every session nee
 scripts for people.
 
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
-only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
+only `setup.sh`, `build.sh`, `llamatron.sh`, `new_llamatron.sh` (the window, until it replaces the tracker) and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
 folder) for developing it. No tool needs Python; the retired Python program is in git history before the commit that
 removed it (`git log --grep "The retired Python program's code is removed"`).
 
-User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
+User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `new_llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
 
 ## Testing an Area
 
@@ -36,6 +36,11 @@ sh build.sh                    # llamatron, its backend within it, built into sr
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
+./new_llamatron.sh             # llamatron's window on its sample pages; never builds
+make newux-build               # development/scripts/build_window.sh (the page's type check and build, then the window's program,
+                               #   src/target/release/llamatron-window), then the window opened; both names go when the window replaces the tracker
+make -f Makefile.dev test-window     # the window's tests in a real window, off the visible screen; never part of the check
+make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```
 
 `./llamatron.sh` passes everything on to `src/target/release/llamatron`:
