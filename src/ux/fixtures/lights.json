@@ -1,0 +1,11 @@
+{
+  "clock_text": "0:00",
+  "lights": [
+    {"light": 5, "state": "Playing"},
+    {"light": 10, "state": "QueuedToStart"},
+    {"light": 6, "state": "QueuedToStop"},
+    {"light": 7, "state": "Stopped"},
+    {"light": 2, "state": "Muted"},
+    {"light": 4, "state": "Soloed"}
+  ]
+}

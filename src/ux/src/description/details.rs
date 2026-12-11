@@ -1,0 +1,159 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The details look: any object's tabs of column groups of columns of fields.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::description::list::ListDescription;
+use crate::window::cursor_place::CursorPlace;
+use crate::window::targets::TargetId;
+
+/// One object's page: its stripe, its sides and tabs, the chosen tab's column groups stacked top to bottom, and a
+/// list the page shows above its tabs, such as a clip's patterns.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DetailsDescription {
+    pub stripe: PageStripe,
+    pub list: Option<ListDescription>,
+    pub sides: Vec<TabLabel>,
+    pub tabs: Vec<TabLabel>,
+    pub tab_box: TabBoxMeasure,
+    pub groups: Vec<ColumnGroupDescription>,
+    pub cursor: Option<TargetId>,
+}
+
+impl DetailsDescription {
+    /// Every target with the place it stands for: the list's rows, the sides and tabs, then the fields, group by group
+    /// and column by column.
+    pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
+        let mut places = self.list.as_ref().map(ListDescription::places).unwrap_or_default();
+        let labels = self.sides.iter().chain(&self.tabs);
+        places.extend(labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))));
+        places.extend(
+            self.fields().map(|field| (field.target, CursorPlace::Field(field.label.clone()))),
+        );
+        places
+    }
+
+    /// Every field of the chosen tab, group by group and column by column.
+    pub fn fields(&self) -> impl Iterator<Item = &FieldDescription> {
+        self.groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields)
+    }
+
+    /// The field with a label, to change its value.
+    pub fn field_mut(&mut self, label: &str) -> Option<&mut FieldDescription> {
+        let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
+        columns.flat_map(|column| &mut column.fields).find(|field| field.label == label)
+    }
+
+    /// The tab shown.
+    pub fn chosen_tab(&self) -> Option<&TabLabel> {
+        self.tabs.iter().find(|tab| tab.is_chosen)
+    }
+}
+
+/// The page's color family, painted only in the stripe above the glass, and its caption.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PageStripe {
+    pub color: PageColor,
+    pub caption: String,
+}
+
+/// The families of pages, each with its color in the page's style sheet.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+pub enum PageColor {
+    Arrange,
+    Songs,
+    Patterns,
+    Generators,
+    Scales,
+    Grooves,
+    Mixers,
+    Instruments,
+    Draws,
+    SetFile,
+    Wizard,
+}
+
+/// A tab or a side: its title, whether it is the one shown, whether it begins a group of tabs, and, for a tab that
+/// switches something on, such as a generator's, whether it is on.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TabLabel {
+    pub target: TargetId,
+    pub title: String,
+    pub is_chosen: bool,
+    pub is_group_start: bool,
+    pub is_on: Option<bool>,
+}
+
+/// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TabBoxMeasure {
+    pub rows: u32,
+}
+
+/// Columns side by side.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ColumnGroupDescription {
+    pub columns: Vec<ColumnDescription>,
+}
+
+/// A column of fields under an optional heading, with its measure.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ColumnDescription {
+    pub heading: Option<String>,
+    pub measure: ColumnMeasure,
+    pub fields: Vec<FieldDescription>,
+}
+
+/// A column's widths in character cells: its longest label, and its widest possible value with its source.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ColumnMeasure {
+    pub label_cells: u32,
+    pub value_cells: u32,
+}
+
+/// One field: its label, its value as text, how it is changed, where a value from above comes from, and whether it is
+/// locked.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FieldDescription {
+    pub target: TargetId,
+    pub label: String,
+    pub value_text: String,
+    pub control: FieldControl,
+    pub source_text: Option<String>,
+    pub is_locked: bool,
+}
+
+/// How a field is changed, one variant a kind of control.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(tag = "kind", deny_unknown_fields)]
+pub enum FieldControl {
+    /// How far along its track the value is, from 0 to 1, and whether it fills out from its center.
+    Gauge {
+        fraction: f64,
+        is_centered: bool,
+    },
+    Stepped,
+    Choice {
+        has_picker: bool,
+    },
+    Toggle {
+        is_on: bool,
+    },
+    Typed,
+    Prompted,
+    /// ENTER opens a page of the field's own.
+    OwnEditor,
+    MultiPicker,
+    Fixed,
+}

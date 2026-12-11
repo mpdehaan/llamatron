@@ -1,0 +1,54 @@
+{
+  "stripe": {"color": "Arrange", "caption": "EDITING TRACK: chords"},
+  "list": null,
+  "sides": [{"target": 200, "title": "Track", "is_chosen": true, "is_group_start": true, "is_on": null}, {"target": 201, "title": "Instrument", "is_chosen": false, "is_group_start": false, "is_on": null}],
+  "tabs": [
+    {"target": 202, "title": "Track Settings", "is_chosen": true, "is_group_start": true, "is_on": null},
+    {"target": 203, "title": "MIDI CCs", "is_chosen": false, "is_group_start": false, "is_on": null},
+    {"target": 204, "title": "Chords", "is_chosen": false, "is_group_start": true, "is_on": false},
+    {"target": 205, "title": "Arp", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 206, "title": "Accompaniment", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 207, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 208, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 209, "title": "Phrasing", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 210, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+  ],
+  "tab_box": {"rows": 12},
+  "groups": [
+    {
+      "columns": [
+        {
+          "heading": null,
+          "measure": {"label_cells": 4, "value_cells": 6},
+          "fields": [{"target": 211, "label": "Name", "value_text": "chords", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false}]
+        }
+      ]
+    },
+    {
+      "columns": [
+        {
+          "heading": "Routing",
+          "measure": {"label_cells": 6, "value_cells": 16},
+          "fields": [
+            {"target": 212, "label": "Kind", "value_text": "Normal", "control": {"kind": "Fixed"}, "source_text": null, "is_locked": true},
+            {"target": 213, "label": "Mute", "value_text": "", "control": {"kind": "Toggle", "is_on": false}, "source_text": null, "is_locked": false},
+            {"target": 214, "label": "Groove", "value_text": "none", "control": {"kind": "Choice", "has_picker": true}, "source_text": "(from song)", "is_locked": false}
+          ]
+        },
+        {
+          "heading": "Notes",
+          "measure": {"label_cells": 16, "value_cells": 21},
+          "fields": [
+            {"target": 215, "label": "Transpose", "value_text": "0", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 216, "label": "Lowest octave", "value_text": "-2", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 217, "label": "Highest octave", "value_text": "8", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 218, "label": "Default velocity", "value_text": "127", "control": {"kind": "Stepped"}, "source_text": "(from instrument)", "is_locked": false},
+            {"target": 219, "label": "Accent", "value_text": "+15", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 220, "label": "Velocity", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false}
+          ]
+        }
+      ]
+    }
+  ],
+  "cursor": 202
+}

@@ -1,0 +1,55 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Written by `cargo test -p llamatron-ux -- --ignored write_page_types` from the description types of src/ux/src/; never edited by hand.
+
+export type WindowDescription = { 
+/**
+ * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
+ */
+revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, };
+export type TopBarDescription = { breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, };
+export type SidebarDescription = { modes: Array<SidebarMode>, group: ButtonDescription | null, list: ListDescription, buttons: Array<ButtonDescription>, };
+export type SidebarMode = { target: TargetId, letter: string, title: string, is_chosen: boolean, };
+export type ButtonDescription = { target: TargetId, title: string, };
+export type InfoBarDescription = { text: string, is_refusal: boolean, };
+export type PageDescription = { "look": "Details" } & DetailsDescription | { "look": "List" } & ListDescription | { "look": "Arrange" } & ArrangeDescription;
+export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, look: PageDescription, };
+export type DetailsDescription = { stripe: PageStripe, list: ListDescription | null, sides: Array<TabLabel>, tabs: Array<TabLabel>, tab_box: TabBoxMeasure, groups: Array<ColumnGroupDescription>, cursor: TargetId | null, };
+export type PageStripe = { color: PageColor, caption: string, };
+export type PageColor = "Arrange" | "Songs" | "Patterns" | "Generators" | "Scales" | "Grooves" | "Mixers" | "Instruments" | "Draws" | "SetFile" | "Wizard";
+export type TabLabel = { target: TargetId, title: string, is_chosen: boolean, is_group_start: boolean, is_on: boolean | null, };
+export type TabBoxMeasure = { rows: number, };
+export type ColumnGroupDescription = { columns: Array<ColumnDescription>, };
+export type ColumnDescription = { heading: string | null, measure: ColumnMeasure, fields: Array<FieldDescription>, };
+export type ColumnMeasure = { label_cells: number, value_cells: number, };
+export type FieldDescription = { target: TargetId, label: string, value_text: string, control: FieldControl, source_text: string | null, is_locked: boolean, };
+export type FieldControl = { "kind": "Gauge", fraction: number, is_centered: boolean, } | { "kind": "Stepped" } | { "kind": "Choice", has_picker: boolean, } | { "kind": "Toggle", is_on: boolean, } | { "kind": "Typed" } | { "kind": "Prompted" } | { "kind": "OwnEditor" } | { "kind": "MultiPicker" } | { "kind": "Fixed" };
+export type ListDescription = { headings: Array<ListHeading>, rows: Array<ListRow>, shown_rows: number | null, cursor: TargetId | null, };
+export type ListHeading = { title: string, cells: number, };
+export type ListRow = { target: TargetId, cells: Array<ListCell>, light: LightId | null, is_new_item: boolean, };
+export type ListCell = { text: string, };
+export type ArrangeDescription = { corner: ArrangeCorner, track_groups: Array<TrackGroup>, scenes: Array<SceneRow>, add_scene: TargetId, cursor: TargetId | null, };
+export type ArrangeCorner = { target: TargetId, play: TargetId, title: string, };
+export type TrackGroup = { tracks: Array<TrackHeader>, add_track: TargetId, };
+export type TrackHeader = { target: TargetId, name: string, light: LightId, };
+export type SceneRow = { header: SceneHeader, cells: Array<ArrangeCell>, };
+export type SceneHeader = { target: TargetId, play: TargetId, number: number, name: string, length_text: string, light: LightId, };
+export type ArrangeCell = { target: TargetId, clip: ClipSummary | null, };
+export type ClipSummary = { name: string, marks: string, play: TargetId, light: LightId, };
+export type LightId = number;
+export type LightState = "Playing" | "QueuedToStart" | "QueuedToStop" | "Stopped" | "Muted" | "Soloed";
+export type LightReport = { clock_text: string, lights: Array<LightReading>, };
+export type LightReading = { light: LightId, state: LightState, };
+export type TargetId = number;
+export type UserInput = { "kind": "Key" } & KeyStroke | { "kind": "Pointer" } & PointerPress | { "kind": "Drag" } & DragStep | { "kind": "Text" } & TextEntry | { "kind": "Dropped" } & DroppedFile | { "kind": "Chosen" } & ChosenPath | { "kind": "Closing" };
+export type KeyStroke = { key: string, code: string, modifiers: Modifiers, };
+export type Modifiers = { shift: boolean, control: boolean, alt: boolean, command: boolean, };
+export type PointerPress = { target: TargetId, button: PointerButton, clicks: ClickCount, modifiers: Modifiers, };
+export type PointerButton = "Main" | "Secondary";
+export type ClickCount = "Single" | "Double";
+export type DragStep = { target: TargetId, phase: DragPhase, fraction: number, rows: number, over: TargetId | null, modifiers: Modifiers, };
+export type DragPhase = "Start" | "Move" | "End" | "Cancel";
+export type TextEntry = { target: TargetId, text: string, };
+export type DroppedFile = { path: string, };
+export type ChosenPath = { path: string | null, };

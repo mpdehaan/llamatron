@@ -1,0 +1,244 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The tests' one reader of the window, as the screen reader is the tracker's: it says what a person would see, by
+//! the words on the page, and presses keys and clicks and drags named things through `UxWindow::perform`, moving the
+//! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
+
+#[cfg(test)]
+mod tests;
+
+use crate::description::arrange::ClipSummary;
+use crate::description::details::{DetailsDescription, FieldDescription};
+use crate::description::info_bar::InfoBarDescription;
+use crate::description::page::PageDescription;
+use crate::description::sidebar::SidebarDescription;
+use crate::keys::constants::{CONTROL_LETTERS, DOWN, NAMED_KEYS, SPACE, SPACE_BAR, UP};
+use crate::window::cursor_place::CursorPlace;
+use crate::window::engine_request::EngineRequest;
+use crate::window::input::{
+    ClickCount, DragPhase, DragStep, KeyStroke, Modifiers, PointerButton, PointerPress, UserInput,
+};
+use crate::window::page_address::PageAddress;
+use crate::window::targets::{TargetId, TargetTable};
+use crate::window::UxWindow;
+
+/// The most rows a move to a named row passes before it gives up.
+const MOST_ROWS: usize = 200;
+
+/// A window, and what it shows: the last description of each region.
+pub struct DescriptionReader {
+    window: UxWindow,
+    sidebar: Option<SidebarDescription>,
+    page: Option<PageDescription>,
+    info_bar: Option<InfoBarDescription>,
+}
+
+impl DescriptionReader {
+    /// The window as it starts, on Arrange.
+    pub fn new() -> DescriptionReader {
+        let window = UxWindow::default();
+        let mut reader = DescriptionReader { window, sidebar: None, page: None, info_bar: None };
+        reader.read();
+        reader
+    }
+
+    /// The window with the stress table open over Arrange.
+    pub fn on_stress_table() -> DescriptionReader {
+        let mut reader = DescriptionReader::new();
+        reader.window.open_page(PageAddress::StressTable);
+        reader.read();
+        reader
+    }
+
+    /// Ask the window what it shows now, keeping each region it gives.
+    pub fn read(&mut self) {
+        let described = self.window.description();
+        self.sidebar = described.sidebar.or(self.sidebar.take());
+        self.page = described.page.or(self.page.take());
+        self.info_bar = described.info_bar.or(self.info_bar.take());
+    }
+
+    /// Send an input and read what the window then shows; what the engine is asked for.
+    pub fn send(&mut self, input: UserInput) -> Vec<EngineRequest> {
+        let asked = self.window.perform(input);
+        self.read();
+        asked
+    }
+
+    /// Press a key, named as the tracker's key tables name it.
+    pub fn press(&mut self, key: &str) -> Vec<EngineRequest> {
+        self.send(UserInput::Key(stroke(key)))
+    }
+
+    /// Click a named thing once or twice; false where nothing of that name is shown.
+    pub fn click(&mut self, name: &str, clicks: ClickCount) -> bool {
+        let target = self.target(name);
+        self.click_target(target, clicks)
+    }
+
+    /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
+    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: ClickCount) -> bool {
+        let cell = CursorPlace::Clip { track: track.to_string(), scene: scene.to_string() };
+        let places = self.page().map(PageDescription::places).unwrap_or_default();
+        let target = TargetTable::of(places).target(&cell);
+        self.click_target(target, clicks)
+    }
+
+    /// Click a target with the main button; false where there is none.
+    fn click_target(&mut self, target: Option<TargetId>, clicks: ClickCount) -> bool {
+        let Some(target) = target else {
+            return false;
+        };
+        let modifiers = Modifiers::default();
+        self.send(UserInput::Pointer(PointerPress {
+            target,
+            button: PointerButton::Main,
+            clicks,
+            modifiers,
+        }));
+        true
+    }
+
+    /// Drag along a named field's track to a point (0 to 1), let go there; false where no field has the label.
+    pub fn drag(&mut self, label: &str, fraction: f64) -> bool {
+        let Some(target) = self.field(label).map(|field| field.target) else {
+            return false;
+        };
+        for phase in [DragPhase::Start, DragPhase::Move, DragPhase::End] {
+            let modifiers = Modifiers::default();
+            self.send(UserInput::Drag(DragStep {
+                target,
+                phase,
+                fraction,
+                rows: 0,
+                over: None,
+                modifiers,
+            }));
+        }
+        true
+    }
+
+    /// The page as last shown.
+    pub fn page(&self) -> Option<&PageDescription> {
+        self.page.as_ref()
+    }
+
+    /// The details page shown, where the page is one.
+    pub fn details(&self) -> Option<&DetailsDescription> {
+        match self.page()? {
+            PageDescription::Details(details) => Some(details),
+            _ => None,
+        }
+    }
+
+    /// The field with a label on the details page shown.
+    pub fn field(&self, label: &str) -> Option<&FieldDescription> {
+        self.details()?.fields().find(|field| field.label == label)
+    }
+
+    /// The text of a field's value.
+    pub fn value(&self, label: &str) -> Option<&str> {
+        self.field(label).map(|field| field.value_text.as_str())
+    }
+
+    /// The tab shown.
+    pub fn chosen_tab(&self) -> Option<&str> {
+        self.details()?.chosen_tab().map(|tab| tab.title.as_str())
+    }
+
+    /// The clip in a track's column on a scene's row of Arrange.
+    pub fn clip(&self, track: &str, scene: &str) -> Option<&ClipSummary> {
+        match self.page()? {
+            PageDescription::Arrange(arrange) => arrange.clip_at(track, scene),
+            _ => None,
+        }
+    }
+
+    /// What the page's cursor is on.
+    pub fn cursor(&self) -> Option<CursorPlace> {
+        self.page()?.cursor_place()
+    }
+
+    /// The row the sidebar's cursor is on.
+    pub fn sidebar_cursor(&self) -> Option<CursorPlace> {
+        self.sidebar.as_ref()?.list.cursor_place()
+    }
+
+    /// The info bar's text, and whether it is a refusal.
+    pub fn info_bar(&self) -> Option<&InfoBarDescription> {
+        self.info_bar.as_ref()
+    }
+
+    /// Move the page's cursor down, or else up, until it is on a named row; false where it never gets there.
+    pub fn move_to(&mut self, name: &str) -> bool {
+        self.move_along(name, DOWN) || self.move_along(name, UP)
+    }
+
+    /// Press a key until the cursor is on a named row or stops moving; whether it got there.
+    fn move_along(&mut self, name: &str, key: &str) -> bool {
+        for _ in 0..MOST_ROWS {
+            if self.is_cursor_on(name) {
+                return true;
+            }
+            let before = self.cursor();
+            self.press(key);
+            if self.cursor() == before {
+                break;
+            }
+        }
+        self.is_cursor_on(name)
+    }
+
+    /// Whether the page's cursor is on a named row.
+    fn is_cursor_on(&self, name: &str) -> bool {
+        self.cursor().as_ref().map(place_name) == Some(name)
+    }
+
+    /// The target of a thing by its name: on the page first, then in the sidebar's list.
+    fn target(&self, name: &str) -> Option<TargetId> {
+        let page = self.page().map(PageDescription::places).unwrap_or_default();
+        let sidebar =
+            self.sidebar.as_ref().map(|sidebar| sidebar.list.places()).unwrap_or_default();
+        let mut places = page.into_iter().chain(sidebar);
+        places.find(|(_, place)| place_name(place) == name).map(|(target, _)| target)
+    }
+}
+
+impl Default for DescriptionReader {
+    fn default() -> DescriptionReader {
+        DescriptionReader::new()
+    }
+}
+
+/// The name a place is found by: a header's, tab's or row's name, a field's label; none for the corner or a clip.
+fn place_name(place: &CursorPlace) -> &str {
+    match place {
+        CursorPlace::TrackHeader(name)
+        | CursorPlace::SceneHeader(name)
+        | CursorPlace::Tab(name)
+        | CursorPlace::Field(name)
+        | CursorPlace::Row(name) => name,
+        CursorPlace::Corner | CursorPlace::Clip { .. } => "",
+    }
+}
+
+/// The key the web engine sends for a key the tracker names.
+fn stroke(name: &str) -> KeyStroke {
+    let mut modifiers = Modifiers::default();
+    let control = CONTROL_LETTERS.iter().find(|(_, tracker)| *tracker == name);
+    let named = NAMED_KEYS.iter().find(|(_, plain, shifted)| *plain == name || *shifted == name);
+    let key = match (control, named) {
+        (Some((letter, _)), _) => {
+            modifiers.control = true;
+            (*letter).to_string()
+        }
+        (None, Some((web, plain, _))) => {
+            modifiers.shift = *plain != name;
+            (*web).to_string()
+        }
+        (None, None) if name == SPACE => SPACE_BAR.to_string(),
+        (None, None) => name.to_string(),
+    };
+    KeyStroke { key, code: String::new(), modifiers }
+}

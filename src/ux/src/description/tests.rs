@@ -1,0 +1,126 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use ts_rs::{Config, TS};
+
+use crate::description::arrange::{
+    ArrangeCell, ArrangeCorner, ArrangeDescription, ClipSummary, SceneHeader, SceneRow, TrackGroup,
+    TrackHeader,
+};
+use crate::description::details::{
+    ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldControl,
+    FieldDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
+};
+use crate::description::info_bar::InfoBarDescription;
+use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use crate::description::page::PageDescription;
+use crate::description::sidebar::{ButtonDescription, SidebarDescription, SidebarMode};
+use crate::description::subwindow::SubwindowDescription;
+use crate::description::top_bar::TopBarDescription;
+use crate::description::window::WindowDescription;
+use crate::lights::{LightId, LightReading, LightReport, LightState};
+use crate::window::input::{
+    ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyStroke, Modifiers, PointerButton,
+    PointerPress, TextEntry, UserInput,
+};
+use crate::window::targets::TargetId;
+
+/// The page's types, written by `ts-rs` from the Rust types and committed, never typed by hand.
+const COMMITTED_TYPES: &str = include_str!("../../tauri/web/src/generated/descriptions.ts");
+const GENERATED_PATH: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tauri/web/src/generated/descriptions.ts");
+const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Michael DeHaan\n\
+// SPDX-License-Identifier: GPL-3.0-or-later\n// Written by `cargo test -p llamatron-ux -- --ignored write_page_types` \
+from the description types of src/ux/src/; never edited by hand.\n\n";
+
+/// Every type the page reads or sends, as `ts-rs` declares it.
+const DECLARATIONS: [fn(&Config) -> String; 46] = [
+    WindowDescription::decl,
+    TopBarDescription::decl,
+    SidebarDescription::decl,
+    SidebarMode::decl,
+    ButtonDescription::decl,
+    InfoBarDescription::decl,
+    PageDescription::decl,
+    SubwindowDescription::decl,
+    DetailsDescription::decl,
+    PageStripe::decl,
+    PageColor::decl,
+    TabLabel::decl,
+    TabBoxMeasure::decl,
+    ColumnGroupDescription::decl,
+    ColumnDescription::decl,
+    ColumnMeasure::decl,
+    FieldDescription::decl,
+    FieldControl::decl,
+    ListDescription::decl,
+    ListHeading::decl,
+    ListRow::decl,
+    ListCell::decl,
+    ArrangeDescription::decl,
+    ArrangeCorner::decl,
+    TrackGroup::decl,
+    TrackHeader::decl,
+    SceneRow::decl,
+    SceneHeader::decl,
+    ArrangeCell::decl,
+    ClipSummary::decl,
+    LightId::decl,
+    LightState::decl,
+    LightReport::decl,
+    LightReading::decl,
+    TargetId::decl,
+    UserInput::decl,
+    KeyStroke::decl,
+    Modifiers::decl,
+    PointerPress::decl,
+    PointerButton::decl,
+    ClickCount::decl,
+    DragStep::decl,
+    DragPhase::decl,
+    TextEntry::decl,
+    DroppedFile::decl,
+    ChosenPath::decl,
+];
+
+/// Every type the page reads or sends, after the file's header.
+fn page_types() -> String {
+    let config = Config::default();
+    let exported: String = DECLARATIONS
+        .iter()
+        .map(|declaration| format!("export {}\n", declaration(&config)))
+        .collect();
+    format!("{HEADER}{exported}")
+}
+
+#[test]
+fn the_page_types_are_the_ones_generated_from_the_descriptions() {
+    assert_eq!(
+        page_types(),
+        COMMITTED_TYPES,
+        "run: cargo test -p llamatron-ux -- --ignored write_page_types"
+    );
+}
+
+#[test]
+#[ignore = "writes the page's generated types; run after a description type changes"]
+fn write_page_types() {
+    std::fs::write(GENERATED_PATH, page_types()).expect("the generated types are written");
+}
+
+#[test]
+fn a_description_refuses_a_field_it_does_not_declare() {
+    let declared = r#"{"text":"stabs"}"#;
+    let undeclared = r#"{"text":"stabs","color":"red"}"#;
+    assert!(serde_json::from_str::<ListCell>(declared).is_ok());
+    assert!(serde_json::from_str::<ListCell>(undeclared).is_err());
+}
+
+#[test]
+fn an_input_refuses_a_field_it_does_not_declare() {
+    let declared = r#"{"kind":"Key","key":"a","code":"KeyA","modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
+    let undeclared = r#"{"kind":"Key","key":"a","code":"KeyA","repeat":true,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
+    assert!(serde_json::from_str::<UserInput>(declared).is_ok());
+    assert!(serde_json::from_str::<UserInput>(undeclared).is_err());
+}

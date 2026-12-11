@@ -1,0 +1,34 @@
+{
+  "stripe": {"color": "Arrange", "caption": "EDITING TRACK: chords"},
+  "list": null,
+  "sides": [{"target": 200, "title": "Track", "is_chosen": true, "is_group_start": true, "is_on": null}, {"target": 201, "title": "Instrument", "is_chosen": false, "is_group_start": false, "is_on": null}],
+  "tabs": [
+    {"target": 202, "title": "Track Settings", "is_chosen": false, "is_group_start": true, "is_on": null},
+    {"target": 203, "title": "MIDI CCs", "is_chosen": true, "is_group_start": false, "is_on": null},
+    {"target": 204, "title": "Chords", "is_chosen": false, "is_group_start": true, "is_on": false},
+    {"target": 205, "title": "Arp", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 206, "title": "Accompaniment", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 207, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 208, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 209, "title": "Phrasing", "is_chosen": false, "is_group_start": false, "is_on": false},
+    {"target": 210, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+  ],
+  "tab_box": {"rows": 12},
+  "groups": [
+    {
+      "columns": [
+        {
+          "heading": null,
+          "measure": {"label_cells": 4, "value_cells": 6},
+          "fields": [
+            {"target": 221, "label": "CC 1", "value_text": "(none)", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 222, "label": "CC 2", "value_text": "(none)", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 223, "label": "CC 3", "value_text": "(none)", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+            {"target": 224, "label": "CC 4", "value_text": "(none)", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false}
+          ]
+        }
+      ]
+    }
+  ],
+  "cursor": 221
+}

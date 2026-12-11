@@ -1,0 +1,18 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The bar across the top of the window.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// The pages open, as breadcrumbs; the set's name over the song's; whether the set is saved; and the clock.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TopBarDescription {
+    pub breadcrumbs: Vec<String>,
+    pub set_text: String,
+    pub song_text: String,
+    pub saved_text: String,
+    pub clock_text: String,
+}

@@ -31,6 +31,14 @@ license.
 | [EQP-WDF-1A](https://github.com/ABSounds/EQP-WDF-1A) | Alberto Barrera | GPL-3.0 | The Program EQ's passive network: its circuit, its component values and its tree of series and parallel joins (`src/synthesis/src/effects/program_eq/network.rs`) |
 | [model909](https://github.com/DMDaudio/model909) | DMDaudio | MIT | The times and levels of the 1983 machine's circuits that MechaDrum's Held kick, Gated snare, Even clap, Clipped rim and Triangle tom follow, from its write-up (`src/synthesis/src/drums/`) |
 
+The graphical window's code is compiled with these libraries:
+
+| Work | Author | License | What llamatron uses |
+| --- | --- | --- | --- |
+| [serde](https://github.com/serde-rs/serde) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | Writing what the window shows for its page to draw, and reading what the page reports back (`src/ux/`) |
+| [serde_json](https://github.com/serde-rs/json) | Erick Tryzelaar and David Tolnay | MIT or Apache-2.0 | That writing and reading as JSON text, and the window's sample pages read from JSON files (`src/ux/`) |
+| [ts-rs](https://github.com/Aleph-Alpha/ts-rs) | Moritz Bischof | MIT | The page's TypeScript types, written from the window's Rust types (`src/ux/`) |
+
 ## Research Consulted
 
 These projects were read to check how sounds behave and to choose designs.

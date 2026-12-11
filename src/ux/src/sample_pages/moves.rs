@@ -1,0 +1,111 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The samples' few moves, and nothing beyond them: the cursor over Arrange's headers and cells, stopping at every
+//! edge, and opening a track's or a clip's page; the cursor up and down a page's rows; a gauge stepped or dragged; a
+//! toggle flipped.
+
+use crate::description::arrange::ArrangeDescription;
+use crate::description::details::{DetailsDescription, FieldControl, FieldDescription};
+use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
+use crate::sample_pages::constants::{GAUGE_STEPS, PERCENT};
+use crate::window::cursor_place::CursorPlace;
+use crate::window::page_address::PageAddress;
+
+/// What a sample's move asks of the window.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SampleMove {
+    Nothing,
+    /// The cursor goes to a place.
+    Cursor(CursorPlace),
+    /// A page opens over the others.
+    Open(PageAddress),
+    /// Another tab is shown, the cursor where its sample puts it.
+    TabShown,
+    /// The input is refused; the value stays as it was.
+    Refused,
+}
+
+/// The place an arrow key moves the cursor to over Arrange's grid; nothing at an edge.
+pub fn arrange_step(arrange: &ArrangeDescription, current: &CursorPlace, key: &str) -> SampleMove {
+    let grid = arrange.grid();
+    let found = grid.iter().enumerate().find_map(|(row, places)| {
+        places.iter().position(|(_, place)| place == current).map(|column| (row, column))
+    });
+    let Some((row, column)) = found else {
+        return SampleMove::Nothing;
+    };
+    let moved = match key {
+        UP => row.checked_sub(1).map(|above| (above, column)),
+        DOWN => Some((row + 1, column)),
+        LEFT => column.checked_sub(1).map(|before| (row, before)),
+        RIGHT => Some((row, column + 1)),
+        _ => None,
+    };
+    let reached =
+        moved.and_then(|(row, column)| grid.get(row)?.get(column).map(|(_, place)| place.clone()));
+    reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
+}
+
+/// The page a track's header or a clip's cell opens; nothing for an empty cell or anything else.
+pub fn opened(arrange: &ArrangeDescription, place: &CursorPlace) -> SampleMove {
+    match place {
+        CursorPlace::TrackHeader(track) => {
+            SampleMove::Open(PageAddress::Track { track: track.clone() })
+        }
+        CursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+            SampleMove::Open(PageAddress::Clip { track: track.clone(), scene: scene.clone() })
+        }
+        _ => SampleMove::Nothing,
+    }
+}
+
+/// The place Up or Down moves the cursor to along a page's places in their order; nothing at either end.
+pub fn step_along(places: &[CursorPlace], current: Option<&CursorPlace>, key: &str) -> SampleMove {
+    let at = current.and_then(|current| places.iter().position(|place| place == current));
+    let moved = match (key, at) {
+        (UP, Some(at)) => at.checked_sub(1),
+        (DOWN, Some(at)) => Some(at + 1),
+        _ => None,
+    };
+    let reached = moved.and_then(|at| places.get(at)).cloned();
+    reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
+}
+
+/// A details sample's places Up and Down move over: its list's rows, the tab shown, then its fields.
+pub fn details_stops(details: &DetailsDescription) -> Vec<CursorPlace> {
+    let chosen = details.chosen_tab().map(|tab| CursorPlace::Tab(tab.title.clone()));
+    let places = details.places().into_iter().map(|(_, place)| place);
+    let is_stop = |place: &CursorPlace| {
+        !matches!(place, CursorPlace::Tab(_)) || Some(place) == chosen.as_ref()
+    };
+    places.filter(is_stop).collect()
+}
+
+/// Move a gauge by a number of twentieths of its track; refused past either end, the value staying as it was.
+pub fn step_gauge(field: &mut FieldDescription, twentieths: f64) -> SampleMove {
+    let FieldControl::Gauge { fraction, .. } = field.control else {
+        return SampleMove::Nothing;
+    };
+    let moved = ((fraction * GAUGE_STEPS).round() + twentieths) / GAUGE_STEPS;
+    if !(0.0..=1.0).contains(&moved) {
+        return SampleMove::Refused;
+    }
+    set_gauge(field, moved);
+    SampleMove::Nothing
+}
+
+/// Put a gauge at a place along its track, its value shown as the whole percent.
+pub fn set_gauge(field: &mut FieldDescription, place: f64) {
+    if let FieldControl::Gauge { fraction, .. } = &mut field.control {
+        *fraction = place.clamp(0.0, 1.0);
+        field.value_text = format!("{}%", (*fraction * PERCENT).round());
+    }
+}
+
+/// Flip a toggle.
+pub fn flip_toggle(field: &mut FieldDescription) {
+    if let FieldControl::Toggle { is_on } = &mut field.control {
+        *is_on = !*is_on;
+    }
+}

@@ -1,0 +1,27 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The whole window's description, one optional part a region.
+
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::description::info_bar::InfoBarDescription;
+use crate::description::page::PageDescription;
+use crate::description::sidebar::SidebarDescription;
+use crate::description::subwindow::SubwindowDescription;
+use crate::description::top_bar::TopBarDescription;
+
+/// What the window shows now. A region the same as when it was last described is left out, and the page drops a
+/// description whose revision is older than the last it applied.
+#[derive(Serialize, TS, Clone, Debug, PartialEq)]
+pub struct WindowDescription {
+    /// A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
+    #[ts(type = "number")]
+    pub revision: u64,
+    pub top_bar: Option<TopBarDescription>,
+    pub sidebar: Option<SidebarDescription>,
+    pub page: Option<PageDescription>,
+    pub subwindow: Option<SubwindowDescription>,
+    pub info_bar: Option<InfoBarDescription>,
+}

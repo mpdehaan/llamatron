@@ -1,0 +1,15 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The bar across the foot of the window, for the events that matter: a refusal, an export's progress.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// The info bar's text, empty when there is nothing to tell; a refusal is lit briefly, until the next input.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct InfoBarDescription {
+    pub text: String,
+    pub is_refusal: bool,
+}
