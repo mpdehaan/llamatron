@@ -41,8 +41,8 @@ use crate::page_core::page::{
     body_room, clock_from_rational, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
     Keyed, ListenOwner, Page, PageImage, ReportedTime,
 };
-use crate::pages::pattern::rows_view::Rows;
-use crate::playback::realtime::preview::ListenedPattern;
+use crate::pages::pattern::rows_view::RowsViewInputs;
+use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
@@ -55,7 +55,7 @@ const LEGEND_LINES: usize = 4;
 const REFERENCE_OCTAVE: i64 = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum View {
+enum PatternEditorMode {
     Rows,
     Roll,
     Kit,
@@ -94,8 +94,8 @@ impl PatternEditor {
         }
     }
 
-    fn listened(&self) -> ListenedPattern {
-        ListenedPattern { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
+    fn listened(&self) -> PatternToHear {
+        PatternToHear { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
     }
 
     pub fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
@@ -103,15 +103,15 @@ impl PatternEditor {
     }
 
     fn on_roll(&self, app: &App) -> bool {
-        self.view(app) == View::Roll
+        self.view(app) == PatternEditorMode::Roll
     }
 
-    fn view(&self, app: &App) -> View {
+    fn view(&self, app: &App) -> PatternEditorMode {
         let pattern = app.document.setlist().pattern(&self.name);
         match pattern.map(Pattern::kind) {
-            Some(TrackKind::Kit) => View::Kit,
-            Some(TrackKind::Normal) if app.session.on_roll => View::Roll,
-            _ => View::Rows,
+            Some(TrackKind::Kit) => PatternEditorMode::Kit,
+            Some(TrackKind::Normal) if app.session.on_roll => PatternEditorMode::Roll,
+            _ => PatternEditorMode::Rows,
         }
     }
 
@@ -122,7 +122,7 @@ impl PatternEditor {
             .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
-    pub(super) fn rows<'a>(&self, app: &'a App) -> Rows<'a> {
+    pub(super) fn rows<'a>(&self, app: &'a App) -> RowsViewInputs<'a> {
         let setlist = app.document.setlist();
         let song = app.document.song();
         #[expect(
@@ -140,7 +140,7 @@ impl PatternEditor {
         let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
         let keyswitches = instrument_keyswitches(app, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
-        Rows {
+        RowsViewInputs {
             setlist,
             song,
             pattern,
@@ -220,7 +220,7 @@ impl Keyed for PatternEditor {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         let view = self.view(app);
         let mut keys = view.keys().keys(self, app);
-        if view == View::Rows {
+        if view == PatternEditorMode::Rows {
             keys.extend(self.cursor_row_keys(app));
         }
         keys
@@ -230,7 +230,7 @@ impl Keyed for PatternEditor {
         let view = self.view(app);
         if let Some(act) = view.keys().action_for(item) {
             act(self, app, &KeyPress { item, key });
-        } else if view == View::Rows {
+        } else if view == PatternEditorMode::Rows {
             self.press_cursor_row(app, item, key);
         }
     }
@@ -263,7 +263,7 @@ impl Identity for PatternEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        if self.view(app) == View::Kit {
+        if self.view(app) == PatternEditorMode::Kit {
             let name = patterns::shown_pattern_name(&self.name);
             let words =
                 [(fill::NAME, name.as_str().into()), (fill::COUNT, self.voice_count(app).into())];
@@ -316,16 +316,16 @@ impl Page for PatternEditor {
 
     fn resting_status(&self, app: &App) -> String {
         match self.view(app) {
-            View::Rows | View::Roll => self.chord_at_cursor(app),
-            View::Kit => self.describe_hit(app),
+            PatternEditorMode::Rows | PatternEditorMode::Roll => self.chord_at_cursor(app),
+            PatternEditorMode::Kit => self.describe_hit(app),
         }
     }
 
     fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         match self.view(app) {
-            View::Rows => self.rows_body(app, width, height),
-            View::Roll => self.roll_body(app, width, height),
-            View::Kit => {
+            PatternEditorMode::Rows => self.rows_body(app, width, height),
+            PatternEditorMode::Roll => self.roll_body(app, width, height),
+            PatternEditorMode::Kit => {
                 let size = Size { width, height };
                 let pattern = app.document.setlist().pattern(&self.name);
                 pattern.map_or(PageImage::unmapped(Vec::new()), |pattern| {

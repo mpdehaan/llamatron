@@ -6,7 +6,7 @@
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::constants::pages;
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::document::history::Renames;
 use crate::document::Document;
 use crate::page_core::page::{Dialog, Layer, Page};
@@ -102,7 +102,7 @@ pub enum PageRequest {
     Back,
     Renamed(Renames),
     CursorTo(String),
-    Answer(Answer),
+    Answer(DialogAnswer),
     OpenSet,
     NewSet,
 }
@@ -194,7 +194,7 @@ impl App {
         self.requests.push(PageRequest::Renamed(Renames::one(section, old, new)));
     }
 
-    pub fn answer(&mut self, answer: Answer) {
+    pub fn answer(&mut self, answer: DialogAnswer) {
         self.requests.push(PageRequest::Answer(answer));
     }
 

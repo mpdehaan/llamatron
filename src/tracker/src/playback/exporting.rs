@@ -14,7 +14,7 @@ use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
 use llamatron_model::file::constants::file_format::{InstrumentKind, PatternRowWords};
 use llamatron_strings::{errors, messages, names};
 
-use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, ExportDialog, MessageDialog};
 use crate::document::uses::scene_label;
 use crate::document::Document;
 use crate::page_core::everywhere::save_as;
@@ -45,10 +45,10 @@ pub fn export(app: &mut App) {
         let question = ConfirmDialog::new(
             messages::MSG_SAVE_BEFORE_EXPORT_TITLE,
             lines,
-            OpensOn::Yes,
+            DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &Answer| {
+        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
             if asked.take().is_some() {
                 save_as(app, Some(Box::new(choose_export)));
             }
@@ -82,11 +82,15 @@ fn export_chosen(app: &mut App, kind: &'static str) {
             &[(fill::TRACKS, silent.join(messages::MSG_LIST_JOIN).as_str().into())],
         ));
     }
-    let question =
-        ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, OpensOn::Yes, TitleKind::Confirm)
-            .then(Box::new(move |app: &mut App, _: &Answer| {
-                export_as(app, kind);
-            }));
+    let question = ConfirmDialog::new(
+        messages::MSG_WAV_EXPORT_TITLE,
+        lines,
+        DefaultAnswer::Yes,
+        TitleKind::Confirm,
+    )
+    .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
+        export_as(app, kind);
+    }));
     app.show_dialog(Box::new(question));
 }
 
@@ -109,10 +113,10 @@ fn export_as(app: &mut App, kind: &'static str) {
         let question = ConfirmDialog::new(
             messages::MSG_REPLACE_EXPORT_TITLE,
             lines,
-            OpensOn::Yes,
+            DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &Answer| {
+        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
             app.session.confirmed_overwrites.push(path.clone());
             write_export(app, kind);
         }));

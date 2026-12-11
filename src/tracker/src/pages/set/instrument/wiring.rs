@@ -29,13 +29,13 @@ pub(in crate::pages::set) enum Write {
 
 /// What the fields write into: an instrument's settings, or one of the song's mixers.
 #[derive(Clone)]
-enum SoundOwner {
+enum WiringTarget {
     Instrument(InstrumentEditor),
     Mixer(MixerRef),
 }
 
 pub(in crate::pages::set) struct Wiring {
-    owner: SoundOwner,
+    owner: WiringTarget,
     pub(super) is_kit: bool,
     #[cfg(test)]
     pub(super) connected: Vec<(Write, Field)>,
@@ -43,15 +43,15 @@ pub(in crate::pages::set) struct Wiring {
 
 impl Wiring {
     pub(super) fn of(editor: &InstrumentEditor) -> Wiring {
-        Wiring::owned_by(SoundOwner::Instrument(editor.clone()))
+        Wiring::owned_by(WiringTarget::Instrument(editor.clone()))
     }
 
     /// The wiring of a mixer's fields, which write into the song's mixer.
     pub(in crate::pages::set) fn of_mixer(mixer: MixerRef) -> Wiring {
-        Wiring::owned_by(SoundOwner::Mixer(mixer))
+        Wiring::owned_by(WiringTarget::Mixer(mixer))
     }
 
-    fn owned_by(owner: SoundOwner) -> Wiring {
+    fn owned_by(owner: WiringTarget) -> Wiring {
         Wiring {
             owner,
             is_kit: false,
@@ -62,8 +62,10 @@ impl Wiring {
 
     pub(in crate::pages::set) fn connected(&mut self, write: Write, field: Field) -> Field {
         let field = match &self.owner {
-            SoundOwner::Instrument(editor) => self.with_reset(write, editor.handled(field, write)),
-            SoundOwner::Mixer(mixer) => mixer.handled(field, write),
+            WiringTarget::Instrument(editor) => {
+                self.with_reset(write, editor.handled(field, write))
+            }
+            WiringTarget::Mixer(mixer) => mixer.handled(field, write),
         };
         #[cfg(test)]
         self.connected.push((write, field.clone()));
@@ -72,7 +74,7 @@ impl Wiring {
 
     /// The field, resetting what it writes to if that is a part of an instrument's sound.
     pub(super) fn with_reset(&self, write: Write, field: Field) -> Field {
-        let SoundOwner::Instrument(editor) = &self.owner else {
+        let WiringTarget::Instrument(editor) = &self.owner else {
             return field;
         };
         let Some(target) = ResetTarget::of(write, self.is_kit) else {

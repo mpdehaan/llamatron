@@ -29,7 +29,7 @@ use crate::constants::environment;
 use crate::constants::ports::FLUIDSYNTH_PORT_PREFIX;
 use crate::playback::constants::playback;
 use crate::playback::realtime::player::Sender;
-use crate::playback::realtime::timeline::{ClipTag, Playing};
+use crate::playback::realtime::timeline::{ClipTag, TimelineEvent};
 use crate::playback::wav::{fluidsynth_path, soundfont_path};
 use crate::prelude::*;
 
@@ -307,7 +307,7 @@ impl BackendSender {
 }
 
 impl Sender for BackendSender {
-    fn add(&mut self, events: Vec<Playing>) {
+    fn add(&mut self, events: Vec<TimelineEvent>) {
         let mut sent = Vec::with_capacity(events.len());
         for event in &events {
             let Some(port) = self.places.get(&event.port).copied() else {
@@ -398,7 +398,7 @@ mod tests {
         assert!(sender.is_running());
         let tag = ClipTag { scene: 0, track: test_names::LEAD.to_string(), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
-        let event = Playing {
+        let event = TimelineEvent {
             whole: Rational::ZERO,
             seconds: soon,
             port: test_names::NOWHERE.to_string(),

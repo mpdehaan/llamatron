@@ -31,20 +31,20 @@ use crate::widgets::PressOutcome;
 pub(crate) const HEADING_LINES: usize = 2;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Row {
+pub struct ListRow {
     pub key: String,
     pub cells: Vec<String>,
 }
 
-impl Row {
-    pub fn new(key: String, cells: Vec<String>) -> Row {
-        Row { key, cells }
+impl ListRow {
+    pub fn new(key: String, cells: Vec<String>) -> ListRow {
+        ListRow { key, cells }
     }
 }
 
-pub trait Listing: Identity + 'static {
+pub trait ListPageContent: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
-    fn rows(&self, app: &App) -> Vec<Row>;
+    fn rows(&self, app: &App) -> Vec<ListRow>;
 
     fn can_add(&self) -> bool {
         true
@@ -85,7 +85,7 @@ pub trait Listing: Identity + 'static {
         Styles::PLAIN.to_string()
     }
 
-    fn every_row(&self, app: &App) -> Vec<Row> {
+    fn every_row(&self, app: &App) -> Vec<ListRow> {
         self.rows(app)
     }
 
@@ -168,13 +168,13 @@ impl SharedKey {
 pub const ALL_SHARED_KEYS: [SharedKey; 5] =
     [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete, SharedKey::Move, SharedKey::Sort];
 
-pub struct ListPage<L: Listing> {
+pub struct ListPage<L: ListPageContent> {
     pub listing: L,
     list: ListCursor,
     move_mode: MoveMode,
 }
 
-impl<L: Listing> ListPage<L> {
+impl<L: ListPageContent> ListPage<L> {
     fn cursor_place(&self, app: &App) -> String {
         // A search has different keys, so the key walk treats it as a place of its own.
         if self.list.is_searching() {
@@ -199,7 +199,7 @@ impl<L: Listing> ListPage<L> {
         KeyItem::of(self.listing.class(), binding)
     }
 
-    fn listed_rows(&self, app: &App) -> Vec<Row> {
+    fn listed_rows(&self, app: &App) -> Vec<ListRow> {
         if self.list.is_searching() {
             self.listing.every_row(app)
         } else {
@@ -207,8 +207,8 @@ impl<L: Listing> ListPage<L> {
         }
     }
 
-    fn rows_with_plus(&self, app: &App) -> Vec<Option<Row>> {
-        let mut rows: Vec<Option<Row>> = self.listed_rows(app).into_iter().map(Some).collect();
+    fn rows_with_plus(&self, app: &App) -> Vec<Option<ListRow>> {
+        let mut rows: Vec<Option<ListRow>> = self.listed_rows(app).into_iter().map(Some).collect();
         if self.listing.can_add() {
             rows.push(None);
         }
@@ -309,7 +309,7 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-impl<L: Listing> HasKeyClass for ListPage<L> {
+impl<L: ListPageContent> HasKeyClass for ListPage<L> {
     fn name(&self) -> &'static str {
         self.listing.name()
     }
@@ -319,7 +319,7 @@ impl<L: Listing> HasKeyClass for ListPage<L> {
     }
 }
 
-impl<L: Listing> Keyed for ListPage<L> {
+impl<L: ListPageContent> Keyed for ListPage<L> {
     fn lay_out(&mut self, app: &App, _screen: Size) {
         if let Some(row) = self.listing.requested_row() {
             self.put_cursor_on(app, &row);
@@ -363,7 +363,7 @@ impl<L: Listing> Keyed for ListPage<L> {
     }
 }
 
-impl<L: Listing> Page for ListPage<L> {
+impl<L: ListPageContent> Page for ListPage<L> {
     fn go_to_row(&mut self, app: &App, row: &str) {
         self.put_cursor_on(app, row);
     }

@@ -11,7 +11,7 @@ use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
@@ -67,12 +67,12 @@ impl Identity for ScalesPage {
     }
 }
 
-impl Listing for ScalesPage {
+impl ListPageContent for ScalesPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let song_scale = app.document.song().scale_name();
         let mut rows = Vec::new();
@@ -88,7 +88,7 @@ impl Listing for ScalesPage {
             let notes = shown::scale_root_and_kind(&root, &kind);
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.shape().len());
             let uses = uses_of(setlist, SetSectionWords::SCALES, name).len();
-            rows.push(Row::new(
+            rows.push(ListRow::new(
                 name.clone(),
                 vec![format!("{name}{mark}"), notes, size.to_string(), uses.to_string()],
             ));

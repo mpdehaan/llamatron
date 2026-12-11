@@ -134,8 +134,14 @@ fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_blo
             let label = first_block_label(&row.facts);
             for (edit, written) in other_values(&row.facts) {
                 let key = row.key;
-                let written =
-                    Written { entry, setting, key, label: label.clone(), edit, plays: written };
+                let written = WrittenEffectSetting {
+                    entry,
+                    setting,
+                    key,
+                    label: label.clone(),
+                    edit,
+                    plays: written,
+                };
                 written.lands_alone();
                 written.keeps_bypass();
             }
@@ -157,7 +163,7 @@ fn effect_block(name: &str, bypass: Bypass) -> Data {
 }
 
 /// A value written to a setting of an effect on the Effects tab, as the edit that writes it and the value it plays.
-struct Written {
+struct WrittenEffectSetting {
     entry: &'static effects::EffectEntry,
     setting: &'static str,
     /// The row of the effect's object that stores it.
@@ -168,7 +174,7 @@ struct Written {
     plays: PlainValue,
 }
 
-impl Written {
+impl WrittenEffectSetting {
     fn context(&self) -> String {
         format!("{} {} {:?}", self.entry.name, self.setting, self.plays)
     }

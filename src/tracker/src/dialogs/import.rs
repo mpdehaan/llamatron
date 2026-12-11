@@ -16,7 +16,7 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::text::importing;
 
 use crate::dialogs::imported::ImportedDialog;
-use crate::dialogs::{Answer, PromptDialog};
+use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
@@ -284,8 +284,8 @@ impl HasKeyClass for ImportDialog {
 }
 
 impl Keyed for ImportDialog {
-    fn answered(&mut self, _app: &mut App, answer: Answer) {
-        if let Answer::Typed(text) = answer {
+    fn answered(&mut self, _app: &mut App, answer: DialogAnswer) {
+        if let DialogAnswer::Typed(text) = answer {
             if !text.trim().is_empty() {
                 self.choices.song_name = text.trim().to_string();
             }

@@ -11,7 +11,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, messages};
 
-use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
@@ -19,7 +19,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_item, ListKeyEntry, Listing, Row, SharedKey};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, SharedKey};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -66,9 +66,9 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
         let mut picks = Vec::new();
         for name in offered {
             let shown = listed_generator(setlist, &name);
-            picks.push(Pick::of(&shown, name));
+            picks.push(PickerOption::of(&shown, name));
         }
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_ADD_GENERATOR_TITLE,
             picks,
             FIRST_CHOICE,
@@ -132,17 +132,19 @@ impl Identity for GeneratorListPage {
     }
 }
 
-impl Listing for GeneratorListPage {
+impl ListPageContent for GeneratorListPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         self.names(app)
             .iter()
             .enumerate()
-            .map(|(place, name)| Row::new(place.to_string(), vec![listed_generator(setlist, name)]))
+            .map(|(place, name)| {
+                ListRow::new(place.to_string(), vec![listed_generator(setlist, name)])
+            })
             .collect()
     }
 

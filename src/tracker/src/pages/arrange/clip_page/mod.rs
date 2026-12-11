@@ -12,7 +12,7 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{messages, names};
 
-use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
+use crate::dialogs::{DialogAnswer, PickerDialog, PickerOption, PromptDialog};
 use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
@@ -339,11 +339,11 @@ const PATTERN_SOURCES: [PatternSource; 2] = [PatternSource::Existing, PatternSou
 fn ask_to_add(app: &mut App, clip: &ClipRef) {
     let mut picks = Vec::new();
     for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(PATTERN_SOURCES) {
-        picks.push(Pick::of(shown, added));
+        picks.push(PickerOption::of(shown, added));
     }
     let clip = clip.clone();
     let first = 0;
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
         picks,
         first,
@@ -359,9 +359,9 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
     let names = sorted_names(&patterns_of_same_kind(app, clip));
     let first = 0;
     let clip = clip.clone();
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
-        Pick::names(&names),
+        PickerOption::names(&names),
         first,
         move |app: &mut App, name: &String| add_named(app, &clip, name),
     );
@@ -372,14 +372,14 @@ fn ask_new_name(app: &mut App, clip: &ClipRef) {
     let suggested = app.document.new_name(SetSectionWords::PATTERNS, &clip.track);
     let clip = clip.clone();
     let prompt = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested);
-    let dialog = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
+    let dialog = prompt.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
         add_new_typed(app, &clip, answer);
     }));
     app.show_dialog(Box::new(dialog));
 }
 
-fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &Answer) {
-    if let Answer::Typed(text) = answer {
+fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &DialogAnswer) {
+    if let DialogAnswer::Typed(text) = answer {
         add_new(app, clip, text.trim());
     }
 }

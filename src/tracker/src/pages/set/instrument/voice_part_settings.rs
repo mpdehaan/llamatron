@@ -178,7 +178,7 @@ pub(in crate::pages::set) struct VoicePartRef {
 }
 
 /// A voice part as its type's editor edits it: the owner's sound, the editor, and the part's data.
-struct Edited {
+struct EditedVoicePart {
     sound: Sound,
     editor: SavedObjectAccess,
     part: Data,
@@ -186,11 +186,11 @@ struct Edited {
 
 impl VoicePartRef {
     /// The part's editor and data, as its owner's sound holds them; None where its type is edited by its description.
-    fn edited(&self, sound: Option<Sound>) -> Option<Edited> {
+    fn edited(&self, sound: Option<Sound>) -> Option<EditedVoicePart> {
         let sound = sound?;
         let editor = self.place.editor(&sound)?;
         let part = self.place.data(&sound);
-        Some(Edited { sound, editor, part })
+        Some(EditedVoicePart { sound, editor, part })
     }
 
     /// The columns the part's rows show in, as the part stands.
@@ -226,7 +226,7 @@ impl VoicePartRef {
         key: RowIndex,
         value: Option<&Data>,
     ) -> Option<Result<Data, Refusal>> {
-        let Edited { sound, editor, part } = self.edited(sound)?;
+        let EditedVoicePart { sound, editor, part } = self.edited(sound)?;
         let stored = (editor.store)(&part, key, &PlainValue::of(value));
         Some(stored.map(|part| self.place.with(&sound, part)))
     }

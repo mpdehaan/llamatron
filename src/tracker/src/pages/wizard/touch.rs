@@ -111,14 +111,14 @@ fn whole_of(value: &plain::PlainValue) -> Option<i64> {
 
 /// One player and where its touch settings come from: the page's state, the player's place, a person's choices and
 /// what the player's type sets.
-pub(super) struct PlayerTouch<'a> {
+pub(super) struct MemberTouch<'a> {
     pub(super) state: &'a SharedState,
     pub(super) player: usize,
     pub(super) choice: &'a MemberChoices,
     pub(super) from_type: &'a [TouchSetting],
 }
 
-impl PlayerTouch<'_> {
+impl MemberTouch<'_> {
     pub(super) fn fields(&self) -> Vec<Field> {
         touch_views().iter().map(|view| self.field(view)).collect()
     }

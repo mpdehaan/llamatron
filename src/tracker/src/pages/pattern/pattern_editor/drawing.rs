@@ -15,9 +15,9 @@ use crate::constants::pages;
 use crate::music::patterns::{note_span, partial_cell};
 use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
-use crate::pages::pattern::pattern_editor::header::Header;
+use crate::pages::pattern::pattern_editor::header::PatternEditorHeader;
 use crate::pages::pattern::rows_view::sections::RowSection;
-use crate::pages::pattern::rows_view::GridView;
+use crate::pages::pattern::rows_view::RowsGridView;
 use crate::prelude::*;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
@@ -37,7 +37,7 @@ struct RollStep {
     in_range: bool,
 }
 
-struct Window {
+struct VisibleSteps {
     first: usize,
     last: usize,
     beats: Vec<usize>,
@@ -78,7 +78,7 @@ impl PatternEditor {
             .collect()
     }
 
-    fn rule(&self, kind: RuledLineKind, window: &Window, boxed: Option<usize>) -> RollPart {
+    fn rule(&self, kind: RuledLineKind, window: &VisibleSteps, boxed: Option<usize>) -> RollPart {
         RollPart::Rule(RuledLine {
             kind,
             first: window.first,
@@ -89,7 +89,7 @@ impl PatternEditor {
         })
     }
 
-    fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &Window) -> RollPart {
+    fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &VisibleSteps) -> RollPart {
         let (first, last, beats) = (window.first, window.last, &window.beats);
         let on_row = pitch == window.cursor_pitch;
         let in_range = roll.in_range(pitch);
@@ -199,10 +199,14 @@ impl PatternEditor {
         let pitches = self.roll.visible_pitches(&roll, &span);
         let beats = self.beats(app, roll.pattern);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step);
-        let header =
-            Header { roll: &roll, width, steps: (first, last), extra: self.roll_extra(app, &roll) };
+        let header = PatternEditorHeader {
+            roll: &roll,
+            width,
+            steps: (first, last),
+            extra: self.roll_extra(app, &roll),
+        };
         let mut lines = self.header_lines(app, header);
-        let window = Window { first, last, beats: beats.clone(), cursor_pitch: pitch };
+        let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
             self.rule(RuledLineKind::Top, &window, None),
             RollPart::StepNumbers,
@@ -257,12 +261,12 @@ impl PatternEditor {
             _ => section.and_then(RowSection::named).and_then(RowSection::hint).map(str::to_string),
         };
         let extra = vec![hint.unwrap_or_else(|| self.scale_text(app, &roll))];
-        let header = Header { roll: &roll, width, steps: (first, last), extra };
+        let header = PatternEditorHeader { roll: &roll, width, steps: (first, last), extra };
         let mut lines = self.header_lines(app, header);
         let beats = self.beats(app, roll.pattern);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
         let sounding = sounding_step(app, &self.name);
-        let view = GridView {
+        let view = RowsGridView {
             span: grid::StepSpan { first, last, beats: &beats },
             step: self.step,
             label_width,

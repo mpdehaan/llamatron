@@ -15,7 +15,7 @@ use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent, ListRow};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Styles, INDENT};
@@ -169,7 +169,7 @@ impl Identity for OpenPage {
     }
 }
 
-impl Listing for OpenPage {
+impl ListPageContent for OpenPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
@@ -182,7 +182,7 @@ impl Listing for OpenPage {
         None
     }
 
-    fn rows(&self, _app: &App) -> Vec<Row> {
+    fn rows(&self, _app: &App) -> Vec<ListRow> {
         let mut names: Vec<String> = std::fs::read_dir(&self.folder)
             .map(|entries| {
                 entries
@@ -192,10 +192,10 @@ impl Listing for OpenPage {
             })
             .unwrap_or_default();
         names.sort_by_key(|name| name.to_lowercase());
-        let parent = Row::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
+        let parent = ListRow::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
         let mut rows = vec![parent];
         for name in names.iter().filter(|name| self.is_folder(name)) {
-            rows.push(Row::new(
+            rows.push(ListRow::new(
                 name.clone(),
                 vec![named(marks::MSG_FOLDER_ROW, &[(fill::NAME, name.as_str().into())])],
             ));
@@ -203,7 +203,7 @@ impl Listing for OpenPage {
         for name in &names {
             let lowered = name.to_lowercase();
             if self.suffixes().iter().any(|suffix| lowered.ends_with(suffix)) {
-                rows.push(Row::new(name.clone(), vec![name.clone()]));
+                rows.push(ListRow::new(name.clone(), vec![name.clone()]));
             }
         }
         rows

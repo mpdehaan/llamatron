@@ -5,10 +5,10 @@
 
 use llamatron_model::file::constants::file_format::PatternRowWords;
 
-use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
+use super::{RowName, RowsViewInputs, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
 use crate::widgets::viewport::VariableSizeList;
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     pub(super) fn row_blocks(&self, rows: &[RowName]) -> Vec<(RowName, bool)> {
         let mut blocks = Vec::new();
         let mut after_rule = false;

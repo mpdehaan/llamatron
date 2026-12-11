@@ -15,7 +15,7 @@ use llamatron_strings::{errors, legends, messages};
 
 use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::constants::pages;
-use crate::dialogs::{typed_length, ChoiceDialog, Pick};
+use crate::dialogs::{typed_length, PickerDialog, PickerOption};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
 use crate::prelude::*;
@@ -40,10 +40,10 @@ pub fn reconfigure(app: &mut App, target: &PatternTarget) {
     if !target.kind.is_drum() {
         actions.push((Reconfiguration::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
-    let picks = actions.iter().map(|(action, option)| Pick::of(option, *action)).collect();
+    let picks = actions.iter().map(|(action, option)| PickerOption::of(option, *action)).collect();
     let target = target.clone();
     let first = 0;
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_RECONFIGURE_TITLE,
         picks,
         first,
@@ -95,9 +95,9 @@ pub fn load_over(app: &mut App, target: &PatternTarget) {
     let shown = shown_pattern_name(&name);
     let title = named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
     let first = 0;
-    let picks = Pick::names(&others);
+    let picks = PickerOption::names(&others);
     let dialog =
-        ChoiceDialog::running(&title, picks, first, move |app: &mut App, other: &String| {
+        PickerDialog::running(&title, picks, first, move |app: &mut App, other: &String| {
             confirm_load_over(app, &name, other);
         });
     app.show_dialog(Box::new(dialog));
@@ -234,9 +234,9 @@ fn pick_direction(app: &mut App, name: &str) {
     let name = name.to_string();
     let mut picks = Vec::new();
     for (shown, direction) in direction_choices().iter().zip(DIRECTIONS) {
-        picks.push(Pick::of(shown, *direction));
+        picks.push(PickerOption::of(shown, *direction));
     }
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_PLAY_DIRECTION_TITLE,
         picks,
         index,
@@ -257,12 +257,12 @@ fn pick_scale_length(app: &mut App, name: &str) {
         .and_then(|current| lengths.iter().position(|length| *length == current))
         .map_or(0, |index| index + 1);
     let any_length: Option<i64> = None;
-    let mut picks = vec![Pick::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
+    let mut picks = vec![PickerOption::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
     for length in &lengths {
-        picks.push(Pick::of(&length.to_string(), Some(*length)));
+        picks.push(PickerOption::of(&length.to_string(), Some(*length)));
     }
     let name = name.to_string();
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_SCALE_LENGTH_TITLE,
         picks,
         index,

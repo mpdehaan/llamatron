@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks any number of choices from a list.
 
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::keybindings::{KeyClass, PickManyDialog as PickManyKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
@@ -12,18 +12,18 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::pick_many::MultiPickerList;
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct PickManyDialog {
+pub struct MultiPickerDialog {
     title: String,
     list: MultiPickerList,
 }
 
-impl PickManyDialog {
-    pub fn new(title: &str, list: MultiPickerList) -> PickManyDialog {
-        PickManyDialog { title: title.to_string(), list }
+impl MultiPickerDialog {
+    pub fn new(title: &str, list: MultiPickerList) -> MultiPickerDialog {
+        MultiPickerDialog { title: title.to_string(), list }
     }
 }
 
-impl HasKeyClass for PickManyDialog {
+impl HasKeyClass for MultiPickerDialog {
     fn name(&self) -> &'static str {
         "PickManyDialog"
     }
@@ -33,7 +33,7 @@ impl HasKeyClass for PickManyDialog {
     }
 }
 
-impl Keyed for PickManyDialog {
+impl Keyed for MultiPickerDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&PickManyKeys::CLASS, &PickManyKeys::CANCEL)];
         keys.extend(self.list.keys());
@@ -48,12 +48,12 @@ impl Keyed for PickManyDialog {
         if self.list.press(item, key) == PressOutcome::Finished {
             app.go_back();
             let picked = self.list.picked_options();
-            app.answer(Answer::Picked(picked));
+            app.answer(DialogAnswer::Picked(picked));
         }
     }
 }
 
-impl Dialog for PickManyDialog {
+impl Dialog for MultiPickerDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.list.lines(inner), &keys)

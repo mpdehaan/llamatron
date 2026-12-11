@@ -31,9 +31,9 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::{messages, names};
 pub use playing::play_through;
 
-use self::grid_cursor::GridCursor;
+use self::grid_cursor::ArrangeGridCursor;
 use crate::constants::pages;
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
@@ -57,7 +57,7 @@ use crate::widgets::map::Map;
 
 /// A column after the scene names: a track, or the + that ends the main tracks or the drum tracks.
 #[derive(Clone, PartialEq, Eq, Debug)]
-enum Place {
+enum ArrangeColumn {
     Track(String),
     Add { drum: bool },
 }
@@ -107,14 +107,14 @@ enum CutTarget {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Cut {
+struct CutClipboard {
     what: CutTarget,
     row: usize,
     track: String,
 }
 
 #[derive(Clone, Copy)]
-struct GridDrawing<'a> {
+struct ArrangeGridDrawing<'a> {
     app: &'a App,
     layout: Option<&'a DetailsLayout>,
     lengths: &'a Lengths,
@@ -127,8 +127,8 @@ pub struct ArrangePage {
     locked: bool,
     picked: Option<usize>,
     opened: Option<CellPlace>,
-    cut: Option<Cut>,
-    cursor: GridCursor,
+    cut: Option<CutClipboard>,
+    cursor: ArrangeGridCursor,
     top: usize,
     left: usize,
     visualizer: std::cell::RefCell<Option<RunningVisualizer>>,
@@ -210,9 +210,9 @@ impl ArrangePage {
             return;
         }
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_JUMP_TO_PATTERN_TITLE,
-            Pick::names(&names),
+            PickerOption::names(&names),
             first,
             move |app: &mut App, name: &String| {
                 app.show_page(open_clip_pattern(name, crumbs.clone(), &track));
@@ -249,7 +249,7 @@ impl ArrangePage {
             picked: None,
             opened: None,
             cut: None,
-            cursor: GridCursor::on_name_of_scene(0),
+            cursor: ArrangeGridCursor::on_name_of_scene(0),
             top: 0,
             left: 0,
             visualizer: std::cell::RefCell::new(None),

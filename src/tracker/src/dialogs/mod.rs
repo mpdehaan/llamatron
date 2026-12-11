@@ -23,14 +23,14 @@ mod quit;
 pub mod rename;
 mod sound;
 
-pub use choice::ChoiceDialog;
-pub(crate) use choice::WhenChosen;
-pub use confirm::{ConfirmDialog, OpensOn};
+pub(crate) use choice::OnChoice;
+pub use choice::PickerDialog;
+pub use confirm::{ConfirmDialog, DefaultAnswer};
 pub use export::ExportDialog;
-pub use grid_choice::{grouped_grid, GridChoiceDialog};
+pub use grid_choice::{grouped_grid, GridPickerDialog};
 pub use help::HelpDialog;
 pub use message::MessageDialog;
-pub use pick_many::PickManyDialog;
+pub use pick_many::MultiPickerDialog;
 pub use prompt::PromptDialog;
 pub(crate) use prompt::{typed_integer, typed_length};
 pub use quit::{QuitAnswer, QuitDialog};
@@ -43,7 +43,7 @@ use crate::widgets::controls::button::ButtonRow;
 const TITLE_GAP: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Answer {
+pub enum DialogAnswer {
     Yes,
     Chosen(String),
     Typed(String),
@@ -51,28 +51,28 @@ pub enum Answer {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Pick<T> {
+pub struct PickerOption<T> {
     pub shown: String,
     pub value: T,
 }
 
-impl<T> Pick<T> {
-    pub fn of(shown: &str, value: T) -> Pick<T> {
-        Pick { shown: shown.to_string(), value }
+impl<T> PickerOption<T> {
+    pub fn of(shown: &str, value: T) -> PickerOption<T> {
+        PickerOption { shown: shown.to_string(), value }
     }
 }
 
-impl Pick<String> {
-    pub fn name(name: &str) -> Pick<String> {
-        Pick::of(name, name.to_string())
+impl PickerOption<String> {
+    pub fn name(name: &str) -> PickerOption<String> {
+        PickerOption::of(name, name.to_string())
     }
 
-    pub fn names(names: &[String]) -> Vec<Pick<String>> {
-        names.iter().map(|name| Pick::name(name)).collect()
+    pub fn names(names: &[String]) -> Vec<PickerOption<String>> {
+        names.iter().map(|name| PickerOption::name(name)).collect()
     }
 }
 
-pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
+pub type OnAnswer = Box<dyn FnMut(&mut App, &DialogAnswer)>;
 
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> =

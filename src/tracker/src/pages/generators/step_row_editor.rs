@@ -12,7 +12,7 @@ use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
@@ -115,9 +115,9 @@ impl OneRow for StepRowEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        let VisibleRowSteps { first, last, step, .. } = window;
         let steps = self.steps(app);
         let count = last - first;
         vec![

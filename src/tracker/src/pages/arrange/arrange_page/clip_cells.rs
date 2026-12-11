@@ -8,10 +8,10 @@ use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_strings::shown;
 
 use super::{
-    ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_MARGIN,
-    FRAME_SIDES, LINES_UNDER_A_SCENE, PLAY_BUTTON_WIDTH,
+    ArrangeGridDrawing, ArrangePage, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE,
+    FRAME_MARGIN, FRAME_SIDES, LINES_UNDER_A_SCENE, PLAY_BUTTON_WIDTH,
 };
-use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
+use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
 use crate::prelude::*;
 use crate::screen::drawing::fit;
@@ -58,11 +58,11 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
 impl ArrangePage {
     pub(super) fn draw_clip(
         &self,
-        grid: GridDrawing<'_>,
+        grid: ArrangeGridDrawing<'_>,
         lines: &mut [Vec<Piece>],
         at: ClipCell<'_>,
     ) {
-        let GridDrawing { app, layout, lengths, .. } = grid;
+        let ArrangeGridDrawing { app, layout, lengths, .. } = grid;
         let ClipCell { index, place, track, clip } = at;
         let count = lines.len();
         let real_time = Self::real_time_on(app);
@@ -101,7 +101,7 @@ impl ArrangePage {
             let details =
                 layout.clip_details.get(&(index, track.clone())).cloned().unwrap_or_default();
             let end = count - LINES_UNDER_A_SCENE;
-            let drawn = DetailsDrawn {
+            let drawn = DetailsImage {
                 details: &details,
                 column: column + indent,
                 cursor_here: here,

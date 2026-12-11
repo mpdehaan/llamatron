@@ -4,12 +4,12 @@
 //! Moves the pattern editor's cursors, and scrolls each view to show its cursor.
 
 use super::roll::Roll;
-use super::{PatternEditor, View, LEGEND_LINES, LINES_AROUND_ROWS};
+use super::{PatternEditor, PatternEditorMode, LEGEND_LINES, LINES_AROUND_ROWS};
 use crate::keys::stepping::{stepped_place, ArrowDirection, StepWay};
 use crate::music::patterns::{self};
 use crate::page_core::page::header_lines;
 use crate::page_core::typed_digits::TypedDigits;
-use crate::pages::pattern::rows_view::{RowName, Rows};
+use crate::pages::pattern::rows_view::{RowName, RowsViewInputs};
 use crate::prelude::*;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
@@ -87,7 +87,7 @@ impl PatternEditor {
         roll.snap_to_row(roll.clamp_pitch(pitch), rows)
     }
 
-    pub(super) fn row_cursor(&self, rows: &Rows<'_>) -> (usize, RowName) {
+    pub(super) fn row_cursor(&self, rows: &RowsViewInputs<'_>) -> (usize, RowName) {
         let reachable_rows = rows.reachable_rows();
         let place = self.rows.row.min(reachable_rows.len() - 1);
         (place, reachable_rows[place].clone())
@@ -113,7 +113,7 @@ impl PatternEditor {
 
     pub(super) fn clamp_cursor_and_scroll(&mut self, app: &App, width: usize, room: usize) {
         self.step = self.cursor_step(app);
-        if self.view(app) == View::Kit {
+        if self.view(app) == PatternEditorMode::Kit {
             self.scroll_kit_to_cursor(app, width, room);
             return;
         }
@@ -124,9 +124,9 @@ impl PatternEditor {
         let first = self.steps_window(count, shown).visible_items().start;
         self.first_step = first;
         match self.view(app) {
-            View::Rows => self.scroll_rows_to_cursor(app, room),
-            View::Roll => self.scroll_roll_to_cursor(&roll, room),
-            View::Kit => {}
+            PatternEditorMode::Rows => self.scroll_rows_to_cursor(app, room),
+            PatternEditorMode::Roll => self.scroll_roll_to_cursor(&roll, room),
+            PatternEditorMode::Kit => {}
         }
     }
 

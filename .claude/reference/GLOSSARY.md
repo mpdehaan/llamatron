@@ -58,7 +58,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/TRACKER.md`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
-| a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |
+| a picker | a dialog with a list of choices | `PickerDialog`, `GridPickerDialog` |
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom | `FieldPage` with `Field` and `Button`, and `ListPage` |
 | protected | the Protected toggle on the File/Global page | `protected`, `file_is_protected` |
 | the demos, the examples | the sets in `examples/` | every set in `examples/` |
@@ -68,7 +68,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneWords::LAUNCH_TOGETHER`, `Scene::launches_together` |
 | an instrument, a device | a track's Instrument side, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `TrackWords::INSTRUMENT`, `Song::plays_in_real_time` |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment | `daemon::sending`, `sender` |
-| the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `Score` |
+| the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `PlayableSong` |
 | the Realizer | nothing on screen: the part of llamatron that plays a song into clips, draws the draws and tests the statements as it evaluates the patterns and the other objects | `SongRealizer`, with a `ClipSlotPlayer` and a `PatternPlayer` for each clip |
 | the transport | nothing on screen: the tracker's side of real-time playback, which every page asks what plays | `Transport`, `app::transport` |
 | play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage::play_song`, `play_scene`, `Transport::play_clips`, `stop_all`, `stop_clip`, `on_corner` |

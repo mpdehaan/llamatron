@@ -4,7 +4,7 @@
 //! The sound dialog's keys.
 
 use crate::dialogs::sound::SoundDialog;
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection};
@@ -227,7 +227,7 @@ impl SoundDialog {
     fn choose(&self, app: &mut App) {
         if let Some(value) = self.under_cursor() {
             app.go_back();
-            app.answer(Answer::Chosen(value.to_string()));
+            app.answer(DialogAnswer::Chosen(value.to_string()));
         }
     }
 

@@ -9,11 +9,13 @@ use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_strings::errors;
 
 use super::PatternEditor;
-use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
+use crate::dialogs::{
+    typed_integer, typed_length, DialogAnswer, OnAnswer, PickerDialog, PickerOption, PromptDialog,
+};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
 use crate::page_core::typed_digits::Digit;
-use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementQuestion};
+use crate::pages::pattern::rows_view::{RowEdit, RowKeyPress, RowName, StatementQuestion};
 use crate::prelude::*;
 
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
@@ -89,7 +91,7 @@ impl PatternEditor {
                 return;
             }
             let typed = self.rows.typed.text().to_string();
-            rows.edit(name, step, &RowKey { item, key, typed: &typed })
+            rows.edit(name, step, &RowKeyPress { item, key, typed: &typed })
         };
         self.apply_row_edit(app, step, edit);
     }
@@ -141,12 +143,12 @@ impl PatternEditor {
             self.ask_statement(app, step, &statement);
             return;
         }
-        let (title, shown, then): (String, String, Then) = match question {
+        let (title, shown, then): (String, String, OnAnswer) = match question {
             RowQuestion::Chord { .. } | RowQuestion::Statement(_) => return,
             RowQuestion::Number { row, title, value, lowest, highest } => {
                 let label = row_label(&row).to_string();
-                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                    let Answer::Typed(text) = answer else {
+                let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
+                    let DialogAnswer::Typed(text) = answer else {
                         return;
                     };
                     let Some(number) = typed_integer(app, text) else {
@@ -167,8 +169,8 @@ impl PatternEditor {
                 (title, value.to_string(), then)
             }
             RowQuestion::Length { row, title, value, most } => {
-                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                    let Answer::Typed(text) = answer else {
+                let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
+                    let DialogAnswer::Typed(text) = answer else {
                         return;
                     };
                     let Some(length) = typed_length(app, text, most) else {
@@ -189,8 +191,8 @@ impl PatternEditor {
         let change = question.change.clone();
         let Some(choices) = question.choices.clone() else {
             let label = question.title.clone();
-            let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                let Answer::Typed(text) = answer else {
+            let then: OnAnswer = Box::new(move |app: &mut App, answer: &DialogAnswer| {
+                let DialogAnswer::Typed(text) = answer else {
                     return;
                 };
                 let Some(number) = typed_integer(app, text) else {
@@ -214,9 +216,9 @@ impl PatternEditor {
         };
         let mut picks = Vec::new();
         for (shown, choice) in question.shown_choices().iter().zip(choices) {
-            picks.push(Pick::of(shown, choice));
+            picks.push(PickerOption::of(shown, choice));
         }
-        let picker = ChoiceDialog::running(
+        let picker = PickerDialog::running(
             &question.title,
             picks,
             question.current_place(),

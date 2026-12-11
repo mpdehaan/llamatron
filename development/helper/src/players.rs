@@ -21,13 +21,13 @@ pub(super) fn made_up_routes(
     track_names: &[&str],
 ) -> Vec<(
     String,
-    llamatron_tracker::playback::realtime::timeline::Route,
+    llamatron_tracker::playback::realtime::timeline::TrackOutput,
 )> {
     track_names
         .iter()
         .enumerate()
         .map(|(place, name)| {
-            let route = llamatron_tracker::playback::realtime::timeline::Route {
+            let route = llamatron_tracker::playback::realtime::timeline::TrackOutput {
                 port: format!("port{}", place % MADE_UP_PORTS),
                 channel: (place % CHANNELS) as i64,
                 program: (place % PROGRAM_EVERY == 1).then_some(place as i64),
@@ -48,7 +48,7 @@ pub(super) fn made_up_routes(
 /// Whether an event is the song's tempo or playback starting or stopping, told to a built-in instrument for its
 /// modulators beyond what the retired Python sent, and so left out of what the timeline and player steps hold to it.
 pub(super) fn is_tempo_message(
-    event: &llamatron_tracker::playback::realtime::timeline::Playing,
+    event: &llamatron_tracker::playback::realtime::timeline::TimelineEvent,
 ) -> bool {
     use llamatron_tracker::playback::realtime::timeline::{
         CONTROL_CHANGE, PLAY_STARTED, PLAY_STOPPED, TEMPO_COARSE, TEMPO_FINE,
@@ -63,7 +63,7 @@ pub(super) struct RecordingSender {
 }
 
 impl llamatron_tracker::playback::realtime::player::Sender for RecordingSender {
-    fn add(&mut self, events: Vec<llamatron_tracker::playback::realtime::timeline::Playing>) {
+    fn add(&mut self, events: Vec<llamatron_tracker::playback::realtime::timeline::TimelineEvent>) {
         for event in events.into_iter().filter(|event| !is_tempo_message(event)) {
             self.lines.push(format!(
                 "add {} {} {} {} {} {} {} {} {} {}",
@@ -128,7 +128,7 @@ pub(super) fn players(
         };
         texts.push(format!("song {name}"));
         let routes = made_up_routes(&song.track_names());
-        let score = llamatron_tracker::playback::realtime::score::Score::new(
+        let score = llamatron_tracker::playback::realtime::score::PlayableSong::new(
             setlist,
             song,
             &routes,
@@ -195,8 +195,8 @@ pub(super) fn live_edit_lines(
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
     use file_format::SetSectionWords;
-    use llamatron_tracker::playback::realtime::player::{Player, ScoreUpdate};
-    use llamatron_tracker::playback::realtime::score::Score;
+    use llamatron_tracker::playback::realtime::player::{PlayableSongUpdate, Player};
+    use llamatron_tracker::playback::realtime::score::PlayableSong;
     let mut document = llamatron_tracker::document::Document::new(setlist.clone(), None);
     document.select_song(name);
     let mut sender = RecordingSender { lines: Vec::new() };
@@ -205,7 +205,7 @@ pub(super) fn live_edit_lines(
     }
     let score_now = |document: &llamatron_tracker::document::Document| {
         let routes = made_up_routes(&document.song().track_names());
-        Score::new(
+        PlayableSong::new(
             document.setlist(),
             document.song(),
             &routes,
@@ -239,7 +239,7 @@ pub(super) fn live_edit_lines(
     player.update_score(
         &mut sender,
         now,
-        ScoreUpdate {
+        PlayableSongUpdate {
             score: score_now(&document)?,
             responsiveness: file_format::LiveResponsivenessWords::ASAP,
             scene_map: &|old| Some(old),
@@ -253,7 +253,7 @@ pub(super) fn live_edit_lines(
     player.update_score(
         &mut sender,
         now,
-        ScoreUpdate {
+        PlayableSongUpdate {
             score: score_now(&document)?,
             responsiveness: file_format::LiveResponsivenessWords::NEXT_BAR,
             scene_map: &|old| (old < scenes).then_some(old + 1),
@@ -269,7 +269,7 @@ pub(super) fn live_edit_lines(
         player.update_score(
             &mut sender,
             now,
-            ScoreUpdate {
+            PlayableSongUpdate {
                 score: score_now(&document)?,
                 responsiveness: file_format::LiveResponsivenessWords::CLIP_RESTART,
                 scene_map: &|old| Some(old),

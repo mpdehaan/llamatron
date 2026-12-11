@@ -24,15 +24,15 @@ pub enum QuitAnswer {
 const BUTTONS: [Option<QuitAnswer>; 3] =
     [Some(QuitAnswer::WithoutSaving), Some(QuitAnswer::SaveFirst), None];
 
-pub(super) type ThenQuit = Box<dyn FnMut(&mut App, QuitAnswer)>;
+pub(super) type OnQuitAnswer = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
 pub struct QuitDialog {
     choice: usize,
-    then: ThenQuit,
+    then: OnQuitAnswer,
 }
 
 impl QuitDialog {
-    pub fn new(then: ThenQuit) -> QuitDialog {
+    pub fn new(then: OnQuitAnswer) -> QuitDialog {
         QuitDialog { choice: 0, then }
     }
 

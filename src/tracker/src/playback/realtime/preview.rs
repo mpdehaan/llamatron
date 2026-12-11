@@ -40,7 +40,7 @@ use crate::music::patterns::scales_of_pattern;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::output_port_names;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::timeline::Route;
+use crate::playback::realtime::timeline::TrackOutput;
 use crate::playback::realtime::transport::{
     device_of, fluidsynth_port, instrument, is_built_in, routes, Transport,
 };
@@ -64,8 +64,8 @@ const TRIAL_VELOCITY: i128 = 100;
 /// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, or a sound being
 /// tried, by what its picker tells it by.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Previewing {
-    Pattern(ListenedPattern),
+pub enum PreviewSource {
+    Pattern(PatternToHear),
     Instrument(String),
     Sound(usize),
     /// Clips of a copy of a set that is not the open one, such as a song the song wizard would make, by what is heard.
@@ -74,12 +74,12 @@ pub enum Previewing {
 
 /// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ListenedPattern {
+pub struct PatternToHear {
     pub pattern: String,
     pub opened_track: Option<String>,
 }
 
-impl ListenedPattern {
+impl PatternToHear {
     fn instrument(&self, document: &Document) -> ListenInstrument {
         document.listened_instrument(&self.pattern, self.opened_track.as_deref())
     }
@@ -105,7 +105,7 @@ struct OneClip {
 #[derive(Default)]
 pub struct PatternPreview {
     transport: Transport,
-    playing: Option<Previewing>,
+    playing: Option<PreviewSource>,
     scale: Option<String>,
     /// The copy of the set a pattern's Listen plays, kept to find the step that sounds.
     pattern_set: Option<Document>,
@@ -114,7 +114,7 @@ pub struct PatternPreview {
 impl PatternPreview {
     /// Why a pattern cannot be listened to, for the status line, or None when it can: the instrument found for it cannot
     /// sound.
-    pub fn refusal(document: &Document, listened: &ListenedPattern) -> Option<String> {
+    pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<String> {
         match listened.instrument(document) {
             ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
             ListenInstrument::New(_) => None,
@@ -122,14 +122,14 @@ impl PatternPreview {
     }
 
     /// What plays now, or None.
-    pub fn playing(&self) -> Option<&Previewing> {
+    pub fn playing(&self) -> Option<&PreviewSource> {
         self.playing.as_ref().filter(|_| self.transport.is_playing())
     }
 
     /// The pattern playing now, or None.
     pub fn playing_pattern(&self) -> Option<&str> {
         match self.playing() {
-            Some(Previewing::Pattern(listened)) => Some(&listened.pattern),
+            Some(PreviewSource::Pattern(listened)) => Some(&listened.pattern),
             _ => None,
         }
     }
@@ -143,7 +143,7 @@ impl PatternPreview {
     pub fn play_pattern(
         &mut self,
         document: &Document,
-        listened: &ListenedPattern,
+        listened: &PatternToHear,
     ) -> Result<(), String> {
         self.stop();
         let instrument = listened.instrument(document);
@@ -156,7 +156,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(Previewing::Pattern(listened.clone()));
+        self.playing = Some(PreviewSource::Pattern(listened.clone()));
         self.scale = scale;
         self.pattern_set = Some(copy);
         Ok(())
@@ -167,7 +167,7 @@ impl PatternPreview {
     pub fn play_voice(
         &mut self,
         document: &Document,
-        listened: &ListenedPattern,
+        listened: &PatternToHear,
         (sound, velocity): (i64, i64),
     ) -> Result<(), String> {
         self.stop();
@@ -183,7 +183,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(Previewing::Sound(sound as usize));
+        self.playing = Some(PreviewSource::Sound(sound as usize));
         self.scale = None;
         Ok(())
     }
@@ -197,10 +197,10 @@ impl PatternPreview {
         heard: &str,
     ) -> Result<(), String> {
         self.stop();
-        let launched: Vec<(String, Route)> =
+        let launched: Vec<(String, TrackOutput)> =
             routes(copy).into_iter().filter(|(track, _)| launch.tracks.contains(track)).collect();
         self.transport.play_routed(copy, launch, launched)?;
-        self.playing = Some(Previewing::Copy(heard.to_string()));
+        self.playing = Some(PreviewSource::Copy(heard.to_string()));
         self.scale = None;
         Ok(())
     }
@@ -208,7 +208,7 @@ impl PatternPreview {
     /// What a copy of a set plays now, by its name, or None.
     pub fn playing_copy(&self) -> Option<&str> {
         match self.playing() {
-            Some(Previewing::Copy(heard)) => Some(heard),
+            Some(PreviewSource::Copy(heard)) => Some(heard),
             _ => None,
         }
     }
@@ -251,7 +251,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(Previewing::Instrument(name.to_string()));
+        self.playing = Some(PreviewSource::Instrument(name.to_string()));
         self.scale = scale;
         Ok(())
     }
@@ -259,7 +259,7 @@ impl PatternPreview {
     /// The instrument being listened to while it plays, or None.
     pub fn playing_instrument(&self) -> Option<&str> {
         match self.playing() {
-            Some(Previewing::Instrument(name)) => Some(name),
+            Some(PreviewSource::Instrument(name)) => Some(name),
             _ => None,
         }
     }
@@ -282,7 +282,7 @@ impl PatternPreview {
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
-        self.playing = Some(Previewing::Sound(trial.key));
+        self.playing = Some(PreviewSource::Sound(trial.key));
         self.scale = None;
         Ok(())
     }
@@ -290,7 +290,7 @@ impl PatternPreview {
     /// The key of the sound being tried while its notes play, or None.
     pub fn playing_sound(&self) -> Option<usize> {
         match self.playing() {
-            Some(Previewing::Sound(key)) => Some(*key),
+            Some(PreviewSource::Sound(key)) => Some(*key),
             _ => None,
         }
     }
@@ -308,10 +308,10 @@ impl PatternPreview {
         let mut said = None;
         if self.transport.is_playing() && self.transport.is_edit_stable(revision) {
             said = match self.playing.clone() {
-                Some(Previewing::Pattern(listened)) => {
+                Some(PreviewSource::Pattern(listened)) => {
                     self.follow_pattern(document, &listened, revision)
                 }
-                Some(Previewing::Instrument(name)) => match instrument_copy(document, &name) {
+                Some(PreviewSource::Instrument(name)) => match instrument_copy(document, &name) {
                     Ok(OneClip { copy, track, .. }) => {
                         let route = instrument_route(&copy, &name, &track);
                         self.follow_route(&copy, revision, vec![(track, route)])
@@ -322,7 +322,7 @@ impl PatternPreview {
                     }
                 },
                 // A sound's trial plays once, as it was asked for, and a copy of a set holds no edits to follow.
-                Some(Previewing::Sound(_) | Previewing::Copy(_)) => None,
+                Some(PreviewSource::Sound(_) | PreviewSource::Copy(_)) => None,
                 None => None,
             };
         }
@@ -334,7 +334,7 @@ impl PatternPreview {
     fn follow_pattern(
         &mut self,
         document: &Document,
-        listened: &ListenedPattern,
+        listened: &PatternToHear,
         revision: u64,
     ) -> Option<String> {
         let instrument = listened.instrument(document);
@@ -358,7 +358,7 @@ impl PatternPreview {
         &mut self,
         copy: &Document,
         revision: u64,
-        routes: Vec<(String, Route)>,
+        routes: Vec<(String, TrackOutput)>,
     ) -> Option<String> {
         if self.transport.is_open_for(&routes) {
             return self.transport.follow(copy, revision, routes);
@@ -379,7 +379,7 @@ impl PatternPreview {
     /// The step of a pattern that sounds in the pattern's Listen, for the pattern editor's read head, or None.
     pub fn playing_step(&self, pattern: &str) -> Option<usize> {
         match self.playing()? {
-            Previewing::Pattern(listened) if listened.pattern == pattern => self
+            PreviewSource::Pattern(listened) if listened.pattern == pattern => self
                 .pattern_set
                 .as_ref()
                 .and_then(|copy| self.transport.playing_step(copy, pattern)),
@@ -654,7 +654,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
 
 /// The route an instrument is listened to through: its built-in port, FluidSynth in its sound on the preview's channel,
 /// so that the song's own tracks keep theirs, or its device and channel.
-fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
+fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
     let held = instrument(copy, name);
     if held.is_some_and(is_built_in) {
         let routes = routes(copy);
@@ -671,13 +671,13 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> Route {
         let sound = held.and_then(Instrument::gm_sound).map(|sound| sound - MIN_GM_SOUND);
         // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
         let pan = held.map(Instrument::pan_control_in_effect);
-        return Route { pan, ..fluid_route(PREVIEW_CHANNEL, sound) };
+        return TrackOutput { pan, ..fluid_route(PREVIEW_CHANNEL, sound) };
     }
     device_route(device, held.and_then(Instrument::channel).map(i128::from))
 }
 
 /// The route a sound is tried through: FluidSynth's drum kit, or a General MIDI sound on the preview's channel.
-fn sound_route(sound: Option<i64>) -> Route {
+fn sound_route(sound: Option<i64>) -> TrackOutput {
     match sound {
         None => fluid_route(i64::from(DRUM_CHANNEL), None),
         Some(sound) => fluid_route(PREVIEW_CHANNEL, Some(sound - MIN_GM_SOUND)),
@@ -685,8 +685,8 @@ fn sound_route(sound: Option<i64>) -> Route {
 }
 
 /// A route to FluidSynth on a channel, choosing a program or none.
-fn fluid_route(channel: i64, program: Option<i64>) -> Route {
-    Route {
+fn fluid_route(channel: i64, program: Option<i64>) -> TrackOutput {
+    TrackOutput {
         port: fluidsynth_port(),
         channel,
         program,
@@ -698,8 +698,8 @@ fn fluid_route(channel: i64, program: Option<i64>) -> Route {
 }
 
 /// A route to a MIDI device on a channel counted from 1, the first where none is written.
-fn device_route(device: String, channel: Option<i128>) -> Route {
-    Route {
+fn device_route(device: String, channel: Option<i128>) -> TrackOutput {
+    TrackOutput {
         port: device,
         channel: channel.map_or(1, |channel| channel as i64) - MIN_CHANNEL,
         program: None,
@@ -727,7 +727,7 @@ fn passes_to_come_round(steps: usize, direction: &str) -> i64 {
 }
 
 /// The route a pattern's copy plays through, on its track.
-fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: &str) -> Route {
+fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: &str) -> TrackOutput {
     match instrument {
         ListenInstrument::Held(key) => instrument_route(copy, key, track),
         ListenInstrument::New(_) => {
@@ -806,8 +806,8 @@ mod tests {
         assert_eq!(played_scale(&reopened), major);
     }
 
-    fn listened(pattern: &str) -> ListenedPattern {
-        ListenedPattern { pattern: pattern.to_string(), opened_track: None }
+    fn listened(pattern: &str) -> PatternToHear {
+        PatternToHear { pattern: pattern.to_string(), opened_track: None }
     }
 
     #[test]

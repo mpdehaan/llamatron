@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks a question that is answered with YES or NO.
 
-use super::{message_lines, Answer, Then};
+use super::{message_lines, DialogAnswer, OnAnswer};
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
@@ -20,11 +20,11 @@ pub struct ConfirmDialog {
     messages: Vec<String>,
     asks: TitleKind,
     buttons: ButtonRow,
-    then: Option<Then>,
+    then: Option<OnAnswer>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum OpensOn {
+pub enum DefaultAnswer {
     Yes,
     No,
 }
@@ -33,12 +33,12 @@ impl ConfirmDialog {
     pub fn new(
         title: &str,
         messages: Vec<String>,
-        opens_on: OpensOn,
+        opens_on: DefaultAnswer,
         asks: TitleKind,
     ) -> ConfirmDialog {
         let choice = match opens_on {
-            OpensOn::Yes => YES,
-            OpensOn::No => NO,
+            DefaultAnswer::Yes => YES,
+            DefaultAnswer::No => NO,
         };
         ConfirmDialog {
             title: title.to_string(),
@@ -49,7 +49,7 @@ impl ConfirmDialog {
         }
     }
 
-    pub fn then(mut self, then: Then) -> ConfirmDialog {
+    pub fn then(mut self, then: OnAnswer) -> ConfirmDialog {
         self.then = Some(then);
         self
     }
@@ -88,7 +88,7 @@ impl Keyed for ConfirmDialog {
         if chosen != YES {
             return;
         }
-        let answer = Answer::Yes;
+        let answer = DialogAnswer::Yes;
         match self.then.as_mut() {
             Some(then) => then(app, &answer),
             None => app.answer(answer),

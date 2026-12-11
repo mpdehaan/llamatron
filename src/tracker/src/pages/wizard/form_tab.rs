@@ -39,7 +39,7 @@ const SECONDS_A_MINUTE: i128 = 60;
 const SONG_NODE: usize = 0;
 
 /// What the Form tab shows: the page's state and the chart of the song as chosen.
-pub(super) struct FormView<'a> {
+pub(super) struct FormTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
 }
@@ -81,19 +81,19 @@ impl SectionPlace {
     }
 
     /// Sets whether a player plays in the section, or gives it back to the Energy with None.
-    fn set_plays(&self, slot: PlayerSlot, chosen: Option<bool>) {
+    fn set_plays(&self, slot: MemberSlot, chosen: Option<bool>) {
         self.change(|own| slot.set(&mut own.plays, chosen));
     }
 }
 
 /// A player's place among the band's players, and how many there are.
 #[derive(Clone, Copy)]
-struct PlayerSlot {
+struct MemberSlot {
     place: usize,
     count: usize,
 }
 
-impl PlayerSlot {
+impl MemberSlot {
     /// Sets the player's choice in a section's list of choices, the list grown to the band's size.
     fn set(self, plays: &mut Vec<Option<bool>>, chosen: Option<bool>) {
         plays.resize(self.count.max(plays.len()), None);
@@ -103,9 +103,9 @@ impl PlayerSlot {
 
 /// One player as a section's Who plays shows it: its name, its slot, whether it plays, and a person's choice where
 /// made.
-struct PlayerInSection<'a> {
+struct MemberInSection<'a> {
     name: &'a str,
-    slot: PlayerSlot,
+    slot: MemberSlot,
     plays: bool,
     chosen: Option<bool>,
 }
@@ -209,7 +209,7 @@ fn song_summary(chart: &Chart) -> Vec<String> {
     lines
 }
 
-fn song_panel(view: &FormView<'_>) -> TabColumn {
+fn song_panel(view: &FormTabInputs<'_>) -> TabColumn {
     let mut fields = vec![arc_field(view.state), contrast_field(view.state)];
     fields.extend(song_choice_fields(view.state, view.chart));
     TabColumn::panel(labels::MSG_WIZARD_SONG_HEADING, fields).with_remarks(song_summary(view.chart))
@@ -263,7 +263,7 @@ fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
 }
 
 /// One player's toggle in a section's Who plays, showing where its value comes from until a person sets it.
-fn player_toggle(section: &SectionPlace, player: &PlayerInSection<'_>) -> Field {
+fn player_toggle(section: &SectionPlace, player: &MemberInSection<'_>) -> Field {
     let shown = match player.chosen {
         Some(_) => toggle_mark(player.plays).to_string(),
         None => from(Above::Energy, toggle_mark(player.plays)),
@@ -283,7 +283,7 @@ fn player_toggle(section: &SectionPlace, player: &PlayerInSection<'_>) -> Field 
 }
 
 /// Whether each player plays in a section, under a heading that opens and closes.
-fn who_plays_fields(app: &App, view: &FormView<'_>, section: &SectionPlace) -> Vec<Field> {
+fn who_plays_fields(app: &App, view: &FormTabInputs<'_>, section: &SectionPlace) -> Vec<Field> {
     let chart = view.chart;
     let Some(played) = chart.sections.get(section.place) else {
         return Vec::new();
@@ -296,9 +296,9 @@ fn who_plays_fields(app: &App, view: &FormView<'_>, section: &SectionPlace) -> V
         return fields;
     }
     for (place, member) in chart.band.iter().enumerate() {
-        let player = PlayerInSection {
+        let player = MemberInSection {
             name: member.style.track,
-            slot: PlayerSlot { place, count: chart.band.len() },
+            slot: MemberSlot { place, count: chart.band.len() },
             plays: chart.plays(place, played),
             chosen: played.plays.get(place).copied().flatten(),
         };
@@ -307,7 +307,7 @@ fn who_plays_fields(app: &App, view: &FormView<'_>, section: &SectionPlace) -> V
     fields
 }
 
-fn section_panel(app: &App, view: &FormView<'_>, place: usize) -> Option<TabColumn> {
+fn section_panel(app: &App, view: &FormTabInputs<'_>, place: usize) -> Option<TabColumn> {
     let chart = view.chart;
     let played = chart.sections.get(place)?;
     let is_own = view
@@ -351,7 +351,7 @@ fn with_adding(state: &SharedState, tree: &mut TabColumn) {
     tree.fields.push(new_row.on_open(move |app| super::add_section(app, &adding, None)));
 }
 
-pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> FieldTab {
+pub(super) fn form_tab(app: &App, view: &FormTabInputs<'_>) -> FieldTab {
     let carried = view.state.borrow().carried();
     let rows = TreeRows { state: view.state, tab: TreeTab::Form, carried };
     let nodes = form_nodes(view.chart);
@@ -368,7 +368,7 @@ pub(super) fn form_tab(app: &App, view: &FormView<'_>) -> FieldTab {
 }
 
 /// The kind of the Form tab's chosen section, which the Listen buttons play; None on the song's node.
-pub(super) fn form_heard(view: &FormView<'_>) -> Option<SectionKind> {
+pub(super) fn form_heard(view: &FormTabInputs<'_>) -> Option<SectionKind> {
     let chosen = view.state.borrow().chosen(TreeTab::Form);
     let place = chosen.checked_sub(1)?;
     view.chart.sections.get(place).map(|section| section.part)

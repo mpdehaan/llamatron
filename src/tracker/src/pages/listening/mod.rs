@@ -12,7 +12,7 @@ use crate::document::listened_instrument::instrument_key;
 use crate::fields::field::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::{ListenedPattern, PatternPreview};
+use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,7 +45,7 @@ pub fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
     }
 }
 
-pub fn listen_to_pattern(app: &mut App, listened: &ListenedPattern) {
+pub fn listen_to_pattern(app: &mut App, listened: &PatternToHear) {
     let pattern = listened.pattern.as_str();
     if let Some(instrument) = preview_instrument(pattern) {
         let instrument = instrument.to_string();

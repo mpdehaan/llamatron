@@ -28,7 +28,7 @@ pub(super) struct MatrixColumn {
     heading: &'static str,
     values: fn() -> Vec<String>,
     picker: bool,
-    pub(super) cell: fn(&Lane<'_>, &mut Wiring) -> Field,
+    pub(super) cell: fn(&RouteRow<'_>, &mut Wiring) -> Field,
 }
 
 pub(super) fn matrix_columns() -> Vec<MatrixColumn> {
@@ -112,13 +112,13 @@ fn every_amount_label() -> Vec<String> {
     [-slot::MOST_AMOUNT, slot::MOST_AMOUNT].map(InstrumentEditor::amount_text).to_vec()
 }
 
-pub(super) struct Lane<'a> {
+pub(super) struct RouteRow<'a> {
     pub(super) sound: &'a Sound,
     pub(super) number: usize,
     pub(super) choices: &'a MatrixChoices,
 }
 
-impl Lane<'_> {
+impl RouteRow<'_> {
     fn value(&self, name: &str) -> Data {
         self.sound.matrix_setting(self.number, name)
     }

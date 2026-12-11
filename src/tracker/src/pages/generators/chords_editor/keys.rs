@@ -22,7 +22,7 @@ fn choices_to_step(choices: &[&str]) -> Vec<String> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum EndBehavior {
+enum ProgressionEndBehavior {
     Stop,
     Wrap,
 }
@@ -32,13 +32,13 @@ fn step_choice(
     choices: &[String],
     current: Option<&str>,
     offset: i64,
-    ends: EndBehavior,
+    ends: ProgressionEndBehavior,
 ) -> Option<String> {
     let length = choices.len() as i64 + 1;
     let position = current
         .and_then(|current| choices.iter().position(|choice| choice == current))
         .map_or(0, |index| index as i64 + 1);
-    let index = if ends == EndBehavior::Stop {
+    let index = if ends == ProgressionEndBehavior::Stop {
         (position + offset).clamp(0, length - 1)
     } else {
         (position + offset).rem_euclid(length)
@@ -102,7 +102,7 @@ impl ChordsEditor {
                     &choices_to_step(&ACCIDENTAL_CYCLE),
                     rows.accidentals[step].as_deref(),
                     offset,
-                    EndBehavior::Wrap,
+                    ProgressionEndBehavior::Wrap,
                 );
             }
             QUALITY_ROW => {
@@ -110,7 +110,7 @@ impl ChordsEditor {
                     &choices_to_step(PROGRESSION_CHORDS),
                     rows.qualities[step].as_deref(),
                     offset,
-                    EndBehavior::Stop,
+                    ProgressionEndBehavior::Stop,
                 );
             }
             SCALE_ROW => {
@@ -118,7 +118,7 @@ impl ChordsEditor {
                     &choices_to_step(SCALE_TYPES_IN_ORDER),
                     rows.scales[step].as_deref(),
                     offset,
-                    EndBehavior::Stop,
+                    ProgressionEndBehavior::Stop,
                 );
             }
             TENSION_ROW => {
@@ -127,7 +127,7 @@ impl ChordsEditor {
                 let current =
                     (rows.tensions[step].len() == 1).then(|| rows.tensions[step][0].clone());
                 rows.tensions[step] =
-                    step_choice(&cycle, current.as_deref(), offset, EndBehavior::Stop)
+                    step_choice(&cycle, current.as_deref(), offset, ProgressionEndBehavior::Stop)
                         .into_iter()
                         .collect();
             }
@@ -137,7 +137,7 @@ impl ChordsEditor {
                     .collect();
                 let current = rows.inversions[step].map(|inversion| inversion.to_string());
                 rows.inversions[step] =
-                    step_choice(&cycle, current.as_deref(), offset, EndBehavior::Wrap)
+                    step_choice(&cycle, current.as_deref(), offset, ProgressionEndBehavior::Wrap)
                         .and_then(|inversion| inversion.parse().ok());
             }
         }

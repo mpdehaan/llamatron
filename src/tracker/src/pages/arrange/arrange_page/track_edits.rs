@@ -8,9 +8,9 @@ use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{errors, messages, names};
 
-use super::grid_cursor::{GridColumn, GridCursor, GridRow};
+use super::grid_cursor::{ArrangeGridCursor, GridColumn, GridRow};
 use super::ArrangePage;
-use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
 use crate::fields::setting_specs::track::{fluidsynth_full, kind_name};
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
@@ -53,9 +53,9 @@ impl ArrangePage {
 
     fn ask_drum_kind(app: &mut App, place: Option<usize>) {
         let kinds = [TrackKind::Drum, TrackKind::Kit];
-        let picks = kinds.map(|kind| Pick::of(kind_name(kind), kind)).to_vec();
+        let picks = kinds.map(|kind| PickerOption::of(kind_name(kind), kind)).to_vec();
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_NEW_DRUM_TRACK_TITLE,
             picks,
             first,
@@ -72,7 +72,8 @@ impl ArrangePage {
             return;
         }
         if let Some(place) = Self::place_of(app, &name) {
-            let header = GridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
+            let header =
+                ArrangeGridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
             app.cursor_to(&header.to_text());
         }
     }
@@ -82,7 +83,8 @@ impl ArrangePage {
             return;
         };
         let title = named(messages::MSG_COPY_TRACK_TITLE, &[(fill::NAME, name.as_str().into())]);
-        let copy_at = GridCursor { row: self.cursor.row, column: self.cursor.column.right() };
+        let copy_at =
+            ArrangeGridCursor { row: self.cursor.row, column: self.cursor.column.right() };
         ask_how_patterns_copy(
             app,
             &title,

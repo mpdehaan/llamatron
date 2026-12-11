@@ -21,7 +21,7 @@ use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 
-pub(super) struct Header<'a> {
+pub(super) struct PatternEditorHeader<'a> {
     pub(super) roll: &'a Roll<'a>,
     pub(super) width: usize,
     pub(super) steps: (usize, usize),
@@ -168,8 +168,8 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn header_lines(&self, app: &App, header: Header<'_>) -> Vec<Text> {
-        let Header { roll, width, steps: (first, last), extra } = header;
+    pub(super) fn header_lines(&self, app: &App, header: PatternEditorHeader<'_>) -> Vec<Text> {
+        let PatternEditorHeader { roll, width, steps: (first, last), extra } = header;
         let pattern = roll.pattern;
         let drum = if pattern.is_drum() { marks::MSG_DRUM_ON } else { marks::MSG_DRUM_OFF };
         let first_cells = vec![

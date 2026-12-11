@@ -20,8 +20,8 @@ use super::{
     ask_text, change_pattern, PatternTarget, DOUBLED, MAX_LISTED_SPLITS, MIN_CHORDS_TO_LEAD,
     MIN_ROLL, MIN_STEPS_TO_REORDER, SPLIT_STEPS,
 };
-use crate::dialogs::grouped_choice::{Group, GroupedChoiceDialog};
-use crate::dialogs::{typed_integer, ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::grouped_choice::{Group, GroupedPickerDialog};
+use crate::dialogs::{typed_integer, MessageDialog, PickerDialog, PickerOption};
 use crate::music::chord_text::ChordScale;
 use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
 use crate::music::voice_leading::apply_voice_leading;
@@ -164,7 +164,7 @@ pub fn munge(app: &mut App, target: &PatternTarget) {
     }
     let target = target.clone();
     let opened = app.session.open_munge_groups.clone();
-    app.show_dialog(Box::new(GroupedChoiceDialog::new(
+    app.show_dialog(Box::new(GroupedPickerDialog::new(
         messages::MSG_MUNGE_TITLE,
         groups,
         opened,
@@ -172,8 +172,8 @@ pub fn munge(app: &mut App, target: &PatternTarget) {
     )));
 }
 
-fn munge_pick(choice: usize) -> Pick<usize> {
-    Pick::of(labels::MSG_MUNGE_CHOICES[choice], choice)
+fn munge_pick(choice: usize) -> PickerOption<usize> {
+    PickerOption::of(labels::MSG_MUNGE_CHOICES[choice], choice)
 }
 
 fn refuse_if_too_long(app: &mut App, steps: usize) -> bool {
@@ -328,9 +328,9 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
     };
     let target = target.clone();
     let first = 0;
-    let picks = Pick::names(&others);
+    let picks = PickerOption::names(&others);
     let dialog =
-        ChoiceDialog::running(title, picks, first, move |app: &mut App, other: &String| {
+        PickerDialog::running(title, picks, first, move |app: &mut App, other: &String| {
             let Some(other) = app.document.setlist().pattern(other).cloned() else {
                 return;
             };

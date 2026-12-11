@@ -38,7 +38,7 @@ use crate::widgets::controls::from_above::Above;
 
 /// What the Composition tab shows: the page's state, the chart of the song as chosen, and the chart of what the
 /// subgenre would draw for the tab's choices.
-pub(super) struct CompositionView<'a> {
+pub(super) struct CompositionTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
     pub(super) drawn: &'a Chart,
@@ -106,7 +106,11 @@ fn draw_another_take(app: &mut App, state: &SharedState, node: TuneNode) {
 
 /// Edit Notes and Another Take on a kind of section's node where it has one; Listen and Listen With Band stand under
 /// the tab's box.
-fn buttons(view: &CompositionView<'_>, part: SectionKind, node: Option<TuneNode>) -> Vec<Field> {
+fn buttons(
+    view: &CompositionTabInputs<'_>,
+    part: SectionKind,
+    node: Option<TuneNode>,
+) -> Vec<Field> {
     let mut fields = Vec::new();
     fields.extend(node.map(|node| edit_notes_button(view.state, node, part)));
     fields.extend(node.map(|node| another_take_button(view.state, node)));
@@ -220,7 +224,7 @@ fn set_pre_chorus_plan(composition: &mut Composition, plan: Option<PreChorusPlan
 
 /// The main idea: how many notes, who wrote it, the thread the verse borrows from it where the song has a verse
 /// written against its chorus, and Another Take.
-pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
+pub(super) fn main_idea_panel(view: &CompositionTabInputs<'_>) -> TabColumn {
     let choices = view.state.borrow().choices().clone();
     let composition = choices.composition();
     let summary = named(
@@ -251,13 +255,13 @@ pub(super) fn main_idea_panel(view: &CompositionView<'_>) -> TabColumn {
 
 /// One line of a plan as its node and its tune's panel report it: what it is, made by which operation where the wizard
 /// drew one, and how it ends.
-pub(super) struct LineOf<'a> {
+pub(super) struct PlanLineReport<'a> {
     pub(super) plan: LinePlan,
     pub(super) operations: &'a [Option<Operation>; LINES],
     pub(super) place: usize,
 }
 
-impl LineOf<'_> {
+impl PlanLineReport<'_> {
     fn summary(&self) -> String {
         let planned = self.plan.lines()[self.place];
         let role = role_name(planned.role);
@@ -281,11 +285,11 @@ impl LineOf<'_> {
 
 /// Every line of a plan's summary.
 fn line_summaries(plan: LinePlan, operations: &[Option<Operation>; LINES]) -> Vec<String> {
-    (0..LINES).map(|place| LineOf { plan, operations, place }.summary()).collect()
+    (0..LINES).map(|place| PlanLineReport { plan, operations, place }.summary()).collect()
 }
 
 /// A line alone: what its plan makes of it.
-pub(super) fn line_panel(line: &LineOf<'_>) -> TabColumn {
+pub(super) fn line_panel(line: &PlanLineReport<'_>) -> TabColumn {
     let heading = named(labels::MSG_WIZARD_LINE_NODE, &[(fill::NUMBER, (line.place + 1).into())]);
     TabColumn::panel(&heading.to_uppercase(), Vec::new()).with_remarks(vec![line.summary()])
 }
@@ -299,7 +303,7 @@ fn main_tune_node(tune: &ChorusTune) -> (TuneNode, &'static [LinePlan]) {
 }
 
 /// The writer's field, shared by the chain.
-fn writer_field(view: &CompositionView<'_>) -> Field {
+fn writer_field(view: &CompositionTabInputs<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let choice = CompositionChoice {
         label: labels::MSG_WIZARD_WRITER_LABEL,
@@ -340,7 +344,7 @@ impl PlanField<'_> {
 }
 
 /// The main tune: its writer and line plan, each line's summary, who wrote it, and Another Take.
-pub(super) fn main_tune_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
+pub(super) fn main_tune_panel(view: &CompositionTabInputs<'_>) -> Option<TabColumn> {
     let tune = main_tune(view.chart)?;
     let composition = view.state.borrow().choices().composition().clone();
     let (node, plans) = main_tune_node(tune);
@@ -401,7 +405,7 @@ fn peak_of(notes: &[TuneNote]) -> i64 {
 
 /// The verse written against the chorus: its line plan, how it stands against the chorus, who wrote it, and Another
 /// Take.
-pub(super) fn verse_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
+pub(super) fn verse_panel(view: &CompositionTabInputs<'_>) -> Option<TabColumn> {
     let verse = view.chart.verse.as_ref()?;
     let composition = view.state.borrow().choices().composition().clone();
     let plan = PlanField {
@@ -440,7 +444,7 @@ fn hand_off_summary(chart: &Chart) -> Option<String> {
 }
 
 /// The pre-chorus: its plan, its hand-off, the plan of the chorus after it, who wrote it, and Another Take.
-pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> {
+pub(super) fn pre_chorus_panel(view: &CompositionTabInputs<'_>) -> Option<TabColumn> {
     view.chart.pre_chorus.as_ref()?;
     let choices = view.state.borrow().choices().clone();
     let composition = choices.composition();
@@ -469,7 +473,7 @@ pub(super) fn pre_chorus_panel(view: &CompositionView<'_>) -> Option<TabColumn> 
 
 /// A kind of section's tune outside the chain: how many notes over how many bars, the first section of the kind
 /// standing for the rest.
-pub(super) fn tune_panel(view: &CompositionView<'_>, part: SectionKind) -> Option<TabColumn> {
+pub(super) fn tune_panel(view: &CompositionTabInputs<'_>, part: SectionKind) -> Option<TabColumn> {
     let section = view.chart.sections.iter().find(|section| section.part == part)?;
     let summary = named(
         labels::MSG_WIZARD_TUNE_SUMMARY,

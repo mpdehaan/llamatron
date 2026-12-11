@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 
-use crate::dialogs::{Answer, PromptDialog};
+use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::document::settings::shown_octave;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
@@ -49,7 +49,7 @@ const COLUMNS: [TableColumn<'static>; 2] = [
     },
 ];
 
-pub type SlotsMapped = dyn Fn(&mut App, Vec<Keyswitch>);
+pub type OnSlotsMapped = dyn Fn(&mut App, Vec<Keyswitch>);
 
 pub struct KeyswitchMapDialog {
     title: String,
@@ -58,7 +58,7 @@ pub struct KeyswitchMapDialog {
     cell: usize,
     button: usize,
     picker_note: Option<i64>,
-    then: Box<SlotsMapped>,
+    then: Box<OnSlotsMapped>,
 }
 
 fn step_note_in_octave(note: i64, key: &str) -> i64 {
@@ -92,7 +92,7 @@ impl KeyswitchMapDialog {
     pub fn new(
         title: &str,
         keyswitches: Vec<Keyswitch>,
-        then: Box<SlotsMapped>,
+        then: Box<OnSlotsMapped>,
     ) -> KeyswitchMapDialog {
         KeyswitchMapDialog {
             title: title.to_string(),
@@ -132,8 +132,8 @@ impl KeyswitchMapDialog {
         let mut prompt = PromptDialog::new(&title, &self.current().name.unwrap_or_default());
         prompt.max_length = Some(MAX_NAME_LENGTH as usize);
         let keyswitches = self.keyswitches.clone();
-        let prompt = prompt.then(Box::new(move |_: &mut App, answer: &Answer| {
-            if let Answer::Typed(text) = answer {
+        let prompt = prompt.then(Box::new(move |_: &mut App, answer: &DialogAnswer| {
+            if let DialogAnswer::Typed(text) = answer {
                 let text = text.trim();
                 keyswitches.borrow_mut()[place].name = (!text.is_empty()).then(|| text.to_string());
             }

@@ -12,9 +12,9 @@ use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_strings::messages;
 
-use super::grid_cursor::GridCursor;
+use super::grid_cursor::ArrangeGridCursor;
 use super::ArrangePage;
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
@@ -26,14 +26,14 @@ use crate::widgets::panels::dialog::TitleKind;
 
 const COPY_PATTERNS_CHOICE: usize = 1;
 
-type PatternsCallback = dyn Fn(&mut App, bool);
+type OnPatternsChosen = dyn Fn(&mut App, bool);
 
-pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsCallback>) {
+pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<OnPatternsChosen>) {
     let mut picks = Vec::new();
     for (place, choice) in labels::MSG_COPY_PATTERNS_CHOICES.iter().enumerate() {
-        picks.push(Pick::of(choice, place == COPY_PATTERNS_CHOICE));
+        picks.push(PickerOption::of(choice, place == COPY_PATTERNS_CHOICE));
     }
-    let dialog = ChoiceDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
+    let dialog = PickerDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
         then(app, *copies);
     });
     app.show_dialog(Box::new(dialog));
@@ -45,8 +45,8 @@ pub(super) fn confirm_delete(
     lines: Vec<String>,
     then: Box<dyn Fn(&mut App) -> bool>,
 ) {
-    let dialog = ConfirmDialog::new(question, lines, OpensOn::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &Answer| {
+    let dialog = ConfirmDialog::new(question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
+        Box::new(move |app: &mut App, _: &DialogAnswer| {
             then(app);
         }),
     );
@@ -67,10 +67,10 @@ pub(super) fn ask_fracture(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_FRACTURE_TITLE,
         Vec::new(),
-        OpensOn::Yes,
+        DefaultAnswer::Yes,
         TitleKind::Confirm,
     )
-    .then(Box::new(|app: &mut App, _: &Answer| match app.document.fracture() {
+    .then(Box::new(|app: &mut App, _: &DialogAnswer| match app.document.fracture() {
         Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
         Ok(copies) => {
             app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
@@ -136,7 +136,7 @@ impl ArrangePage {
     }
 
     pub(super) fn put_cursor_at(&mut self, row: &str) {
-        self.cursor = GridCursor::from_text(row).unwrap_or(self.cursor);
+        self.cursor = ArrangeGridCursor::from_text(row).unwrap_or(self.cursor);
     }
 
     pub(super) fn edited(
@@ -171,13 +171,14 @@ impl ArrangePage {
                 .collect::<Vec<_>>(),
         );
         let new_pattern_choice: Option<String> = None;
-        let mut picks = vec![Pick::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
+        let mut picks =
+            vec![PickerOption::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
         for pattern in &patterns {
-            picks.push(Pick::of(pattern, Some(pattern.clone())));
+            picks.push(PickerOption::of(pattern, Some(pattern.clone())));
         }
         let crumbs = self.crumbs(app);
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_PATTERN_FOR_CLIP_TITLE,
             picks,
             first,

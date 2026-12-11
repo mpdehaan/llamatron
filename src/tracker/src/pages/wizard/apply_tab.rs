@@ -18,7 +18,7 @@ use crate::pages::wizard::form_tab::song_time;
 use crate::prelude::*;
 
 /// What the Apply tab sums up: the page's state, the chart written from its choices, and the song's name.
-pub(super) struct ApplyView<'a> {
+pub(super) struct ApplyTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
     pub(super) name: &'a str,
@@ -54,7 +54,7 @@ fn band_fields(chart: &Chart) -> Vec<Field> {
     fields
 }
 
-fn summary(view: &ApplyView<'_>) -> Vec<Field> {
+fn summary(view: &ApplyTabInputs<'_>) -> Vec<Field> {
     let chart = view.chart;
     let genre = named(
         labels::MSG_WIZARD_GENRE_SHOWN,
@@ -97,7 +97,7 @@ fn apply_button(state: &SharedState) -> Field {
 }
 
 /// The tab: the summary, then Apply under it, with what it does.
-pub(super) fn apply_tab(view: &ApplyView<'_>) -> FieldTab {
+pub(super) fn apply_tab(view: &ApplyTabInputs<'_>) -> FieldTab {
     let button = TabColumn::footer_row(vec![apply_button(view.state)])
         .with_remarks(vec![labels::MSG_WIZARD_APPLY_REMARK.to_string()]);
     FieldTab::new(

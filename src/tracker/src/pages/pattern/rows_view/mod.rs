@@ -25,9 +25,9 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 
-pub use self::drawing::GridView;
+pub use self::drawing::RowsGridView;
 pub use self::edits::{RowEdit, RowQuestion};
-pub use self::keys::RowKey;
+pub use self::keys::RowKeyPress;
 use self::sections::RowSection;
 pub use self::statements::{StatementChange, StatementQuestion};
 use crate::constants::pages;
@@ -50,7 +50,7 @@ pub enum RowName {
     Section(&'static str),
 }
 
-pub struct Rows<'a> {
+pub struct RowsViewInputs<'a> {
     pub setlist: &'a Setlist,
     pub song: &'a Song,
     pub pattern: &'a Pattern,
@@ -154,7 +154,7 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
     }
 }
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     fn is_drum(&self) -> bool {
         self.pattern.is_drum()
     }

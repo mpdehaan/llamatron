@@ -8,7 +8,7 @@ use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scene;
 use llamatron_strings::{errors, messages, names};
 
-use super::grid_cursor::{GridCursor, GridRow};
+use super::grid_cursor::{ArrangeGridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
@@ -30,7 +30,7 @@ impl ArrangePage {
         let index = self.cursor.scene().map_or(0, |scene| scene + 1);
         let name = Self::new_scene_name(app);
         if Self::edited(app, |document| document.add_scene(index, &name)) {
-            self.cursor = GridCursor::on_name_of_scene(index);
+            self.cursor = ArrangeGridCursor::on_name_of_scene(index);
         }
     }
 
@@ -38,7 +38,8 @@ impl ArrangePage {
         let row = self.scene_index();
         let name = super::scene_name(&app.document.song().scenes()[row], row);
         let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
-        let copy_at = GridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
+        let copy_at =
+            ArrangeGridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
         ask_how_patterns_copy(
             app,
             &title,

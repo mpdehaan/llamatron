@@ -51,7 +51,7 @@ pub struct ChordChoice {
 
 pub type DescribeChoice = dyn Fn(&App, &ChordChoice) -> Vec<String>;
 pub type DrawKeyboard = dyn Fn(&App, &ChordChoice) -> Option<Vec<Text>>;
-pub type ChoiceCallback = dyn Fn(&mut App, &ChordChoice);
+pub type OnChordChoice = dyn Fn(&mut App, &ChordChoice);
 
 pub struct ChordDialogOptions {
     pub title: String,
@@ -63,8 +63,8 @@ pub struct ChordDialogOptions {
     pub initial_list: usize,
     pub describe: Box<DescribeChoice>,
     pub keyboard: Option<Box<DrawKeyboard>>,
-    pub on_change: Option<Box<ChoiceCallback>>,
-    pub on_choose: Box<ChoiceCallback>,
+    pub on_change: Option<Box<OnChordChoice>>,
+    pub on_choose: Box<OnChordChoice>,
 }
 
 /// With `on_change`, the page under the dialog follows the choice, and all the changes are one undo step.

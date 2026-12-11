@@ -15,7 +15,7 @@ use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
-use llamatron_tracker::playback::realtime::timeline::{song_timeline, Route};
+use llamatron_tracker::playback::realtime::timeline::{song_timeline, TrackOutput};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
 const SUSTAIN_NOTE: i64 = 24;
@@ -89,7 +89,7 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
 #[test]
 fn real_time_sends_a_port_the_keyswitch_before_its_note() {
     let grid = keyswitched();
-    let taking_keyswitches = Route {
+    let taking_keyswitches = TrackOutput {
         port: "a port".to_string(),
         channel: 0,
         program: None,
@@ -98,7 +98,7 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         sound: None,
         early: 0.0,
     };
-    let taking_none = Route { keyswitches: false, ..taking_keyswitches.clone() };
+    let taking_none = TrackOutput { keyswitches: false, ..taking_keyswitches.clone() };
     let events = song_timeline(
         &grid,
         &[

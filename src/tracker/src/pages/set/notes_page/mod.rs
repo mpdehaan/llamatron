@@ -5,7 +5,7 @@
 
 use llamatron_strings::{characters, messages};
 
-use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};
@@ -41,10 +41,10 @@ fn ask_clear(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_CLEAR_NOTES_TITLE,
         Vec::new(),
-        OpensOn::No,
+        DefaultAnswer::No,
         TitleKind::Delete,
     )
-    .then(Box::new(|app: &mut App, _: &Answer| {
+    .then(Box::new(|app: &mut App, _: &DialogAnswer| {
         app.document.change_set(|setlist| {
             // Taking the Notes out is always allowed.
             let _ = setlist.set_notes(None);

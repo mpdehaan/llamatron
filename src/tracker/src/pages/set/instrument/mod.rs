@@ -49,7 +49,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
 use llamatron_strings::{messages, synths};
 
-use self::settings_tab::EngineSettings;
+use self::settings_tab::EngineFields;
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::constants::spec;
@@ -93,7 +93,7 @@ impl InstrumentEditor {
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
         let view = InstrumentView { instrument, sound: &sound };
-        let engine = EngineSettings {
+        let engine = EngineFields {
             field: self.engine_field(app, instrument, &mut wiring),
             column: self.engine_column(app, &view, &mut wiring),
         };

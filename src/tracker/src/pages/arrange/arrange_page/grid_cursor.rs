@@ -72,14 +72,14 @@ impl GridColumn {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct GridCursor {
+pub(super) struct ArrangeGridCursor {
     pub(super) row: GridRow,
     pub(super) column: GridColumn,
 }
 
-impl GridCursor {
-    pub(super) fn on_name_of_scene(scene: usize) -> GridCursor {
-        GridCursor { row: GridRow::Scene(scene), column: GridColumn::SceneNames }
+impl ArrangeGridCursor {
+    pub(super) fn on_name_of_scene(scene: usize) -> ArrangeGridCursor {
+        ArrangeGridCursor { row: GridRow::Scene(scene), column: GridColumn::SceneNames }
     }
 
     pub(super) fn scene(self) -> Option<usize> {
@@ -100,9 +100,9 @@ impl GridCursor {
         format!("{}{ROW_SEPARATOR}{}", self.row.index(), self.column.index())
     }
 
-    pub(super) fn from_text(text: &str) -> Option<GridCursor> {
+    pub(super) fn from_text(text: &str) -> Option<ArrangeGridCursor> {
         let (row, column) = text.split_once(ROW_SEPARATOR)?;
-        Some(GridCursor {
+        Some(ArrangeGridCursor {
             row: GridRow::at(row.parse().ok()?),
             column: GridColumn::at(column.parse().ok()?),
         })

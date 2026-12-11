@@ -25,7 +25,7 @@ const LINES_BESIDE_HEADING: usize = 2;
 
 /// What the Genre tab shows: the page's state, the frame the subgenre draws for the key, the scale it draws, and the
 /// song's name.
-pub(super) struct GenreView<'a> {
+pub(super) struct GenreTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) drawn_key: TempoAndKey,
     pub(super) drawn_scale: KeyScale,
@@ -95,7 +95,7 @@ fn subgenre_field(state: &SharedState) -> Field {
 }
 
 /// Every scale of seven notes, whatever the subgenre's (SW20), the one the subgenre draws for this take marked.
-fn scale_field(view: &GenreView<'_>) -> Field {
+fn scale_field(view: &GenreTabInputs<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let values = ScaleType::seven_note_types()
         .iter()
@@ -139,7 +139,7 @@ fn choose_tempo(state: &SharedState, edit: &Edit) {
     }
 }
 
-fn key_field(view: &GenreView<'_>) -> Field {
+fn key_field(view: &GenreTabInputs<'_>) -> Field {
     let chosen = view.state.borrow().choices().key();
     let values = ROOT_NAMES.iter().map(|root| (root.to_string(), root.to_string())).collect();
     let changed = view.state.clone();
@@ -157,7 +157,7 @@ fn key_field(view: &GenreView<'_>) -> Field {
     .on_clear(move |_| cleared.borrow_mut().set_key(None))
 }
 
-fn tempo_field(view: &GenreView<'_>) -> Field {
+fn tempo_field(view: &GenreTabInputs<'_>) -> Field {
     let choices = view.state.borrow().choices().clone();
     let band = &choices.subgenre().tempo;
     let range = named(
@@ -184,7 +184,7 @@ fn tempo_field(view: &GenreView<'_>) -> Field {
 }
 
 /// The tab, its fields in two columns: what decides the music's style and key, then its tempo and the song's name.
-pub(super) fn genre_tab(view: &GenreView<'_>) -> FieldTab {
+pub(super) fn genre_tab(view: &GenreTabInputs<'_>) -> FieldTab {
     let style = vec![
         genre_field(view.state),
         subgenre_field(view.state),

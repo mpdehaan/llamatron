@@ -22,9 +22,9 @@ use llamatron_song_writing::writing::tune::tune_of_pattern;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
 
-use super::state::ChartOf;
+use super::state::ChartPurpose;
 use super::SharedState;
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::pages::pattern::open_pattern;
@@ -36,7 +36,7 @@ pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition)>;
 
 /// The notes being edited: the node, the kind of section whose tune the pattern editor has open, the pattern's name in
 /// the draft, and its notes as they were opened.
-pub(super) struct Editing {
+pub(super) struct TuneEdit {
     node: TuneNode,
     pattern: String,
     before: Vec<TuneNote>,
@@ -70,7 +70,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionK
     let (name, choices, chart) = {
         let mut state = state.borrow_mut();
         let name = state.song_name(app.document.setlist());
-        (name, state.choices().clone(), state.chart(ChartOf::Chosen))
+        (name, state.choices().clone(), state.chart(ChartPurpose::Chosen))
     };
     let draft = make_song(app.document.setlist(), &choices, &name)
         .and_then(|setlist| tune_in_draft(setlist, &name, scene_of(&chart, part)));
@@ -82,7 +82,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionK
             return;
         }
     };
-    state.borrow_mut().set_editing(Some(Editing { node, pattern: pattern.clone(), before }));
+    state.borrow_mut().set_editing(Some(TuneEdit { node, pattern: pattern.clone(), before }));
     app.open_draft(document);
     app.show_page(open_pattern(&pattern));
 }
@@ -129,7 +129,7 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
         app.say(&said);
         return;
     }
-    let chart = state.borrow_mut().chart(ChartOf::Chosen);
+    let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
     let kept = kept_notes(&chart, editing.node, &read);
     let node = editing.node;
     state.borrow_mut().change_composition(|composition| composition.set_by_hand(node, Some(kept)));
@@ -179,8 +179,8 @@ pub(super) fn change_rewriting(
     let question =
         named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let answered = state.clone();
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::No, TitleKind::Confirm)
-        .then(Box::new(move |_: &mut App, _: &Answer| rewrite(&answered, node, &change)));
+    let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::No, TitleKind::Confirm)
+        .then(Box::new(move |_: &mut App, _: &DialogAnswer| rewrite(&answered, node, &change)));
     app.show_dialog(Box::new(confirm));
 }
 

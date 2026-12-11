@@ -14,7 +14,9 @@ use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{ItemWords, ListKeyEntry, Listing, Row, SharedKey, ALL_SHARED_KEYS};
+use crate::pages::list_page::{
+    ItemWords, ListKeyEntry, ListPageContent, ListRow, SharedKey, ALL_SHARED_KEYS,
+};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::prelude::*;
@@ -89,12 +91,12 @@ impl Identity for GroovesPage {
     }
 }
 
-impl Listing for GroovesPage {
+impl ListPageContent for GroovesPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let mut rows = Vec::new();
         for name in groove_names(app) {
@@ -105,7 +107,7 @@ impl Listing for GroovesPage {
                 marks::MSG_OWN_GROOVE_SHOWN
             };
             let uses = uses_of(setlist, SetSectionWords::GROOVES, &name).len();
-            rows.push(Row::new(
+            rows.push(ListRow::new(
                 name.clone(),
                 vec![name, source.to_string(), numbers_text(&cells), length, uses.to_string()],
             ));

@@ -21,7 +21,7 @@ use llamatron_synthesis::synth::matrix::text::{
 
 pub(super) use self::choices::MatrixChoices;
 use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};
-use self::table::{matrix_columns, Lane, MatrixColumn};
+use self::table::{matrix_columns, MatrixColumn, RouteRow};
 use crate::constants::pages;
 use crate::constants::spec::{SOURCE_CC, VIA_CC};
 use crate::document::settings::named_in;
@@ -103,7 +103,7 @@ impl InstrumentEditor {
         let columns = matrix_columns();
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
-            let lane = Lane { sound, number, choices: &matrix_choices };
+            let lane = RouteRow { sound, number, choices: &matrix_choices };
             let cells = columns.iter().map(|column| (column.cell)(&lane, wiring)).collect();
             let remark = Self::lane_remark(sound, number);
             let caption = (number == 1).then(MatrixColumn::caption);

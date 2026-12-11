@@ -8,8 +8,8 @@ use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::{messages, shown};
 
-use super::lane::{Lane, LANES};
-use super::{voice_line, Part};
+use super::lane::{KitLane, LANES};
+use super::{voice_line, KitFocus};
 use crate::music::kit_rows::KitRow;
 use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
@@ -94,7 +94,7 @@ impl PatternEditor {
     /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a block.
     fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
         let mut drawn = voice_row(voice, pattern, steps);
-        if self.kit.part == Part::Lanes {
+        if self.kit.part == KitFocus::Lanes {
             drawn.label_kinds = vec![LabelKind::Chosen];
             return drawn;
         }
@@ -107,8 +107,8 @@ impl PatternEditor {
         drawn
     }
 
-    fn lane_row(&self, lane: Lane, hits: &[Option<KitHit>], steps: StepSpan<'_>) -> RowLines {
-        let has_cursor = self.kit.part == Part::Lanes && self.kit.lane == lane;
+    fn lane_row(&self, lane: KitLane, hits: &[Option<KitHit>], steps: StepSpan<'_>) -> RowLines {
+        let has_cursor = self.kit.part == KitFocus::Lanes && self.kit.lane == lane;
         let kind = if has_cursor { LabelKind::Cursor } else { LabelKind::Plain };
         let mut cells = Vec::new();
         let mut blocked = Vec::new();

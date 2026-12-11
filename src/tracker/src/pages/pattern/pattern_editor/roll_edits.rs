@@ -14,7 +14,7 @@ use super::roll::Roll;
 use super::PatternEditor;
 use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
 use crate::music::patterns::{
@@ -411,16 +411,16 @@ impl PatternEditor {
         use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
         let written = app.document.setlist().pattern(&self.name).and_then(Pattern::own_entry_size);
         let from_song: Option<&'static str> = None;
-        let mut picks = vec![Pick::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
+        let mut picks = vec![PickerOption::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
         for choice in STEP_SIZE_CHOICES {
-            picks.push(Pick::of(choice, Some(*choice)));
+            picks.push(PickerOption::of(choice, Some(*choice)));
         }
         let current = written
             .as_ref()
             .and_then(|written| STEP_SIZE_CHOICES.iter().position(|choice| choice == written))
             .map_or(0, |index| index + 1);
         let name = self.name.clone();
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             labels::MSG_ENTRY_SIZE_LABEL,
             picks,
             current,

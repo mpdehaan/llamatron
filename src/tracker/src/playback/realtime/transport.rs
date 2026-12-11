@@ -35,9 +35,9 @@ use crate::playback::exporting::loop_error_lines;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{output_port_names, BackendSender};
 use crate::playback::realtime::clip_notes::HeardClipNote;
-use crate::playback::realtime::player::{ClipLaunch, Player, ScoreUpdate, Sender};
-use crate::playback::realtime::score::Score;
-use crate::playback::realtime::timeline::{ClipTag, Playing, Route, PROGRAM_CHANGE};
+use crate::playback::realtime::player::{ClipLaunch, PlayableSongUpdate, Player, Sender};
+use crate::playback::realtime::score::PlayableSong;
+use crate::playback::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
 use crate::playback::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
 use crate::playback::wav::fluidsynth_installed;
 use crate::prelude::*;
@@ -49,7 +49,7 @@ const LAUNCH_LEAD_SECONDS: f64 = 0.003;
 const SEED_RANGE: i128 = 1 << 31;
 
 /// Why nothing can play: a dialog's title and lines.
-pub struct Refusal {
+pub struct PlayRefusal {
     pub title: String,
     pub lines: Vec<String>,
 }
@@ -80,14 +80,14 @@ pub struct Transport {
     previewing: bool,
     seed: Option<i64>,
     /// What plays was made from, for hearing an edit made while it plays.
-    following: Option<Following>,
+    following: Option<ScoreInputs>,
 }
 
 /// What a play's score was made from, which an edit made while it plays is measured against: the set's revision, the
 /// routes, each scene's name by its place and the tracks' names, and the revision last seen changing, with when.
-struct Following {
+struct ScoreInputs {
     revision: u64,
-    routes: Vec<(String, Route)>,
+    routes: Vec<(String, TrackOutput)>,
     scenes: Vec<Option<String>>,
     tracks: Vec<String>,
     seen: u64,
@@ -103,13 +103,13 @@ const EDIT_SCENE: usize = usize::MAX;
 impl Transport {
     /// Why nothing can play now, or None: the Real Time switch, the instruments, their devices, FluidSynth, the built-in
     /// sound and the scenes that never end.
-    pub fn refusal(&self, app: &App) -> Option<Refusal> {
+    pub fn refusal(&self, app: &App) -> Option<PlayRefusal> {
         let document = &app.document;
         let cannot = |line: String| {
-            Some(Refusal { title: errors::ERR_CANT_PLAY_TITLE.to_string(), lines: vec![line] })
+            Some(PlayRefusal { title: errors::ERR_CANT_PLAY_TITLE.to_string(), lines: vec![line] })
         };
         if !document.song().plays_in_real_time() {
-            return Some(Refusal {
+            return Some(PlayRefusal {
                 title: errors::ERR_NO_INSTRUMENTS_TITLE.to_string(),
                 lines: vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()],
             });
@@ -120,7 +120,7 @@ impl Transport {
         }
         let missing = missing_devices(document);
         if !missing.is_empty() {
-            return Some(Refusal {
+            return Some(PlayRefusal {
                 title: errors::ERR_CANT_PLAY_TITLE.to_string(),
                 lines: missing
                     .iter()
@@ -143,7 +143,7 @@ impl Transport {
         }
         let lines = loop_error_lines(app);
         if !lines.is_empty() {
-            return Some(Refusal { title: errors::ERR_LOOP_SCENES_TITLE.to_string(), lines });
+            return Some(PlayRefusal { title: errors::ERR_LOOP_SCENES_TITLE.to_string(), lines });
         }
         None
     }
@@ -196,7 +196,7 @@ impl Transport {
         &mut self,
         document: &Document,
         launch: ClipLaunch,
-        routes: Vec<(String, Route)>,
+        routes: Vec<(String, TrackOutput)>,
     ) -> Result<bool, String> {
         self.previewing = launch.forever;
         let now = self.ready_on(document, routes)?;
@@ -314,7 +314,7 @@ impl Transport {
         &mut self,
         document: &Document,
         revision: u64,
-        new_routes: Vec<(String, Route)>,
+        new_routes: Vec<(String, TrackOutput)>,
     ) -> Option<String> {
         let is_open = self.is_open_for(&new_routes);
         let following = self.following.as_mut()?;
@@ -324,7 +324,7 @@ impl Transport {
             return Some(messages::MSG_LIVE_EDIT_NEEDS_A_DEVICE.to_string());
         }
         let song = document.song();
-        let score = match Score::new(document.setlist(), song, &new_routes, self.seed) {
+        let score = match PlayableSong::new(document.setlist(), song, &new_routes, self.seed) {
             Ok(score) => score,
             Err(problem) => {
                 let problem = format!("{problem:?}");
@@ -351,7 +351,7 @@ impl Transport {
         let scene_map = |old: usize| scene_after_edit(old, old_scenes, &new_scenes);
         let track_map = |old: &str| track_after_edit(old, old_tracks, &new_tracks);
         let responsiveness = song.live_responsiveness();
-        let update = ScoreUpdate {
+        let update = PlayableSongUpdate {
             score,
             responsiveness: &responsiveness,
             scene_map: &scene_map,
@@ -389,7 +389,7 @@ impl Transport {
 
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
-    pub fn is_open_for(&self, routes: &[(String, Route)]) -> bool {
+    pub fn is_open_for(&self, routes: &[(String, TrackOutput)]) -> bool {
         routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
@@ -566,7 +566,7 @@ impl Transport {
     fn ready_on(
         &mut self,
         document: &Document,
-        routes: Vec<(String, Route)>,
+        routes: Vec<(String, TrackOutput)>,
     ) -> Result<f64, String> {
         let playing = self.is_playing();
         if !playing || self.seed.is_none() {
@@ -597,14 +597,14 @@ impl Transport {
         }
         let setlist = document.setlist();
         let song = document.song();
-        let score = Score::new(setlist, song, &routes, self.seed)
+        let score = PlayableSong::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
         sender.set_mixers(&mixers_spec(song, &fluid_channels(song, &routes)));
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
-        self.following = Some(Following {
+        self.following = Some(ScoreInputs {
             revision: document.revision(),
             routes,
             scenes: scene_names(song),
@@ -682,7 +682,7 @@ fn missing_devices(document: &Document) -> Vec<(String, String)> {
 /// Each track's route, for the tracks whose instrument has a device or is built in. A track through FluidSynth takes the channel the General MIDI export gives it and its
 /// instrument's sound as the program; each track on a built-in instrument has a channel of the built-in ports and so a
 /// synth of its own, whose settings another track may share.
-pub fn routes(document: &Document) -> Vec<(String, Route)> {
+pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
     let song = document.song();
     let mut midi: Vec<(String, &Instrument)> = Vec::new();
     let mut built_in: Vec<(String, String)> = Vec::new();
@@ -735,7 +735,7 @@ pub fn routes(document: &Document) -> Vec<(String, Route)> {
 
 /// What each FluidSynth channel, counted from 0, plays into: the submixer its track's instrument chose, counted from
 /// 1, and that instrument's effect blocks; the first submixer and no effects for a channel no track plays.
-pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels {
+pub fn fluid_channels(song: &Song, routes: &[(String, TrackOutput)]) -> FluidChannels {
     let port = fluidsynth_port();
     let mut channels = FluidChannels {
         submixers: vec![FIRST_SUBMIXER; FLUID_CHANNELS],
@@ -758,17 +758,25 @@ pub fn fluid_channels(song: &Song, routes: &[(String, Route)]) -> FluidChannels 
 }
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
-fn device_route(held: &Instrument, device: String, early: f64) -> Route {
+fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
     let channel = held.channel().unwrap_or(1) - MIN_CHANNEL;
-    Route { port: device, channel, program: None, pan: None, keyswitches: true, sound: None, early }
+    TrackOutput {
+        port: device,
+        channel,
+        program: None,
+        pan: None,
+        keyswitches: true,
+        sound: None,
+        early,
+    }
 }
 
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless it is
 /// a drum track, and its pan.
-fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> Route {
+fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> TrackOutput {
     let sound = held.gm_sound();
     let program = if drum { None } else { sound.map(|sound| sound - MIN_GM_SOUND) };
-    Route {
+    TrackOutput {
         port: fluidsynth_port(),
         channel,
         program,
@@ -781,8 +789,8 @@ fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> 
 
 /// The route a track on a built-in instrument plays through, the number-th synth the play uses: a channel of a built-in
 /// port, carrying the instrument's name so that the backend compiles its sound.
-pub fn built_in_route(name: &str, number: usize) -> Route {
-    Route {
+pub fn built_in_route(name: &str, number: usize) -> TrackOutput {
+    TrackOutput {
         port: format!("{BUILT_IN_PORT_PREFIX} {}", number / INSTRUMENTS_PER_PORT),
         channel: (number % INSTRUMENTS_PER_PORT) as i64,
         program: None,
@@ -794,7 +802,7 @@ pub fn built_in_route(name: &str, number: usize) -> Route {
 }
 
 /// The sound each built-in route's port and channel plays, as the backend compiles it.
-fn sounds(document: &Document, routes: &[(String, Route)]) -> Vec<((String, i64), Data)> {
+fn sounds(document: &Document, routes: &[(String, TrackOutput)]) -> Vec<((String, i64), Data)> {
     let drums_from = crate::document::settings::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
@@ -869,7 +877,11 @@ fn track_after_edit(old: &str, old_tracks: &[String], new_tracks: &[String]) -> 
 
 /// A program change at a moment for every track whose route an edit changed and whose instrument chooses a sound, since a
 /// clip's own program change comes only at its start.
-fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f64) -> Vec<Playing> {
+fn program_changes(
+    old: &[(String, TrackOutput)],
+    new: &[(String, TrackOutput)],
+    seconds: f64,
+) -> Vec<TimelineEvent> {
     let mut changes = Vec::new();
     for (track, route) in new {
         let Some(program) = route.program else {
@@ -879,7 +891,7 @@ fn program_changes(old: &[(String, Route)], new: &[(String, Route)], seconds: f6
         if unchanged {
             continue;
         }
-        changes.push(Playing {
+        changes.push(TimelineEvent {
             whole: Rational::ZERO,
             seconds,
             port: route.port.clone(),
@@ -923,7 +935,7 @@ mod tests {
         let track = LEAD.to_string();
         let first_synth = 0;
         let built_in = built_in_route(LEAD, first_synth);
-        let fluid = Route {
+        let fluid = TrackOutput {
             port: fluidsynth_port(),
             channel: built_in.channel,
             program: None,

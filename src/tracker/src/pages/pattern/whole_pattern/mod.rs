@@ -16,7 +16,7 @@ use llamatron_strings::{errors, messages};
 pub use self::munging::munge;
 pub use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
+use crate::dialogs::{typed_integer, ConfirmDialog, DefaultAnswer, DialogAnswer, PromptDialog};
 use crate::document::uses::counted;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
@@ -61,18 +61,19 @@ pub fn change_pattern(
 }
 
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
-    let dialog =
-        PromptDialog::new(title, value).then(Box::new(move |app: &mut App, answer: &Answer| {
-            if let Answer::Typed(text) = answer {
+    let dialog = PromptDialog::new(title, value).then(Box::new(
+        move |app: &mut App, answer: &DialogAnswer| {
+            if let DialogAnswer::Typed(text) = answer {
                 then(app, text);
             }
-        }));
+        },
+    ));
     app.show_dialog(Box::new(dialog));
 }
 
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, TitleKind::Confirm)
-        .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
+    let dialog = ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm)
+        .then(Box::new(move |app: &mut App, _: &DialogAnswer| then(app)));
     app.show_dialog(Box::new(dialog));
 }
 

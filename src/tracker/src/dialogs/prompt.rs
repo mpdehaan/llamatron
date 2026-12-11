@@ -6,7 +6,7 @@
 use llamatron_math::Rational;
 use llamatron_strings::errors;
 
-use super::{Answer, Then};
+use super::{DialogAnswer, OnAnswer};
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
@@ -23,11 +23,11 @@ pub struct PromptDialog {
     pub value: String,
     pub cursor: usize,
     pub max_length: Option<usize>,
-    pub then: Option<Then>,
+    pub then: Option<OnAnswer>,
 }
 
 impl PromptDialog {
-    pub fn then(mut self, then: Then) -> PromptDialog {
+    pub fn then(mut self, then: OnAnswer) -> PromptDialog {
         self.then = Some(then);
         self
     }
@@ -166,7 +166,7 @@ impl PromptDialog {
 
     fn done(&mut self, app: &mut App) {
         app.go_back();
-        let answer = Answer::Typed(self.value.clone());
+        let answer = DialogAnswer::Typed(self.value.clone());
         match self.then.as_mut() {
             Some(then) => then(app, &answer),
             None => app.answer(answer),

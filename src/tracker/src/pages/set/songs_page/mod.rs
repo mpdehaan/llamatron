@@ -8,12 +8,12 @@ use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::{errors, legends, messages};
 
-use crate::dialogs::{Answer, PromptDialog};
+use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, Listing, Row};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::set::song_page::SongPage;
 use crate::prelude::*;
 use crate::screen::drawing::Align;
@@ -81,12 +81,12 @@ impl Identity for SongsPage {
     }
 }
 
-impl Listing for SongsPage {
+impl ListPageContent for SongsPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let current = app.document.current_song_name();
         let mut rows = Vec::new();
@@ -104,7 +104,7 @@ impl Listing for SongsPage {
                 song.track_names().len().to_string(),
                 song.scenes().len().to_string(),
             ];
-            rows.push(Row::new(name.to_string(), cells));
+            rows.push(ListRow::new(name.to_string(), cells));
         }
         rows
     }
@@ -140,14 +140,14 @@ fn ask_new_song(app: &mut App) {
     let taken = app.document.names_of(file_format::SetSectionWords::SONGS);
     let mut prompt = PromptDialog::new(messages::MSG_NEW_SONG_PROMPT, "");
     prompt.max_length = Some(MAX_NAME_LENGTH as usize);
-    let prompt = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
+    let prompt = prompt.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
         add_new_song(app, answer, &taken);
     }));
     app.show_dialog(Box::new(prompt));
 }
 
-fn add_new_song(app: &mut App, answer: &Answer, taken: &[String]) {
-    let Answer::Typed(typed) = answer else {
+fn add_new_song(app: &mut App, answer: &DialogAnswer, taken: &[String]) {
+    let DialogAnswer::Typed(typed) = answer else {
         return;
     };
     let text = typed.trim();

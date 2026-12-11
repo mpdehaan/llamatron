@@ -7,7 +7,7 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
-use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place};
+use super::{move_scene_to, scene_name, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -32,7 +32,7 @@ impl ArrangePage {
                 named(messages::MSG_CUT_CLIP, &[(fill::NAME, clip.as_str().into())])
             }
         };
-        self.cut = Some(Cut { what, row, track });
+        self.cut = Some(CutClipboard { what, row, track });
         app.say(&name);
     }
 
@@ -48,7 +48,7 @@ impl ArrangePage {
             CutTarget::Track => {
                 let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
-                    Some(Place::Track(name)) if Self::is_drum_track(app, &name) == drum => {
+                    Some(ArrangeColumn::Track(name)) if Self::is_drum_track(app, &name) == drum => {
                         Some(name)
                     }
                     _ => None,

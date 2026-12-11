@@ -7,10 +7,10 @@ use llamatron_model::objects::naming::is_taken;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::errors;
 
-use crate::dialogs::{Answer, PromptDialog};
+use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::prelude::*;
 
-pub type StoreName = Box<dyn Fn(&mut App, &str)>;
+pub type OnNameGiven = Box<dyn Fn(&mut App, &str)>;
 
 /// A new name to ask for, and the names that it cannot be.
 pub struct SongRename<'a> {
@@ -18,7 +18,7 @@ pub struct SongRename<'a> {
     pub name: &'a str,
     pub max_length: usize,
     pub taken: Vec<String>,
-    pub store: StoreName,
+    pub store: OnNameGiven,
 }
 
 pub fn ask_new_name(app: &mut App, rename: SongRename<'_>) {
@@ -27,8 +27,8 @@ pub fn ask_new_name(app: &mut App, rename: SongRename<'_>) {
     let title = named(prompt, &[(fill::NAME, name.into())]);
     let mut dialog = PromptDialog::new(&title, name);
     dialog.max_length = Some(max_length);
-    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Typed(typed) = answer else { return };
+    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
+        let DialogAnswer::Typed(typed) = answer else { return };
         let text = typed.trim();
         if text.is_empty() {
             app.refuse(errors::ERR_EMPTY_NAME);
@@ -48,8 +48,8 @@ pub fn ask_rename(app: &mut App, section: &'static str, name: &str, prompt: &str
     let title = named(prompt, &[(fill::NAME, name.into())]);
     let mut dialog = PromptDialog::new(&title, name);
     dialog.max_length = Some(MAX_NAME_LENGTH as usize);
-    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
-        let Answer::Typed(typed) = answer else { return };
+    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
+        let DialogAnswer::Typed(typed) = answer else { return };
         let text = typed.trim();
         if text.is_empty() {
             app.refuse(errors::ERR_EMPTY_NAME);

@@ -10,7 +10,7 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
@@ -18,7 +18,9 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row, MAX_LISTED_USES};
+use crate::pages::list_page::{
+    on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, MAX_LISTED_USES,
+};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -87,8 +89,8 @@ fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
     let lines = usage_lines(&uses_of(app.document.setlist(), section, name));
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let name = name.to_string();
-    let confirm = ConfirmDialog::new(&question, lines, OpensOn::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &Answer| {
+    let confirm = ConfirmDialog::new(&question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
+        Box::new(move |app: &mut App, _: &DialogAnswer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);
             }
@@ -137,19 +139,19 @@ fn suggested_word(label: &str) -> String {
     label.trim().to_lowercase().replace(' ', "_")
 }
 
-pub type GeneratorChosen = dyn Fn(&mut App, &str, &str);
+pub type OnGeneratorChosen = dyn Fn(&mut App, &str, &str);
 
 pub fn new_generator(
     app: &mut App,
     kinds: Vec<(&'static str, &'static str, &'static str)>,
-    then: Box<GeneratorChosen>,
+    then: Box<OnGeneratorChosen>,
 ) {
     let mut picks = Vec::new();
     for listed in kinds {
         let (_, _, label) = listed;
-        picks.push(Pick::of(label, listed));
+        picks.push(PickerOption::of(label, listed));
     }
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_NEW_GENERATOR_KIND_TITLE,
         picks,
         0,
@@ -264,12 +266,12 @@ impl Identity for GeneratorsPage {
     }
 }
 
-impl Listing for GeneratorsPage {
+impl ListPageContent for GeneratorsPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let mut generators: Vec<(&str, &str, String)> = Vec::new();
         for (_, section, label) in listed_kinds() {
@@ -282,7 +284,7 @@ impl Listing for GeneratorsPage {
         for (section, label, name) in generators {
             let uses = uses_of(setlist, section, &name).len();
             let cells = vec![name.clone(), label.to_string(), uses.to_string()];
-            rows.push(Row::new(name, cells));
+            rows.push(ListRow::new(name, cells));
         }
         rows
     }

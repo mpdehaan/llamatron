@@ -7,7 +7,7 @@
 use llamatron_strings::messages;
 
 use crate::dialogs::about::AboutDialog;
-use crate::dialogs::{Answer, HelpDialog};
+use crate::dialogs::{DialogAnswer, HelpDialog};
 use crate::document::history::Renames;
 use crate::document::{Document, HistoryStep};
 use crate::keybindings::{Binding, Page as PageKeys};
@@ -258,7 +258,7 @@ impl Tracker {
         self.pages.top_mut().returned_to(&mut self.app);
     }
 
-    fn deliver_answer(&mut self, answer: Answer) {
+    fn deliver_answer(&mut self, answer: DialogAnswer) {
         let answered = self.pages.count() - 1;
         self.pages.top_mut().answered(&mut self.app, answer);
         let requests = self.app.take_requests();

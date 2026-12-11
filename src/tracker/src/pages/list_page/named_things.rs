@@ -5,9 +5,9 @@
 
 use llamatron_strings::{errors, messages};
 
-use super::{ItemWords, ListPage, Listing, SharedKey, MAX_LISTED_USES};
+use super::{ItemWords, ListPage, ListPageContent, SharedKey, MAX_LISTED_USES};
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
 use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
@@ -33,17 +33,16 @@ pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &s
     }
     let name = name.to_string();
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &Answer| {
+    let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::Yes, TitleKind::Delete)
+        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
             if let Err(problem) = app.document.delete_named(section, &name) {
                 app.refuse(&problem);
             }
-        }),
-    );
+        }));
     app.show_dialog(Box::new(confirm));
 }
 
-impl<L: Listing> ListPage<L> {
+impl<L: ListPageContent> ListPage<L> {
     pub(super) fn press_shared(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         if self.move_mode.is_carrying() {
             self.press_moving(app, item, key);
@@ -145,7 +144,12 @@ impl<L: Listing> ListPage<L> {
     }
 }
 
-fn carry_named<L: Listing>(listing: &L, app: &mut App, name: Option<&str>, step: StepWay) -> bool {
+fn carry_named<L: ListPageContent>(
+    listing: &L,
+    app: &mut App,
+    name: Option<&str>,
+    step: StepWay,
+) -> bool {
     let (Some(words), Some(name)) = (listing.named(), name) else {
         return false;
     };

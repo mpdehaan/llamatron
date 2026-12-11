@@ -6,7 +6,7 @@
 use super::form::{FieldPageContent, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::fields::field::{Edit, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::fields::tab_box::BoxCursor;
@@ -169,7 +169,7 @@ impl<F: FieldPageContent> Keyed for FieldPage<F> {
         self.form.returned_to(app);
     }
 
-    fn answered(&mut self, app: &mut App, answer: Answer) {
+    fn answered(&mut self, app: &mut App, answer: DialogAnswer) {
         let Some((at, pending)) = self.pending_question.take() else {
             return;
         };

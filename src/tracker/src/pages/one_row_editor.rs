@@ -18,7 +18,7 @@ use crate::widgets::Widget;
 const GRID_MARGIN: usize = 4;
 
 #[derive(Clone, Copy)]
-pub struct RowWindow {
+pub struct VisibleRowSteps {
     pub first: usize,
     pub last: usize,
     pub height: usize,
@@ -82,7 +82,7 @@ pub trait OneRow: Identity + 'static {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine>;
 }
 
@@ -300,7 +300,7 @@ impl<R: OneRow> Page for OneRowEditor<R> {
             style,
             steps_text: steps_text.clone(),
         };
-        let window = RowWindow { first, last, height, step };
+        let window = VisibleRowSteps { first, last, height, step };
         let grid = RowGrid {
             lines: self.row.lines(app, &heading, window),
             cell_width: self.row.cell_width(),

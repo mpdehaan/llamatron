@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_strings::messages;
 
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::fields::field::stepped;
 use crate::fields::settings_target::SettingsTarget;
@@ -20,7 +20,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
@@ -98,9 +98,9 @@ impl GuitarBarEditor {
         let page = GuitarBarEditor { generator_ref: self.generator_ref.clone() };
         let mut picks = Vec::new();
         for (shown, ready) in options.iter().zip(READY_BARS) {
-            picks.push(Pick::of(shown, GuitarBar::ready(ready)));
+            picks.push(PickerOption::of(shown, GuitarBar::ready(ready)));
         }
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             labels::MSG_READY_BARS_TITLE,
             picks,
             current,
@@ -183,9 +183,9 @@ impl OneRow for GuitarBarEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        let VisibleRowSteps { first, last, step, .. } = window;
         let bar = self.bar(app);
         let count = last - first;
         let note = if bar.accents[step] {

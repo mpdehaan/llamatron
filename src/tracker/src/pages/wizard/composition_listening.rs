@@ -12,7 +12,7 @@ use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
 
-use super::state::ChartOf;
+use super::state::ChartPurpose;
 use super::SharedState;
 use crate::dialogs::MessageDialog;
 use crate::document::Document;
@@ -22,25 +22,25 @@ use crate::prelude::*;
 
 /// How a section is heard: its tune alone, again and again, or with the whole band, once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Hearing {
+pub(super) enum ListenMode {
     Alone,
     WithBand,
 }
 
-impl Hearing {
+impl ListenMode {
     fn message(self) -> &'static str {
         match self {
-            Hearing::Alone => messages::MSG_WIZARD_LISTENING_ALONE,
-            Hearing::WithBand => messages::MSG_WIZARD_LISTENING_WITH_BAND,
+            ListenMode::Alone => messages::MSG_WIZARD_LISTENING_ALONE,
+            ListenMode::WithBand => messages::MSG_WIZARD_LISTENING_WITH_BAND,
         }
     }
 
     fn face(self) -> ButtonFace {
         match self {
-            Hearing::Alone => {
+            ListenMode::Alone => {
                 ButtonFace { name: labels::MSG_LISTEN_LABEL, enter_what: legends::MSG_LISTEN_WHAT }
             }
-            Hearing::WithBand => ButtonFace {
+            ListenMode::WithBand => ButtonFace {
                 name: labels::MSG_WIZARD_WITH_BAND_BUTTON,
                 enter_what: legends::MSG_LISTEN_WITH_BAND_WHAT,
             },
@@ -50,12 +50,12 @@ impl Hearing {
 
 /// What a listen plays: a kind of section, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Listened {
+pub(super) struct ListenRequest {
     pub(super) part: SectionKind,
-    pub(super) hearing: Hearing,
+    pub(super) hearing: ListenMode,
 }
 
-impl Listened {
+impl ListenRequest {
     /// What the status line and the preview call what is heard.
     fn heard(self) -> String {
         named(self.hearing.message(), &[(fill::PART, self.part.section_kind().into())])
@@ -63,7 +63,7 @@ impl Listened {
 }
 
 /// The button that listens, or reads Stop while what it plays is heard.
-pub(super) fn listen_button(app: &App, state: &SharedState, listened: Listened) -> Field {
+pub(super) fn listen_button(app: &App, state: &SharedState, listened: ListenRequest) -> Field {
     let face = listened.hearing.face();
     let stop = ButtonFace {
         name: labels::MSG_STOP_LISTENING_LABEL,
@@ -78,14 +78,14 @@ pub(super) fn listen_button(app: &App, state: &SharedState, listened: Listened) 
 
 /// Listen and Listen With Band for a kind of section, the buttons that stand in a row under the tab box.
 pub(super) fn listen_buttons(app: &App, state: &SharedState, part: SectionKind) -> Vec<Field> {
-    [Hearing::Alone, Hearing::WithBand]
+    [ListenMode::Alone, ListenMode::WithBand]
         .into_iter()
-        .map(|hearing| listen_button(app, state, Listened { part, hearing }))
+        .map(|hearing| listen_button(app, state, ListenRequest { part, hearing }))
         .collect()
 }
 
 /// Stops what plays where it is this listen; otherwise plays it.
-fn listen(app: &mut App, state: &SharedState, listened: Listened) {
+fn listen(app: &mut App, state: &SharedState, listened: ListenRequest) {
     let heard = listened.heard();
     if app.preview.playing_copy() == Some(heard.as_str()) {
         app.preview.stop();
@@ -95,7 +95,7 @@ fn listen(app: &mut App, state: &SharedState, listened: Listened) {
     let (name, choices, chart) = {
         let mut state = state.borrow_mut();
         let name = state.song_name(app.document.setlist());
-        (name, state.choices().clone(), state.chart(ChartOf::Chosen))
+        (name, state.choices().clone(), state.chart(ChartPurpose::Chosen))
     };
     let scene =
         chart.sections.iter().position(|section| section.part == listened.part).unwrap_or(0);
@@ -116,16 +116,16 @@ struct SongCopy<'a> {
 }
 
 /// Plays a section of the made song from the copy by its scene, the made song holding a scene a section.
-fn launch_from(app: &mut App, copy: &SongCopy<'_>, listened: Listened) -> Result<(), String> {
+fn launch_from(app: &mut App, copy: &SongCopy<'_>, listened: ListenRequest) -> Result<(), String> {
     let mut document = Document::new(copy.setlist.clone(), None);
     document.select_song(copy.name);
     let tracks = match listened.hearing {
-        Hearing::Alone => vec![MSG_WIZARD_TUNE_TRACK.to_string()],
-        Hearing::WithBand => {
+        ListenMode::Alone => vec![MSG_WIZARD_TUNE_TRACK.to_string()],
+        ListenMode::WithBand => {
             document.song().track_names().into_iter().map(str::to_string).collect()
         }
     };
     let launch =
-        ClipLaunch { scene: copy.scene, tracks, forever: listened.hearing == Hearing::Alone };
+        ClipLaunch { scene: copy.scene, tracks, forever: listened.hearing == ListenMode::Alone };
     app.preview.play_copy(&document, launch, &listened.heard())
 }

@@ -34,7 +34,7 @@ use crate::constants::environment;
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::playback::realtime::timeline::{tempo_parts, Route};
+use crate::playback::realtime::timeline::{tempo_parts, TrackOutput};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
 use crate::playback::sound_spec::{mixers_spec, synth_spec};
 use crate::prelude::*;
@@ -397,7 +397,7 @@ impl TimedMidi {
 fn fluid_midi(
     grid: &ExportedSong,
     tracks: &[String],
-    routes: &[(String, Route)],
+    routes: &[(String, TrackOutput)],
 ) -> Result<Vec<ScheduledMidi>, String> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
@@ -417,7 +417,7 @@ fn fluid_midi(
 
 /// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
 /// CCs, and every note ended where a clip ends.
-fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
+fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
     let at = |seconds: f64, kind: u8, first: i64, second: i64| TimedMidi {
         seconds,

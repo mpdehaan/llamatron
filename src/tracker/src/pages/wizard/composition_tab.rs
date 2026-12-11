@@ -10,7 +10,7 @@ use llamatron_song_writing::chorus_methods::lines::LINES;
 
 use super::composition_panels::{
     chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune, main_tune_panel,
-    pre_chorus_panel, tune_panel, verse_panel, CompositionView, LineOf,
+    pre_chorus_panel, tune_panel, verse_panel, CompositionTabInputs, PlanLineReport,
 };
 use super::names::tune_node_name;
 use super::state::TreeTab;
@@ -119,25 +119,25 @@ fn composition_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, CompositionNod
     nodes
 }
 
-fn panel_of(view: &CompositionView<'_>, node: CompositionNode) -> Option<TabColumn> {
+fn panel_of(view: &CompositionTabInputs<'_>, node: CompositionNode) -> Option<TabColumn> {
     let chart = view.chart;
     match node {
         CompositionNode::Chords => Some(chords_panel(chart)),
         CompositionNode::MainIdea => Some(main_idea_panel(view)),
         CompositionNode::MainTune => main_tune_panel(view),
         CompositionNode::MainTuneLine(place) => main_tune(chart).map(|tune| {
-            line_panel(&LineOf { plan: tune.plan, operations: &tune.operations, place })
+            line_panel(&PlanLineReport { plan: tune.plan, operations: &tune.operations, place })
         }),
         CompositionNode::Verse => verse_panel(view),
         CompositionNode::VerseLine(place) => chart.verse.as_ref().map(|verse| {
-            line_panel(&LineOf { plan: verse.plan, operations: &[None; LINES], place })
+            line_panel(&PlanLineReport { plan: verse.plan, operations: &[None; LINES], place })
         }),
         CompositionNode::PreChorus => pre_chorus_panel(view),
         CompositionNode::Tune(part) => tune_panel(view, part),
     }
 }
 
-pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> FieldTab {
+pub(super) fn composition_tab(app: &App, view: &CompositionTabInputs<'_>) -> FieldTab {
     let rows = TreeRows { state: view.state, tab: TreeTab::Composition, carried: None };
     let nodes = composition_nodes(app, view.chart);
     let chosen = rows.chosen(nodes.len());
@@ -147,7 +147,7 @@ pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> FieldTab
 }
 
 /// The kind of section the Composition tab's chosen node is heard in, which the Listen buttons play.
-pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option<SectionKind> {
+pub(super) fn composition_heard(app: &App, view: &CompositionTabInputs<'_>) -> Option<SectionKind> {
     let nodes = composition_nodes(app, view.chart);
     let chosen =
         view.state.borrow().chosen(TreeTab::Composition).min(nodes.len().saturating_sub(1));

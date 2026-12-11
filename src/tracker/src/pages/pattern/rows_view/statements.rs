@@ -14,7 +14,7 @@ use llamatron_strings::{errors, messages};
 
 use super::edits::{RowEdit, RowQuestion};
 use super::keys::RowCell;
-use super::{data_text, Rows};
+use super::{data_text, RowsViewInputs};
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 use crate::prelude::*;
 
@@ -110,7 +110,7 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
     file_format::StatementPart::AGAINST,
 ];
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
         let Some((kind, place)) = Self::statement_place(row) else {
             return RowEdit::default();

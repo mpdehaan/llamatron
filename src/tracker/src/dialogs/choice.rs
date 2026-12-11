@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from a list, which can be searched by typing.
 
-use super::{Answer, Pick};
+use super::{DialogAnswer, PickerOption};
 use crate::keybindings::{ChoiceDialog as ChoiceKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
@@ -12,26 +12,26 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::PickerList;
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct ChoiceDialog {
+pub struct PickerDialog {
     pub title: String,
     pub list: PickerList,
-    when_chosen: WhenChosen,
+    when_chosen: OnChoice,
 }
 
 /// Sends the chosen value to the page that opened the dialog, or calls a function with it.
-pub(crate) enum WhenChosen {
+pub(crate) enum OnChoice {
     Answers(Vec<String>),
-    Runs(IndexCallback),
+    Runs(OnIndexChosen),
 }
 
-type IndexCallback = Box<dyn FnMut(&mut App, usize)>;
+type OnIndexChosen = Box<dyn FnMut(&mut App, usize)>;
 
-impl WhenChosen {
+impl OnChoice {
     pub(crate) fn running<T: 'static>(
         values: Vec<T>,
         mut then: impl FnMut(&mut App, &T) + 'static,
-    ) -> WhenChosen {
-        WhenChosen::Runs(Box::new(move |app, place| {
+    ) -> OnChoice {
+        OnChoice::Runs(Box::new(move |app, place| {
             if let Some(value) = values.get(place) {
                 then(app, value);
             }
@@ -40,17 +40,17 @@ impl WhenChosen {
 
     pub(crate) fn chosen(&mut self, app: &mut App, place: usize) {
         match self {
-            WhenChosen::Answers(values) => {
+            OnChoice::Answers(values) => {
                 if let Some(value) = values.get(place) {
-                    app.answer(Answer::Chosen(value.clone()));
+                    app.answer(DialogAnswer::Chosen(value.clone()));
                 }
             }
-            WhenChosen::Runs(then) => then(app, place),
+            OnChoice::Runs(then) => then(app, place),
         }
     }
 }
 
-fn split_picks<T>(picks: Vec<Pick<T>>) -> (Vec<String>, Vec<T>) {
+fn split_picks<T>(picks: Vec<PickerOption<T>>) -> (Vec<String>, Vec<T>) {
     let mut shown = Vec::new();
     let mut values = Vec::new();
     for pick in picks {
@@ -60,27 +60,31 @@ fn split_picks<T>(picks: Vec<Pick<T>>) -> (Vec<String>, Vec<T>) {
     (shown, values)
 }
 
-impl ChoiceDialog {
-    pub fn answering(title: &str, picks: Vec<Pick<String>>, opens_on: usize) -> ChoiceDialog {
+impl PickerDialog {
+    pub fn answering(
+        title: &str,
+        picks: Vec<PickerOption<String>>,
+        opens_on: usize,
+    ) -> PickerDialog {
         let (shown, values) = split_picks(picks);
-        ChoiceDialog {
+        PickerDialog {
             title: title.to_string(),
             list: PickerList::new(shown, opens_on),
-            when_chosen: WhenChosen::Answers(values),
+            when_chosen: OnChoice::Answers(values),
         }
     }
 
     pub fn running<T: 'static>(
         title: &str,
-        picks: Vec<Pick<T>>,
+        picks: Vec<PickerOption<T>>,
         opens_on: usize,
         then: impl FnMut(&mut App, &T) + 'static,
-    ) -> ChoiceDialog {
+    ) -> PickerDialog {
         let (shown, values) = split_picks(picks);
-        ChoiceDialog {
+        PickerDialog {
             title: title.to_string(),
             list: PickerList::new(shown, opens_on),
-            when_chosen: WhenChosen::running(values, then),
+            when_chosen: OnChoice::running(values, then),
         }
     }
 
@@ -98,7 +102,7 @@ impl ChoiceDialog {
     }
 }
 
-impl HasKeyClass for ChoiceDialog {
+impl HasKeyClass for PickerDialog {
     fn name(&self) -> &'static str {
         "ChoiceDialog"
     }
@@ -108,7 +112,7 @@ impl HasKeyClass for ChoiceDialog {
     }
 }
 
-impl Keyed for ChoiceDialog {
+impl Keyed for PickerDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&ChoiceKeys::CLASS, &ChoiceKeys::CANCEL)];
         keys.extend(self.list.keys());
@@ -134,7 +138,7 @@ impl Keyed for ChoiceDialog {
     }
 }
 
-impl Dialog for ChoiceDialog {
+impl Dialog for PickerDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.lines(inner), &keys)

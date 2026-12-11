@@ -16,7 +16,7 @@ use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
-use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
+use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
 use crate::document::settings::shown_octave;
 use crate::document::uses::clip_slots_naming;
 use crate::music::keyswitches::slot_of_row;
@@ -32,7 +32,7 @@ use crate::widgets::grids::pattern_grid::{
 use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]
-pub struct GridView<'a> {
+pub struct RowsGridView<'a> {
     pub span: StepSpan<'a>,
     pub step: usize,
     pub label_width: usize,
@@ -106,7 +106,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
     }
 }
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     pub fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
@@ -314,8 +314,8 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> StepGridPart {
-        let GridView { span: StepSpan { first, last, beats }, step, .. } = *view;
+    fn row_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
+        let RowsGridView { span: StepSpan { first, last, beats }, step, .. } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
         let kinds: Vec<LabelKind> = (0..labels.len())
@@ -357,7 +357,7 @@ impl<'a> Rows<'a> {
         StepGridPart::Row(node)
     }
 
-    fn rule(&self, kind: RuledLineKind, joints: Joints, view: &GridView<'_>) -> StepGridPart {
+    fn rule(&self, kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGridPart {
         let StepSpan { first, last, beats } = view.span;
         StepGridPart::Rule(RuledLine {
             kind,
@@ -373,7 +373,7 @@ impl<'a> Rows<'a> {
         &self,
         above: Option<&RowName>,
         below: &RowName,
-        view: &GridView<'_>,
+        view: &RowsGridView<'_>,
     ) -> StepGridPart {
         let heading_above = above.is_some_and(|row| self.is_heading(row));
         let heading_below = self.is_heading(below);
@@ -388,7 +388,7 @@ impl<'a> Rows<'a> {
         }
     }
 
-    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> StepGrid {
+    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,
@@ -403,7 +403,7 @@ impl<'a> Rows<'a> {
         &self,
         rows: &[RowName],
         cursor: &RowName,
-        view: &GridView<'_>,
+        view: &RowsGridView<'_>,
     ) -> Vec<StepGridPart> {
         let mut parts =
             vec![self.rule(RuledLineKind::Top, Joints::Drawn, view), StepGridPart::StepNumbers];

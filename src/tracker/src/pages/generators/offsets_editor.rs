@@ -12,7 +12,7 @@ use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
@@ -158,9 +158,9 @@ impl OneRow for OffsetsEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let RowWindow { first, last, height, step } = window;
+        let VisibleRowSteps { first, last, height, step } = window;
         let offsets = self.offsets(app);
         let levels =
             (height.saturating_sub(LINES_AROUND_GAUGE) / 2).clamp(1, MAX_GAUGE_LEVELS) as i64;

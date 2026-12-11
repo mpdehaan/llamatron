@@ -46,7 +46,7 @@ const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 /// value to send first or None, whether keyswitch notes go this way, the built-in sound that plays the track or None for
 /// MIDI, and how many seconds earlier its events are sent, for a device slow to sound.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Route {
+pub struct TrackOutput {
     pub port: String,
     pub channel: i64,
     pub program: Option<i64>,
@@ -67,7 +67,7 @@ pub struct ClipTag {
 /// One event of the timeline: when, in whole notes from the song's start and in seconds, where, what and whose, and
 /// whether it is a keyswitch's.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Playing {
+pub struct TimelineEvent {
     pub whole: Rational,
     pub seconds: f64,
     pub port: String,
@@ -79,7 +79,7 @@ pub struct Playing {
     pub switch: bool,
 }
 
-impl Playing {
+impl TimelineEvent {
     /// What the timeline is ordered by: time, with note offs and program changes first at an instant.
     fn sort_key(&self) -> (Rational, u8) {
         let first = self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE;
@@ -94,7 +94,10 @@ pub fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
 /// or a muted one is left out.
-pub fn song_timeline(grid: &ExportedSong, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
+pub fn song_timeline(
+    grid: &ExportedSong,
+    routes: &[(String, TrackOutput)],
+) -> Rendered<Vec<TimelineEvent>> {
     let starts = row_starts(grid)?;
     let mut events = Vec::new();
     let mut scene_seconds = 0.0;
@@ -120,7 +123,7 @@ pub fn song_timeline(grid: &ExportedSong, routes: &[(String, Route)]) -> Rendere
         }
         scene_seconds += clock.seconds_at_exact(row.length()?);
     }
-    events.sort_by_key(Playing::sort_key);
+    events.sort_by_key(TimelineEvent::sort_key);
     Ok(events)
 }
 
@@ -135,13 +138,13 @@ pub struct ScenePlace<'a> {
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
 pub fn clip_timeline(
     clip: &FinishedClip,
-    route: &Route,
+    route: &TrackOutput,
     tag: &ClipTag,
     scene: &ScenePlace<'_>,
-) -> Rendered<Vec<Playing>> {
+) -> Rendered<Vec<TimelineEvent>> {
     let ScenePlace { start: scene_start, seconds: scene_seconds, clock } = *scene;
     let sent_from = scene_seconds - route.early;
-    let at = |time: Rational, kind: i64, number: i64, value: i64| Playing {
+    let at = |time: Rational, kind: i64, number: i64, value: i64| TimelineEvent {
         whole: scene_start + time,
         seconds: sent_from + clock.seconds_at_exact(time),
         port: route.port.clone(),
@@ -177,11 +180,11 @@ pub fn clip_timeline(
     // before the notes they change at the same instant.
     if route.keyswitches {
         for switch in keyswitch_events(clip, clip_length) {
-            events.push(Playing {
+            events.push(TimelineEvent {
                 switch: true,
                 ..at(switch.start, NOTE_ON, switch.midi_number, switch.velocity)
             });
-            events.push(Playing {
+            events.push(TimelineEvent {
                 switch: true,
                 ..at(switch.end, NOTE_OFF, switch.midi_number, NO_VELOCITY)
             });

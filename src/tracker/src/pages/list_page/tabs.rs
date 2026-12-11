@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list page with tabs above its list. Its search covers every tab.
 
-use super::{CursorMark, ListKeyEntry, ListPage, Listing};
+use super::{CursorMark, ListKeyEntry, ListPage, ListPageContent};
 use crate::constants::pages;
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
@@ -28,7 +28,7 @@ pub fn choose_tab(app: &mut App, page: &str, label: &str) {
     app.session.chosen_tabs.insert(page.to_string(), label.to_string());
 }
 
-pub trait TabbedListing: Listing {
+pub trait TabbedListing: ListPageContent {
     fn tabs(&self, app: &App) -> Vec<String>;
 
     fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]

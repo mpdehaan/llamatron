@@ -28,7 +28,7 @@ use crate::page_core::page::{
 };
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
@@ -58,7 +58,7 @@ pub struct ChordsEditor {
 }
 
 #[derive(Default)]
-struct Rows {
+struct ProgressionRows {
     chords: Vec<i64>,
     accidentals: Vec<Option<String>>,
     qualities: Vec<Option<String>>,
@@ -87,16 +87,16 @@ impl ChordsEditor {
         GeneratorRef::Named { section: self.section, name: self.name.clone() }
     }
 
-    fn rows(&self, app: &App) -> Rows {
+    fn rows(&self, app: &App) -> ProgressionRows {
         let held = self.generator_ref().settings(&app.document);
         let settings = held.or_else(|| GeneratorSettings::of_kind(generators::CHORDS));
         let Some(settings) = settings else {
-            return Rows::default();
+            return ProgressionRows::default();
         };
         let chords =
             settings.own_progression_chords().unwrap_or_else(|| settings.progression_chords());
         let count = chords.len();
-        Rows {
+        ProgressionRows {
             accidentals: settings.accidentals(count),
             qualities: settings.qualities(count),
             scales: settings.scale_names(count),
@@ -106,7 +106,7 @@ impl ChordsEditor {
         }
     }
 
-    fn store(&self, app: &mut App, rows: Rows) {
+    fn store(&self, app: &mut App, rows: ProgressionRows) {
         let tensions: Vec<Option<Vec<String>>> =
             rows.tensions.into_iter().map(|held| (!held.is_empty()).then_some(held)).collect();
         self.generator_ref().change(app, |settings| {
@@ -205,9 +205,9 @@ impl OneRow for ChordsEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        let VisibleRowSteps { first, last, step, .. } = window;
         let rows = self.rows(app);
         let count = last - first;
         let selected = |row: usize| (self.edited_row == row).then_some(step);

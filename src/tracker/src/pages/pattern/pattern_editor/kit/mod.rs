@@ -9,7 +9,7 @@ mod lane;
 
 use llamatron_model::objects::kit_hits::KitHit;
 
-use self::lane::{Lane, LANES};
+use self::lane::{KitLane, LANES};
 use super::PatternEditor;
 use crate::keys::stepping::{stepped_place, ArrowDirection};
 use crate::music::kit_rows::{kit_rows, KitRow};
@@ -26,14 +26,14 @@ const LINES_AROUND_VOICES: usize = 9;
 pub(super) struct KitCursor {
     voice: usize,
     first_line: usize,
-    lane: Lane,
-    part: Part,
+    lane: KitLane,
+    part: KitFocus,
     velocity: i64,
 }
 
 /// The part of the page that has the cursor.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Part {
+enum KitFocus {
     Voices,
     Lanes,
 }
@@ -43,8 +43,8 @@ impl Default for KitCursor {
         KitCursor {
             voice: 0,
             first_line: 0,
-            lane: Lane::Velocity,
-            part: Part::Voices,
+            lane: KitLane::Velocity,
+            part: KitFocus::Voices,
             velocity: STARTING_VELOCITY,
         }
     }
@@ -84,7 +84,7 @@ impl PatternEditor {
     }
 
     pub(super) fn on_voices(&self, _app: &App) -> bool {
-        self.kit.part == Part::Voices
+        self.kit.part == KitFocus::Voices
     }
 
     pub(super) fn on_hit(&self, app: &App) -> bool {
@@ -96,11 +96,11 @@ impl PatternEditor {
     }
 
     pub(super) fn on_lane_toggle(&self, app: &App) -> bool {
-        self.on_lanes(app) && self.kit.lane == Lane::Accent && self.hit(app).is_some()
+        self.on_lanes(app) && self.kit.lane == KitLane::Accent && self.hit(app).is_some()
     }
 
     pub(super) fn on_lane_number(&self, app: &App) -> bool {
-        self.on_lanes(app) && self.kit.lane != Lane::Accent && self.hit(app).is_some()
+        self.on_lanes(app) && self.kit.lane != KitLane::Accent && self.hit(app).is_some()
     }
 
     pub(super) fn on_hit_number(&self, app: &App) -> bool {
@@ -109,22 +109,22 @@ impl PatternEditor {
 
     pub(super) fn on_chance(&self, app: &App) -> bool {
         self.on_lanes(app)
-            && self.kit.lane == Lane::Chance
+            && self.kit.lane == KitLane::Chance
             && self.hit(app).is_some_and(|hit| hit.chance.is_some())
     }
 
     /// The lane whose number `[` and `]` step.
-    fn stepped_lane(&self) -> Lane {
+    fn stepped_lane(&self) -> KitLane {
         match self.kit.part {
-            Part::Voices => Lane::Velocity,
-            Part::Lanes => self.kit.lane,
+            KitFocus::Voices => KitLane::Velocity,
+            KitFocus::Lanes => self.kit.lane,
         }
     }
 
     pub(super) fn switch_part(&mut self) {
         self.kit.part = match self.kit.part {
-            Part::Voices => Part::Lanes,
-            Part::Lanes => Part::Voices,
+            KitFocus::Voices => KitFocus::Lanes,
+            KitFocus::Lanes => KitFocus::Voices,
         };
     }
 
@@ -138,12 +138,12 @@ impl PatternEditor {
             return;
         }
         match self.kit.part {
-            Part::Voices => {
+            KitFocus::Voices => {
                 let count = self.voice_count(app);
                 let line = voice_line(self.kit.voice, count);
                 self.kit.voice = voice_line(stepped_place(line, count, step), count);
             }
-            Part::Lanes => {
+            KitFocus::Lanes => {
                 let lane = self.kit.lane.index();
                 self.kit.lane = LANES[stepped_place(lane, LANES.len(), step)];
             }

@@ -23,13 +23,13 @@ use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
 use crate::pages::list_page::{
-    chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
+    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, SharedKey, TabbedListing,
 };
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::open_pattern;
-use crate::playback::realtime::preview::ListenedPattern;
+use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Styles};
 use crate::screen::themes::{self, Color};
@@ -151,7 +151,7 @@ impl PatternsPage {
         tabs[place].clone()
     }
 
-    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<Row> {
+    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let song = app.document.song();
         let tempo = song.tempo();
@@ -174,7 +174,7 @@ impl PatternsPage {
                 clock_from_rational(seconds),
                 uses.to_string(),
             ];
-            rows.push(Row::new(name, cells));
+            rows.push(ListRow::new(name, cells));
         }
         rows
     }
@@ -230,7 +230,7 @@ impl PatternsPage {
     }
 
     fn listen(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let listened = ListenedPattern { pattern: row?.to_string(), opened_track: None };
+        let listened = PatternToHear { pattern: row?.to_string(), opened_track: None };
         listen_to_pattern(app, &listened);
         None
     }
@@ -349,20 +349,23 @@ impl TabbedListing for PatternsPage {
     }
 }
 
-impl Listing for PatternsPage {
+impl ListPageContent for PatternsPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         match self.chosen(app) {
             PatternTab::New => {
-                vec![Row::new(BUTTON_ROW.to_string(), Self::one_cell(labels::MSG_NEW_GROUP_BUTTON))]
+                vec![ListRow::new(
+                    BUTTON_ROW.to_string(),
+                    Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
+                )]
             }
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push(Row::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
+                rows.push(ListRow::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
                 rows
             }
         }
@@ -400,7 +403,7 @@ impl Listing for PatternsPage {
         KEY_ENTRIES
     }
 
-    fn every_row(&self, app: &App) -> Vec<Row> {
+    fn every_row(&self, app: &App) -> Vec<ListRow> {
         let mut rows = Vec::new();
         for tab in self.pattern_tabs(app) {
             match tab {

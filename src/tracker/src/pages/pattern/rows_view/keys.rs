@@ -11,7 +11,7 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_strings::legends;
 
 use super::edits::{chord_prompt, type_number, RowEdit};
-use super::{RowName, Rows, DIGIT_KEYS};
+use super::{RowName, RowsViewInputs, DIGIT_KEYS};
 use crate::document::settings::shown_octave;
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::constants::keys;
@@ -40,16 +40,16 @@ pub(super) struct RowCell<'a> {
 
 pub(super) struct RowsViewKeyEntry {
     pub(super) binding: &'static bindings::Binding,
-    when: fn(&Rows<'_>, RowCell<'_>) -> bool,
-    pub(super) action: fn(&Rows<'_>, RowCell<'_>, &RowKey<'_>) -> RowEdit,
-    shown: fn(&Rows<'_>, KeyItem) -> KeyItem,
+    when: fn(&RowsViewInputs<'_>, RowCell<'_>) -> bool,
+    pub(super) action: fn(&RowsViewInputs<'_>, RowCell<'_>, &RowKeyPress<'_>) -> RowEdit,
+    shown: fn(&RowsViewInputs<'_>, KeyItem) -> KeyItem,
 }
 
-fn anywhere(_: &Rows<'_>, _: RowCell<'_>) -> bool {
+fn anywhere(_: &RowsViewInputs<'_>, _: RowCell<'_>) -> bool {
     true
 }
 
-fn as_bound(_: &Rows<'_>, item: KeyItem) -> KeyItem {
+fn as_bound(_: &RowsViewInputs<'_>, item: KeyItem) -> KeyItem {
     item
 }
 
@@ -304,13 +304,13 @@ fn number_class(name: &str) -> &'static KeyClass {
     }
 }
 
-pub struct RowKey<'a> {
+pub struct RowKeyPress<'a> {
     pub item: &'a KeyItem,
     pub key: &'a str,
     pub typed: &'a str,
 }
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     pub(super) fn kind_of(name: &str) -> RowKind {
         let draw_register =
             DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name);

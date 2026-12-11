@@ -67,7 +67,7 @@ impl InstrumentEditor {
     /// Engine adds. An instrument used from another track has only its Engine and its Track.
     pub(super) fn settings_tab(
         instrument: &Instrument,
-        engine: EngineSettings,
+        engine: EngineFields,
         wiring: &mut Wiring,
     ) -> FieldTab {
         let mut settings = Vec::new();
@@ -93,7 +93,7 @@ impl InstrumentEditor {
 }
 
 /// The Engine field and the column of what the Engine adds, which the Settings tab holds.
-pub(super) struct EngineSettings {
+pub(super) struct EngineFields {
     pub(super) field: Field,
     pub(super) column: TabColumn,
 }

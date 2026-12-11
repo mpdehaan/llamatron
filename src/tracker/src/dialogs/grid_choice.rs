@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from a grid, which can have several pages.
 
-use super::{WhenChosen, TITLE_GAP};
+use super::{OnChoice, TITLE_GAP};
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
@@ -13,21 +13,21 @@ use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerChoices};
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct GridChoiceDialog {
+pub struct GridPickerDialog {
     title: String,
     grid: GridPickerChoices,
     details: Option<Vec<String>>,
-    when_chosen: WhenChosen,
+    when_chosen: OnChoice,
 }
 
-impl GridChoiceDialog {
+impl GridPickerDialog {
     pub(crate) fn new(
         title: &str,
         grid: GridPickerChoices,
         details: Option<Vec<String>>,
-        when_chosen: WhenChosen,
-    ) -> GridChoiceDialog {
-        GridChoiceDialog { title: title.to_string(), grid, details, when_chosen }
+        when_chosen: OnChoice,
+    ) -> GridPickerDialog {
+        GridPickerDialog { title: title.to_string(), grid, details, when_chosen }
     }
 
     fn choose(&mut self, app: &mut App, chosen: usize) {
@@ -82,7 +82,7 @@ impl GridChoiceDialog {
     }
 }
 
-impl HasKeyClass for GridChoiceDialog {
+impl HasKeyClass for GridPickerDialog {
     fn name(&self) -> &'static str {
         "GridChoiceDialog"
     }
@@ -92,7 +92,7 @@ impl HasKeyClass for GridChoiceDialog {
     }
 }
 
-impl Keyed for GridChoiceDialog {
+impl Keyed for GridPickerDialog {
     fn keys(&self, _app: &App) -> Vec<KeyItem> {
         let mut keys = vec![KeyItem::of(&GridKeys::CLASS, &GridKeys::CANCEL)];
         keys.extend(self.grid.keys());
@@ -110,7 +110,7 @@ impl Keyed for GridChoiceDialog {
     }
 }
 
-impl Dialog for GridChoiceDialog {
+impl Dialog for GridPickerDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         let dialog = DialogFrame {

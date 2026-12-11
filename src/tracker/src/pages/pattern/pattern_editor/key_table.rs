@@ -8,7 +8,7 @@ use llamatron_model::objects::instrument_previews;
 use llamatron_strings::errors;
 
 use super::roll_edits::RollEditTarget;
-use super::{PatternEditor, View};
+use super::{PatternEditor, PatternEditorMode};
 use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
@@ -56,7 +56,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     table: &[
         KeyEntry {
             binding: &Keys::RESIZE,
-            when: |page, app| page.view(app) != View::Kit,
+            when: |page, app| page.view(app) != PatternEditorMode::Kit,
             action: |page, app, _| page.ask_size(app),
         },
         KeyEntry {
@@ -71,7 +71,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::LOAD_OVER,
-            when: |page, app| page.view(app) != View::Kit,
+            when: |page, app| page.view(app) != PatternEditorMode::Kit,
             action: |page, app, _| page.ask_load_over(app),
         },
         KeyEntry {
@@ -288,12 +288,12 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-impl View {
+impl PatternEditorMode {
     pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
         match self {
-            View::Rows => &ROWS,
-            View::Roll => &ROLL,
-            View::Kit => &KIT,
+            PatternEditorMode::Rows => &ROWS,
+            PatternEditorMode::Roll => &ROLL,
+            PatternEditorMode::Kit => &KIT,
         }
     }
 }

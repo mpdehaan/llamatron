@@ -63,7 +63,7 @@ fn a_hit_is_put_in_with_the_velocity_of_the_last_and_taken_out() {
     let mut tracker = on_the_snare();
     press(&mut tracker, &Keys::LESS);
     let softer = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert_eq!(softer.velocity, SNARE_VELOCITY - Lane::Velocity.stride());
+    assert_eq!(softer.velocity, SNARE_VELOCITY - KitLane::Velocity.stride());
     go_to(&mut tracker, &[RIM]);
     press(&mut tracker, &Keys::HIT);
     let rim = hit(&tracker, GmDrum::RIM, SNARE_STEP).expect("the rim's hit");
@@ -108,12 +108,12 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
     assert!(!Screen::of(&tracker).has_key(&Keys::CLEAR));
     press(&mut tracker, &Keys::LESS);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert_eq!(changed.velocity, SNARE_VELOCITY + Lane::Velocity.stride());
+    assert_eq!(changed.velocity, SNARE_VELOCITY + KitLane::Velocity.stride());
     assert!(changed.chance.is_some());
     press(&mut tracker, &Keys::CLEAR);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert_eq!(changed.chance, None);
-    go_to(&mut tracker, &[&Lane::Accent.label()]);
+    go_to(&mut tracker, &[&KitLane::Accent.label()]);
     press(&mut tracker, &Keys::TOGGLE);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert!(changed.accent);

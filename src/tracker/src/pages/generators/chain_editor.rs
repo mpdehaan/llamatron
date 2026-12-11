@@ -12,7 +12,7 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
@@ -20,9 +20,11 @@ use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generators_page::{
-    editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
+    editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
-use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, Listing, Row, SharedKey};
+use crate::pages::list_page::{
+    anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, SharedKey,
+};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -73,7 +75,7 @@ impl ChainEditor {
         change_chain(app, &self.name, change);
     }
 
-    fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<GeneratorChosen>) {
+    fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<OnGeneratorChosen>) {
         let setlist = app.document.setlist();
         let mut generators: Vec<(String, String)> = Vec::new();
         for entry in GENERATOR_REGISTRY.iter() {
@@ -83,13 +85,14 @@ impl ChainEditor {
         }
         generators.sort_by_key(|(_, name)| name_order(name));
         let new_generator_choice: Option<(String, String)> = None;
-        let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, new_generator_choice)];
+        let mut picks =
+            vec![PickerOption::of(messages::MSG_NEW_GENERATOR_CHOICE, new_generator_choice)];
         for (kind, name) in generators {
             let shown = step_text(&kind, &name, None);
-            picks.push(Pick::of(&shown, Some((kind, name))));
+            picks.push(PickerOption::of(&shown, Some((kind, name))));
         }
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             title,
             picks,
             first,
@@ -124,7 +127,7 @@ fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
     }
 }
 
-fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
+fn make_generator(app: &mut App, then: std::rc::Rc<OnGeneratorChosen>) {
     let kinds = listed_kinds().into_iter().filter(|(kind, _, _)| *kind != CHAIN_KIND).collect();
     new_generator(
         app,
@@ -170,19 +173,19 @@ impl Identity for ChainEditor {
     }
 }
 
-impl Listing for ChainEditor {
+impl ListPageContent for ChainEditor {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let Some(chain) = app.document.setlist().chain(&self.name) else {
             return Vec::new();
         };
         step_texts(chain.steps())
             .into_iter()
             .enumerate()
-            .map(|(place, text)| Row::new(place.to_string(), vec![text]))
+            .map(|(place, text)| ListRow::new(place.to_string(), vec![text]))
             .collect()
     }
 

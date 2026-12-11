@@ -20,7 +20,7 @@ use super::drummer_fields::drummer_fields;
 use super::marked_choice::MarkedChoice;
 use super::names::{from, job_name, listed, type_name};
 use super::state::TreeTab;
-use super::touch::PlayerTouch;
+use super::touch::MemberTouch;
 use super::tree::{NodeEntry, TreeRows};
 use super::SharedState;
 use crate::fields::field::{Clearing, Edit, Field};
@@ -35,7 +35,7 @@ use crate::widgets::controls::toggle_mark::toggle_mark;
 const SUBGENRE_SOUND: usize = 0;
 
 /// What the Band tab shows: the page's state and the chart of the song as chosen.
-pub(super) struct BandView<'a> {
+pub(super) struct BandTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
 }
@@ -197,7 +197,7 @@ fn player_panel(state: &SharedState, chart: &Chart, player: usize) -> Option<Tab
         sound_field(state, player, member),
     ];
     let from_type = member.player_type.touch();
-    let touch = PlayerTouch { state, player, choice: &choice, from_type: &from_type };
+    let touch = MemberTouch { state, player, choice: &choice, from_type: &from_type };
     fields.extend(touch.fields());
     if member.style.job == Job::Lead {
         fields.extend(double_field(state, chart, player));
@@ -233,7 +233,7 @@ fn drum_track_panel(track: DrumTrack) -> TabColumn {
     TabColumn::panel(&heading, Vec::new()).with_remarks(vec![summary])
 }
 
-pub(super) fn band_tab(app: &App, view: &BandView<'_>) -> FieldTab {
+pub(super) fn band_tab(app: &App, view: &BandTabInputs<'_>) -> FieldTab {
     let rows = TreeRows { state: view.state, tab: TreeTab::Band, carried: None };
     let (entries, nodes): (Vec<NodeEntry>, Vec<BandNode>) =
         band_nodes(app, view.chart).into_iter().unzip();

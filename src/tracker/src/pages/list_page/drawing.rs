@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a list page's table.
 
-use super::{CursorMark, ListPage, Listing, HEADING_LINES};
+use super::{CursorMark, ListPage, ListPageContent, HEADING_LINES};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::list::ListTable;
 use crate::widgets::viewport::center_item;
 
-impl<L: Listing> ListPage<L> {
+impl<L: ListPageContent> ListPage<L> {
     fn table(&self, width: usize) -> ListTable<'_> {
         ListTable::across(self.listing.columns(), self.listing.name_column_width(), width)
     }

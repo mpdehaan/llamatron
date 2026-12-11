@@ -12,7 +12,9 @@ use llamatron_strings::{errors, messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick, PromptDialog};
+use crate::dialogs::{
+    ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption, PromptDialog,
+};
 use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::list_page::choose_tab;
@@ -41,7 +43,7 @@ fn ask_unused_name(app: &mut App, prompt: UnusedName<'_>, then: impl Fn(&mut App
     let UnusedName { title, value, taken } = prompt;
     let mut dialog = PromptDialog::new(title, value);
     dialog.max_length = Some(MAX_NAME_LENGTH as usize);
-    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &Answer| {
+    let dialog = dialog.then(Box::new(move |app: &mut App, answer: &DialogAnswer| {
         accept_unused_name(app, answer, &taken, &then);
     }));
     app.show_dialog(Box::new(dialog));
@@ -49,11 +51,11 @@ fn ask_unused_name(app: &mut App, prompt: UnusedName<'_>, then: impl Fn(&mut App
 
 fn accept_unused_name(
     app: &mut App,
-    answer: &Answer,
+    answer: &DialogAnswer,
     taken: &[String],
     then: &impl Fn(&mut App, &str),
 ) {
-    let Answer::Typed(text) = answer else {
+    let DialogAnswer::Typed(text) = answer else {
         return;
     };
     let text = text.trim();
@@ -123,9 +125,9 @@ impl PatternsPage {
         let new_group_choice: Option<String> = None;
         let mut picks = Vec::new();
         for group in &groups {
-            picks.push(Pick::of(group, Some(group.clone())));
+            picks.push(PickerOption::of(group, Some(group.clone())));
         }
-        picks.push(Pick::of(labels::MSG_NEW_GROUP_BUTTON, new_group_choice));
+        picks.push(PickerOption::of(labels::MSG_NEW_GROUP_BUTTON, new_group_choice));
         let (name, made_here) = (name.to_string(), self.new_groups.clone());
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
@@ -138,7 +140,7 @@ impl PatternsPage {
             cursor_on_pattern(app, &name);
         });
         let all = groups;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_GROUP_TITLE,
             picks,
             place,
@@ -201,13 +203,12 @@ impl PatternsPage {
         let title = named(messages::MSG_UNGROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
         let lines = vec![messages::MSG_UNGROUP_QUESTION.to_string()];
         let made_here = self.new_groups.clone();
-        let dialog = ConfirmDialog::new(&title, lines, OpensOn::Yes, TitleKind::Confirm).then(
-            Box::new(move |app: &mut App, _: &Answer| {
+        let dialog = ConfirmDialog::new(&title, lines, DefaultAnswer::Yes, TitleKind::Confirm)
+            .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
                 made_here.borrow_mut().retain(|made| *made != group);
                 app.document.ungroup_patterns(&group);
                 choose_tab(app, Keys::CLASS.name, labels::MSG_UNGROUPED);
-            }),
-        );
+            }));
         app.show_dialog(Box::new(dialog));
         None
     }

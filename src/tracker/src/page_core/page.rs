@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The traits that pages and dialogs implement, and how a page is drawn on the screen.
 
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
@@ -82,7 +82,7 @@ pub trait Keyed: HasKeyClass {
 
     fn type_text(&mut self, _app: &mut App, _character: char) {}
 
-    fn answered(&mut self, _app: &mut App, _answer: Answer) {}
+    fn answered(&mut self, _app: &mut App, _answer: DialogAnswer) {}
 
     /// The tracker calls this when the layer above has closed and this one is on top again.
     fn returned_to(&mut self, _app: &mut App) {}

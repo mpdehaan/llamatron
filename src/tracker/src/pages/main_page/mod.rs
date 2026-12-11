@@ -52,10 +52,10 @@ const GENERATOR_SECTIONS: [&str; 10] = [
 ];
 
 /// A row's buttons from left to right, None where there is no button.
-type GridRow = [Option<&'static Binding>; COLUMNS];
-type Grid = [GridRow; GRID_ROWS];
+type MainPageGridRow = [Option<&'static Binding>; COLUMNS];
+type MainPageGrid = [MainPageGridRow; GRID_ROWS];
 
-fn rows() -> Grid {
+fn rows() -> MainPageGrid {
     [
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE].map(Some),
         [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS].map(Some),
@@ -193,7 +193,7 @@ fn is_same_button(first: &'static Binding, second: &'static Binding) -> bool {
     std::ptr::eq(first, second)
 }
 
-fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)> {
+fn cell_positions(rows: &MainPageGrid, binding: &'static Binding) -> Vec<(usize, usize)> {
     let mut positions = Vec::new();
     for (row, cells) in rows.iter().enumerate() {
         for (column, cell) in cells.iter().enumerate() {
@@ -207,7 +207,7 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
 
 /// None at an edge of the grid.
 fn next_position(
-    rows: &Grid,
+    rows: &MainPageGrid,
     position: (usize, usize),
     direction: ArrowDirection,
 ) -> Option<(usize, usize)> {
@@ -319,7 +319,7 @@ impl MainPage {
         }
     }
 
-    fn button_row(&self, app: &App, row: &GridRow) -> Vec<KeyButton> {
+    fn button_row(&self, app: &App, row: &MainPageGridRow) -> Vec<KeyButton> {
         let mut buttons = Vec::new();
         let mut column = 0;
         while column < COLUMNS {
@@ -378,7 +378,7 @@ impl MainPage {
     fn body_lines(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
         let (buttons, bar) = rows.split_at(FIRST_FILE_BAR_ROW);
-        let bar_keys = |row: &GridRow| -> Vec<BarKey> {
+        let bar_keys = |row: &MainPageGridRow| -> Vec<BarKey> {
             let buttons = row.iter().flatten();
             buttons.map(|binding| self.bar_key(binding)).collect()
         };

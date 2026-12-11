@@ -5,7 +5,7 @@
 
 use llamatron_exporters::constants::export_kinds;
 
-use super::{ChoiceDialog, Pick};
+use super::{PickerDialog, PickerOption};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
@@ -20,24 +20,24 @@ const CATEGORIES: [Option<&str>; 3] = [Some(export_kinds::ABLETON), None, Some(e
 const MIDI_KINDS: [&str; 4] =
     [export_kinds::STEMS, export_kinds::MIDI, export_kinds::CLIPTREE, export_kinds::GM];
 
-pub(super) type ThenExport = Box<dyn FnMut(&mut App, &'static str)>;
+pub(super) type OnExportChoice = Box<dyn FnMut(&mut App, &'static str)>;
 
 pub struct ExportDialog {
-    list: ChoiceDialog,
+    list: PickerDialog,
     flyout_open: bool,
     flyout_row: usize,
-    then: ThenExport,
+    then: OnExportChoice,
 }
 
 impl ExportDialog {
-    pub fn new(title: &str, then: ThenExport) -> ExportDialog {
+    pub fn new(title: &str, then: OnExportChoice) -> ExportDialog {
         let categories = labels::MSG_EXPORT_CATEGORIES
             .iter()
             .take(CATEGORIES.len())
-            .map(|label| Pick::name(label))
+            .map(|label| PickerOption::name(label))
             .collect();
         ExportDialog {
-            list: ChoiceDialog::answering(title, categories, 0),
+            list: PickerDialog::answering(title, categories, 0),
             flyout_open: false,
             flyout_row: 0,
             then,

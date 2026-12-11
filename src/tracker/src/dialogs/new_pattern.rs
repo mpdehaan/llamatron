@@ -32,18 +32,18 @@ const LABEL_PADDING: usize = 4;
 const KINDS: [TrackKind; 3] = [TrackKind::Normal, TrackKind::Drum, TrackKind::Kit];
 
 /// Takes the pattern's kind, and its scale length, which is None for a pattern of drums or any scale.
-pub type KindChosen = dyn Fn(&mut App, TrackKind, Option<i64>);
+pub type OnKindChosen = dyn Fn(&mut App, TrackKind, Option<i64>);
 
 pub struct NewPatternDialog {
     scale_length: Option<i64>,
     kind: TrackKind,
     row: usize,
     button: usize,
-    then: Box<KindChosen>,
+    then: Box<OnKindChosen>,
 }
 
 impl NewPatternDialog {
-    pub fn new(then: Box<KindChosen>) -> NewPatternDialog {
+    pub fn new(then: Box<OnKindChosen>) -> NewPatternDialog {
         NewPatternDialog {
             scale_length: Some(NEW_PATTERN_SCALE_LENGTH),
             kind: TrackKind::Normal,

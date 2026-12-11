@@ -193,15 +193,15 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
     Some(entry.name)
 }
 
-struct HolderDisplay {
+struct OwnerLabel {
     word: String,
     name: String,
 }
 
-fn holder_display(app: &App, holder: &GeneratorOwner) -> HolderDisplay {
+fn holder_display(app: &App, holder: &GeneratorOwner) -> OwnerLabel {
     let song = app.document.song();
     match holder {
-        GeneratorOwner::Track(TrackRef { name }) => HolderDisplay {
+        GeneratorOwner::Track(TrackRef { name }) => OwnerLabel {
             word: SetSection::Tracks.shown_name().to_string(),
             name: named(labels::MSG_TRACK_CAPTION_NAME, &[(fill::NAME, name.as_str().into())]),
         },
@@ -210,7 +210,7 @@ fn holder_display(app: &App, holder: &GeneratorOwner) -> HolderDisplay {
             let scene = clip.scene_ref().scene_in(song);
             let scene = scene.map(|scene| scene_name(scene, clip.scene));
             let scene = scene.unwrap_or_default();
-            HolderDisplay {
+            OwnerLabel {
                 word: labels::MSG_CLIP_CAPTION_WORD.to_string(),
                 name: named(
                     labels::MSG_CLIP_CAPTION_NAME,
@@ -219,7 +219,7 @@ fn holder_display(app: &App, holder: &GeneratorOwner) -> HolderDisplay {
             }
         }
         GeneratorOwner::Scene(_) => {
-            HolderDisplay { word: labels::MSG_SCENE_CAPTION_WORD.to_string(), name: String::new() }
+            OwnerLabel { word: labels::MSG_SCENE_CAPTION_WORD.to_string(), name: String::new() }
         }
     }
 }

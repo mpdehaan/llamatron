@@ -14,9 +14,9 @@ use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_model::schema::validation::plain_data;
 use llamatron_strings::{errors, messages};
 
-use super::keys::{RowCell, RowKey};
+use super::keys::{RowCell, RowKeyPress};
 use super::statements::StatementQuestion;
-use super::{data_text, described, Rows, DRUM_GRAB_NOTE};
+use super::{data_text, described, RowsViewInputs, DRUM_GRAB_NOTE};
 use crate::document::settings::shown_octave;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
@@ -66,7 +66,7 @@ pub(super) fn chord_prompt(row: &str) -> RowEdit {
     RowEdit::question(RowQuestion::Chord { opens_on })
 }
 
-pub(super) fn type_number(row: &str, pressed: &RowKey<'_>) -> RowEdit {
+pub(super) fn type_number(row: &str, pressed: &RowKeyPress<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
     let digits = typed_number(pressed.typed, pressed.key, lowest, highest);
     write_typed(digits, |number| RowEdit::write(row, Some(Data::whole(number))))
@@ -131,7 +131,7 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
     TypedNumber { number: None, text: String::new(), continues: false }
 }
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
         let mut slots: Vec<i128> = value(self.pattern, PatternRowWords::KEYSWITCH, step)
             .and_then(Data::as_list)
@@ -146,7 +146,7 @@ impl<'a> Rows<'a> {
         RowEdit::write(PatternRowWords::KEYSWITCH, written)
     }
 
-    pub fn edit(&self, row: &str, step: usize, pressed: &RowKey<'_>) -> RowEdit {
+    pub fn edit(&self, row: &str, step: usize, pressed: &RowKeyPress<'_>) -> RowEdit {
         let place = RowCell { row, step };
         let entries = Self::kind_of(row).key_entries();
         match entries.iter().find(|entry| pressed.item.is(entry.binding)) {
@@ -160,7 +160,7 @@ impl<'a> Rows<'a> {
         self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(note)))
     }
 
-    pub(super) fn type_degree(&self, step: usize, pressed: &RowKey<'_>) -> RowEdit {
+    pub(super) fn type_degree(&self, step: usize, pressed: &RowKeyPress<'_>) -> RowEdit {
         let limit = self.degree_limit() as i64;
         let digits = typed_number(pressed.typed, pressed.key, MIN_DEGREE, limit);
         write_typed(digits, |number| {
@@ -181,7 +181,7 @@ impl<'a> Rows<'a> {
         (described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE))
     }
 
-    pub(super) fn type_octave(&self, pressed: &RowKey<'_>) -> RowEdit {
+    pub(super) fn type_octave(&self, pressed: &RowKeyPress<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
         let shown = |octave| shown_octave(self.setlist, octave);
         let digits = typed_number(pressed.typed, pressed.key, shown(lowest), shown(highest));

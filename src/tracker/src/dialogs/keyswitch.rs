@@ -32,7 +32,7 @@ const COLUMNS: [TableColumn<'static>; 2] = [
     },
 ];
 
-pub type SlotsChosen = dyn Fn(&mut App, Vec<usize>);
+pub type OnSlotsChosen = dyn Fn(&mut App, Vec<usize>);
 
 pub struct KeyswitchDialog {
     title: String,
@@ -41,7 +41,7 @@ pub struct KeyswitchDialog {
     notes: Vec<String>,
     picked: Vec<usize>,
     cursor: usize,
-    then: Box<SlotsChosen>,
+    then: Box<OnSlotsChosen>,
 }
 
 /// What the keyswitch dialog offers: its title, the line that names the instrument, each slot's name and note, and the
@@ -55,7 +55,7 @@ pub struct KeyswitchChoice {
 }
 
 impl KeyswitchDialog {
-    pub fn new(choice: KeyswitchChoice, then: Box<SlotsChosen>) -> KeyswitchDialog {
+    pub fn new(choice: KeyswitchChoice, then: Box<OnSlotsChosen>) -> KeyswitchDialog {
         let KeyswitchChoice { title, instrument_text, names, notes, picked } = choice;
         KeyswitchDialog { title, instrument_text, names, notes, picked, cursor: 0, then }
     }

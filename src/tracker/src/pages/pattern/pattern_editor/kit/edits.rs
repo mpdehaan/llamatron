@@ -8,7 +8,7 @@ use llamatron_model::objects::instrument_settings::InstrumentOwner;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 
-use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
+use crate::dialogs::{typed_integer, DialogAnswer, MessageDialog, PromptDialog};
 use crate::document::listened_instrument::ListenInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
 use crate::keys::stepping::StepWay;
@@ -74,8 +74,8 @@ impl PatternEditor {
         let name = self.name.clone();
         let sound = self.kit_row(app).sound;
         let step = self.cursor_step(app);
-        let then = move |app: &mut App, answer: &Answer| {
-            let Answer::Typed(text) = answer else {
+        let then = move |app: &mut App, answer: &DialogAnswer| {
+            let DialogAnswer::Typed(text) = answer else {
                 return;
             };
             let Some(number) = typed_integer(app, text) else {

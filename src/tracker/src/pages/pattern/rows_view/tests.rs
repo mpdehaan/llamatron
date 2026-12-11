@@ -20,7 +20,7 @@ fn a_use_draws_row_shows_what_each_step_does() {
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
-    let rows = Rows {
+    let rows = RowsViewInputs {
         setlist: &setlist,
         song,
         pattern,
@@ -55,7 +55,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
-    let rows = Rows {
+    let rows = RowsViewInputs {
         setlist,
         song,
         pattern,
@@ -69,7 +69,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
         keyswitch_hint: String::new(),
     };
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKey { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
+    let pressed = RowKeyPress { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
     let first_step = 0;
     let edit = rows.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {

@@ -6,8 +6,8 @@
 use llamatron_strings::errors;
 
 use crate::dialogs::{
-    typed_integer, Answer, ChoiceDialog, GridChoiceDialog, Pick, PickManyDialog, PromptDialog,
-    SoundDialog, WhenChosen,
+    typed_integer, DialogAnswer, GridPickerDialog, MultiPickerDialog, OnChoice, PickerDialog,
+    PickerOption, PromptDialog, SoundDialog,
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
@@ -31,7 +31,7 @@ pub enum Question {
     /// The dialog opens on the index `opens_on`. The picks at the indexes `unavailable` are dim.
     Choice {
         title: String,
-        picks: Vec<Pick<String>>,
+        picks: Vec<PickerOption<String>>,
         opens_on: usize,
         unavailable: Vec<usize>,
     },
@@ -116,7 +116,7 @@ impl Question {
         let index = choices.iter().position(|choice| choice == current);
         let mut picks = Vec::new();
         for (shown, value) in options.into_iter().zip(choices) {
-            picks.push(Pick { shown, value });
+            picks.push(PickerOption { shown, value });
         }
         Question::Choice {
             title: title.to_string(),
@@ -138,15 +138,15 @@ impl Question {
     pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
         match self {
             Question::Choice { title, picks, opens_on, unavailable } => {
-                let mut dialog = ChoiceDialog::answering(&title, picks, opens_on);
+                let mut dialog = PickerDialog::answering(&title, picks, opens_on);
                 dialog.list.unavailable = unavailable;
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
             Question::Grid { title, options, current, choices, pages, details } => {
                 let grid = GridPickerChoices::new(options, pages, current);
-                let when_chosen = WhenChosen::Answers(choices);
-                let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
+                let when_chosen = OnChoice::Answers(choices);
+                let dialog = GridPickerDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
@@ -168,7 +168,7 @@ impl Question {
             }
             Question::Many { title, options, names, picked } => {
                 let list = MultiPickerList { options, names, picked, cursor: 0 };
-                app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
+                app.show_dialog(Box::new(MultiPickerDialog::new(&title, list)));
                 PendingAnswer::Many
             }
         }
@@ -176,15 +176,15 @@ impl Question {
 }
 
 impl PendingAnswer {
-    pub(crate) fn edit_from_answer(self, app: &mut App, answer: Answer) -> Option<Edit> {
+    pub(crate) fn edit_from_answer(self, app: &mut App, answer: DialogAnswer) -> Option<Edit> {
         match (self, answer) {
-            (PendingAnswer::Choice, Answer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
-            (PendingAnswer::Number(lowest, highest), Answer::Typed(text)) => {
+            (PendingAnswer::Choice, DialogAnswer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
+            (PendingAnswer::Number(lowest, highest), DialogAnswer::Typed(text)) => {
                 parse_number_answer(app, &text, lowest, highest)
             }
-            (PendingAnswer::Divided(range), Answer::Typed(text)) => range.parse(app, &text),
-            (PendingAnswer::Text, Answer::Typed(text)) => Some(Edit::Text(text)),
-            (PendingAnswer::Many, Answer::Picked(picked)) => Some(Edit::Picked(picked)),
+            (PendingAnswer::Divided(range), DialogAnswer::Typed(text)) => range.parse(app, &text),
+            (PendingAnswer::Text, DialogAnswer::Typed(text)) => Some(Edit::Text(text)),
+            (PendingAnswer::Many, DialogAnswer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,
         }
     }

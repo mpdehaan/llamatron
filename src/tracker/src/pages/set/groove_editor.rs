@@ -23,7 +23,7 @@ use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
@@ -200,9 +200,9 @@ impl OneRow for GrooveEditor {
         &self,
         app: &App,
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
-        window: RowWindow,
+        window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        let VisibleRowSteps { first, last, step, .. } = window;
         let (cells, length) = groove_of(app, &self.name);
         let title = named(
             marks::MSG_GROOVE_NAME_SHOWN,

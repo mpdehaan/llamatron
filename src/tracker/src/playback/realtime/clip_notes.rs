@@ -5,7 +5,7 @@
 //! scene's start: what the green light after a track's name asks, what the visualizer hears, and what sounds at a moment
 //! where a clip is cut.
 
-use crate::playback::realtime::timeline::{Playing, NOTE_OFF, NOTE_ON};
+use crate::playback::realtime::timeline::{TimelineEvent, NOTE_OFF, NOTE_ON};
 
 /// A note of a clip as the visualizer hears it: its start and end in seconds from the scene's start, its number and
 /// velocity.
@@ -19,7 +19,7 @@ pub struct HeardClipNote {
 
 /// A note's port, channel and number, which say which note off ends it; keys sort by port, then channel, then number.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct NoteKey {
+pub struct NoteId {
     pub port: String,
     pub channel: i64,
     pub number: i64,
@@ -27,18 +27,17 @@ pub struct NoteKey {
 
 /// A note that has started and not yet ended: its key, when it started and its velocity.
 struct OpenNote {
-    key: NoteKey,
+    key: NoteId,
     on: f64,
     velocity: i64,
 }
 
 /// Each note on with its note off, number and velocity, in the order the notes start, keyswitches left out.
-pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
+pub fn heard_notes(events: &[TimelineEvent]) -> Vec<HeardClipNote> {
     let mut notes = Vec::new();
     let mut open: Vec<OpenNote> = Vec::new();
     for event in events.iter().filter(|event| !event.switch) {
-        let key =
-            NoteKey { port: event.port.clone(), channel: event.channel, number: event.number };
+        let key = NoteId { port: event.port.clone(), channel: event.channel, number: event.number };
         if event.kind == NOTE_ON {
             open.retain(|held| held.key != key);
             open.push(OpenNote { key, on: event.seconds, velocity: event.value });
@@ -63,14 +62,14 @@ pub fn heard_notes(events: &[Playing]) -> Vec<HeardClipNote> {
 }
 
 /// Whether a note of the clip sounds at a moment counted from the scene's start.
-pub fn is_sounding(events: &[Playing], elapsed: f64) -> bool {
+pub fn is_sounding(events: &[TimelineEvent], elapsed: f64) -> bool {
     heard_notes(events).iter().any(|note| note.on <= elapsed && note.off > elapsed)
 }
 
 /// The notes heard between two moments counted from the scene's start: those that started after since and by until, and
 /// those still sounding at until; only notes that have started are heard.
 pub fn heard(
-    events: &[Playing],
+    events: &[TimelineEvent],
     since: f64,
     until: f64,
 ) -> (Vec<HeardClipNote>, Vec<HeardClipNote>) {
@@ -82,14 +81,13 @@ pub fn heard(
 }
 
 /// The key of every note that has started and not ended at a moment, for cutting the clip there.
-pub fn sounding_across(events: &[Playing], elapsed: f64) -> Vec<NoteKey> {
-    let mut notes: Vec<NoteKey> = Vec::new();
+pub fn sounding_across(events: &[TimelineEvent], elapsed: f64) -> Vec<NoteId> {
+    let mut notes: Vec<NoteId> = Vec::new();
     for event in events {
         if event.seconds >= elapsed {
             break;
         }
-        let key =
-            NoteKey { port: event.port.clone(), channel: event.channel, number: event.number };
+        let key = NoteId { port: event.port.clone(), channel: event.channel, number: event.number };
         if event.kind == NOTE_ON {
             if !notes.contains(&key) {
                 notes.push(key);

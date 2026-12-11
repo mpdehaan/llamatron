@@ -7,7 +7,7 @@ use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_strings::spoken::as_words;
 
-use super::{ChordsEditor, Rows, FIGURE_DEGREE, MAX_CELL_TEXT};
+use super::{ChordsEditor, ProgressionRows, FIGURE_DEGREE, MAX_CELL_TEXT};
 use crate::music::chord_text::{borrowed, in_title_case, own_half_steps, ChordInWords, ChordScale};
 use crate::music::patterns::scale_root;
 use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
@@ -48,7 +48,7 @@ impl ChordsEditor {
         ChordScale::new(&scale_root(setlist, &name), scale_kind(app, &name)?.as_str())
     }
 
-    pub(super) fn in_words(app: &App, rows: &Rows, index: usize) -> ChordInWords {
+    pub(super) fn in_words(app: &App, rows: &ProgressionRows, index: usize) -> ChordInWords {
         let accidental = rows.accidentals[index].clone();
         let quality = rows.qualities[index].clone();
         let own_degree =
@@ -66,7 +66,7 @@ impl ChordsEditor {
         }
     }
 
-    pub(super) fn numeral(app: &App, rows: &Rows, index: usize) -> String {
+    pub(super) fn numeral(app: &App, rows: &ProgressionRows, index: usize) -> String {
         let degree = rows.chords[index];
         let accidental = rows.accidentals[index].as_deref();
         let quality = rows.qualities[index].as_deref();

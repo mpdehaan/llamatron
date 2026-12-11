@@ -25,7 +25,7 @@ use llamatron_song_writing::last_chorus::LeadDouble;
 use llamatron_song_writing::returns::ChosenChanges;
 use llamatron_song_writing::subgenre::Subgenre;
 
-use super::composition_editing::Editing;
+use super::composition_editing::TuneEdit;
 use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
 
@@ -44,7 +44,7 @@ pub(super) enum TreeTab {
 /// What a chart is written to show: the song as chosen, or what the subgenre would draw for the key or for the scale
 /// if a person left it, which those fields show until a person gives their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ChartOf {
+pub(super) enum ChartPurpose {
     Chosen,
     DrawnKey,
     DrawnScale,
@@ -56,13 +56,13 @@ pub(super) enum ChartOf {
 /// A chart written for the choices as they stood at a revision.
 struct CachedChart {
     revision: u64,
-    of: ChartOf,
+    of: ChartPurpose,
     chart: Rc<Chart>,
 }
 
 /// The section carried in Move mode, by its place in the form.
 #[derive(Default)]
-struct Carrying {
+struct CarriedSection {
     mode: MoveMode,
     place: usize,
     cursor_step: Option<StepWay>,
@@ -76,9 +76,9 @@ pub(crate) struct WizardState {
     charts: Vec<CachedChart>,
     /// The node chosen in each tree, in the order of TREE_TABS.
     chosen: Vec<usize>,
-    carrying: Carrying,
+    carrying: CarriedSection,
     /// The notes the pattern editor has open over the page, in a draft of the set, where any are.
-    editing: Option<Editing>,
+    editing: Option<TuneEdit>,
 }
 
 /// The tabs that hold a tree, in the order of their tabs.
@@ -100,7 +100,7 @@ impl WizardState {
             revision: 0,
             charts: Vec::new(),
             chosen: vec![0; TREE_TABS.len()],
-            carrying: Carrying::default(),
+            carrying: CarriedSection::default(),
             editing: None,
         }
     }
@@ -200,12 +200,12 @@ impl WizardState {
         self.change(|choices| *choices = WizardChoices::new(subgenre, seed));
     }
 
-    pub(super) fn set_editing(&mut self, editing: Option<Editing>) {
+    pub(super) fn set_editing(&mut self, editing: Option<TuneEdit>) {
         self.editing = editing;
     }
 
     /// The notes being edited, handed over once.
-    pub(super) fn take_editing(&mut self) -> Option<Editing> {
+    pub(super) fn take_editing(&mut self) -> Option<TuneEdit> {
         self.editing.take()
     }
 
@@ -229,7 +229,7 @@ impl WizardState {
     }
 
     /// A chart of the song, written once for each change.
-    pub(super) fn chart(&mut self, of: ChartOf) -> Rc<Chart> {
+    pub(super) fn chart(&mut self, of: ChartPurpose) -> Rc<Chart> {
         let revision = self.revision;
         let cached =
             self.charts.iter().find(|cached| cached.revision == revision && cached.of == of);
@@ -242,13 +242,13 @@ impl WizardState {
         chart
     }
 
-    fn choices_for(&self, of: ChartOf) -> WizardChoices {
+    fn choices_for(&self, of: ChartPurpose) -> WizardChoices {
         let mut choices = self.choices.clone();
         match of {
-            ChartOf::Chosen => {}
-            ChartOf::DrawnKey => choices.set_key(None),
-            ChartOf::DrawnScale => choices.set_scale(None),
-            ChartOf::DrawnComposition => {
+            ChartPurpose::Chosen => {}
+            ChartPurpose::DrawnKey => choices.set_key(None),
+            ChartPurpose::DrawnScale => choices.set_scale(None),
+            ChartPurpose::DrawnComposition => {
                 let mut drawn = choices.composition().clone();
                 drawn.leave_choices_to_the_subgenre();
                 choices.set_composition(drawn);
@@ -262,7 +262,7 @@ impl WizardState {
         if let Some(own) = self.choices.form() {
             return own.to_vec();
         }
-        let chart = self.chart(ChartOf::Chosen);
+        let chart = self.chart(ChartPurpose::Chosen);
         chart
             .sections
             .iter()

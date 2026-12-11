@@ -36,18 +36,18 @@ use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::legends::KeyName;
 use llamatron_strings::{errors, messages};
 
-use self::apply_tab::{apply_tab, ApplyView};
-use self::band_tab::{band_tab, BandView};
+use self::apply_tab::{apply_tab, ApplyTabInputs};
+use self::band_tab::{band_tab, BandTabInputs};
 use self::composition_editing::returned_from_editing;
 use self::composition_listening::listen_buttons;
-use self::composition_panels::CompositionView;
+use self::composition_panels::CompositionTabInputs;
 use self::composition_tab::{composition_heard, composition_tab};
-use self::form_tab::{form_heard, form_tab, FormView};
-use self::genre_tab::{genre_tab, GenreView};
+use self::form_tab::{form_heard, form_tab, FormTabInputs};
+use self::genre_tab::{genre_tab, GenreTabInputs};
 use self::names::section_name;
-use self::state::{ChartOf, WizardState};
+use self::state::{ChartPurpose, WizardState};
 use crate::dialogs::rename::{ask_new_name, SongRename};
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
 use crate::fields::field::Field;
 use crate::fields::field_page::{FieldPage, FieldPageContent, FormKeyEntry, FormKeyPress, Node};
 use crate::fields::tab_box::{FieldTab, TabBox};
@@ -148,23 +148,23 @@ impl FieldPageContent for SongWizard {
         let (chart, drawn_key, drawn_scale, drawn_composition) = {
             let mut state = self.state.borrow_mut();
             (
-                state.chart(ChartOf::Chosen),
-                state.chart(ChartOf::DrawnKey),
-                state.chart(ChartOf::DrawnScale),
-                state.chart(ChartOf::DrawnComposition),
+                state.chart(ChartPurpose::Chosen),
+                state.chart(ChartPurpose::DrawnKey),
+                state.chart(ChartPurpose::DrawnScale),
+                state.chart(ChartPurpose::DrawnComposition),
             )
         };
-        let genre = GenreView {
+        let genre = GenreTabInputs {
             state: &self.state,
             drawn_key: drawn_key.frame,
             drawn_scale: drawn_scale.frame.scale,
             name: &name,
         };
-        let form = FormView { state: &self.state, chart: &chart };
-        let band = BandView { state: &self.state, chart: &chart };
+        let form = FormTabInputs { state: &self.state, chart: &chart };
+        let band = BandTabInputs { state: &self.state, chart: &chart };
         let composition =
-            CompositionView { state: &self.state, chart: &chart, drawn: &drawn_composition };
-        let apply = ApplyView { state: &self.state, chart: &chart, name: &name };
+            CompositionTabInputs { state: &self.state, chart: &chart, drawn: &drawn_composition };
+        let apply = ApplyTabInputs { state: &self.state, chart: &chart, name: &name };
         let tabs = vec![
             genre_tab(&genre),
             form_tab(app, &form),
@@ -243,7 +243,7 @@ fn add_section(app: &mut App, state: &SharedState, like: Option<usize>) {
 
 /// Says on the status line what was done to the section at a place, by its name.
 fn say_about_section(app: &mut App, state: &SharedState, template: &str, place: usize) {
-    let chart = state.borrow_mut().chart(ChartOf::Chosen);
+    let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
     let Some(section) = chart.sections.get(place) else {
         return;
     };
@@ -269,7 +269,7 @@ fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let Some(place) = press.row.and_then(Field::list_index) else {
         return;
     };
-    let chart = page.state.borrow_mut().chart(ChartOf::Chosen);
+    let chart = page.state.borrow_mut().chart(ChartPurpose::Chosen);
     if chart.sections.len() <= 1 {
         let lines = vec![errors::ERR_WIZARD_LAST_SECTION.to_string()];
         let refusal = MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines);
@@ -283,8 +283,10 @@ fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let what = named(messages::MSG_WIZARD_SECTION_WHAT, &[(fill::NAME, name.as_str().into())]);
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let state = page.state.clone();
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::Yes, TitleKind::Delete)
-        .then(Box::new(move |app: &mut App, _: &Answer| delete_section(app, &state, place, &name)));
+    let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::Yes, TitleKind::Delete)
+        .then(Box::new(move |app: &mut App, _: &DialogAnswer| {
+            delete_section(app, &state, place, &name);
+        }));
     app.show_dialog(Box::new(confirm));
 }
 
@@ -306,7 +308,7 @@ fn carry(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let Some(place) = page.state.borrow().carried().filter(|_| moved) else {
         return;
     };
-    let chart = page.state.borrow_mut().chart(ChartOf::Chosen);
+    let chart = page.state.borrow_mut().chart(ChartPurpose::Chosen);
     if let Some(section) = chart.sections.get(place) {
         say_carried(app, &section_name(&chart.sections, section));
     }
