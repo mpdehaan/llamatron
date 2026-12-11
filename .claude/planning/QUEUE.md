@@ -8,6 +8,7 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the song wizard
 
+- OTH-115 A silent sound output for tests, as soon as the settings refactoring lands.
 - OTH-111 Crates that earn their keep: its development tools as two programs with modes first, before the rest of
   OTH-109.
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
