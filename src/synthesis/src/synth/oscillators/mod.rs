@@ -36,12 +36,8 @@ pub mod ultrasawrus;
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::ColumnGroup;
-use llamatron_core::editing::column::Column;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::tab::Tab;
 use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -270,11 +266,6 @@ fn untuned(_spec: &Data) -> f64 {
     0.0
 }
 
-/// The Oscillators tab of a type's page, its columns side by side.
-fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
-    vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![ColumnGroup { columns }] }]
-}
-
 /// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
 fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
     ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(part_column_heading(), entries)])
@@ -283,12 +274,6 @@ fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLay
 /// The heading of a column of a type's page that has none of its own: the part's.
 fn part_column_heading() -> Option<&'static str> {
     lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
-}
-
-/// A column of a type's page under a heading, the part's own where it has none.
-fn column<O>(heading: Option<&str>, rows: Vec<SettingRow<O, ()>>) -> Column<O, ()> {
-    let part_heading = part_column_heading().unwrap_or_default();
-    Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
 }
 
 /// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
@@ -400,10 +385,10 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     OscillatorEntry {
         name: basic::BASIC.name,
         part: &basic::BASIC,
-        build: built::<basic::settings::BasicOscillators>,
-        tuning: tuned::<basic::settings::BasicOscillators>,
-        editor: Some(SavedObjectAccess::of::<basic::settings::BasicOscillators>()),
-        names: None,
+        build: |spec, _rate| basic::compiled(&basic::settings::BasicOscillators::from_data(spec)),
+        tuning: untuned,
+        editor: Some(basic::settings::EDITOR),
+        names: Some(basic::settings::BasicOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Offered,

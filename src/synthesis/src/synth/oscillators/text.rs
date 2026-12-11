@@ -13,7 +13,6 @@ pub const MSG_OSC3_HEADING: &str = "OSC 3";
 pub const MSG_DETUNE: &str = "Detune";
 pub const MSG_DETUNE_UNIT: &str = "{number:+d} c";
 pub const MSG_FINE: &str = "Fine";
-pub const MSG_OSCILLATORS: &str = "Oscillators";
 pub const MSG_BASIC_NAME: &str = "Basic";
 pub const MSG_MODEL: &str = "Model";
 pub static MSG_ASHEVILLE_MODEL_NAMES: &[(&str, &str)] =
@@ -179,7 +178,13 @@ pub const MSG_OSCILLATOR_FINE: &str = "OSC {number} fine";
 pub const MSG_OSCILLATOR_LEVEL: &str = "OSC {number} level";
 pub const MSG_SHORT_DETUNE: &str = "Detune";
 pub const MSG_SHORT_LEVEL: &str = "Level";
-pub const MSG_CENTS: &str = "{number:+d} c";
-pub const MSG_WAVEFORM_NAMES: [&str; 6] = ["Off", "Square", "Saw", "Sine", "Triangle", "Pulse"];
+pub static MSG_WAVEFORM_NAMES: &[(&str, &str)] = &[
+    (spec::OFF, "Off"),
+    (spec::SQUARE, "Square"),
+    (spec::SAW, "Saw"),
+    (spec::SINE, "Sine"),
+    (spec::TRIANGLE, "Triangle"),
+    (spec::PULSE, "Pulse"),
+];
 /// A drum's knobs, each a gauge under its label.
 pub const MSG_KNOB_LABELS: [&str; 5] = ["Pitch", "Decay", "Color", "Shape", "Sweep"];

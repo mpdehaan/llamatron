@@ -97,6 +97,7 @@ pub struct ObjectSetting<O, C = ()> {
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     locked: Option<LockRule<O>>,
     above: Option<InheritedValue<O, C>>,
+    number: Option<usize>,
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -128,6 +129,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             range: None,
             locked: None,
             above: None,
+            number: None,
         }
     }
 
@@ -200,6 +202,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { above: Some(InheritedValue { source, value }), ..self }
     }
 
+    /// The entry, one item's of several, its labels filled with the item's number, counted from 1.
+    pub fn numbered(self, number: usize) -> ObjectSetting<O, C> {
+        ObjectSetting { number: Some(number), ..self }
+    }
+
     /// The entry's row, as a front end reads it.
     fn row(&self) -> SettingRow<O, C> {
         let allowed = match (self.offering, self.range) {
@@ -213,7 +220,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             short_label: self.short_label,
             setting: Some(self.name),
             line: self.line,
-            number: None,
+            number: self.number,
             value: (self.value)(),
             allowed,
             control: self.control,

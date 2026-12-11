@@ -52,14 +52,6 @@ impl Preset {
         }
     }
 
-    /// The text it holds, where it is a text.
-    pub fn text(self) -> Option<&'static str> {
-        match self {
-            Preset::Text(text) => Some(text),
-            _ => None,
-        }
-    }
-
     /// The whole number it holds, where it is one.
     pub fn whole(self) -> Option<i64> {
         match self {
@@ -277,19 +269,6 @@ impl Control {
     /// A number between its ends drawn as a gauge, shown in its unit.
     pub const fn gauge(lowest: i64, highest: i64, unit: Unit) -> Control {
         Control::Gauge { lowest, highest, unit }
-    }
-
-    /// A whole number between its ends drawn as a gauge, its value shown in its unit, zero as any other value.
-    pub const fn bounded(lowest: i64, highest: i64, unit: &'static str) -> Control {
-        Control::Bounded { lowest, highest, unit, zero: None }
-    }
-
-    /// One of a list of choices, each shown by the name at its place.
-    pub const fn choice(
-        choices: &'static [&'static str],
-        names: &'static [&'static str],
-    ) -> Control {
-        Control::Choice { choices, names }
     }
 }
 
