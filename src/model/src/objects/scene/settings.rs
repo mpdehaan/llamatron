@@ -20,17 +20,16 @@ use llamatron_strings::{errors, labels, messages};
 
 use super::Scene;
 use crate::file::constants::file_format::{
-    RampWayWords, SceneWords, SetSectionWords, ShapeWords, TrackWords, VelocityWords,
-    SECTION_KINDS, SHAPE_THENS,
+    RampWayWords, SceneWords, ShapeWords, TrackWords, VelocityWords, SECTION_KINDS, SHAPE_THENS,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
 use crate::objects::choices::ramp::RampSettings;
 use crate::objects::choices::shape::ShapeSettings;
 use crate::objects::groove_choice::GrooveChoice;
-use crate::objects::row_choices::plain_choices;
+use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::objects::song::Song;
+use crate::objects::song::{self, Song};
 use crate::schema::tables::defaults::DEFAULT_REPEAT;
 use crate::schema::tables::limits::{
     MAX_ARTICULATE, MAX_PERCENT, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT,
@@ -38,7 +37,6 @@ use crate::schema::tables::limits::{
     MIN_VELOCITY_PERCENT,
 };
 use crate::schema::tables::settings::Check;
-use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// Where a scene stands: its set and its song.
 pub struct SceneContext<'a> {
@@ -246,22 +244,16 @@ pub fn shape_key(shape: &str, part: &str) -> Option<SettingId> {
     }
 }
 
-/// The set's scales, by name.
 fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<ShownChoice> {
-    let names: Vec<String> =
-        around.set.items(SetSectionWords::SCALES).iter().map(|(name, _)| name.clone()).collect();
-    plain_choices(&names)
+    scale_choices(around.set)
 }
 
-/// The factory grooves, then the set's own.
 fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<ShownChoice> {
-    let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
-    names.extend(around.set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.clone()));
-    plain_choices(&names)
+    groove_choices(around.set)
 }
 
 /// The song's scale, else no scale.
 fn song_scale(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
-    let scale = around.song.scale_name();
+    let scale = around.song.own(&song::SCALE);
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

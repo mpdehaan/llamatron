@@ -12,6 +12,7 @@ use llamatron_math::Rational;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::named::CELLS;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
@@ -89,7 +90,7 @@ fn a_shuffles_hats_strike_each_beat_long_and_short() {
 
 /// The groove a made song names, where it names one.
 fn song_groove(made: &MadeSong) -> Option<String> {
-    made.song().own_groove()
+    made.song().own(&song::GROOVE)
 }
 
 #[test]

@@ -21,7 +21,7 @@ use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND, LATENCY, MIXER};
 use llamatron_model::objects::pattern::DIRECTION;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::{clip, scene};
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
@@ -351,10 +351,9 @@ impl Transport {
         let (old_scenes, old_tracks) = (&following.scenes, &following.tracks);
         let scene_map = |old: usize| scene_after_edit(old, old_scenes, &new_scenes);
         let track_map = |old: &str| track_after_edit(old, old_tracks, &new_tracks);
-        let responsiveness = song.live_responsiveness();
         let update = PlayableSongUpdate {
             score,
-            responsiveness: &responsiveness,
+            responsiveness: song.get(&song::LIVE_RESPONSIVENESS).word(),
             scene_map: &scene_map,
             track_map: &track_map,
         };

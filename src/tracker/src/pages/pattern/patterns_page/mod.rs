@@ -15,6 +15,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::song;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{legends, messages};
 
@@ -155,7 +156,7 @@ impl PatternsPage {
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let song = app.document.song();
-        let tempo = song.tempo();
+        let tempo = song.get(&song::TEMPO);
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
             let Some(pattern) = setlist.pattern(&name) else {

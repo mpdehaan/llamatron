@@ -105,13 +105,6 @@ impl Setting {
             Described::Checked { check, arguments: &[], needs_song: false, nearest: None };
         Setting { name, described }
     }
-
-    /// A setting held to a check of its own that reads the song, such as a name that must be one of its tracks.
-    pub const fn checked_in_song(name: &'static str, check: Check) -> Setting {
-        let described =
-            Described::Checked { check, arguments: &[], needs_song: true, nearest: None };
-        Setting { name, described }
-    }
 }
 
 /// What a setting's value is checked for, each named for what it checks; Anything is never refused.
@@ -211,33 +204,6 @@ pub static SETLIST: &[Setting] = &[
     Setting::checked(file_format::SetlistWords::HIDDEN_VISUALIZERS, Check::Anything),
     Setting::checked(file_format::SetlistWords::GENERATOR_ORDER, Check::Anything),
     Setting::flag(file_format::SetlistWords::PROTECTED, errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE),
-];
-
-pub static SONG: &[Setting] = &[
-    Setting::checked(file_format::SongWords::TEMPO, Check::Number),
-    Setting::checked(file_format::SongWords::TIME_SIGNATURE, Check::TimeSignature),
-    Setting {
-        name: file_format::SongWords::ENTRY_SIZE,
-        described: Described::TimeLength { most: (4, 1), blank_allowed: true },
-    },
-    Setting::checked_in_song(file_format::SongWords::SCALE, Check::SongScaleName),
-    Setting::checked_in_song(file_format::SongWords::GROOVE, Check::SongGrooveName),
-    Setting::checked(file_format::SongWords::GENRE, Check::Anything),
-    Setting::checked(file_format::SongWords::SUBGENRE, Check::Anything),
-    Setting::choice(
-        file_format::SongWords::LIVE_RESPONSIVENESS,
-        &[
-            Plain::Text(file_format::LiveResponsivenessWords::NEXT_BAR),
-            Plain::Text(file_format::LiveResponsivenessWords::CLIP_RESTART),
-            Plain::Text(file_format::LiveResponsivenessWords::ASAP),
-        ],
-        errors::ERR_BAD_LIVE_RESPONSIVENESS,
-    ),
-    Setting::checked(file_format::SongWords::VISUALIZER, Check::Anything),
-    Setting::checked_in_song(file_format::SongWords::PREVIEW_INSTRUMENT, Check::PreviewInstrument),
-    Setting::checked(file_format::SongWords::WIZARD, Check::WizardChoices),
-    Setting::checked(file_format::SongWords::MIXERS, Check::Mixers),
-    Setting::checked(file_format::SongWords::MASTER, Check::Mixer),
 ];
 
 pub static ARP_SETTINGS: &[Setting] = &[

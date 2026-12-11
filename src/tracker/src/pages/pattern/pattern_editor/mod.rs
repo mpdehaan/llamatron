@@ -14,13 +14,14 @@ mod roll_edits;
 mod row_edits;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::{instrument_previews, song};
 use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
@@ -288,7 +289,7 @@ impl Identity for PatternEditor {
         let Some(pattern) = setlist.pattern(&self.name) else {
             return ReportedTime::Nothing;
         };
-        let tempo = song.tempo();
+        let tempo = song.get(&song::TEMPO);
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
         ReportedTime::Clock(clock_from_rational(seconds))
     }

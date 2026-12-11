@@ -19,9 +19,16 @@ const PADDING: usize = 1;
 const TITLE_LINES: usize = 1;
 const OUTLINE: &str = "#ffffff";
 
-pub(crate) fn cut_line(line: &Text, width: usize, pad: bool) -> Text {
+/// How a line cut to a width ends: padded out to the width with spaces, or where its text ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LineEnd {
+    Padded,
+    Ragged,
+}
+
+pub(crate) fn cut_line(line: &Text, width: usize, end: LineEnd) -> Text {
     let mut result = line.slice_cells(width);
-    if pad && result.cell_len() < width {
+    if end == LineEnd::Padded && result.cell_len() < width {
         result.append(&SPACE.to_string().repeat(width - result.cell_len()), Styles::PLAIN);
     }
     result
@@ -108,7 +115,6 @@ impl InsetWindow<'_> {
     }
 
     fn band_line(&self, band_width: usize, view_width: usize, band_row: BandRow<'_>) -> Text {
-        let pad = true;
         let band = Style::parse(&Style::words_of(&[styles::ON, &Style::rgb(self.band)]));
         let frame = Frame::new(Weight::Light);
         let mut piece = Text::default();
@@ -122,9 +128,9 @@ impl InsetWindow<'_> {
         piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
         let mut body = Text::plain(&SPACE.to_string().repeat(PADDING));
         if let Some(line) = held {
-            body.append_text(&cut_line(line, view_width, pad));
+            body.append_text(&cut_line(line, view_width, LineEnd::Padded));
         }
-        piece.append_text(&cut_line(&body, inner_width, pad));
+        piece.append_text(&cut_line(&body, inner_width, LineEnd::Padded));
         piece.append_style(&SPACE.to_string().repeat(BORDER), band);
         piece.append(frame.bar(), OUTLINE);
         piece

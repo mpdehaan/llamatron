@@ -21,7 +21,7 @@ use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 
 #[cfg(test)]
 use crate::constants::spec;
@@ -106,7 +106,7 @@ impl PlayableSong {
             launches_together: Vec::new(),
             repeats: HashMap::new(),
             clip_seconds: HashMap::new(),
-            bar: song.time_signature().bar_length().to_float(),
+            bar: song.get(&song::TIME_SIGNATURE).bar_length().to_float(),
             routes: routes.to_vec(),
             draw_lights: Vec::new(),
             default_action: setlist.default_follow_action(),

@@ -16,7 +16,7 @@ use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::themes::text_style;
-use crate::widgets::panels::inset_window::cut_line;
+use crate::widgets::panels::inset_window::{cut_line, LineEnd};
 
 pub(super) fn track_label(name: &str, place: usize) -> String {
     named(
@@ -76,8 +76,7 @@ impl SceneView {
         while shown.len() < height {
             shown.push(Text::default());
         }
-        let pad = true;
-        shown.iter().map(|line| cut_line(line, SIDEBAR_COLUMNS, pad)).collect()
+        shown.iter().map(|line| cut_line(line, SIDEBAR_COLUMNS, LineEnd::Padded)).collect()
     }
 
     pub(super) fn text_under_cursor(&self, app: &App, notes: &SceneNotes) -> String {

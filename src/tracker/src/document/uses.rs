@@ -10,7 +10,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{messages, names};
@@ -25,8 +25,8 @@ fn is_generator_section(section: &str) -> bool {
 /// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
 fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     match section {
-        SetSectionWords::SCALES => song.names_scale(name),
-        SetSectionWords::GROOVES => song.names_groove(name),
+        SetSectionWords::SCALES => song.own(&song::SCALE).as_deref() == Some(name),
+        SetSectionWords::GROOVES => song.get(&song::GROOVE) == name,
         _ => false,
     }
 }

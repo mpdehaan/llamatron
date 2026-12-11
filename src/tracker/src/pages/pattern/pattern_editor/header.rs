@@ -85,7 +85,7 @@ fn direction_cell(pattern: &Pattern) -> String {
 
 fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
     let own = pattern.own(&TIME_SIGNATURE);
-    let signature = own.unwrap_or_else(|| app.document.song().time_signature()).to_text();
+    let signature = own.unwrap_or_else(|| app.document.song().get(&TIME_SIGNATURE)).to_text();
     let words =
         [(fill::SIGNATURE, signature.as_str().into()), (fill::WHOSE, whose(own.as_ref()).into())];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
@@ -189,8 +189,9 @@ impl PatternEditor {
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
         let pattern_entry = pattern.own(&ENTRY_SIZE);
-        let entry_size =
-            pattern_entry.or_else(|| app.document.song().entry_length()).unwrap_or(roll.step_size);
+        let entry_size = pattern_entry
+            .or_else(|| app.document.song().own(&ENTRY_SIZE))
+            .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![
             self.scale_text(app, roll),

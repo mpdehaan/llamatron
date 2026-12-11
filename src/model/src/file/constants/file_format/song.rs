@@ -41,8 +41,6 @@ impl LiveResponsivenessWords {
     pub const ASAP: &'static str = "asap";
 }
 
-pub static LIVE_RESPONSIVENESSES: &[&str] = &["next_bar", "clip_restart", "asap"];
-
 pub static VISUALIZER_NAMES: &[&str] = &[
     "lava_lamp",
     "piano_roll",

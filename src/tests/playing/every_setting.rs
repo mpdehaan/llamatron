@@ -20,9 +20,10 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::settings::{Described, Plain, Setting, SONG};
+use llamatron_model::schema::tables::settings::{Described, Plain, Setting};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
 use llamatron_tracker::constants::spec;
@@ -193,9 +194,9 @@ fn the_clip(written: &PlacedSettings<'_>) -> Data {
     written.in_part(pairs, SettingLevel::Clip)
 }
 
-/// The tables of every object and generator, by where their settings are written.
+/// The tables of every generator, by where their settings are written.
 fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
-    let mut tables = vec![(SettingLevel::Song, SONG)];
+    let mut tables = Vec::new();
     for entry in GENERATOR_REGISTRY {
         if let Some(table) =
             llamatron_model::objects::generators::generator_setting_table(entry.name)
@@ -234,8 +235,8 @@ fn rows_samples<O: HasLayout<C>, C>(
     rows.iter().filter_map(|row| Some((place, row.setting?, row_sample(row)?))).collect()
 }
 
-/// Every setting the test writes alone, by where it is written: each table's, and each of the track's, the scene's, the
-/// clip's, the pattern's and the instrument's declared settings, with the value it is written at.
+/// Every setting the test writes alone, by where it is written: each table's, and each of the song's, the track's, the
+/// scene's, the clip's, the pattern's and the instrument's declared settings, with the value it is written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
@@ -243,6 +244,7 @@ fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
             table.iter().filter_map(|setting| Some((place, setting.name, sample(setting)?))),
         );
     }
+    samples.extend(rows_samples(SettingLevel::Song, &Song::rows()));
     samples.extend(rows_samples(SettingLevel::Track, &Track::rows()));
     samples.extend(rows_samples(SettingLevel::Scene, &Scene::rows()));
     samples.extend(rows_samples(SettingLevel::Clip, &ClipSlot::rows()));

@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::song;
 use llamatron_strings::{legends, messages, names, shown};
 
 use crate::document::uses::uses_of;
@@ -76,7 +77,7 @@ impl ListPageContent for ScalesPage {
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
-        let song_scale = app.document.song().scale_name();
+        let song_scale = app.document.song().own(&song::SCALE);
         let mut rows = Vec::new();
         for (name, item) in setlist.items(SetSectionWords::SCALES) {
             let Item::Scale(scale) = item else { continue };

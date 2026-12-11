@@ -13,12 +13,13 @@ use llamatron_strings::labels;
 use llamatron_strings::utils::pairs::lookup;
 
 use super::{SetField, Setlist};
-use crate::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
+use crate::file::constants::file_format::STEP_SIZE_CHOICES;
 use crate::objects::choices::follow_action::FOLLOW_ACTION_NAMES;
 use crate::objects::choices::octave_labels::OctaveLabels;
-use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::named_choice::shown_name_of;
-use crate::objects::row_choices::{choice_of, described_choices, described_range, ChoiceNaming};
+use crate::objects::row_choices::{
+    choice_of, described_choices, described_range, visualizer_choices, ChoiceNaming,
+};
 
 impl SetField {
     /// How a page shows the field's value where it is a whole number.
@@ -95,10 +96,7 @@ impl SetField {
 }
 
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    VISUALIZER_NAMES
-        .iter()
-        .map(|name| choice_of(name, ChoiceNaming::Named(shown_name_of::<Visualizer>)))
-        .collect()
+    visualizer_choices()
 }
 
 fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {

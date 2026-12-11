@@ -4,11 +4,13 @@
 //! Writes the line that describes the cursor's step, under the pattern editor's grid.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, LIVE_OCTAVE_OFFSET};
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
@@ -43,7 +45,7 @@ impl PatternEditor {
             );
         }
         let song = app.document.song();
-        let scale_name = roll.scale.clone().or_else(|| song.scale_name());
+        let scale_name = roll.scale.clone().or_else(|| song.own(&song::SCALE));
         let where_ = if roll.pattern.is_drum() {
             String::new()
         } else {

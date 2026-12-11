@@ -29,7 +29,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
@@ -73,7 +73,7 @@ impl SceneRepeat<'_> {
     pub fn write_out(song: &Song) -> Vec<SceneRepeat<'_>> {
         let mut written = Vec::new();
         for scene in song.scenes() {
-            let scale_name = scene.own(&scene::SCALE).or_else(|| song.scale_name());
+            let scale_name = scene.own(&scene::SCALE).or_else(|| song.own(&song::SCALE));
             let repeat = scene.get(&scene::REPEAT);
             for place in 0..repeat {
                 let number = written.len() as i64 + 1;
@@ -188,7 +188,7 @@ const SEED_TRACK_FACTOR: i128 = 31;
 
 impl<'a> SongRealizer<'a> {
     pub fn new(setlist: &'a Setlist, song: &'a Song, seed: Option<i64>) -> SongRealizer<'a> {
-        let time_signature = song.time_signature();
+        let time_signature = song.get(&song::TIME_SIGNATURE);
         SongRealizer {
             setlist,
             song,
@@ -316,7 +316,7 @@ impl<'a> SongRealizer<'a> {
 
     /// The groove a track's clip plays with in a written-out scene: its track's choice, else its scene's, else its song's.
     fn groove_at(&self, scene: &SceneRepeat<'_>, track: &str) -> Rendered<Option<GrooveOffsets>> {
-        let song_groove = Data::text(&self.song.groove());
+        let song_groove = Data::text(&self.song.get(&song::GROOVE));
         let track_groove = self.track(track)?.own(&track::GROOVE).map(choice_data);
         let scene_groove = scene.scene.own(&scene::GROOVE).map(choice_data);
         let choices = [track_groove.as_ref(), scene_groove.as_ref(), Some(&song_groove)];

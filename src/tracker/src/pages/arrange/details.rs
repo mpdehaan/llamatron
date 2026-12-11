@@ -21,7 +21,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -192,7 +192,7 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
 
 fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
     match name {
-        Some(name) if Some(&name) != song.scale_name().as_ref() => {
+        Some(name) if Some(&name) != song.own(&song::SCALE).as_ref() => {
             let shown = named(marks::MSG_DETAILS_SCALE, &[(fill::NAME, name.as_str().into())]);
             vec![detail(
                 shown,
@@ -248,7 +248,7 @@ fn tempo_text(tempo: Rational) -> String {
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(scene.get(&scene::CHAINS));
     lines.extend(scale_lines(song, scene.own(&scene::SCALE)));
-    let song_tempo = song.tempo();
+    let song_tempo = song.get(&song::TEMPO);
     let own = scene.own(&scene::TEMPO);
     let tempo = tempo_text(own.map_or(song_tempo, |percent| percent_of(song_tempo, percent)));
     let ramps = ramps_tempo_in(scene) || ramps_tempo_out(scene);

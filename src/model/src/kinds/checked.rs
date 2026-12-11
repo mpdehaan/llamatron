@@ -42,10 +42,11 @@ impl<V> CheckedKind<V> {
 
 impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKind<V> {
     type Value = V;
-    type Default = ();
+    /// A default made by a function, as a typed value such as a song's tempo cannot be a constant.
+    type Default = fn() -> V;
 
-    fn default_value(&self, _default: ()) -> V {
-        V::default()
+    fn default_value(&self, default: fn() -> V) -> V {
+        default()
     }
 
     fn kind_default(&self) -> V {

@@ -5,7 +5,9 @@
 
 use llamatron_backend::constants::spec::MIXERS;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::MixerWords;
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 use llamatron_strings::synths;
@@ -38,8 +40,8 @@ fn mixer_tab(number: usize) -> String {
 /// A setting of a submixer, counted from 0, as the song stores it.
 fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
     let song = tracker.app.document.song();
-    let mixers = song.mixers()?.as_list()?;
-    mixers.get(index)?.get(setting).cloned()
+    let mixers = song.own(&song::MIXERS)?;
+    mixers.as_list()?.get(index)?.get(setting).cloned()
 }
 
 #[test]

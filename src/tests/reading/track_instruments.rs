@@ -9,6 +9,7 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song;
 use llamatron_tests::set_text;
 use llamatron_tests::test_names::LEAD;
 use llamatron_tracker::constants::spec;
@@ -57,7 +58,7 @@ fn used_by(setlist: &Setlist, track: &str) -> Option<String> {
 /// The track the song's Preview instrument field chooses.
 fn previewed(setlist: &Setlist) -> Option<String> {
     let song = setlist.song(spec::SONG)?;
-    song.preview_instrument()
+    song.own(&song::PREVIEW_INSTRUMENT)
 }
 
 #[test]

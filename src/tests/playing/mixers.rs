@@ -7,9 +7,11 @@
 use llamatron_backend::constants::spec::{MASTER, MIXERS};
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, VOLUME};
@@ -39,10 +41,10 @@ fn a_saved_set_keeps_its_songs_mixers() {
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let song = |setlist: &Setlist| setlist.song(SONG).cloned().expect("the song");
     let (before, after) = (song(&setlist), song(&read));
-    assert!(before.mixers().is_some(), "the scenario has submixers");
-    assert!(before.master().is_some(), "the scenario has a master");
-    assert_eq!(after.mixers(), before.mixers(), "the submixers");
-    assert_eq!(after.master(), before.master(), "the master");
+    assert!(before.own(&song::MIXERS).is_some(), "the scenario has submixers");
+    assert!(before.own(&song::MASTER).is_some(), "the scenario has a master");
+    assert_eq!(after.own(&song::MIXERS), before.own(&song::MIXERS), "the submixers");
+    assert_eq!(after.own(&song::MASTER), before.own(&song::MASTER), "the master");
 }
 
 #[test]

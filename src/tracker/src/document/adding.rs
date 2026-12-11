@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds generators, songs, scales and grooves to the set.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
@@ -12,7 +13,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song::{NewTrack, Song};
+use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -75,7 +76,7 @@ impl Document {
             .map_err(|problem| problem.message)?;
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(DEFAULT_TEMPO, &scene);
-        song.set_scale(scale).map_err(Refusal::into_message)?;
+        song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let track = NewTrack { name: &main, place: None, kind: TrackKind::Normal };
         song.add_track(&track, instrument);

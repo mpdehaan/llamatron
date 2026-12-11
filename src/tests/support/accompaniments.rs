@@ -23,7 +23,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{NewTrack, Song};
+use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
@@ -140,7 +140,7 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
         .expect("the scale");
     let song = the_song(&mut set);
-    song.set_scale(Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
+    song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
         let new_track = NewTrack { name: track, place: None, kind: TrackKind::Normal };
         song.add_track(&new_track, Instrument::general_midi(None));

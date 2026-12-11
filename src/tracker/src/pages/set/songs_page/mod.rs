@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Songs page, which lists the set's songs and chooses the current one.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::naming::is_taken;
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::{errors, legends, messages};
 
@@ -95,11 +97,11 @@ impl ListPageContent for SongsPage {
                 continue;
             };
             let mark = if name == current { marks::MSG_CURRENT_SONG_MARK } else { "" };
-            let scale = song.scale_name().unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
+            let scale = song.own(&song::SCALE).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
             let cells = vec![
                 name.to_string(),
                 mark.to_string(),
-                exact_text(song.tempo()),
+                exact_text(song.get(&song::TEMPO)),
                 scale,
                 song.track_names().len().to_string(),
                 song.scenes().len().to_string(),

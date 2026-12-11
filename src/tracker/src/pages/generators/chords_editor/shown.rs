@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes a progression's chords as text: names, Roman numerals, accidentals, tensions and scales.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
+use llamatron_model::objects::song;
 use llamatron_strings::spoken::as_words;
 
 use super::{ChordsEditor, ProgressionRows, FIGURE_DEGREE, MAX_CELL_TEXT};
@@ -35,7 +37,7 @@ pub(super) fn scale_text(kind: Option<&str>) -> String {
 
 impl ChordsEditor {
     pub(super) fn scale(app: &App) -> Option<ChordScale> {
-        chord_scale(app.document.setlist(), &app.document.song().scale_name()?)
+        chord_scale(app.document.setlist(), &app.document.song().own(&song::SCALE)?)
     }
 
     pub(super) fn in_words(app: &App, rows: &ProgressionRows, index: usize) -> ChordInWords {

@@ -54,8 +54,7 @@ pub use set::{
     OCTAVE_LABEL_CHOICES, OPEN_GENERATOR_TYPES,
 };
 pub use song::{
-    LiveResponsivenessWords, MixerWords, SongWords, TimeLengthWords, BARS_WRITTEN,
-    LIVE_RESPONSIVENESSES, ONE_BAR_WRITTEN, STEP_SIZE_CHOICES, TIME_CHOICES,
-    TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
+    LiveResponsivenessWords, MixerWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
+    STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
 };
 pub use track::TrackWords;

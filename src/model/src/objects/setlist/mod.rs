@@ -33,7 +33,7 @@ use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::{Pattern, GROUP, STEP_SIZE};
 use crate::objects::rename::{rename_named, step_kind, Rename};
-use crate::objects::song::{sensible_visualizer, Song};
+use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -99,6 +99,11 @@ pub fn setlist_sections() -> Vec<&'static str> {
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
+}
+
+/// A visualizer as stored: the value where it names a visualizer, else nothing.
+fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
+    value.filter(|value| value.as_str().is_some_and(|name| VISUALIZER_NAMES.contains(&name)))
 }
 
 /// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.

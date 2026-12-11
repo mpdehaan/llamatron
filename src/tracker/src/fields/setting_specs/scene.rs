@@ -9,7 +9,7 @@ use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::validation::number;
 use llamatron_strings::template::shortest_float;
 use llamatron_strings::{legends, messages, names, shown};
@@ -69,7 +69,7 @@ fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
 fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.own(&scene::GROOVE) {
         None => {
-            let song_groove = song.groove();
+            let song_groove = song.get(&song::GROOVE);
             let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
             from_song.shown()
         }
@@ -129,7 +129,7 @@ pub(crate) fn percent_text(percent: Rational) -> String {
 }
 
 fn song_tempo(app: &App) -> Rational {
-    app.document.song().tempo()
+    app.document.song().get(&song::TEMPO)
 }
 
 pub(crate) fn played_tempo(app: &App, scene: &Scene) -> Rational {

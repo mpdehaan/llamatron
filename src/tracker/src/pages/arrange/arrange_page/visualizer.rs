@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shows a visualizer over Arrange's clips, and steps through the visualizers.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::song;
 use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
@@ -29,7 +31,8 @@ impl ArrangePage {
         let song = app.document.song();
         let set = app.document.setlist();
         let chosen = song
-            .visualizer()
+            .own(&song::VISUALIZER)
+            .map(str::to_string)
             .or_else(|| set.visualizer())
             .and_then(|name| shown.iter().find(|mode| **mode == name).copied());
         chosen.or_else(|| shown.first().copied())

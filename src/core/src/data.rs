@@ -129,11 +129,6 @@ impl Data {
         whole.map(Data::whole)
     }
 
-    /// A setting's exact number as stored, or nothing.
-    pub fn optional_exact(exact: Option<Rational>) -> Option<Data> {
-        exact.map(Data::exact)
-    }
-
     /// A setting's names stored as a list, or nothing when there are none.
     pub fn listed(names: Option<Vec<String>>) -> Option<Data> {
         names

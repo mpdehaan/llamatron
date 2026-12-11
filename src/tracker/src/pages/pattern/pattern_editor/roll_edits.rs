@@ -141,11 +141,10 @@ impl PatternEditor {
         let covering = roll.covering.get(&step).copied();
         let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         let (degree, octave, accidental) = roll.note_at(pitch);
-        let parsed = |text: String| Rational::parse(&text).ok();
         let entry_size = roll
             .pattern
             .own(&ENTRY_SIZE)
-            .or_else(|| app.document.song().entry_size().and_then(parsed))
+            .or_else(|| app.document.song().own(&ENTRY_SIZE))
             .unwrap_or(roll.step_size);
         let grabs = note_under_cursor.is_some_and(|start| {
             value(roll.pattern, PatternRowWords::GRAB, start).is_some_and(|grab| grab.is_true())

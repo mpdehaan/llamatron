@@ -37,7 +37,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{NewTrack, Song};
+use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -228,7 +228,7 @@ impl SongWriter<'_> {
         let scale_name = self.add_key_scale(frame.key)?;
         if let Some(song) = self.song_mut() {
             // The scale was just added to the set, so the song's check passes it.
-            let _ = song.set_scale(Some(scale_name));
+            let _ = song.set(&song::SCALE, Some(scale_name));
         }
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
@@ -242,9 +242,9 @@ impl SongWriter<'_> {
         self.add_swing()?;
         let subgenre = self.chart.subgenre;
         if let Some(song) = self.song_mut() {
-            // A genre and subgenre are stored as the song makes them sensible, and never refused.
-            let _ = song.set_genre(Some(subgenre.genre.to_string()));
-            let _ = song.set_subgenre(Some(subgenre.name.to_string()));
+            // A genre and subgenre are stored as the song makes them sensible.
+            song.set_genre(Some(subgenre.genre));
+            song.set_subgenre(Some(subgenre.name));
         }
         Ok(())
     }
@@ -264,7 +264,7 @@ impl SongWriter<'_> {
         }
         if let Some(song) = self.song_mut() {
             // The groove is a factory groove or one just added to the set, so the song's check passes it.
-            let _ = song.set_groove(Some(name));
+            let _ = song.set(&song::GROOVE, Some(name));
         }
         Ok(())
     }

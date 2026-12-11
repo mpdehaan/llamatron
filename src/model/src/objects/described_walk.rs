@@ -21,7 +21,7 @@ use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::song::draw_settings::SLOTS;
-use crate::objects::song::Draw;
+use crate::objects::song::{Draw, Song};
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::validation::KnownNames;
@@ -189,6 +189,13 @@ fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits(
     let rows = NamedKeyswitch::layout().rows();
     let filing = Filing { read: NamedKeyswitch::from_data, written: NamedKeyswitch::slot_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
+}
+
+#[test]
+fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
+    let read = |data: &Data| Song::from_data(data, &EveryName).expect("a song it wrote reads");
+    let new = read(&Data::map_of(Vec::new()));
+    walk_every_setting(&new, None, &Song::rows(), &Filing { read, written: Song::to_data });
 }
 
 #[test]

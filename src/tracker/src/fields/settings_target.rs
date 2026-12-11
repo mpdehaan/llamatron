@@ -15,8 +15,7 @@ use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
-use llamatron_model::objects::song::rows::SongContext;
-use llamatron_model::objects::song::{Draw, Song, SongField};
+use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
@@ -370,24 +369,21 @@ impl SettingsTarget for InstrumentRef {
 }
 
 impl SettingsTarget for SongRef {
-    type SettingId = SongField;
-
-    fn described(&self, setting: SongField) -> Option<&'static Described> {
-        Some(setting.described())
-    }
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SongRef>] {
         setting_specs::song::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SongField) -> Option<Data> {
-        setting.value().own(document.song()).into_data()
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        Song::row(setting)?.value.own(document.song()).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SongField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let Some(row) = Song::row(setting) else { return };
         if let Some(song) = edited.song() {
             // A page's controls offer only values the setting holds, so the song's check passes them.
-            let _ = setting.value().store(song, &PlainValue::of(value.as_ref()));
+            let _ = row.value.store(song, &PlainValue::of(value.as_ref()));
         }
     }
 
@@ -395,11 +391,10 @@ impl SettingsTarget for SongRef {
         true
     }
 
-    fn row_facts(&self, document: &Document, setting: SongField) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
         let song = document.song();
         let around = SongContext { set: document.setlist() };
-        let settings_only = song.with_settings_only();
-        Some(RowFacts::of(&setting.row(), song, &around, &settings_only))
+        Some(RowFacts::of(&Song::row(setting)?, song, &around, &song.with_settings_only()))
     }
 }
 

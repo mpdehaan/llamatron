@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::song;
 use llamatron_strings::characters;
 
 use super::{
@@ -232,7 +234,7 @@ pub(super) fn live_edit_lines(
     document.change_set(|setlist| {
         if let Some(song) = setlist.song_mut(name) {
             // The live edit's tempo is one the set takes.
-            let _ = song.set_tempo(Some(Rational::whole(LIVE_EDIT_TEMPO)));
+            let _ = song.set(&song::TEMPO, Some(Rational::whole(LIVE_EDIT_TEMPO)));
         }
     });
     sender.lines.push("edit asap".to_string());

@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::ChordQualityWords;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
+use llamatron_model::objects::song;
 
 use crate::fields::field::Field;
 use crate::music::numerals::{half_steps_above, triad_quality, FIFTH_STEPS, THIRD_STEPS};
@@ -39,7 +41,7 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
 }
 
 fn degrees_shape(app: &App) -> Vec<i64> {
-    let Some(scale) = app.document.song().scale_name() else {
+    let Some(scale) = app.document.song().own(&song::SCALE) else {
         return MAJOR_SHAPE.to_vec();
     };
     let shape = scale_half_steps(app.document.setlist(), &scale);

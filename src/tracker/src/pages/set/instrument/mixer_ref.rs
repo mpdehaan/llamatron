@@ -8,8 +8,9 @@ use std::rc::Rc;
 
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::MixerWords;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 
@@ -41,9 +42,14 @@ impl MixerRef {
     fn stored_in(self, song: &Song) -> Option<Data> {
         match self {
             MixerRef::Submixer(index) => {
-                song.mixers().and_then(Data::as_list).and_then(|mixers| mixers.get(index)).cloned()
+                let mixers = song.own(&song::MIXERS);
+                mixers
+                    .as_ref()
+                    .and_then(Data::as_list)
+                    .and_then(|mixers| mixers.get(index))
+                    .cloned()
             }
-            MixerRef::Master => song.master().cloned(),
+            MixerRef::Master => song.own(&song::MASTER),
         }
     }
 
@@ -100,15 +106,15 @@ impl MixerRef {
     fn set_in(self, song: &mut Song, mixer: Data) {
         // A mixer is written from a sound's own settings, so the song's check passes it.
         let _ = match self {
-            MixerRef::Submixer(_) => song.set_mixers(Some(self.mixers_of(song, mixer))),
-            MixerRef::Master => song.set_master(Some(mixer)),
+            MixerRef::Submixer(_) => song.set(&song::MIXERS, Some(self.mixers_of(song, mixer))),
+            MixerRef::Master => song.set(&song::MASTER, Some(mixer)),
         };
     }
 
     /// A song's submixers with this one's settings in its place, the others as they are.
     fn mixers_of(self, song: &Song, mixer: Data) -> Data {
-        let stored = song.mixers();
-        let mut mixers = stored.and_then(Data::as_list).unwrap_or(&[]).to_vec();
+        let stored = song.own(&song::MIXERS);
+        let mut mixers = stored.as_ref().and_then(Data::as_list).unwrap_or(&[]).to_vec();
         if let MixerRef::Submixer(index) = self {
             mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
             mixers[index] = mixer;

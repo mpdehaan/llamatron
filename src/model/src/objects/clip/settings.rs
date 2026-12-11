@@ -27,13 +27,13 @@ use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
-use crate::objects::row_choices::plain_choices;
+use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene;
 pub use crate::objects::scene::{
     ARTICULATE, CHAINS, DENSITY, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::objects::setlist::Setlist;
-use crate::objects::song::Song;
+use crate::objects::song::{self, Song};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults::DEFAULT_REPEAT;
 use crate::schema::tables::limits::MAX_CLIP_REPEAT;
@@ -189,8 +189,7 @@ fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> 
 }
 
 fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
-    let scales = around.set.items(SetSectionWords::SCALES);
-    plain_choices(&scales.iter().map(|(name, _)| name.clone()).collect::<Vec<String>>())
+    scale_choices(around.set)
 }
 
 /// The song's tracks but the clip's own, in the song's order.
@@ -225,6 +224,6 @@ fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let scene = around.song.scenes().get(around.scene);
     let scale =
-        scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.scale_name());
+        scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.own(&song::SCALE));
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

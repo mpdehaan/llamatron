@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{errors, messages};
@@ -76,7 +76,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
     match track.own(&track::GROOVE) {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
-            let song_groove = song.groove();
+            let song_groove = song.get(&song::GROOVE);
             let from_song = InheritedLabel { value: &song_groove, above: Above::Song };
             from_song.shown()
         }

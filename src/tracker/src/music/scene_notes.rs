@@ -16,7 +16,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{clip, scene};
 use llamatron_strings::template::shortest_float;
 
@@ -218,7 +218,7 @@ pub fn scene_notes(
         }
         end = end.max(starts[*row_index] + longest);
     }
-    let signature = song.time_signature();
+    let signature = song.get(&song::TIME_SIGNATURE);
     Ok(SceneNotes {
         tracks_reading_draws: marked
             .iter()
@@ -263,14 +263,14 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
         tempo_source = marks::MSG_SCENE_VIEW_FROM_SCENE;
     }
     let own_scale = scene.own(&scene::SCALE);
-    let scale = own_scale.clone().or_else(|| song.scale_name());
+    let scale = own_scale.clone().or_else(|| song.own(&song::SCALE));
     let scale_source = if own_scale.is_some() {
         marks::MSG_SCENE_VIEW_FROM_SCENE
     } else {
         marks::MSG_SCENE_VIEW_FROM_SONG
     };
     let (groove, groove_source) = match scene.own(&scene::GROOVE) {
-        None => (song.groove(), marks::MSG_SCENE_VIEW_FROM_SONG),
+        None => (song.get(&song::GROOVE), marks::MSG_SCENE_VIEW_FROM_SONG),
         Some(GrooveChoice::Without) => {
             (marks::MSG_SCENE_VIEW_NO_GROOVE.to_string(), marks::MSG_SCENE_VIEW_FROM_SCENE)
         }

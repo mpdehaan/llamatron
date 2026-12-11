@@ -8,7 +8,6 @@
 use llamatron_core::data::Data;
 
 use crate::constants::problem_keys;
-use crate::objects::rename::Rename;
 use crate::schema::tables::settings::Setting;
 use crate::schema::validation::{check, taken, InvalidValue, KnownNames};
 
@@ -115,20 +114,6 @@ impl Holder {
         }
         self.values[place] = value;
         Ok(())
-    }
-
-    /// Follows a rename through one setting's value: where it is the old name, or each of a list's items that is.
-    pub(crate) fn follow_rename(&mut self, name: &str, rename: &Rename<'_>) {
-        if let Some(value) = self.value_mut(name) {
-            rename.follow_in(value);
-        }
-    }
-
-    /// Takes a setting out where it holds a name.
-    pub(crate) fn forget_name(&mut self, name: &str, held: &str) {
-        if self.get(name).and_then(Data::as_str) == Some(held) {
-            self.put(name, None);
-        }
     }
 
     /// A setting's value, to change in place, where the setting holds one.

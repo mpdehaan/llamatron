@@ -16,7 +16,7 @@ use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{instrument_previews, scene, track};
 use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
@@ -119,7 +119,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
             if !clip_plays(clip, name) {
                 continue;
             }
-            let from_song = || song.scale_name();
+            let from_song = || song.own(&song::SCALE);
             let from_above = || scene.own(&scene::SCALE).or_else(from_song);
             names.extend(clip.own(&clip::SCALE).or_else(from_above));
         }
@@ -156,7 +156,7 @@ pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<Stri
         return scales_of_preview(setlist, instrument);
     }
     let names = if clip_slots_naming(setlist, SetSectionWords::PATTERNS, name).is_empty() {
-        song.scale_name().into_iter().collect()
+        song.own(&song::SCALE).into_iter().collect()
     } else {
         scales_for_pattern(setlist, name)
     };
@@ -191,7 +191,7 @@ pub fn scale_root(setlist: &Setlist, name: &str) -> String {
 }
 
 pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
-    let mut names: Vec<String> = song.scale_name().into_iter().collect();
+    let mut names: Vec<String> = song.own(&song::SCALE).into_iter().collect();
     names.extend(scales_for_pattern(setlist, name));
     names
         .iter()

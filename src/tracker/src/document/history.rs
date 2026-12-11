@@ -5,12 +5,13 @@
 
 use std::collections::VecDeque;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::setlist::{SetField, Setlist};
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
@@ -132,13 +133,16 @@ fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -
 /// What an undo says changed for the first of the song's settings that differs between two copies of the song.
 fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
     let changes = [
-        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own_tempo() != arriving.own_tempo()),
+        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own(&song::TEMPO) != arriving.own(&song::TEMPO)),
         (
             messages::MSG_SONG_TIME_SIGNATURE_CHANGED,
-            leaving.own_time_signature() != arriving.own_time_signature(),
+            leaving.own(&song::TIME_SIGNATURE) != arriving.own(&song::TIME_SIGNATURE),
         ),
-        (messages::MSG_SONG_SCALE_CHANGED, leaving.scale_name() != arriving.scale_name()),
-        (messages::MSG_SONG_GROOVE_CHANGED, leaving.own_groove() != arriving.own_groove()),
+        (messages::MSG_SONG_SCALE_CHANGED, leaving.own(&song::SCALE) != arriving.own(&song::SCALE)),
+        (
+            messages::MSG_SONG_GROOVE_CHANGED,
+            leaving.own(&song::GROOVE) != arriving.own(&song::GROOVE),
+        ),
     ];
     changes.into_iter().find(|(_, changed)| *changed).map(|(said, _)| said)
 }

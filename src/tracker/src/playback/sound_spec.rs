@@ -12,7 +12,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
 use llamatron_synthesis::constants::file_format::{FilterSharing, SoundWords};
 use llamatron_synthesis::constants::spec::{
@@ -118,13 +118,14 @@ pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
 /// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
 /// them, the submixer and the effect blocks of each FluidSynth channel.
 pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
-    let stored = song.mixers().and_then(Data::as_list).unwrap_or_default();
-    let master = song.master();
+    let mixers = song.own(&song::MIXERS);
+    let stored = mixers.as_ref().and_then(Data::as_list).unwrap_or_default();
+    let master = song.own(&song::MASTER);
     let submixers = (0..SUBMIXERS).map(|place| mixer_spec(stored.get(place))).collect();
     let fluid_submixers = fluid.submixers.iter().copied().map(Data::whole).collect();
     Data::map_of(vec![
         (spec::MIXERS, Data::List(submixers)),
-        (spec::MASTER, mixer_spec(master)),
+        (spec::MASTER, mixer_spec(master.as_ref())),
         (spec::FLUID_SUBMIXERS, Data::List(fluid_submixers)),
         (spec::FLUID_EFFECTS, Data::List(fluid.effects.clone())),
     ])
