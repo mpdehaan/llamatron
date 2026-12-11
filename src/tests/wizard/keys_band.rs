@@ -28,12 +28,10 @@ use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
-use llamatron_tests::{built_ins_of, ClipPlace};
+use llamatron_tests::{built_ins_of, ClipPlace, RENDER_SEED};
 
 const SONG: &str = "made with keys and band styles";
 const SEEDS: [i64; 2] = [1, 17];
-/// The seed the made songs are played under.
-const RENDER_SEED: i64 = 7;
 /// The beats of a bar of four, counted and as a length of a list.
 const BEATS_IN_A_BAR: i128 = 4;
 const BEATS: usize = BEATS_IN_A_BAR as usize;

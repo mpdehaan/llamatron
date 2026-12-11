@@ -13,12 +13,10 @@ use llamatron_midi::MELODIC_CHANNELS;
 use llamatron_model::file::constants::file_format::{InstrumentKind, SetSectionWords};
 use llamatron_model::objects::instrument::KIND;
 use llamatron_model::objects::track::Track;
-use llamatron_tests::read_set;
+use llamatron_tests::{read_set, RENDER_SEED};
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::transport::routes;
-
-const SEED: i64 = 7;
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";
 const SILENT_TRACK: &str = "silent melody";
 const IMPORTED: &str = "imported song";
@@ -52,7 +50,8 @@ fn a_copy_of_a_melodic_track_past_the_last_channel_is_off_and_one_of_a_drum_trac
 fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it_can_play() {
     let setlist = read_set(FULL_SET);
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders");
+    let grid =
+        SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render().expect("the song renders");
     let (_, bytes) =
         song_file(&grid, spec::SONG, SongFileKind::GeneralMidi).expect("the file writes");
     let import = MidiImport::new(&bytes).expect("the file reads back");

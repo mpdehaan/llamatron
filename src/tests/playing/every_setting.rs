@@ -26,12 +26,11 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{Described, Plain, Setting};
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_tests::test_names;
+use llamatron_tests::{test_names, RENDER_SEED};
 use llamatron_tracker::constants::spec;
 
-/// What the small set names its things, and the seed it renders with.
+/// What the small set names its things.
 const SCALE: &str = "C Major";
-const SEED: i64 = 7;
 /// The pattern's steps and the degrees they play.
 const STEPS: i128 = 4;
 const DEGREES: [i128; 4] = [1, 2, 3, 4];
@@ -287,7 +286,7 @@ fn unplayed(place: SettingLevel, name: &'static str, value: &Data) -> Option<Str
         }
     };
     let song = setlist.song(spec::SONG)?;
-    let rendered = SongRealizer::new(&setlist, song, Some(SEED)).render();
+    let rendered = SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render();
     rendered.err().map(|problem| format!("{place:?} {name}: {problem:?}"))
 }
 
@@ -322,7 +321,7 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
             }
         };
         let song = setlist.song(spec::SONG).expect("the small set's song");
-        if let Err(problem) = SongRealizer::new(&setlist, song, Some(SEED)).render() {
+        if let Err(problem) = SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render() {
             refused.push(format!("{style:?}: {problem:?}"));
         }
     }

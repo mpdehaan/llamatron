@@ -24,6 +24,7 @@ use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK,
 };
+use llamatron_tests::RENDER_SEED;
 use llamatron_tracker::document::Document;
 
 const SONG: &str = "made by the wizard";
@@ -56,8 +57,9 @@ fn made_document(choices: &WizardChoices) -> Document {
 #[cfg(test)]
 fn assert_made_song_plays(choices: &WizardChoices, label: &str) {
     let chart = Chart::write(choices);
-    let grid =
-        made_document(choices).rendered().unwrap_or_else(|problem| panic!("{label}: {problem}"));
+    let grid = made_document(choices)
+        .rendered(Some(RENDER_SEED))
+        .unwrap_or_else(|problem| panic!("{label}: {problem}"));
     assert_eq!(grid.rows.len(), chart.sections.len(), "{label}");
     for (row, section) in grid.rows.iter().zip(&chart.sections) {
         let length = row.length().expect("the row has a length");
@@ -94,7 +96,9 @@ fn assert_subgenres_songs_play(subgenre: &'static Subgenre) {
 
 #[test]
 fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
-    let grid = made_document(&arena_rock_choices(SEEDS[0])).rendered().expect("the song plays");
+    let grid = made_document(&arena_rock_choices(SEEDS[0]))
+        .rendered(Some(RENDER_SEED))
+        .expect("the song plays");
     let first = grid.columns.first().expect("the song has tracks");
     assert_eq!(first.name, MSG_WIZARD_CHORDS_TRACK);
     assert!(first.mute);

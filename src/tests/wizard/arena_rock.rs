@@ -35,11 +35,9 @@ use llamatron_strings::song_wizard::{
 };
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::ROTARY;
-use llamatron_tests::{built_ins_of, ClipPlace};
+use llamatron_tests::{built_ins_of, ClipPlace, RENDER_SEED};
 
 const SONG: &str = "arena rock song";
-/// The seed the made song is played under.
-const RENDER_SEED: i64 = 7;
 /// The pitch classes of a power chord: its root and its fifth.
 const ROOT_AND_FIFTH: usize = 2;
 const SEEDS: [i64; 2] = [1, 17];

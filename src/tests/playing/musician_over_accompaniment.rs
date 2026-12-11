@@ -12,9 +12,8 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
+use llamatron_tests::RENDER_SEED;
 use llamatron_tracker::constants::spec;
-
-const SEED: i64 = 7;
 /// The octave the clip's chords are written in.
 const MIDDLE_OCTAVE: i64 = 4;
 /// The bars the clip writes.
@@ -32,7 +31,8 @@ fn very_busy(instrument: &str) -> GeneratorSettings {
 fn clip_length(accompaniment: &GeneratorSettings, musician: &GeneratorSettings) -> Rational {
     let set = played_by_musician_c_then_f(accompaniment, musician, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let grid =
+        SongRealizer::new(&set, song, Some(RENDER_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     clip.total_length().expect("the clip's length")
 }

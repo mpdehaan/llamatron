@@ -332,8 +332,9 @@ impl Document {
         format!("{}_{}", self.title(), self.current)
     }
 
-    pub fn rendered(&self) -> Result<ExportedSong, String> {
-        SongRealizer::new(&self.setlist, self.song(), None).render().map_err(|error| match error {
+    /// Without a seed every call is a new take, as playing and exporting must be; a test gives one to repeat a take.
+    pub fn rendered(&self, seed: Option<i64>) -> Result<ExportedSong, String> {
+        SongRealizer::new(&self.setlist, self.song(), seed).render().map_err(|error| match error {
             RenderError::Refused(problem) => problem,
         })
     }
@@ -385,7 +386,7 @@ mod conversion_tests {
         let chain = opened.document.setlist().chain(chain);
         let steps = chain.expect("the chain stays").steps();
         assert_eq!(steps.len(), 1, "the chain's other step stays");
-        assert!(opened.document.rendered().is_ok());
+        assert!(opened.document.rendered(None).is_ok());
         let text = opened.document.file_text();
         assert!(Setlist::read_text(&text).is_ok());
     }

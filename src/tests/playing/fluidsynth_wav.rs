@@ -7,12 +7,10 @@
 use std::path::PathBuf;
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_tests::read_set;
+use llamatron_tests::{read_set, RENDER_SEED};
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::wav::{export, fluidsynth_installed, read_wave};
-
-const SEED: i64 = 7;
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
 /// it, and the same with a darkening effect on its own FX tab.
 const PLAIN: &str = "playing/fluidsynth_wav_plain.yml";
@@ -25,7 +23,8 @@ const DARKER_BY: f64 = 0.9;
 fn exported(set: &str) -> Vec<f64> {
     let setlist = read_set(set);
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders");
+    let grid =
+        SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render().expect("the song renders");
     let document = Document::new(setlist.clone(), None);
     let file_name = set.replace('/', "_").replace(".yml", ".wav");
     let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));

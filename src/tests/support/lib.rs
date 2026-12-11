@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tests share: where the sets are and a set read from its file, and the built-in sounds made as data.
+//! What the tests share: where the sets are and a set read from its file, the seed a song plays from, and the
+//! built-in sounds made as data.
 
 use std::path::{Path, PathBuf};
 
@@ -13,6 +14,9 @@ use crate::test_names::SETS_FOLDER;
 pub mod accompaniments;
 pub mod sounds;
 pub mod test_names;
+
+/// The seed every test plays a song from, so that its random parts make the same take each run.
+pub const RENDER_SEED: i64 = 7;
 
 /// The built-in generators a track's clip in a scene of a song plays through, in the order they run, each its kind
 /// and its settings; none where the song, the clip or the track is missing.

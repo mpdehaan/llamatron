@@ -181,7 +181,7 @@ pub fn export_song(
     if song.track_names().is_empty() || song.scenes().is_empty() {
         return Err(errors::ERR_NOTHING_TO_EXPORT.to_string());
     }
-    let grid = document.rendered()?;
+    let grid = document.rendered(None)?;
     let name = document.export_name();
     for earlier in earlier_files(kind, directory, &name) {
         std::fs::remove_file(&earlier)
