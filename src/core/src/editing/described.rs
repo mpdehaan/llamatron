@@ -13,6 +13,7 @@ use crate::editing::column::Column;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::kind::ValueKind;
+use crate::editing::kinds::whole_list::WholeListKind;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::row::{CellLine, Readout, SettingRow};
@@ -63,7 +64,7 @@ pub trait HasLayout<C = ()>: HasSettings {
 
     /// Its settings' words in the file, in its file's order.
     fn names() -> Vec<&'static str> {
-        Self::layout().entries.iter().map(|entry| entry.name).collect()
+        Self::layout().filed_entries().map(|entry| entry.name).collect()
     }
 }
 
@@ -120,6 +121,29 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             offering: None,
             above: None,
         }
+    }
+
+    /// The entry of one place of a list setting, counted from 0, reading and storing that place alone, such as one of a
+    /// drum's knobs.
+    pub fn place(
+        setting: &'static SettingDeclaration<WholeListKind>,
+        place: usize,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            id: setting.id().at(place),
+            value: Box::new(move || place_value(setting, place)),
+            ..ObjectSetting::of(setting)
+        }
+    }
+
+    /// The setting's id where the entry stands, by which a tab places it.
+    pub fn id(&self) -> SettingId {
+        self.id
+    }
+
+    /// The entry, under a label of its own in place of its setting's, such as a knob's.
+    pub fn labeled(self, label: &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { label, ..self }
     }
 
     /// The entry, shown only while the object says so.
@@ -192,6 +216,25 @@ fn key_value<O: HasSettings, K: ValueKind>(
     };
     let store = move |object: &mut O, plain: &PlainValue| set(object, typed_value(setting, plain)?);
     ValueAccess::plain(own, store, played)
+}
+
+/// One place of a list setting's value, read and stored through the object's store: storing it keeps the list's other
+/// places, and nothing puts the place back to its default.
+fn place_value<O: HasSettings>(
+    setting: &'static SettingDeclaration<WholeListKind>,
+    place: usize,
+) -> ValueAccess<O> {
+    let own = move |object: &O| object.own(setting).and_then(|list| list.get(place).copied());
+    let played = move |object: &O| object.get(setting).get(place).copied().unwrap_or_default();
+    let store = move |object: &mut O, value: Option<i64>| {
+        let left_out = setting.default_value().get(place).copied();
+        let mut list = object.get(setting);
+        if let Some(item) = list.get_mut(place) {
+            *item = value.or(left_out).unwrap_or_default();
+        }
+        object.set(setting, Some(list))
+    };
+    ValueAccess::of(own, store, played)
 }
 
 fn plain_of<K: ValueKind>(setting: &SettingDeclaration<K>, value: Option<K::Value>) -> PlainValue {
@@ -277,7 +320,7 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
     /// key's nearest value, such as a number past its range its range's end, or is left out to play its start.
     pub fn settings_of(&self, data: &Data) -> Settings {
         let mut taken = Vec::new();
-        for entry in &self.entries {
+        for entry in self.filed_entries() {
             let Some(value) = data.get(entry.name).filter(|value| !value.is_null()) else {
                 continue;
             };
@@ -287,14 +330,23 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
             };
             taken.extend(used.map(|used| (entry.name, used)));
         }
-        Settings::read(&Data::map_of(taken), self.entries.iter().map(|entry| entry.name))
+        Settings::read(&Data::map_of(taken), self.filed_entries().map(|entry| entry.name))
+    }
+
+    /// Each entry that reads and writes its setting in the file: the first of the entries sharing its word, such as the
+    /// places of one list.
+    fn filed_entries(&self) -> impl Iterator<Item = &ObjectSetting<O, C>> {
+        let first = |(at, entry): &(usize, &ObjectSetting<O, C>)| {
+            self.entries[..*at].iter().all(|earlier| earlier.name != entry.name)
+        };
+        self.entries.iter().enumerate().filter(first).map(|(_, entry)| entry)
     }
 
     /// The object's settings as its data writes them, in the file's order: each set to other than its start, an
     /// optional one whenever set.
     pub fn written(&self, settings: &Settings) -> Vec<(&'static str, Data)> {
         let written = |entry: &ObjectSetting<O, C>| Some((entry.name, (entry.written)(settings)?));
-        self.entries.iter().filter_map(written).collect()
+        self.filed_entries().filter_map(written).collect()
     }
 
     /// The object's data: its heading, then its settings in the file's order.
@@ -523,6 +575,26 @@ mod tests {
         let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         let measure = entry.row().measured.map(|measure| measure(&panel));
         assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
+    }
+
+    #[test]
+    fn a_place_of_a_list_stores_that_place_alone_under_its_own_label_and_refuses_past_its_limits() {
+        const COUNT: usize = 3;
+        static LEVELS: SettingDeclaration<WholeListKind> = SettingDeclaration::new(
+            LEVEL_NAME,
+            LEVEL_LABEL,
+            WholeListKind::of(COUNT, 0, LEVEL_HIGHEST),
+        )
+        .defaulting_to(&[LEVEL_START; COUNT]);
+        let second =
+            ObjectSetting::<LevelAndDepthPanel>::place(&LEVELS, 1).labeled(DEPTH_LABEL).row();
+        assert_eq!(second.label, DEPTH_LABEL);
+        let mut panel = panel_of(Vec::new());
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        assert_eq!(panel.get(&LEVELS), [LEVEL_START, LEVEL_HIGHEST, LEVEL_START]);
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert_eq!(panel.get(&LEVELS), [LEVEL_START; COUNT]);
     }
 
     #[test]

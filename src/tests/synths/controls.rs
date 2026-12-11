@@ -9,7 +9,6 @@ use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentKind, InstrumentRole, InstrumentWords, TrackWords,
 };
@@ -158,10 +157,8 @@ fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
 
 /// How a setting is shown for a type of part: its type's own way where it has one, else the setting's.
 fn kind_of(part_type: &str, setting: &str) -> Option<Control> {
-    // A value its tab draws with fields of its own, such as Basic's oscillators, or a row of gauges, such as a drum's
-    // knobs, is tried by the tests of those fields.
-    setting_control(part_type, setting)
-        .filter(|control| !matches!(control, Control::ByTab | Control::Gauges { .. }))
+    // A value its tab draws with fields of its own, such as Basic's oscillators, is tried by the tests of those fields.
+    setting_control(part_type, setting).filter(|control| !matches!(control, Control::ByTab))
 }
 
 /// The values a setting can be moved to, at the ends of its range and each choice.
@@ -180,14 +177,13 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
         Control::Steps { values: numbers, .. } => {
             numbers.iter().map(|number| Data::whole(*number)).collect()
         }
-        Control::Note => vec![Data::whole(MIN_MIDI_NUMBER), Data::whole(MAX_MIDI_NUMBER)],
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::Zoned { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
         Control::Arpeggio => {
             let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
             vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]
         }
-        Control::Part | Control::ByTab | Control::Gauges { .. } => Vec::new(),
+        Control::Part | Control::ByTab => Vec::new(),
     }
 }
 

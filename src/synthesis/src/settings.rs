@@ -16,10 +16,9 @@ use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::shown::Visibility;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, marks, named, synths};
+use llamatron_strings::{errors, named, synths};
 
 use crate::synth::speeds as lfo_speed;
 use crate::{Control, Preset, Setting};
@@ -46,8 +45,6 @@ impl Setting {
             | Control::Gauge { lowest, highest, .. } => Some((lowest, highest)),
             Control::Zoned { highest, .. } | Control::SidTime { highest, .. } => Some((0, highest)),
             Control::Rate { .. } => Some((0, lfo_speed::MOST_PERCENT as i64)),
-            Control::Gauges { highest, .. } => Some((0, highest)),
-            Control::Note => Some((MIN_MIDI_NUMBER, MAX_MIDI_NUMBER)),
             _ => None,
         }
     }
@@ -164,10 +161,9 @@ impl Setting {
                 Hint::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() })
             }
             Control::Bounded { unit, .. } => Hint::Gauge(Gauge::even(bounded_strides(unit))),
-            Control::Zoned { .. }
-            | Control::Rate { .. }
-            | Control::Gauges { .. }
-            | Control::Number { .. } => Hint::Gauge(Gauge::even(Strides::ONES)),
+            Control::Zoned { .. } | Control::Rate { .. } | Control::Number { .. } => {
+                Hint::Gauge(Gauge::even(Strides::ONES))
+            }
             Control::Choice { .. } | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
             Control::Arpeggio => Hint::Prompted,
@@ -188,8 +184,6 @@ impl Setting {
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, ReadoutKind::Hertz),
-            Control::Note => Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
-                .measured(fill::NAME, ReadoutKind::NoteName),
             Control::SidTime { milliseconds, .. } => {
                 Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
                     .measured(fill::MILLISECONDS, ReadoutKind::Listed(milliseconds))

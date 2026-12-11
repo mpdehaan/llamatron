@@ -16,13 +16,13 @@ use llamatron_synthesis::constants::file_format::{
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::drums::machines::MACHINES;
+use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
 use llamatron_synthesis::synth::sound::VOICE_PARTS;
 use llamatron_synthesis::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
 };
-use llamatron_synthesis::{effects, Control};
-use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
@@ -172,24 +172,33 @@ fn every_matrix_source_and_destination_offered_is_registered_and_every_registere
     assert_eq!(destinations, registered_destinations);
 }
 
-/// The choices of one of MechaDrum's settings.
-fn offered_by_mechadrum(key: &str) -> Vec<&'static str> {
-    match setting_control(spec::DRUM, key) {
-        Some(Control::Choice { choices, .. }) => choices.to_vec(),
-        _ => Vec::new(),
-    }
+/// The words a row of MechaDrum's page offers, with a machine chosen.
+fn offered_by_mechadrum(machine: &str, key: &str) -> Vec<String> {
+    let editor = oscillators::editor(spec::DRUM).expect("MechaDrum's editor");
+    let drum =
+        settings(&[(spec::TYPE, Data::text(spec::DRUM)), (spec::MACHINE, Data::text(machine))]);
+    let rows = (editor.columns)(&drum).into_iter().flat_map(|column| column.rows);
+    let row = rows.into_iter().find(|row| row.facts.setting == Some(key));
+    let choices = row.and_then(|row| row.facts.choices).unwrap_or_default();
+    choices
+        .into_iter()
+        .filter_map(|choice| choice.value.into_data()?.as_str().map(str::to_string))
+        .collect()
 }
 
 /// MechaDrum offers every machine there is, and each machine's models in the order they are in.
 #[test]
 fn mechadrum_offers_every_machine_and_every_model() {
-    let machines: BTreeSet<&str> = MACHINES.iter().map(|machine| machine.name).collect();
-    let offered: BTreeSet<&str> = offered_by_mechadrum(spec::MACHINE).into_iter().collect();
+    let machines: BTreeSet<String> =
+        MACHINES.iter().map(|machine| machine.name.to_string()).collect();
+    let offered: BTreeSet<String> =
+        offered_by_mechadrum(spec::KICK, spec::MACHINE).into_iter().collect();
     assert_eq!(offered, machines);
     for machine in MACHINES {
         let models: Vec<&str> = machine.models.iter().map(|model| model.name).collect();
-        match machine.model_key {
-            Some(key) => assert_eq!(offered_by_mechadrum(key), models, "{}", machine.name),
+        let offered = machine.model_key.map(|key| offered_by_mechadrum(machine.name, key));
+        match offered {
+            Some(offered) => assert_eq!(offered, models, "{}", machine.name),
             None => assert_eq!(models.len(), 1, "{}", machine.name),
         }
     }

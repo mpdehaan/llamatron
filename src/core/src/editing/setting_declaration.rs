@@ -26,14 +26,23 @@ impl Wording {
     }
 }
 
-/// A key named with its kind set aside, so that settings of several kinds stand in one list.
+/// A key named with its kind set aside, so that settings of several kinds stand in one list; one place of a list setting,
+/// such as one of a drum's knobs, is named apart from the list's other places.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct SettingId(&'static str);
+pub struct SettingId {
+    name: &'static str,
+    place: Option<usize>,
+}
 
 impl SettingId {
     /// The setting's word in the file.
     pub fn name(self) -> &'static str {
-        self.0
+        self.name
+    }
+
+    /// The id of one place of the list setting, counted from 0.
+    pub const fn at(self, place: usize) -> SettingId {
+        SettingId { name: self.name, place: Some(place) }
     }
 }
 
@@ -113,7 +122,7 @@ impl<K: ValueKind> SettingDeclaration<K> {
     }
 
     pub const fn id(&self) -> SettingId {
-        SettingId(self.name)
+        SettingId { name: self.name, place: None }
     }
 
     pub fn label(&self) -> &'static str {

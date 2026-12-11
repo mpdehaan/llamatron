@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A drum instrument: its machine and knobs, its choke group, and the pitch its recipes are played at.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_synthesis::drums::machines::machine;
-use llamatron_synthesis::synth::oscillators::drum_voice::DrumVoiceSettings;
+use llamatron_synthesis::synth::oscillators::drum_voice::{model_of, CHOKE, MACHINE, OVERLAP};
 
 const RECIPES_TUNED_AT: f64 = 60.0;
 
@@ -20,21 +21,21 @@ pub struct Drum {
 }
 
 /// The recipe of a voice's machine and its model, or none for a machine there is not.
-fn recipe(voice: &DrumVoiceSettings) -> &'static str {
-    machine(voice.machine()).map_or("", |machine| machine.recipe(voice.model()))
+fn recipe(voice: &impl HasSettings) -> &'static str {
+    machine(voice.get(&MACHINE)).map_or("", |machine| machine.recipe(model_of(voice)))
 }
 
 impl Drum {
-    /// The drum a voice describes, playing at its own pitch on a note.
-    pub(super) fn compiled(voice: &DrumVoiceSettings, tuned_from: f64) -> Drum {
+    /// The drum a voice describes, with the knobs its hits play, playing at its own pitch on a note.
+    pub(super) fn compiled(voice: &impl HasSettings, knobs: Vec<i64>, tuned_from: f64) -> Drum {
         // A Choke of 0 chokes nothing; any other group is choked by the drums of its own number.
-        let choke = Some(voice.choke()).filter(|group| *group != 0);
+        let choke = Some(voice.get(&CHOKE)).filter(|group| *group != 0);
         Drum {
             recipe: recipe(voice),
-            // The knobs as written: a hit falls back to the middle of a knob left out, and seeds its noise from these.
-            knobs: voice.knobs().as_written().into_iter().map(|knob| knob as f64).collect(),
+            // A hit falls back to the middle of a knob left out, and seeds its noise from these.
+            knobs: knobs.into_iter().map(|knob| knob as f64).collect(),
             choke,
-            overlap: voice.overlap(),
+            overlap: voice.get(&OVERLAP),
             tuned_from,
         }
     }

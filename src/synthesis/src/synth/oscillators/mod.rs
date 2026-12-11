@@ -38,6 +38,7 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
+use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
@@ -229,9 +230,15 @@ pub fn tuning_cents(spec: &Data) -> f64 {
 }
 
 /// How the page edits the oscillators of a type, by the type's name; None for a type its page edits by its
-/// description, such as a drum's.
+/// description, such as a kit's.
 pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
+}
+
+/// The words of the settings the oscillator type of a name holds, in its file's order, where its object lists its
+/// settings; None otherwise.
+pub fn names(name: &str) -> Option<Vec<&'static str>> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.names).map(|names| names())
 }
 
 /// How an oscillator type is built: from its spec, at a sample rate.
@@ -332,6 +339,8 @@ pub struct OscillatorEntry {
     pub tuning: fn(&Data) -> f64,
     /// None for a type its page edits by its description.
     pub editor: Option<SavedObjectAccess>,
+    /// The words of its object's settings in its file's order; None for a type its description lists.
+    pub names: Option<fn() -> Vec<&'static str>>,
     pub plays: Polyphony,
     pub range: Suitability,
     pub glide: GlideSupport,
@@ -397,6 +406,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<basic::settings::BasicOscillators>,
         tuning: tuned::<basic::settings::BasicOscillators>,
         editor: Some(SavedObjectAccess::of::<basic::settings::BasicOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
@@ -408,6 +418,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<asheville::settings::AshevilleOscillators>,
         tuning: tuned::<asheville::settings::AshevilleOscillators>,
         editor: Some(SavedObjectAccess::of::<asheville::settings::AshevilleOscillators>()),
+        names: None,
         plays: Polyphony::OneVoice,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
@@ -419,6 +430,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<sid::settings::SidOscillators>,
         tuning: tuned::<sid::settings::SidOscillators>,
         editor: Some(SavedObjectAccess::of::<sid::settings::SidOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -430,6 +442,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<pocket::settings::PocketOscillators>,
         tuning: tuned::<pocket::settings::PocketOscillators>,
         editor: Some(SavedObjectAccess::of::<pocket::settings::PocketOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -441,6 +454,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<oh3::settings::Oh3Oscillators>,
         tuning: tuned::<oh3::settings::Oh3Oscillators>,
         editor: Some(SavedObjectAccess::of::<oh3::settings::Oh3Oscillators>()),
+        names: None,
         plays: Polyphony::OneVoice,
         range: Suitability::Bass,
         glide: GlideSupport::Offered,
@@ -452,6 +466,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: |_spec, _rate| CompiledOscillators::Silent,
         tuning: untuned,
         editor: Some(SavedObjectAccess::of::<drum::DrumOscillators>()),
+        names: Some(drum::DrumOscillators::names),
         plays: Polyphony::Hits,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
@@ -463,6 +478,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: |_spec, _rate| CompiledOscillators::Silent,
         tuning: untuned,
         editor: None,
+        names: None,
         plays: Polyphony::Kit,
         range: Suitability::Kit,
         glide: GlideSupport::Never,
@@ -476,6 +492,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         editor: Some(
             SavedObjectAccess::of::<glitch_computer::settings::GlitchComputerOscillators>(),
         ),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -487,6 +504,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<glitch_drum::settings::GlitchDrumOscillators>,
         tuning: tuned::<glitch_drum::settings::GlitchDrumOscillators>,
         editor: Some(SavedObjectAccess::of::<glitch_drum::settings::GlitchDrumOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
@@ -498,6 +516,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<ultrasawrus::settings::UltrasawrusOscillators>,
         tuning: tuned::<ultrasawrus::settings::UltrasawrusOscillators>,
         editor: Some(SavedObjectAccess::of::<ultrasawrus::settings::UltrasawrusOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Chords,
         glide: GlideSupport::Offered,
@@ -509,6 +528,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<power_cart::settings::PowerCartOscillators>,
         tuning: tuned::<power_cart::settings::PowerCartOscillators>,
         editor: Some(SavedObjectAccess::of::<power_cart::settings::PowerCartOscillators>()),
+        names: None,
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,

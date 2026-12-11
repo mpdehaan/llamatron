@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Oscillators tab.
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::kind::ValueKind;
 use llamatron_model::schema::tables::limits::MAX_VOICES;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::sound::described;
-use llamatron_synthesis::Control;
 
 use super::tests::{
     built_in_fish, engine_app, engine_tabs, fish_key, instrument_of, labels_of, map, sound_of,
@@ -140,9 +140,9 @@ fn basics_tab_shows_its_one_oscillator_alone() {
 
 #[test]
 fn the_drum_machines_are_listed_by_name() {
-    let machine = described(spec::DRUM).and_then(|part| part.setting(spec::MACHINE));
-    let Some(Control::Choice { names, .. }) = machine.map(|setting| setting.control) else {
+    let KindValues::Listed(choices) = oscillators::drum_voice::MACHINE.kind().offered() else {
         panic!("Machine is a choice");
     };
+    let names: Vec<&str> = choices.iter().map(|choice| choice.shown.as_str()).collect();
     assert!(names.is_sorted(), "{names:?}");
 }

@@ -6,10 +6,12 @@
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::PERCENT;
-use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, MOST_PAN};
+use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
+use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, LEVEL, MOST_PAN, NOTE, PAN};
 use llamatron_synthesis::values::list;
 
 use crate::instrument::patch::drum::Drum;
@@ -49,13 +51,15 @@ fn sides(level: f64, pan: f64) -> StereoGains {
 impl KitVoice {
     fn compiled(spec: &Data) -> KitVoice {
         let voice = KitVoiceSettings::from_data(spec);
-        let note = voice.note();
-        let level = voice.level() as f64 / PERCENT;
+        let note = voice.get(&NOTE);
+        let level = voice.get(&LEVEL) as f64 / PERCENT;
+        // A voice's hits seed their noise from the knobs it writes, so that one leaving them out is heard apart.
+        let knobs = voice.own(&KNOBS).unwrap_or_default();
         KitVoice {
             // A kit's voice plays at its own pitch, on its own note.
-            drum: Drum::compiled(voice.voice(), note as f64),
+            drum: Drum::compiled(&voice, knobs, note as f64),
             note,
-            sides: sides(level, voice.pan() as f64),
+            sides: sides(level, voice.get(&PAN) as f64),
         }
     }
 }

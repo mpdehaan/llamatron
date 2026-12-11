@@ -82,8 +82,6 @@ impl Preset {
 pub enum Control {
     /// A whole number between its ends, typed or stepped.
     Number { lowest: i64, highest: i64 },
-    /// A MIDI note, shown by its name.
-    Note,
     /// A whole number between its ends drawn as a gauge, its value shown in its unit, or by a word where it is zero.
     Bounded { lowest: i64, highest: i64, unit: &'static str, zero: Option<&'static str> },
     /// A number between its ends drawn as a gauge, shown in its unit.
@@ -104,10 +102,8 @@ pub enum Control {
     Rate { speed: &'static str },
     /// The half steps an arpeggio steps through, typed as a list of numbers.
     Arpeggio,
-    /// A value its tab draws with fields of its own, such as Basic's oscillators or a drum's knobs.
+    /// A value its tab draws with fields of its own, such as Basic's oscillators or a kit's voices.
     ByTab,
-    /// A list of whole numbers from none to its highest, each a gauge under its own label, as many as its labels.
-    Gauges { highest: i64, labels: &'static [&'static str] },
     /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.
     Zoned { highest: i64, zones: &'static [Zone] },
 }

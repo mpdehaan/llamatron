@@ -6,15 +6,22 @@
 pub mod preset;
 mod settings;
 
+use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::format::{Format, ReadoutKind};
+use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_midi::drums::GmDrum;
-use llamatron_strings::synths;
+use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
+use llamatron_strings::text::fill;
+use llamatron_strings::{labels, marks, synths};
 
 pub use self::settings::{Kit, KitVoiceSettings};
 use super::text;
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
 use crate::constants::spec::KIT_VOICES;
-use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting};
+use crate::{declared, Control, Layout, MatrixOffers, Part, Preset, Setting};
 
 /// A voice's level where it has none of its own, in percent.
 pub const DEFAULT_LEVEL: i64 = 100;
@@ -26,15 +33,26 @@ const HATS_CHOKE: i64 = 1;
 const LEFT_TOM_PAN: i64 = -20;
 const RIGHT_TOM_PAN: i64 = 20;
 
-pub static LEVEL: Setting = Setting::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL);
-pub static PAN: Setting = Setting::new(
-    KitVoiceWords::PAN,
-    text::MSG_PAN,
-    Control::bounded(-MOST_PAN, MOST_PAN, text::MSG_PAN_UNIT),
-    Preset::Whole(0),
-);
-pub static NOTE: Setting =
-    Setting::new(KitVoiceWords::NOTE, text::MSG_NOTE, Control::Note, Preset::Whole(GmDrum::KICK));
+/// A voice's name in the kit's list, where it has one of its own.
+pub static NAME: SettingDeclaration<TypedTextKind> =
+    SettingDeclaration::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
+/// How loud a voice is, in percent, stepping by one.
+pub static LEVEL: SettingDeclaration<WholeKind> =
+    declared::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL)
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)));
+pub static PAN: SettingDeclaration<WholeKind> =
+    declared::bounded(KitVoiceWords::PAN, text::MSG_PAN, (-MOST_PAN, MOST_PAN), text::MSG_PAN_UNIT);
+/// The note that plays a voice, shown with its name.
+pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+    KitVoiceWords::NOTE,
+    text::MSG_NOTE,
+    WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER),
+)
+.shown_as(
+    Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
+        .measured(fill::NAME, ReadoutKind::NoteName),
+)
+.defaulting_to(GmDrum::KICK);
 
 const fn machine(name: &'static str) -> (&'static str, Preset) {
     (spec::MACHINE, Preset::Text(name))

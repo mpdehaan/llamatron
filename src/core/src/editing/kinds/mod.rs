@@ -10,6 +10,7 @@ pub mod one_of;
 pub mod step;
 pub mod text;
 pub mod whole;
+pub mod whole_list;
 
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;

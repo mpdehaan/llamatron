@@ -56,8 +56,9 @@ pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<Nu
     nudged.collect()
 }
 
-/// Every setting of a part's object, by its editor: a value it is nudged to through its row comes back from the part's
-/// data, a value at its start is left out of the data, and a number past its limits is refused.
+/// Every setting of a part's object, by its editor: a value it is nudged to through its row is written under its word,
+/// as the place of a list where its row is one, and comes back from the part's data, a value at its start is left out
+/// of the data, and a number past its limits is refused.
 pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
     part: &str,
     editor: &SavedObjectAccess,
@@ -67,7 +68,12 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
     assert!(!nudged.is_empty(), "{part} has settings");
     for NudgedSetting { key, name, value } in nudged {
         let stored = (editor.store)(&new, key, &value).expect("a nudged value is taken");
-        assert_eq!(stored.get(name), value.clone().into_data().as_ref(), "{part} {name}");
+        let written = stored.get(name);
+        let expected = value.clone().into_data();
+        let in_its_list = written
+            .and_then(Data::as_list)
+            .is_some_and(|items| expected.iter().any(|value| items.contains(value)));
+        assert!(written == expected.as_ref() || in_its_list, "{part} {name}");
         let rows = (editor.columns)(&stored).into_iter().flat_map(|column| column.rows);
         let read = rows.into_iter().find(|row| row.key == key).map(|row| row.facts.played);
         assert_eq!(read, Some(value), "{part} {name} comes back");

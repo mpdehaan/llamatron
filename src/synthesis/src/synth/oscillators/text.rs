@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the oscillators show: each setting's name, the names of the choices, the units and each type's name.
 
+use crate::constants::spec;
+
 pub const MSG_OSC1_HEADING: &str = "OSC 1";
 pub const MSG_OSC2_HEADING: &str = "OSC 2";
 pub const MSG_OSC3_HEADING: &str = "OSC 3";
@@ -100,13 +102,26 @@ pub const MSG_ACID_ACID_WAVE_NAMES: [&str; 2] = ["Saw", "Square"];
 pub const MSG_TUNING: &str = "Tuning";
 pub const MSG_ACID_NAME: &str = "Oh3";
 pub const MSG_MACHINE: &str = "Machine";
-pub const MSG_DRUM_MACHINE_NAMES: [&str; 8] =
-    ["Clap", "Cowbell", "Hats", "Karplus", "Kick", "Rim", "Snare", "Tom"];
-pub const MSG_KICK_MODEL_NAMES: [&str; 4] = ["Sine", "Hard", "Held", "Morph"];
-pub const MSG_SNARE_MODEL_NAMES: [&str; 2] = ["Classic", "Gated"];
-pub const MSG_CLAP_MODEL_NAMES: [&str; 2] = ["Loose", "Even"];
-pub const MSG_RIM_MODEL_NAMES: [&str; 2] = ["Plain", "Clipped"];
-pub const MSG_TOM_MODEL_NAMES: [&str; 2] = ["Skin", "Triangle"];
+/// A drum's machines and each machine's models, beside the words the file writes, in their pickers' order.
+pub static MSG_DRUM_MACHINE_NAMES: &[(&str, &str)] = &[
+    (spec::CLAP, "Clap"),
+    (spec::COWBELL, "Cowbell"),
+    (spec::HATS, "Hats"),
+    (spec::KARPLUS, "Karplus"),
+    (spec::KICK, "Kick"),
+    (spec::RIM, "Rim"),
+    (spec::SNARE, "Snare"),
+    (spec::TOM, "Tom"),
+];
+pub static MSG_KICK_MODEL_NAMES: &[(&str, &str)] =
+    &[(spec::SINE, "Sine"), (spec::HARD, "Hard"), (spec::HELD, "Held"), (spec::MORPH, "Morph")];
+pub static MSG_SNARE_MODEL_NAMES: &[(&str, &str)] =
+    &[(spec::CLASSIC, "Classic"), (spec::GATED, "Gated")];
+pub static MSG_CLAP_MODEL_NAMES: &[(&str, &str)] = &[(spec::LOOSE, "Loose"), (spec::EVEN, "Even")];
+pub static MSG_RIM_MODEL_NAMES: &[(&str, &str)] =
+    &[(spec::PLAIN, "Plain"), (spec::CLIPPED, "Clipped")];
+pub static MSG_TOM_MODEL_NAMES: &[(&str, &str)] =
+    &[(spec::SKIN, "Skin"), (spec::TRIANGLE, "Triangle")];
 pub const MSG_CHOKE: &str = "Choke";
 pub const MSG_OVERLAP: &str = "Overlap";
 pub const MSG_KNOBS: &str = "Knobs";

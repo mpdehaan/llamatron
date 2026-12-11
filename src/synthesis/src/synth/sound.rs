@@ -39,6 +39,7 @@ pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
         SoundWords::FILTER => filters::names(kind),
         spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::names(kind),
         spec::AMP => amp::names(kind),
+        OSCILLATORS => oscillators::names(kind),
         _ => None,
     };
     let described =
