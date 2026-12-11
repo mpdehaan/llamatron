@@ -37,6 +37,12 @@ pub struct ResolvedRow {
     pub is_shown: bool,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
+    /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
+    pub left_out_text: Option<&'static str>,
+    /// The names a name may not take where the object stands.
+    pub names_taken: Vec<String>,
+    /// The most characters a typed text takes; None for no limit of its own.
+    pub longest: Option<usize>,
     /// The choices that cannot be taken where the object stands.
     pub unavailable: Vec<PlainValue>,
     /// Whether Bksp puts the setting back to what it plays when left out.
@@ -76,6 +82,9 @@ impl ResolvedRow {
             control: row.control,
             is_shown: row.shown.is_shown(object, context),
             locked: row.locked.and_then(|locked| locked(object, context)),
+            left_out_text: row.left_out_text.and_then(|text| text(object, context)),
+            names_taken: row.names_taken.map_or_else(Vec::new, |names| names(object, context)),
+            longest: row.longest,
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object)),

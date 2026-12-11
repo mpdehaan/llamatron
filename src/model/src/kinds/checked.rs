@@ -22,6 +22,7 @@ use crate::schema::validation::{checked, KnownNames};
 /// A value of a typed kind, held to one of the model's checks.
 pub struct CheckedKind<V> {
     check: Check,
+    longest: Option<usize>,
     value: PhantomData<fn() -> V>,
 }
 
@@ -35,7 +36,12 @@ impl<V> Copy for CheckedKind<V> {}
 
 impl<V> CheckedKind<V> {
     pub const fn by(check: Check) -> CheckedKind<V> {
-        CheckedKind { check, value: PhantomData }
+        CheckedKind { check, longest: None, value: PhantomData }
+    }
+
+    /// The kind, a typed text of it taking at most so many characters, such as a clip's name.
+    pub const fn at_most(self, longest: usize) -> CheckedKind<V> {
+        CheckedKind { longest: Some(longest), ..self }
     }
 }
 
@@ -76,6 +82,10 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
 
     fn control(&self) -> ControlKind {
         ControlKind::Typed
+    }
+
+    fn longest(&self) -> Option<usize> {
+        self.longest
     }
 }
 

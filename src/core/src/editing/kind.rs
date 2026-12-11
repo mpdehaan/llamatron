@@ -37,4 +37,9 @@ pub trait ValueKind: Copy + 'static {
 
     /// The control that suits the kind where its key names none.
     fn control(&self) -> ControlKind;
+
+    /// The most characters a typed text of the kind takes; None for no limit of its own.
+    fn longest(&self) -> Option<usize> {
+        None
+    }
 }

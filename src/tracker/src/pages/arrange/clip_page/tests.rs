@@ -272,6 +272,26 @@ fn direction_steps_round_its_short_cycle() {
 }
 
 #[test]
+fn a_clip_of_several_patterns_shows_a_direction_it_leaves_out_as_each_patterns_own() {
+    let mut tracker = clip_of_two_patterns();
+    go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
+    let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_DIRECTION_LABEL);
+    assert!(shown.is_some_and(|shown| shown.starts_with(marks::MSG_EACH_PATTERN_DIRECTION_SHOWN)));
+}
+
+#[test]
+fn a_clips_name_takes_more_characters_than_other_names() {
+    let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
+    go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
+    press(&mut tracker, &FieldKeys::ENTER);
+    let shown = InheritedLabel { value: test_names::TUNE, above: Above::Pattern }.shown();
+    let long: String =
+        test_names::HOOK.chars().cycle().take(MAX_NAME_LENGTH as usize + 1).collect();
+    type_name(&mut tracker, &shown, &long);
+    assert_eq!(clip_name(&tracker), Some(long));
+}
+
+#[test]
 fn grab_track_with_no_other_track_says_to_add_one() {
     let mut tracker = clip_of_two_patterns();
     // Grab track stands in the column beside Direction's.

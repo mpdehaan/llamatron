@@ -18,7 +18,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::{errors, labels, messages};
+use llamatron_strings::{errors, labels, marks, messages};
 
 use super::ClipSlot;
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords, MORPH_STYLE_CHOICES};
@@ -36,7 +36,7 @@ use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TrackType;
 use crate::schema::tables::defaults::{DEFAULT_MORPH_STYLE, DEFAULT_REPEAT};
-use crate::schema::tables::limits::MAX_CLIP_REPEAT;
+use crate::schema::tables::limits::{MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT};
 use crate::schema::tables::settings::Check;
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
@@ -51,7 +51,7 @@ pub struct ClipContext<'a> {
 pub static NAME: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
     ClipSlotWords::NAME,
     labels::MSG_NAME_LABEL,
-    CheckedKind::by(Check::Name),
+    CheckedKind::by(Check::Name).at_most(MAX_CLIP_NAME_LENGTH as usize),
 );
 /// The patterns it plays, in order, all of one kind; never none.
 pub static PATTERNS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
@@ -153,7 +153,9 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
-            ObjectSetting::of(&DIRECTION).from_above(InheritedFrom::Pattern, pattern_direction),
+            ObjectSetting::of(&DIRECTION)
+                .from_above(InheritedFrom::Pattern, pattern_direction)
+                .left_out_shown_as(several_directions),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to).offering(morph_targets),
             ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
             ObjectSetting::of(&GRAB_TRACK).offering(other_tracks),
@@ -215,6 +217,12 @@ fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let direction = pattern
         .map_or(PATTERN_DIRECTION.default_value(), |pattern| pattern.get(&PATTERN_DIRECTION));
     PlainValue::Text(direction.word().into())
+}
+
+/// What a clip of several patterns shows of a direction it leaves out: each pattern plays its own.
+fn several_directions(clip: &ClipSlot, _around: &ClipContext<'_>) -> Option<&'static str> {
+    let is_several = clip.get(&PATTERNS).len() > 1;
+    is_several.then_some(marks::MSG_EACH_PATTERN_DIRECTION_SHOWN)
 }
 
 fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {

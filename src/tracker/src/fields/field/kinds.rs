@@ -36,8 +36,6 @@ pub struct NumberField<'a> {
     pub prompt: Option<String>,
     pub typed_with: TypedWith,
     pub strides: Option<Strides>,
-    /// What the number is divided by where it is shown and typed.
-    pub divisor: Option<i64>,
 }
 
 /// `leaves_out` is the choice that removes the setting, such as (none). `shown` is the text to show
@@ -146,7 +144,6 @@ impl Field {
             prompt,
             typed_with,
             strides,
-            divisor,
         } = parts;
         let control = NumberControl {
             number,
@@ -156,7 +153,6 @@ impl Field {
             strides: strides.unwrap_or(Strides::ONES),
             prompt,
             typed_with,
-            divisor,
         };
         let value = shown.unwrap_or_else(|| control.shown());
         Field::of_control(label, &value, control)

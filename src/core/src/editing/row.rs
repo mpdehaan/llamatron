@@ -51,6 +51,12 @@ pub struct SettingRow<O, C> {
     pub shown: Visibility<O, C>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
     pub locked: Option<LockRule<O, C>>,
+    /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
+    pub left_out_text: Option<LockRule<O, C>>,
+    /// The names a name may not take where the object stands; None for a row that is no name.
+    pub names_taken: Option<fn(&O, &C) -> Vec<String>>,
+    /// The most characters a typed text takes; None for no limit of its own.
+    pub longest: Option<usize>,
     /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
     /// every choice can.
     pub unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,

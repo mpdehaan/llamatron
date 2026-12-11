@@ -12,7 +12,6 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::validation::plain_data;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::document::settings::sorted_names;
@@ -159,10 +158,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         self.writer.spec
     }
 
-    /// The setting's label: its row's, else its spec's.
+    /// The setting's label, as its row gives it.
     fn label(&self) -> &'static str {
-        let spec_label = self.writer.spec.label;
-        self.facts.as_ref().map_or(spec_label, |facts| facts.label)
+        self.facts.as_ref().map_or("", |facts| facts.label)
     }
 
     /// The title of the setting's picker or prompt: its spec's, else its label.
@@ -184,24 +182,15 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
     fn above_value(&self) -> Option<(Above, String)> {
-        if let Some((above, value)) = self.facts.as_ref().and_then(|facts| facts.above.clone()) {
-            return Some((above.into(), value.choice_text().unwrap_or_default()));
-        }
-        let inherited = self.spec().inherited?;
-        Some((inherited.source, (inherited.value)(self.context.app, self.context.target)))
+        let (above, value) = self.facts.as_ref()?.above.clone()?;
+        Some((above.into(), value.choice_text().unwrap_or_default()))
     }
 
-    /// The names the setting is picked from where its row picks a name from the set's items, else where its spec finds
-    /// them; None for a setting chosen otherwise.
+    /// The names the setting is picked from where its row picks a name from the set's items; None for a setting chosen
+    /// otherwise.
     fn listed_names(&self) -> Option<Vec<String>> {
-        let facts = self.facts.as_ref();
-        let is_picked = facts.is_some_and(|facts| facts.control == ControlKind::Picked);
-        let from_row = facts.and_then(ResolvedRow::choice_values);
-        if let Some(names) = from_row.filter(|_| is_picked) {
-            return Some(names);
-        }
-        let find_names = self.spec().choices?;
-        Some(find_names(self.context.app, self.context.target))
+        let facts = self.facts.as_ref().filter(|facts| facts.control == ControlKind::Picked)?;
+        facts.choice_values()
     }
 
     fn current_text(&self) -> Option<String> {
@@ -224,10 +213,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn unset_text(&self) -> String {
         let spec = self.spec();
-        let text =
-            spec.absent_text.and_then(|absent| absent(self.context.app, self.context.target));
-        if let Some(text) = text {
-            return text;
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text) {
+            return text.to_string();
         }
         if let Some((above, value)) = self.above_value() {
             let from_above = InheritedLabel { value: &self.shown_name(&value), above };
@@ -326,8 +313,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let setlist = self.context.app.document.setlist();
         let value =
             shown_measured(&self.writer.format, ReadoutNumber { held: number, measured }, setlist);
-        let bar =
-            HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
+        let bar = HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth };
         // A gauge standing in a line of cells is drawn narrow, so that the line fits.
         let in_a_line = facts.is_some_and(|facts| facts.line.is_some());
         let layout = if in_a_line {
@@ -415,8 +401,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
-        let current =
-            own.or_else(|| self.inherited_value()).unwrap_or_else(|| self.fallback_text());
+        let current = own.or_else(|| self.inherited_value()).unwrap_or_else(|| self.default_text());
         let mut names = Vec::new();
         for choice in &choices {
             names.push(self.shown_name(choice));
@@ -446,15 +431,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         match spec.none_label {
             Some(none) => none.to_string(),
-            None => self.cell_name(&self.fallback_text()),
-        }
-    }
-
-    fn fallback_text(&self) -> String {
-        let assumed = self.spec().fallback.map(|plain| plain_data(&plain));
-        match assumed.as_ref().and_then(Data::as_str) {
-            Some(assumed) => assumed.to_string(),
-            None => self.default_text(),
+            None => self.cell_name(&self.default_text()),
         }
     }
 
@@ -628,11 +605,17 @@ fn name_setting_question<T: SettingsTarget>(
     let old = spec
         .prompt_initial
         .map_or_else(|| bound.name_text(), |initial| initial(context.app, context.target));
-    let taken = spec.taken_names.map_or(Vec::new(), |taken| taken(context.app, context.target));
+    let facts = bound.facts.as_ref();
+    let taken = facts.map_or_else(Vec::new, |facts| facts.names_taken.clone());
+    let longest = facts.and_then(|facts| facts.longest);
     let title = bound.title();
     let writer = bound.writer;
     let store = move |app: &mut App, new: &str| writer.write(app, Some(Data::text(new)));
-    NameQuestion::renaming(title, &old, taken, store).at_most(spec.max_length)
+    let question = NameQuestion::renaming(title, &old, taken, store);
+    match longest {
+        Some(most) => question.at_most(most),
+        None => question,
+    }
 }
 
 /// The field of one of a target's settings, as its row and its spec say it is drawn.

@@ -24,15 +24,9 @@ use crate::prelude::*;
 use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
-    SettingSpec {
-        build_with: Some(kind_field),
-        ..SettingSpec::new(TRACK_TYPE.id(), labels::MSG_KIND_LABEL)
-    },
+    SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(TRACK_TYPE.id()) },
     SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
-    SettingSpec {
-        build_with: Some(groove_field),
-        ..SettingSpec::new(track::GROOVE.id(), labels::MSG_GROOVE_LABEL)
-    },
+    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(track::GROOVE.id()) },
 ];
 
 /// Mute or unmute a track. Unmuting is refused when FluidSynth has no channel for the track.

@@ -10,7 +10,6 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
@@ -25,7 +24,6 @@ const TO_NONE: ResetOption =
 pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_CLIP_PROMPT),
-        max_length: MAX_CLIP_NAME_LENGTH as usize,
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
             option: "",
@@ -33,11 +31,9 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         }),
         ..SettingSpec::hints(clip::NAME.id())
     },
-    SettingSpec::hints(clip::PATTERN_ORDER.id()),
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
         descriptions: Some(StepDirection::description_of),
-        absent_text: Some(several_directions_text),
         reset: Some(ResetOption {
             legend: legends::MSG_FROM_PATTERN_WHAT,
             option: labels::MSG_PATTERN_DIRECTION_OPTION,
@@ -47,7 +43,6 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         ..SettingSpec::hints(clip::DIRECTION.id())
     },
     SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(clip::REPEAT.id()) },
-    SettingSpec::hints(clip::LOOP.id()),
     SettingSpec {
         reset: Some(TO_NONE),
         no_choices_explanation: Some(Explanation {
@@ -57,8 +52,6 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
         store_with: Some(store_morph),
         ..SettingSpec::hints(clip::MORPH_TO.id())
     },
-    SettingSpec::hints(clip::MORPH_STYLE.id()),
-    SettingSpec::hints(clip::FOLLOW_ACTION.id()),
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
         reset: Some(ResetOption {
@@ -86,11 +79,6 @@ fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
 
 fn first_pattern(app: &App, clip: &ClipRef) -> String {
     pattern_names(app, clip).into_iter().next().unwrap_or_default()
-}
-
-fn several_directions_text(app: &App, clip: &ClipRef) -> Option<String> {
-    let several = pattern_names(app, clip).len() > 1;
-    several.then(|| marks::MSG_EACH_PATTERN_DIRECTION_SHOWN.to_string())
 }
 
 pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {

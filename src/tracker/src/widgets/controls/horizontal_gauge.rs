@@ -106,7 +106,6 @@ pub struct HorizontalGauge<'a> {
     pub highest: i64,
     pub unit: &'a str,
     pub growth: Growth,
-    pub divisor: i64,
 }
 
 impl HorizontalGauge<'_> {
@@ -121,11 +120,7 @@ impl HorizontalGauge<'_> {
     }
 
     fn value(&self) -> String {
-        if self.divisor == 1 {
-            return named(self.unit, &[(fill::NUMBER, self.number.into())]);
-        }
-        let divided = self.number as f64 / self.divisor as f64;
-        named(self.unit, &[(fill::NUMBER, divided.into())])
+        named(self.unit, &[(fill::NUMBER, self.number.into())])
     }
 
     pub fn shown(&self) -> String {
@@ -169,7 +164,6 @@ mod tests {
                 highest: ends,
                 unit: synths::MSG_SOUND_PERCENT_SHOWN,
                 growth: Growth::Even,
-                divisor: 1,
             };
             gauge.shown()
         };
@@ -216,7 +210,6 @@ mod tests {
             highest,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
-            divisor: 1,
         };
         assert_eq!(full_cells(&gauge.shown()), half);
         let empty = HorizontalGauge { number: 0, ..gauge.clone() };
@@ -236,7 +229,6 @@ mod tests {
             highest,
             unit: synths::MSG_MILLISECONDS_SHOWN,
             growth: Growth::Even,
-            divisor: 1,
         };
         let logarithmic = HorizontalGauge { growth: Growth::Logarithmic, ..even.clone() };
         assert!(full_cells(&logarithmic.shown()) > full_cells(&even.shown()));

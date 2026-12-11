@@ -208,7 +208,6 @@ pub const ERR_EMPTY_NAME: &str = "a name cannot be empty";
 pub const ERR_NAME_IN_USE: &str = "the name ({name}) is already in use";
 pub const ERR_GROUP_COPY_NAME_TOO_LONG: &str = "the copy ({name}) would be longer than {most} characters";
 pub const ERR_TYPED_NOT_AN_INTEGER: &str = "({text}) is not an integer";
-pub const ERR_TYPED_NOT_A_NUMBER: &str = "({text}) is not a number";
 pub const ERR_TYPED_NOT_A_TIME_SIGNATURE: &str = "({text}) is not a time signature such as 6/8, with {lowest} to {highest} beats over one of: {units}";
 pub const ERR_CANNOT_DIVIDE_BY_ZERO: &str = "cannot divide by 0";
 pub const ERR_ADD_A_SCALE_FIRST: &str = "add a scale first, on the Scales page";

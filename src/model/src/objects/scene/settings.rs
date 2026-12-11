@@ -174,8 +174,11 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
 
     /// The scene's settings in the file's order, and its page's Settings tab.
     fn layout() -> ObjectLayout<Scene, SceneContext<'a>> {
-        let mut entries =
-            vec![ObjectSetting::of(&NAME), ObjectSetting::of(&SECTION), ObjectSetting::of(&REPEAT)];
+        let mut entries = vec![
+            ObjectSetting::of(&NAME).named_apart_from(other_scene_names),
+            ObjectSetting::of(&SECTION),
+            ObjectSetting::of(&REPEAT),
+        ];
         entries.push(
             ObjectSetting::of(&SCALE).offering(scales).from_above(InheritedFrom::Song, song_scale),
         );
@@ -217,6 +220,13 @@ pub fn tempo_ramp_key(way: &str, part: &str) -> Option<SettingId> {
         RampWayWords::OUT => TEMPO_OUT.id_of(part),
         _ => None,
     }
+}
+
+/// The names of the song's other scenes, which a scene's name may not take.
+fn other_scene_names(scene: &Scene, around: &SceneContext<'_>) -> Vec<String> {
+    let own = scene.own(&NAME);
+    let names = around.song.scenes().iter().filter_map(|other| other.own(&NAME));
+    names.filter(|name| Some(name) != own.as_ref()).collect()
 }
 
 fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<ShownChoice> {

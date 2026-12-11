@@ -25,7 +25,6 @@ use crate::widgets::controls::from_above::{Above, InheritedLabel};
 pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
-        taken_names: Some(other_scene_names),
         prompt_initial: Some(scene_name),
         ..SettingSpec::hints(scene::NAME.id())
     },
@@ -33,8 +32,6 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
         none_label: Some(marks::MSG_NONE_SHOWN),
         ..SettingSpec::hints(scene::SECTION.id())
     },
-    SettingSpec::hints(scene::REPEAT.id()),
-    SettingSpec::hints(scene::LAUNCH_TOGETHER.id()),
     SettingSpec {
         title: Some(messages::MSG_SCENE_SCALE_TITLE),
         reset: Some(ResetOption {
@@ -54,16 +51,6 @@ pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
         let number = scene.index + 1;
         named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, number.into())])
     })
-}
-
-fn other_scene_names(app: &App, scene: &SceneRef) -> Vec<String> {
-    let mut names = Vec::new();
-    for (index, other) in app.document.song().scenes().iter().enumerate() {
-        if index != scene.index {
-            names.extend(other.own(&scene::NAME));
-        }
-    }
-    names
 }
 
 fn groove_text(song: &Song, scene: &Scene) -> String {

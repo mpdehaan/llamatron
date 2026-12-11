@@ -98,6 +98,9 @@ pub struct ObjectSetting<O, C = ()> {
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     locked: Option<LockRule<O, C>>,
+    left_out_text: Option<LockRule<O, C>>,
+    names_taken: Option<fn(&O, &C) -> Vec<String>>,
+    longest: Option<usize>,
     unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
     can_clear: bool,
     above: Option<InheritedValue<O, C>>,
@@ -133,6 +136,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             offering: None,
             range: None,
             locked: None,
+            left_out_text: None,
+            names_taken: None,
+            longest: setting.kind().longest(),
             unavailable: None,
             can_clear: true,
             above: None,
@@ -229,6 +235,17 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { locked: Some(text), ..self }
     }
 
+    /// The entry, showing the text the object gives where it stands in place of a value it leaves out, such as a clip
+    /// of several patterns playing each pattern's own direction.
+    pub fn left_out_shown_as(self, text: LockRule<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { left_out_text: Some(text), ..self }
+    }
+
+    /// The entry, a name that may not be one of the names the object gives where it stands, such as another scene's.
+    pub fn named_apart_from(self, names: fn(&O, &C) -> Vec<String>) -> ObjectSetting<O, C> {
+        ObjectSetting { names_taken: Some(names), ..self }
+    }
+
     /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps
     /// over.
     pub fn unavailable(self, choices: fn(&O, &C) -> Vec<PlainValue>) -> ObjectSetting<O, C> {
@@ -287,6 +304,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             prompt: self.prompt.clone(),
             shown: self.shown,
             locked: self.locked,
+            left_out_text: self.left_out_text,
+            names_taken: self.names_taken,
+            longest: self.longest,
             unavailable: self.unavailable,
             can_clear: self.can_clear,
             above: self

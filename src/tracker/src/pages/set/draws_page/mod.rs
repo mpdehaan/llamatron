@@ -65,7 +65,6 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
         )),
         typed_with: TypedWith::SpaceOrEnter,
         strides: None,
-        divisor: None,
     })
     .with_clear(Clearing::Clear)
     .on_change(move |app, change| change_slot(app, &changed, slot, change))

@@ -9,7 +9,7 @@ use llamatron_strings::legends;
 use crate::constants::pages;
 use crate::fields::controls::FieldControl;
 use crate::fields::field::{Edit, EnterAction, Field, KeyContext};
-use crate::fields::question::{DividedRange, KeyOutcome, Question};
+use crate::fields::question::{KeyOutcome, Question};
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
@@ -66,7 +66,6 @@ pub struct NumberControl {
     pub strides: Strides,
     pub prompt: Option<String>,
     pub typed_with: TypedWith,
-    pub divisor: Option<i64>,
 }
 
 impl NumberControl {
@@ -92,14 +91,7 @@ impl NumberControl {
     pub fn question(&self, title: &str) -> Question {
         let title = title.to_string();
         let value = self.number.unwrap_or(self.start);
-        if let Some(range) = self.divided_range() {
-            return Question::Divided { title, value, range };
-        }
         Question::Number { title, value, lowest: self.lowest, highest: self.highest }
-    }
-
-    fn divided_range(&self) -> Option<DividedRange> {
-        Some(DividedRange { lowest: self.lowest?, highest: self.highest?, divisor: self.divisor? })
     }
 }
 
@@ -173,7 +165,6 @@ mod tests {
             strides: FIVES,
             prompt: None,
             typed_with: TypedWith::Enter,
-            divisor: None,
         };
         let (up, down) = (1, -1);
         let (next_up, next_down) = (40, 35);
@@ -205,7 +196,6 @@ mod tests {
             strides: GROWING,
             prompt: None,
             typed_with: TypedWith::Enter,
-            divisor: None,
         };
         let stride_at_held = 5;
         let up = 1;
@@ -240,7 +230,6 @@ mod tests {
             strides: Strides::ONES,
             prompt: None,
             typed_with: TypedWith::Enter,
-            divisor: None,
         };
         assert_eq!(
             number.question(title),
