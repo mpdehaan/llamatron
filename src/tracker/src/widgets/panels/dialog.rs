@@ -8,7 +8,7 @@ use crate::prelude::*;
 use crate::screen::drawing::{wrapped, Styles, SPACE};
 use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
@@ -159,9 +159,9 @@ fn overlay_flyout(dialog_lines: &[Text], flyout_lines: &[Text]) -> Vec<Text> {
         .collect()
 }
 
-pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> Area {
+pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> WidgetArea {
     let box_width = boxed.iter().map(Text::cell_len).max().unwrap_or(0);
-    Area {
+    WidgetArea {
         left: centered_start(screen.width, box_width.saturating_sub(shift)),
         top: centered_start(screen.height, boxed.len().saturating_sub(shift)),
         size: Size { width: box_width, height: boxed.len() },
@@ -170,7 +170,7 @@ pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> Area {
 
 pub fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
     let screen = Size { width, height: lines.len() };
-    let Area { left, top, size } = box_area(screen, boxed, shift);
+    let WidgetArea { left, top, size } = box_area(screen, boxed, shift);
     let box_width = size.width;
     for (row, box_line) in boxed.iter().enumerate() {
         let Some(line) = lines.get_mut(top + row) else {

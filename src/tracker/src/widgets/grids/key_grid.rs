@@ -8,7 +8,7 @@ use crate::screen::drawing::{padded, Canvas, Styles};
 use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
 use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
@@ -120,8 +120,11 @@ impl KeyGrid {
                 chosen: button.chosen,
             };
             draw_button(&mut canvases, button, cell);
-            let area =
-                Area { left: cell.left, top, size: Size { width: cell.width, height: CELL_LINES } };
+            let area = WidgetArea {
+                left: cell.left,
+                top,
+                size: Size { width: cell.width, height: CELL_LINES },
+            };
             map.add(map.spots().len(), area);
             column = last + 1;
         }

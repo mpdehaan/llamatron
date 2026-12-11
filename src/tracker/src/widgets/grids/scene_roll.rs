@@ -5,7 +5,7 @@
 
 use crate::prelude::*;
 use crate::screen::style::Style;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -68,10 +68,10 @@ impl SceneRoll {
         line
     }
 
-    fn cursor_cell(&self) -> Option<Area> {
+    fn cursor_cell(&self) -> Option<WidgetArea> {
         let (row, column) = self.cursor?;
         let label = self.lines.get(row)?.label.cell_len();
-        Some(Area {
+        Some(WidgetArea {
             left: label + column * self.zoom,
             top: row,
             size: Size { width: self.zoom, height: 1 },

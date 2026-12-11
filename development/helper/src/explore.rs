@@ -6,6 +6,8 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
+use llamatron_tracker::widgets::geometry::Size;
+
 use super::MISUSED;
 use crate::constants::commands;
 
@@ -16,13 +18,6 @@ pub(super) const EXPLORE_COLUMNS: usize = 80;
 pub(super) const EXPLORE_ROWS: usize = 24;
 const WIDE_COLUMNS: usize = 160;
 const WIDE_ROWS: usize = 50;
-
-/// A screen's size in cells.
-#[derive(Clone, Copy)]
-struct Size {
-    width: usize,
-    height: usize,
-}
 
 /// Every place a walk of the program reaches on each set named, at a size, or why a set could not be walked.
 fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, String> {

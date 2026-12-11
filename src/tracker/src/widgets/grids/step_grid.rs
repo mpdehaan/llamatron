@@ -4,7 +4,7 @@
 //! Draws the pattern editor's rows view.
 
 use crate::prelude::*;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::grids::pattern_grid::{
     row_lines, rule_line, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLine,
     StepSpan,
@@ -40,12 +40,12 @@ impl StepGrid {
         }
     }
 
-    fn cursor_cell(&self, row: &RowLines, top: usize) -> Option<Area> {
+    fn cursor_cell(&self, row: &RowLines, top: usize) -> Option<WidgetArea> {
         if row.heading {
             return self.cursor_heading(row, top);
         }
         let (step, line) = row.selected?;
-        Some(Area {
+        Some(WidgetArea {
             left: self.widths.cell_column(self.first, step)?,
             top: top + line,
             size: Size { width: self.widths.cell, height: 1 },
@@ -54,9 +54,13 @@ impl StepGrid {
 
     /// Where a section heading the cursor stands on is drawn: its label, which the page draws reversed, since a
     /// heading has no cells.
-    fn cursor_heading(&self, row: &RowLines, top: usize) -> Option<Area> {
+    fn cursor_heading(&self, row: &RowLines, top: usize) -> Option<WidgetArea> {
         let line = row.label_kinds.iter().position(|kind| matches!(kind, LabelKind::Reversed))?;
-        Some(Area { left: 0, top: top + line, size: Size { width: self.widths.label, height: 1 } })
+        Some(WidgetArea {
+            left: 0,
+            top: top + line,
+            size: Size { width: self.widths.label, height: 1 },
+        })
     }
 }
 

@@ -3,29 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Records where things were drawn on the screen.
 
-use crate::widgets::geometry::Area;
+use crate::widgets::geometry::WidgetArea;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {
     pub id: usize,
-    pub area: Area,
+    pub area: WidgetArea,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Regions {
-    pub header: Option<Area>,
-    pub body: Option<Area>,
-    pub status: Option<Area>,
-    pub legend: Option<Area>,
-    pub dialog: Option<Area>,
+pub struct PageRegions {
+    pub header: Option<WidgetArea>,
+    pub body: Option<WidgetArea>,
+    pub status: Option<WidgetArea>,
+    pub legend: Option<WidgetArea>,
+    pub dialog: Option<WidgetArea>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Map {
     spots: Vec<Spot>,
-    cursor: Option<Area>,
+    cursor: Option<WidgetArea>,
     place: String,
-    pub regions: Regions,
+    pub regions: PageRegions,
 }
 
 impl Map {
@@ -33,7 +33,7 @@ impl Map {
         Map { regions: self.regions, ..Map::default() }
     }
 
-    pub fn mark_cursor(&mut self, area: Area) {
+    pub fn mark_cursor(&mut self, area: WidgetArea) {
         self.cursor = Some(area);
     }
 
@@ -45,12 +45,12 @@ impl Map {
         &self.place
     }
 
-    pub fn cursor(&self) -> Option<Area> {
+    pub fn cursor(&self) -> Option<WidgetArea> {
         self.cursor
     }
 
     pub fn below(&self, lines: usize) -> Map {
-        let move_down = |area: Area| Area { top: area.top + lines, ..area };
+        let move_down = |area: WidgetArea| WidgetArea { top: area.top + lines, ..area };
         Map {
             spots: self
                 .spots
@@ -63,7 +63,7 @@ impl Map {
         }
     }
 
-    pub fn add(&mut self, id: usize, area: Area) {
+    pub fn add(&mut self, id: usize, area: WidgetArea) {
         self.spots.push(Spot { id, area });
     }
 

@@ -10,7 +10,7 @@ use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
 use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
@@ -89,7 +89,7 @@ impl ButtonRow {
             let chosen = Some(index) == self.selected;
             self.box_button(&mut lines, button, chosen);
             let size = Size { width: button.inner_width() + BORDERS, height: BOXED_LINES };
-            map.add(index, Area { left, top: 0, size });
+            map.add(index, WidgetArea { left, top: 0, size });
             left += size.width;
         }
         lines
@@ -107,7 +107,7 @@ impl ButtonRow {
                 style_of(if has_cursor { TextRole::Chosen } else { TextRole::Plain }),
             );
             let size = Size { width: line.cell_len(), height: 1 };
-            map.add(index, Area { left: 0, top: index, size });
+            map.add(index, WidgetArea { left: 0, top: index, size });
             lines.push(line);
         }
         lines

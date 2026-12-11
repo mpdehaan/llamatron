@@ -14,7 +14,7 @@ use crate::keys::bindings::{Binding, Keys};
 use crate::keys::shown::first_key;
 use crate::keys::stepping::StepWay;
 use crate::main::tracker::Tracker;
-use crate::widgets::geometry::Area;
+use crate::widgets::geometry::WidgetArea;
 use crate::widgets::map::Map;
 
 /// The larger of the two screens every page is held to fit, beside the smallest (`SMALL_WIDTH`, `SMALL_HEIGHT`).
@@ -42,7 +42,7 @@ pub(crate) fn type_name(tracker: &mut Tracker, old: &str, new: &str) {
 }
 
 /// Where a widget reported drawing the thing of an id; None where it drew none.
-pub(crate) fn area_of(map: &Map, id: usize) -> Option<Area> {
+pub(crate) fn area_of(map: &Map, id: usize) -> Option<WidgetArea> {
     let spot = map.spots().iter().find(|spot| spot.id == id)?;
     Some(spot.area)
 }

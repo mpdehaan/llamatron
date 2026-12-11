@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::screen::drawing::{fit, fit_aligned, Align};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
 use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
@@ -81,13 +81,13 @@ impl RowGrid {
         line
     }
 
-    fn cursor_cell(&self, line: &RowGridLine, top: usize) -> Option<Area> {
+    fn cursor_cell(&self, line: &RowGridLine, top: usize) -> Option<WidgetArea> {
         let RowGridLine::Row { cells, selected, .. } = line else {
             return None;
         };
         let selected = (*selected)?;
         let place = cells.iter().position(|(step, _)| *step == selected)?;
-        Some(Area {
+        Some(WidgetArea {
             left: BAR_WIDTH + LABEL_WIDTH + BAR_WIDTH + place * (self.cell_width + BAR_WIDTH),
             top,
             size: Size { width: self.cell_width, height: 1 },

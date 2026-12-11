@@ -11,7 +11,7 @@ use llamatron_tracker::screen::drawing::{SELECTED_MARK, SPACE};
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::cell_width;
 use llamatron_tracker::widgets::boxes::{arms_of, Arms, Weight};
-use llamatron_tracker::widgets::geometry::Area;
+use llamatron_tracker::widgets::geometry::WidgetArea;
 
 /// What is wrong at a place of a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -30,7 +30,7 @@ pub(super) enum Problem {
 /// drawn reversed or as the cursor's block over a note, so that a widget's report and its drawing never part.
 pub(super) fn undrawn_cursor(
     screen: &[Vec<(String, String)>],
-    cursor: Option<Area>,
+    cursor: Option<WidgetArea>,
 ) -> Vec<LocatedProblem> {
     let Some(area) = cursor else {
         return Vec::new();
@@ -320,7 +320,7 @@ mod tests {
         let cell = "ab";
         let (plain, reversed) = (String::new(), styles::REVERSE.to_string());
         let block = marks::MSG_CURSOR_BLOCK.to_string();
-        let area = Area {
+        let area = WidgetArea {
             left: 1,
             top: 0,
             size: Size {

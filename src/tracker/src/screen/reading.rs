@@ -13,7 +13,7 @@ use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::screen::drawing::{BoxCharacters, SELECTED_MARK};
-use crate::widgets::geometry::Area as ScreenArea;
+use crate::widgets::geometry::WidgetArea;
 
 impl Screenable for Tracker {
     fn drawn(&self) -> ScreenImage {
@@ -73,6 +73,6 @@ impl LegendKey for Binding {
 }
 
 /// An area of the drawn screen as the reader names it.
-fn reader_area(area: ScreenArea) -> Area {
+fn reader_area(area: WidgetArea) -> Area {
     Area { left: area.left, top: area.top, width: area.size.width, height: area.size.height }
 }

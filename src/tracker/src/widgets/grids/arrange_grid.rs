@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::screen::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::{junction, Arms, Weight};
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
 use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
@@ -95,9 +95,9 @@ pub struct CellFrame {
 }
 
 impl CellFrame {
-    fn area(&self) -> Area {
+    fn area(&self) -> WidgetArea {
         let edges = 2;
-        Area {
+        WidgetArea {
             left: self.left,
             top: self.top,
             size: Size { width: self.right + 1 - self.left, height: self.inside + edges },

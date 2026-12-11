@@ -4,7 +4,7 @@
 //! Draws the pattern editor's piano roll.
 
 use crate::prelude::*;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::grids::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
     PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH, MARK_COLUMN,
@@ -67,9 +67,9 @@ impl RollGrid {
         }
     }
 
-    fn cursor_cell(&self, row: &RollRow, top: usize) -> Option<Area> {
+    fn cursor_cell(&self, row: &RollRow, top: usize) -> Option<WidgetArea> {
         let (step, _, _) = row.steps.iter().find(|(_, _, cell)| cell.selected)?;
-        Some(Area {
+        Some(WidgetArea {
             left: self.cell_column(*step)?,
             top,
             size: Size { width: CELL_WIDTH, height: 1 },

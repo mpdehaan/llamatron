@@ -16,7 +16,7 @@ use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
 use llamatron_tracker::screen::constants::styles;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
-use llamatron_tracker::widgets::geometry::{Area, Size};
+use llamatron_tracker::widgets::geometry::{Size, WidgetArea};
 
 /// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
 /// style, the room after a line's text in the background alone.
@@ -68,7 +68,7 @@ pub(super) struct ExploredPlace {
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
     pub(super) layer: Vec<String>,
     /// The area a widget of the page reported the cursor on, where one did and no dialog stood over the page.
-    pub(super) cursor: Option<Area>,
+    pub(super) cursor: Option<WidgetArea>,
     pub(super) panic: Option<String>,
 }
 
@@ -317,7 +317,7 @@ struct PlaceSeen {
     page: String,
     screen: Vec<Vec<(String, String)>>,
     layer: Vec<String>,
-    cursor: Option<Area>,
+    cursor: Option<WidgetArea>,
     kind: Vec<String>,
     offered: Vec<String>,
     shown: Vec<(String, String)>,

@@ -12,8 +12,8 @@ use crate::prelude::*;
 use crate::screen::drawing::{self, Styles};
 use crate::screen::themes::Color;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
-use crate::widgets::map::{Map, Regions};
+use crate::widgets::geometry::{Size, WidgetArea};
+use crate::widgets::map::{Map, PageRegions};
 use crate::widgets::panels::frame::Frame;
 use crate::widgets::panels::header::{Header, Stripe};
 use crate::widgets::panels::legend::Legend;
@@ -285,13 +285,14 @@ struct PartHeights {
 
 impl PartHeights {
     /// The line between the status line and the legend is in neither.
-    fn regions(&self, width: usize) -> Regions {
-        let part =
-            |top: usize, height: usize| Some(Area { left: 0, top, size: Size { width, height } });
+    fn regions(&self, width: usize) -> PageRegions {
+        let part = |top: usize, height: usize| {
+            Some(WidgetArea { left: 0, top, size: Size { width, height } })
+        };
         let body_top = self.header;
         let status_top = body_top + self.body;
         let legend_top = status_top + self.status + self.rule;
-        Regions {
+        PageRegions {
             header: part(0, self.header),
             body: part(body_top, self.body),
             status: part(status_top, self.status),
