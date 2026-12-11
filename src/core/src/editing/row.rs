@@ -48,9 +48,15 @@ pub struct SettingRow<O, C> {
     pub measured: Option<Readout<O>>,
     /// The title of the prompt a prompted row opens.
     pub prompt: Option<String>,
-    pub shown: Visibility<O>,
+    pub shown: Visibility<O, C>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
-    pub locked: Option<LockRule<O>>,
+    pub locked: Option<LockRule<O, C>>,
+    /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
+    /// every choice can.
+    pub unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
+    /// Whether Bksp puts the setting back to what it plays when left out; false for a row whose every value is a choice
+    /// of its own, such as an instrument's Engine.
+    pub can_clear: bool,
     /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
     pub above: Option<InheritedValue<O, C>>,
     /// The value the object plays where it leaves the setting out, worked out from the object, such as a switch on in one

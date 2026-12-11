@@ -6,13 +6,16 @@
 //! keyswitches and how early they are sent, how loud it plays, the track it borrows, how early its notes are sent and
 //! its built-in synth's sound.
 
+use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
@@ -24,6 +27,9 @@ use crate::file::constants::file_format::InstrumentWords;
 use crate::kinds::keyswitch_slots::KeyswitchSlotsKind;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::instrument::Instrument;
+use crate::objects::song::Song;
+use crate::objects::track::TRACK_TYPE;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
     FIRST_SUBMIXER, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN,
@@ -156,13 +162,80 @@ pub static SOUND: SettingDeclaration<SynthSoundKind> = SettingDeclaration::optio
     SynthSoundKind,
 );
 
+/// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
+/// track's name.
+pub struct InstrumentContext<'a> {
+    pub song: &'a Song,
+    pub track: &'a str,
+}
+
+impl InstrumentContext<'_> {
+    /// The type of the instrument's track; Normal where the song holds no such track.
+    pub fn track_type(&self) -> TrackType {
+        self.song.track(self.track).map_or(TrackType::Normal, |track| track.get(&TRACK_TYPE))
+    }
+}
+
 /// A number's prompt, titled with its limits.
 fn limited_prompt(title: &str, lowest: i64, highest: i64) -> String {
     named(title, &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())])
 }
 
-/// An instrument's settings in the file's order, its preview pattern and its scale written after them.
-pub(crate) fn instrument_layout() -> ObjectLayout<Instrument> {
+fn plays_midi(instrument: &Instrument) -> bool {
+    instrument.get(&SOUND_ENGINE) == SoundEngine::Midi
+}
+
+/// Whether it plays into one of the song's submixers: through FluidSynth or the built-in synth.
+fn plays_into_a_submixer(instrument: &Instrument) -> bool {
+    matches!(instrument.get(&SOUND_ENGINE), SoundEngine::Fluidsynth | SoundEngine::Synth)
+}
+
+fn plays_another_tracks(instrument: &Instrument) -> bool {
+    instrument.get(&SOUND_ENGINE) == SoundEngine::OtherTrack
+}
+
+fn plays_its_own(instrument: &Instrument) -> bool {
+    !plays_another_tracks(instrument)
+}
+
+/// Whether it plays a General MIDI sound of its own: through FluidSynth, off a drum track, whose kit plays its drums.
+fn plays_a_gm_sound(instrument: &Instrument, around: &InstrumentContext<'_>) -> bool {
+    instrument.uses_fluidsynth() && !around.track_type().is_drum()
+}
+
+/// The channel FluidSynth chooses itself: the drum channel for drums, else the next free one.
+fn fluidsynth_channel(
+    _instrument: &Instrument,
+    around: &InstrumentContext<'_>,
+) -> Option<&'static str> {
+    match around.track_type().is_drum() {
+        true => Some(synths::MSG_DRUM_CHANNEL_SHOWN),
+        false => Some(synths::MSG_AUTO_CHANNEL_SHOWN),
+    }
+}
+
+/// The engines it cannot take now: FluidSynth, when it has no channels for the tracks that play this instrument.
+fn engines_out_of_reach(
+    _instrument: &Instrument,
+    around: &InstrumentContext<'_>,
+) -> Vec<PlainValue> {
+    if around.song.can_play_fluidsynth(around.track) {
+        return Vec::new();
+    }
+    vec![SOUND_ENGINE.kind().to_plain(&SoundEngine::Fluidsynth)]
+}
+
+/// The other tracks of the song whose instruments it may play through, in the song's order.
+fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Vec<ShownChoice> {
+    let choice =
+        |track: String| ShownChoice { value: PlainValue::Text(track.clone()), shown: track };
+    around.song.tracks_to_use(around.track).into_iter().map(choice).collect()
+}
+
+/// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
+/// tabs: the Settings tab, what every instrument has beside what its Engine adds, the Engine standing above both; and
+/// FluidSynth's Voice tab.
+pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
     let channel = limited_prompt(messages::MSG_CHANNEL_PROMPT, MIN_CHANNEL, MAX_CHANNEL);
     let lead =
         limited_prompt(messages::MSG_KEYSWITCH_LEAD_PROMPT, MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD);
@@ -171,21 +244,37 @@ pub(crate) fn instrument_layout() -> ObjectLayout<Instrument> {
         MIN_INSTRUMENT_LATENCY,
         MAX_INSTRUMENT_LATENCY,
     );
+    let every_instruments = vec![DEFAULT_VELOCITY.id(), ACCENT.id(), VELOCITY.id()];
+    let engines = vec![
+        DEVICE.id(),
+        CHANNEL.id(),
+        KEYSWITCH_LEAD.id(),
+        LATENCY.id(),
+        GLIDES.id(),
+        MIXER.id(),
+        PAN.id(),
+        TRACK.id(),
+    ];
+    let fixed_channel = ObjectSetting::of(&CHANNEL).again();
+    let voice = vec![GM_SOUND.id(), fixed_channel.id()];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&SOUND_ENGINE),
-        ObjectSetting::of(&DEVICE),
-        ObjectSetting::of(&CHANNEL).prompted(channel),
-        ObjectSetting::of(&GM_SOUND),
-        ObjectSetting::of(&PAN),
-        ObjectSetting::of(&MIXER),
-        ObjectSetting::of(&GLIDES),
+        ObjectSetting::of(&SOUND_ENGINE).unavailable(engines_out_of_reach).not_cleared(),
+        ObjectSetting::of(&DEVICE).when(plays_midi),
+        ObjectSetting::of(&CHANNEL).prompted(channel).when(plays_midi),
+        ObjectSetting::of(&GM_SOUND).when_in(plays_a_gm_sound),
+        ObjectSetting::of(&PAN).when(plays_into_a_submixer),
+        ObjectSetting::of(&MIXER).when(plays_into_a_submixer),
+        ObjectSetting::of(&GLIDES).when(plays_midi),
         ObjectSetting::of(&KEYSWITCHES),
-        ObjectSetting::of(&KEYSWITCH_LEAD).prompted(lead),
-        ObjectSetting::of(&DEFAULT_VELOCITY),
-        ObjectSetting::of(&ACCENT),
-        ObjectSetting::of(&VELOCITY),
-        ObjectSetting::of(&TRACK),
-        ObjectSetting::of(&LATENCY).prompted(latency),
+        ObjectSetting::of(&KEYSWITCH_LEAD).prompted(lead).when(plays_midi),
+        ObjectSetting::of(&DEFAULT_VELOCITY).when(plays_its_own),
+        ObjectSetting::of(&ACCENT).when(plays_its_own),
+        ObjectSetting::of(&VELOCITY).when(plays_its_own),
+        ObjectSetting::of(&TRACK).offering(tracks_to_use).when(plays_another_tracks),
+        ObjectSetting::of(&LATENCY).prompted(latency).when(plays_midi),
         ObjectSetting::of(&SOUND),
+        fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),
     ])
+    .tab(synths::MSG_INSTRUMENT_SETTINGS_TAB, vec![(None, every_instruments), (None, engines)])
+    .tab(synths::MSG_VOICE_TAB, vec![(None, voice)])
 }

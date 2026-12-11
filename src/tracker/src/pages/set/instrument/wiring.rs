@@ -5,12 +5,11 @@
 
 use std::rc::Rc;
 
-use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_synthesis::constants::spec;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
-use super::{pickers, InstrumentEditor};
+use super::InstrumentEditor;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::prelude::*;
@@ -18,9 +17,6 @@ use crate::prelude::*;
 /// What a field writes. The number of an item or a kit's voice counts from 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
-    Setting(SettingId),
-    Engine,
-    GmSound,
     Sound(&'static str),
     PartType(&'static str),
     VoiceName(usize),
@@ -90,15 +86,10 @@ impl Wiring {
 impl InstrumentEditor {
     fn handled(&self, field: Field, write: Write) -> Field {
         let editor = self.clone();
-        let handled = with_edit_handlers(
+        with_edit_handlers(
             field,
             Rc::new(move |app: &mut App, edit: &Edit| editor.edit_write(app, write, edit)),
-        );
-        if !pickers::has_question(write) {
-            return handled;
-        }
-        let asker = self.clone();
-        handled.with_question(move |app| pickers::question_for(asker.instrument(app), write))
+        )
     }
 
     pub(super) fn event(

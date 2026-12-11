@@ -15,10 +15,9 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::drum_voice;
 
 use super::tests::{
-    built_in_fish, edit_field, engine_app, engine_tabs, field_writing, fish, fish_key, labels_of,
+    built_in_fish, edit_labeled, engine_app, engine_tabs, field_labeled, fish, fish_key, labels_of,
     sound_of, tab_named, track_app,
 };
-use super::wiring::Write;
 use super::*;
 use crate::fields::field::Edit;
 use crate::playback::instrument_sound::Sound;
@@ -47,8 +46,7 @@ fn instrument_of(app: &App) -> Instrument {
 
 /// Chooses an engine on the Engine field.
 fn choose(app: &mut App, engine: SoundEngine) {
-    let editor = InstrumentEditor { name: fish_key() };
-    edit_field(&editor, app, Write::Engine, Edit::Choice(engine.word().to_string()));
+    edit_labeled(app, synths::MSG_ENGINE_LABEL, Edit::Choice(engine.word().to_string()));
 }
 
 #[test]
@@ -135,7 +133,7 @@ fn an_engine_chosen_again_keeps_its_own_settings() {
 fn backspace_on_the_engine_changes_nothing() {
     let mut app = engine_app(fish(&[engine_word(SoundEngineWords::FLUIDSYNTH)]));
     let before = instrument_of(&app);
-    let engine = field_writing(&app, Write::Engine).expect("the Engine field");
+    let engine = field_labeled(&app, synths::MSG_ENGINE_LABEL).expect("the Engine field");
     let _ = engine.handle(&mut app, Edit::Clear);
     assert_eq!(instrument_of(&app), before);
 }

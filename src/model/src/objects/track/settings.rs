@@ -167,7 +167,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ObjectSetting::of(&TRACK_TYPE),
             ObjectSetting::of(&MUTE),
             ObjectSetting::of(&SOLO),
-            ObjectSetting::of(&TRANSPOSE).locked(Track::is_drum, marks::MSG_DRUM_TRACK_SHOWN),
+            ObjectSetting::of(&TRANSPOSE).locked(drum_track_lock),
             ObjectSetting::through(&LOWEST_OCTAVE, |track: &mut Track, octave| {
                 track.set_octave(&LOWEST_OCTAVE, octave)
             })
@@ -193,6 +193,11 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ],
         )
     }
+}
+
+/// What a setting that means nothing on a drum track shows there in place of its value.
+fn drum_track_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> {
+    track.is_drum().then_some(marks::MSG_DRUM_TRACK_SHOWN)
 }
 
 /// The octaves the track's Lowest may take: up to its Highest, so that the two never cross.

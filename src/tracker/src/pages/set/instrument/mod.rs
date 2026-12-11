@@ -32,12 +32,9 @@ pub(in crate::pages::set) mod mixer_ref;
 mod oscillators;
 #[cfg(test)]
 mod oscillators_tests;
-mod pickers;
-mod plays;
 mod reset;
 #[cfg(test)]
 mod reset_tests;
-mod settings_tab;
 mod sound_ref;
 #[cfg(test)]
 mod tests;
@@ -52,9 +49,9 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{messages, synths};
 
-use self::settings_tab::EngineFields;
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::constants::spec;
@@ -97,11 +94,7 @@ impl InstrumentEditor {
         wiring.is_kit = plays_a_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let engine = EngineFields {
-            field: self.engine_field(app, instrument, &mut wiring),
-            column: self.engine_column(app, instrument, &mut wiring),
-        };
-        let mut tabs = vec![self.settings_tab(app, instrument, engine)];
+        let mut tabs = vec![self.settings_tab(app, instrument, &mut wiring)];
         let engine = instrument.get(&SOUND_ENGINE);
         if engine == SoundEngine::Synth {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
@@ -121,7 +114,7 @@ impl InstrumentEditor {
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
         // settings.
         if engine == SoundEngine::Fluidsynth {
-            tabs.push(self.voice_tab(app, instrument, &mut wiring));
+            tabs.push(self.voice_tab(app));
             tabs.push(self.effects_tab(app, &sound, &mut wiring));
         }
         nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
@@ -155,7 +148,13 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        app.document.setlist().instrument(&self.name)
+        self.target().instrument(app)
+    }
+
+    /// The type of the instrument's track.
+    fn track_type(&self, app: &App) -> TrackType {
+        let around = app.document.setlist().instrument_context(&self.name);
+        around.map_or(TrackType::Normal, |around| around.track_type())
     }
 
     /// The instrument's track.

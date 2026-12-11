@@ -94,7 +94,7 @@ fn shown_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<ShownColumn>
 /// The rows of a column the object shows as it stands, keyed by their places, the column's first at a place.
 fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
     let placed = column.rows().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
-    let shown = placed.filter(|(_, row)| row.shown.is_shown(object));
+    let shown = placed.filter(|(_, row)| row.shown.is_shown(object, &()));
     shown
         .map(|(key, row)| ShownRow { key, facts: ResolvedRow::of(row, object, &(), object) })
         .collect()

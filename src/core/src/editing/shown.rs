@@ -1,39 +1,35 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When a row shows: always, or while the object says so (an oscillator's Rate only while it runs as an LFO).
+//! When a row shows: always, while the object says so (an oscillator's Rate only while it runs as an LFO), or while the
+//! object and where it stands say so (a General MIDI sound only off a drum track).
 
 /// When a row shows.
-pub enum Visibility<O> {
+pub enum Visibility<O, C> {
     Always,
-    When(Box<dyn Fn(&O) -> bool>),
+    When(fn(&O) -> bool),
+    WhenIn(fn(&O, &C) -> bool),
 }
 
-/// A row that stands fixed where its object says so, showing a text in place of its value, such as a setting that
-/// means nothing on a drum track.
-pub struct LockRule<O> {
-    pub when: fn(&O) -> bool,
-    pub text: &'static str,
-}
-
-impl<O> LockRule<O> {
-    /// The text the row shows in place of its value where the object locks it; None where it does not.
-    pub fn text_for(&self, object: &O) -> Option<&'static str> {
-        (self.when)(object).then_some(self.text)
+impl<O, C> Clone for Visibility<O, C> {
+    fn clone(&self) -> Visibility<O, C> {
+        *self
     }
 }
 
-impl<O> Visibility<O> {
-    /// A row shown while the object says so.
-    pub fn when(shows: impl Fn(&O) -> bool + 'static) -> Visibility<O> {
-        Visibility::When(Box::new(shows))
-    }
+impl<O, C> Copy for Visibility<O, C> {}
 
-    /// Whether the row shows for the object as it is.
-    pub fn is_shown(&self, object: &O) -> bool {
+/// The text a row shows fixed in place of its value where its object, standing where it stands, locks it, such as a
+/// setting that means nothing on a drum track; None where it is free.
+pub type LockRule<O, C> = fn(&O, &C) -> Option<&'static str>;
+
+impl<O, C> Visibility<O, C> {
+    /// Whether the row shows for the object as it is, where it stands.
+    pub fn is_shown(&self, object: &O, context: &C) -> bool {
         match self {
             Visibility::Always => true,
             Visibility::When(shows) => shows(object),
+            Visibility::WhenIn(shows) => shows(object, context),
         }
     }
 }

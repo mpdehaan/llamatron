@@ -71,10 +71,6 @@ pub fn name_question(title: &str, names: Vec<String>, current: Option<&str>) -> 
     Question::choice_starting_at(title, names.clone(), names, current.unwrap_or(&first))
 }
 
-pub fn chosen_name(chosen: &str) -> Option<Data> {
-    (chosen != FROM_ABOVE).then(|| Data::text(chosen))
-}
-
 pub fn align_descriptions(rows: &[(String, String)]) -> Vec<String> {
     let widest = rows.iter().map(|(name, _)| cell_width(name)).max().unwrap_or(0);
     rows.iter().map(|row| described_line(row, widest)).collect()

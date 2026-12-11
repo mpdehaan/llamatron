@@ -263,7 +263,10 @@ fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the kind");
     accompaniment.set(&MODE, Some(mode)).expect("the mode");
     let rows = accompaniment.layout().expect("the layout").rows();
-    rows.into_iter().filter(|row| row.shown.is_shown(&accompaniment)).map(|row| row.label).collect()
+    rows.into_iter()
+        .filter(|row| row.shown.is_shown(&accompaniment, &()))
+        .map(|row| row.label)
+        .collect()
 }
 
 /// The label of the first setting that shows in a mode and in no other mode.

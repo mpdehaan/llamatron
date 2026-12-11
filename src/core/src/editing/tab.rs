@@ -84,8 +84,10 @@ mod tests {
                 format: Format::plain(),
                 measured: None,
                 prompt: None,
-                shown: Visibility::when(CountAndSwitchPanel::is_on),
+                shown: Visibility::When(CountAndSwitchPanel::is_on),
                 locked: None,
+                unavailable: None,
+                can_clear: true,
                 above: None,
                 default_by: None,
             }
@@ -110,6 +112,8 @@ mod tests {
                 prompt: None,
                 shown: Visibility::Always,
                 locked: None,
+                unavailable: None,
+                can_clear: true,
                 above: None,
                 default_by: None,
             }
@@ -139,7 +143,7 @@ mod tests {
         let tab = panel_tab();
         let mut panel = CountAndSwitchPanel { count: None, on: false };
         let shown = |panel: &CountAndSwitchPanel| {
-            tab.rows().filter(|row| row.shown.is_shown(panel)).count()
+            tab.rows().filter(|row| row.shown.is_shown(panel, &())).count()
         };
         let the_switch_alone = 1;
         assert_eq!(shown(&panel), the_switch_alone);

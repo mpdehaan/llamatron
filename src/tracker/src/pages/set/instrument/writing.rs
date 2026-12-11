@@ -4,13 +4,8 @@
 //! Writes what a field of the instrument page changes.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::setting_declaration::SettingId;
-use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::MAX_CC_NUMBER;
-use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, SOUND_ENGINE};
-use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, MATRIX, OSCILLATORS, SOURCE, VIA};
 use llamatron_synthesis::synth::matrix;
 
@@ -20,8 +15,7 @@ use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::constants::{pages, spec};
 use crate::fields::field::Edit;
-use crate::fields::pickers::chosen_name;
-use crate::fields::settings_target::SettingsTarget;
+use crate::fields::settings_target::SettingsTarget as _;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
@@ -58,7 +52,7 @@ fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> 
     Some(CcChange { number, name, control })
 }
 
-pub(super) fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<Option<Data>> {
+pub(super) fn value_to_write(edit: Edit) -> Option<Option<Data>> {
     match edit {
         Edit::Number(number) => Some(Some(Data::whole(number))),
         Edit::Toggle(on) => Some(Some(Data::Bool(on))),
@@ -66,31 +60,26 @@ pub(super) fn value_to_write(edit: Edit, write: Write, gm_sound: i64) -> Option<
         Edit::Text(text) if text.trim().is_empty() => Some(None),
         Edit::Text(text) => Some(Some(Data::text(text.trim()))),
         Edit::Clear => Some(None),
-        Edit::Adjust(offset) if write == Write::GmSound => {
-            let sound = gm_sound + offset;
-            Some((sound > 0).then_some(Data::whole(sound.min(MAX_GM_SOUND))))
-        }
         _ => None,
     }
 }
 
-pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Option<Data> {
+pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> Data {
     let sound_value = |value: Option<Data>| value.unwrap_or(Data::Null);
     match write {
-        Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),
+        Write::Sound(name) => sound.with_value(name, sound_value(value)),
         Write::PartType(part) => {
             let kind = value.as_ref().and_then(Data::as_str).unwrap_or("").to_string();
-            Some(sound.with_part_type(part, &kind))
+            sound.with_part_type(part, &kind)
         }
         Write::VoiceName(number) => {
             let mut kit = kit_of(sound);
             kit.rename_voice(number, value.as_ref().and_then(Data::as_str).map(str::to_string));
-            Some(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data()))
+            sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())
         }
         Write::Item(list, number, name) => {
-            Some(sound.with_item_values(list, number, &[(name, sound_value(value))]))
+            sound.with_item_values(list, number, &[(name, sound_value(value))])
         }
-        Write::Setting(_) | Write::Engine | Write::GmSound => None,
     }
 }
 
@@ -100,18 +89,6 @@ impl InstrumentEditor {
             return;
         };
         let sound = Sound::of(instrument);
-        let gm_sound_chosen = match edit {
-            Edit::Choice(chosen) if write == Write::GmSound => Some(chosen),
-            _ => None,
-        };
-        if let Some(chosen) = gm_sound_chosen {
-            self.choose_gm_sound(app, chosen);
-            return;
-        }
-        if write == Write::Setting(DEVICE.id()) {
-            self.choose_device(app, edit.clone());
-            return;
-        }
         if let Some(read) = find_cc_change(write, edit, &sound) {
             let control = read.control.clamp(0, MAX_CC_NUMBER);
             let value = Data::text(&format!("{CONTROL_PREFIX}{control}"));
@@ -119,62 +96,23 @@ impl InstrumentEditor {
             self.target().write_sound(app, &changed);
             return;
         }
-        let gm_sound = instrument.own(&GM_SOUND).unwrap_or(0);
-        let Some(value) = value_to_write(edit.clone(), write, gm_sound) else {
+        let Some(value) = value_to_write(edit.clone()) else {
             return;
         };
         self.write_value(app, &sound, FieldWrite { write, value });
     }
 
-    fn write_setting(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
-        self.target().write(app, setting, value);
-    }
-
     fn write_value(&self, app: &mut App, sound: &Sound, written: FieldWrite) {
         let FieldWrite { write, value } = written;
-        match write {
-            Write::Setting(setting) => self.write_setting(app, setting, value),
-            Write::GmSound => self.write_setting(app, GM_SOUND.id(), value),
-            Write::Engine => {
-                let chosen = value.as_ref().and_then(Data::as_str).and_then(SoundEngine::from_word);
-                if let Some(engine) = chosen {
-                    self.target()
-                        .change(app, |instrument| instrument.set(&SOUND_ENGINE, Some(engine)));
-                }
+        if let Write::Item(list, number, name) = write {
+            // An item whose type's object shows the setting stores it through the object's setter, which refuses what it
+            // does not take.
+            let target = self.part_ref(VoicePlace::Item { list, number });
+            if let Some(key) = target.row_key(&app.document, name) {
+                target.write(app, key, value);
+                return;
             }
-            Write::Item(list, number, name) => {
-                // An item whose type's object shows the setting stores it through the object's setter, which refuses
-                // what it does not take.
-                let place = VoicePlace::Item { list, number };
-                let target = self.part_ref(place);
-                match target.row_key(&app.document, name) {
-                    Some(key) => target.write(app, key, value),
-                    None => self.write_changed(app, change_sound(sound, write, value)),
-                }
-            }
-            _ => self.write_changed(app, change_sound(sound, write, value)),
         }
-    }
-
-    /// Stores a changed sound, where a write changed it.
-    fn write_changed(&self, app: &mut App, changed: Option<Data>) {
-        if let Some(changed) = changed {
-            self.target().write_sound(app, &changed);
-        }
-    }
-
-    fn choose_gm_sound(&self, app: &mut App, chosen: &str) {
-        let number = chosen.parse::<i128>().ok();
-        let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
-        self.write_setting(app, GM_SOUND.id(), sound);
-    }
-
-    fn choose_device(&self, app: &mut App, edit: Edit) {
-        let value = match edit {
-            Edit::Choice(chosen) => chosen_name(&chosen),
-            Edit::Clear => None,
-            _ => return,
-        };
-        self.write_setting(app, DEVICE.id(), value);
+        self.target().write_sound(app, &change_sound(sound, write, value));
     }
 }

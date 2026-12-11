@@ -22,11 +22,7 @@ pub(in crate::pages::set) fn type_choice(
     current: &str,
 ) -> Field {
     let (kinds, names): (Vec<&str>, Vec<String>) = types.into_iter().unzip();
-    chosen(label, &kinds, &names, current)
-}
-
-pub(super) fn chosen(label: &str, choices: &[&str], names: &[String], current: &str) -> Field {
-    Field::choice(named_choice(label, choices, names, current))
+    Field::choice(named_choice(label, &kinds, &names, current))
 }
 
 pub(super) fn named_choice<'a>(

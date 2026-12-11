@@ -92,7 +92,7 @@ impl InstrumentEditor {
     /// The instrument's built-in sound, on its track.
     pub(super) fn sound_ref(&self, app: &App) -> Option<SoundRef> {
         self.instrument(app)?;
-        Some(SoundRef { instrument: self.name.clone(), track: self.track_kind(app) })
+        Some(SoundRef { instrument: self.name.clone(), track: self.track_type(app) })
     }
 
     /// The fields of those of the sound's settings its types offer, each putting its part back as its type starts with
@@ -111,7 +111,8 @@ impl InstrumentEditor {
         };
         let context = TargetContext { app, target: &target };
         let is_shown = |setting: &&SettingId| {
-            SynthSound::row(**setting).is_some_and(|row| row.shown.is_shown(&sound))
+            SynthSound::row(**setting)
+                .is_some_and(|row| row.shown.is_shown(&sound, &target.context()))
         };
         let field = |setting: &SettingId| {
             wiring.with_reset(ResetTarget::of_sound(*setting), setting_field(*setting, &context))

@@ -266,7 +266,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
         let offers_left_out = self.spec().none_label.is_some();
         let returns = has_default || offers_left_out || self.above_value().is_some();
-        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns {
+        let can_clear = self.facts.as_ref().is_none_or(|facts| facts.can_clear);
+        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear {
             return;
         }
         field.clear = Some(Clearing::Reset);
@@ -442,6 +443,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             names: Some(names),
             current: &current,
             shown: Some(shown),
+            unavailable: self
+                .facts
+                .as_ref()
+                .map_or_else(Vec::new, |facts| facts.unavailable.clone()),
             ..ChoiceField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -670,7 +675,10 @@ fn build_column<T: SettingsTarget>(
 ) -> TabColumn {
     let mut fields = Vec::new();
     for field in &column.fields {
-        fields.push(BoundSetting::of(field, context).field());
+        let bound = BoundSetting::of(field, context);
+        if bound.facts.as_ref().is_none_or(|facts| facts.is_shown) {
+            fields.push(bound.field());
+        }
     }
     TabColumn::new(column.heading, fields)
 }

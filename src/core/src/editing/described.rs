@@ -89,17 +89,22 @@ pub struct ObjectSetting<O, C = ()> {
     value: MakeValueAccess<O>,
     written: WriteSetting,
     taken: CheckData,
-    shows: Option<fn(&O) -> bool>,
+    shown: Visibility<O, C>,
     line: Option<CellLine>,
     measured: Option<fn(&O) -> f64>,
     prompt: Option<String>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
-    locked: Option<LockRule<O>>,
+    locked: Option<LockRule<O, C>>,
+    unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
+    can_clear: bool,
     above: Option<InheritedValue<O, C>>,
     number: Option<usize>,
     default_by: Option<fn(&O) -> PlainValue>,
 }
+
+/// The place that names apart the second entry of a setting, standing again elsewhere on its object's page.
+const SECOND_ENTRY: usize = 1;
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
     pub fn of<K: ValueKind>(setting: &'static SettingDeclaration<K>) -> ObjectSetting<O, C> {
@@ -122,13 +127,15 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             value: Box::new(move || key_value(setting, set.clone())),
             written: Box::new(move |settings| written_value(settings, setting)),
             taken: Box::new(move |data| setting.taken(data).map(|_| ())),
-            shows: None,
+            shown: Visibility::Always,
             line: None,
             measured: None,
             prompt: None,
             offering: None,
             range: None,
             locked: None,
+            unavailable: None,
+            can_clear: true,
             above: None,
             number: None,
             default_by: None,
@@ -169,7 +176,19 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 
     /// The entry, shown only while the object says so.
     pub fn when(self, shows: fn(&O) -> bool) -> ObjectSetting<O, C> {
-        ObjectSetting { shows: Some(shows), ..self }
+        ObjectSetting { shown: Visibility::When(shows), ..self }
+    }
+
+    /// The entry, shown only while the object, where it stands, says so, such as a sound that means nothing on a drum
+    /// track.
+    pub fn when_in(self, shows: fn(&O, &C) -> bool) -> ObjectSetting<O, C> {
+        ObjectSetting { shown: Visibility::WhenIn(shows), ..self }
+    }
+
+    /// The entry standing a second time on the object's page, apart from its first and shown and locked by rules of its
+    /// own, such as a channel shown fixed on a tab of its own.
+    pub fn again(self) -> ObjectSetting<O, C> {
+        ObjectSetting { id: self.id.at(SECOND_ENTRY), ..self }
     }
 
     /// The entry, drawn as a cell of a line beside the other entries of its line.
@@ -199,9 +218,21 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { range: Some(range), ..self }
     }
 
-    /// The entry, standing fixed under a text where the object says so, such as a transposition on a drum track.
-    pub fn locked(self, when: fn(&O) -> bool, text: &'static str) -> ObjectSetting<O, C> {
-        ObjectSetting { locked: Some(LockRule { when, text }), ..self }
+    /// The entry, standing fixed under the text the object gives where it stands, such as a transposition on a drum
+    /// track.
+    pub fn locked(self, text: LockRule<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { locked: Some(text), ..self }
+    }
+
+    /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps
+    /// over.
+    pub fn unavailable(self, choices: fn(&O, &C) -> Vec<PlainValue>) -> ObjectSetting<O, C> {
+        ObjectSetting { unavailable: Some(choices), ..self }
+    }
+
+    /// The entry, refusing Bksp though it has a default, for a setting whose every value is a choice of its own.
+    pub fn not_cleared(self) -> ObjectSetting<O, C> {
+        ObjectSetting { can_clear: false, ..self }
     }
 
     /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song.
@@ -237,7 +268,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             (None, Some(range)) => AllowedValues::Range(range),
             (None, None) => self.offered.clone().into(),
         };
-        let shown = self.shows.map_or(Visibility::Always, Visibility::when);
         SettingRow {
             label: self.label,
             short_label: self.short_label,
@@ -250,11 +280,10 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             format: self.format,
             measured: self.measured.map(|measure| -> Readout<O> { Box::new(measure) }),
             prompt: self.prompt.clone(),
-            shown,
-            locked: self
-                .locked
-                .as_ref()
-                .map(|locked| LockRule { when: locked.when, text: locked.text }),
+            shown: self.shown,
+            locked: self.locked,
+            unavailable: self.unavailable,
+            can_clear: self.can_clear,
             above: self
                 .above
                 .as_ref()
@@ -699,6 +728,33 @@ mod tests {
         let depth = layout.row(DEPTH.id()).expect("a Depth row");
         let above = depth.above.map(|above| above.value_for(&panel, &around));
         assert_eq!(above, Some(PlainValue::Whole(FROM_ABOVE)));
+    }
+
+    #[test]
+    fn where_its_object_stands_shows_a_row_locks_it_and_puts_its_choices_out_of_reach() {
+        let resolved = |entry: ObjectSetting<PlacedPanel, Around>, around: &Around| {
+            let panel = PlacedPanel { settings: Settings::default() };
+            ResolvedRow::of(&entry.row(), &panel, around, &panel)
+        };
+        let depth = || ObjectSetting::of(&DEPTH).when_in(|_, around: &Around| around.depth > 0);
+        let level = || {
+            ObjectSetting::of(&LEVEL)
+                .locked(|_, around: &Around| (around.depth == FROM_ABOVE).then_some(PANEL_LABEL))
+                .unavailable(|_, around: &Around| {
+                    around.levels.iter().map(|level| PlainValue::Whole(*level)).collect()
+                })
+                .not_cleared()
+        };
+        let shallow = Around { depth: 0, levels: Vec::new() };
+        assert!(!resolved(depth(), &shallow).is_shown);
+        let free = resolved(level(), &shallow);
+        assert_eq!((free.locked, free.unavailable.len(), free.can_clear), (None, 0, false));
+        let deep = Around { depth: FROM_ABOVE, levels: LEVELS_OFFERED.to_vec() };
+        assert!(resolved(depth(), &deep).is_shown);
+        let locked = resolved(level(), &deep);
+        assert_eq!(locked.locked, Some(PANEL_LABEL));
+        assert_eq!(locked.unavailable, LEVELS_OFFERED.map(PlainValue::Whole));
+        assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).row().can_clear);
     }
 
     #[test]

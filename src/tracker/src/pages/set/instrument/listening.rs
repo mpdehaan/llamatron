@@ -38,7 +38,7 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let kind = match self.track_kind(app) {
+            let kind = match self.track_type(app) {
                 TrackType::Kit => PreviewKind::Kit,
                 TrackType::Drum => PreviewKind::Drum,
                 TrackType::Normal => sound.preview_kind(instrument),

@@ -23,8 +23,8 @@ use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::instrument_settings::instrument_layout;
 pub use crate::objects::instrument_settings::{
-    ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD,
-    LATENCY, MIXER, PAN, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
+    InstrumentContext, ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
+    KEYSWITCH_LEAD, LATENCY, MIXER, PAN, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
 };
 use crate::objects::named::NamedScale;
 use crate::objects::named_keyswitch::NOTE;
@@ -284,13 +284,13 @@ impl HasSettings for Instrument {
     }
 }
 
-impl HasLayout for Instrument {
+impl<'a> HasLayout<InstrumentContext<'a>> for Instrument {
     /// An instrument set to the settings, with no preview pattern.
     fn of(settings: Settings) -> Instrument {
         Instrument { settings, preview: None, preview_scale: None }
     }
 
-    fn layout() -> ObjectLayout<Instrument> {
+    fn layout() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
         instrument_layout()
     }
 }

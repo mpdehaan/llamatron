@@ -37,7 +37,7 @@ use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::GeneratorSettings;
-use crate::objects::instrument::Instrument;
+use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{Chain, Groove, NamedScale};
@@ -669,6 +669,12 @@ impl Setlist {
         let held = InstrumentOwner::of_key(key)?;
         let track = self.song(held.song)?.track(held.track)?;
         Some(track.own_instrument())
+    }
+
+    /// Where a track's instrument stands, by its key: its song and its track.
+    pub fn instrument_context<'a>(&'a self, key: &'a str) -> Option<InstrumentContext<'a>> {
+        let held = InstrumentOwner::of_key(key)?;
+        Some(InstrumentContext { song: self.song(held.song)?, track: held.track })
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.

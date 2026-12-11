@@ -39,8 +39,14 @@ pub struct RowFacts {
     pub format: Format,
     /// The control that suits the row.
     pub control: ControlKind,
+    /// Whether the field shows for the object as it is, where it stands.
+    pub is_shown: bool,
     /// The text the field shows fixed in place of its value; None where the field is free.
     pub locked: Option<&'static str>,
+    /// The choices that cannot be taken where the object stands, as the file writes them, which the field draws dim.
+    pub unavailable: Vec<String>,
+    /// Whether Bksp puts the setting back to what it plays when left out.
+    pub can_clear: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
     /// The title of the prompt a prompted row opens.
@@ -95,7 +101,10 @@ impl From<ResolvedRow> for RowFacts {
             above: facts.above.map(|(source, value)| (above_of(source), value)),
             format: facts.format,
             control: facts.control,
+            is_shown: facts.is_shown,
             locked: facts.locked,
+            unavailable: facts.unavailable.iter().filter_map(choice_text).collect(),
+            can_clear: facts.can_clear,
             measured: facts.measured,
             prompt: facts.prompt,
         }

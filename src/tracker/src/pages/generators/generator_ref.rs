@@ -180,7 +180,7 @@ impl GeneratorRef {
         let mut placed = layout.placed().into_iter().next()?;
         let kind = self.kind();
         let is_shown =
-            |id: &SettingId| layout.row(*id).is_some_and(|row| row.shown.is_shown(settings));
+            |id: &SettingId| layout.row(*id).is_some_and(|row| row.shown.is_shown(settings, &()));
         let columns_holding =
             |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
         let shows_its_own =

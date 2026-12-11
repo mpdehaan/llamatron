@@ -318,7 +318,22 @@ impl SettingsTarget for DrawRef {
     }
 }
 
+/// A value stored through the instrument's row of a setting, which refuses what the setting does not take.
+fn stored_in_instrument(
+    setting: SettingId,
+    value: Option<Data>,
+) -> impl FnOnce(&mut Instrument) -> Result<(), Refusal> {
+    move |instrument| match Instrument::layout().row(setting) {
+        Some(row) => row.value.store(instrument, &PlainValue::of(value.as_ref())),
+        None => Ok(()),
+    }
+}
+
 impl InstrumentRef {
+    pub fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
+        app.document.setlist().instrument(&self.name)
+    }
+
     /// Changes the instrument in one step that undo takes back whole, through its own setters and its song's checks; a
     /// refusal is said on the status line, and nothing changes.
     pub fn change(
@@ -346,7 +361,7 @@ impl SettingsTarget for InstrumentRef {
     type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
-        &[]
+        setting_specs::instrument::SETTINGS
     }
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
@@ -355,12 +370,13 @@ impl SettingsTarget for InstrumentRef {
     }
 
     fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        if let Some(row) = Instrument::layout().row(setting) {
-            // A page's controls offer only values the setting holds, so the instrument's check passes them.
-            let _ = edited.setlist.change_instrument(&self.name, |instrument| {
-                row.value.store(instrument, &PlainValue::of(value.as_ref()))
-            });
-        }
+        // A page's controls offer only values the setting holds, so the instrument's check passes them.
+        let _ = edited.setlist.change_instrument(&self.name, stored_in_instrument(setting, value));
+    }
+
+    /// Stores a value through the song's checks, a refusal said on the status line.
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        self.change(app, stored_in_instrument(setting, value));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -368,8 +384,10 @@ impl SettingsTarget for InstrumentRef {
     }
 
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let instrument = document.setlist().instrument(&self.name)?;
-        Some(RowFacts::of(&Instrument::layout().row(setting)?, instrument, &(), instrument))
+        let setlist = document.setlist();
+        let instrument = setlist.instrument(&self.name)?;
+        let around = setlist.instrument_context(&self.name)?;
+        Some(RowFacts::of(&Instrument::layout().row(setting)?, instrument, &around, instrument))
     }
 }
 

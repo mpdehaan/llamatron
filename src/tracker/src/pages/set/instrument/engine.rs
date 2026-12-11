@@ -1,198 +1,63 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Engine tab, which chooses what plays the instrument.
+//! The Settings tab, which chooses what plays the instrument and shows what that adds, and FluidSynth's Voice tab, each
+//! as the instrument's layout places its settings.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
-use llamatron_model::objects::instrument::{
-    Instrument, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCH_LEAD, LATENCY, MIXER, PAN,
-    SOUND_ENGINE, TRACK,
-};
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_strings::synths;
-use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::synth::sound::settings::FILTER_SHARING;
 
-use super::gm_sounds::gm_sound_text;
-use super::values::{chosen, named_choice};
-use super::wiring::{Wiring, Write};
+use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::fields::field::{ChoiceField, Clearing, Field};
-use crate::fields::tab_box::{FieldTab, TabColumn};
+use crate::fields::field_builder::{build_tab, TargetContext};
+use crate::fields::layout::TabLayout;
+use crate::fields::tab_box::FieldTab;
 use crate::prelude::*;
 
-/// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI
-/// sound, for a melodic instrument alone, and the channel. Each in the order they stand.
-const MIDI_LABELS: [&str; 4] = [
-    synths::MSG_DEVICE_LABEL,
-    synths::MSG_CHANNEL_LABEL,
-    synths::MSG_KEYSWITCH_LEAD_LABEL,
-    synths::MSG_LATENCY_LABEL,
-];
-const FLUIDSYNTH_PLACING_LABELS: [&str; 1] = [synths::MSG_PAN_LABEL];
-const FLUIDSYNTH_VOICE_LABELS: [&str; 2] = [synths::MSG_GM_SOUND_LABEL, synths::MSG_CHANNEL_LABEL];
-/// The line Mixer No. takes.
-const MIXER_FIELD: usize = 1;
-/// The most Synth adds: Mixer No., Pan and, with more than one voice, Filter; and the line a column's heading takes.
-const SYNTH_FIELDS: usize = 3;
-const HEADING_LINES: usize = 1;
-/// The line the Glide switch takes under what MIDI adds.
-const GLIDE_SWITCH: usize = 1;
-
-/// The fields of what an instrument sends, in the order of their labels.
-fn fields_labeled(sending: &[Field], labels: &[&str]) -> Vec<Field> {
-    labels
-        .iter()
-        .filter_map(|label| sending.iter().find(|field| field.label == *label))
-        .cloned()
-        .collect()
-}
-
-/// The name the Engine field shows an engine's word by.
-fn engine_name(word: &str) -> String {
-    lookup(SOUND_ENGINE_NAMES, &word).copied().unwrap_or(word).to_string()
-}
+/// The lines the Engine's column takes: its heading and MIDI's five settings, the most an Engine adds, so that changing
+/// the Engine never changes the tab's height.
+const ENGINE_COLUMN_LINES: usize = 6;
 
 impl InstrumentEditor {
-    /// The Engine field, which chooses what makes the instrument's sound.
-    pub(super) fn engine_field(
-        &self,
-        app: &App,
-        instrument: &Instrument,
-        wiring: &mut Wiring,
-    ) -> Field {
-        let engine = instrument.get(&SOUND_ENGINE).word();
-        let engine_names: Vec<String> =
-            SoundEngine::WORDS.iter().map(|engine| engine_name(engine)).collect();
-        let engines = ChoiceField {
-            unavailable: self.unavailable_engines(app),
-            ..named_choice(synths::MSG_ENGINE_LABEL, SoundEngine::WORDS, &engine_names, engine)
-        };
-        wiring.connected(Write::Engine, Field::choice(engines))
-    }
-
-    /// The column of what the instrument's Engine adds, under the Engine's heading, keeping the lines of the longest
-    /// such column so that changing the Engine never changes the tab's height.
-    pub(super) fn engine_column(
-        &self,
-        app: &App,
-        instrument: &Instrument,
-        wiring: &mut Wiring,
-    ) -> TabColumn {
-        let engine = instrument.get(&SOUND_ENGINE);
-        let fields = match engine {
-            SoundEngine::Synth => {
-                let mut fields =
-                    vec![self.declared_field(app, MIXER.id()), self.declared_field(app, PAN.id())];
-                fields.extend(self.sound_fields(app, &[FILTER_SHARING.id()], wiring));
-                fields
-            }
-            SoundEngine::OtherTrack => instrument
-                .other_track()
-                .map(|other| vec![self.other_track_field(app, &other, wiring)])
-                .unwrap_or_default(),
-            SoundEngine::Fluidsynth => {
-                let sending = self.sending_fields(app, instrument, wiring);
-                let mut fields = vec![self.declared_field(app, MIXER.id())];
-                fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));
-                fields
-            }
-            SoundEngine::Midi => {
-                let sending = self.sending_fields(app, instrument, wiring);
-                let mut fields = fields_labeled(&sending, &MIDI_LABELS);
-                fields.push(self.declared_field(app, GLIDES.id()));
-                fields
-            }
-            SoundEngine::Off => Vec::new(),
-        };
-        let heading = engine.heading();
-        let mut column = TabColumn::new(heading, fields);
-        let longest = [
-            MIDI_LABELS.len() + GLIDE_SWITCH,
-            MIXER_FIELD + FLUIDSYNTH_PLACING_LABELS.len(),
-            SYNTH_FIELDS,
-        ]
-        .into_iter()
-        .max()
-        .unwrap_or(0);
-        column.reserved_lines = HEADING_LINES + longest;
-        column
-    }
-
-    /// FluidSynth's Voice tab: the General MIDI sound that plays the instrument, which a drum instrument leaves to its
-    /// kit, and the channel it plays on.
-    pub(super) fn voice_tab(
+    /// The Settings tab: the Engine above two columns, the settings every instrument has and beside them, under the
+    /// Engine's heading, what the Engine adds, a built-in synth's with its sound's Filter. An instrument used from another
+    /// track has only its Engine and its Track.
+    pub(super) fn settings_tab(
         &self,
         app: &App,
         instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> FieldTab {
-        let sending = self.sending_fields(app, instrument, wiring);
-        let mut fields = fields_labeled(&sending, &FLUIDSYNTH_VOICE_LABELS);
-        if self.track_kind(app).is_drum() {
-            fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
+        let mut tab = self.declared_tab(app, synths::MSG_INSTRUMENT_SETTINGS_TAB);
+        let engine = instrument.get(&SOUND_ENGINE);
+        if let Some(column) = tab.columns.last_mut() {
+            column.heading = engine.heading().map(str::to_string);
+            if engine == SoundEngine::Synth {
+                column.fields.extend(self.sound_fields(app, &[FILTER_SHARING.id()], wiring));
+            }
+            column.reserved_lines = ENGINE_COLUMN_LINES;
         }
-        FieldTab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
+        tab.columns.retain(|column| column.reserved_lines > 0 || !column.fields.is_empty());
+        tab.top = vec![self.declared_field(app, SOUND_ENGINE.id())];
+        tab
     }
 
-    /// The Track field, which chooses the track whose instrument is used.
-    fn other_track_field(&self, app: &App, other: &str, wiring: &mut Wiring) -> Field {
-        let tracks = app.document.song().tracks_to_use(self.label());
-        let choices: Vec<&str> = tracks.iter().map(String::as_str).collect();
-        wiring.connected(
-            Write::Setting(TRACK.id()),
-            chosen(labels::MSG_TRACK_SIDE, &choices, &tracks, other),
+    /// FluidSynth's Voice tab: the General MIDI sound that plays the instrument, which a drum track leaves to its kit,
+    /// and the channel it plays on.
+    pub(super) fn voice_tab(&self, app: &App) -> FieldTab {
+        self.declared_tab(app, synths::MSG_VOICE_TAB)
+    }
+
+    /// The instrument's tab of a label, its settings as its layout places them and as the instrument shows them now.
+    fn declared_tab(&self, app: &App, label: &str) -> FieldTab {
+        let placed = Instrument::layout().placed().into_iter().find(|tab| tab.label == label);
+        let context = TargetContext { app, target: &self.target() };
+        placed.map_or_else(
+            || FieldTab::new(label, Vec::new()),
+            |tab| build_tab(TabLayout::placed(tab), &context),
         )
-    }
-
-    /// The channel it plays on, which FluidSynth chooses itself: the drum channel for drums, else the next free one.
-    fn channel_field(&self, app: &App, through_fluidsynth: bool, percussion: bool) -> Field {
-        if !through_fluidsynth {
-            return self.declared_field(app, CHANNEL.id());
-        }
-        let shown = if percussion {
-            synths::MSG_DRUM_CHANNEL_SHOWN
-        } else {
-            synths::MSG_AUTO_CHANNEL_SHOWN
-        };
-        Field::fixed(synths::MSG_CHANNEL_LABEL, shown)
-    }
-
-    /// What it sends and where: its device, channel, General MIDI sound, pan, keyswitch lead and latency.
-    pub(super) fn sending_fields(
-        &self,
-        app: &App,
-        instrument: &Instrument,
-        wiring: &mut Wiring,
-    ) -> Vec<Field> {
-        let percussion = self.track_kind(app).is_drum();
-        let device = instrument.own(&DEVICE);
-        let through_fluidsynth = instrument.uses_fluidsynth();
-        let sound = instrument.own(&GM_SOUND);
-        let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_text);
-        let mut fields = vec![
-            wiring.connected(
-                Write::Setting(DEVICE.id()),
-                Field::picker(
-                    synths::MSG_DEVICE_LABEL,
-                    device.as_deref().unwrap_or(marks::MSG_NONE_SHOWN),
-                )
-                .with_clear(Clearing::Clear),
-            ),
-            self.channel_field(app, through_fluidsynth, percussion),
-            wiring.connected(
-                Write::GmSound,
-                Field::stepped_picker(synths::MSG_GM_SOUND_LABEL, &sound_shown)
-                    .with_clear(Clearing::Clear),
-            ),
-            self.declared_field(app, PAN.id()),
-            self.declared_field(app, KEYSWITCH_LEAD.id()),
-            self.declared_field(app, LATENCY.id()),
-        ];
-        if !through_fluidsynth {
-            fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
-        }
-        fields
     }
 }

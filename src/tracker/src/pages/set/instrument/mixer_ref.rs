@@ -82,13 +82,10 @@ impl MixerRef {
     }
 
     fn edit_write(self, app: &mut App, write: Write, edit: &Edit) {
-        let no_gm_sound = 0;
-        let Some(value) = value_to_write(edit.clone(), write, no_gm_sound) else {
+        let Some(value) = value_to_write(edit.clone()) else {
             return;
         };
-        let Some(changed) = change_sound(&self.sound(app), write, value) else {
-            return;
-        };
+        let changed = change_sound(&self.sound(app), write, value);
         self.store(app, mixer_of(&changed));
     }
 

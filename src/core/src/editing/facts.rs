@@ -33,8 +33,14 @@ pub struct ResolvedRow {
     pub above: Option<(InheritedFrom, PlainValue)>,
     pub format: Format,
     pub control: ControlKind,
+    /// Whether the row shows for the object as it is, where it stands.
+    pub is_shown: bool,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
+    /// The choices that cannot be taken where the object stands.
+    pub unavailable: Vec<PlainValue>,
+    /// Whether Bksp puts the setting back to what it plays when left out.
+    pub can_clear: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
     /// The title of the prompt a prompted row opens.
@@ -68,7 +74,10 @@ impl ResolvedRow {
             above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),
             format: row.format,
             control: row.control,
-            locked: row.locked.as_ref().and_then(|locked| locked.text_for(object)),
+            is_shown: row.shown.is_shown(object, context),
+            locked: row.locked.and_then(|locked| locked(object, context)),
+            unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
+            can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object)),
             prompt: row.prompt.clone(),
         }
