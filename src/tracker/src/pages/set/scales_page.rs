@@ -101,8 +101,8 @@ impl ListPageContent for ScalesPage {
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
             section: SetSectionWords::SCALES,
-            rename_prompt: messages::MSG_RENAME_SCALE_PROMPT,
-            what: legends::MSG_SCALE_WHAT,
+            rename_prompt: messages::MSG_RENAME_SCALE_PROMPT.to_string(),
+            what: legends::MSG_SCALE_WHAT.to_string(),
         })
     }
 

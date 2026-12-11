@@ -6,6 +6,7 @@
 //! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
+mod generator_order;
 mod list_actions;
 pub mod settings;
 #[cfg(test)]
@@ -21,6 +22,8 @@ use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+use self::generator_order::order_step;
+pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
     AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DESCRIPTION,
     GENERATOR_ORDER, HIDDEN_VISUALIZERS, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME, STEP_SIZE,
@@ -120,6 +123,11 @@ pub fn setlist_sections() -> Vec<&'static str> {
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     sections.extend([SetSectionWords::CHAINS, SetSectionWords::GROOVES, SetSectionWords::SONGS]);
     sections
+}
+
+/// The sections of the set's generators and chains, in the order a file writes them.
+pub fn generator_sections() -> impl Iterator<Item = &'static str> {
+    GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([SetSectionWords::CHAINS])
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
@@ -419,7 +427,7 @@ impl Setlist {
         };
         self.settings.change(&GENERATOR_ORDER, |order| {
             let Data::List(order) = order else { return };
-            let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
+            let step = |named: &str| order_step(kind, named);
             order.retain(|each| *each != step(new));
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
                 order.insert(place + 1, step(new));
@@ -593,10 +601,7 @@ impl KnownNames for Setlist {
             || self.section(SetSectionWords::GROOVES).is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {
-        GENERATOR_REGISTRY
-            .iter()
-            .map(|entry| entry.section)
-            .chain([SetSectionWords::CHAINS])
+        generator_sections()
             .any(|section| self.section(section).is_some_and(|items| items.has(name)))
     }
 }

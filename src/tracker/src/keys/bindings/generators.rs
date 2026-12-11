@@ -11,17 +11,19 @@
 pub mod GeneratorsPage {
     use crate::keys::bindings::KeyClass;
     pub use crate::keys::bindings::ListPage::{
-        ADD, ADD_HERE, COPY, DELETE, EDIT, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE,
-        SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
+        ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
+        SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
     pub use crate::keys::bindings::Page::BACK;
     pub static CLASS: KeyClass = KeyClass {
         name: "GeneratorsPage",
         keys: &[
             &BACK,
+            &DROP,
             &SEARCH_CANCEL,
             &ADD_HERE,
             &SELECT,
+            &CARRY,
             &SEARCH_TYPE,
             &SEARCH_ERASE,
             &SEARCH_COMPLETE,
@@ -31,6 +33,8 @@ pub mod GeneratorsPage {
             &RENAME,
             &COPY,
             &DELETE,
+            &MOVE,
+            &SORT,
             &SEARCH,
         ],
         help_only: &[&SEARCH],

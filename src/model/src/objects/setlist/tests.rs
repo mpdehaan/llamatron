@@ -56,3 +56,40 @@ fn a_files_generator_order_keeps_only_the_steps_of_generators_and_chains() {
     let set = Setlist::from_data(&data).expect("a set of a generator order reads");
     assert_eq!(set.own(&GENERATOR_ORDER), Some(Data::List(vec![step(generators::ARP)])));
 }
+
+#[test]
+fn the_generators_order_lists_its_steps_then_the_rest_and_a_move_or_a_sort_writes_it_whole() {
+    use llamatron_core::editing::listing::ListActionRequest;
+    let (first, second, third) = ("first", "second", "third");
+    let none = || Data::Map(Vec::new());
+    let arps = Data::map_of(vec![(first, none()), (second, none())]);
+    let drifts = Data::map_of(vec![(third, none())]);
+    let order = Data::List(vec![order_step(generators::DRIFT, third)]);
+    let data = Data::map_of(vec![
+        (GENERATOR_ORDER.name(), order),
+        (generators::ARPS, arps),
+        (generators::DRIFTS, drifts),
+    ]);
+    let mut set = Setlist::from_data(&data).expect("a set of generators reads");
+    let names = |set: &Setlist| set.listed_names(generators::ARPS);
+    assert_eq!(names(&set), [third, first, second], "the order's step, then the rest");
+    let last = names(&set).len() - 1;
+    let to_the_top = ListActionRequest::Move { place: last, offset: -(last as i64) };
+    assert_eq!(set.perform(generators::ARPS, to_the_top), Ok(true));
+    assert_eq!(names(&set), [second, third, first], "a move passes a generator of another kind");
+    let steps = set.own(&GENERATOR_ORDER).and_then(|order| order.as_list().map(<[Data]>::len));
+    assert_eq!(steps, Some(names(&set).len()), "the order names every generator once moved");
+    assert_eq!(set.items(generators::ARPS)[0].0, first, "the section itself stays as written");
+    assert_eq!(set.perform(generators::DRIFTS, ListActionRequest::Sort), Ok(true));
+    assert_eq!(names(&set), [first, second, third]);
+}
+
+#[test]
+fn a_used_generator_or_chain_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
+    for section in setlist_sections() {
+        let is_generators = generator_sections().any(|each| each == section);
+        let expected =
+            if is_generators { UsedItemDeletion::TakenOut } else { UsedItemDeletion::Refused };
+        assert_eq!(Setlist::deletion_of_used(section), expected, "{section}");
+    }
+}

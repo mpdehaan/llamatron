@@ -10,6 +10,16 @@ use llamatron_strings::errors;
 
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::rename::step_kind;
+
+/// What deleting an item that something uses does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UsedItemDeletion {
+    /// Refused until nothing uses the item.
+    Refused,
+    /// The item is taken out of everything that uses it.
+    TakenOut,
+}
 
 /// Every action, in the order a page offers them: a list adds at its end, and renames, copies, deletes, moves and
 /// sorts its items.
@@ -56,6 +66,15 @@ impl Setlist {
         }
     }
 
+    /// What deleting an item of a section that something uses does: a generator or a chain is taken out of the chains
+    /// and songs that use it, and anything else is refused until nothing uses it.
+    pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
+        match step_kind(section) {
+            Some(_) => UsedItemDeletion::TakenOut,
+            None => UsedItemDeletion::Refused,
+        }
+    }
+
     /// Whether a list of a section offers an action.
     pub fn offers(section: &str, kind: ListActionKind) -> bool {
         Setlist::actions(section).iter().any(|action| action.kind == kind)
@@ -85,9 +104,9 @@ impl Setlist {
             ListActionRequest::Rename { name, new } => self.rename_item(section, name, new),
             ListActionRequest::Copy { name, new } => self.copy_item(section, name, new),
             ListActionRequest::Move { place, offset } => {
-                return Ok(self.move_item(section, place, offset))
+                return Ok(self.move_listed(section, place, offset))
             }
-            ListActionRequest::Sort => self.sort_section(section),
+            ListActionRequest::Sort => self.sort_listed(section),
             ListActionRequest::Delete { name } => self.remove_item(section, name),
         }
         Ok(true)

@@ -10,7 +10,7 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_screen_reader::reader::{
-    can_go_down_to, can_go_down_to_button, can_go_right_to, can_go_to, can_go_to_cell,
+    can_go_down_to, can_go_down_to_button, can_go_right_to, can_go_to_cell, can_go_to_name,
     can_press_to_label, can_press_to_line, can_turn_to_tab, Screen,
 };
 use llamatron_strings::generator_texts::{arp, chords, timing};
@@ -127,7 +127,7 @@ pub(super) enum ShotMove {
     PageTo(&'static str),
     /// Down to the field of a label.
     Field(&'static str),
-    /// From the top, Down to the list row that shows a name.
+    /// From the top, Down to the list row that shows a name as words of its own.
     Row(&'static str),
     /// Down a grid to the row labeled with a text, as the pattern editor's rows view labels its rows.
     Label(&'static str),
@@ -179,7 +179,7 @@ fn make_move(
         }
         ShotMove::PageTo(tab) => can_turn_to_tab(tracker, keys::PAGEDOWN, tab),
         ShotMove::Field(label) => can_go_down_to(tracker, label),
-        ShotMove::Row(name) => can_go_to(tracker, &[name]),
+        ShotMove::Row(name) => can_go_to_name(tracker, name),
         ShotMove::Label(label) => can_press_to_label(tracker, keys::DOWN, label),
         ShotMove::Press(key) => {
             press_and_draw(tracker, key);

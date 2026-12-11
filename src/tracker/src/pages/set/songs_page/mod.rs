@@ -115,8 +115,8 @@ impl ListPageContent for SongsPage {
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
             section: file_format::SetSectionWords::SONGS,
-            rename_prompt: messages::MSG_RENAME_SONG_PROMPT,
-            what: legends::MSG_SONG_WHAT,
+            rename_prompt: messages::MSG_RENAME_SONG_PROMPT.to_string(),
+            what: legends::MSG_SONG_WHAT.to_string(),
         })
     }
 

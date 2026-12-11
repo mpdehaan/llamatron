@@ -250,10 +250,24 @@ impl Screen {
 /// Goes to the top, where a person starts to look, then down to the first row that shows what is sought, so that the
 /// page scrolls as it does for a person reading down to it.
 pub fn can_go_to(program: &mut impl Screenable, shown: &[&str]) -> bool {
+    can_go_down_from_top(program, &|screen: &Screen| cursor_shows(screen, shown))
+}
+
+/// Goes to the top, then down to the first row that shows a name as words of its own, so that a longer name starting with
+/// it is passed over.
+pub fn can_go_to_name(program: &mut impl Screenable, name: &str) -> bool {
+    can_go_down_from_top(program, &|screen: &Screen| {
+        let row = screen.cursor_row().unwrap_or_default();
+        row.match_indices(name).any(|(at, _)| is_whole_word(row, at, name))
+    })
+}
+
+/// Goes to the top, then down until what is drawn holds.
+fn can_go_down_from_top(program: &mut impl Screenable, holds: &dyn Fn(&Screen) -> bool) -> bool {
     let at_edge = |_: &Screen| false;
     let (up, down) = (program.arrow_key(Arrow::Up), program.arrow_key(Arrow::Down));
     press_toward(program, up, &at_edge);
-    press_toward(program, down, &|screen: &Screen| cursor_shows(screen, shown))
+    press_toward(program, down, holds)
 }
 
 /// Presses a key until what is drawn holds, or until a press changes nothing drawn, which is where the cursor stops at

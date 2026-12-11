@@ -11,7 +11,7 @@ use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::{copy_name, new_name};
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::{generator_sections, Item, Setlist};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::Document;
@@ -42,9 +42,7 @@ impl Document {
             return self.names_of(section);
         }
         let mut names: Vec<String> = Vec::new();
-        for each in
-            GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([SetSectionWords::CHAINS])
-        {
+        for each in generator_sections() {
             names.extend(self.names_of(each));
         }
         names

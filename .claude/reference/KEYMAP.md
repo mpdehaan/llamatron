@@ -138,6 +138,11 @@ the place. The keys that work everywhere are listed once:
 - **arp Octave jump**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
 - **arp Offsets**: `ESC` back · `↑↓` move · `ENTER` edit · `Bksp` clear · `N` rename
 - **arp Restart**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
+- **shapes Name**: `ESC` back · `↑↓` move · `ENTER` rename · `PgUp/PgDn` next section · `N` rename
+- **shapes Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next section · `N` rename
+- **shapes Density**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section · `N` rename
+- **shapes Swell**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section · `N` rename
+- **shapes Articulate**: `ESC` back · `↑↓` move · `Space/ENTER` open · `PgUp/PgDn` next section · `N` rename
 - **chords Name**: `ESC` back · `↑↓` move · `ENTER` rename · `N` rename
 - **chords Enabled**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `N` rename
 - **chords Mode**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `N` rename
@@ -158,11 +163,12 @@ the place. The keys that work everywhere are listed once:
 
 ## GeneratorsPage
 
-- **generator arp**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
-- **generator chain**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
+- **generator arp**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
-- **generator chords**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `/` search
+- **generator shapes**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
+- **generator chain**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
+- **generator chords**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 
 
 ## GridChoiceDialog

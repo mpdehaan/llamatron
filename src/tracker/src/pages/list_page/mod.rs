@@ -63,17 +63,13 @@ pub trait ListPageContent: Identity + 'static {
 
     /// The actions the list offers on a row: where its rows are a section's items, those the set offers on the item.
     fn shared_keys(&self, app: &App, row: &str) -> Vec<ListActionKind> {
-        self.named().map_or(Vec::new(), |words| app.document.actions_on(words.section, row))
+        self.words_of(app, row)
+            .map_or(Vec::new(), |words| app.document.actions_on(words.section, row))
     }
 
     /// Tells the key walk which rows to treat as different places.
     fn row_kind(&self, app: &App, row: &str) -> String {
         if self.is_current(app, row) { pages::CURRENT_ROW } else { problem_keys::ROW }.to_string()
-    }
-
-    /// The row to move the cursor to, returned only once.
-    fn requested_row(&mut self) -> Option<String> {
-        None
     }
 
     /// Returns the row to move the cursor to, if it moves.
@@ -93,9 +89,14 @@ pub trait ListPageContent: Identity + 'static {
         Vec::new()
     }
 
-    /// None if the rows are not the items of a section.
+    /// None if the rows are not the items of one section.
     fn named(&self) -> Option<ItemWords> {
         None
+    }
+
+    /// The words of a row's item: the list's own, unless its rows are the items of several sections.
+    fn words_of(&self, _app: &App, _row: &str) -> Option<ItemWords> {
+        self.named()
     }
 
     fn carries_rows(&self) -> bool {
@@ -111,13 +112,12 @@ pub trait ListPageContent: Identity + 'static {
     }
 }
 
+/// The section of a list's items, the prompt that renames one and the words for one, each text filling in its name.
 pub struct ItemWords {
     pub section: &'static str,
-    pub rename_prompt: &'static str,
-    pub what: &'static str,
+    pub rename_prompt: String,
+    pub what: String,
 }
-
-pub const MAX_LISTED_USES: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CursorMark {
@@ -305,9 +305,6 @@ impl<L: ListPageContent> HasKeyClass for ListPage<L> {
 
 impl<L: ListPageContent> Keyed for ListPage<L> {
     fn lay_out(&mut self, app: &App, _screen: Size) {
-        if let Some(row) = self.listing.requested_row() {
-            self.put_cursor_on(app, &row);
-        }
         let count = self.rows_with_plus(app).len();
         self.list.clamp_to_count(count);
     }

@@ -21,7 +21,6 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
-use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
 use crate::pages::list_page::{
@@ -83,7 +82,6 @@ enum PatternTab {
 #[derive(Default)]
 pub struct PatternsPage {
     new_groups: Rc<RefCell<Vec<String>>>,
-    requested_row: Option<String>,
 }
 
 fn group_of(item: &Item) -> Option<String> {
@@ -318,17 +316,6 @@ impl Identity for PatternsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::PATTERNS)
     }
-
-    fn follow_renames(&mut self, renames: &Renames) {
-        if !renames.made_here {
-            return;
-        }
-        let renamed =
-            renames.named.iter().find(|(section, _, _)| section == SetSectionWords::PATTERNS);
-        if let Some((_, _, new)) = renamed {
-            self.requested_row = Some(new.clone());
-        }
-    }
 }
 
 impl TabbedListing for PatternsPage {
@@ -371,8 +358,8 @@ impl ListPageContent for PatternsPage {
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
             section: SetSectionWords::PATTERNS,
-            rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT,
-            what: legends::MSG_PATTERN_WHAT,
+            rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT.to_string(),
+            what: legends::MSG_PATTERN_WHAT.to_string(),
         })
     }
 
@@ -409,10 +396,6 @@ impl ListPageContent for PatternsPage {
         } else {
             pages::NEW_ROW_PLACE.to_string()
         }
-    }
-
-    fn requested_row(&mut self) -> Option<String> {
-        self.requested_row.take()
     }
 }
 

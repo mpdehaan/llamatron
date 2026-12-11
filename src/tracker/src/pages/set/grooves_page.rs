@@ -116,8 +116,8 @@ impl ListPageContent for GroovesPage {
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
             section: SetSectionWords::GROOVES,
-            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT,
-            what: legends::MSG_GROOVE_WHAT,
+            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT.to_string(),
+            what: legends::MSG_GROOVE_WHAT.to_string(),
         })
     }
 

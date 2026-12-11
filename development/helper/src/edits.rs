@@ -15,6 +15,7 @@ use llamatron_model::file::data::json::json;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
+use llamatron_model::objects::setlist::generator_sections;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
@@ -56,19 +57,12 @@ const RENAMED: &str = "-renamed";
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let data = setlist.to_data();
-    let generator_sections: Vec<&str> =
-        llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY
-            .iter()
-            .map(|entry| entry.section)
-            .chain([file_format::SetSectionWords::CHAINS])
-            .collect();
-    let every_generator: Vec<String> = generator_sections
-        .iter()
+    let every_generator: Vec<String> = generator_sections()
         .flat_map(|section| names_in(&data, section))
         .collect();
     let mut results: Vec<Data> = Vec::new();
     for section in EDITED_SECTIONS {
-        let taken = if generator_sections.contains(&section) {
+        let taken = if generator_sections().any(|each| each == section) {
             every_generator.clone()
         } else {
             names_in(&data, section)

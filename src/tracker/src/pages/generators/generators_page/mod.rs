@@ -1,30 +1,26 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Generators page, which lists the set's generators and chains.
+//! The Generators page, which lists the set's generators and chains in the set's order.
 
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_strings::{errors, legends, messages, names};
+use llamatron_strings::{legends, messages, names};
 
-use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
-use crate::document::history::Renames;
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
 use crate::pages::list_page::{
-    on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, MAX_LISTED_USES,
+    on_item, ItemWords, ListKeyEntry, ListPage, ListPageContent, ListRow,
 };
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
-use crate::widgets::panels::dialog::TitleKind;
 use crate::widgets::panels::table::TableColumn;
 
 const KIND_WIDTH: usize = 12;
@@ -72,47 +68,6 @@ struct ListedGenerator<'g> {
     name: &'g str,
     section: &'static str,
     label: &'static str,
-}
-
-fn rename_generator(app: &mut App, generator: &ListedGenerator<'_>) {
-    let prompt =
-        named(messages::MSG_RENAME_GENERATOR_PROMPT, &[(fill::LABEL, generator.label.into())]);
-    NameQuestion::renaming_item(app, generator.section, generator.name, &prompt).ask(app);
-}
-
-fn ask_delete_generator(app: &mut App, generator: &ListedGenerator<'_>) {
-    let ListedGenerator { name, section, label, .. } = *generator;
-    let what = named(
-        legends::MSG_GENERATOR_WHAT,
-        &[(fill::LABEL, label.into()), (fill::NAME, name.into())],
-    );
-    let lines = usage_lines(&uses_of(app.document.setlist(), section, name));
-    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-    let name = name.to_string();
-    let confirm = ConfirmDialog::new(&question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &DialogAnswer| {
-            if let Err(problem) = app.document.delete_named(section, &name) {
-                app.refuse(&problem);
-            }
-        }),
-    );
-    app.show_dialog(Box::new(confirm));
-}
-
-fn usage_lines(uses: &[String]) -> Vec<String> {
-    let mut lines = Vec::new();
-    if uses.is_empty() {
-        return lines;
-    }
-    lines.push(messages::MSG_TAKEN_OUT_OF.to_string());
-    lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
-    if uses.len() > MAX_LISTED_USES {
-        lines.push(named(
-            errors::ERR_AND_MORE,
-            &[(fill::COUNT, (uses.len() - MAX_LISTED_USES).into())],
-        ));
-    }
-    lines
 }
 
 /// Returns each kind with its section and its label.
@@ -167,10 +122,7 @@ pub fn new_generator(
     app.show_dialog(Box::new(dialog));
 }
 
-#[derive(Default)]
-pub struct GeneratorsPage {
-    requested_row: Option<String>,
-}
+pub struct GeneratorsPage;
 
 fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
     let setlist = app.document.setlist();
@@ -199,40 +151,10 @@ impl GeneratorsPage {
         app.show_page(editor_of(generator.kind, generator.name));
         None
     }
-
-    fn rename(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = find_generator(app, row?)?;
-        rename_generator(app, &generator);
-        None
-    }
-
-    fn copy(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = find_generator(app, row?)?;
-        match app.document.copy_named(generator.section, generator.name) {
-            Ok(new) => {
-                app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
-                Some(new)
-            }
-            Err(problem) => {
-                app.refuse(&problem);
-                None
-            }
-        }
-    }
-
-    fn delete(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = find_generator(app, row?)?;
-        ask_delete_generator(app, &generator);
-        None
-    }
 }
 
-static KEY_ENTRIES: &[ListKeyEntry<GeneratorsPage>] = &[
-    ListKeyEntry { binding: &Keys::EDIT, when: on_item, action: GeneratorsPage::open },
-    ListKeyEntry { binding: &Keys::RENAME, when: on_item, action: GeneratorsPage::rename },
-    ListKeyEntry { binding: &Keys::COPY, when: on_item, action: GeneratorsPage::copy },
-    ListKeyEntry { binding: &Keys::DELETE, when: on_item, action: GeneratorsPage::delete },
-];
+static KEY_ENTRIES: &[ListKeyEntry<GeneratorsPage>] =
+    &[ListKeyEntry { binding: &Keys::EDIT, when: on_item, action: GeneratorsPage::open }];
 
 impl HasKeyClass for GeneratorsPage {
     fn name(&self) -> &'static str {
@@ -252,18 +174,6 @@ impl Identity for GeneratorsPage {
     fn theme(&self) -> Option<Color> {
         Some(themes::GENERATORS)
     }
-
-    fn follow_renames(&mut self, renames: &Renames) {
-        if !renames.made_here {
-            return;
-        }
-        let kinds = listed_kinds();
-        for (section, _, new) in &renames.named {
-            if kinds.iter().any(|(_, found, _)| found == section) {
-                self.requested_row = Some(new.clone());
-            }
-        }
-    }
 }
 
 impl ListPageContent for GeneratorsPage {
@@ -273,20 +183,28 @@ impl ListPageContent for GeneratorsPage {
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
-        let mut generators: Vec<(&str, &str, String)> = Vec::new();
-        for (_, section, label) in listed_kinds() {
-            for (name, _) in setlist.items(section) {
-                generators.push((section, label, name.clone()));
-            }
-        }
-        generators.sort_by_key(|(.., name)| name_order(name));
+        let kinds = listed_kinds();
+        let label_of_section = |section: &str| {
+            kinds.iter().find(|(_, each, _)| *each == section).map_or("", |(_, _, label)| label)
+        };
         let mut rows = Vec::new();
-        for (section, label, name) in generators {
+        for (name, section) in setlist.generators_in_order() {
             let uses = uses_of(setlist, section, &name).len();
-            let cells = vec![name.clone(), label.to_string(), uses.to_string()];
+            let cells = vec![name.clone(), label_of_section(section).to_string(), uses.to_string()];
             rows.push(ListRow::new(name, cells));
         }
         rows
+    }
+
+    /// A generator's or a chain's words, which name its kind, in its kind's section.
+    fn words_of(&self, app: &App, row: &str) -> Option<ItemWords> {
+        let generator = find_generator(app, row)?;
+        let label = [(fill::LABEL, generator.label.into())];
+        Some(ItemWords {
+            section: generator.section,
+            rename_prompt: named(messages::MSG_RENAME_GENERATOR_PROMPT, &label),
+            what: named(legends::MSG_GENERATOR_WHAT, &label),
+        })
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -301,10 +219,6 @@ impl ListPageContent for GeneratorsPage {
     fn row_kind(&self, app: &App, row: &str) -> String {
         let kind = find_generator(app, row).map_or("", |generator| generator.kind);
         named(names::MSG_GENERATOR_KIND_ROW, &[(fill::KIND, kind.into())])
-    }
-
-    fn requested_row(&mut self) -> Option<String> {
-        self.requested_row.take()
     }
 }
 
