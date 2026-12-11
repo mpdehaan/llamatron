@@ -13,7 +13,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::sound::settings::VOLUME;
-use llamatron_synthesis::synth::sound::{setting_names, SynthSound};
+use llamatron_synthesis::synth::sound::{offered_types, setting_names, SynthSound};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::document::settings::named_in;
@@ -24,7 +24,6 @@ use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::playback::instrument_sound::Sound;
-use crate::tables::sounds::offered_types;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 

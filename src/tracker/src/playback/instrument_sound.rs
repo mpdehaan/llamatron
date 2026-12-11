@@ -2,15 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument's built-in sound as the instrument page reads it, through the sound's own object, with what the
-//! tracker alone knows: the kind of track it plays on, its mixer and its pan.
+//! tracker alone knows: its mixer and its pan.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_model::file::constants::file_format::MixerWords;
-use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, ROLE, SOUND};
+use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
-use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
 use llamatron_synthesis::constants::spec;
@@ -19,7 +18,7 @@ use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
-use crate::constants::spec::{MUTE, PERCUSSION};
+use crate::constants::spec::MUTE;
 use crate::playback::realtime::transport::is_built_in;
 
 /// An instrument's sound as it holds it.
@@ -27,7 +26,6 @@ pub struct Sound {
     synth: SynthSound,
     /// A mixer's Mute, which is no setting of a sound, read beside the sound its FX and Character settings make.
     mute: Option<Data>,
-    kind: TrackKind,
     /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
     mixer: i64,
     pan: i64,
@@ -35,9 +33,7 @@ pub struct Sound {
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        let is_percussion = instrument.own(&ROLE) == Some(PERCUSSION);
         Sound {
-            kind: if is_percussion { TrackKind::Drum } else { TrackKind::Normal },
             synth: instrument.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null)),
             mute: None,
             mixer: instrument.get(&MIXER),
@@ -56,7 +52,6 @@ impl Sound {
         Sound {
             synth: SynthSound::from_data(&Data::map_of(parts)),
             mute: stored(MixerWords::MUTE),
-            kind: TrackKind::Normal,
             mixer: FIRST_SUBMIXER,
             pan: DEFAULT_PAN,
         }
@@ -95,24 +90,6 @@ impl Sound {
             oscillators::Suitability::Chords => PreviewKind::Chords,
             oscillators::Suitability::Any => PreviewKind::Melody,
         }
-    }
-
-    /// The sound as an instrument of a kind of track offers it.
-    pub fn for_track(mut self, kind: TrackKind) -> Sound {
-        self.kind = kind;
-        self
-    }
-
-    /// Whether an instrument offers a type of oscillators: one for a kit, for one drum or for neither, as its track is.
-    pub fn offers(&self, oscillators: &str) -> bool {
-        let suited = match oscillators::range(oscillators) {
-            oscillators::Suitability::Kit => TrackKind::Kit,
-            oscillators::Suitability::Drum => TrackKind::Drum,
-            oscillators::Suitability::Any
-            | oscillators::Suitability::Bass
-            | oscillators::Suitability::Chords => TrackKind::Normal,
-        };
-        suited == self.kind
     }
 
     /// A part as the sound holds it: its own, or its engine's preset's.

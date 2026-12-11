@@ -26,8 +26,9 @@ use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
 use super::mixer_ref::MixerRef;
+use super::reset::ResetTarget;
 use super::values::{part_label, text};
-use super::wiring::{Wiring, Write};
+use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::Document;
 use crate::fields::field::Field;
@@ -131,12 +132,12 @@ impl VoicePlace {
         }
     }
 
-    /// The write whose reset puts the part in this place back as its type starts.
-    fn reset(self) -> Write {
+    /// What the reset key puts back as its type starts: the part in this place.
+    fn reset(self) -> ResetTarget {
         match self {
-            VoicePlace::Part(part) => Write::PartType(part),
-            VoicePlace::Item { list, number } => Write::Item(list, number, spec::TYPE),
-            VoicePlace::KitVoice { number } => Write::VoiceName(number),
+            VoicePlace::Part(part) => ResetTarget::Part(part),
+            VoicePlace::Item { list, number } => ResetTarget::Slot(list, number),
+            VoicePlace::KitVoice { number } => ResetTarget::Voice(number),
         }
     }
 
@@ -354,11 +355,7 @@ impl InstrumentEditor {
 
     /// The fields of the Amp a mixer's Character holds open, as its type's object describes them: those of its settings
     /// that act on a mixer, as its type's registry entry lists them.
-    pub(in crate::pages::set) fn held_open_fields(
-        app: &App,
-        wiring: &mut Wiring,
-        mixer: MixerRef,
-    ) -> Vec<Field> {
+    pub(in crate::pages::set) fn held_open_fields(app: &App, mixer: MixerRef) -> Vec<Field> {
         let target =
             VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
         let kind = mixer.sound(app).part_type(spec::AMP);
@@ -367,10 +364,7 @@ impl InstrumentEditor {
         let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
-        let fields = acting.map(|row| {
-            wiring.with_reset(Write::PartType(spec::AMP), setting_field(row.key, &context))
-        });
-        fields.collect()
+        acting.map(|row| setting_field(row.key, &context)).collect()
     }
 
     /// Every field of a voice part's settings as its type's object describes them, its columns one after another, for
@@ -400,7 +394,7 @@ impl InstrumentEditor {
         let mut fields = Vec::new();
         let mut rows = column.rows.iter().peekable();
         while let Some(row) = rows.next() {
-            let field = wiring.with_reset(reset, setting_field(row.key, context));
+            let field = wiring.with_reset(Some(reset), setting_field(row.key, context));
             let Some(line) = row.facts.line else {
                 fields.push(field);
                 continue;
@@ -411,7 +405,9 @@ impl InstrumentEditor {
             while let Some(next) = rows.next_if(in_line) {
                 let width = next.facts.line.map_or(0, |next| next.width);
                 cells.push(
-                    wiring.with_reset(reset, setting_field(next.key, context)).pad_value(width),
+                    wiring
+                        .with_reset(Some(reset), setting_field(next.key, context))
+                        .pad_value(width),
                 );
             }
             fields.push(context.target.line_field(line, cells));

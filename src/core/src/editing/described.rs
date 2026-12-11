@@ -135,6 +135,15 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         }
     }
 
+    /// A key whose value the object reads and stores its own way, such as a switch shown the other way round from how
+    /// it is stored.
+    pub fn with_access<K: ValueKind>(
+        setting: &'static SettingDeclaration<K>,
+        value: impl Fn() -> ValueAccess<O> + 'static,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting { value: Box::new(value), ..ObjectSetting::of(setting) }
+    }
+
     /// The entry of one place of a list setting, counted from 0, reading and storing that place alone, such as one of a
     /// drum's knobs.
     pub fn place(
@@ -207,6 +216,12 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, one item's of several, its labels filled with the item's number, counted from 1.
     pub fn numbered(self, number: usize) -> ObjectSetting<O, C> {
         ObjectSetting { number: Some(number), ..self }
+    }
+
+    /// The entry of one of several parts the object holds of one setting, such as each part of a sound's type: named
+    /// apart from the others by the part's number, counted from 1.
+    pub fn for_part(self, number: usize) -> ObjectSetting<O, C> {
+        ObjectSetting { id: self.id.at(number), ..self.numbered(number) }
     }
 
     /// The entry, playing a value the object works out where it leaves the setting out, such as a switch whose default

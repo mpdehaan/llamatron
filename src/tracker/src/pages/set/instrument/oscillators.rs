@@ -5,6 +5,7 @@
 //! or, for a kit, its voices.
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::settings::{GLIDE, GLIDES, GLIDE_SHAPE, VOICES};
 
 use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
@@ -20,9 +21,9 @@ impl InstrumentEditor {
         sound: &Sound,
         wiring: &mut Wiring,
     ) -> FieldTab {
-        let mut top = vec![Self::type_field(sound, spec::OSCILLATORS, wiring)];
-        top.extend(Self::voices_field(sound, wiring));
-        top.extend(Self::glide_fields(sound, wiring));
+        let mut top = self.type_fields(app, spec::OSCILLATORS, wiring);
+        let playing = [VOICES.id(), GLIDES.id(), GLIDE.id(), GLIDE_SHAPE.id()];
+        top.extend(self.sound_fields(app, &playing, wiring));
         let mut columns = self.kit_columns(app, sound, wiring);
         let place = VoicePlace::Part(spec::OSCILLATORS);
         if Self::is_edited(sound, place) {

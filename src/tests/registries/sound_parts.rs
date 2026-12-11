@@ -18,7 +18,7 @@ use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
 use llamatron_synthesis::synth::matrix::text::{
     MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
 };
-use llamatron_synthesis::synth::sound::VOICE_PARTS;
+use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::{
     amp, envelopes, filters, matrix, modulators as lfos, oscillators,
 };
@@ -26,7 +26,6 @@ use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
-use llamatron_tracker::tables::sounds::offered_types;
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {

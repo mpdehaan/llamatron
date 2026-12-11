@@ -18,10 +18,9 @@ use llamatron_synthesis::constants::spec::{
     EFFECTS, KIT_VOICES, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA,
 };
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::sound::{described, SynthSound};
+use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
-use super::values::flag;
 use super::voice_part_settings::{kit_of, VoicePlace};
 use super::wiring::Write;
 use super::InstrumentEditor;
@@ -88,20 +87,7 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
         Write::Sound(name) => Some(sound.with_value(name, sound_value(value))),
         Write::PartType(part) => {
             let kind = value.as_ref().and_then(Data::as_str).unwrap_or("").to_string();
-            let mut changed = sound.with_part_type(part, &kind);
-            let unhooks = described(&kind).map_or(&[][..], |part| part.unhooks);
-            // A connection that was turned on by hand is removed, so that the new type turns it off.
-            for connection in unhooks {
-                if changed.get(connection) == Some(&Data::Bool(false)) {
-                    changed.remove(connection);
-                }
-            }
-            Some(changed)
-        }
-        Write::Connection(key) => {
-            // The sound stores whether the connection is off.
-            let on = value.as_ref().is_some_and(flag);
-            Some(sound.with_value(key, Data::Bool(!on)))
+            Some(sound.with_part_type(part, &kind))
         }
         Write::VoiceName(number) => {
             let mut kit = kit_of(sound);

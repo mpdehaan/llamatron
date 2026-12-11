@@ -28,6 +28,7 @@ use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::tab_box::{FieldTab, TabColumn};
+use crate::pages::set::instrument::reset::ResetTarget;
 use crate::pages::set::instrument::values::{named_choice, names_in};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
@@ -113,9 +114,9 @@ impl InstrumentEditor {
                 caption,
                 remark: Some(remark.clone()),
             };
-            let source = Write::Item(spec::MATRIX, number, spec::SOURCE);
+            let slot = Some(ResetTarget::Slot(spec::MATRIX, number));
             let row = Field::row_of_cells(&label, lane);
-            rows.push(wiring.with_reset(source, row));
+            rows.push(wiring.with_reset(slot, row));
             if let Some(cells) = Self::cc_cells(sound, number, wiring) {
                 let cc_row = TableRowControl {
                     cells,
@@ -124,7 +125,7 @@ impl InstrumentEditor {
                     remark: Some(remark),
                 };
                 let row = Field::row_of_cells("", cc_row);
-                rows.push(wiring.with_reset(source, row));
+                rows.push(wiring.with_reset(slot, row));
             }
         }
         FieldTab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])

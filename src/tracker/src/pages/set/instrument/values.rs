@@ -1,24 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Reads a sound's values and writes them as text, and builds its choices and arpeggio.
+//! Reads a sound's values and writes them as text, and builds its choices.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Field};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
-use crate::tables::sounds::offered_types;
-
-pub(super) fn glides_on(sound: &Sound) -> bool {
-    sound.synth().get(&GLIDES)
-}
 
 pub(super) fn text(value: &Data) -> String {
     value.as_str().unwrap_or("").to_string()
@@ -26,33 +17,6 @@ pub(super) fn text(value: &Data) -> String {
 
 pub(super) fn flag(value: &Data) -> bool {
     value.is_true()
-}
-
-pub(super) const NOT_A_NAME: char = '(';
-
-pub(super) fn listed_types(part: &str) -> Vec<(&'static str, String)> {
-    sorted_by_name(offered_types(part))
-}
-
-/// The types of a part that an instrument offers: kits on a kit track, drums on a drum track, everything else on another,
-/// and the type that it has.
-pub(super) fn sound_types(sound: &Sound, part: &str) -> Vec<(&'static str, String)> {
-    let mut types = listed_types(part);
-    if part == spec::OSCILLATORS {
-        let current = sound.part_type(part);
-        types.retain(|(kind, _)| *kind == current || sound.offers(kind));
-    }
-    types
-}
-
-/// Types in the order of their names, after any that is not a name, such as (none).
-pub(in crate::pages::set) fn sorted_by_name(
-    types: Vec<(&'static str, &str)>,
-) -> Vec<(&'static str, String)> {
-    let mut sorted: Vec<(&'static str, String)> =
-        types.into_iter().map(|(kind, name)| (kind, name.to_string())).collect();
-    sorted.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
-    sorted
 }
 
 /// A field that chooses one of a list of types.

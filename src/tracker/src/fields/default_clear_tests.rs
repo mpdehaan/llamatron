@@ -7,17 +7,23 @@
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::interface::LegendKey;
-use llamatron_screen_reader::reader::{go_down_to, go_to, press, Screen};
+use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
+use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::DRUMS;
 
+use crate::document::Document;
 use crate::keybindings::{
-    ChoiceDialog, FieldPage, GeneratorsPage, KitGrid, TrackEditor, TreeView, ValueField,
+    ChoiceDialog, FieldPage, GeneratorsPage, InstrumentEditor, KitGrid, TrackEditor, TreeView,
+    ValueField,
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
+use crate::page_core::app::TrackSide;
+use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::generators::generators_page::label_of;
 use crate::prelude::*;
 use crate::testing::scenarios::Scenario;
+use crate::testing::sets::read_set;
 use crate::testing::test_names::{LEAD, ONE};
 
 /// Whether the footer shows `Bksp`, whatever word it gives beside it.
@@ -90,6 +96,28 @@ fn instrument_settings() -> Tracker {
     tracker
 }
 
+/// A built-in synth's instrument page on each tab that holds the sound's own settings or a part's type: the Settings
+/// tab's Engine column, the Oscillators tab's Voice column, the Envelopes and the Amp.
+fn synth_tabs() -> Vec<Tracker> {
+    let tabs = [
+        synths::MSG_INSTRUMENT_SETTINGS_TAB,
+        synths::MSG_OSCILLATORS_TAB,
+        synths::MSG_ENVELOPES_TAB,
+        synths::MSG_AMP_TAB,
+    ];
+    let page = |tab: &str| {
+        let set = read_set("playing/a_synth_used_by_two_tracks.yml");
+        let mut tracker = Tracker::new(Document::new(set, None));
+        let page = track_page(&tracker.app, LEAD, TrackSide::Instrument, SideCursor::InSide);
+        tracker.app.show_page(page);
+        tracker.process_requests();
+        press(&mut tracker, &InstrumentEditor::INTO_TAB);
+        turn_to_tab(&mut tracker, keys::PAGEDOWN, tab);
+        tracker
+    };
+    tabs.map(page).into()
+}
+
 /// A new generator's page of every kind whose settings are declared, each added on the Generators page.
 fn declared_generator_pages() -> Vec<Tracker> {
     let declared = GENERATOR_REGISTRY.iter().filter(|entry| entry.layout.is_some());
@@ -112,6 +140,7 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
         first_draw(),
         instrument_settings(),
     ];
+    pages.extend(synth_tabs());
     pages.extend(declared_generator_pages());
     for tracker in pages {
         let page = Screen::of(&tracker).header();

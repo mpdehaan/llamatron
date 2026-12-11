@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
 use llamatron_synthesis::synth::amp;
-use llamatron_synthesis::synth::sound::settings;
+use llamatron_synthesis::synth::sound::{settings, sorted_by_name};
 
 use crate::constants::spec::MUTE;
 use crate::fields::field::Field;
@@ -24,7 +24,7 @@ use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::set::instrument::mixer_ref::MixerRef;
-use crate::pages::set::instrument::values::{sorted_by_name, type_choice};
+use crate::pages::set::instrument::values::type_choice;
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
@@ -95,7 +95,7 @@ fn character_fields(app: &App, sound: &Sound, mixer: MixerRef, wiring: &mut Wiri
     let types = sorted_by_name(amp::character_types());
     let mut fields = vec![wiring
         .connected(Write::PartType(AMP), type_choice(synths::MSG_CHARACTER_LABEL, types, &kind))];
-    fields.extend(InstrumentEditor::held_open_fields(app, wiring, mixer));
+    fields.extend(InstrumentEditor::held_open_fields(app, mixer));
     fields
 }
 

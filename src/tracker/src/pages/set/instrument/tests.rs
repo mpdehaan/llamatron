@@ -14,12 +14,12 @@ use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
 use llamatron_synthesis::effects::{self, REGISTRY};
-use llamatron_synthesis::synth::sound::VOICE_PARTS;
+use llamatron_synthesis::synth::sound::settings::GLIDES;
+use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
 use super::lfos::modulator_types;
-use super::values::{glides_on, listed_types, sorted_by_name, NOT_A_NAME};
 use super::wiring::Write;
 use super::*;
 use crate::constants::spec::SONG;
@@ -53,6 +53,27 @@ pub(super) fn field_writing(app: &App, write: Write) -> Option<Field> {
     let editor = InstrumentEditor { name: fish_key() };
     let (_, wiring) = editor.built(app);
     wiring.connected.into_iter().find(|(found, _)| *found == write).map(|(_, field)| field)
+}
+
+/// The fish's field of a full label, on whichever tab draws it.
+pub(super) fn field_labeled(app: &App, label: &str) -> Option<Field> {
+    let editor = InstrumentEditor { name: fish_key() };
+    let (nodes, _) = editor.built(app);
+    let tabs = nodes.into_iter().flat_map(|node| match node {
+        Node::TabBox(tab_box) => tab_box.tabs,
+        Node::Field(_) => Vec::new(),
+    });
+    let fields = tabs.flat_map(|tab| {
+        let columns = tab.columns.into_iter().flat_map(|column| column.fields);
+        tab.top.into_iter().chain(columns).collect::<Vec<Field>>()
+    });
+    fields.into_iter().find(|field| field.label == label)
+}
+
+/// Edits the fish's field of a full label, as a key does.
+pub(super) fn edit_labeled(app: &mut App, label: &str, edit: Edit) {
+    let field = field_labeled(app, label).expect("the field");
+    assert!(field.handle(app, edit).is_some(), "the field answers the edit");
 }
 
 pub(super) fn map(pairs: &[(&str, Data)]) -> Data {
@@ -162,7 +183,7 @@ pub(super) fn tab_named(app: &App, label: &str) -> FieldTab {
 #[test]
 fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
     let mut lists: Vec<Vec<(&str, String)>> =
-        VOICE_PARTS.iter().map(|part| listed_types(part)).collect();
+        VOICE_PARTS.iter().map(|part| sorted_by_name(offered_types(part))).collect();
     lists.push(modulator_types());
     lists.push(sorted_by_name(effects::offered()));
     for types in lists {
@@ -257,6 +278,10 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
 
 #[test]
 fn an_instrument_a_track_holds_is_edited_inside_the_track() {
+    use llamatron_core::editing::described::HasSettings as _;
+
+    use crate::fields::settings_target::SettingsTarget as _;
+
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
     let lead = InstrumentOwner { song: SONG, track: LEAD };
@@ -265,13 +290,13 @@ fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
-    let switched_on = Edit::Toggle(true);
-    editor.edit_write(&mut tracker.app, Write::Sound(GLIDES), &switched_on);
+    let sound = editor.sound_ref(&tracker.app).expect("the lead's sound");
+    sound.write(&mut tracker.app, GLIDES.id(), Some(Data::Bool(true)));
     let _setlist = tracker.app.document.setlist();
     let song = tracker.app.document.song();
     for (track, glides) in [(LEAD, true), ("echo track", true), ("other track", false)] {
         let held = song.track_instrument(track).expect("a synth");
-        assert_eq!(glides_on(&Sound::of(held)), glides, "{track}");
+        assert_eq!(Sound::of(held).synth().get(&GLIDES), glides, "{track}");
     }
     press(&mut tracker, &Keys::PREVIEW_PATTERN);
     let held = tracker.app.document.setlist().instrument(&lead.key());

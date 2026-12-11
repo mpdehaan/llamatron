@@ -57,9 +57,6 @@ impl GlideShape {
     pub const LINEAR: &'static str = "linear";
 }
 
-pub static GLIDE_SHAPES: &[&str] =
-    &[GlideShape::FIXED_LOG, GlideShape::FIXED_LINEAR, GlideShape::LINEAR];
-
 pub struct GateModeWords;
 
 impl GateModeWords {}
@@ -163,8 +160,6 @@ pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
     &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
-
-pub static FILTER_SHARINGS: &[&str] = &["per_note", "shared"];
 
 /// The sources that swing from -1 to 1 rather than rising from 0 to 1.
 pub static BIPOLAR_SOURCES: &[&str] = &[

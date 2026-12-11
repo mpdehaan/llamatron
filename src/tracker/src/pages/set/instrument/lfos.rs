@@ -8,8 +8,9 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::synth::modulators;
+use llamatron_synthesis::synth::sound::sorted_by_name;
 
-use super::values::{sorted_by_name, text, type_choice};
+use super::values::{text, type_choice};
 use super::voice_part_settings::VoicePlace;
 use super::wiring::{Wiring, Write};
 use super::InstrumentEditor;

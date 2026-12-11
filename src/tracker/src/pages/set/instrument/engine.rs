@@ -11,12 +11,13 @@ use llamatron_model::objects::instrument::{
 };
 use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_strings::synths;
+use llamatron_synthesis::synth::sound::settings::FILTER_SHARING;
 
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
 use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
-use super::{InstrumentEditor, InstrumentView};
+use super::InstrumentEditor;
 use crate::constants::spec;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
@@ -77,16 +78,15 @@ impl InstrumentEditor {
     pub(super) fn engine_column(
         &self,
         app: &App,
-        shown: &InstrumentView<'_>,
+        instrument: &Instrument,
         wiring: &mut Wiring,
     ) -> TabColumn {
-        let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
         let fields = match engine {
             llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
                 let mut fields =
                     vec![self.declared_field(app, MIXER.id()), self.declared_field(app, PAN.id())];
-                fields.extend(Self::filter_sharing_field(sound, wiring));
+                fields.extend(self.sound_fields(app, &[FILTER_SHARING.id()], wiring));
                 fields
             }
             InstrumentKind::OTHER_TRACK => instrument
@@ -102,7 +102,7 @@ impl InstrumentEditor {
             InstrumentKind::MIDI => {
                 let sending = self.sending_fields(app, instrument, wiring);
                 let mut fields = fields_labeled(&sending, &MIDI_LABELS);
-                fields.push(Self::glide_switch(instrument, wiring));
+                fields.push(self.declared_field(app, GLIDES.id()));
                 fields
             }
             _ => Vec::new(),
@@ -136,14 +136,6 @@ impl InstrumentEditor {
             fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
         }
         FieldTab::new(synths::MSG_VOICE_TAB, vec![TabColumn::new(None, fields)])
-    }
-
-    /// The Glide switch of a MIDI instrument, which plays the glides of its track's steps when it is on.
-    fn glide_switch(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        wiring.connected(
-            Write::Setting(GLIDES.id()),
-            Field::toggle(synths::MSG_GLIDE_LABEL, instrument.glides()),
-        )
     }
 
     /// The Track field, which chooses the track whose instrument is used.

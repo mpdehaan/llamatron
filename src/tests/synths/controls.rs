@@ -23,11 +23,11 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide};
-use llamatron_synthesis::synth::sound::{editor, setting_names, VOICE_PARTS};
+use llamatron_synthesis::synth::sound::{editor, offered_types, setting_names, VOICE_PARTS};
+use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
 use llamatron_tests::sounds::{list, modded_only, moved, settings, shown_rows, DRUMS_FROM};
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::tables::sounds::offered_types;
 
 use crate::synths::testing::{
     differs, energy_of, envelope_heard, first_note, instrument, played, played_notes, route,
@@ -514,9 +514,10 @@ fn unheard_glide_shapes() -> Vec<String> {
         ]);
         slid(&instrument(basic), PITCH, PITCH + a_fifth)
     };
-    let heard: Vec<_> = file_format::GLIDE_SHAPES.iter().map(|shape| shaped(shape)).collect();
+    let shapes: Vec<&str> = MSG_GLIDE_SHAPE_NAMES.iter().map(|(shape, _)| *shape).collect();
+    let heard: Vec<_> = shapes.iter().map(|shape| shaped(shape)).collect();
     let mut unwired = Vec::new();
-    for (place, shape) in file_format::GLIDE_SHAPES.iter().enumerate() {
+    for (place, shape) in shapes.iter().enumerate() {
         let next = (place + 1) % heard.len();
         if !differs(&heard[place], &heard[next]) {
             unwired.push(format!("voice glide shape {shape}"));

@@ -11,7 +11,6 @@ mod engine;
 #[cfg(test)]
 mod engine_tests;
 mod envelopes;
-mod fields;
 mod filter;
 #[cfg(test)]
 mod filter_tests;
@@ -37,6 +36,7 @@ mod reset;
 #[cfg(test)]
 mod reset_tests;
 mod settings_tab;
+mod sound_ref;
 #[cfg(test)]
 mod tests;
 pub(in crate::pages::set) mod values;
@@ -74,11 +74,6 @@ pub struct InstrumentEditor {
     pub name: String,
 }
 
-pub(super) struct InstrumentView<'a> {
-    pub instrument: &'a Instrument,
-    pub sound: &'a Sound,
-}
-
 impl InstrumentEditor {
     fn target(&self) -> InstrumentRef {
         InstrumentRef { name: self.name.clone() }
@@ -93,16 +88,14 @@ impl InstrumentEditor {
         let Some(instrument) = self.instrument(app) else {
             return (Vec::new(), Wiring::of(self));
         };
-        let stored = Sound::of(instrument);
-        let sound = stored.for_track(self.track_kind(app, instrument));
+        let sound = Sound::of(instrument);
         let mut wiring = Wiring::of(self);
         wiring.is_kit = plays_a_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let view = InstrumentView { instrument, sound: &sound };
         let engine = EngineFields {
             field: self.engine_field(app, instrument, &mut wiring),
-            column: self.engine_column(app, &view, &mut wiring),
+            column: self.engine_column(app, instrument, &mut wiring),
         };
         let mut tabs = vec![self.settings_tab(app, instrument, engine)];
         if Self::engine_of(instrument)

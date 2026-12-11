@@ -6,6 +6,7 @@
 use std::rc::Rc;
 
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_synthesis::constants::spec;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
@@ -21,7 +22,6 @@ pub(in crate::pages::set) enum Write {
     Engine,
     GmSound,
     Sound(&'static str),
-    Connection(&'static str),
     PartType(&'static str),
     VoiceName(usize),
     Item(&'static str, usize, &'static str),
@@ -63,7 +63,7 @@ impl Wiring {
     pub(in crate::pages::set) fn connected(&mut self, write: Write, field: Field) -> Field {
         let field = match &self.owner {
             WiringTarget::Instrument(editor) => {
-                self.with_reset(write, editor.handled(field, write))
+                self.with_reset(ResetTarget::of(write), editor.handled(field, write))
             }
             WiringTarget::Mixer(mixer) => mixer.handled(field, write),
         };
@@ -72,12 +72,14 @@ impl Wiring {
         field
     }
 
-    /// The field, resetting what it writes to if that is a part of an instrument's sound.
-    pub(super) fn with_reset(&self, write: Write, field: Field) -> Field {
+    /// The field, the reset key putting back the part of an instrument's sound it belongs to, where it belongs to one; a
+    /// kit's oscillators are its voices, each reset of its own.
+    pub(super) fn with_reset(&self, target: Option<ResetTarget>, field: Field) -> Field {
         let WiringTarget::Instrument(editor) = &self.owner else {
             return field;
         };
-        let Some(target) = ResetTarget::of(write, self.is_kit) else {
+        let kit_oscillators = self.is_kit.then_some(ResetTarget::Part(spec::OSCILLATORS));
+        let Some(target) = target.filter(|target| Some(*target) != kit_oscillators) else {
             return field;
         };
         let editor = editor.clone();

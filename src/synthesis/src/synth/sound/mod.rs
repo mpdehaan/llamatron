@@ -6,6 +6,7 @@
 //! the words of its settings and the editor of its object.
 
 mod kind;
+mod part_types;
 mod played;
 pub mod settings;
 #[cfg(test)]
@@ -15,14 +16,20 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
 
 pub use self::kind::{SoundPartKind, SynthSoundKind};
-use self::settings::{sound_layout, ENGINE, ENVELOPES, OSCILLATORS, PARTS, VOICES};
+use self::part_types::{is_offered, part_type_entries};
+pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
+use self::settings::{
+    sound_layout, DISCONNECT_AMP, DISCONNECT_FILTER, ENGINE, ENVELOPES, OSCILLATORS, PARTS, VOICES,
+};
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
 use crate::synth::oscillators::kit::Kit;
+use crate::synth::oscillators::{Polyphony, Suitability};
 use crate::synth::{amp, envelopes, filters, matrix, modulators, oscillators};
 use crate::{effects, Part, Preset};
 
@@ -33,8 +40,22 @@ pub const VOICE_PARTS: [&str; 6] =
 /// The envelopes' parts, in the order a sound's list of envelopes holds them.
 pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
 
-/// Where a sound's rows stand; nothing yet sets them apart.
-pub struct SoundContext;
+/// Where a sound's rows stand: the oscillators its track takes, a kit's, one drum's, or any other.
+pub struct SoundContext {
+    pub track_takes: Suitability,
+}
+
+impl SoundContext {
+    /// Whether the track takes a type of oscillators: a kit's on a kit's track, a drum's on one drum's, any other on
+    /// neither's.
+    fn takes(&self, oscillators: &str) -> bool {
+        let suited = |range: Suitability| match range {
+            Suitability::Bass | Suitability::Chords => Suitability::Any,
+            other => other,
+        };
+        suited(oscillators::range(oscillators)) == suited(self.track_takes)
+    }
+}
 
 /// A built-in synth's sound: its settings and its parts as its data writes them, in the order they were written.
 #[derive(Clone, Debug, PartialEq)]
@@ -163,13 +184,67 @@ impl SynthSound {
         Data::map_of(vec![(spec::TYPE, Data::text(kind))])
     }
 
-    /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices.
+    /// The type its engine's preset starts a part on; where the preset starts it on none its picker offers, the first the
+    /// picker offers.
+    fn starting_type(&self, part: &str) -> String {
+        let preset = self.preset_part(part);
+        let offered =
+            preset.get(spec::TYPE).and_then(Data::as_str).filter(|kind| is_offered(part, kind));
+        let first = || sorted_by_name(offered_types(part)).into_iter().next().map(|(kind, _)| kind);
+        offered.or_else(first).unwrap_or_default().to_string()
+    }
+
+    /// Swaps a part for a type, started again; a new type of oscillators plays its own Voices, and a connection switched
+    /// on by hand that the new type switches off is taken out, so that the type switches it off.
     pub fn set_part_type(&mut self, part: &str, kind: &str) {
         self.set_part(part, self.starting_part(part, kind));
+        // Taking a setting out is never refused.
         if part == spec::OSCILLATORS {
-            // Taking a setting out is never refused.
             let _ = self.set(&VOICES, None);
         }
+        for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
+            if self.own(connection) == Some(false) && self.part_unhooks(part, connection.name()) {
+                let _ = self.set(connection, None);
+            }
+        }
+    }
+
+    /// Whether it plays one note at a time: a one-voice type of oscillators, or a type of voices set to one.
+    pub fn plays_one_note(&self) -> bool {
+        match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
+            Polyphony::OneVoice => true,
+            Polyphony::Voices => self.get(&VOICES) <= 1,
+            Polyphony::Hits | Polyphony::Kit => false,
+        }
+    }
+
+    /// Whether it plays voices, more than one at a time, which share a filter or have one each.
+    pub fn plays_chords(&self) -> bool {
+        let plays = oscillators::plays(&self.part_type(spec::OSCILLATORS));
+        plays.has_voices() && !self.plays_one_note()
+    }
+
+    /// Whether its oscillators' type plays as many voices as its Voices says.
+    pub fn has_voices(&self) -> bool {
+        oscillators::plays(&self.part_type(spec::OSCILLATORS)) == Polyphony::Voices
+    }
+
+    /// Whether its notes may glide: its oscillators' type offers Glide, and it plays one note at a time, the only time
+    /// a note slides.
+    pub fn glides_offered(&self) -> bool {
+        oscillators::offers_glide(&self.part_type(spec::OSCILLATORS)) && self.plays_one_note()
+    }
+
+    /// Whether Env 2 reaches a filter it may be switched off from: it is on, and the filter does not take it apart.
+    pub fn reaches_filter(&self) -> bool {
+        let filter_unhooks = self.part_unhooks(SoundWords::FILTER, DISCONNECT_FILTER.name());
+        self.part_type(spec::ENV2) != spec::NONE && !filter_unhooks
+    }
+
+    /// The row of one of its own settings or of a part's type, for its page.
+    pub fn row(setting: SettingId) -> Option<SettingRow<SynthSound, SoundContext>> {
+        let own = <SynthSound as HasLayout<SoundContext>>::layout().row(setting);
+        own.or_else(|| ObjectLayout::filed(part_type_entries()).row(setting))
     }
 
     /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in

@@ -16,7 +16,7 @@ use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn filter_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
-        let top = vec![Self::type_field(sound, SoundWords::FILTER, wiring)];
+        let top = self.type_fields(app, SoundWords::FILTER, wiring);
         // An empty slot has no settings: its tab keeps one empty column under its type.
         let place = VoicePlace::Part(SoundWords::FILTER);
         let columns = if Self::is_edited(sound, place) {

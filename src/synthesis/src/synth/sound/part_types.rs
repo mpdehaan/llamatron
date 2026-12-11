@@ -1,0 +1,124 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The type of each part of a sound's voice, as its page chooses it: one row a part, offering the types its kind's
+//! registry holds, by name, the oscillators only those its track takes.
+
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::described::ObjectSetting;
+use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::value::ValueAccess;
+use llamatron_strings::synths;
+
+use super::{SoundContext, SynthSound, VOICE_PARTS};
+use crate::constants::file_format::SoundWords;
+use crate::constants::spec;
+use crate::synth::{amp, envelopes, filters, oscillators};
+
+/// The first letter of a choice that is not a name, such as (none), which stands before the names.
+pub const NOT_A_NAME: char = '(';
+
+/// A part's type, one row for each part of the voice.
+static PART_TYPE: SettingDeclaration<TypedTextKind> =
+    SettingDeclaration::new(spec::TYPE, synths::MSG_PART_TYPE_LABEL, TypedTextKind);
+
+/// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
+/// which opens the Amp, is never off.
+pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
+    match part {
+        spec::OSCILLATORS => oscillators::offered(),
+        spec::AMP => amp::offered(),
+        SoundWords::FILTER => filters::offered(),
+        spec::ENV1 => {
+            envelopes::offered().into_iter().filter(|(name, _)| *name != envelopes::OFF).collect()
+        }
+        spec::ENV2 | spec::ENV3 => envelopes::offered(),
+        _ => Vec::new(),
+    }
+}
+
+/// Types in the order of their names, after any that is not a name, such as (none).
+pub fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static str, String)> {
+    let mut sorted: Vec<(&'static str, String)> =
+        types.into_iter().map(|(kind, name)| (kind, name.to_string())).collect();
+    sorted.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
+    sorted
+}
+
+/// The types the part in a place of the voice offers where the sound stands, by name: the oscillators only those its
+/// track takes, and the type it has.
+fn types_offered<const PLACE: usize>(
+    sound: &SynthSound,
+    around: &SoundContext,
+) -> Vec<ShownChoice> {
+    let part = VOICE_PARTS.get(PLACE).copied().unwrap_or_default();
+    let current = sound.part_type(part);
+    let mut types = sorted_by_name(offered_types(part));
+    if part == spec::OSCILLATORS {
+        types.retain(|(kind, _)| *kind == current || around.takes(kind));
+    }
+    let choice = |(kind, shown): (&str, String)| ShownChoice {
+        value: PlainValue::Text(kind.to_string()),
+        shown,
+    };
+    types.into_iter().map(choice).collect()
+}
+
+/// Whether a part's picker offers a type, such as Env 1's every envelope but off.
+pub(super) fn is_offered(part: &str, kind: &str) -> bool {
+    offered_types(part).iter().any(|(each, _)| *each == kind)
+}
+
+/// A part's type, as a plain value: nothing where the part names none its picker offers.
+fn type_of(sound: &SynthSound, part: &str) -> PlainValue {
+    let kind = sound.part_type(part);
+    if !is_offered(part, &kind) {
+        return PlainValue::Nothing;
+    }
+    PlainValue::Text(kind)
+}
+
+/// A part's type read from the sound, and chosen through it: the part starts again on a type, or, given nothing, on the
+/// type its engine starts it on.
+fn type_access(part: &'static str) -> ValueAccess<SynthSound> {
+    let store = move |sound: &mut SynthSound, plain: &PlainValue| {
+        let kind = match plain {
+            PlainValue::Text(kind) => kind.clone(),
+            PlainValue::Nothing => sound.starting_type(part),
+            _ => return Err(Refusal::wrong_kind()),
+        };
+        // A part its engine starts on no type of stays as it is.
+        if !kind.is_empty() {
+            sound.set_part_type(part, &kind);
+        }
+        Ok(())
+    };
+    ValueAccess::plain(move |sound| type_of(sound, part), store, move |sound| type_of(sound, part))
+}
+
+/// The setting of a part's type, by the part's word; None for a word that names no part of the voice.
+pub fn part_type_setting(part: &str) -> Option<SettingId> {
+    let place = VOICE_PARTS.iter().position(|each| *each == part)?;
+    Some(PART_TYPE.id().at(place + 1))
+}
+
+/// The row of each part's type, in the order of the voice's parts, each numbered from 1 by its place.
+pub(super) fn part_type_entries() -> Vec<ObjectSetting<SynthSound, SoundContext>> {
+    let offered: [fn(&SynthSound, &SoundContext) -> Vec<ShownChoice>; VOICE_PARTS.len()] = [
+        types_offered::<0>,
+        types_offered::<1>,
+        types_offered::<2>,
+        types_offered::<3>,
+        types_offered::<4>,
+        types_offered::<5>,
+    ];
+    let entry = |(place, (part, offered)): (usize, (&'static str, _))| {
+        ObjectSetting::with_access(&PART_TYPE, move || type_access(part))
+            .for_part(place + 1)
+            .offering(offered)
+    };
+    VOICE_PARTS.into_iter().zip(offered).enumerate().map(entry).collect()
+}

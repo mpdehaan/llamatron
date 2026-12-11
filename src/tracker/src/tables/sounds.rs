@@ -1,13 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the instrument pages offer of a built-in sound: the engines each role may play, the engine a kit starts on,
-//! the types each part of a voice offers, and the SID envelope's attack times.
+//! What the instrument pages offer of a built-in sound: the engines each role may play, and the engine a kit starts
+//! on.
 
 use llamatron_model::file::constants::file_format::InstrumentRole;
-use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::OSCILLATORS;
 
 use crate::constants::spec::PERCUSSION;
 
@@ -29,19 +27,3 @@ pub static ENGINES_OF_ROLE: &[(&str, &[&str])] = &[
     (InstrumentRole::NORMAL, &[spec::BASIC, spec::ASHEVILLE, spec::SID, spec::POCKET, spec::OH3]),
     (PERCUSSION, &[spec::DRUM]),
 ];
-
-/// The types a part of a voice offers, each its name and its name on the picker, from its kind's registry: Env 1,
-/// which opens the Amp, is never off.
-pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
-    use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
-    match part {
-        OSCILLATORS => oscillators::offered(),
-        spec::AMP => amp::offered(),
-        SoundWords::FILTER => filters::offered(),
-        spec::ENV1 => {
-            envelopes::offered().into_iter().filter(|(name, _)| *name != envelopes::OFF).collect()
-        }
-        spec::ENV2 | spec::ENV3 => envelopes::offered(),
-        _ => Vec::new(),
-    }
-}

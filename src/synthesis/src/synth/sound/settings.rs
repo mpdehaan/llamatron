@@ -5,12 +5,14 @@
 //! leaves out, its volume, its glide, its voices, how its notes share a filter, the two connections it may switch off,
 //! and its parts, each kept as its data for its type's object to read.
 
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::synths;
 
 use super::kind::SoundPartKind;
@@ -36,8 +38,10 @@ const ONE_VOICE: i64 = 1;
 pub static ENGINE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::new(SoundWords::ENGINE, synths::MSG_ENGINE_LABEL, TypedTextKind)
         .defaulting_to(spec::BASIC);
+/// How loud it plays, stepped a percent at a time.
 pub static VOLUME: SettingDeclaration<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, MAX_VOLUME_PERCENT), Unit::Percent)
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .defaulting_to(STARTING_VOLUME);
 /// Whether the glides of its track's steps play.
 pub static GLIDES: SettingDeclaration<FlagKind> =
@@ -94,18 +98,29 @@ pub static MATRIX: SettingDeclaration<SoundPartKind> =
 pub(super) static PARTS: [&SettingDeclaration<SoundPartKind>; 7] =
     [&OSCILLATORS, &ENVELOPES, &FILTER, &AMP, &LFOS, &EFFECTS, &MATRIX];
 
-/// A sound's settings in its file's order.
+/// One of the connections it may switch off, as its page shows it: on while the connection is, the way round from how
+/// the sound holds it, and off where a part's type switches it off unless it is switched on by hand.
+fn connection(setting: &'static SettingDeclaration<FlagKind>) -> ValueAccess<SynthSound> {
+    ValueAccess::of(
+        move |sound: &SynthSound| sound.own(setting).map(|off| !off),
+        move |sound: &mut SynthSound, on: Option<bool>| sound.set(setting, on.map(|on| !on)),
+        move |sound: &SynthSound| !sound.connection_off(setting.name()),
+    )
+}
+
+/// A sound's settings in its file's order, each shown while the sound's type offers it.
 pub(super) fn sound_layout<C>() -> ObjectLayout<SynthSound, C> {
     ObjectLayout::filed(vec![
         ObjectSetting::of(&ENGINE),
         ObjectSetting::of(&VOLUME),
-        ObjectSetting::of(&GLIDES),
-        ObjectSetting::of(&GLIDE),
-        ObjectSetting::of(&GLIDE_SHAPE),
-        ObjectSetting::of(&VOICES),
-        ObjectSetting::of(&FILTER_SHARING),
-        ObjectSetting::of(&DISCONNECT_FILTER),
-        ObjectSetting::of(&DISCONNECT_AMP),
+        ObjectSetting::of(&GLIDES).when(SynthSound::glides_offered),
+        ObjectSetting::of(&GLIDE).when(SynthSound::glides_offered),
+        ObjectSetting::of(&GLIDE_SHAPE).when(SynthSound::glides_offered),
+        ObjectSetting::of(&VOICES).when(SynthSound::has_voices),
+        ObjectSetting::of(&FILTER_SHARING).when(SynthSound::plays_chords),
+        ObjectSetting::with_access(&DISCONNECT_FILTER, || connection(&DISCONNECT_FILTER))
+            .when(SynthSound::reaches_filter),
+        ObjectSetting::with_access(&DISCONNECT_AMP, || connection(&DISCONNECT_AMP)),
         ObjectSetting::of(&OSCILLATORS),
         ObjectSetting::of(&ENVELOPES),
         ObjectSetting::of(&FILTER),
