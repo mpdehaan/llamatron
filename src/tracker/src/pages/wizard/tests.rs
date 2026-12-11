@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKind
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
@@ -602,7 +602,7 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
         .iter()
         .filter_map(|scene| scene.clip_slot(kick))
         .filter_map(|clip| setlist.pattern(&clip.first_pattern_name()))
-        .find_map(|pattern| pattern.step_size());
+        .find_map(|pattern| pattern.own(&STEP_SIZE));
     let triplet = llamatron_math::Rational::new(1, RhythmGrid::Triplets.steps_in_a_bar() as i128);
     assert_eq!(step, Some(triplet));
 }
@@ -757,7 +757,7 @@ fn a_change_picked_for_the_second_verse_changes_its_tune_until_bksp_gives_it_bac
 /// The steps of a pattern's last bar that sound, counted from the bar's start.
 fn struck_in_last_bar(pattern: &Pattern) -> Vec<usize> {
     let whole = llamatron_math::Rational::whole(1);
-    let step = pattern.step_size().unwrap_or(whole);
+    let step = pattern.own(&STEP_SIZE).unwrap_or(whole);
     let steps_in_a_bar = (whole / step).floor() as usize;
     let steps = pattern.step_count() as usize;
     let last_bar = steps.saturating_sub(steps_in_a_bar);

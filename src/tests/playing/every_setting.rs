@@ -7,16 +7,20 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::AllowedValues;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::settings::Settings;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::scene::{Scene, SceneContext};
+use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
-    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, PATTERN, SONG, TRACK,
+    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
@@ -194,7 +198,6 @@ fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
         (SettingLevel::Song, SONG),
         (SettingLevel::Track, TRACK),
         (SettingLevel::Clip, CLIP_SLOT),
-        (SettingLevel::Pattern, PATTERN),
         (SettingLevel::Instrument, INSTRUMENT),
     ];
     for entry in GENERATOR_REGISTRY {
@@ -207,9 +210,9 @@ fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
     tables
 }
 
-/// A value a scene's row offers, as the test writes it: a number at its lowest (held to 1 where that fits), its first
-/// choice, or on; None for a setting of text.
-fn row_sample(row: &SettingRow<Scene, SceneContext<'_>>) -> Option<Data> {
+/// A value a described object's row offers, as the test writes it: a number at its lowest (held to 1 where that fits),
+/// its first choice, on, or a quarter for a setting of text that takes it, such as a length; None for any other text.
+fn row_sample<O: HasLayout<C>, C>(row: &SettingRow<O, C>) -> Option<Data> {
     match &row.allowed {
         AllowedValues::Between(lowest, highest) => {
             Some(Data::whole((*lowest).max((*highest).min(1))))
@@ -218,12 +221,25 @@ fn row_sample(row: &SettingRow<Scene, SceneContext<'_>>) -> Option<Data> {
             choices.first().and_then(|choice| choice.value.clone().into_data())
         }
         AllowedValues::YesOrNo => Some(Data::Bool(true)),
+        AllowedValues::Text => {
+            let quarter = PlainValue::Text(A_QUARTER.to_string());
+            let new = &mut O::of(Settings::default());
+            row.value.store(new, &quarter).is_ok().then(|| Data::text(A_QUARTER))
+        }
         _ => None,
     }
 }
 
-/// Every setting the test writes alone, by where it is written: each table's, and each of the scene's keys, with the
-/// value it is written at.
+/// Each of a described object's rows the test writes alone, at its place, with the value it is written at.
+fn rows_samples<O: HasLayout<C>, C>(
+    place: SettingLevel,
+    rows: &[SettingRow<O, C>],
+) -> Vec<(SettingLevel, &'static str, Data)> {
+    rows.iter().filter_map(|row| Some((place, row.setting?, row_sample(row)?))).collect()
+}
+
+/// Every setting the test writes alone, by where it is written: each table's, and each of the scene's and the
+/// pattern's declared settings, with the value it is written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
@@ -231,12 +247,8 @@ fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
             table.iter().filter_map(|setting| Some((place, setting.name, sample(setting)?))),
         );
     }
-    let scene_rows = Scene::rows();
-    samples.extend(
-        scene_rows
-            .iter()
-            .filter_map(|row| Some((SettingLevel::Scene, row.setting?, row_sample(row)?))),
-    );
+    samples.extend(rows_samples(SettingLevel::Scene, &Scene::rows()));
+    samples.extend(rows_samples(SettingLevel::Pattern, &Pattern::layout().rows()));
     samples
 }
 

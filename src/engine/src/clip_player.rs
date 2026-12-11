@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
@@ -157,7 +157,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
-        let signature = self.first_pattern()?.time_signature();
+        let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         Ok(Clip {
             name: Some(self.clip_slot.display_name()),
             sounds,

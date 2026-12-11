@@ -15,10 +15,11 @@ use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
-use crate::file::constants::file_format::{SetSectionWords, StepDirectionWords};
+use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::pattern_order::PatternOrder;
 use crate::objects::named_choice::shown_name_of;
+use crate::objects::pattern::DIRECTION;
 use crate::objects::row_choices::{
     described_choices, described_range, plain_choices, ChoiceNaming,
 };
@@ -182,8 +183,10 @@ fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
 /// The first pattern's direction, forward where it names none.
 fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let first = clip.pattern_names().into_iter().next().unwrap_or_default();
-    let direction = around.set.pattern(&first).and_then(|pattern| pattern.direction());
-    PlainValue::Text(direction.unwrap_or_else(|| StepDirectionWords::FORWARD.to_string()))
+    let pattern = around.set.pattern(&first);
+    PlainValue::Text(
+        pattern.map_or(DIRECTION.default_value(), |pattern| pattern.get(&DIRECTION)).into(),
+    )
 }
 
 fn default_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {

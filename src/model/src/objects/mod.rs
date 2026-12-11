@@ -23,6 +23,7 @@ pub mod named_list;
 pub mod named_settings;
 pub mod naming;
 pub mod pattern;
+pub mod pattern_settings;
 pub mod rename;
 pub(crate) mod row_choices;
 pub mod scene;

@@ -1,14 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern as a set stores it: its count of steps, its settings, and its rows, each a
-//! list of a value a step, kept as each row's kind keeps them and written back leaving out
-//! the rows with nothing in them, so that files stay short.
+//! A pattern as a set stores it: its count of steps, its settings, reached through their declarations
+//! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
+//! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short.
 
 #[path = "pattern_munges.rs"]
 mod munges;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -22,30 +24,29 @@ use crate::file::constants::file_format::{
     STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
 use crate::objects::generators::constants::generators;
-use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
+use crate::objects::pattern_settings::pattern_layout;
+pub use crate::objects::pattern_settings::{
+    DIRECTION, DRUM, ENTRY_SIZE, GROUP, KIT, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+};
 use crate::objects::step_checks::taken_step_at;
 use crate::objects::track_kind::TrackKind;
-use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
+use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowStorage};
-use crate::schema::tables::settings::{Plain, PATTERN};
-use crate::schema::validation::{
-    fraction_data, plain_data, time_signature, written_length, InvalidValue,
-};
-use crate::values::time_signature::TimeSignature;
+use crate::schema::tables::settings::Plain;
+use crate::schema::validation::{fraction_data, plain_data, InvalidValue};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {
     steps: i128,
-    settings: Holder,
+    settings: Settings,
     rows: Vec<Option<Vec<Data>>>,
     /// The hits of a kit pattern, none in a pattern of any other kind.
     hits: KitHits,
 }
 
-fn kind_in(settings: &Holder) -> TrackKind {
-    let is_on = |name: &str| settings.get(name).is_some_and(Data::is_truthy);
-    TrackKind::of(is_on(PatternWords::DRUM), is_on(PatternWords::KIT))
+fn kind_in(settings: &Settings) -> TrackKind {
+    TrackKind::of(settings.own(&DRUM) == Some(true), settings.own(&KIT) == Some(true))
 }
 
 fn kind_of(row: &str) -> RowStorage {
@@ -132,12 +133,6 @@ impl Pattern {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string()));
         }
-        let data = passed_over(data, &|name| {
-            name == PatternWords::STEPS
-                || name == PatternWords::VOICES
-                || in_table(PATTERN, name)
-                || PATTERN_ROWS.contains(&name)
-        });
         let steps = data
             .get(PatternWords::STEPS)
             .and_then(Data::as_whole)
@@ -152,7 +147,7 @@ impl Pattern {
                 ],
             )));
         };
-        let settings = Holder::read(PATTERN, &data, None, &[]);
+        let settings = pattern_layout().settings_of(data);
         let kind = kind_in(&settings);
         let drum = kind.is_drum();
         let hits = if kind == TrackKind::Kit {
@@ -238,10 +233,6 @@ impl Pattern {
         Ok(())
     }
 
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
     /// Whether a step plays something: a degree, a grab, or a kit's hit.
     pub fn has_sound(&self, step: usize) -> bool {
         if self.kind() == TrackKind::Kit {
@@ -282,17 +273,17 @@ impl Pattern {
 
     /// Its steps, its settings and its rows, leaving out rows with nothing in them.
     pub fn to_data(&self) -> Data {
-        let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::Whole(self.steps))];
-        pairs.extend(self.settings.written());
+        let mut pairs = vec![(PatternWords::STEPS, Data::Whole(self.steps))];
+        pairs.extend(pattern_layout().written(&self.settings));
         for (row, values) in PATTERN_ROWS.iter().zip(&self.rows) {
             if let Some(values) = values.as_ref().filter(|values| holds_something(row, values)) {
-                pairs.push((Data::text(row), Data::List(written_row(row, values))));
+                pairs.push((row, Data::List(written_row(row, values))));
             }
         }
         if let Some(voices) = self.hits.to_data() {
-            pairs.push((Data::text(PatternWords::VOICES), voices));
+            pairs.push((PatternWords::VOICES, voices));
         }
-        Data::Map(pairs)
+        Data::map_of(pairs)
     }
 }
 
@@ -690,20 +681,6 @@ impl Pattern {
         self.rearrange(&turned)?;
         Ok(place)
     }
-
-    /// Put it in a group, by the group's name, or in none.
-    pub fn set_group(&mut self, group: Option<&str>) {
-        self.settings
-            .put(PatternWords::GROUP, group.filter(|group| !group.is_empty()).map(Data::text));
-    }
-
-    /// Set the order its steps play in, forward left out of the file as the default.
-    pub fn set_direction(&mut self, direction: &str) {
-        self.settings.put(
-            PatternWords::DIRECTION,
-            (direction != file_format::StepDirectionWords::FORWARD).then(|| Data::text(direction)),
-        );
-    }
 }
 
 /// A blank pattern's data, as the file writes it: its steps, its group, what marks its kind, and the scale length it is
@@ -763,7 +740,6 @@ impl Pattern {
 }
 
 impl Pattern {
-    /// A pattern of blank steps, of a kind, in a group where one is given, each step a length of a whole note.
     /// A blank pattern of a number of steps, in a group or none, for a kind of track, written for a scale of a number of
     /// notes where one is given and the pattern is not for drums.
     pub fn blank_for_scale(
@@ -775,94 +751,26 @@ impl Pattern {
         Pattern::from_data(&blank_data(steps, group, kind, scale_length))
     }
 
+    /// A blank pattern of a number of steps, in a group or none, for a kind of track, each step a length long.
     pub fn blank(
         steps: i64,
         group: Option<&str>,
         kind: TrackKind,
         step_size: Rational,
     ) -> Result<Pattern, InvalidValue> {
-        let mut pattern = Pattern::blank_for_scale(steps, group, kind, None)?;
-        pattern.settings.put(PatternWords::STEP_SIZE, Some(fraction_data(step_size)));
-        Ok(pattern)
-    }
-
-    pub fn step_size(&self) -> Option<Rational> {
-        let written = self.stored_value(PatternWords::STEP_SIZE)?;
-        written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
-    }
-
-    /// How long each step is, as the pattern writes it; None where the set's step size holds.
-    pub fn own_step_size(&self) -> Option<String> {
-        self.text(PatternWords::STEP_SIZE)
-    }
-
-    pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternWords::STEP_SIZE, Data::optional_text(size))
-    }
-
-    pub fn time_signature(&self) -> Option<TimeSignature> {
-        time_signature(self.stored_value(PatternWords::TIME_SIGNATURE)?).ok()
-    }
-
-    /// The time signature as the pattern writes it; None where the song's holds.
-    pub fn own_time_signature(&self) -> Option<String> {
-        self.text(PatternWords::TIME_SIGNATURE)
-    }
-
-    pub fn set_time_signature(&mut self, signature: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternWords::TIME_SIGNATURE, Data::optional_text(signature))
-    }
-
-    /// How far the cursor moves after a note is entered, as the pattern writes it in a fraction's text; None where the
-    /// song's holds, or where the pattern writes a whole number.
-    pub fn own_entry_size(&self) -> Option<String> {
-        self.stored_value(PatternWords::ENTRY_SIZE).and_then(Data::as_str).map(str::to_string)
-    }
-
-    /// How far the cursor moves after a note is entered, however the pattern writes it; None where the song's holds.
-    pub fn entry_length(&self) -> Option<Rational> {
-        let written = self.stored_value(PatternWords::ENTRY_SIZE)?;
-        written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
-    }
-
-    pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternWords::ENTRY_SIZE, Data::optional_text(size))
-    }
-
-    pub fn direction(&self) -> Option<String> {
-        self.text(PatternWords::DIRECTION)
-    }
-
-    /// The group the Patterns page lists the pattern under; None where it stands in no group.
-    pub fn group(&self) -> Option<String> {
-        self.text(PatternWords::GROUP)
+        let mut data = blank_data(steps, group, kind, None);
+        data.set(PatternWords::STEP_SIZE, fraction_data(step_size));
+        Pattern::from_data(&data)
     }
 
     /// Makes the pattern a drum pattern or a tuned one; a drum pattern plays no scale, so it loses its scale length.
     pub fn set_drum(&mut self, drum: Option<bool>) -> Result<(), Refusal> {
-        let is_drum = drum == Some(true);
-        self.put(PatternWords::DRUM, is_drum.then_some(Data::Bool(true)))?;
-        if is_drum {
-            self.put(PatternWords::SCALE_LENGTH, None)?;
+        let drum = drum.filter(|is_drum| *is_drum);
+        self.set(&DRUM, drum)?;
+        if drum.is_some() {
+            self.set(&SCALE_LENGTH, None)?;
         }
         Ok(())
-    }
-
-    /// How many degrees make an octave of the pattern's scale; None where its scale says.
-    pub fn scale_length(&self) -> Option<i64> {
-        self.stored_value(PatternWords::SCALE_LENGTH).and_then(Data::as_i64)
-    }
-
-    pub fn set_scale_length(&mut self, length: Option<i64>) -> Result<(), Refusal> {
-        self.put(PatternWords::SCALE_LENGTH, Data::optional_whole(length))
-    }
-
-    fn text(&self, name: &str) -> Option<String> {
-        self.stored_value(name).and_then(Data::as_text)
-    }
-
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
     }
 
     /// The octave of the pattern's first step with one, or None.
@@ -873,3 +781,29 @@ impl Pattern {
             .map(|octave| octave as i64)
     }
 }
+
+impl HasSettings for Pattern {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for Pattern {
+    /// A pattern of one blank step set to the settings.
+    fn of(settings: Settings) -> Pattern {
+        let rows = vec![None; PATTERN_ROWS.len()];
+        Pattern { steps: MIN_STEPS as i128, settings, rows, hits: KitHits::default() }
+    }
+
+    fn layout() -> ObjectLayout<Pattern> {
+        pattern_layout()
+    }
+}
+
+#[cfg(test)]
+#[path = "pattern_tests.rs"]
+mod tests;

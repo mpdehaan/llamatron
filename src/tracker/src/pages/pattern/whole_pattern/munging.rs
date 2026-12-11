@@ -5,11 +5,12 @@
 
 use std::cell::RefCell;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, SCALE_LENGTH};
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_strings::shown::listed;
@@ -414,7 +415,8 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
 }
 
 fn invert_melody(app: &mut App, target: &PatternTarget) {
-    let written = app.document.setlist().pattern(&target.name).and_then(Pattern::scale_length);
+    let pattern = app.document.setlist().pattern(&target.name);
+    let written = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
     let Some(size) = target.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;

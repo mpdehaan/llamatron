@@ -13,6 +13,7 @@ use llamatron_core::editing::row::SettingRow;
 
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::named::{Groove, NamedScale};
+use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::song::draw_settings::SLOTS;
 use crate::objects::song::Draw;
@@ -146,4 +147,13 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
         &Draw::layout().rows(),
         &Filing { read, written: Draw::to_data },
     );
+}
+
+#[test]
+fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits()
+{
+    let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
+    let new = Pattern::blank_for_scale(1, None, TrackKind::Normal, None).expect("one blank step");
+    let rows = Pattern::layout().rows();
+    walk_every_setting(&new, None, &rows, &Filing { read, written: Pattern::to_data });
 }

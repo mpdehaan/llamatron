@@ -9,6 +9,7 @@
 pub mod rows;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::Rational;
@@ -30,7 +31,7 @@ use crate::objects::instrument_settings::InstrumentOwner;
 use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{Pattern, GROUP, STEP_SIZE};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::{sensible_visualizer, Song};
 use crate::objects::track_kind::TrackKind;
@@ -464,7 +465,7 @@ impl Setlist {
         self.items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(_, item)| match item {
-                Item::Pattern(pattern) => pattern.group(),
+                Item::Pattern(pattern) => pattern.own(&GROUP),
                 _ => None,
             })
             .collect()
@@ -474,8 +475,9 @@ impl Setlist {
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
         for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
-                if pattern.group().as_deref() == Some(old) {
-                    pattern.set_group(Some(new));
+                if pattern.own(&GROUP).as_deref() == Some(old) {
+                    // A group's name is text, which a pattern's group never refuses.
+                    let _ = pattern.set(&GROUP, Some(new.to_string()));
                 }
             }
         }
@@ -671,7 +673,7 @@ impl Setlist {
 
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern.step_size().unwrap_or_else(|| self.step_size())
+        pattern.own(&STEP_SIZE).unwrap_or_else(|| self.step_size())
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.

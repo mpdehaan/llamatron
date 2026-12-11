@@ -11,6 +11,7 @@
 //! pattern, or the song's. It sounds through the instrument that `listened_instrument` finds for the pattern.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
@@ -23,7 +24,7 @@ use llamatron_model::objects::instrument_previews::{preview_scale, starting_prev
 use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -416,9 +417,7 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let direction =
-        held.direction().unwrap_or_else(|| file_format::StepDirectionWords::FORWARD.to_string());
-    let passes = passes_to_come_round(held.step_count() as usize, &direction);
+    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION));
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let setting = instrument_setting(instrument);

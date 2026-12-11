@@ -17,9 +17,9 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
@@ -455,10 +455,8 @@ impl Transport {
                 let tempo = tempo_in(scene, song).to_float();
                 let step_seconds =
                     whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
-                let direction = clip
-                    .direction()
-                    .or_else(|| held.direction())
-                    .unwrap_or_else(|| file_format::StepDirectionWords::FORWARD.to_string());
+                let direction =
+                    clip.direction().unwrap_or_else(|| held.get(&DIRECTION).to_string());
                 return step_sounding(
                     elapsed,
                     step_seconds,
@@ -908,6 +906,8 @@ fn program_changes(
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::file::constants::file_format;
+
     use super::*;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;

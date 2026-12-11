@@ -19,6 +19,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
+use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
@@ -627,5 +628,5 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
 
 /// Whether a pattern of the set is in no group.
 fn is_ungrouped(setlist: &Setlist, name: &str) -> bool {
-    setlist.pattern(name).is_some_and(|pattern| pattern.group().is_none())
+    setlist.pattern(name).is_some_and(|pattern| pattern.own(&GROUP).is_none())
 }

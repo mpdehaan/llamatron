@@ -10,8 +10,9 @@
 //! riding cymbal, then the kick, then the rest; and a verse of eight bars lifts its fourth with an open hat.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::chart::{Chart, PreChorusDrums, Section, SectionKind, WizardChoices};
@@ -49,7 +50,7 @@ fn arena_rock() -> &'static Subgenre {
 /// The steps a bar of a pattern holds, by its step size: eight on eighths, twelve on triplets, sixteen on sixteenths.
 #[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 pub(crate) fn steps_in_a_bar(pattern: &Pattern) -> usize {
-    let step = pattern.step_size().expect("a drum pattern has a step size");
+    let step = pattern.own(&STEP_SIZE).expect("a drum pattern has a step size");
     (step.denominator() / step.numerator()) as usize
 }
 

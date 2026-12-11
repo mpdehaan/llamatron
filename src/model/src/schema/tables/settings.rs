@@ -408,41 +408,6 @@ pub static INSTRUMENT: &[Setting] = &[
     ),
 ];
 
-pub static PATTERN: &[Setting] = &[
-    Setting {
-        name: file_format::PatternWords::STEP_SIZE,
-        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
-    },
-    Setting::checked(file_format::PatternWords::TIME_SIGNATURE, Check::TimeSignature),
-    Setting {
-        name: file_format::PatternWords::ENTRY_SIZE,
-        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
-    },
-    Setting::flag(file_format::PatternWords::DRUM, errors::ERR_DRUM_NOT_TRUE_OR_FALSE),
-    Setting::flag(file_format::PatternWords::KIT, errors::ERR_KIT_NOT_TRUE_OR_FALSE),
-    Setting::choice(
-        file_format::PatternWords::DIRECTION,
-        &[
-            Plain::Text(file_format::StepDirectionWords::FORWARD),
-            Plain::Text(file_format::StepDirectionWords::REVERSE_A),
-            Plain::Text(file_format::StepDirectionWords::REVERSE_B),
-            Plain::Text(file_format::StepDirectionWords::ALTERNATE),
-            Plain::Text(file_format::StepDirectionWords::PENDULUM),
-            Plain::Text(file_format::StepDirectionWords::RANDOM),
-            Plain::Text(file_format::StepDirectionWords::BROWNIAN),
-            Plain::Text(file_format::StepDirectionWords::EITHERWAY),
-        ],
-        errors::ERR_BAD_DIRECTION,
-    ),
-    Setting::text(file_format::PatternWords::GROUP, errors::ERR_NOT_TEXT),
-    Setting::whole(
-        file_format::PatternWords::SCALE_LENGTH,
-        limits::MIN_SCALE_LENGTH,
-        limits::MAX_SCALE_LENGTH,
-        errors::ERR_BAD_VALUE,
-    ),
-];
-
 /// The description of a plain text setting, for a key whose own description is not found.
 pub static TEXT_DESCRIBED: Described = Described::Text { error: errors::ERR_NOT_TEXT };
 

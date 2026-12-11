@@ -7,9 +7,10 @@
 //! a sixteenth or finer only where the tune needs it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::tune::{
@@ -79,7 +80,7 @@ pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
 
 /// The ticks of a pattern's step, an eighth where the pattern gives none.
 fn pattern_step_ticks(pattern: &Pattern) -> usize {
-    let Some(size) = pattern.step_size() else {
+    let Some(size) = pattern.own(&STEP_SIZE) else {
         return TICKS_IN_AN_EIGHTH;
     };
     let ticks = size * Rational::from(TICKS_IN_A_WHOLE_NOTE as i128);

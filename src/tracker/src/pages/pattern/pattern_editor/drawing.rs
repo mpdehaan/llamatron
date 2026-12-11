@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view and piano roll.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 
 use super::cursor::PitchSpan;
 use super::roll::Roll;
@@ -71,7 +72,7 @@ impl PatternEditor {
 
     pub(super) fn beats(&self, app: &App, pattern: &Pattern) -> Vec<usize> {
         let signature =
-            pattern.time_signature().unwrap_or_else(|| app.document.song().time_signature());
+            pattern.own(&TIME_SIGNATURE).unwrap_or_else(|| app.document.song().time_signature());
         let step_size = app.document.setlist().pattern_step_size(pattern);
         (0..pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))

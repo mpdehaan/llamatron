@@ -226,13 +226,7 @@ pub fn check(
             if value.is_null() && blank_allowed {
                 return Ok(());
             }
-            let longest = Rational::new(most.0 as i128, most.1 as i128);
-            // A length too long has the longest allowed nearest it; anything else that is not a length has none.
-            written_length(value, longest).map(|_| ()).map_err(|refusal| {
-                let too_long = positive_length(value).is_ok_and(|length| length > longest);
-                let nearest = if too_long { Some(fraction_data(longest)) } else { None };
-                InvalidValue { nearest, ..refusal }
-            })
+            length_up_to(value, Rational::new(most.0 as i128, most.1 as i128)).map(|_| ())
         }
         Described::Checked { check: function, arguments, needs_song, nearest } => {
             let context = if needs_song { context } else { None };
@@ -329,6 +323,15 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, InvalidV
         )));
     }
     Ok(length)
+}
+
+/// A length written as a whole number or a fraction, up to a longest; one too long has the longest nearest it, anything
+/// else that is not a length none.
+pub fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, InvalidValue> {
+    written_length(value, longest).map_err(|refusal| {
+        let too_long = positive_length(value).is_ok_and(|length| length > longest);
+        InvalidValue { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
+    })
 }
 
 /// A time signature written like 6/8.

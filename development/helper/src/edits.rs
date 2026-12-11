@@ -4,6 +4,7 @@
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
@@ -11,6 +12,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::schema::validation::InvalidValue;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
@@ -697,14 +699,18 @@ fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEdit
 
 /// The pattern's group changed.
 fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
-    pattern.set_group(Some(EDITED_GROUP));
-    Ok(())
+    let group = Some(EDITED_GROUP.to_string());
+    pattern
+        .set(&GROUP, group)
+        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
 }
 
 /// The pattern's direction changed.
 fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
-    pattern.set_direction(EDITED_DIRECTION);
-    Ok(())
+    let direction = Some(EDITED_DIRECTION);
+    pattern
+        .set(&DIRECTION, direction)
+        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
 }
 
 /// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.

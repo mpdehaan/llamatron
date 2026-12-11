@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds, copies, groups, replaces and splits patterns.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, GROUP};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -73,7 +74,7 @@ impl Document {
             .iter()
             .filter_map(|(name, item)| match item {
                 Item::Pattern(pattern) => {
-                    let pattern_group = pattern.group();
+                    let pattern_group = pattern.own(&GROUP);
                     (pattern_group.as_deref() == group).then(|| name.clone())
                 }
                 _ => None,
@@ -85,7 +86,9 @@ impl Document {
         self.change_set(|setlist| {
             for name in names {
                 if let Some(pattern) = setlist.pattern_mut(name) {
-                    pattern.set_group(group);
+                    let group = group.filter(|group| !group.is_empty()).map(str::to_string);
+                    // A group's name is text, which a pattern's group never refuses.
+                    let _ = pattern.set(&GROUP, group);
                 }
             }
         });
@@ -129,7 +132,8 @@ impl Document {
             .iter()
             .filter_map(|(name, copied)| {
                 let mut copy = setlist.pattern(name)?.clone();
-                copy.set_group(Some(new));
+                // A group's name is text, which a pattern's group never refuses.
+                let _ = copy.set(&GROUP, Some(new.to_string()));
                 Some((copied.clone(), Item::Pattern(copy)))
             })
             .collect();
@@ -150,8 +154,8 @@ impl Document {
         };
         if let Some(instrument) = preview_instrument(name) {
             let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
-            // A preview pattern is in no group.
-            copy.set_group(None);
+            // A preview pattern is in no group; taking a setting out is never refused.
+            let _ = copy.set(&GROUP, None);
             self.change_set(|setlist| {
                 if let Some(held) = setlist.instrument_mut(instrument) {
                     held.set_preview(copy, scale);

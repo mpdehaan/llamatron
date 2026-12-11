@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
+use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -133,7 +135,8 @@ impl PatternsPage {
             let (pattern, group) = (name.clone(), group.to_string());
             app.document.change_set(|setlist| {
                 if let Some(held) = setlist.pattern_mut(&pattern) {
-                    held.set_group(Some(&group));
+                    // A group's name is text, which a pattern's group never refuses.
+                    let _ = held.set(&GROUP, Some(group.clone()));
                 }
             });
             made_here.borrow_mut().retain(|made| *made != group);

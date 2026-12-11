@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The kinds of a setting's value only the model's objects hold: an exact number, and a value held to one of the
-//! model's own checks, such as a scale's name or a shape's length.
+//! The kinds of a setting's value only the model's objects hold: an exact number, a step's length, and a value held to
+//! one of the model's own checks, such as a scale's name or a shape's length.
 
 pub mod checked;
 pub mod exact;
+pub mod step_length;
 pub mod written_length;
 
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};

@@ -8,11 +8,12 @@ mod edits;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{legends, messages};
@@ -88,7 +89,7 @@ pub struct PatternsPage {
 
 fn group_of(item: &Item) -> Option<String> {
     match item {
-        Item::Pattern(pattern) => pattern.group(),
+        Item::Pattern(pattern) => pattern.own(&GROUP),
         _ => None,
     }
 }
@@ -186,7 +187,7 @@ impl PatternsPage {
     }
 
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
-        app.document.setlist().pattern(name).and_then(Pattern::group)
+        app.document.setlist().pattern(name).and_then(|pattern| pattern.own(&GROUP))
     }
 
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {

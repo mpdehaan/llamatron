@@ -4,8 +4,10 @@
 //! Changes a clip's settings through the clip's own setters, which keep together the ones that depend on each other.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_strings::errors;
 
 use crate::document::patterns::BlankPattern;
@@ -98,7 +100,7 @@ impl Document {
         let Some(first) = first.cloned() else {
             return Ok(());
         };
-        let scale_length = first.scale_length();
+        let scale_length = first.own(&SCALE_LENGTH);
         let blank = BlankPattern {
             name: new.name,
             steps: new.steps,

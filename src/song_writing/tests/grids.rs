@@ -10,7 +10,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
 use llamatron_model::objects::named::CELLS;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
@@ -59,7 +59,7 @@ fn assert_band_steps(subgenre: &'static Subgenre, steps_in_a_bar: i128) {
     let played = band.iter().filter(|(track, _)| !guides.contains(&track.as_str()));
     for (track, pattern) in played {
         let step = Rational::new(1, steps_in_a_bar);
-        assert_eq!(pattern.step_size(), Some(step), "{}: {track}", subgenre.name);
+        assert_eq!(pattern.own(&STEP_SIZE), Some(step), "{}: {track}", subgenre.name);
     }
 }
 

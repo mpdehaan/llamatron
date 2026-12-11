@@ -4,10 +4,11 @@
 //! Edits the notes on the piano roll, and picks a step's chord, keyswitches and entry size.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
 use llamatron_strings::{errors, messages};
 
 use super::roll::Roll;
@@ -143,8 +144,7 @@ impl PatternEditor {
         let parsed = |text: String| Rational::parse(&text).ok();
         let entry_size = roll
             .pattern
-            .own_entry_size()
-            .and_then(parsed)
+            .own(&ENTRY_SIZE)
             .or_else(|| app.document.song().entry_size().and_then(parsed))
             .unwrap_or(roll.step_size);
         let grabs = note_under_cursor.is_some_and(|start| {
@@ -409,15 +409,19 @@ impl PatternEditor {
 
     pub(super) fn pick_entry_size(&self, app: &mut App) {
         use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
-        let written = app.document.setlist().pattern(&self.name).and_then(Pattern::own_entry_size);
+        let pattern = app.document.setlist().pattern(&self.name);
+        let written = pattern.and_then(|pattern| pattern.own(&ENTRY_SIZE));
         let from_song: Option<&'static str> = None;
         let mut picks = vec![PickerOption::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
         for choice in STEP_SIZE_CHOICES {
             picks.push(PickerOption::of(choice, Some(*choice)));
         }
         let current = written
-            .as_ref()
-            .and_then(|written| STEP_SIZE_CHOICES.iter().position(|choice| choice == written))
+            .and_then(|written| {
+                STEP_SIZE_CHOICES
+                    .iter()
+                    .position(|choice| Rational::parse(choice).ok() == Some(written))
+            })
             .map_or(0, |index| index + 1);
         let name = self.name.clone();
         let dialog = PickerDialog::running(
@@ -425,12 +429,12 @@ impl PatternEditor {
             picks,
             current,
             move |app: &mut App, size: &Option<&'static str>| {
-                let chosen = size.map(str::to_string);
+                let chosen = size.and_then(|size| Rational::parse(size).ok());
                 let name = name.clone();
                 app.document.change_set(|setlist| {
                     if let Some(pattern) = setlist.pattern_mut(&name) {
                         // The entry sizes offered are the setting's own choices.
-                        let _ = pattern.set_entry_size(chosen);
+                        let _ = pattern.set(&ENTRY_SIZE, chosen);
                     }
                 });
             },
