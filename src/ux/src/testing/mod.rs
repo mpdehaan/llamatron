@@ -12,6 +12,7 @@ mod tests;
 use crate::description::arrange::ClipSummary;
 use crate::description::details::{DetailsDescription, FieldDescription};
 use crate::description::info_bar::InfoBarDescription;
+use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -141,6 +142,31 @@ impl DescriptionReader {
             .and_then(|sidebar| sidebar.group.as_ref())
             .map(|group| group.target);
         self.click_target(target, ClickCount::Single)
+    }
+
+    /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
+    pub fn subwindow_rows(&self) -> Vec<String> {
+        self.subwindow_list()
+            .map(|list| list.rows.iter().map(|row| row.name().to_string()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.
+    pub fn click_subwindow_row(&mut self, name: &str) -> bool {
+        let rows = self.subwindow_list().map(|list| list.rows.clone()).unwrap_or_default();
+        let target = rows.iter().find(|row| row.name() == name).map(|row| row.target);
+        self.click_target(target, ClickCount::Single)
+    }
+
+    /// The list the subwindow shows, where one is open with a list.
+    fn subwindow_list(&self) -> Option<&ListDescription> {
+        let Some(SubwindowDescription::Open { look, .. }) = self.subwindow.as_ref() else {
+            return None;
+        };
+        match look.as_ref() {
+            PageDescription::List(list) => Some(list),
+            _ => None,
+        }
     }
 
     /// The sidebar as last shown.

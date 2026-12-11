@@ -15,17 +15,23 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
+
 use crate::actions::bars::{PAGE_BARS, SIDEBAR_FOOT, TOP_BAR};
 use crate::actions::menus::system_items_taken;
-use crate::actions::{action_for, find, standing, ActionId, ActionScope, ActionStanding};
+use crate::actions::{
+    action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
+};
 use crate::description::button_bar::bar_buttons;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
-use crate::description::sidebar::SidebarDescription;
+use crate::description::sidebar::{ModeId, SidebarDescription};
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
-use crate::keys::constants::ENTER;
+use crate::keys::constants::{DOWN, ENTER, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{sidebar_step, SampleMove};
@@ -51,14 +57,15 @@ pub enum PageInput {
 }
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar and whether keys go
-/// to it, the subwindow open over the page, what the info bar tells until the next input, and what was last described
-/// of each region.
+/// to it, the subwindow open over the page and, while it is the picker of the sidebar's groups, the row its cursor is
+/// on; what the info bar tells until the next input, and what was last described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar: SidebarState,
     is_in_sidebar: bool,
     subwindow: SubwindowDescription,
+    group_picker: Option<usize>,
     notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
@@ -83,6 +90,7 @@ impl Default for UxWindow {
             sidebar: SidebarState::default(),
             is_in_sidebar: false,
             subwindow: SubwindowDescription::Closed,
+            group_picker: None,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
@@ -228,6 +236,7 @@ impl UxWindow {
     pub(crate) fn go_back(&mut self) {
         if self.has_subwindow() {
             self.subwindow = SubwindowDescription::Closed;
+            self.group_picker = None;
         } else {
             self.trail.close();
         }
@@ -237,11 +246,11 @@ impl UxWindow {
     /// page's own move.
     fn press(&mut self, key: &str) -> Vec<EngineRequest> {
         if let Some(action) = action_for(self, key) {
-            return action.perform(self);
+            return self.perform_action(action);
         }
         match self.key_scope() {
-            ActionScope::Window => {}
-            ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
+            ActionScope::Window => self.press_in_group_picker(key),
+            ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(ClickCount::Single),
             ActionScope::Sidebar => {
                 if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
                     self.sidebar.cursor = Some(place);
@@ -255,31 +264,43 @@ impl UxWindow {
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
     fn act(&mut self, id: ActionId) -> Vec<EngineRequest> {
         let applying = find(id).filter(|_| standing(self, id) == ActionStanding::Applies);
-        applying.map(|(_, action)| action.perform(self)).unwrap_or_default()
+        applying.map(|(_, action)| self.perform_action(action)).unwrap_or_default()
+    }
+
+    /// Do an action; where it is not built yet, the info bar says so.
+    fn perform_action(&mut self, action: &UserAction) -> Vec<EngineRequest> {
+        if action.does.is_none() {
+            let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, action.title.into())]);
+            self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
+        }
+        action.perform(self)
     }
 
     /// A click with the main button: on the program's name or the back icon it goes home to Arrange; on a mode of
-    /// the sidebar it shows that mode, on the group's name the next group; on the sidebar's list it moves the
-    /// sidebar's cursor, a double-click opening the row's page, and sends keys there; on the page it reaches the page,
-    /// and sends keys there.
+    /// the sidebar it shows that mode, and the mode's own page where it has one; on the group's name it opens the
+    /// picker of groups, on a group of the picker it shows that group; on the sidebar's list it moves the sidebar's
+    /// cursor, a double-click loading a song or opening any other row's page, and sends keys there; on the page it
+    /// reaches the page, and sends keys there.
     fn point(&mut self, press: &PointerPress) {
         if press.button != PointerButton::Main {
             return;
         }
         let sample = self.samples.sidebar_sample();
+        let picked =
+            self.group_picker.and_then(|_| sample.group_of_picker(&self.sidebar, press.target));
         if press.target == self.samples.top_bar().home.target {
             self.trail.close_all();
+        } else if let Some(group) = picked {
+            self.choose_group(group);
         } else if let Some(mode) = sample.mode_of(press.target) {
-            self.is_in_sidebar = true;
-            self.sidebar.choose_mode(mode);
+            self.choose_mode(mode);
         } else if press.target == sample.group_target() {
-            self.is_in_sidebar = true;
-            self.sidebar.show_next_group();
+            self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.is_in_sidebar = true;
             self.sidebar.cursor = Some(place);
             if press.clicks == ClickCount::Double {
-                self.open_sidebar_row();
+                self.open_sidebar_row(ClickCount::Double);
             }
         } else if let Some(place) = self.page_place(press.target) {
             self.is_in_sidebar = false;
@@ -303,12 +324,60 @@ impl UxWindow {
         }
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
-    fn open_sidebar_row(&mut self) {
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; a song's row
+    /// double-clicked loads the song instead, its page opening on ENTER (1000 A).
+    fn open_sidebar_row(&mut self, clicks: ClickCount) {
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
-        if let (Some(mode), Some(CursorPlace::Row(name))) = (mode, sidebar.list.cursor_place()) {
-            self.open(PageAddress::Item { mode, name });
+        match (mode, sidebar.list.cursor_place()) {
+            (Some(ModeId::Song), Some(_)) if clicks == ClickCount::Double => {
+                self.act(ActionId::Load);
+            }
+            (Some(mode), Some(CursorPlace::Row(name))) => {
+                self.open(PageAddress::Item { mode, name });
+            }
+            _ => {}
+        }
+    }
+
+    /// Show a sidebar's mode, the keys going to the sidebar, and the mode's own page where it has one.
+    fn choose_mode(&mut self, mode: ModeId) {
+        self.is_in_sidebar = true;
+        self.sidebar.choose_mode(mode);
+        if let Some(page) = self.samples.sidebar_sample().page_of(mode) {
+            self.open(page);
+        }
+    }
+
+    /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
+    fn open_group_picker(&mut self) {
+        let row = self.sidebar.group;
+        self.group_picker = Some(row);
+        self.subwindow = self.samples.sidebar_sample().group_picker(&self.sidebar, row);
+    }
+
+    /// Show a group of the sidebar's list, the picker closed.
+    fn choose_group(&mut self, group: usize) {
+        self.is_in_sidebar = true;
+        self.sidebar.show_group(group);
+        self.go_back();
+    }
+
+    /// Up and Down move the group picker's cursor, ENTER shows the group under it; nothing where no picker is open.
+    fn press_in_group_picker(&mut self, key: &str) {
+        let Some(row) = self.group_picker else {
+            return;
+        };
+        let count = self.samples.sidebar_sample().group_count(&self.sidebar);
+        let moved = match key {
+            UP => row.checked_sub(1),
+            DOWN => Some(row + 1).filter(|below| *below < count),
+            ENTER => return self.choose_group(row),
+            _ => None,
+        };
+        if let Some(row) = moved {
+            self.group_picker = Some(row);
+            self.subwindow = self.samples.sidebar_sample().group_picker(&self.sidebar, row);
         }
     }
 

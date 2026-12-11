@@ -5,7 +5,8 @@
 // go out on standard output as `CALL` lines and their answers come back on standard input as `RESULT` lines, in
 // order, so the test answers them through the program's own calls; every other line of standard input is a test door
 // step, given to the page's door as the window's door gives it, and the door's answer goes out after `ANSWER`. The
-// step `Picture` is this program's own: it saves a picture of the page. It ends when standard input does.
+// steps `Picture` and `Height` are this program's own: the one saves a picture of the page, the other makes the page
+// as tall as given, in pixels. It ends when standard input does.
 //
 //     node src/ux/tauri/web/headless_page.mjs DIST_FOLDER
 import { createInterface } from 'node:readline';
@@ -25,6 +26,7 @@ const DOOR_ANSWER = 'door_answer';
 const DESCRIBE = 'describe';
 const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
+const HEIGHT = 'Height';
 const SAVED = 'saved';
 
 const [dist] = process.argv.slice(2);
@@ -73,17 +75,19 @@ await page.route(`${ORIGIN}/**`, (route) => {
   return route.fulfill({ path: join(dist, path === '/' ? 'index.html' : path) });
 });
 
-/** A step given to the page's door once the page has drawn its first description; a picture taken here. */
+/** A step given to the page's door once the page has drawn its first description; a picture taken, or the page's
+ * height changed, here. */
 async function step(line) {
   await described;
   await page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame)));
-  const { step: name, path } = JSON.parse(line);
-  if (name !== PICTURE) {
+  const { step: name, path, height } = JSON.parse(line);
+  if (name === PICTURE) await page.screenshot({ path });
+  else if (name === HEIGHT) await page.setViewportSize({ width: VIEWPORT.width, height });
+  else {
     // Given, never awaited: the step answers through the door, and the test may end the page once it has.
     await page.evaluate(([event, payload]) => void window.llamatronDoor({ event, id: 0, payload }), [DOOR_EVENT, line]);
     return;
   }
-  await page.screenshot({ path });
   process.stdout.write(`${ANSWER_MARK}${JSON.stringify(SAVED)}\n`);
 }
 

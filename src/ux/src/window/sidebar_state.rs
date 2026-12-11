@@ -24,9 +24,9 @@ impl SidebarState {
         self.cursor = None;
     }
 
-    /// Show the next group's list, the cursor on its first row.
-    pub fn show_next_group(&mut self) {
-        self.group += 1;
+    /// Show a group's list, the cursor on its first row.
+    pub fn show_group(&mut self, group: usize) {
+        self.group = group;
         self.cursor = None;
     }
 }

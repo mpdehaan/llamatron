@@ -19,10 +19,10 @@ pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,30
 
 /// What a button says under the pointer: the action, and the key it is pressed with.
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
-/// What a button says under the pointer where its action does nothing yet.
+/// What a button says under the pointer, and the info bar when it is pressed, where its action does nothing yet.
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
-/// What the sidebar's pattern group says under the pointer: a click shows the next group's patterns.
-pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group: click for the next";
+/// What the sidebar's pattern group says under the pointer, and the title of the picker a click on it opens.
+pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 
@@ -75,4 +75,7 @@ impl ActionTitle {
     pub const UNGROUP: &'static str = "Ungroup";
     pub const SORT: &'static str = "Sort";
     pub const NEW: &'static str = "New";
+    pub const LOAD: &'static str = "Load";
+    pub const NEW_SET: &'static str = "New set";
+    pub const SONG_WIZARD: &'static str = "Song wizard";
 }

@@ -48,7 +48,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// box; press keys in turn, each press timed to the frame that shows its change; click the thing on the glass with
 /// these words; drag a field's gauge to a share of its width; say which layout rules the glass breaks; report the tab
 /// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon; scroll Arrange's
-/// grid to its far corner; click a scroll arrow of the glass's box a number of times; report every name on the glass;
+/// grid to its far corner; click a scroll arrow of the tab box a number of times; report every name on the glass;
 /// say how the page area is covered; click the button that says a hint under the pointer; type into the sidebar's
 /// filter box; select the filter box's text and say it; raise a system's Edit item as the web engine does, by its
 /// clipboard event, in the filter box or on the page; say what the subwindow shows; click the tabs' after-chevron a
@@ -56,7 +56,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// times (before, where the number is less than nothing) and say which columns show whole; list the buttons and icons
 /// outside the glass that say nothing under the pointer; double-click a named thing and say every word on the glass;
 /// say the sidebar's heading and rows; say every word on the glass, the tab chosen and the view's name; on the
-/// headless page alone, save a picture of the page at a path; and, in the real window alone, a step the door does
+/// headless page alone, save a picture of the page at a path, and make the page as tall as given in pixels; and, in the real window alone, a step the door does
 /// itself: choose a system's Edit item, its action sent to the web view.
 #[cfg(test)]
 #[derive(Serialize)]
@@ -76,6 +76,7 @@ pub enum DoorStep {
     Subwindow,
     TabEnds { chevrons: u32 },
     Picture { path: PathBuf },
+    Height { height: u32 },
     Regions,
     Press { keys: Vec<String>, count: u32 },
     Click { text: String },
@@ -88,6 +89,14 @@ pub enum DoorStep {
     ScrollArrow { down: bool, count: u32 },
     Names,
     Covering,
+}
+
+/// What the subwindow shows: its title, and its rows' words.
+#[cfg(test)]
+#[derive(Deserialize, Debug)]
+pub struct SubwindowShown {
+    pub title: String,
+    pub rows: Vec<String>,
 }
 
 /// A box on the page, in the page's pixels.

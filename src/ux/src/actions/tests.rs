@@ -194,11 +194,40 @@ fn arranges_bar_greys_what_does_not_apply_where_the_cursor_is_and_no_other_page_
 }
 
 #[test]
-fn new_stands_first_at_the_sidebars_foot_in_the_patterns_mode() {
-    let reader = DescriptionReader::new();
-    let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
-    let actions: Vec<ActionId> = foot.iter().map(|button| button.action).collect();
-    assert_eq!(actions, [ActionId::New, ActionId::Group, ActionId::Ungroup, ActionId::Sort]);
+fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_new_first() {
+    let expected = [
+        ("Set", vec![ActionId::NewSet, ActionId::SaveAs, ActionId::LoadMidi, ActionId::SongWizard]),
+        ("Song", vec![ActionId::New, ActionId::Load, ActionId::Sort]),
+        ("Scales", vec![ActionId::New, ActionId::Sort]),
+        ("Patterns", vec![ActionId::New, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
+        ("Grooves", vec![ActionId::New]),
+        ("Mixers", vec![]),
+        ("Generators", vec![ActionId::New, ActionId::Sort]),
+        ("Draws", vec![]),
+    ];
+    let mut reader = DescriptionReader::new();
+    for (mode, buttons) in expected {
+        assert!(reader.click_mode(mode));
+        let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
+        let actions: Vec<ActionId> = foot.iter().map(|button| button.action).collect();
+        assert_eq!(actions, buttons, "{mode}");
+    }
+}
+
+#[test]
+fn an_action_not_built_says_so_in_the_info_bar_when_done_and_a_songs_double_click_loads_it() {
+    let (songs, song) = ("Song", "duck_blur");
+    let mut reader = DescriptionReader::new();
+    assert!(reader.click_mode(songs));
+    assert!(reader.click(song, ClickCount::Double));
+    let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
+    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::LOAD.into())]));
+    assert!(
+        matches!(reader.page(), Some(PageDescription::Arrange(_))),
+        "a double-click loads, never opens"
+    );
+    reader.press(ENTER);
+    assert!(reader.details().is_some_and(|details| details.stripe.caption.contains(song)));
 }
 
 #[test]
@@ -235,7 +264,6 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     assert!(sidebar.modes.iter().any(|mode| mode.is_chosen && mode.title == "Grooves"));
     assert!(sidebar.list.rows.iter().any(|row| row.name() == "swing 54"));
     assert!(sidebar.group.is_none());
-    assert!(sidebar.buttons.is_empty(), "no mode but Patterns has its buttons yet");
 }
 
 /// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.

@@ -1,15 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's lists on the headless page: a click on each mode's icon shows its heading and its own list; every
-//! row opens its page, which names it; the list keeps its cursor in view as it moves down.
+//! The sidebar's lists on the headless page: a click on each mode's icon shows its heading and its own list, the Set
+//! mode's the set's page; every row opens its page on ENTER, which names it; the pattern group's name opens a picker
+//! of the groups; the list keeps its cursor in view as it moves down.
 
+use llamatron_ux::description::sidebar::ModeId;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use serde::Deserialize;
 
-use crate::{DoorStep, PageDoor};
+use crate::{DoorStep, PageDoor, SubwindowShown};
 
 /// The sidebar's heading and its rows' words.
 #[derive(Deserialize, Debug)]
@@ -23,6 +25,11 @@ struct SidebarShown {
 struct GlassWords {
     text: String,
 }
+
+/// The name of the set's own page, which the Set mode shows; what the pattern group says under the pointer, and the
+/// title of the picker it opens.
+const SET_PAGE: &str = "File/Global";
+const PATTERN_GROUP: &str = "Pattern group";
 
 /// The words of the sidebar's cursor, and whether its row is in view inside the list's area.
 #[derive(Deserialize)]
@@ -44,7 +51,8 @@ fn click_mode(door: &mut PageDoor, hint: &str) -> SidebarShown {
 }
 
 #[test]
-fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page() {
+fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter()
+{
     let mut door = PageDoor::headless();
     let mut problems = Vec::new();
     for (hint, title) in modes() {
@@ -52,12 +60,21 @@ fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_
         if shown.heading != title {
             problems.push(format!("{hint} shows the heading {}", shown.heading));
         }
-        let has_none_in_the_set = title == "Generators";
-        if shown.rows.is_empty() != has_none_in_the_set {
+        if title == "Set" {
+            let page: GlassWords = door.ask(&DoorStep::Shown);
+            if !page.text.contains(SET_PAGE) {
+                problems.push(format!("Set shows no page naming {SET_PAGE}"));
+            }
+            let _: serde_json::Value = door.ask(&DoorStep::Back);
+        }
+        let lists_nothing = ["Set", "Generators"].contains(&title.as_str());
+        if shown.rows.is_empty() != lists_nothing {
             problems.push(format!("{hint} shows {} rows", shown.rows.len()));
         }
         for row in shown.rows {
-            let opened: GlassWords = door.ask(&DoorStep::Open { text: row.clone() });
+            let _: serde_json::Value = door.ask(&DoorStep::Click { text: row.clone() });
+            door.press(&["Enter"]);
+            let opened: GlassWords = door.ask(&DoorStep::Shown);
             if !opened.text.contains(&row) {
                 problems.push(format!("{title}'s row {row} opens a page that does not name it"));
             }
@@ -66,6 +83,27 @@ fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it() {
+    let sample: SidebarSample = SampleFile::Sidebar.read();
+    let patterns = sample.lists.iter().find(|list| list.mode == ModeId::Patterns);
+    let groups = patterns.map(|list| list.groups.clone()).unwrap_or_default();
+    let second = groups.get(1).expect("the set has two pattern groups");
+    let (Some(first_name), Some(second_name)) = (&groups[0].group, &second.group) else {
+        panic!("the pattern groups are named");
+    };
+    let mut door = PageDoor::headless();
+    let _: serde_json::Value = door.ask(&DoorStep::Button { hint: PATTERN_GROUP.into() });
+    let picker: Option<SubwindowShown> = door.ask(&DoorStep::Subwindow);
+    let picker = picker.expect("the picker is open");
+    assert_eq!(picker.title, PATTERN_GROUP);
+    assert!(picker.rows.iter().any(|row| row.trim() == first_name), "{picker:?}");
+    let _: serde_json::Value = door.ask(&DoorStep::Click { text: second_name.clone() });
+    assert!(door.ask::<Option<SubwindowShown>>(&DoorStep::Subwindow).is_none());
+    let shown: SidebarShown = door.ask(&DoorStep::Sidebar);
+    assert_eq!(shown.rows, second.names);
 }
 
 #[test]

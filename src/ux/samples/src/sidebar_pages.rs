@@ -57,7 +57,7 @@ pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> 
 }
 
 fn one_group(mode: ModeId, names: Vec<String>) -> ModeList {
-    ModeList { mode, groups: vec![RowGroup { group: None, names }] }
+    ModeList { mode, page: None, groups: vec![RowGroup { group: None, names }] }
 }
 
 fn item(mode: ModeId, name: &str) -> PageAddress {
@@ -132,7 +132,7 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         }
         found.push(RowGroup { group: Some(group), names });
     }
-    Ok(ModeList { mode: ModeId::Patterns, groups: found })
+    Ok(ModeList { mode: ModeId::Patterns, page: None, groups: found })
 }
 
 /// The mixers, each its tab of the Mixers page, which opens on that tab.
@@ -171,10 +171,10 @@ fn draw_section(line: &str) -> Option<String> {
     (is_mark && is_name).then(|| name.to_string())
 }
 
-/// The set's own page, its one row.
+/// The Set mode, which lists nothing and shows the set's own page (1127 A).
 fn set_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
     let samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
     let address = item(ModeId::Set, SET_ROW);
-    maker.write_page(&[SET_FILE_NAME], address, Samples::Tabs(samples))?;
-    Ok(one_group(ModeId::Set, vec![SET_ROW.to_string()]))
+    maker.write_page(&[SET_FILE_NAME], address.clone(), Samples::Tabs(samples))?;
+    Ok(ModeList { mode: ModeId::Set, page: Some(address), groups: Vec::new() })
 }

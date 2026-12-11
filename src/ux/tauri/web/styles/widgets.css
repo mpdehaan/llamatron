@@ -92,17 +92,32 @@
 
 /* The tab box is as tall as the object's tallest tab where the glass has the room, and else as tall as the room,
    scrolling up and down inside the glass (answer 1126). */
-.tab-box {
-  flex: 0 1 calc(var(--tab-rows) * var(--glass-line));
+.tab-frame {
+  display: flex;
+  flex: 0 1 calc(var(--tab-rows) * var(--glass-line) + var(--glass-line));
   min-height: 0;
-  padding: var(--glass-line) var(--column-chevron-width) 0;
   border-top: var(--hairline) solid var(--glass-ink);
 }
 
+.tab-box {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--glass-line) var(--column-chevron-width) 0;
+}
+
+/* The tab box's arrows show only where it holds more than the glass has room for. */
+.tab-frame:not([data-overflows]) > .scroll-arrows {
+  display: none;
+}
+
 /* A tab holding a drawing gives it the rest of the glass, where it scrolls. */
+.tab-frame:has(.drawing) {
+  flex: 1;
+}
+
 .tab-box.drawing {
   display: flex;
-  flex: 1;
 }
 
 /* A drawing as the terminal draws it, one fixed cell a character. */

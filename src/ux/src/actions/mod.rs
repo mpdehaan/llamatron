@@ -27,7 +27,6 @@ use ts_rs::TS;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::description::page::PageDescription;
-use crate::description::sidebar::ModeId;
 use crate::keys::chords::KeyChord;
 use crate::window::engine_request::EngineRequest;
 use crate::window::UxWindow;
@@ -78,7 +77,12 @@ pub enum ActionId {
     Split,
     SharpOrFlat,
     EntrySize,
+    NewSet,
+    SaveAs,
+    LoadMidi,
+    SongWizard,
     New,
+    Load,
     Group,
     Ungroup,
     Sort,
@@ -103,14 +107,14 @@ pub enum ActionScope {
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument
-/// side's, a pattern's page's, and the sidebar's Patterns mode's.
+/// side's, a pattern's page's, and the sidebar's, each of which belongs to some of its modes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionOwner {
     Window,
     Arrange,
     InstrumentSide,
     Pattern,
-    PatternsMode,
+    Sidebar,
 }
 
 impl ActionOwner {
@@ -120,7 +124,7 @@ impl ActionOwner {
         ActionOwner::Arrange,
         ActionOwner::InstrumentSide,
         ActionOwner::Pattern,
-        ActionOwner::PatternsMode,
+        ActionOwner::Sidebar,
     ];
 
     /// Its actions, in the order a key is matched.
@@ -130,22 +134,17 @@ impl ActionOwner {
             ActionOwner::Arrange => &arrange::ACTIONS,
             ActionOwner::InstrumentSide => &instrument::ACTIONS,
             ActionOwner::Pattern => &pattern::ACTIONS,
-            ActionOwner::PatternsMode => &sidebar::ACTIONS,
+            ActionOwner::Sidebar => &sidebar::ACTIONS,
         }
     }
 
-    /// Whether its page, or its sidebar mode, is the one shown.
+    /// Whether its page is the one shown; the window and the sidebar always are.
     pub fn is_shown(self, window: &UxWindow) -> bool {
         match self {
-            ActionOwner::Window => true,
+            ActionOwner::Window | ActionOwner::Sidebar => true,
             ActionOwner::Arrange => matches!(window.describe_page(), PageDescription::Arrange(_)),
             ActionOwner::InstrumentSide => is_on_instrument_side(window),
             ActionOwner::Pattern => window.page_address().is_pattern(),
-            ActionOwner::PatternsMode => window
-                .sidebar()
-                .modes
-                .iter()
-                .any(|mode| mode.is_chosen && mode.id == ModeId::Patterns),
         }
     }
 
@@ -156,7 +155,7 @@ impl ActionOwner {
             ActionOwner::Arrange | ActionOwner::InstrumentSide | ActionOwner::Pattern => {
                 ActionScope::Page
             }
-            ActionOwner::PatternsMode => ActionScope::Sidebar,
+            ActionOwner::Sidebar => ActionScope::Sidebar,
         }
     }
 }

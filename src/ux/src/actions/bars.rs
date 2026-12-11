@@ -44,6 +44,16 @@ static PATTERN_BAR: BarGroups = &[
     &[ActionId::Split, ActionId::SharpOrFlat, ActionId::EntrySize],
 ];
 
-/// The sidebar's foot's, beside the Patterns mode's group: New first.
-pub static SIDEBAR_FOOT: BarGroups =
-    &[&[ActionId::New, ActionId::Group, ActionId::Ungroup, ActionId::Sort]];
+/// The sidebar's foot's, beside the Patterns mode's group, each shown in the modes it belongs to: the Set mode's; then
+/// New first, a song's Load, the Patterns mode's Group and Ungroup, and Sort.
+pub static SIDEBAR_FOOT: BarGroups = &[&[
+    ActionId::NewSet,
+    ActionId::SaveAs,
+    ActionId::LoadMidi,
+    ActionId::SongWizard,
+    ActionId::New,
+    ActionId::Load,
+    ActionId::Group,
+    ActionId::Ungroup,
+    ActionId::Sort,
+]];

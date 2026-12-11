@@ -6,7 +6,8 @@
 //! to Arrange; every track, scene and clip of Arrange opens its own page; every tab of both sides of a track's page
 //! shows its own rows; a tab's columns move in blocks, never cut at the glass's edge; a pattern opens in both its
 //! views; a click on another tab shows it in the same tab box, a drag on a gauge changes its value, a stepped value
-//! moves no field, and a key pressed while the page slides in acts at once.
+//! moves no field, a key pressed while the page slides in acts at once, and a tab box taller than the glass shows text
+//! arrows that scroll it a line.
 
 use std::collections::BTreeMap;
 
@@ -34,6 +35,8 @@ const CHEVRON_CLICKS: i32 = 5;
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// The pages a clip's pattern stands over: the clip's, then the pattern's.
 const PAGES_OVER_ARRANGE: usize = 2;
+/// A page's height in pixels short enough that a track's tallest tab is taller than its glass.
+const SHORT_PAGE: u32 = 480;
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
@@ -318,4 +321,26 @@ fn a_key_pressed_while_the_page_slides_in_acts_at_once() {
     assert_eq!(usize::try_from(timed.painted_first).ok(), Some(keys.len()), "{timed}");
     let cursor: CursorWords = door.ask(&DoorStep::Cursor);
     assert_eq!(cursor.text.as_deref(), Some("Kind"));
+}
+
+/// A scroll arrow of the glass clicked: whether an area the arrows scroll holds more than it shows, whether an arrow
+/// shows, the lines its area moved and how far the glass itself scrolled.
+#[derive(Deserialize, Debug)]
+struct ArrowScroll {
+    overflows: bool,
+    is_shown: bool,
+    rows: u32,
+    glass: f64,
+}
+
+#[test]
+fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line() {
+    let mut door = PageDoor::headless_on(Some(SampleStart::Page(SAMPLE_TRACK_PAGE.into())));
+    let fits: ArrowScroll = door.ask(&DoorStep::ScrollArrow { down: true, count: 1 });
+    assert!(!fits.overflows && !fits.is_shown, "{fits:?}");
+    let _: String = door.ask(&DoorStep::Height { height: SHORT_PAGE });
+    let scrolled: ArrowScroll = door.ask(&DoorStep::ScrollArrow { down: true, count: 1 });
+    assert!(scrolled.overflows && scrolled.is_shown, "{scrolled:?}");
+    assert_eq!(scrolled.rows, 1, "{scrolled:?}");
+    assert!(scrolled.glass.abs() < f64::EPSILON, "the glass itself never scrolls: {scrolled:?}");
 }

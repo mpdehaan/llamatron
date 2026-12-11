@@ -2,14 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's sample, made from the tracker's own list pages: its modes, the box its list is filtered by, and each
-//! mode's list, in groups where the mode has them (the Patterns mode's pattern groups).
+//! mode's list, in groups where the mode has them (the Patterns mode's pattern groups, chosen in a picker), with the
+//! page the mode shows of its own where it has one (the Set mode's, the set's File/Global page).
 
 use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
 
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use crate::description::page::PageDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
-use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
+use crate::description::subwindow::SubwindowDescription;
+use crate::sample_pages::constants::{GROUP_PICKER_FIRST_ROW, SIDEBAR_FIRST_ROW};
+use crate::window::page_address::PageAddress;
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -22,11 +26,12 @@ pub struct SidebarSample {
     pub lists: Vec<ModeList>,
 }
 
-/// One mode's list: its groups of rows.
+/// One mode's list: the page the mode shows of its own, where it has one, and its groups of rows.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModeList {
     pub mode: ModeId,
+    pub page: Option<PageAddress>,
     pub groups: Vec<RowGroup>,
 }
 
@@ -52,12 +57,11 @@ impl SidebarSample {
             .modes
             .iter()
             .map(|shown| SidebarMode { is_chosen: Some(shown.id) == mode, ..shown.clone() });
-        let groups = self.groups(mode);
-        let group = groups.get(state.group % groups.len().max(1));
+        let group = self.group(state);
         let filter = state.filter.to_lowercase();
         let names = group.map(|group| group.names.as_slice()).unwrap_or_default();
         let shown = names.iter().filter(|name| name.to_lowercase().contains(&filter));
-        let mut list = list_of(shown);
+        let mut list = list_of(shown, SIDEBAR_FIRST_ROW);
         let cursor =
             state.cursor.as_ref().and_then(|place| TargetTable::of(list.places()).target(place));
         list.cursor = cursor.or_else(|| list.rows.first().map(|row| row.target));
@@ -87,8 +91,43 @@ impl SidebarSample {
         self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.id)
     }
 
-    /// A mode's groups of rows; none for a mode the sample has no list for.
-    fn groups(&self, mode: Option<ModeId>) -> &[RowGroup] {
+    /// The page a mode shows of its own; none for a mode that shows only its list.
+    pub fn page_of(&self, mode: ModeId) -> Option<PageAddress> {
+        self.lists.iter().find(|list| list.mode == mode).and_then(|list| list.page.clone())
+    }
+
+    /// How many groups the mode shown has.
+    pub fn group_count(&self, state: &SidebarState) -> usize {
+        self.groups(state).len()
+    }
+
+    /// The picker of the mode's groups: a subwindow listing their names, its cursor on a row.
+    pub fn group_picker(&self, state: &SidebarState, row: usize) -> SubwindowDescription {
+        let names: Vec<String> =
+            self.groups(state).iter().filter_map(|group| group.group.clone()).collect();
+        let mut list = list_of(names.iter(), GROUP_PICKER_FIRST_ROW);
+        list.cursor = list.rows.get(row).map(|picked| picked.target);
+        SubwindowDescription::Open {
+            title: MSG_WINDOW_PATTERN_GROUP.to_string(),
+            look: Box::new(PageDescription::List(list)),
+        }
+    }
+
+    /// The group a target of the picker stands for, by its place in the mode's groups.
+    pub fn group_of_picker(&self, state: &SidebarState, target: TargetId) -> Option<usize> {
+        let row = usize::try_from(target.0.checked_sub(GROUP_PICKER_FIRST_ROW)?).ok()?;
+        (row < self.group_count(state)).then_some(row)
+    }
+
+    /// The group of the mode shown that its list shows.
+    fn group(&self, state: &SidebarState) -> Option<&RowGroup> {
+        let groups = self.groups(state);
+        groups.get(state.group % groups.len().max(1))
+    }
+
+    /// The groups of rows of the mode shown; none for a mode the sample has no list for.
+    fn groups(&self, state: &SidebarState) -> &[RowGroup] {
+        let mode = state.mode.or_else(|| self.first_mode());
         self.lists
             .iter()
             .find(|list| Some(list.mode) == mode)
@@ -97,10 +136,10 @@ impl SidebarSample {
     }
 }
 
-/// A list of names as one column, its rows' targets numbered past every page's, so that a row's place is its name.
-fn list_of<'a>(names: impl Iterator<Item = &'a String>) -> ListDescription {
+/// A list of names as one column, its rows' targets numbered from a first, so that a row's place is its name.
+fn list_of<'a>(names: impl Iterator<Item = &'a String>, first: u32) -> ListDescription {
     let rows: Vec<ListRow> = names
-        .zip(SIDEBAR_FIRST_ROW..)
+        .zip(first..)
         .map(|(name, target)| ListRow {
             target: TargetId(target),
             cells: vec![ListCell { text: name.clone() }],

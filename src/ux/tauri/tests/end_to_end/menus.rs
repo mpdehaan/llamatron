@@ -16,7 +16,7 @@ use serde::Deserialize;
 use crate::constants::{
     KEYS_LIST_PICTURE, LIT, PICTURES, PICTURE_EXTENSION, SYSTEM_ITEM_EVENTS, TRACK_TABS,
 };
-use crate::{from_crate, DoorStep, PageDoor};
+use crate::{from_crate, DoorStep, PageDoor, SubwindowShown};
 
 /// The keys list's title.
 const KEYS_LIST: &str = "Keys on this page";
@@ -68,13 +68,6 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, "", "Cut took the box's text");
     door.ask::<()>(&DoorStep::SystemItemChosen { item: SystemItem::Paste });
     assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, FILTER_TEXT, "Paste put it back");
-}
-
-/// What the subwindow shows: its title, and its rows' words.
-#[derive(Deserialize, Debug)]
-struct SubwindowShown {
-    title: String,
-    rows: Vec<String>,
 }
 
 /// What the page's door says of the breadcrumbs, among what covers the page area.

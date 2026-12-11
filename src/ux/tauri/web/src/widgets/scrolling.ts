@@ -113,12 +113,36 @@ export function scrollColumnsByChevron(element: Element): boolean {
   return true;
 }
 
-/** Scroll the area of the box an arrow stands in by the arrow's rows; false where the element is no scroll arrow. */
+/** The class of what holds an area that scrolls and the text arrows beside it, and its mark where the area holds more
+ * than it shows, which shows the arrows. */
+export const SCROLLED_BY_ARROWS = 'scrolled-by-arrows';
+const OVERFLOWS = 'data-overflows';
+/** The class of what holds a details page's tab box and its arrows. */
+export const TAB_FRAME = 'tab-frame';
+
+/** Scroll the area beside an arrow by the arrow's rows, a row being a line of its text; false where the element is no
+ * scroll arrow. */
 export function scrollByArrow(element: Element): boolean {
   const arrow = element.closest<HTMLElement>('[data-scroll-rows]');
-  const area = arrow?.closest(`.${SCROLL_BOX}`)?.querySelector<HTMLElement>(`.${SCROLL_AREA}`);
+  const area = arrow?.closest(`.${SCROLLED_BY_ARROWS}`)?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
   if (!arrow || !area) return false;
-  const row = area.firstElementChild?.getBoundingClientRect().height ?? 0;
+  const row = padding(getComputedStyle(area).lineHeight);
   area.scrollTop += Number(arrow.dataset.scrollRows) * row;
   return true;
+}
+
+/** The reference for what holds an area that scrolls and its arrows, marked whenever it is drawn or changes size with
+ * whether the area holds more than it shows. */
+export function useOverflowMark() {
+  const holder = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const area = holder.current?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+    const mark = () => holder.current?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
+    mark();
+    if (!area) return;
+    const sizes = new ResizeObserver(mark);
+    sizes.observe(area);
+    return () => sizes.disconnect();
+  });
+  return holder;
 }

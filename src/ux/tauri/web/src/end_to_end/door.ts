@@ -6,7 +6,7 @@
 // rules.
 import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
-import { COLUMN_ROW, SCROLL_AREA, SCROLL_BOX } from '../widgets/scrolling';
+import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
 type DoorStep =
@@ -199,21 +199,24 @@ async function scrollGrid(): Promise<object> {
   return { down: grid.scrollTop, across: grid.scrollLeft, before, after: places() };
 }
 
-/** A scroll arrow of the glass's box clicked a number of times: the box's place before and after, the rows its area
- * moved, and how far the glass itself scrolled. */
+/** A scroll arrow of the tab box clicked a number of times: whether the tab box holds more than it shows, whether its
+ * arrow is shown, the lines it moved, and how far the glass itself scrolled. */
 async function scrollArrow(down: boolean, count: number): Promise<object> {
   const glass = shownGlass();
-  const box = glass?.querySelector<HTMLElement>(`.${SCROLL_BOX}`);
-  const area = box?.querySelector<HTMLElement>(`.${SCROLL_AREA}`);
-  const arrow = box?.querySelector(`[data-scroll-rows="${down ? 1 : -1}"]`);
-  if (!glass || !box || !area || !arrow) return { error: 'no box with scroll arrows is on the glass' };
-  const before = boxOf(box);
-  const row = area.firstElementChild?.getBoundingClientRect().height ?? 1;
+  const frame = glass?.querySelector(`.${TAB_FRAME}`);
+  const area = frame?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+  if (!glass || !frame) return { error: 'no tab box is on the glass' };
+  const overflows = !!area && area.scrollHeight > area.clientHeight + 1;
+  const arrow = frame.querySelector<HTMLElement>(`:scope > .scroll-arrows [data-scroll-rows="${down ? 1 : -1}"]`);
+  if (!arrow || !area || arrow.getBoundingClientRect().height === 0) {
+    return { overflows, is_shown: false, rows: 0, glass: glass.scrollTop };
+  }
+  const row = Number.parseFloat(getComputedStyle(area).lineHeight) || 1;
   for (let click = 0; click < count; click += 1) {
     clickOn(arrow);
     await painted();
   }
-  return { before, after: boxOf(box), rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
+  return { overflows, is_shown: true, rows: Math.round(area.scrollTop / row), glass: glass.scrollTop };
 }
 
 /** Whether an element shows at its middle, nothing drawn over it there. */

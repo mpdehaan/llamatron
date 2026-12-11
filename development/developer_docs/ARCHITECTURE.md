@@ -98,8 +98,13 @@ flowchart TD
     tracker["tracker"]
     helper["helper"]
     ux["ux"]
+    ux_samples["ux-samples"]
     ux_tauri["ux-tauri"]
     ux_tauri --> ux
+    ux_samples --> strings
+    ux_samples --> tracker
+    ux_samples --> ux
+    ux --> strings
     helper --> backend
     helper --> checks
     helper --> core
@@ -108,6 +113,8 @@ flowchart TD
     helper --> importers
     helper --> math
     helper --> model
+    helper --> music_theory
+    helper --> screen_reader
     helper --> strings
     helper --> synthesis
     helper --> tracker
@@ -119,11 +126,15 @@ flowchart TD
     tracker --> math
     tracker --> midi
     tracker --> model
+    tracker --> music_theory
+    tracker --> screen_reader
+    tracker --> song_writing
     tracker --> strings
     tracker --> synthesis
     song_writing --> core
     song_writing --> math
     song_writing --> model
+    song_writing --> music_theory
     song_writing --> strings
     song_writing --> synthesis
     importers --> core
@@ -131,6 +142,7 @@ flowchart TD
     importers --> math
     importers --> midi
     importers --> model
+    importers --> music_theory
     importers --> strings
     exporters --> engine
     exporters --> math
@@ -141,10 +153,12 @@ flowchart TD
     engine --> math
     engine --> midi
     engine --> model
+    engine --> music_theory
     engine --> strings
     model --> core
     model --> math
     model --> midi
+    model --> music_theory
     model --> strings
     model --> synthesis
     backend --> core
@@ -155,6 +169,7 @@ flowchart TD
     synthesis --> core
     synthesis --> math
     synthesis --> midi
+    synthesis --> music_theory
     synthesis --> strings
     screen_reader --> strings
     core --> math
@@ -170,20 +185,20 @@ flowchart TD
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
 | strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
-| core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the tracker draws. | `data`, `editing` |
+| core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the tracker draws. | `data`, `editing`, `units` |
 | screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
-| synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `registry`, `synth`, `values` |
+| synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `keys`, `registry`, `settings`, `synth`, `values` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
-| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `file`, `fundamentals`, `objects`, `schema`, `values` |
+| model | `src/model/` | llamatron's model: the set as stored, its values, its objects, its schema and its file, the layer the engine renders and the tracker edits. | `constants`, `file`, `fundamentals`, `kinds`, `objects`, `schema`, `values` |
 | engine | `src/engine/` | llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's positions into notes with exact times. | `chord_source`, `clip`, `clip_player`, `drift`, `error`, `generators`, `grab_source`, `groove`, `keyswitch`, `morph`, `order`, `pattern_player`, `positions`, `realizer`, `registers`, `shapes`, `sound`, `statements`, `tables`, `timing`, `tune_source`, `units` |
 | exporters | `src/exporters/` | llamatron's exporters: a rendered song written as MIDI files, a file per clip, the whole song, a file per track and a General MIDI file, and as an Ableton Live set. | `constants`, `live`, `midi`, `xml` |
 | importers | `src/importers/` | llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs. | `chord_naming`, `cutting`, `import`, `keys`, `reading`, `steps`, `voices`, `writing` |
 | song-writing | `src/song_writing/` | The song wizard: one song made from a few choices and a subgenre's presets. | `band`, `band_choices`, `chart`, `chorus_methods`, `chorus_tune`, `composition`, `contrast`, `draws`, `drums`, `energy`, `form`, `genres`, `grid`, `harmony`, `key_choice`, `last_chorus`, `main_idea`, `melody`, `own_chords`, `pre_chorus_styles`, `pre_chorus_tune`, `returns`, `riff`, `shares`, `solo`, `song_kind`, `song_tunes`, `subgenre`, `swing`, `touch`, `verse_tune`, `writing` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `constants`, `dialogs`, `document`, `fields`, `keys`, `main`, `music`, `page_core`, `pages`, `playback`, `screen`, `tables`, `version`, `visualizers`, `widgets` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `comparing`, `constants`, `digests`, `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shell_command`, `shots`, `stale_build`, `steps`, `subcommands`, `text`, `workspace` |
-| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `description`, `keys`, `lights`, `sample_pages`, `testing`, `window` |
-| ux-samples | `src/ux/samples/` | The window's development tool, until the window describes the model: its sample pages made from the tracker's own screens on duck_blur into `scratch/window_samples`, which git leaves out. | `arrange_pages`, `columns`, `screen_pages`, `sidebar_pages` |
-| ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, and, built with the feature `end-to-end`, the test door. | `commands`, `end_to_end`, `session_thread` |
+| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `sample_pages`, `subwindows`, `testing`, `window` |
+| ux-samples | `src/ux/samples/` | The window's sample pages, made from the tracker's own screens on duck_blur and written into a folder the window reads them from (git leaves them out): every track's, scene's and clip's page Arrange opens, every page a row of the sidebar opens, and the sidebar's lists. | `arrange_pages`, `columns`, `constants`, `maker`, `screen_pages`, `screens`, `sidebar_pages`, `tab_ids`, `targets` |
+| ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
 <!-- end of the generated diagram -->
 
 ### The Set

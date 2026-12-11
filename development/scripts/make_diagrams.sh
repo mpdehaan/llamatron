@@ -24,15 +24,27 @@ mkdir -p scratch
 work=$(mktemp -d scratch/diagram.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
-# Each crate on a line: its package name, its folder's name, its folder from the top, the crates it uses, the first
-# sentence of its own documentation, and its modules. The program's crates come first, then the development tools';
-# the tests' crate is no layer of the program.
-for manifest in $(ls src/*/Cargo.toml | LC_ALL=C sort) $(ls development/*/Cargo.toml | LC_ALL=C sort); do
-    folder=$(dirname "$manifest")
+# Every crate of the workspace, as src/Cargo.toml's members name them, by its folder from the top: a crate inside
+# another's folder (the window's) as much as one beside it.
+members=$(sed -n 's/^members[[:space:]]*=[[:space:]]*\[\(.*\)\]/\1/p' src/Cargo.toml | tr ',' '\n' | tr -d ' "')
+folders=$(for member in $members; do
+    case "$member" in
+        (../*) echo "${member#../}" ;;
+        (*) echo "src/$member" ;;
+    esac
+done)
+
+# Each crate on a line: its package name, its name in the diagram (its folder past the top folder's own, `/` as `_`),
+# its folder from the top, the crates it uses, the first sentence of its own documentation, and its modules. The
+# program's crates come first, then the development tools'; the tests' crate is no layer of the program.
+for folder in $(printf '%s\n' $folders | grep '^src/' | LC_ALL=C sort) \
+    $(printf '%s\n' $folders | grep -v '^src/' | LC_ALL=C sort); do
+    manifest="$folder/Cargo.toml"
     [ "$folder" = 'src/tests' ] && continue
+    node=$(printf '%s' "${folder#*/}" | tr / _)
     name=$(sed -n 's/^name[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -1)
     uses=$(awk '/^\[dependencies\]/ { inside = 1; next } /^\[/ { inside = 0 } inside' "$manifest" \
-        | sed -n 's/^\(llamatron-[a-z]*\)[[:space:]]*=.*/\1/p' | LC_ALL=C sort -u | tr '\n' ' ')
+        | sed -n 's/^\(llamatron-[a-z-]*\)[[:space:]]*=.*/\1/p' | LC_ALL=C sort -u | tr '\n' ' ')
     root="$folder/src/lib.rs"
     [ -f "$root" ] || root="$folder/src/main.rs"
     sentence=$(awk '
@@ -44,7 +56,7 @@ for manifest in $(ls src/*/Cargo.toml | LC_ALL=C sort) $(ls development/*/Cargo.
             print paragraph
         }' "$root")
     modules=$(sed -n -e 's/^pub mod \([a-z_]*\);.*/\1/p' -e 's/^mod \([a-z_]*\);.*/\1/p' "$root" | tr '\n' ' ')
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(basename "$folder")" "$folder" "$uses" "$sentence" "$modules"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$node" "$folder" "$uses" "$sentence" "$modules"
 done > "$work/crates"
 
 # The crates in order, each after every crate it uses: again and again, the first by name whose crates are all placed.

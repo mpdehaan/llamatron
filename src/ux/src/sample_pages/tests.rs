@@ -213,22 +213,32 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 }
 
 #[test]
-fn every_row_of_every_sidebar_mode_opens_its_page_showing_its_name_and_every_mode_lists_rows() {
+fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_showing_its_name_and_the_set_mode_shows_the_sets_page(
+) {
     let mut reader = DescriptionReader::new();
     let modes: Vec<(ModeId, String)> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
         .unwrap_or_default();
+    let set_page = "File/Global";
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
+        if mode == ModeId::Set {
+            problems.extend(page_problems(
+                &reader,
+                &PageAddress::Item { mode, name: set_page.to_string() },
+            ));
+            reader.press(ESCAPE);
+        }
         let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        let is_empty_in_the_set = mode == ModeId::Generators;
-        if shown.is_empty() != is_empty_in_the_set {
+        let lists_nothing = [ModeId::Set, ModeId::Generators].contains(&mode);
+        if shown.is_empty() != lists_nothing {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
         for row in shown {
-            reader.click(row.name(), ClickCount::Double);
+            reader.click(row.name(), ClickCount::Single);
+            reader.press(ENTER);
             let address = PageAddress::Item { mode, name: row.name().to_string() };
             problems.extend(page_problems(&reader, &address));
             reader.press(ESCAPE);
@@ -239,7 +249,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_showing_its_name_and_every_mod
 }
 
 #[test]
-fn the_pattern_groups_name_shows_the_next_groups_patterns_when_clicked() {
+fn the_pattern_groups_name_opens_a_picker_of_the_groups_whose_choice_shows_that_groups_patterns() {
     let mut reader = DescriptionReader::new();
     let group = |reader: &DescriptionReader| {
         reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
@@ -247,8 +257,19 @@ fn the_pattern_groups_name_shows_the_next_groups_patterns_when_clicked() {
     let (bass, chords, first_of_chords) = ("bass", "chords", "pushes");
     assert_eq!(group(&reader).as_deref(), Some(bass));
     assert!(reader.click_group());
+    let picked = reader.subwindow_rows();
+    assert_eq!(picked.first().map(String::as_str), Some(bass), "{picked:?}");
+    assert!(picked.iter().any(|name| name == chords), "{picked:?}");
+    assert!(reader.click_subwindow_row(chords));
+    assert!(reader.subwindow_rows().is_empty());
     assert_eq!(group(&reader).as_deref(), Some(chords));
     assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first_of_chords.to_string())));
+    assert!(reader.click_group());
+    reader.press(DOWN);
+    reader.press(ENTER);
+    let chords_at = picked.iter().position(|name| name == chords);
+    let after_chords = chords_at.and_then(|at| picked.get(at + 1));
+    assert_eq!(group(&reader).as_ref(), after_chords);
 }
 
 #[test]
