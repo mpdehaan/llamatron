@@ -4,7 +4,7 @@
 //! Specs for the settings of a clip.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
@@ -97,7 +97,7 @@ pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     let first = setlist.pattern(&first_pattern(app, clip));
     let kind = first.map_or(TrackKind::Normal, Pattern::kind);
     let mut names = Vec::new();
-    for (name, _) in setlist.items(Section::PATTERNS) {
+    for (name, _) in setlist.items(SetSectionWords::PATTERNS) {
         let pattern = setlist.pattern(name);
         if pattern.is_some_and(|pattern| pattern.kind() == kind) {
             names.push(name.clone());

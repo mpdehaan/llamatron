@@ -4,7 +4,7 @@
 //! Finds an instrument's kind, its role and the engine that plays it.
 
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentRole, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentRole, TrackWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::track::Track;
@@ -89,7 +89,7 @@ impl InstrumentEditor {
         match Self::kind(instrument).as_str() {
             spec::OFF => spec::OFF,
             InstrumentKind::OTHER_TRACK => InstrumentKind::OTHER_TRACK,
-            TrackSetting::BUILT_IN => {
+            TrackWords::BUILT_IN => {
                 llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             }
             _ if device == Some(FLUIDSYNTH_DEVICE) => {

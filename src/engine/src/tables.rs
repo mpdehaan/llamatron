@@ -95,10 +95,10 @@ pub struct DoubledNotes {
 /// The notes a Double row's symbol plays again, or None for a symbol that is none of a Double row's.
 pub fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
     let (first, last, octaves) = match symbol {
-        file_format::Doubling::LOW_UP => (0, Some(1), 1),
-        file_format::Doubling::ALL_UP => (0, None, 1),
-        file_format::Doubling::ALL_DOWN => (0, None, -1),
-        file_format::Doubling::TOP_DOWN => (-1, None, -1),
+        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
+        file_format::DoublingWords::ALL_UP => (0, None, 1),
+        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
+        file_format::DoublingWords::TOP_DOWN => (-1, None, -1),
         _ => return None,
     };
     Some(DoubledNotes { first, last, octaves })

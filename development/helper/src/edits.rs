@@ -8,7 +8,7 @@ use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
+use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::validation::InvalidValue;
@@ -32,10 +32,10 @@ const TONES_OCTAVE: i64 = 3;
 /// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name
 /// adds.
 const EDITED_SECTIONS: [&str; 14] = [
-    file_format::Section::SCALES,
-    file_format::Section::PATTERNS,
-    file_format::Section::GROOVES,
-    file_format::Section::CHAINS,
+    file_format::SetSectionWords::SCALES,
+    file_format::SetSectionWords::PATTERNS,
+    file_format::SetSectionWords::GROOVES,
+    file_format::SetSectionWords::CHAINS,
     generators::ARPS,
     generators::CHORDS,
     generators::DRIFTS,
@@ -45,7 +45,7 @@ const EDITED_SECTIONS: [&str; 14] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    file_format::Section::SONGS,
+    file_format::SetSectionWords::SONGS,
 ];
 const RENAMED: &str = "-renamed";
 
@@ -57,7 +57,7 @@ pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> 
         llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY
             .iter()
             .map(|entry| entry.section)
-            .chain([file_format::Section::CHAINS])
+            .chain([file_format::SetSectionWords::CHAINS])
             .collect();
     let every_generator: Vec<String> = generator_sections
         .iter()
@@ -223,9 +223,9 @@ pub(super) fn song_edits(
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data
-        .get(file_format::Section::SONGS)
+        .get(file_format::SetSectionWords::SONGS)
         .and_then(|songs| songs.get(song))
-        .and_then(|held| held.get(file_format::Section::TRACKS))
+        .and_then(|held| held.get(file_format::SetSectionWords::TRACKS))
         .cloned()
     else {
         return results;
@@ -318,7 +318,7 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
 /// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;
 /// The direction the step gives each edited pattern.
-pub(super) const EDITED_DIRECTION: &str = file_format::Direction::PENDULUM;
+pub(super) const EDITED_DIRECTION: &str = file_format::StepDirectionWords::PENDULUM;
 /// The group the step gives each edited pattern.
 pub(super) const EDITED_GROUP: &str = edits::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
@@ -332,7 +332,11 @@ pub(super) const SCENE_VIEW_SEED: i64 = 7;
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
     use llamatron_tracker::music::scene_notes::{effective_values, scene_notes, SceneNotesRequest};
     let mut results = Vec::new();
-    let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
+    let Some((song_name, _)) = setlist
+        .items(file_format::SetSectionWords::SONGS)
+        .first()
+        .cloned()
+    else {
         return results;
     };
     let Some(song) = setlist.song(&song_name) else {
@@ -505,7 +509,7 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
     results.extend(chord_text_results(setlist));
     results.extend(scene_views(setlist));
     for (name, item) in setlist
-        .items(file_format::Section::PATTERNS)
+        .items(file_format::SetSectionWords::PATTERNS)
         .iter()
         .take(EDITED_PATTERNS)
     {
@@ -540,7 +544,7 @@ pub(super) fn first_chord_scale(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> Option<llamatron_tracker::music::chord_text::ChordScale> {
     setlist
-        .items(file_format::Section::SCALES)
+        .items(file_format::SetSectionWords::SCALES)
         .first()
         .and_then(|(scale, item)| match item {
             llamatron_model::objects::setlist::Item::Scale(held) => {
@@ -683,17 +687,13 @@ fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
     } else {
         Data::Whole(EDITED_DEGREE)
     };
-    pattern.set_value(Row::DEGREE, 0, Some(degree))
+    pattern.set_value(PatternRowWords::DEGREE, 0, Some(degree))
 }
 
 /// The last step's velocity changed.
 fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
     let velocity = Some(Data::Whole(EDITED_VELOCITY));
-    pattern.set_value(
-        file_format::TrackSetting::VELOCITY,
-        from.steps - 1,
-        velocity,
-    )
+    pattern.set_value(file_format::TrackWords::VELOCITY, from.steps - 1, velocity)
 }
 
 /// The pattern's group changed.
@@ -710,7 +710,9 @@ fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
 
 /// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
 fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
-    let pitches = PITCH_ROWS.iter().filter(|row| **row != Row::OCTAVE);
+    let pitches = PITCH_ROWS
+        .iter()
+        .filter(|row| **row != PatternRowWords::OCTAVE);
     let mut rows: Vec<&str> = pitches.copied().collect();
     rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
     pattern.clear_rows(&rows);

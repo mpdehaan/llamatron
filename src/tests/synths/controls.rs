@@ -11,7 +11,7 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, TrackSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords, TrackWords,
 };
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
@@ -342,7 +342,7 @@ fn tried_apart(part_type: &str, setting: &str) -> bool {
             | (spec::VACTROL, spec::MEMORY)
             | (spec::LOW_PASS_GATE, spec::MEMORY)
             | (part_values::LOW_PASS_GATE_AMP, spec::MEMORY)
-            | (TrackSetting::DRUM, _)
+            | (TrackWords::DRUM, _)
     )
 }
 
@@ -566,9 +566,9 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     let placed = |pairs: &[(&str, Data)]| {
         let mut instrument = settings(&[
             (FileLayout::NAME, text(test_names::TRIED)),
-            (InstrumentSetting::KIND, text(InstrumentKind::BUILT_IN)),
-            (InstrumentSetting::ROLE, text(InstrumentRole::NORMAL)),
-            (InstrumentSetting::SOUND, sound(&[(SoundWords::ENGINE, text(spec::BASIC))])),
+            (InstrumentWords::KIND, text(InstrumentKind::BUILT_IN)),
+            (InstrumentWords::ROLE, text(InstrumentRole::NORMAL)),
+            (InstrumentWords::SOUND, sound(&[(SoundWords::ENGINE, text(spec::BASIC))])),
         ]);
         for (key, value) in pairs {
             instrument.set(key, value.clone());
@@ -582,8 +582,8 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
     assert_eq!(plain.submixer, 0, "the first submixer by default");
     assert_eq!(plain.pan, llamatron_backend::mixers::CENTER, "the middle by default");
     let moved = placed(&[
-        (InstrumentSetting::MIXER, whole(last_mixer)),
-        (InstrumentSetting::PAN, whole(hard_left)),
+        (InstrumentWords::MIXER, whole(last_mixer)),
+        (InstrumentWords::PAN, whole(hard_left)),
     ]);
     assert_eq!(moved.submixer, (last_mixer - 1) as usize);
     assert_eq!(moved.pan, 0.0);
@@ -720,7 +720,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
     let overlap = (OVERLAP_SECONDS * RATE) as i64;
     let (first_voice, glide_ms) = (1, 60);
     let engines = oscillators::offered();
-    for (engine_name, _) in engines.iter().filter(|(name, _)| *name != TrackSetting::DRUM) {
+    for (engine_name, _) in engines.iter().filter(|(name, _)| *name != TrackWords::DRUM) {
         let one_voice_gliding = sound(&[
             (SoundWords::ENGINE, text(engine_name)),
             (spec::VOICES, whole(1)),

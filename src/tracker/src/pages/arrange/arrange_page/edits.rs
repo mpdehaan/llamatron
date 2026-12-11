@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track::Track;
@@ -89,7 +89,7 @@ pub(super) enum AfterNewPattern {
 
 /// Puts a clip of a new blank pattern in a scene's cell, and gives back the pattern's name.
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
-    let name = app.document.new_name(Section::PATTERNS, track);
+    let name = app.document.new_name(SetSectionWords::PATTERNS, track);
     let song = app.document.song();
     let kind = song.track(track).map_or(TrackKind::Normal, Track::kind);
     let steps = new_pattern_steps(app);
@@ -162,7 +162,7 @@ impl ArrangePage {
         let patterns = sorted_names(
             &app.document
                 .setlist()
-                .items(Section::PATTERNS)
+                .items(SetSectionWords::PATTERNS)
                 .iter()
                 .filter(
                     |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.kind() == kind),

@@ -15,7 +15,7 @@ mod row_edits;
 
 use llamatron_core::data::Data;
 use llamatron_engine::units::seconds_at;
-use llamatron_model::file::constants::file_format::{Row, Section};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::instrument_previews;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -238,7 +238,7 @@ impl Keyed for PatternEditor {
 
 impl Identity for PatternEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::PATTERNS;
+        let section = SetSectionWords::PATTERNS;
         follow_name(&mut self.name, section, renames);
     }
 
@@ -246,7 +246,7 @@ impl Identity for PatternEditor {
         if instrument_previews::is_preview(&self.name) {
             return app.document.setlist().pattern(&self.name).is_some();
         }
-        named_exists(app, Section::PATTERNS, &self.name)
+        named_exists(app, SetSectionWords::PATTERNS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -352,7 +352,7 @@ impl PatternEditor {
         let Some(pattern) = setlist.pattern(&self.name) else {
             return String::new();
         };
-        let Some(Data::Whole(degree)) = value(pattern, Row::DEGREE, step) else {
+        let Some(Data::Whole(degree)) = value(pattern, PatternRowWords::DEGREE, step) else {
             return String::new();
         };
         let text = |row: &str| match value(pattern, row, step) {
@@ -360,7 +360,7 @@ impl PatternEditor {
             Some(Data::Whole(whole)) => Some(whole.to_string()),
             _ => None,
         };
-        let Some(symbol) = text(Row::CHORD) else {
+        let Some(symbol) = text(PatternRowWords::CHORD) else {
             return String::new();
         };
         if pattern.is_drum() {
@@ -371,7 +371,7 @@ impl PatternEditor {
             let held = setlist.named_scale(name)?;
             ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
         });
-        let tensions = value(pattern, Row::TENSION, step)
+        let tensions = value(pattern, PatternRowWords::TENSION, step)
             .and_then(Data::as_list)
             .map(|tensions| {
                 tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
@@ -380,8 +380,8 @@ impl PatternEditor {
         let chord = ChordInWords {
             scale,
             degree: *degree as i64,
-            accidental: text(Row::ACCIDENTAL),
-            kind: text(Row::CHORD_SCALE),
+            accidental: text(PatternRowWords::ACCIDENTAL),
+            kind: text(PatternRowWords::CHORD_SCALE),
             symbol: Some(symbol),
             tensions,
             own_degree: None,

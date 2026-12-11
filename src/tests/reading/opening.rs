@@ -6,7 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, InstrumentKind, Row};
+use llamatron_model::file::constants::file_format::{
+    GeneratorKind, InstrumentKind, PatternRowWords,
+};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -50,7 +52,8 @@ fn row_of(setlist: &Setlist, pattern: &str, row: &str) -> Option<Vec<Data>> {
 #[test]
 fn a_step_of_no_kind_its_row_takes_opens_blank() {
     let setlist = opened("degree_not_a_degree.yml");
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees[1], Data::Null);
     assert_eq!(degrees[0], Data::whole(1));
 }
@@ -60,7 +63,7 @@ fn a_step_of_no_kind_its_row_takes_opens_blank() {
 fn a_chord_on_a_drum_pattern_opens_blank() {
     let setlist = opened("chord_on_a_drum_pattern.yml");
     assert!(setlist.pattern(test_names::BEAT).is_some(), "the pattern opens");
-    let chords = row_of(&setlist, test_names::BEAT, Row::CHORD).unwrap_or_default();
+    let chords = row_of(&setlist, test_names::BEAT, PatternRowWords::CHORD).unwrap_or_default();
     assert!(chords.iter().all(Data::is_null), "{chords:?}");
 }
 
@@ -69,7 +72,7 @@ fn a_chord_on_a_drum_pattern_opens_blank() {
 fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
     let setlist = opened("glide_left_empty.yml");
     let (on, off) = (Data::Bool(true), Data::Bool(false));
-    let glide = row_of(&setlist, test_names::TUNE, Row::GLIDE).expect("the Glide row");
+    let glide = row_of(&setlist, test_names::TUNE, PatternRowWords::GLIDE).expect("the Glide row");
     assert_eq!(glide, [on, off.clone(), off.clone(), off]);
 }
 
@@ -78,8 +81,8 @@ fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
 fn a_value_of_no_kind_opens_with_its_default() {
     let setlist = opened("shape_over_no_length.yml");
     let rise = generator_data(&setlist, GeneratorKind::Shapes, test_names::RISE);
-    assert_eq!(rise.get(file_format::SceneSetting::DENSITY_OVER), None);
-    let start = rise.get(file_format::SceneSetting::DENSITY_START);
+    assert_eq!(rise.get(file_format::SceneWords::DENSITY_OVER), None);
+    let start = rise.get(file_format::SceneWords::DENSITY_START);
     assert_eq!(start, Some(&Data::whole(DENSITY_START)));
     assert!(Setlist::from_data(&setlist.to_data()).is_ok());
 }
@@ -117,8 +120,7 @@ fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
 fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("chords_octaves_backwards.yml");
     let high = generator_data(&setlist, GeneratorKind::Chords, test_names::HIGH);
-    for octave in
-        [file_format::TrackSetting::LOWEST_OCTAVE, file_format::TrackSetting::HIGHEST_OCTAVE]
+    for octave in [file_format::TrackWords::LOWEST_OCTAVE, file_format::TrackWords::HIGHEST_OCTAVE]
     {
         assert_eq!(high.get(octave), None, "{octave}");
     }
@@ -128,9 +130,10 @@ fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
 #[test]
 fn a_tied_step_with_a_note_opens_as_a_rest() {
     let setlist = opened("tie_on_a_note.yml");
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees[1], Data::Null);
-    let ties = row_of(&setlist, test_names::TUNE, Row::TIE).unwrap_or_default();
+    let ties = row_of(&setlist, test_names::TUNE, PatternRowWords::TIE).unwrap_or_default();
     assert!(!ties.iter().any(Data::is_truthy), "{ties:?}");
 }
 
@@ -147,7 +150,7 @@ fn a_morph_that_cannot_play_opens_at_its_defaults() {
         let clip = scene.clip_slot(test_names::LEAD).expect("the clip");
         assert_eq!(clip.morph_to(), None, "{file}");
         let repeat_written =
-            clip.to_data().get(file_format::ClipSlotSetting::REPEAT).and_then(Data::as_i64);
+            clip.to_data().get(file_format::ClipSlotWords::REPEAT).and_then(Data::as_i64);
         assert_eq!(repeat_written, repeat, "{file}");
     }
 }
@@ -173,9 +176,11 @@ fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
 #[test]
 fn a_row_of_the_wrong_length_opens_with_as_many_steps_as_its_pattern() {
     let setlist = opened("rows_of_the_wrong_length.yml");
-    let velocity = row_of(&setlist, test_names::TUNE, Row::VELOCITY).expect("the Velocity row");
+    let velocity =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::VELOCITY).expect("the Velocity row");
     let [first, second] = WRITTEN_VELOCITIES;
     assert_eq!(velocity, [Data::whole(first), Data::whole(second), Data::Null, Data::Null]);
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees, (1..=PATTERN_STEPS).map(Data::whole).collect::<Vec<_>>());
 }

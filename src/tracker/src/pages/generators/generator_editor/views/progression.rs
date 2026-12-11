@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The field of a chord progression, which shows its Roman numerals and opens its editor.
 
-use llamatron_model::file::constants::file_format::Quality;
+use llamatron_model::file::constants::file_format::ChordQualityWords;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::objects::generators::chords::ChordsSettings;
@@ -30,7 +30,7 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
     let quality = triad_quality(third, fifth);
     let numerals = ROMAN_NUMERALS.len() as i64;
     let mut numeral = ROMAN_NUMERALS[(degree - 1).rem_euclid(numerals) as usize].to_string();
-    if quality == Quality::MINOR || quality == Quality::DIMINISHED {
+    if quality == ChordQualityWords::MINOR || quality == ChordQualityWords::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
     let sign = accidental_mark(accidental);

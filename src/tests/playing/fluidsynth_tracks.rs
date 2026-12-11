@@ -9,7 +9,7 @@ use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::{ImportChoices, MidiImport};
 use llamatron_importers::writing::add_imported;
 use llamatron_midi::MELODIC_CHANNELS;
-use llamatron_model::file::constants::file_format::{InstrumentKind, Section};
+use llamatron_model::file::constants::file_format::{InstrumentKind, SetSectionWords};
 use llamatron_model::objects::track::Track;
 use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
@@ -31,7 +31,7 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
 
 /// The kind of the instrument of a copy of a track, copied as Arrange copies it.
 fn copied_kind(document: &mut Document, track: &str) -> String {
-    let copy = document.copy_named(Section::TRACKS, track).expect("the copy");
+    let copy = document.copy_named(SetSectionWords::TRACKS, track).expect("the copy");
     document.silence_past_fluidsynth(&copy);
     let held = document.song().track(&copy).map(Track::own_instrument);
     held.expect("an instrument").kind().to_string()

@@ -4,7 +4,7 @@
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -26,7 +26,7 @@ use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_ANY_GENERATOR,
+    heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
     picks: false,
@@ -99,7 +99,7 @@ fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
             found.push((label_of(entry.name), name.clone()));
         }
     }
-    for (name, _) in setlist.items(Section::CHAINS) {
+    for (name, _) in setlist.items(SetSectionWords::CHAINS) {
         found.push((labels::MSG_CHAIN_LABEL, name.clone()));
     }
     found.sort_by_key(|(label, name)| (name_order(label), name_order(name)));

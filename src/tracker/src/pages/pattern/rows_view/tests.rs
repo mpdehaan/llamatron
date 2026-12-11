@@ -81,7 +81,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
 #[test]
 fn enter_on_the_draw_tested_picks_among_the_draws() {
     let setlist = mute_statements();
-    let question = asked_on(&setlist, Row::MUTE_C1);
+    let question = asked_on(&setlist, PatternRowWords::MUTE_C1);
     let mut expected = vec![marks::MSG_NONE_SHOWN.to_string()];
     expected.extend(DRAW_NAMES.iter().map(|name| name.to_string()));
     assert_eq!(question.shown_choices(), expected);
@@ -103,7 +103,7 @@ fn enter_on_the_draw_tested_picks_among_the_draws() {
 #[test]
 fn enter_on_a_number_part_asks_for_the_number() {
     let setlist = mute_statements();
-    let question = asked_on(&setlist, Row::MUTE_C3);
+    let question = asked_on(&setlist, PatternRowWords::MUTE_C3);
     let held = 2;
     assert!(question.choices.is_none());
     assert_eq!(question.current_text(), held.to_string());

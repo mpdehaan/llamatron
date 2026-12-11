@@ -5,7 +5,7 @@
 
 use llamatron_strings::marks;
 
-use crate::file::constants::file_format::Quality;
+use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::named_choice::NamedChoice;
 
 /// The quality of a triad: major, minor, diminished or augmented.
@@ -29,10 +29,10 @@ impl NamedChoice for ChordQuality {
 
     fn word(self) -> &'static str {
         match self {
-            ChordQuality::Major => Quality::MAJOR,
-            ChordQuality::Minor => Quality::MINOR,
-            ChordQuality::Diminished => Quality::DIMINISHED,
-            ChordQuality::Augmented => Quality::AUGMENTED,
+            ChordQuality::Major => ChordQualityWords::MAJOR,
+            ChordQuality::Minor => ChordQualityWords::MINOR,
+            ChordQuality::Diminished => ChordQualityWords::DIMINISHED,
+            ChordQuality::Augmented => ChordQualityWords::AUGMENTED,
         }
     }
 

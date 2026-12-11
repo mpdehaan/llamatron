@@ -110,8 +110,8 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
         let heading = shown_name_or_word::<RampWay>(way);
         vec![
             Field::heading(heading, is_set),
-            self.ramp_end_field(way, file_format::RampPart::START),
-            self.ramp_end_field(way, file_format::RampPart::END),
+            self.ramp_end_field(way, file_format::RampPartWords::START),
+            self.ramp_end_field(way, file_format::RampPartWords::END),
             self.ramp_over_field(way),
         ]
     }
@@ -142,7 +142,7 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
     }
 
     fn ramp_over_field(&self, way: &str) -> Field {
-        let part = file_format::RampPart::OVER;
+        let part = file_format::RampPartWords::OVER;
         let ramp = Some((way, part));
         let own = self.own(ramp);
         let taken = self.inherited(ramp);

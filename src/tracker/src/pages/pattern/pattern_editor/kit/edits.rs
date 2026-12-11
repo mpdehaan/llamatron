@@ -4,7 +4,7 @@
 //! Changes the hits of a kit pattern, plays a voice, and opens the kit's instrument.
 
 use llamatron_model::objects::instrument_previews::is_preview;
-use llamatron_model::objects::instrument_settings::HoldingTrack;
+use llamatron_model::objects::instrument_settings::InstrumentOwner;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 
@@ -126,7 +126,7 @@ impl PatternEditor {
         else {
             return None;
         };
-        HoldingTrack::of_key(&key).map(|held| held.track.to_string())
+        InstrumentOwner::of_key(&key).map(|held| held.track.to_string())
     }
 
     /// Whether the instrument has a page to open; a preview pattern was opened from it.

@@ -9,22 +9,23 @@
 use llamatron_core::data::Data;
 use llamatron_strings::{errors, messages, named};
 
-use crate::file::constants::file_format::{FileLayout, Section};
+use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::file::constants::{file_format, yaml_words};
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::InvalidValue;
 
 /// The key under which a set written by objects holds its chains.
-pub const OBJECT_CHAINS: &str = Section::CHAINS;
+pub const OBJECT_CHAINS: &str = SetSectionWords::CHAINS;
 /// The key under which a scene written by objects holds its tracks' clips.
-pub const OBJECT_SCENE_TRACKS: &str = Section::TRACKS;
+pub const OBJECT_SCENE_TRACKS: &str = SetSectionWords::TRACKS;
 /// The key under which a chain written by objects holds its steps.
-pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternSetting::STEPS;
+pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternWords::STEPS;
 /// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
 pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
-const LISTED_SECTIONS: &[&str] = &[Section::SCALES, Section::PATTERNS, Section::GROOVES];
+const LISTED_SECTIONS: &[&str] =
+    &[SetSectionWords::SCALES, SetSectionWords::PATTERNS, SetSectionWords::GROOVES];
 
 /// A refusal of the layout, with the section it was found in.
 #[derive(Clone, Debug, PartialEq)]
@@ -101,13 +102,13 @@ pub fn as_file_layout(data: &Data) -> Data {
         let name = key.as_str().unwrap_or("");
         if let Some(kind) = kind_of_section(name) {
             generators.extend(generator_items(kind, value));
-        } else if name == Section::CHAINS {
+        } else if name == SetSectionWords::CHAINS {
             for (chain_name, chain) in value.as_map().unwrap_or(&[]) {
                 generators.push(chain_item(chain_name, chain));
             }
         } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
-        } else if name == Section::SONGS {
+        } else if name == SetSectionWords::SONGS {
             written.push((key.clone(), named_items(value, FileLayout::NAME, song_in_file)));
         } else {
             written.push((key.clone(), value.clone()));
@@ -178,13 +179,17 @@ fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
 
 fn song_in_file(song: &Data) -> Data {
     let mut written = song.clone();
-    if let Some(tracks) = song.get(Section::TRACKS).filter(|tracks| matches!(tracks, Data::Map(_)))
+    if let Some(tracks) =
+        song.get(SetSectionWords::TRACKS).filter(|tracks| matches!(tracks, Data::Map(_)))
     {
-        written.set(Section::TRACKS, named_items(tracks, FileLayout::NAME, references_in_file));
-    }
-    if let Some(scenes) = song.get(Section::SCENES) {
         written.set(
-            Section::SCENES,
+            SetSectionWords::TRACKS,
+            named_items(tracks, FileLayout::NAME, references_in_file),
+        );
+    }
+    if let Some(scenes) = song.get(SetSectionWords::SCENES) {
+        written.set(
+            SetSectionWords::SCENES,
             Data::List(scenes.as_list().unwrap_or(&[]).iter().map(scene_in_file).collect()),
         );
     }
@@ -217,7 +222,7 @@ fn references_in_file(settings: &Data) -> Data {
 fn refusal(
     section: &str,
     template: &str,
-    fields: &[(&str, llamatron_strings::Value)],
+    fields: &[(&str, llamatron_strings::TemplateValue)],
 ) -> LayoutError {
     LayoutError {
         section: section.to_string(),
@@ -239,7 +244,7 @@ pub fn as_object_layout(data: &Data) -> Result<Data, LayoutError> {
             for (section, generators) in generators_by_kind(value)? {
                 set_in(&mut read, section, generators);
             }
-        } else if name == Section::SONGS {
+        } else if name == SetSectionWords::SONGS {
             let songs = keyed(value, name, FileLayout::NAME)?;
             let mut each = Vec::new();
             for (song_name, song) in songs.as_map().unwrap_or(&[]) {
@@ -345,7 +350,7 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .collect();
         let kind = kind.as_str().unwrap_or("");
         if kind == FileLayout::CHAIN {
-            add(Section::CHAINS, name.clone(), chain_of_file(name, &map(own), &kinds)?);
+            add(SetSectionWords::CHAINS, name.clone(), chain_of_file(name, &map(own), &kinds)?);
         } else if let Some(section) = section_of_kind(kind) {
             add(section, name.clone(), map(own));
         } else {
@@ -425,20 +430,20 @@ fn song_of_file(song: &Data) -> Result<Data, LayoutError> {
         return Ok(song.clone());
     }
     let mut read = song.clone();
-    if let Some(tracks) = song.get(Section::TRACKS) {
-        let keyed_tracks = keyed(tracks, Section::TRACKS, FileLayout::NAME)?;
+    if let Some(tracks) = song.get(SetSectionWords::TRACKS) {
+        let keyed_tracks = keyed(tracks, SetSectionWords::TRACKS, FileLayout::NAME)?;
         let mut each = Vec::new();
         for (name, track) in keyed_tracks.as_map().unwrap_or(&[]) {
             each.push((name.clone(), references_of_file(track)?));
         }
-        read.set(Section::TRACKS, map(each));
+        read.set(SetSectionWords::TRACKS, map(each));
     }
-    if let Some(scenes) = song.get(Section::SCENES).and_then(Data::as_list) {
+    if let Some(scenes) = song.get(SetSectionWords::SCENES).and_then(Data::as_list) {
         let mut each = Vec::new();
         for scene in scenes {
             each.push(scene_of_file(scene)?);
         }
-        read.set(Section::SCENES, Data::List(each));
+        read.set(SetSectionWords::SCENES, Data::List(each));
     }
     Ok(read)
 }

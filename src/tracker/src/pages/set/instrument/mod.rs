@@ -44,9 +44,9 @@ mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_settings::{instrument_label, HoldingTrack};
+use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
 use llamatron_strings::{messages, synths};
 
 use self::settings_tab::EngineSettings;
@@ -175,14 +175,14 @@ impl Named for InstrumentEditor {
 
 impl Identity for InstrumentEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let Some(HoldingTrack { song, track }) = HoldingTrack::of_key(&self.name) else {
+        let Some(InstrumentOwner { song, track }) = InstrumentOwner::of_key(&self.name) else {
             return;
         };
         let mut song = song.to_string();
         let mut track = track.to_string();
-        follow_name(&mut song, Section::SONGS, renames);
-        follow_name(&mut track, Section::TRACKS, renames);
-        let followed = HoldingTrack { song: &song, track: &track };
+        follow_name(&mut song, SetSectionWords::SONGS, renames);
+        follow_name(&mut track, SetSectionWords::TRACKS, renames);
+        let followed = InstrumentOwner { song: &song, track: &track };
         self.name = followed.key();
     }
 
@@ -211,7 +211,7 @@ impl Identity for InstrumentEditor {
 impl Form for InstrumentEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = messages::MSG_RENAME_TRACK_PROMPT;
-        ask_rename(app, Section::TRACKS, self.label(), prompt);
+        ask_rename(app, SetSectionWords::TRACKS, self.label(), prompt);
         Some(())
     }
 

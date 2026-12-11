@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::synth::constants::part_values;
@@ -29,9 +29,9 @@ pub fn list(items: Vec<Data>) -> Data {
 pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::test_names::TRIED)),
-        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (InstrumentWords::KIND, Data::text(InstrumentKind::BUILT_IN)),
+        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }

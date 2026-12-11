@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -71,10 +71,10 @@ impl GrooveEditor {
                     Data::List(cells.iter().map(|cell| Data::whole(cell.unwrap_or(0))).collect());
                 match pairs
                     .iter_mut()
-                    .find(|(key, _)| key.as_str() == Some(file_format::GrooveSetting::CELLS))
+                    .find(|(key, _)| key.as_str() == Some(file_format::GrooveWords::CELLS))
                 {
                     Some(pair) => pair.1 = cells,
-                    None => pairs.insert(0, (Data::text(file_format::GrooveSetting::CELLS), cells)),
+                    None => pairs.insert(0, (Data::text(file_format::GrooveWords::CELLS), cells)),
                 }
             }
             if let Ok(changed) = Groove::from_data(&data) {
@@ -111,12 +111,12 @@ impl Named for GrooveEditor {
 
 impl Identity for GrooveEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::GROOVES;
+        let section = SetSectionWords::GROOVES;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::GROOVES, &self.name)
+        named_exists(app, SetSectionWords::GROOVES, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -266,6 +266,6 @@ static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
 impl GrooveEditor {
     fn rename(&self, app: &mut App) {
         let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
-        ask_rename(app, Section::GROOVES, &self.name, prompt);
+        ask_rename(app, SetSectionWords::GROOVES, &self.name, prompt);
     }
 }

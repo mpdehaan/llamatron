@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_engine::tables::fixed_chord;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    Accidental, Row, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
+    Accidental, PatternRowWords, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
 };
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::fundamentals::tables::chord_shapes;
@@ -91,31 +91,32 @@ pub fn chord_tones(
     octave: i64,
     scale: Option<&ChordScale>,
 ) -> Vec<Tone> {
-    let Some(degree) = value(pattern, Row::DEGREE, step).and_then(Data::as_whole) else {
+    let Some(degree) = value(pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole)
+    else {
         return Vec::new();
     };
     if pattern.is_drum() {
         return Vec::new();
     }
     let degree = degree as i64;
-    let accidental = value_text(pattern, Row::ACCIDENTAL, step);
+    let accidental = value_text(pattern, PatternRowWords::ACCIDENTAL, step);
     let root: Tone = (degree, octave, accidental);
-    let omit = value_text(pattern, Row::OMIT, step);
+    let omit = value_text(pattern, PatternRowWords::OMIT, step);
     let omitted: &[&str] = omit
         .as_deref()
         .and_then(|omit| OMITTED_ROLES.iter().find(|(name, _)| *name == omit))
         .map_or(&[], |(_, roles)| roles);
-    let inversion = value(pattern, Row::INVERSION, step)
+    let inversion = value(pattern, PatternRowWords::INVERSION, step)
         .and_then(Data::as_whole)
         .map_or(0, |inversion| inversion as usize);
-    let (tones, inverted) = match value_text(pattern, Row::CHORD, step) {
+    let (tones, inverted) = match value_text(pattern, PatternRowWords::CHORD, step) {
         None => (Vec::new(), false),
         Some(symbol) => {
             let chord = StepChord { root: &root, symbol: &symbol, omitted };
             let Some(tones) = tones_above(pattern, step, &chord, scale) else {
                 return Vec::new();
             };
-            if omitted.contains(&file_format::ScaleSetting::ROOT) {
+            if omitted.contains(&file_format::ScaleWords::ROOT) {
                 // A rootless chord sounds as its tones alone, and they are what gets inverted and
                 // doubled.
                 (inverted_rootless(&tones, inversion), true)
@@ -127,8 +128,12 @@ pub fn chord_tones(
             }
         }
     };
-    let tones =
-        doubled_tones(&root, tones, inverted, value_text(pattern, Row::DOUBLE, step).as_deref());
+    let tones = doubled_tones(
+        &root,
+        tones,
+        inverted,
+        value_text(pattern, PatternRowWords::DOUBLE, step).as_deref(),
+    );
     let bass = bass_tones(pattern, step, &root, scale);
     add_bass_tones(&root, tones, inverted, &bass)
 }
@@ -154,11 +159,12 @@ fn tones_above(
 ) -> Option<Vec<Tone>> {
     let StepChord { root, symbol, omitted } = *chord;
     let (degree, octave, accidental) = root.clone();
-    let tensions: Vec<String> =
-        value(pattern, Row::TENSION, step).and_then(Data::as_list).map_or(Vec::new(), |tensions| {
+    let tensions: Vec<String> = value(pattern, PatternRowWords::TENSION, step)
+        .and_then(Data::as_list)
+        .map_or(Vec::new(), |tensions| {
             tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
         });
-    let kind = value_text(pattern, Row::CHORD_SCALE, step);
+    let kind = value_text(pattern, PatternRowWords::CHORD_SCALE, step);
     let leaves_scale = !tensions.is_empty() || kind.is_some();
     if let Some(scale) = scale.filter(|_| leaves_scale) {
         let borrowed_parts = BorrowedParts { tensions: &tensions, kind: kind.as_deref() };
@@ -281,7 +287,7 @@ fn bass_tones(
     root: &Tone,
     scale: Option<&ChordScale>,
 ) -> Vec<Tone> {
-    let Some(bass) = value_text(pattern, Row::BASS, step) else {
+    let Some(bass) = value_text(pattern, PatternRowWords::BASS, step) else {
         return Vec::new();
     };
     let Some((_, note)) = BASS_NOTES.iter().find(|(name, _)| *name == bass) else {
@@ -297,7 +303,7 @@ fn bass_tones(
         _ => None,
     };
     let tone = (total.rem_euclid(size) + MIN_DEGREE, octave + total.div_euclid(size), accidental);
-    if matches!(value(pattern, Row::BASS_OCTAVE, step), Some(Data::Bool(true))) {
+    if matches!(value(pattern, PatternRowWords::BASS_OCTAVE, step), Some(Data::Bool(true))) {
         let lower = (tone.0, tone.1 - 1, tone.2.clone());
         return vec![tone, lower];
     }

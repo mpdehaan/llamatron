@@ -11,7 +11,7 @@ use llamatron_engine::shapes::{ShapeParts, WrittenRampParts, WrittenVelocity};
 use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::constants::file_format::{Section, TrackSetting, PLACED_SHAPES};
+use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords, PLACED_SHAPES};
 use llamatron_model::objects::choices::follow_action::FollowAction;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::choices::step_direction::StepDirection;
@@ -55,16 +55,16 @@ pub struct DetailLine {
 impl DetailLine {
     pub fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
-        if kind == Section::CHAINS
+        if kind == SetSectionWords::CHAINS
             || GENERATOR_REGISTRY.iter().any(|entry| entry.section == kind || entry.name == kind)
         {
             return Some(themes::GENERATORS);
         }
         match kind {
-            Section::SCALES => Some(themes::SCALES),
-            Section::GROOVES => Some(themes::GROOVES),
-            TrackSetting::INSTRUMENT => Some(themes::INSTRUMENTS),
-            Section::PATTERNS => Some(themes::PATTERNS),
+            SetSectionWords::SCALES => Some(themes::SCALES),
+            SetSectionWords::GROOVES => Some(themes::GROOVES),
+            TrackWords::INSTRUMENT => Some(themes::INSTRUMENTS),
+            SetSectionWords::PATTERNS => Some(themes::PATTERNS),
             _ => None,
         }
     }
@@ -111,7 +111,7 @@ fn chain_names_lines(names: Vec<String>) -> Vec<DetailLine> {
             detail(
                 shown,
                 TextKind::Plain,
-                Some(Target { kind: Section::CHAINS, name, place: Some(place) }),
+                Some(Target { kind: SetSectionWords::CHAINS, name, place: Some(place) }),
             )
         })
         .collect();
@@ -182,7 +182,7 @@ fn groove_lines(choice: Option<&Data>) -> Vec<DetailLine> {
             vec![detail(
                 shown,
                 TextKind::Plain,
-                Some(Target { kind: Section::GROOVES, name, place: None }),
+                Some(Target { kind: SetSectionWords::GROOVES, name, place: None }),
             )]
         }
     }
@@ -195,7 +195,7 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
             vec![detail(
                 shown,
                 TextKind::Plain,
-                Some(Target { kind: Section::SCALES, name, place: None }),
+                Some(Target { kind: SetSectionWords::SCALES, name, place: None }),
             )]
         }
         _ => Vec::new(),
@@ -290,7 +290,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
             shown,
             TextKind::Plain,
             Some(Target {
-                kind: TrackSetting::INSTRUMENT,
+                kind: TrackWords::INSTRUMENT,
                 name: other_track.to_string(),
                 place: None,
             }),

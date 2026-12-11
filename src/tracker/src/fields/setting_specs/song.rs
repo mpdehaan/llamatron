@@ -4,7 +4,7 @@
 //! Specs for the settings of the current song.
 
 use llamatron_core::data::Data;
-use llamatron_model::objects::song::rows::SongSurroundings;
+use llamatron_model::objects::song::rows::SongContext;
 use llamatron_model::objects::song::{Song, SongField};
 use llamatron_model::schema::tables::defaults;
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
@@ -296,7 +296,7 @@ fn visualizer_field(app: &App, _song: &CurrentSong) -> Field {
 /// What the song's own row says of a field where the song stands.
 fn facts_of(app: &App, field: SongField) -> RowFacts {
     let song = app.document.song();
-    let around = SongSurroundings { set: app.document.setlist() };
+    let around = SongContext { set: app.document.setlist() };
     RowFacts::of(&field.row(), song, &around, &song.with_settings_only())
 }
 

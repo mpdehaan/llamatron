@@ -40,8 +40,8 @@ pub mod GeneratorsPage {
 pub mod ChainEditor {
     pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY};
     pub use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
-    pub static CHANGE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::CHANGE);
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
+    pub static CHANGE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::CHANGE);
     pub use crate::keys::bindings::ListPage::{COPY, DROP, MOVE};
     pub use crate::keys::bindings::Shared::REMOVE;
     pub static RENAME: Binding = Binding::one(keys::N, KeyName::N, legends::MSG_RENAME_CHAIN_WHAT);
@@ -185,11 +185,11 @@ pub mod StepRowEditor {
     pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::{INSERT_STEP, REMOVE_STEP};
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static TOGGLE: Binding = Binding::many(
         &[keys::SPACE, keys::ENTER, keys::UP, keys::DOWN],
         KeyName::SPACE_ENTER,
-        What::TOGGLE,
+        LegendWord::TOGGLE,
     );
     pub static CLASS: KeyClass = KeyClass {
         name: "StepRowEditor",

@@ -5,7 +5,7 @@
 
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_model::file::constants::file_format::TrackSetting;
+use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS};
@@ -62,7 +62,7 @@ fn every_kind_of_source_moves_a_rotarys_speed() {
     let control = 1;
     let still = held_under_a_cc(&rotary_moved_by(spec::NONE, spec::FX2_SPEED), control);
     let sources = [
-        TrackSetting::VELOCITY.to_string(),
+        TrackWords::VELOCITY.to_string(),
         file_format::SoundPart::ENV1.to_string(),
         spec::LFO1.to_string(),
         format!("{}{control}", spec::CC),

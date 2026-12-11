@@ -8,7 +8,7 @@
 use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::MixerSetting;
+use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
@@ -138,15 +138,15 @@ pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
 fn mixer_spec(stored: Option<&Data>) -> Data {
     let own = |name: &str| stored.and_then(|mixer| mixer.get(name));
     // A muted submixer passes nothing, whatever its Volume says.
-    let muted = own(MixerSetting::MUTE).is_some_and(Data::is_true);
+    let muted = own(MixerWords::MUTE).is_some_and(Data::is_true);
     let volume = if muted {
         Data::whole(0)
     } else {
-        own(MixerSetting::VOLUME).cloned().unwrap_or_else(|| Data::whole(MAX_PERCENT))
+        own(MixerWords::VOLUME).cloned().unwrap_or_else(|| Data::whole(MAX_PERCENT))
     };
     // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass; one of a
     // registered type goes as the set holds it, its Amp's object giving its defaults.
-    let character = own(MixerSetting::CHARACTER);
+    let character = own(MixerWords::CHARACTER);
     let registered = character
         .filter(|held| held.get(TYPE).and_then(Data::as_str).and_then(amp::amp_type).is_some());
     let character_spec = registered.cloned().unwrap_or_else(|| Data::Map(Vec::new()));
@@ -155,7 +155,7 @@ fn mixer_spec(stored: Option<&Data>) -> Data {
         (CHARACTER, character_spec),
         (
             EFFECTS,
-            blocks_spec(own(MixerSetting::EFFECTS).and_then(Data::as_list), MIXER_EFFECT_BLOCKS),
+            blocks_spec(own(MixerWords::EFFECTS).and_then(Data::as_list), MIXER_EFFECT_BLOCKS),
         ),
     ])
 }

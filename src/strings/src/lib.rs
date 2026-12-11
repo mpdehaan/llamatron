@@ -12,5 +12,5 @@ pub mod template;
 pub mod text;
 pub mod utils;
 
-pub use template::{fill, named, out_of_line, Value};
+pub use template::{fill, named, out_of_line, TemplateValue};
 pub use text::*;

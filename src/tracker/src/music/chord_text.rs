@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::choices::written_chord::{chord_said, WrittenChord};
+use llamatron_model::objects::choices::written_chord::{chord_said, StoredChord};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
@@ -257,7 +257,7 @@ fn shown_tensions(added: &[(&str, i64)]) -> String {
 fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, String) {
     match found_symbol {
         Some(symbol) => {
-            let suffix = WrittenChord::named(symbol).map_or("", WrittenChord::suffix);
+            let suffix = StoredChord::named(symbol).map_or("", StoredChord::suffix);
             (suffix.to_string(), format!("{root} {}", first_chord_name(symbol)))
         }
         None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.to_string()),

@@ -81,10 +81,10 @@ impl Document {
     }
 
     pub fn file_text(&self) -> String {
-        use file_format::SetlistSetting;
+        use file_format::SetlistWords;
         let mut data = self.setlist.to_data();
         if let Data::Map(pairs) = &mut data {
-            let version = Data::text(SetlistSetting::VERSION);
+            let version = Data::text(SetlistWords::VERSION);
             match pairs.iter_mut().find(|(key, _)| *key == version) {
                 Some(pair) => pair.1 = Data::text(PROGRAM_VERSION),
                 None => pairs.insert(0, (version, Data::text(PROGRAM_VERSION))),
@@ -298,12 +298,12 @@ impl Document {
 
 /// Saving always updates the version, so it is left out when sets are compared.
 fn without_version(data: &Data) -> Data {
-    use file_format::SetlistSetting;
+    use file_format::SetlistWords;
     match data {
         Data::Map(pairs) => Data::Map(
             pairs
                 .iter()
-                .filter(|(key, _)| key.as_str() != Some(SetlistSetting::VERSION))
+                .filter(|(key, _)| key.as_str() != Some(SetlistWords::VERSION))
                 .cloned()
                 .collect(),
         ),

@@ -5,7 +5,7 @@
 //! in the state's bar of strokes, placed on the subgenre's grid a cell a step, fingered as a hand plays it, each strum as wide and as loose as the
 //! subgenre's guitarist; the strings ring on unless the bar mutes them.
 
-use llamatron_model::file::constants::file_format::Stroke;
+use llamatron_model::file::constants::file_format::StrokeWords;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
@@ -38,7 +38,7 @@ fn accompaniment_for(
 ) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
     let strokes: Vec<String> = strokes_on(bar, grid).into_iter().map(str::to_string).collect();
-    let rings = !bar.contains(&Stroke::MUTE);
+    let rings = !bar.contains(&StrokeWords::MUTE);
     let set_up = [
         accompaniment.set_mode(Some(AccompanimentMode::Guitar)),
         accompaniment.set_holds_shape(Some(true)),
@@ -54,7 +54,7 @@ fn accompaniment_for(
 
 /// A bar of strokes in eighths placed on a grid, each stroke on its eighth's step and nothing between.
 fn strokes_on(bar: &StrokeBar, grid: Grid) -> Vec<&'static str> {
-    let mut strokes = vec![Stroke::NOTHING; grid.steps_in_a_bar()];
+    let mut strokes = vec![StrokeWords::NOTHING; grid.steps_in_a_bar()];
     for (eighth, stroke) in bar.iter().enumerate() {
         strokes[grid.step_of_eighth(eighth)] = stroke;
     }

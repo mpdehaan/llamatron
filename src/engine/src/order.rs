@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::file::constants::file_format::{Direction, PatternOrder};
+use llamatron_model::file::constants::file_format::{PatternOrderWords, StepDirectionWords};
 
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a
@@ -60,7 +60,7 @@ impl StepOrder {
     }
 
     fn chosen_step(&mut self, key: &(String, String), count: usize, direction: &str) -> usize {
-        if direction == Direction::RANDOM {
+        if direction == StepDirectionWords::RANDOM {
             return self.choices.source().randrange_to(count as i128) as usize;
         }
         let Some(place) = self.places.get(key).copied() else {
@@ -87,7 +87,7 @@ pub fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64 {
     if chance < ONWARD_SHARE {
         return 1;
     }
-    if direction == Direction::BROWNIAN {
+    if direction == StepDirectionWords::BROWNIAN {
         if chance < ONWARD_OR_BACK_SHARE {
             return -1;
         }
@@ -101,13 +101,13 @@ pub fn walk_order(count: usize, direction: &str) -> Option<Vec<usize>> {
     let forward: Vec<usize> = (0..count).collect();
     let backward: Vec<usize> = forward.iter().rev().copied().collect();
     Some(match direction {
-        Direction::FORWARD => forward,
-        Direction::REVERSE_A => {
+        StepDirectionWords::FORWARD => forward,
+        StepDirectionWords::REVERSE_A => {
             [&forward[..1.min(count)], &backward[..count.saturating_sub(1)]].concat()
         }
-        Direction::REVERSE_B => backward,
-        Direction::ALTERNATE => [forward, backward].concat(),
-        Direction::PENDULUM => {
+        StepDirectionWords::REVERSE_B => backward,
+        StepDirectionWords::ALTERNATE => [forward, backward].concat(),
+        StepDirectionWords::PENDULUM => {
             let inner = if count > 1 { &backward[1..count - 1] } else { &[][..] };
             [&forward[..], inner].concat()
         }
@@ -125,20 +125,20 @@ pub fn ordered_patterns(
     let mut names = names.to_vec();
     let backward: Vec<String> = names.iter().rev().cloned().collect();
     let returning = place % THERE_AND_BACK == 1;
-    match order.unwrap_or(PatternOrder::FORWARD) {
-        PatternOrder::REVERSE_A => {
+    match order.unwrap_or(PatternOrderWords::FORWARD) {
+        PatternOrderWords::REVERSE_A => {
             [&names[..1.min(names.len())], &backward[..names.len().saturating_sub(1)]].concat()
         }
-        PatternOrder::REVERSE_B => backward,
-        PatternOrder::ALTERNATE if returning => backward,
-        PatternOrder::PENDULUM if returning => {
+        PatternOrderWords::REVERSE_B => backward,
+        PatternOrderWords::ALTERNATE if returning => backward,
+        PatternOrderWords::PENDULUM if returning => {
             [&backward[1.min(backward.len())..], &backward[..1.min(backward.len())]].concat()
         }
-        PatternOrder::RANDOM => {
+        PatternOrderWords::RANDOM => {
             rolls.source().shuffle(&mut names);
             names
         }
-        PatternOrder::FIRST_THEN_RANDOM => {
+        PatternOrderWords::FIRST_THEN_RANDOM => {
             let mut rest = names.split_off(1.min(names.len()));
             rolls.source().shuffle(&mut rest);
             [names, rest].concat()

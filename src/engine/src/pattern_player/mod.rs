@@ -21,7 +21,7 @@ use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
-use llamatron_model::file::constants::file_format::{Direction, SCALE_CHORDS};
+use llamatron_model::file::constants::file_format::{StepDirectionWords, SCALE_CHORDS};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -339,7 +339,7 @@ impl<'a> PatternPlayer<'a> {
             step_length: self.setlist.pattern_step_size(pattern),
             pass_length: self.pattern_length(pattern),
             steps: self.pattern_steps(name, pattern)?,
-            direction: own_direction.unwrap_or(Direction::FORWARD.to_string()),
+            direction: own_direction.unwrap_or(StepDirectionWords::FORWARD.to_string()),
             drum: pattern.is_drum(),
         });
         self.played.borrow_mut().push(Rc::clone(&played));

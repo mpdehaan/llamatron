@@ -8,7 +8,7 @@
 //! never mix the flat side with iii, every form has a chorus, every drum state keeps time with accents, and no tune
 //! plays on a voice sound.
 
-use llamatron_music_theory::numeral::{KeyScale, Numeral, Side, III};
+use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin, III};
 use llamatron_song_writing::chart::Part;
 use llamatron_song_writing::energy::{LEAST_ENERGY, MOST_ENERGY};
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
@@ -26,7 +26,7 @@ const LOOP_BARS: usize = 4;
 /// Whether a loop of chords mixes chords borrowed from the minor key with the major key's iii, which fight: the
 /// flat-side chords go with each other and with I, IV and V, never with the sharp side's iii.
 fn mixes_sides(chords: &[Numeral]) -> bool {
-    let has_borrowed = chords.iter().any(|chord| chord.side() == Side::BorrowedFromMinor);
+    let has_borrowed = chords.iter().any(|chord| chord.side() == ScaleOrigin::BorrowedFromMinor);
     has_borrowed && chords.contains(&III)
 }
 

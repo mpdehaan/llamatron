@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::{errors, messages};
@@ -24,7 +24,7 @@ use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
 
 pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
-    let holds_slot = value(roll.pattern, Row::KEYSWITCH, step)
+    let holds_slot = value(roll.pattern, PatternRowWords::KEYSWITCH, step)
         .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
     holds_slot && patterns::has_sound(roll.pattern, step)
 }
@@ -42,10 +42,11 @@ pub(super) struct RollEditTarget {
 fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
     let setlist = app.document.setlist();
     let pattern = setlist.pattern(name);
-    let degree =
-        pattern.and_then(|pattern| value(pattern, Row::DEGREE, step)).and_then(Data::as_whole);
+    let degree = pattern
+        .and_then(|pattern| value(pattern, PatternRowWords::DEGREE, step))
+        .and_then(Data::as_whole);
     let accidental = pattern
-        .and_then(|pattern| value(pattern, Row::ACCIDENTAL, step))
+        .and_then(|pattern| value(pattern, PatternRowWords::ACCIDENTAL, step))
         .and_then(Data::as_str)
         .map(str::to_string);
     let known = known_scale(app, name).filter(|_| degree.is_some());
@@ -118,11 +119,11 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
     let doubling = choice.doubling.as_ref().map(|doubling| Data::text(doubling));
     whole_pattern::change_pattern(app, name, |pattern| {
         for (row, value) in [
-            (Row::CHORD, symbol),
-            (Row::TENSION, tensions),
-            (Row::INVERSION, inversion),
-            (Row::CHORD_SCALE, kind),
-            (Row::DOUBLE, doubling),
+            (PatternRowWords::CHORD, symbol),
+            (PatternRowWords::TENSION, tensions),
+            (PatternRowWords::INVERSION, inversion),
+            (PatternRowWords::CHORD_SCALE, kind),
+            (PatternRowWords::DOUBLE, doubling),
         ] {
             pattern.set_value(row, step, value).map_err(|problem| problem.message)?;
         }
@@ -147,7 +148,7 @@ impl PatternEditor {
             .or_else(|| app.document.song().entry_size().and_then(parsed))
             .unwrap_or(roll.step_size);
         let grabs = note_under_cursor.is_some_and(|start| {
-            value(roll.pattern, Row::GRAB, start).is_some_and(|grab| grab.is_true())
+            value(roll.pattern, PatternRowWords::GRAB, start).is_some_and(|grab| grab.is_true())
         });
         RollEditTarget {
             step,
@@ -236,7 +237,7 @@ impl PatternEditor {
         let grabs = target.grabs;
         self.change_pattern(app, |pattern| {
             pattern
-                .set_value(Row::GRAB, start, Some(Data::Bool(!grabs)))
+                .set_value(PatternRowWords::GRAB, start, Some(Data::Bool(!grabs)))
                 .map_err(|problem| problem.message)
         });
     }
@@ -273,13 +274,18 @@ impl PatternEditor {
             _ => None,
         };
         let current = ChordChoice {
-            quality: text_of(Row::CHORD),
-            inversion: value(pattern, Row::INVERSION, step).and_then(Data::as_i64),
-            tensions: value(pattern, Row::TENSION, step).and_then(Data::as_list).map(|tensions| {
-                tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
-            }),
-            kind: text_of(Row::CHORD_SCALE),
-            doubling: text_of(Row::DOUBLE),
+            quality: text_of(PatternRowWords::CHORD),
+            inversion: value(pattern, PatternRowWords::INVERSION, step).and_then(Data::as_i64),
+            tensions: value(pattern, PatternRowWords::TENSION, step).and_then(Data::as_list).map(
+                |tensions| {
+                    tensions
+                        .iter()
+                        .filter_map(|tension| tension.as_str().map(str::to_string))
+                        .collect()
+                },
+            ),
+            kind: text_of(PatternRowWords::CHORD_SCALE),
+            doubling: text_of(PatternRowWords::DOUBLE),
         };
         let mut qualities = vec![None];
         qualities.extend(CHORD_SYMBOLS.iter().map(|symbol| Some(symbol.to_string())));
@@ -352,7 +358,7 @@ impl PatternEditor {
             .document
             .setlist()
             .pattern(&self.name)
-            .and_then(|pattern| value(pattern, Row::KEYSWITCH, step))
+            .and_then(|pattern| value(pattern, PatternRowWords::KEYSWITCH, step))
             .and_then(Data::as_list)
             .map_or(Vec::new(), |slots| {
                 slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
@@ -364,7 +370,9 @@ impl PatternEditor {
                 Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect())
             });
             whole_pattern::change_pattern(app, &name, |pattern| {
-                pattern.set_value(Row::KEYSWITCH, step, written).map_err(|problem| problem.message)
+                pattern
+                    .set_value(PatternRowWords::KEYSWITCH, step, written)
+                    .map_err(|problem| problem.message)
             });
         });
         let choice = KeyswitchChoice { title, instrument_text: said, names, notes, picked };

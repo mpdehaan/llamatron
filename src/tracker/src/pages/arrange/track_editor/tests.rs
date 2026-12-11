@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::SongSetting;
+use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
@@ -195,7 +195,7 @@ fn a_muted_track_is_unmuted_once_fluidsynth_has_a_channel() {
 }
 
 fn on_the_bass_track() -> Tracker {
-    Scenario::TWO_TRACKS.on_track(file_format::Row::BASS)
+    Scenario::TWO_TRACKS.on_track(file_format::PatternRowWords::BASS)
 }
 
 /// A drum track, a kit or a single drum, offers no generator that works on chords, strumming or melodic phrasing,
@@ -226,8 +226,9 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
 fn groove_steps_through_from_above_off_and_the_grooves() {
     let mut tracker = on_the_bass_track();
     let label = labels::MSG_GROOVE_LABEL;
-    let groove =
-        |tracker: &Tracker| track_written(&tracker.app, file_format::Row::BASS, TrackField::Groove);
+    let groove = |tracker: &Tracker| {
+        track_written(&tracker.app, file_format::PatternRowWords::BASS, TrackField::Groove)
+    };
     let shows = |tracker: &Tracker, value: &str| {
         let shown = Screen::of(tracker).value_at_cursor(label);
         shown.is_some_and(|shown| shown.starts_with(value))
@@ -249,7 +250,7 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
 
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
     let song = tracker.app.document.song();
-    let track = song.track(file_format::Row::BASS)?;
+    let track = song.track(file_format::PatternRowWords::BASS)?;
     track.built_in(generators::ARP)?.offsets()
 }
 
@@ -262,8 +263,10 @@ fn enter_on_a_built_in_arps_offsets_edits_the_tracks_own_arpeggiator() {
     press_until_visible(&mut tracker, keys::PAGEDOWN, arp_tab);
     go_down_to(&mut tracker, label);
     press(&mut tracker, &FieldKeys::ENTER);
-    let track =
-        named(labels::MSG_TRACK_CAPTION_NAME, &[(fill::NAME, file_format::Row::BASS.into())]);
+    let track = named(
+        labels::MSG_TRACK_CAPTION_NAME,
+        &[(fill::NAME, file_format::PatternRowWords::BASS.into())],
+    );
     let title = named(
         labels::MSG_EDITING_BUILT_IN_CAPTION,
         &[
@@ -302,7 +305,7 @@ fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
 fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     let mut tracker = on_the_bass_track();
     let end = |tracker: &Tracker, side: TrackField| {
-        let written = track_written(&tracker.app, file_format::Row::BASS, side);
+        let written = track_written(&tracker.app, file_format::PatternRowWords::BASS, side);
         written.and_then(|value| value.as_i64())
     };
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
@@ -330,22 +333,24 @@ fn track_names(tracker: &Tracker) -> Vec<String> {
 fn the_track_editor_renames_its_track() {
     let mut tracker = on_the_bass_track();
     press(&mut tracker, &FieldKeys::RENAME);
-    type_name(&mut tracker, file_format::Row::BASS, LEAD);
+    type_name(&mut tracker, file_format::PatternRowWords::BASS, LEAD);
     assert_eq!(
         track_names(&tracker),
-        vec![file_format::Row::BASS, LEAD],
+        vec![file_format::PatternRowWords::BASS, LEAD],
         "a taken name is refused"
     );
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    let rename_title =
-        named(messages::MSG_RENAME_TRACK_PROMPT, &[(fill::NAME, file_format::Row::BASS.into())]);
+    let rename_title = named(
+        messages::MSG_RENAME_TRACK_PROMPT,
+        &[(fill::NAME, file_format::PatternRowWords::BASS.into())],
+    );
     assert_eq!(Screen::of(&tracker).dialog_title(), Some(rename_title));
-    type_name(&mut tracker, file_format::Row::BASS, SongSetting::GROOVE);
-    assert_eq!(track_names(&tracker), vec![SongSetting::GROOVE, LEAD]);
+    type_name(&mut tracker, file_format::PatternRowWords::BASS, SongWords::GROOVE);
+    assert_eq!(track_names(&tracker), vec![SongWords::GROOVE, LEAD]);
     let header = Screen::of(&tracker).header();
-    assert!(header.contains(SongSetting::GROOVE), "the page follows the rename: {header}");
+    assert!(header.contains(SongWords::GROOVE), "the page follows the rename: {header}");
 }
 
 /// A track's setting as the track page's library reads it, blank where it holds none.
@@ -356,7 +361,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     go_down_to(&mut tracker, label);
-    let bass = file_format::Row::BASS;
+    let bass = file_format::PatternRowWords::BASS;
     let song = tracker.app.document.song();
     let instruments =
         song.track(bass).map(|track| song.default_velocity_of(track)).unwrap_or_default();
@@ -364,7 +369,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
         FromAbove { value: &instruments.to_string(), above: Above::Instrument }.shown();
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::LESS);
     let own = |tracker: &Tracker| track_written(&tracker.app, bass, TrackField::DefaultVelocity);
     assert_eq!(own(&tracker), Some(Data::whole(instruments - 1)));
@@ -408,7 +413,7 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     press(&mut tracker, &ValueKeys::MORE);
     let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, TrackField::Accent);
     assert_eq!(own(&tracker), Some(Data::whole(DEFAULT_TRACK_ACCENT + 1)));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);
 }

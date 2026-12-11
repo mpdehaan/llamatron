@@ -23,9 +23,9 @@ impl NamedChoice for FollowAction {
 
     fn word(self) -> &'static str {
         match self {
-            FollowAction::WithScene => file_format::FollowAction::WITH_SCENE,
-            FollowAction::Next => file_format::FollowAction::NEXT,
-            FollowAction::Off => file_format::FollowAction::OFF,
+            FollowAction::WithScene => file_format::FollowActionWords::WITH_SCENE,
+            FollowAction::Next => file_format::FollowActionWords::NEXT,
+            FollowAction::Off => file_format::FollowActionWords::OFF,
         }
     }
 

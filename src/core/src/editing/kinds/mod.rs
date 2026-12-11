@@ -13,7 +13,7 @@ pub mod whole;
 
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, Value};
+use llamatron_strings::{errors, named, TemplateValue};
 
 use crate::data::Data;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
@@ -25,9 +25,10 @@ fn refused(
     wording: &Wording,
     kind_text: &'static str,
     data: &Data,
-    more: &[(&str, Value)],
+    more: &[(&str, TemplateValue)],
 ) -> RefusalWithNearest {
-    let mut words = vec![(fill::NAME, wording.name.into()), (fill::VALUE, Value::from(data))];
+    let mut words =
+        vec![(fill::NAME, wording.name.into()), (fill::VALUE, TemplateValue::from(data))];
     words.extend(more.iter().cloned());
     RefusalWithNearest::without_nearest(Refusal::new(named(wording.text_or(kind_text), &words)))
 }

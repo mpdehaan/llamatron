@@ -72,7 +72,7 @@ fn a_shapes_start_can_be_nothing_at_all() {
     assert!(cursor_row_shows(&tracker, &shown::percent(0)));
     let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
     let nothing = 0;
-    assert_eq!(settings.own_shape_start(file_format::Shape::DENSITY), Some(nothing));
+    assert_eq!(settings.own_shape_start(file_format::ShapeWords::DENSITY), Some(nothing));
 }
 
 #[test]
@@ -83,13 +83,13 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));
     let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
-    assert_eq!(settings.own_shape_over(file_format::Shape::DENSITY), None);
+    assert_eq!(settings.own_shape_over(file_format::ShapeWords::DENSITY), None);
 }
 
 #[test]
 fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     let mut tracker = page_of(generators::MUSICIAN);
-    let verse = file_format::SectionKind::VERSE;
+    let verse = file_format::SectionKindWords::VERSE;
     go_to(&mut tracker, &[verse, generators::HITS]);
     press(&mut tracker, &Keys::TOGGLE);
     assert!(cursor_row_shows(&tracker, marks::MSG_SITS_OUT_SHOWN));
@@ -112,7 +112,7 @@ fn a_drifts_cells_step_and_empty() {
     let mut tracker = page_of(test_names::CLIMB);
     let velocity = DriftedValue::Velocity.shown_name();
     let first_version = file_format::DRIFT_VERSIONS[0];
-    let value = file_format::TrackSetting::VELOCITY;
+    let value = file_format::TrackWords::VELOCITY;
     go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
     let drift = generators::DRIFT;

@@ -16,7 +16,7 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_engine::units;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
@@ -242,12 +242,9 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
 fn sound_of(sound: &Data) -> Result<Sound, String> {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::screen_names::TRIED)),
-        (
-            InstrumentSetting::KIND,
-            Data::text(InstrumentKind::BUILT_IN),
-        ),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound.clone()),
+        (InstrumentWords::KIND, Data::text(InstrumentKind::BUILT_IN)),
+        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND, sound.clone()),
     ]);
     let instrument = Instrument::from_data(&instrument).map_err(|problem| problem.message)?;
     Ok(Sound::of(&instrument))

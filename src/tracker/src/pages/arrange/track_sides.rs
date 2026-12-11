@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The two sides of a track's page: the track's own settings, and its instrument.
 
-use llamatron_model::objects::instrument_settings::HoldingTrack;
+use llamatron_model::objects::instrument_settings::InstrumentOwner;
 
 use crate::fields::field_page::{FieldPage, Form, Sides};
 use crate::page_core::app::TrackSide;
@@ -32,7 +32,7 @@ pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<Sides> {
 /// A track's page on a side.
 pub fn track_page(app: &App, track: &str, side: TrackSide, cursor: SideCursor) -> Box<dyn Page> {
     if side == TrackSide::Instrument {
-        let held = HoldingTrack { song: app.document.current_song_name(), track };
+        let held = InstrumentOwner { song: app.document.current_song_name(), track };
         return on_side(InstrumentEditor { name: held.key() }, cursor);
     }
     on_side(TrackEditor { name: track.to_string() }, cursor)

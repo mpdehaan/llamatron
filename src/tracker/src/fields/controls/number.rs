@@ -138,7 +138,9 @@ impl Control for Number {
     fn enter(&self) -> Option<Enter> {
         match self.typed_with {
             TypedWith::NoKey => None,
-            TypedWith::Enter | TypedWith::SpaceOrEnter => Enter::with_legend(legends::What::EDIT),
+            TypedWith::Enter | TypedWith::SpaceOrEnter => {
+                Enter::with_legend(legends::LegendWord::EDIT)
+            }
         }
     }
 

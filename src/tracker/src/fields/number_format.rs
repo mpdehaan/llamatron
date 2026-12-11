@@ -8,7 +8,7 @@ use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKi
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{shown, Value};
+use llamatron_strings::{shown, TemplateValue};
 
 use crate::document::settings::{exact_text, shown_octave};
 use crate::fields::gauges::hertz_text;
@@ -55,8 +55,8 @@ fn measure_value(
     shown: i64,
     number: Measured,
     setlist: &Setlist,
-) -> Option<(&'static str, Value)> {
-    let value: Value = match measure.kind {
+) -> Option<(&'static str, TemplateValue)> {
+    let value: TemplateValue = match measure.kind {
         ReadoutKind::Hertz => hertz_text(number.measured?).into(),
         ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
         ReadoutKind::NoteName => note_name(setlist, shown).into(),
@@ -65,7 +65,7 @@ fn measure_value(
 }
 
 /// A number divided as its format says, such as tenths shown to a tenth.
-fn divided(format: &Format, number: i64) -> Value {
+fn divided(format: &Format, number: i64) -> TemplateValue {
     match format.divisor() {
         1 => number.into(),
         divisor => (number as f64 / divisor as f64).into(),

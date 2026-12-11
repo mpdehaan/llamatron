@@ -12,7 +12,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::RAMP_WAYS;
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
 use llamatron_model::objects::named_choice::shown_name_or_word;
-use llamatron_model::objects::scene::{self, Scene, SceneSurroundings};
+use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::schema::tables::limits::{
     MAX_RAMP_BARS, MAX_TEMPO_PERCENT, MIN_RAMP_BARS, MIN_TEMPO_PERCENT,
 };
@@ -66,20 +66,20 @@ struct TempoRamps<'a> {
 
 impl TempoRamps<'_> {
     fn fields(&self, way: &str) -> Vec<field::Field> {
-        let over = self.whole(way, file_format::RampPart::OVER);
-        let ends = [file_format::RampPart::START, file_format::RampPart::END];
+        let over = self.whole(way, file_format::RampPartWords::OVER);
+        let ends = [file_format::RampPartWords::START, file_format::RampPartWords::END];
         let has_an_end = ends.iter().any(|part| self.percent(way, part).is_some());
         let heading = shown_name_or_word::<RampWay>(way);
         vec![
             field::Field::heading(heading, over.is_some() && has_an_end),
-            self.end_field(way, file_format::RampPart::START),
-            self.end_field(way, file_format::RampPart::END),
+            self.end_field(way, file_format::RampPartWords::START),
+            self.end_field(way, file_format::RampPartWords::END),
             self.bars_field(way, over),
         ]
     }
 
     /// The row of one part of the scene's tempo ramp.
-    fn row(&self, way: &str, part: &str) -> Option<SettingRow<Scene, SceneSurroundings<'static>>> {
+    fn row(&self, way: &str, part: &str) -> Option<SettingRow<Scene, SceneContext<'static>>> {
         Scene::row(scene::tempo_ramp_key(way, part)?)
     }
 
@@ -133,7 +133,7 @@ impl TempoRamps<'_> {
     }
 
     fn bars_field(&self, way: &str, over: Option<i64>) -> field::Field {
-        let part = file_format::RampPart::OVER;
+        let part = file_format::RampPartWords::OVER;
         let field = field::Field::number(NumberField {
             label: self.label(way, part),
             number: over,

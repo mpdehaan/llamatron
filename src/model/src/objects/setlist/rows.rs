@@ -17,7 +17,7 @@ use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::octave_labels::OctaveLabels;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::named_choice::shown_name_of;
-use crate::objects::row_choices::{choice_of, described_choices, described_range, Names};
+use crate::objects::row_choices::{choice_of, described_choices, described_range, ChoiceNaming};
 
 impl SetField {
     /// How a page shows the field's value where it is a whole number.
@@ -96,20 +96,20 @@ impl SetField {
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     VISUALIZER_NAMES
         .iter()
-        .map(|name| choice_of(name, Names::Named(shown_name_of::<Visualizer>)))
+        .map(|name| choice_of(name, ChoiceNaming::Named(shown_name_of::<Visualizer>)))
         .collect()
 }
 
 fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    STEP_SIZE_CHOICES.iter().map(|size| choice_of(size, Names::AsWritten)).collect()
+    STEP_SIZE_CHOICES.iter().map(|size| choice_of(size, ChoiceNaming::AsWritten)).collect()
 }
 
 fn octave_labels(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    let names = Names::Named(shown_name_of::<OctaveLabels>);
+    let names = ChoiceNaming::Named(shown_name_of::<OctaveLabels>);
     described_choices(SetField::OctaveLabels.described(), names)
 }
 
 fn follow_actions(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    let names = Names::Named(shown_name_of::<FollowAction>);
+    let names = ChoiceNaming::Named(shown_name_of::<FollowAction>);
     described_choices(SetField::DefaultFollowAction.described(), names)
 }

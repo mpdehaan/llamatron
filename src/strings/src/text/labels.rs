@@ -151,9 +151,9 @@ impl Crumb {
     pub const ARRANGE: &'static str = "ARRANGE";
 }
 
-pub struct Column;
+pub struct ColumnHeadings;
 
-impl Column {
+impl ColumnHeadings {
     pub const NAME: &'static str = "NAME";
     pub const NOTE: &'static str = "NOTE";
     pub const TYPE: &'static str = "TYPE";

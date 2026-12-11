@@ -5,7 +5,7 @@
 
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format::Section;
+use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::named_choice::NamedChoice;
 
 /// A section of a set that holds named items: its songs, patterns, tracks, chains, scales, grooves or draws.
@@ -35,13 +35,13 @@ impl NamedChoice for SetSection {
 
     fn word(self) -> &'static str {
         match self {
-            SetSection::Scales => Section::SCALES,
-            SetSection::Patterns => Section::PATTERNS,
-            SetSection::Chains => Section::CHAINS,
-            SetSection::Grooves => Section::GROOVES,
-            SetSection::Songs => Section::SONGS,
-            SetSection::Tracks => Section::TRACKS,
-            SetSection::Draws => Section::DRAWS,
+            SetSection::Scales => SetSectionWords::SCALES,
+            SetSection::Patterns => SetSectionWords::PATTERNS,
+            SetSection::Chains => SetSectionWords::CHAINS,
+            SetSection::Grooves => SetSectionWords::GROOVES,
+            SetSection::Songs => SetSectionWords::SONGS,
+            SetSection::Tracks => SetSectionWords::TRACKS,
+            SetSection::Draws => SetSectionWords::DRAWS,
         }
     }
 

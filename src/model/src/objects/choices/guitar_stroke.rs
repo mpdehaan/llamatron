@@ -47,19 +47,19 @@ impl NamedChoice for GuitarStroke {
 
     fn word(self) -> &'static str {
         match self {
-            GuitarStroke::Nothing => file_format::Stroke::NOTHING,
-            GuitarStroke::Down => file_format::Stroke::DOWN,
-            GuitarStroke::Up => file_format::Stroke::UP,
-            GuitarStroke::Mute => file_format::TrackSetting::MUTE,
-            GuitarStroke::Stab => file_format::Stroke::STAB,
-            GuitarStroke::Bass => file_format::Row::BASS,
-            GuitarStroke::MutedBass => file_format::Stroke::MUTED_BASS,
-            GuitarStroke::AltBass => file_format::Stroke::ALT_BASS,
-            GuitarStroke::Squeal => file_format::Stroke::SQUEAL,
-            GuitarStroke::String1 => file_format::Stroke::STRING_1,
-            GuitarStroke::String2 => file_format::Stroke::STRING_2,
-            GuitarStroke::String3 => file_format::Stroke::STRING_3,
-            GuitarStroke::String4 => file_format::Stroke::STRING_4,
+            GuitarStroke::Nothing => file_format::StrokeWords::NOTHING,
+            GuitarStroke::Down => file_format::StrokeWords::DOWN,
+            GuitarStroke::Up => file_format::StrokeWords::UP,
+            GuitarStroke::Mute => file_format::TrackWords::MUTE,
+            GuitarStroke::Stab => file_format::StrokeWords::STAB,
+            GuitarStroke::Bass => file_format::PatternRowWords::BASS,
+            GuitarStroke::MutedBass => file_format::StrokeWords::MUTED_BASS,
+            GuitarStroke::AltBass => file_format::StrokeWords::ALT_BASS,
+            GuitarStroke::Squeal => file_format::StrokeWords::SQUEAL,
+            GuitarStroke::String1 => file_format::StrokeWords::STRING_1,
+            GuitarStroke::String2 => file_format::StrokeWords::STRING_2,
+            GuitarStroke::String3 => file_format::StrokeWords::STRING_3,
+            GuitarStroke::String4 => file_format::StrokeWords::STRING_4,
         }
     }
 

@@ -4,7 +4,7 @@
 //! Adds, copies, groups, replaces and splits patterns.
 
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::Pattern;
@@ -31,7 +31,7 @@ impl Document {
             .map_err(|problem| problem.message)?;
         let mut changed = self.setlist().clone();
         changed
-            .add_item(Section::PATTERNS, name, Item::Pattern(pattern))
+            .add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))
             .map_err(Refusal::into_message)?;
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
@@ -46,7 +46,7 @@ impl Document {
             };
             for name in clip.pattern_names() {
                 if !copies.iter().any(|(old, _)| *old == name) {
-                    let new = self.copy_named(Section::PATTERNS, &name)?;
+                    let new = self.copy_named(SetSectionWords::PATTERNS, &name)?;
                     copies.push((name, new));
                 }
             }
@@ -69,7 +69,7 @@ impl Document {
 
     pub fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
         self.setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(name, item)| match item {
                 Item::Pattern(pattern) => {
@@ -102,7 +102,7 @@ impl Document {
     }
 
     pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
-        let mut taken = self.names_taken(Section::PATTERNS);
+        let mut taken = self.names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();
         for name in self.patterns_in_group(Some(group)) {
             let base =
@@ -133,7 +133,7 @@ impl Document {
                 Some((copied.clone(), Item::Pattern(copy)))
             })
             .collect();
-        self.add_items(Section::PATTERNS, copies)?;
+        self.add_items(SetSectionWords::PATTERNS, copies)?;
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
     }
 
@@ -175,8 +175,9 @@ impl Document {
         let count = pattern.step_count() as usize;
         let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
         let word = named(names::MSG_SPLIT_BASE, &[(fill::NAME, name.into())]);
-        let first = split_trailing_number(&new_name(&word, &self.names_taken(Section::PATTERNS)))
-            .map_or(1, |(_, _, number)| number);
+        let first =
+            split_trailing_number(&new_name(&word, &self.names_taken(SetSectionWords::PATTERNS)))
+                .map_or(1, |(_, _, number)| number);
         let part_names: Vec<String> = (0..starts.len())
             .map(|part| {
                 named(
@@ -202,7 +203,7 @@ impl Document {
             copy.take_steps(&order).map_err(|problem| problem.message)?;
             parts.push((part.clone(), Item::Pattern(copy)));
         }
-        self.add_items(Section::PATTERNS, parts)?;
+        self.add_items(SetSectionWords::PATTERNS, parts)?;
         Ok(part_names)
     }
 }

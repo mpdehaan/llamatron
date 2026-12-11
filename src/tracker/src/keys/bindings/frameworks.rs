@@ -9,27 +9,31 @@
 )]
 
 pub mod ListPage {
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, What};
-    pub static ADD: Binding = Binding::one(keys::A, KeyName::A, What::ADD);
-    pub static ADD_HERE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::ADD);
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, LegendWord};
+    pub static ADD: Binding = Binding::one(keys::A, KeyName::A, LegendWord::ADD);
+    pub static ADD_HERE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::ADD);
     pub use crate::keys::bindings::Page::BACK;
     pub static CARRY: Binding = Binding {
         keys: Keys::Steps { back: &[keys::UP], forward: &[keys::DOWN] },
         name: KeyName::UP_DOWN,
-        what: What::CARRY,
+        what: LegendWord::CARRY,
     };
-    pub static COPY: Binding = Binding::one(keys::C, KeyName::C, What::COPY);
-    pub static DELETE: Binding = Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, What::DELETE);
-    pub static DROP: Binding =
-        Binding::many(&[keys::ENTER, keys::ESCAPE, keys::M], KeyName::ENTER_ESC_M, What::DROP);
+    pub static COPY: Binding = Binding::one(keys::C, KeyName::C, LegendWord::COPY);
+    pub static DELETE: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, LegendWord::DELETE);
+    pub static DROP: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::M],
+        KeyName::ENTER_ESC_M,
+        LegendWord::DROP,
+    );
     pub use crate::keys::bindings::ValueField::ENTER as EDIT;
-    pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, What::MOVE);
+    pub static MOVE: Binding = Binding::one(keys::M, KeyName::M, LegendWord::MOVE);
     pub use crate::keys::bindings::ListCursor::{
         CANCEL as SEARCH_CANCEL, COMPLETE as SEARCH_COMPLETE, ERASE as SEARCH_ERASE,
         KEEP as SEARCH_KEEP, MOVE as SELECT, START as SEARCH, TYPE as SEARCH_TYPE,
     };
     pub use crate::keys::bindings::Shared::RENAME;
-    pub static SORT: Binding = Binding::one(keys::S, KeyName::S, What::SORT);
+    pub static SORT: Binding = Binding::one(keys::S, KeyName::S, LegendWord::SORT);
     pub static CLASS: KeyClass = KeyClass {
         name: "ListPage",
         keys: &[
@@ -62,11 +66,11 @@ pub mod NamedListPage {
 }
 
 pub mod FieldPage {
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, LegendWord};
     pub static ACROSS: Binding = Binding {
         keys: Keys::Steps { back: &[keys::LEFT], forward: &[keys::RIGHT] },
         name: KeyName::LEFT_RIGHT,
-        what: What::MOVE,
+        what: LegendWord::MOVE,
     };
     pub use crate::keys::bindings::ButtonRow::{SELECT as ALONG_BUTTONS, SELECT as ALONG_CELLS};
     pub use crate::keys::bindings::Page::BACK;

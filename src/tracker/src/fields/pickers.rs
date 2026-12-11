@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 
 use crate::document::settings::sorted_names;
 use crate::fields::question::Question;
@@ -25,7 +25,7 @@ pub fn groove_names(app: &App) -> Vec<String> {
     for (name, _, _) in FACTORY_GROOVES {
         names.push(name.to_string());
     }
-    for (name, _) in app.document.setlist().items(Section::GROOVES) {
+    for (name, _) in app.document.setlist().items(SetSectionWords::GROOVES) {
         names.push(name.clone());
     }
     names

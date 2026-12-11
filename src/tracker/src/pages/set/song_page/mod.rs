@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the current song's settings.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::song::SongField;
@@ -61,7 +61,7 @@ impl SettingsPage for SongPage {
 
     fn layout(&self, app: &App) -> PageLayout<CurrentSong> {
         let name = NameLayout::Listed {
-            section: Section::SONGS,
+            section: SetSectionWords::SONGS,
             name: app.document.current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };

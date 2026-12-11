@@ -17,17 +17,17 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    loudness_key, shape_key, tempo_ramp_key, SceneSurroundings, ARTICULATE, CHAINS, DENSITY,
-    GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
+    loudness_key, shape_key, tempo_ramp_key, SceneContext, ARTICULATE, CHAINS, DENSITY, GROOVE,
+    LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
-use crate::file::constants::file_format::Section;
+use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::clip::ClipSlot;
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
-use crate::schema::validation::{Context, InvalidValue};
+use crate::schema::validation::{InvalidValue, KnownNames};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
@@ -36,14 +36,14 @@ pub struct Scene {
 }
 
 /// The scene's layout, wherever it stands: its keys in the file's order.
-fn layout<'a>() -> ObjectLayout<Scene, SceneSurroundings<'a>> {
-    <Scene as HasLayout<SceneSurroundings<'a>>>::layout()
+fn layout<'a>() -> ObjectLayout<Scene, SceneContext<'a>> {
+    <Scene as HasLayout<SceneContext<'a>>>::layout()
 }
 
 impl Scene {
     /// A scene read from its data in the set its names are looked up in: every setting taken by its key, a scale,
     /// groove or chain the set lacks left out, then its clips.
-    pub fn from_data(data: &Data, names: &dyn Context) -> Result<Scene, InvalidValue> {
+    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Scene, InvalidValue> {
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
@@ -83,12 +83,12 @@ impl Scene {
     }
 
     /// The row of one of the scene's keys, as its page draws it.
-    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Scene, SceneSurroundings<'a>>> {
+    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Scene, SceneContext<'a>>> {
         layout().row(id)
     }
 
     /// Every one of the scene's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<SettingRow<Scene, SceneSurroundings<'a>>> {
+    pub fn rows<'a>() -> Vec<SettingRow<Scene, SceneContext<'a>>> {
         layout().rows()
     }
 
@@ -105,7 +105,10 @@ impl Scene {
 }
 
 /// A scene's clips, by track, each read in the set and refused where its track is none of the song's.
-fn clips_of(tracks: &Data, names: &dyn Context) -> Result<Vec<(String, ClipSlot)>, InvalidValue> {
+fn clips_of(
+    tracks: &Data,
+    names: &dyn KnownNames,
+) -> Result<Vec<(String, ClipSlot)>, InvalidValue> {
     let mut read = Vec::new();
     for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
         let track = track.as_written();
@@ -169,10 +172,10 @@ impl Scene {
 
     /// Follows a rename through the scene: its scale, its groove, its chains, and its clips.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
-        if rename.is_in(Section::SCALES) {
+        if rename.is_in(SetSectionWords::SCALES) {
             self.settings.change(&SCALE, |scale| rename.follow_in(scale));
         }
-        if rename.is_in(Section::GROOVES) {
+        if rename.is_in(SetSectionWords::GROOVES) {
             self.settings.change(&GROOVE, |groove| rename.follow_in(groove));
         }
         if rename.is_of_generators() {

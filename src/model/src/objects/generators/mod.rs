@@ -24,7 +24,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::constants::file_format;
-use crate::file::constants::file_format::{Restart, GENERATOR_ENABLED, GENERATOR_RESTART};
+use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::field::EVERY_FIELD;
 use crate::objects::holder::{in_table, passed_over};
@@ -66,7 +66,7 @@ fn leave_out_crossed_voicing(data: &mut Data) {
         data.get(name).and_then(Data::as_i64).unwrap_or(default)
     };
     let (lowest, highest) =
-        (file_format::TrackSetting::LOWEST_OCTAVE, file_format::TrackSetting::HIGHEST_OCTAVE);
+        (file_format::TrackWords::LOWEST_OCTAVE, file_format::TrackWords::HIGHEST_OCTAVE);
     if octave(data, lowest, DEFAULT_VOICING_LOWEST_OCTAVE)
         > octave(data, highest, DEFAULT_VOICING_HIGHEST_OCTAVE)
     {
@@ -129,8 +129,8 @@ impl GeneratorSettings {
     }
 
     /// When the generator starts its run over; None where it says nothing or names no Restart.
-    pub fn restart(&self) -> Option<Restart> {
-        Restart::named(&self.written_text(GENERATOR_RESTART)?)
+    pub fn restart(&self) -> Option<GeneratorRestart> {
+        GeneratorRestart::named(&self.written_text(GENERATOR_RESTART)?)
     }
 
     /// The track whose chords a Chords, an Accompaniment or a Musician follows; None where it names none.

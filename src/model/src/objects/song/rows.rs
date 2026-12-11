@@ -14,19 +14,20 @@ use llamatron_strings::{labels, marks};
 
 use super::{Song, SongField};
 use crate::file::constants::file_format::{
-    Section, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
+    SetSectionWords, LIVE_RESPONSIVENESSES, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
+    VISUALIZER_NAMES,
 };
 use crate::objects::choices::live_responsiveness::LiveResponsiveness;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::named_choice::shown_name_of;
-use crate::objects::row_choices::{choice_of, plain_choices, Names};
+use crate::objects::row_choices::{choice_of, plain_choices, ChoiceNaming};
 use crate::objects::setlist::Setlist;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
 use crate::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// Where a song stands: its set.
-pub struct SongSurroundings<'a> {
+pub struct SongContext<'a> {
     pub set: &'a Setlist,
 }
 
@@ -40,7 +41,7 @@ impl SongField {
     }
 
     /// The field's row on the song's page.
-    pub fn row<'a>(self) -> SettingRow<Song, SongSurroundings<'a>> {
+    pub fn row<'a>(self) -> SettingRow<Song, SongContext<'a>> {
         let (label, allowed, control) = match self {
             SongField::Tempo => (
                 labels::MSG_TEMPO_LABEL,
@@ -105,53 +106,53 @@ impl SongField {
 }
 
 /// Choices of words written alike in a fixed list, in its order.
-fn listed(words: &[&str], names: Names) -> Vec<ShownChoice> {
+fn listed(words: &[&str], names: ChoiceNaming) -> Vec<ShownChoice> {
     words.iter().map(|word| choice_of(word, names)).collect()
 }
 
-fn time_signatures(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    listed(TIME_SIGNATURE_CHOICES, Names::AsWritten)
+fn time_signatures(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
+    listed(TIME_SIGNATURE_CHOICES, ChoiceNaming::AsWritten)
 }
 
-fn entry_sizes(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    listed(STEP_SIZE_CHOICES, Names::AsWritten)
+fn entry_sizes(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
+    listed(STEP_SIZE_CHOICES, ChoiceNaming::AsWritten)
 }
 
-fn scales(_song: &Song, around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    let scales = around.set.items(Section::SCALES);
+fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<ShownChoice> {
+    let scales = around.set.items(SetSectionWords::SCALES);
     let names: Vec<String> = scales.iter().map(|(name, _)| name.clone()).collect();
     plain_choices(&names)
 }
 
 /// The factory grooves, then the set's own.
-fn grooves(_song: &Song, around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
+fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<ShownChoice> {
     let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
-    for (name, _) in around.set.items(Section::GROOVES) {
+    for (name, _) in around.set.items(SetSectionWords::GROOVES) {
         names.push(name.clone());
     }
     plain_choices(&names)
 }
 
-fn genres(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    listed(GENRES, Names::AsWritten)
+fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
+    listed(GENRES, ChoiceNaming::AsWritten)
 }
 
 /// The subgenres of the song's genre; none where it names no genre or one with none.
-fn subgenres(song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
+fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
     let genre = song.genre();
     let found = SUBGENRES.iter().find(|(found, _)| Some(*found) == genre.as_deref());
-    listed(found.map_or(&[], |(_, subgenres)| subgenres), Names::AsWritten)
+    listed(found.map_or(&[], |(_, subgenres)| subgenres), ChoiceNaming::AsWritten)
 }
 
-fn responses(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    listed(LIVE_RESPONSIVENESSES, Names::Named(shown_name_of::<LiveResponsiveness>))
+fn responses(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
+    listed(LIVE_RESPONSIVENESSES, ChoiceNaming::Named(shown_name_of::<LiveResponsiveness>))
 }
 
-fn tracks(song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
+fn tracks(song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
     let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
     plain_choices(&names)
 }
 
-fn visualizers(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
-    listed(VISUALIZER_NAMES, Names::Named(shown_name_of::<Visualizer>))
+fn visualizers(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
+    listed(VISUALIZER_NAMES, ChoiceNaming::Named(shown_name_of::<Visualizer>))
 }

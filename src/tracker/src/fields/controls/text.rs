@@ -54,7 +54,7 @@ impl Control for TypedText {
     }
 
     fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::What::EDIT)
+        Enter::with_legend(legends::LegendWord::EDIT)
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {

@@ -5,23 +5,23 @@
 
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format::Restart;
+use crate::file::constants::file_format::GeneratorRestart;
 use crate::objects::named_choice::NamedChoice;
 
-impl NamedChoice for Restart {
-    fn every() -> &'static [Restart] {
-        &[Restart::EveryClip, Restart::OnNewScene, Restart::WholeSong]
+impl NamedChoice for GeneratorRestart {
+    fn every() -> &'static [GeneratorRestart] {
+        &[GeneratorRestart::EveryClip, GeneratorRestart::OnNewScene, GeneratorRestart::WholeSong]
     }
 
     fn word(self) -> &'static str {
-        Restart::word(self)
+        GeneratorRestart::word(self)
     }
 
     fn shown_name(self) -> &'static str {
         match self {
-            Restart::EveryClip => labels::MSG_EVERY_CLIP_RESTART,
-            Restart::OnNewScene => labels::MSG_ON_NEW_SCENE_RESTART,
-            Restart::WholeSong => labels::MSG_WHOLE_SONG_RESTART,
+            GeneratorRestart::EveryClip => labels::MSG_EVERY_CLIP_RESTART,
+            GeneratorRestart::OnNewScene => labels::MSG_ON_NEW_SCENE_RESTART,
+            GeneratorRestart::WholeSong => labels::MSG_WHOLE_SONG_RESTART,
         }
     }
 }

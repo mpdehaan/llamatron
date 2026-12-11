@@ -12,7 +12,7 @@ use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCIT
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, named, reprs, Value};
+use llamatron_strings::{errors, named, reprs, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
@@ -21,11 +21,11 @@ use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHAR
 use crate::ValueError;
 
 /// A number as Python's repr writes it, for a message.
-pub fn number_value(number: &Number) -> Value {
+pub fn number_value(number: &Number) -> TemplateValue {
     match number {
-        Number::Whole(whole) => Value::Whole(*whole as i64),
-        Number::Float(float) => Value::Float(*float),
-        Number::Exact(rational) => Value::Text(named(
+        Number::Whole(whole) => TemplateValue::Whole(*whole as i64),
+        Number::Float(float) => TemplateValue::Float(*float),
+        Number::Exact(rational) => TemplateValue::Text(named(
             reprs::REPR_RATIONAL,
             &[
                 (fill::NUMERATOR, (rational.numerator()).to_string().into()),
@@ -143,7 +143,7 @@ impl Note {
                 errors::ERR_OUTSIDE_MIDI,
                 &[
                     (file_format::FileLayout::NAME, name.into()),
-                    (file_format::Row::OCTAVE, octave_number.into()),
+                    (file_format::PatternRowWords::OCTAVE, octave_number.into()),
                     (problem_keys::NUMBER, midi_number.into()),
                 ],
             )));

@@ -8,10 +8,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
 
-use crate::file::constants::file_format::{RampPart, ShapePart};
+use crate::file::constants::file_format::{RampPartWords, ShapePartWords};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
-use crate::schema::validation::{time_length, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 /// The name of one part of a shape, its shape's word and the part's joined by an underscore.
 pub(crate) fn part_name(shape: &str, part: &str) -> String {
@@ -45,7 +45,7 @@ pub trait ShapesSettings {
     /// A shape's end, in percent; None where the generator leaves it out.
     fn shape_end(&self, shape: &str) -> Option<Rational>;
     /// How long a shape takes; None where it takes its run.
-    fn shape_over(&self, shape: &str) -> Option<TimeLength>;
+    fn shape_over(&self, shape: &str) -> Option<BarsOrLength>;
     /// What a shape does after it has taken its length; None where the generator leaves it out.
     fn shape_then(&self, shape: &str) -> Option<String>;
     /// How much louder the Swell plays an accented step; nothing where the generator leaves it out.
@@ -56,24 +56,24 @@ pub trait ShapesSettings {
 
 impl ShapesSettings for GeneratorSettings {
     fn own_shape_start(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPart::START)).and_then(Data::as_i64)
+        self.stored_value(&part_name(shape, RampPartWords::START)).and_then(Data::as_i64)
     }
 
     fn own_shape_end(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPart::END)).and_then(Data::as_i64)
+        self.stored_value(&part_name(shape, RampPartWords::END)).and_then(Data::as_i64)
     }
 
     fn own_shape_over(&self, shape: &str) -> Option<String> {
-        self.written_text(&part_name(shape, RampPart::OVER))
+        self.written_text(&part_name(shape, RampPartWords::OVER))
     }
 
     fn set_shape_over(&mut self, shape: &str, length: Option<String>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPart::OVER);
+        let name = part_name(shape, RampPartWords::OVER);
         self.put(&name, Data::optional_text(length))
     }
 
     fn set_shape_then(&mut self, shape: &str, then: Option<String>) -> Result<(), Refusal> {
-        let name = part_name(shape, ShapePart::THEN);
+        let name = part_name(shape, ShapePartWords::THEN);
         self.put(&name, Data::optional_text(then))
     }
 
@@ -86,15 +86,15 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn shape_start(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPart::START)).and_then(percent)
+        self.stored_value(&part_name(shape, RampPartWords::START)).and_then(percent)
     }
 
     fn shape_end(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPart::END)).and_then(percent)
+        self.stored_value(&part_name(shape, RampPartWords::END)).and_then(percent)
     }
 
-    fn shape_over(&self, shape: &str) -> Option<TimeLength> {
-        let written = self.stored_value(&part_name(shape, RampPart::OVER))?;
+    fn shape_over(&self, shape: &str) -> Option<BarsOrLength> {
+        let written = self.stored_value(&part_name(shape, RampPartWords::OVER))?;
         if written.is_null() {
             return None;
         }
@@ -102,7 +102,7 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn shape_then(&self, shape: &str) -> Option<String> {
-        self.written_text(&part_name(shape, ShapePart::THEN)).filter(|then| !then.is_empty())
+        self.written_text(&part_name(shape, ShapePartWords::THEN)).filter(|then| !then.is_empty())
     }
 
     fn swell_accent(&self) -> i64 {
@@ -110,12 +110,12 @@ impl ShapesSettings for GeneratorSettings {
     }
 
     fn set_shape_start(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPart::START);
+        let name = part_name(shape, RampPartWords::START);
         self.put(&name, Data::optional_whole(percent))
     }
 
     fn set_shape_end(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPart::END);
+        let name = part_name(shape, RampPartWords::END);
         self.put(&name, Data::optional_whole(percent))
     }
 }

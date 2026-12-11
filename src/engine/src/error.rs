@@ -5,7 +5,7 @@
 
 use std::fmt::Display;
 
-use llamatron_strings::{named, Value};
+use llamatron_strings::{named, TemplateValue};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderError {
@@ -20,9 +20,9 @@ pub type Rendered<T> = Result<T, RenderError>;
 #[cold]
 #[inline(never)]
 pub fn refused(template: &str, fields: &[(&str, &dyn Display)]) -> RenderError {
-    let mut values: Vec<(&str, Value)> = Vec::new();
+    let mut values: Vec<(&str, TemplateValue)> = Vec::new();
     for (name, shown) in fields {
-        values.push((name, Value::Text(shown.to_string())));
+        values.push((name, TemplateValue::Text(shown.to_string())));
     }
     RenderError::Refused(named(template, &values))
 }

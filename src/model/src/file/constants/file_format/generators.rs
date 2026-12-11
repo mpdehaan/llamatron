@@ -65,9 +65,9 @@ impl DriftDirection {
 
 pub static DRIFT_DIRECTIONS: &[&str] = &["forward", "loop", "pendulum", "brownian"];
 
-pub struct NamedProgression;
+pub struct NamedProgressionWords;
 
-impl NamedProgression {
+impl NamedProgressionWords {
     pub const POP: &'static str = "pop";
     pub const FIFTIES: &'static str = "fifties";
     pub const SAD_POP: &'static str = "sad_pop";
@@ -103,9 +103,9 @@ impl StrumDirection {
     pub const DOWN_UP: &'static str = "down_up";
 }
 
-pub struct Tuning;
+pub struct TuningWords;
 
-impl Tuning {
+impl TuningWords {
     pub const STANDARD: &'static str = "standard";
     pub const DROP_D: &'static str = "drop_d";
     pub const OPEN_G: &'static str = "open_g";
@@ -151,9 +151,9 @@ impl Approach {
 
 pub static APPROACHES: &[&str] = &["off", "from_below", "from_above"];
 
-pub struct Stroke;
+pub struct StrokeWords;
 
-impl Stroke {
+impl StrokeWords {
     pub const NOTHING: &'static str = "nothing";
     pub const DOWN: &'static str = "down";
     pub const UP: &'static str = "up";
@@ -185,9 +185,9 @@ pub static STROKES: &[&str] = &[
     "string_4",
 ];
 
-pub struct ReadyBar;
+pub struct ReadyBarWords;
 
-impl ReadyBar {
+impl ReadyBarWords {
     pub const FOLK_STRUM: &'static str = "folk_strum";
     pub const BOOM_CHICK: &'static str = "boom_chick";
     pub const TRAVIS_PICK: &'static str = "travis_pick";
@@ -218,41 +218,45 @@ impl ReadyBar {
 
 /// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Restart {
+pub enum GeneratorRestart {
     EveryClip,
     OnNewScene,
     WholeSong,
 }
 
-impl Restart {
+impl GeneratorRestart {
     /// Every Restart, in the order a page offers them.
-    pub const ALL: [Restart; 3] = [Restart::EveryClip, Restart::OnNewScene, Restart::WholeSong];
+    pub const ALL: [GeneratorRestart; 3] =
+        [GeneratorRestart::EveryClip, GeneratorRestart::OnNewScene, GeneratorRestart::WholeSong];
 
     /// The word a set's file writes the Restart as.
     pub const fn word(self) -> &'static str {
         match self {
-            Restart::EveryClip => "every_clip",
-            Restart::OnNewScene => "on_new_scene",
-            Restart::WholeSong => "whole_song",
+            GeneratorRestart::EveryClip => "every_clip",
+            GeneratorRestart::OnNewScene => "on_new_scene",
+            GeneratorRestart::WholeSong => "whole_song",
         }
     }
 
     /// The Restart a word of a set's file names, or None for a word that names none.
-    pub fn named(word: &str) -> Option<Restart> {
-        Restart::ALL.into_iter().find(|restart| restart.word() == word)
+    pub fn named(word: &str) -> Option<GeneratorRestart> {
+        GeneratorRestart::ALL.into_iter().find(|restart| restart.word() == word)
     }
 }
 
-pub static RESTARTS: &[&str] =
-    &[Restart::EveryClip.word(), Restart::OnNewScene.word(), Restart::WholeSong.word()];
+pub static RESTARTS: &[&str] = &[
+    GeneratorRestart::EveryClip.word(),
+    GeneratorRestart::OnNewScene.word(),
+    GeneratorRestart::WholeSong.word(),
+];
 
 pub const GENERATOR_RESTART: &str = "restart";
 
 pub const GENERATOR_ENABLED: &str = "enabled";
 
-pub struct AccompanimentSetting;
+pub struct AccompanimentWords;
 
-impl AccompanimentSetting {
+impl AccompanimentWords {
     pub const RESTART: &'static str = "restart";
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
@@ -349,18 +353,18 @@ impl AccompanimentStyle {
     }
 }
 
-pub struct Quality;
+pub struct ChordQualityWords;
 
-impl Quality {
+impl ChordQualityWords {
     pub const MAJOR: &'static str = "major";
     pub const MINOR: &'static str = "minor";
     pub const DIMINISHED: &'static str = "diminished";
     pub const AUGMENTED: &'static str = "augmented";
 }
 
-pub struct Shape;
+pub struct ShapeWords;
 
-impl Shape {
+impl ShapeWords {
     pub const DENSITY: &'static str = "density";
     pub const SWELL: &'static str = "swell";
     pub const ARTICULATE: &'static str = "articulate";
@@ -370,9 +374,9 @@ pub static SHAPES: &[&str] = &["density", "swell", "articulate"];
 
 pub static PLACED_SHAPES: &[&str] = &["density", "articulate"];
 
-pub struct ShapePart;
+pub struct ShapePartWords;
 
-impl ShapePart {
+impl ShapePartWords {
     pub const THEN: &'static str = "then";
 }
 

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An instrument: its settings, its kinds and roles, and its keyswitches.
 
-pub struct InstrumentSetting;
+pub struct InstrumentWords;
 
-impl InstrumentSetting {
+impl InstrumentWords {
     pub const DEVICE: &'static str = "device";
     pub const CHANNEL: &'static str = "channel";
     pub const GM_SOUND: &'static str = "gm_sound";
@@ -53,9 +53,9 @@ pub static INSTRUMENT_KINDS: &[&str] = &[
 
 pub static INSTRUMENT_ROLES: &[&str] = &["normal", "percussion"];
 
-pub struct KeyswitchSetting;
+pub struct KeyswitchWords;
 
-impl KeyswitchSetting {
+impl KeyswitchWords {
     pub const NOTE: &'static str = "note";
 }
 

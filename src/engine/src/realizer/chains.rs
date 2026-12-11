@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::editing::described::HasLayout as _;
-use llamatron_model::file::constants::file_format::{GeneratorKind, Restart};
+use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -44,7 +44,7 @@ pub struct ChainStep {
 
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
-    pub fn restart(&self) -> Option<Restart> {
+    pub fn restart(&self) -> Option<GeneratorRestart> {
         self.settings.restart()
     }
 }
@@ -142,7 +142,7 @@ impl<'a> SongRealizer<'a> {
         &self,
         clip: ClipAt<'_, 'a>,
         key: &GeneratorKey,
-        restart: Option<Restart>,
+        restart: Option<GeneratorRestart>,
     ) -> Rendered<Continuation> {
         let offset = self.run_offset(clip.scene, restart)?;
         let start = self.run_start(clip.scene, restart);

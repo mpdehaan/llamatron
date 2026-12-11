@@ -15,12 +15,12 @@ use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentSetting, LiveResponsiveness, PatternSetting, Section, SongSetting,
-    FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentWords, LiveResponsivenessWords, PatternWords, SetSectionWords,
+    SongWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
-use llamatron_model::objects::instrument_settings::{instrument_label, HoldingTrack};
+use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::Pattern;
@@ -416,13 +416,14 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let direction = held.direction().unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+    let direction =
+        held.direction().unwrap_or_else(|| file_format::StepDirectionWords::FORWARD.to_string());
     let passes = passes_to_come_round(held.step_count() as usize, &direction);
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let setting = instrument_setting(instrument);
     let mut data = setlist.to_data();
-    let Some(Data::Map(mut songs)) = data.get(Section::SONGS).cloned() else {
+    let Some(Data::Map(mut songs)) = data.get(SetSectionWords::SONGS).cloned() else {
         return Err(song_name);
     };
     for (name, song) in &mut songs {
@@ -438,7 +439,7 @@ fn pattern_copy(
             one_clip_song(song, &clip);
         }
     }
-    data.set(Section::SONGS, Data::Map(songs));
+    data.set(SetSectionWords::SONGS, Data::Map(songs));
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
@@ -447,7 +448,7 @@ fn pattern_copy(
 
 /// What an instrument's starting preview is for: a kit on a kit track, or else what its sound plays.
 fn preview_kind(document: &Document, held: &Instrument, key: &str) -> PreviewKind {
-    let on = HoldingTrack::of_key(key);
+    let on = InstrumentOwner::of_key(key);
     let track = on.and_then(|on| document.setlist().song(on.song)?.track(on.track));
     if track.map(Track::kind) == Some(TrackKind::Kit) {
         return PreviewKind::Kit;
@@ -495,29 +496,29 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
     let song_name = document.current_song_name().to_string();
     let kind = Pattern::from_data(pattern).map_err(|problem| problem.message)?.kind();
     let patterns: Vec<&str> =
-        setlist.items(Section::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
+        setlist.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
     let pattern_name = unique_name(names::MSG_PREVIEW_PATTERN_NAME, &patterns);
     let mut data = setlist.to_data();
-    let mut held = data.get(Section::PATTERNS).cloned().unwrap_or(Data::Map(Vec::new()));
+    let mut held = data.get(SetSectionWords::PATTERNS).cloned().unwrap_or(Data::Map(Vec::new()));
     if let Data::Map(pairs) = &mut held {
         pairs.push((Data::text(&pattern_name), pattern.clone()));
     }
-    data.set(Section::PATTERNS, held);
+    data.set(SetSectionWords::PATTERNS, held);
     let mut scale = None;
     if !kind.is_drum() {
         let scales: Vec<&str> =
-            setlist.items(Section::SCALES).iter().map(|(name, _)| name.as_str()).collect();
+            setlist.items(SetSectionWords::SCALES).iter().map(|(name, _)| name.as_str()).collect();
         let name = unique_name(names::MSG_PREVIEW_SCALE_NAME, &scales);
-        let mut held = data.get(Section::SCALES).cloned().unwrap_or(Data::Map(Vec::new()));
+        let mut held = data.get(SetSectionWords::SCALES).cloned().unwrap_or(Data::Map(Vec::new()));
         if let (Data::Map(pairs), Some(preview_scale)) = (&mut held, preview_scale) {
             pairs.push((Data::text(&name), preview_scale.to_data()));
         }
-        data.set(Section::SCALES, held);
+        data.set(SetSectionWords::SCALES, held);
         scale = Some(name);
     }
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
-    let Some(Data::Map(mut songs)) = data.get(Section::SONGS).cloned() else {
+    let Some(Data::Map(mut songs)) = data.get(SetSectionWords::SONGS).cloned() else {
         return Err(song_name);
     };
     for (name, song) in &mut songs {
@@ -533,7 +534,7 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
             one_clip_song(song, &clip);
         }
     }
-    data.set(Section::SONGS, Data::Map(songs));
+    data.set(SetSectionWords::SONGS, Data::Map(songs));
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
@@ -556,8 +557,8 @@ fn instrument_setting(instrument: &ListenedInstrument) -> Data {
     match instrument {
         ListenedInstrument::New(kind) => new_instrument(*kind),
         ListenedInstrument::Held(key) => Data::map_of(vec![
-            (InstrumentSetting::KIND, Data::text(InstrumentKind::OTHER_TRACK)),
-            (InstrumentSetting::TRACK, Data::text(instrument_label(key))),
+            (InstrumentWords::KIND, Data::text(InstrumentKind::OTHER_TRACK)),
+            (InstrumentWords::TRACK, Data::text(instrument_label(key))),
         ]),
     }
 }
@@ -567,47 +568,47 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     let PreviewClip { track, instrument, kind, pattern, passes, scale } = *preview;
     let mut track_data = Data::Map(Vec::new());
     if let Some(instrument) = instrument {
-        track_data.set(file_format::TrackSetting::INSTRUMENT, instrument.clone());
+        track_data.set(file_format::TrackWords::INSTRUMENT, instrument.clone());
     }
     match kind {
         TrackKind::Normal => {}
-        TrackKind::Drum => track_data.set(file_format::TrackSetting::DRUM, Data::Bool(true)),
-        TrackKind::Kit => track_data.set(file_format::TrackSetting::KIT, Data::Bool(true)),
+        TrackKind::Drum => track_data.set(file_format::TrackWords::DRUM, Data::Bool(true)),
+        TrackKind::Kit => track_data.set(file_format::TrackWords::KIT, Data::Bool(true)),
     }
-    let mut song_tracks = match song.get(Section::TRACKS) {
+    let mut song_tracks = match song.get(SetSectionWords::TRACKS) {
         Some(Data::Map(pairs)) => pairs.clone(),
         _ => Vec::new(),
     };
     song_tracks.push((Data::text(track), track_data));
-    song.set(Section::TRACKS, Data::Map(song_tracks));
+    song.set(SetSectionWords::TRACKS, Data::Map(song_tracks));
     let mut clip =
-        Data::Map(vec![(Data::text(file_format::ClipSlotSetting::PATTERN), Data::text(pattern))]);
+        Data::Map(vec![(Data::text(file_format::ClipSlotWords::PATTERN), Data::text(pattern))]);
     if passes != ONE_PASS {
-        clip.set(file_format::SceneSetting::REPEAT, Data::whole(passes));
+        clip.set(file_format::SceneWords::REPEAT, Data::whole(passes));
     }
     if let Some(scale) = scale {
-        clip.set(SongSetting::SCALE, Data::text(scale));
+        clip.set(SongWords::SCALE, Data::text(scale));
     }
     // A scene's data holds its clips by their tracks' names, as the set's data does, not the file's list of clips.
     let clips = Data::Map(vec![(Data::text(track), clip)]);
     song.set(
-        Section::SCENES,
-        Data::List(vec![Data::Map(vec![(Data::text(Section::TRACKS), clips)])]),
+        SetSectionWords::SCENES,
+        Data::List(vec![Data::Map(vec![(Data::text(SetSectionWords::TRACKS), clips)])]),
     );
-    song.set(SongSetting::LIVE_RESPONSIVENESS, Data::text(LiveResponsiveness::CLIP_RESTART));
+    song.set(SongWords::LIVE_RESPONSIVENESS, Data::text(LiveResponsivenessWords::CLIP_RESTART));
 }
 
 /// The data of a kit pattern that hits one sound on its only step.
 fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
     let voice = Data::map_of(vec![
         (KitVoiceWords::SOUND, Data::whole(sound)),
-        (file_format::Row::VELOCITY, Data::List(vec![Data::whole(velocity)])),
+        (file_format::PatternRowWords::VELOCITY, Data::List(vec![Data::whole(velocity)])),
     ]);
     Data::map_of(vec![
-        (PatternSetting::STEPS, Data::Whole(1)),
-        (PatternSetting::STEP_SIZE, Data::text(HIT_STEP_SIZE)),
-        (PatternSetting::KIT, Data::Bool(true)),
-        (PatternSetting::VOICES, Data::List(vec![voice])),
+        (PatternWords::STEPS, Data::Whole(1)),
+        (PatternWords::STEP_SIZE, Data::text(HIT_STEP_SIZE)),
+        (PatternWords::KIT, Data::Bool(true)),
+        (PatternWords::VOICES, Data::List(vec![voice])),
     ])
 }
 
@@ -619,15 +620,15 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
         .map(|number| SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
         .collect();
     let mut data = Data::Map(Vec::new());
-    data.set(PatternSetting::STEPS, Data::Whole(numbers.len() as i128));
-    data.set(file_format::SetlistSetting::STEP_SIZE, Data::text(step_size));
-    data.set(file_format::TrackSetting::DRUM, Data::Bool(true));
+    data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
+    data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
+    data.set(file_format::TrackWords::DRUM, Data::Bool(true));
     data.set(
-        file_format::Row::DEGREE,
+        file_format::PatternRowWords::DEGREE,
         Data::List(names.iter().map(|name| Data::text(&name[..1])).collect()),
     );
     data.set(
-        file_format::Row::ACCIDENTAL,
+        file_format::PatternRowWords::ACCIDENTAL,
         Data::List(
             names
                 .iter()
@@ -636,7 +637,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
         ),
     );
     data.set(
-        file_format::Row::OCTAVE,
+        file_format::PatternRowWords::OCTAVE,
         Data::List(
             numbers
                 .iter()
@@ -645,7 +646,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
         ),
     );
     data.set(
-        file_format::TrackSetting::VELOCITY,
+        file_format::TrackWords::VELOCITY,
         Data::List(numbers.iter().map(|_| Data::Whole(TRIAL_VELOCITY)).collect()),
     );
     data
@@ -730,7 +731,7 @@ fn pattern_route(copy: &Document, instrument: &ListenedInstrument, track: &str) 
     match instrument {
         ListenedInstrument::Held(key) => instrument_route(copy, key, track),
         ListenedInstrument::New(_) => {
-            let held = HoldingTrack { song: copy.current_song_name(), track };
+            let held = InstrumentOwner { song: copy.current_song_name(), track };
             instrument_route(copy, &held.key(), track)
         }
     }
@@ -756,7 +757,8 @@ mod tests {
     fn every_preview_holds_its_clip() {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let with_synths = Document::new(set, None);
-        let leads_instrument = HoldingTrack { song: with_synths.current_song_name(), track: LEAD };
+        let leads_instrument =
+            InstrumentOwner { song: with_synths.current_song_name(), track: LEAD };
         let OneClip { copy, track, .. } = instrument_copy(&with_synths, &leads_instrument.key())
             .expect("the instrument is in the set");
         assert!(
@@ -778,7 +780,7 @@ mod tests {
     fn a_pattern_loaded_over_a_preview_plays_in_its_own_scale() {
         let (tune, c_major) = ("tune", "c_major");
         let mut document = Document::new(read_set("pages/clip_of_two_patterns.yml"), None);
-        let lead = HoldingTrack { song: document.current_song_name(), track: LEAD }.key();
+        let lead = InstrumentOwner { song: document.current_song_name(), track: LEAD }.key();
         document.change_set(|setlist| {
             let held = setlist.instrument_mut(&lead).expect("the instrument");
             held.make_preview(PreviewKind::Melody);

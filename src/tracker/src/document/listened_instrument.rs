@@ -4,9 +4,9 @@
 //! Finds the instrument that Listen plays a pattern through: the one of a track that plays the pattern, else the one of
 //! the song's Default Preview Instrument, else a new track's.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::objects::instrument_settings::HoldingTrack;
+use llamatron_model::objects::instrument_settings::InstrumentOwner;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -26,7 +26,7 @@ pub enum ListenedInstrument {
 /// The key of the instrument a track of a song plays through.
 pub fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
     let owner = setlist.song(song)?.instrument_owner(track)?;
-    Some(HoldingTrack { song, track: owner }.key())
+    Some(InstrumentOwner { song, track: owner }.key())
 }
 
 impl Document {
@@ -35,7 +35,7 @@ impl Document {
         let song = self.song();
         let plays = |track: &str| {
             song.scenes().iter().any(|scene| {
-                let tracks = tracks_naming_in(scene, Section::PATTERNS, pattern);
+                let tracks = tracks_naming_in(scene, SetSectionWords::PATTERNS, pattern);
                 tracks.iter().any(|found| found == track)
             })
         };

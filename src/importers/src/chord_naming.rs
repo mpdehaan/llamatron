@@ -276,9 +276,9 @@ fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<
 
 fn doubled_notes(doubling: &str) -> (isize, Option<isize>, i64) {
     match doubling {
-        file_format::Doubling::LOW_UP => (0, Some(1), 1),
-        file_format::Doubling::ALL_UP => (0, None, 1),
-        file_format::Doubling::ALL_DOWN => (0, None, -1),
+        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
+        file_format::DoublingWords::ALL_UP => (0, None, 1),
+        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
         _ => (-1, None, -1),
     }
 }

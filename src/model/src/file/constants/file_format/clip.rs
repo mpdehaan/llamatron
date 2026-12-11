@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A clip's settings, with the orders its patterns play in, its follow actions and its morph's styles.
 
-pub struct ClipSlotSetting;
+pub struct ClipSlotWords;
 
-impl ClipSlotSetting {
+impl ClipSlotWords {
     pub const NAME: &'static str = "name";
     pub const PATTERN: &'static str = "pattern";
     pub const PATTERNS: &'static str = "patterns";
@@ -31,9 +31,9 @@ impl ClipSlotSetting {
     pub const RESET_DRAWS: &'static str = "reset_draws";
 }
 
-pub struct PatternOrder;
+pub struct PatternOrderWords;
 
-impl PatternOrder {
+impl PatternOrderWords {
     pub const FORWARD: &'static str = "forward";
     pub const REVERSE_A: &'static str = "reverse_a";
     pub const REVERSE_B: &'static str = "reverse_b";
@@ -46,9 +46,9 @@ impl PatternOrder {
 pub static PATTERN_ORDERS: &[&str] =
     &["forward", "reverse_a", "reverse_b", "alternate", "pendulum", "random", "first_then_random"];
 
-pub struct FollowAction;
+pub struct FollowActionWords;
 
-impl FollowAction {
+impl FollowActionWords {
     pub const WITH_SCENE: &'static str = "with_scene";
     pub const NEXT: &'static str = "next";
     pub const OFF: &'static str = "off";

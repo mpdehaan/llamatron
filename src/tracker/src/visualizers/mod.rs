@@ -168,7 +168,7 @@ mod tests {
             ],
             seconds_per_beat: REFERENCE_SECONDS_PER_BEAT,
             beats: 0.0,
-            names: vec![file_format::Row::BASS.to_string(), spec::DRUMS.to_string()],
+            names: vec![file_format::PatternRowWords::BASS.to_string(), spec::DRUMS.to_string()],
         }
     }
 

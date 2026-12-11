@@ -9,16 +9,16 @@ use crate::objects::naming::copy_name;
 
 /// The names taken so far, the patterns a clip has played, and the copies to make, each the pattern copied and the
 /// copy's name.
-pub(crate) struct Fracturing {
+pub(crate) struct PatternCopies {
     taken: Vec<String>,
     seen: Vec<String>,
     copies: Vec<(String, String)>,
 }
 
-impl Fracturing {
+impl PatternCopies {
     /// Starts with the names of the set's patterns taken.
-    pub(crate) fn of(taken: Vec<String>) -> Fracturing {
-        Fracturing { taken, seen: Vec::new(), copies: Vec::new() }
+    pub(crate) fn of(taken: Vec<String>) -> PatternCopies {
+        PatternCopies { taken, seen: Vec::new(), copies: Vec::new() }
     }
 
     /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice

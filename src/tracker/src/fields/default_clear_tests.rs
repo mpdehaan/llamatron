@@ -4,7 +4,7 @@
 //! `Bksp` on a field returns its setting to what it plays when left out, on every page drawn from an object's rows: a
 //! walk down each page's fields, on the pages each step brings to the shared builder.
 
-use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, press, Screen};
 use llamatron_synthesis::constants::spec::DRUMS;
@@ -55,7 +55,7 @@ fn checked_fields(mut tracker: Tracker) -> usize {
 
 /// The instrument page's Kit tab, opened from a kit pattern, the cursor on its first voice's settings.
 fn kit_tab() -> Tracker {
-    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS);
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS);
     press(&mut tracker, &KitGrid::INSTRUMENT);
     tracker.process_requests();
     let first_voice = labels::MSG_KIT_VOICE_NAMES[0];

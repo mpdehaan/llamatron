@@ -4,7 +4,7 @@
 //! The main screen, a grid of buttons that open the pages.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::fields::field_page::FieldPage;
@@ -48,7 +48,7 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    Section::CHAINS,
+    SetSectionWords::CHAINS,
 ];
 
 /// A row's buttons from left to right, None where there is no button.
@@ -297,10 +297,10 @@ impl MainPage {
             );
         }
         let section = [
-            (&Keys::SONGS, Section::SONGS),
-            (&Keys::PATTERNS, Section::PATTERNS),
-            (&Keys::SCALES, Section::SCALES),
-            (&Keys::GROOVES, Section::GROOVES),
+            (&Keys::SONGS, SetSectionWords::SONGS),
+            (&Keys::PATTERNS, SetSectionWords::PATTERNS),
+            (&Keys::SCALES, SetSectionWords::SCALES),
+            (&Keys::GROOVES, SetSectionWords::GROOVES),
         ]
         .into_iter()
         .find(|(cell, _)| is_same_button(cell, binding))

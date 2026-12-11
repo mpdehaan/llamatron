@@ -22,8 +22,8 @@ impl NamedChoice for OctaveLabels {
 
     fn word(self) -> &'static str {
         match self {
-            OctaveLabels::Live => file_format::OctaveLabels::LIVE,
-            OctaveLabels::Llamatron => file_format::OctaveLabels::LLAMATRON,
+            OctaveLabels::Live => file_format::OctaveLabelsWords::LIVE,
+            OctaveLabels::Llamatron => file_format::OctaveLabelsWords::LLAMATRON,
         }
     }
 

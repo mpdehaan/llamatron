@@ -26,8 +26,8 @@ impl NamedChoice for RampWay {
 
     fn word(self) -> &'static str {
         match self {
-            RampWay::In => file_format::RampWay::IN,
-            RampWay::Out => file_format::RampWay::OUT,
+            RampWay::In => file_format::RampWayWords::IN,
+            RampWay::Out => file_format::RampWayWords::OUT,
         }
     }
 
@@ -54,9 +54,9 @@ impl NamedChoice for RampPart {
 
     fn word(self) -> &'static str {
         match self {
-            RampPart::Start => file_format::RampPart::START,
-            RampPart::End => file_format::RampPart::END,
-            RampPart::Over => file_format::RampPart::OVER,
+            RampPart::Start => file_format::RampPartWords::START,
+            RampPart::End => file_format::RampPartWords::END,
+            RampPart::Over => file_format::RampPartWords::OVER,
         }
     }
 
@@ -70,19 +70,19 @@ impl NamedChoice for RampPart {
 }
 
 /// A ramp's three keys: the percent it starts and ends at, of a kind of its own, and the bars it takes.
-pub struct RampKeys<K: ValueKind> {
+pub struct RampSettings<K: ValueKind> {
     pub start: SettingDeclaration<K>,
     pub end: SettingDeclaration<K>,
     pub over: SettingDeclaration<WholeKind>,
 }
 
-impl<K: ValueKind> RampKeys<K> {
+impl<K: ValueKind> RampSettings<K> {
     /// The key of a part, by the file's word for it.
     pub fn id_of(&self, part: &str) -> Option<SettingId> {
         let parts = [
-            (file_format::RampPart::START, self.start.id()),
-            (file_format::RampPart::END, self.end.id()),
-            (file_format::RampPart::OVER, self.over.id()),
+            (file_format::RampPartWords::START, self.start.id()),
+            (file_format::RampPartWords::END, self.end.id()),
+            (file_format::RampPartWords::OVER, self.over.id()),
         ];
         parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
     }

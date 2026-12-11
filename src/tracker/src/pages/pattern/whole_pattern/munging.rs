@@ -431,9 +431,14 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
     let chords = app.document.setlist().pattern(&target.name).map_or(0, |pattern| {
         (0..target.steps)
             .filter(|step| {
-                crate::music::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
-                    && crate::music::patterns::value(pattern, file_format::Row::CHORD, *step)
-                        .is_some()
+                crate::music::patterns::value(pattern, file_format::PatternRowWords::DEGREE, *step)
+                    .is_some()
+                    && crate::music::patterns::value(
+                        pattern,
+                        file_format::PatternRowWords::CHORD,
+                        *step,
+                    )
+                    .is_some()
             })
             .count()
     });

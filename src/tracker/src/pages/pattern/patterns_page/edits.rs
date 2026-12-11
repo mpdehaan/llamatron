@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
@@ -90,8 +90,9 @@ impl PatternsPage {
         let group = self.chosen_group(app);
         let made_here = self.new_groups.clone();
         let then = Box::new(move |app: &mut App, kind: TrackKind, scale_length: Option<i64>| {
-            let taken = app.document.names_of(Section::PATTERNS);
-            let value = app.document.new_name(Section::PATTERNS, names::MSG_NEW_PATTERN_WORD);
+            let taken = app.document.names_of(SetSectionWords::PATTERNS);
+            let value =
+                app.document.new_name(SetSectionWords::PATTERNS, names::MSG_NEW_PATTERN_WORD);
             let (group, made_here) = (group.clone(), made_here.clone());
             let prompt =
                 UnusedName { title: messages::MSG_NEW_PATTERN_PROMPT, value: &value, taken };

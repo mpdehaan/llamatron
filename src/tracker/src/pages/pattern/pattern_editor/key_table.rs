@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pattern editor's keys, except those of the rows view's rows.
 
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument_previews;
 use llamatron_strings::errors;
 
@@ -310,7 +310,8 @@ impl PatternEditor {
     fn can_remove_step(&self, app: &App) -> bool {
         let rows = self.rows(app);
         let (_, cursor) = self.row_cursor(&rows);
-        let takes_letters = rows.pattern.is_drum() && cursor == RowName::Row(Row::DEGREE);
+        let takes_letters =
+            rows.pattern.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
         self.step_count(app) > 1 && !takes_letters
     }
 

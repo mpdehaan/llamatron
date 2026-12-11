@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
@@ -231,7 +231,7 @@ impl ClipPage {
 }
 
 fn has_grab_steps(pattern: &Pattern) -> bool {
-    let steps = pattern.row(file_format::Row::GRAB);
+    let steps = pattern.row(file_format::PatternRowWords::GRAB);
     steps.is_some_and(|steps| steps.iter().any(|step| step.is_true()))
 }
 
@@ -272,7 +272,7 @@ impl Named for ClipPage {
 impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &Renames) {
         self.index = renames.scene_index(self.index);
-        follow_name(&mut self.track, Section::TRACKS, renames);
+        follow_name(&mut self.track, SetSectionWords::TRACKS, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
@@ -367,7 +367,7 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
 }
 
 fn ask_new_name(app: &mut App, clip: &ClipRef) {
-    let suggested = app.document.new_name(Section::PATTERNS, &clip.track);
+    let suggested = app.document.new_name(SetSectionWords::PATTERNS, &clip.track);
     let clip = clip.clone();
     let prompt = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested);
     let dialog = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {

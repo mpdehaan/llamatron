@@ -10,7 +10,7 @@
 //! Note on top, the chord's top, its other notes an octave down, so that a melody keeps its line. A sound already a chord of
 //! more than one note is left as it is, and rests, rhythm, velocity and gates stay as written.
 
-use llamatron_model::file::constants::file_format::Quality;
+use llamatron_model::file::constants::file_format::ChordQualityWords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -22,10 +22,10 @@ use crate::sound::{triad_above, NoteSound, Sound};
 
 /// The half steps above the root of each fixed chord: its third and fifth, a power chord's fifth and octave.
 const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
-    (Quality::MAJOR, [4, 7]),
-    (Quality::MINOR, [3, 7]),
-    (Quality::AUGMENTED, [4, 8]),
-    (Quality::DIMINISHED, [3, 6]),
+    (ChordQualityWords::MAJOR, [4, 7]),
+    (ChordQualityWords::MINOR, [3, 7]),
+    (ChordQualityWords::AUGMENTED, [4, 8]),
+    (ChordQualityWords::DIMINISHED, [3, 6]),
     (generators::POWER, [7, 12]),
 ];
 
@@ -136,14 +136,17 @@ mod tests {
     fn auto_chord_builds_the_chord_asked_for() {
         let middle_c = Spelling { name: "C", octave: MIDDLE_OCTAVE };
         let root = Note::new(middle_c, Expression::default()).expect("C");
-        let c_major = Scale::new(root, ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR));
+        let c_major = Scale::new(
+            root,
+            ScaleType::named(ChordQualityWords::MAJOR).expect(ChordQualityWords::MAJOR),
+        );
         let from_scale = AutoChord { chord: generators::FROM_SCALE.to_string(), on_top: false };
         let c = c4();
         assert_eq!(
             midis(&from_scale.built(&c, Some(&c_major))),
             [c.midi, c.midi + MAJOR_THIRD, c.midi + PERFECT_FIFTH]
         );
-        let on_top = AutoChord { chord: Quality::MAJOR.to_string(), on_top: true };
+        let on_top = AutoChord { chord: ChordQualityWords::MAJOR.to_string(), on_top: true };
         assert_eq!(
             midis(&on_top.built(&c, None)),
             [c.midi - ROOT_UNDER_TOP, c.midi - THIRD_UNDER_TOP, c.midi]

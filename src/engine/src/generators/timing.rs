@@ -9,7 +9,7 @@
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 
 use crate::clip::Clip;
 use crate::error::Rendered;
@@ -34,8 +34,8 @@ impl StepRow {
         }
         let step = match settings.part_step(part) {
             None => pattern_step,
-            Some(TimeLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(TimeLength::Length(length)) => length,
+            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
         };
         Some(StepRow { steps, step })
     }

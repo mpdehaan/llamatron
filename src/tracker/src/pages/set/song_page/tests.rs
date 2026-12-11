@@ -53,7 +53,7 @@ fn tempo_shows_beats_a_minute_steps_by_a_beat_and_bksp_brings_back_the_default()
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = Rational::whole(i128::from(tempo + 1));
     assert_eq!(tracker.app.document.song().own_tempo(), Some(stepped));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(tracker.app.document.song().own_tempo(), None);
 }

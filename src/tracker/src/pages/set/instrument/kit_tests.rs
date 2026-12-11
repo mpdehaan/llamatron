@@ -4,7 +4,7 @@
 //! Tests the Instrument side of a kit.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{InstrumentSetting, SectionKind};
+use llamatron_model::file::constants::file_format::{InstrumentWords, SectionKindWords};
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
@@ -37,7 +37,7 @@ const SNARE_VOICE: usize = 2;
 
 /// The Oscillators tab of the drums track's kit, with the cursor on its first voice.
 fn kit() -> Tracker {
-    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS);
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS);
     press(&mut tracker, &KitGrid::INSTRUMENT);
     tracker.process_requests();
     go_down_to(&mut tracker, KICK);
@@ -48,7 +48,7 @@ fn kit() -> Tracker {
 fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
     let song = tracker.app.document.song();
     let data = song.track(DRUMS)?.own_instrument().to_data();
-    let oscillators = data.get(InstrumentSetting::SOUND)?.get(spec::OSCILLATORS)?.clone();
+    let oscillators = data.get(InstrumentWords::SOUND)?.get(spec::OSCILLATORS)?.clone();
     let voice = oscillators.get(spec::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
     voice.get(key).cloned()
 }

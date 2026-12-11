@@ -12,11 +12,11 @@
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Restart, ACCIDENTALS, TENSIONS};
+use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -65,7 +65,7 @@ impl<'a> ChordsPlan<'a> {
         ChordsPlan { settings }
     }
 
-    pub fn restart(&self) -> Option<Restart> {
+    pub fn restart(&self) -> Option<GeneratorRestart> {
         self.settings.restart()
     }
 
@@ -83,8 +83,8 @@ impl<'a> ChordsPlan<'a> {
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
         let every = match self.settings.every() {
-            TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-            TimeLength::Length(length) => length,
+            BarsOrLength::Bars(count) => bar * Rational::whole(count as i128),
+            BarsOrLength::Length(length) => length,
         };
         let chords = self.settings.progression_chords();
         let count = chords.len();

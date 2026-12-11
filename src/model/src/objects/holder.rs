@@ -10,7 +10,7 @@ use llamatron_core::data::Data;
 use crate::constants::problem_keys;
 use crate::objects::rename::Rename;
 use crate::schema::tables::settings::Setting;
-use crate::schema::validation::{check, taken, Context, InvalidValue};
+use crate::schema::validation::{check, taken, InvalidValue, KnownNames};
 
 /// A refusal of a file's data, with where in the file it was.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,7 +64,7 @@ impl Holder {
     pub fn read(
         table: &'static [Setting],
         data: &Data,
-        context: Option<&dyn Context>,
+        context: Option<&dyn KnownNames>,
         leaving_out: &[&str],
     ) -> Holder {
         let mut holder = Holder::empty(table);

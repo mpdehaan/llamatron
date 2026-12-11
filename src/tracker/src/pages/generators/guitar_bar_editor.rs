@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the bar of strokes of an Accompaniment generator.
 
-use llamatron_model::file::constants::file_format::{Stroke, STROKES};
+use llamatron_model::file::constants::file_format::{StrokeWords, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::constants::generators;
@@ -248,7 +248,7 @@ impl OneRow for GuitarBarEditor {
 
     fn add_step(&mut self, app: &mut App, step: usize) {
         let mut bar = self.bar(app);
-        bar.strokes.insert(step, Stroke::NOTHING.to_string());
+        bar.strokes.insert(step, StrokeWords::NOTHING.to_string());
         let accented = false;
         bar.accents.insert(step, accented);
         self.store(app, bar);

@@ -118,7 +118,12 @@ impl Setting {
         Ok(W::from_word(&word))
     }
 
-    fn refusal(&self, template: &str, choices: &str, value: llamatron_strings::Value) -> Refusal {
+    fn refusal(
+        &self,
+        template: &str,
+        choices: &str,
+        value: llamatron_strings::TemplateValue,
+    ) -> Refusal {
         let words =
             [(fill::NAME, self.key.into()), (fill::CHOICES, choices.into()), (fill::VALUE, value)];
         Refusal::new(named(template, &words))

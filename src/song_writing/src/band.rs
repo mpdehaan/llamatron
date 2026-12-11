@@ -92,7 +92,7 @@ pub enum PlayerType {
 }
 
 /// A bar of a guitarist's strokes, an eighth each, each a stroke word that an Accompaniment in guitar mode plays (down, up, mute, nothing
-/// and the rest of file_format::Stroke).
+/// and the rest of file_format::StrokeWords).
 pub type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
 
 /// How a guitarist plays a held chord through an Accompaniment in guitar mode: a bar of strokes for each state, or None where the state's

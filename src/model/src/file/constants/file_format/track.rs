@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's settings.
 
-pub struct TrackSetting;
+pub struct TrackWords;
 
-impl TrackSetting {
+impl TrackWords {
     pub const DRUM: &'static str = "drum";
     pub const KIT: &'static str = "kit";
     pub const MUTE: &'static str = "mute";

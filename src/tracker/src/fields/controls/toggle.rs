@@ -48,7 +48,7 @@ impl Control for Toggle {
     }
 
     fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::What::TOGGLE)
+        Enter::with_legend(legends::LegendWord::TOGGLE)
     }
 
     fn enter_key(&self, _what: &str, at: &KeyContext) -> KeyItem {

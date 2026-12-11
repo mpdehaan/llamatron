@@ -11,7 +11,7 @@ use llamatron_strings::characters::NEWLINE;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
-    FileLayout, PatternSetting, Section, SetlistSetting, SongSetting, OPEN_GENERATOR_TYPES,
+    FileLayout, PatternWords, SetSectionWords, SetlistWords, SongWords, OPEN_GENERATOR_TYPES,
     PATTERN_ROWS,
 };
 use crate::file::constants::yaml_words;
@@ -26,58 +26,54 @@ const EMPTY_MAP: &str = "{}";
 const FLOW_JOIN: &str = ", ";
 const NULL: &str = "~";
 /// The settings that mark a pattern's kind, each written only where it is on.
-const KIND_SETTINGS: [&str; 2] = [PatternSetting::DRUM, PatternSetting::KIT];
+const KIND_SETTINGS: [&str; 2] = [PatternWords::DRUM, PatternWords::KIT];
 /// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
 const ITEM_DEPTH: usize = 2;
 const CLIP_DEPTH: usize = 3;
 
 const SETTINGS_ORDER: &[&str] = &[
-    SetlistSetting::VERSION,
-    SetlistSetting::TITLE,
-    SetlistSetting::AUTHOR,
-    SetlistSetting::DESCRIPTION,
-    SetlistSetting::STEP_SIZE,
-    SetlistSetting::DEFAULT_OCTAVE,
-    SetlistSetting::DEFAULT_DRUM_OCTAVE,
-    SetlistSetting::OCTAVE_LABELS,
-    SetlistSetting::DEFAULT_FOLLOW_ACTION,
-    SetlistSetting::REAL_TIME,
-    SetlistSetting::VISUALIZER,
-    SetlistSetting::HIDDEN_VISUALIZERS,
-    SetlistSetting::GENERATOR_ORDER,
-    SetlistSetting::PROTECTED,
+    SetlistWords::VERSION,
+    SetlistWords::TITLE,
+    SetlistWords::AUTHOR,
+    SetlistWords::DESCRIPTION,
+    SetlistWords::STEP_SIZE,
+    SetlistWords::DEFAULT_OCTAVE,
+    SetlistWords::DEFAULT_DRUM_OCTAVE,
+    SetlistWords::OCTAVE_LABELS,
+    SetlistWords::DEFAULT_FOLLOW_ACTION,
+    SetlistWords::REAL_TIME,
+    SetlistWords::VISUALIZER,
+    SetlistWords::HIDDEN_VISUALIZERS,
+    SetlistWords::GENERATOR_ORDER,
+    SetlistWords::PROTECTED,
     OPEN_GENERATOR_TYPES,
 ];
 
-const BEFORE_NOTES: &[&str] = &[
-    SetlistSetting::VERSION,
-    SetlistSetting::TITLE,
-    SetlistSetting::AUTHOR,
-    SetlistSetting::DESCRIPTION,
-];
+const BEFORE_NOTES: &[&str] =
+    &[SetlistWords::VERSION, SetlistWords::TITLE, SetlistWords::AUTHOR, SetlistWords::DESCRIPTION];
 
 const SONG_SETTINGS: &[&str] = &[
-    SongSetting::TEMPO,
-    SongSetting::TIME_SIGNATURE,
-    SongSetting::ENTRY_SIZE,
-    SongSetting::SCALE,
-    SongSetting::GROOVE,
-    SongSetting::GENRE,
-    SongSetting::SUBGENRE,
-    SongSetting::LIVE_RESPONSIVENESS,
-    SongSetting::VISUALIZER,
-    SongSetting::PREVIEW_INSTRUMENT,
-    SongSetting::WIZARD,
-    SongSetting::MIXERS,
-    SongSetting::MASTER,
+    SongWords::TEMPO,
+    SongWords::TIME_SIGNATURE,
+    SongWords::ENTRY_SIZE,
+    SongWords::SCALE,
+    SongWords::GROOVE,
+    SongWords::GENRE,
+    SongWords::SUBGENRE,
+    SongWords::LIVE_RESPONSIVENESS,
+    SongWords::VISUALIZER,
+    SongWords::PREVIEW_INSTRUMENT,
+    SongWords::WIZARD,
+    SongWords::MIXERS,
+    SongWords::MASTER,
 ];
 
 const PATTERN_SETTINGS: &[&str] = &[
-    PatternSetting::GROUP,
-    PatternSetting::STEP_SIZE,
-    PatternSetting::TIME_SIGNATURE,
-    PatternSetting::ENTRY_SIZE,
-    PatternSetting::DIRECTION,
+    PatternWords::GROUP,
+    PatternWords::STEP_SIZE,
+    PatternWords::TIME_SIGNATURE,
+    PatternWords::ENTRY_SIZE,
+    PatternWords::DIRECTION,
 ];
 
 /// Whether a value is what Python takes as true: anything but nothing, false, zero, and empty text, lists and mappings.
@@ -143,7 +139,7 @@ fn heading(key: &str) -> String {
 
 /// The notes as a block, so that each line reads as it was written.
 fn notes(written: &str) -> Vec<String> {
-    let key = SetlistSetting::NOTES;
+    let key = SetlistWords::NOTES;
     if written.trim().is_empty() {
         return vec![setting(key, &text(&Data::text(written)))];
     }
@@ -186,7 +182,7 @@ fn items(section: &str, listed: Option<&Data>) -> Vec<String> {
 }
 
 fn patterns(listed: &[Data]) -> Vec<String> {
-    let mut lines = vec![heading(Section::PATTERNS)];
+    let mut lines = vec![heading(SetSectionWords::PATTERNS)];
     for pattern in listed {
         let name = pattern.get(FileLayout::NAME).cloned().unwrap_or(Data::Null);
         lines.push(format!("{INDENT}{LIST_ITEM}{}", setting(FileLayout::NAME, &text(&name))));
@@ -197,9 +193,9 @@ fn patterns(listed: &[Data]) -> Vec<String> {
 
 /// A pattern's settings and then its rows, one to a line, leaving out the rows it doesn't have.
 fn pattern_lines(pattern: &Data) -> Vec<String> {
-    let steps = pattern.get(PatternSetting::STEPS).cloned().unwrap_or(Data::Null);
+    let steps = pattern.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
     // The steps are written as plain text, not as YAML.
-    let mut lines = vec![setting(PatternSetting::STEPS, &as_written(&steps))];
+    let mut lines = vec![setting(PatternWords::STEPS, &as_written(&steps))];
     for kind in KIND_SETTINGS {
         if truthy(pattern.get(kind)) {
             lines.push(setting(kind, yaml_words::TRUE));
@@ -215,9 +211,9 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
             lines.push(setting(row, &text(value)));
         }
     }
-    let voices = pattern.get(PatternSetting::VOICES).and_then(Data::as_list);
+    let voices = pattern.get(PatternWords::VOICES).and_then(Data::as_list);
     if let Some(voices) = voices {
-        lines.push(heading(PatternSetting::VOICES));
+        lines.push(heading(PatternWords::VOICES));
         for voice in voices {
             lines.push(format!("{INDENT}{LIST_ITEM}{}", text(voice)));
         }
@@ -239,9 +235,9 @@ fn as_written(value: &Data) -> String {
 
 fn scenes(listed: &[Data]) -> Vec<String> {
     if listed.is_empty() {
-        return vec![setting(Section::SCENES, EMPTY_LIST)];
+        return vec![setting(SetSectionWords::SCENES, EMPTY_LIST)];
     }
-    let mut lines = vec![heading(Section::SCENES)];
+    let mut lines = vec![heading(SetSectionWords::SCENES)];
     for scene in listed {
         lines.extend(scene_lines(scene));
     }
@@ -286,7 +282,7 @@ fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
 fn settings_lines(setlist: &Data) -> Vec<String> {
     let mut settings = setting_lines(setlist, SETTINGS_ORDER);
     if let Some(Data::Text(written)) =
-        setlist.get(SetlistSetting::NOTES).filter(|value| truthy(Some(value)))
+        setlist.get(SetlistWords::NOTES).filter(|value| truthy(Some(value)))
     {
         let place = setting_lines(setlist, BEFORE_NOTES).len();
         let block = notes(written);
@@ -302,19 +298,19 @@ fn song_groups(song: &Data) -> Vec<Vec<String>> {
     if !settings.is_empty() {
         groups.push(settings);
     }
-    if let Some(draws) = song.get(Section::DRAWS).filter(|draws| truthy(Some(draws))) {
-        groups.push(keyed(Section::DRAWS, draws));
+    if let Some(draws) = song.get(SetSectionWords::DRAWS).filter(|draws| truthy(Some(draws))) {
+        groups.push(keyed(SetSectionWords::DRAWS, draws));
     }
-    groups.push(items(Section::TRACKS, song.get(Section::TRACKS)));
-    groups.push(scenes(song.get(Section::SCENES).and_then(Data::as_list).unwrap_or(&[])));
+    groups.push(items(SetSectionWords::TRACKS, song.get(SetSectionWords::TRACKS)));
+    groups.push(scenes(song.get(SetSectionWords::SCENES).and_then(Data::as_list).unwrap_or(&[])));
     groups
 }
 
 fn songs(listed: &[Data]) -> Vec<String> {
     if listed.is_empty() {
-        return vec![setting(Section::SONGS, EMPTY_LIST)];
+        return vec![setting(SetSectionWords::SONGS, EMPTY_LIST)];
     }
-    let mut lines = vec![heading(Section::SONGS)];
+    let mut lines = vec![heading(SetSectionWords::SONGS)];
     for (number, song) in listed.iter().enumerate() {
         if number > 0 {
             lines.push(String::new());
@@ -339,20 +335,23 @@ fn indented(lines: Vec<String>, depth: usize) -> Vec<String> {
 /// A set's data, already laid out as the file is, as the text of a set file.
 pub fn dump_file_layout(setlist: &Data) -> String {
     let mut sections = vec![settings_lines(setlist)];
-    if truthy(setlist.get(Section::SCALES)) {
-        sections.push(items(Section::SCALES, setlist.get(Section::SCALES)));
+    if truthy(setlist.get(SetSectionWords::SCALES)) {
+        sections.push(items(SetSectionWords::SCALES, setlist.get(SetSectionWords::SCALES)));
     }
-    if let Some(listed) =
-        setlist.get(Section::PATTERNS).and_then(Data::as_list).filter(|listed| !listed.is_empty())
+    if let Some(listed) = setlist
+        .get(SetSectionWords::PATTERNS)
+        .and_then(Data::as_list)
+        .filter(|listed| !listed.is_empty())
     {
         sections.push(patterns(listed));
     }
-    for section in [FileLayout::GENERATORS, Section::GROOVES] {
+    for section in [FileLayout::GENERATORS, SetSectionWords::GROOVES] {
         if truthy(setlist.get(section)) {
             sections.push(items(section, setlist.get(section)));
         }
     }
-    sections.push(songs(setlist.get(Section::SONGS).and_then(Data::as_list).unwrap_or(&[])));
+    sections
+        .push(songs(setlist.get(SetSectionWords::SONGS).and_then(Data::as_list).unwrap_or(&[])));
     let written: Vec<Vec<String>> =
         sections.into_iter().filter(|section| !section.is_empty()).collect();
     joined(&written) + "\n"

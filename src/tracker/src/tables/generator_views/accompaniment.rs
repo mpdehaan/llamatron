@@ -83,7 +83,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                 }),
                 SettingView::Choice(ChoiceView {
                     setting: GeneratorField::Tuning,
-                    default: Plain::Text(file_format::Tuning::STANDARD),
+                    default: Plain::Text(file_format::TuningWords::STANDARD),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Position,

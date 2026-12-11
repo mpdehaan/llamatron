@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
@@ -56,9 +56,9 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
 /// through the tied steps after it. A degree the pattern holds as something other than a whole number is passed over.
 pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
     let ticks = pattern_step_ticks(pattern);
-    let degrees = pattern.row(Row::DEGREE).unwrap_or(&[]);
-    let octaves = pattern.row(Row::OCTAVE).unwrap_or(&[]);
-    let ties = pattern.row(Row::TIE).unwrap_or(&[]);
+    let degrees = pattern.row(PatternRowWords::DEGREE).unwrap_or(&[]);
+    let octaves = pattern.row(PatternRowWords::OCTAVE).unwrap_or(&[]);
+    let ties = pattern.row(PatternRowWords::TIE).unwrap_or(&[]);
     let mut octave = TUNE_OCTAVE;
     let mut notes = Vec::new();
     for (step, degree) in degrees.iter().enumerate() {
@@ -100,11 +100,11 @@ fn is_on_steps(tune: &[TuneNote], ticks: usize) -> bool {
 fn write_note(pattern: &mut Pattern, note: &TuneNote, ticks: usize) -> Result<(), InvalidValue> {
     let velocity = if note.length >= LONG_FROM { LONG_NOTE } else { SHORT_NOTE };
     let first = note.start / ticks;
-    pattern.set_value(Row::DEGREE, first, Some(Data::whole(note.degree())))?;
-    pattern.set_value(Row::OCTAVE, first, Some(Data::whole(note.octave())))?;
-    pattern.set_value(Row::VELOCITY, first, Some(Data::whole(velocity)))?;
+    pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(note.degree())))?;
+    pattern.set_value(PatternRowWords::OCTAVE, first, Some(Data::whole(note.octave())))?;
+    pattern.set_value(PatternRowWords::VELOCITY, first, Some(Data::whole(velocity)))?;
     for held in first + 1..note.end() / ticks {
-        pattern.set_value(Row::TIE, held, Some(Data::Bool(true)))?;
+        pattern.set_value(PatternRowWords::TIE, held, Some(Data::Bool(true)))?;
     }
     Ok(())
 }

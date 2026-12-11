@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Scales page, which lists the set's scales.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Item;
 use llamatron_strings::{legends, messages, names, shown};
 
@@ -20,25 +20,25 @@ use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 4] = [
     TableColumn {
-        heading: labels::Column::SELECT_SCALE,
+        heading: labels::ColumnHeadings::SELECT_SCALE,
         width: None,
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::SCALE,
+        heading: labels::ColumnHeadings::SCALE,
         width: Some(24),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::NOTES,
+        heading: labels::ColumnHeadings::NOTES,
         width: Some(5),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::USED,
+        heading: labels::ColumnHeadings::USED,
         width: Some(4),
         align: Align::Right,
         picks: false,
@@ -76,7 +76,7 @@ impl Listing for ScalesPage {
         let setlist = app.document.setlist();
         let song_scale = app.document.song().scale_name();
         let mut rows = Vec::new();
-        for (name, item) in setlist.items(Section::SCALES) {
+        for (name, item) in setlist.items(SetSectionWords::SCALES) {
             let Item::Scale(scale) = item else { continue };
             let mark = if song_scale.as_deref() == Some(name.as_str()) {
                 marks::MSG_SONG_SCALE_MARK
@@ -87,7 +87,7 @@ impl Listing for ScalesPage {
             let kind = scale.kind().as_str().unwrap_or("").to_string();
             let notes = shown::scale_root_and_kind(&root, &kind);
             let size = scale_kind_name(&kind).map_or(0, |kind| kind.shape().len());
-            let uses = uses_of(setlist, Section::SCALES, name).len();
+            let uses = uses_of(setlist, SetSectionWords::SCALES, name).len();
             rows.push(Row::new(
                 name.clone(),
                 vec![format!("{name}{mark}"), notes, size.to_string(), uses.to_string()],
@@ -98,7 +98,7 @@ impl Listing for ScalesPage {
 
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
-            section: Section::SCALES,
+            section: SetSectionWords::SCALES,
             rename_prompt: messages::MSG_RENAME_SCALE_PROMPT,
             what: legends::MSG_SCALE_WHAT,
         })
@@ -115,7 +115,7 @@ impl Listing for ScalesPage {
 
 fn add_scale(app: &mut App) -> Option<String> {
     let word = names::MSG_NEW_SCALE_WORD;
-    let name = app.document.new_name(Section::SCALES, word);
+    let name = app.document.new_name(SetSectionWords::SCALES, word);
     if let Err(problem) = app.document.add_scale(&name) {
         app.refuse(&problem);
         return None;

@@ -361,7 +361,7 @@ const SHOTS: &[ShotEntry] = &[
         &[Leg::Keys(&[screen_names::F])],
     ),
     shot(
-        file_format::Section::SONGS,
+        file_format::SetSectionWords::SONGS,
         SHOT_SET,
         &[Leg::Keys(&[export_kinds::S])],
     ),
@@ -371,17 +371,17 @@ const SHOTS: &[ShotEntry] = &[
         &[Leg::Keys(&[export_kinds::S, keys::ENTER])],
     ),
     shot(
-        file_format::Section::SCALES,
+        file_format::SetSectionWords::SCALES,
         SHOT_SET,
         &[Leg::Keys(&[screen_names::Z])],
     ),
     shot(
-        file_format::SongSetting::SCALE,
+        file_format::SongWords::SCALE,
         SHOT_SET,
         &[Leg::Keys(&[screen_names::Z, keys::ENTER])],
     ),
     shot(
-        file_format::Section::PATTERNS,
+        file_format::SetSectionWords::PATTERNS,
         SHOT_SET,
         &[Leg::Keys(&[screen_names::P])],
     ),
@@ -487,7 +487,7 @@ const SHOTS: &[ShotEntry] = &[
         &[Reach::Row(screen_names::SHRED), Reach::Press(keys::ENTER)],
     ),
     shot(
-        file_format::Section::GROOVES,
+        file_format::SetSectionWords::GROOVES,
         SHOT_SET,
         &[Leg::Keys(&[screen_names::V])],
     ),
@@ -606,9 +606,9 @@ const SHOTS: &[ShotEntry] = &[
     moved_shot(
         screen_names::CHORDS_GENERATOR,
         PROGRESSION_SET,
-        &[Leg::Generator(file_format::NamedProgression::POP)],
+        &[Leg::Generator(file_format::NamedProgressionWords::POP)],
         &[
-            Reach::Row(file_format::NamedProgression::POP),
+            Reach::Row(file_format::NamedProgressionWords::POP),
             Reach::Press(keys::ENTER),
         ],
     ),
@@ -616,9 +616,9 @@ const SHOTS: &[ShotEntry] = &[
     moved_shot(
         screen_names::CHORDS_EDITOR,
         PROGRESSION_SET,
-        &[Leg::Generator(file_format::NamedProgression::POP)],
+        &[Leg::Generator(file_format::NamedProgressionWords::POP)],
         &[
-            Reach::Row(file_format::NamedProgression::POP),
+            Reach::Row(file_format::NamedProgressionWords::POP),
             Reach::Press(keys::ENTER),
             Reach::Field(chords::MSG_LABEL),
             Reach::Press(keys::ENTER),

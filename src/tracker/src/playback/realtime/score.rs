@@ -16,7 +16,7 @@ use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::FollowAction;
+use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -135,7 +135,7 @@ impl Score {
             let Some(clip_slot) = clip_slot else {
                 // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                 // the export has it start.
-                self.follow_actions.insert(key.clone(), FollowAction::WITH_SCENE.to_string());
+                self.follow_actions.insert(key.clone(), FollowActionWords::WITH_SCENE.to_string());
                 self.repeats.insert(key, None);
                 continue;
             };
@@ -233,7 +233,7 @@ impl Score {
     pub fn follow_action(&self, scene: usize, track: &str) -> &str {
         self.follow_actions
             .get(&(scene, track.to_string()))
-            .map_or(FollowAction::WITH_SCENE, String::as_str)
+            .map_or(FollowActionWords::WITH_SCENE, String::as_str)
     }
 
     /// Whether a clip loops for as long as its scene lasts.

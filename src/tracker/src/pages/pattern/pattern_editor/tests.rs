@@ -4,7 +4,7 @@
 //! Tests the pattern editor.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{Row, SectionKind};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_screen_reader::reader::{go_down_to_line, press, Screen};
 use llamatron_synthesis::constants::file_format::DrumMachine;
@@ -43,13 +43,13 @@ fn the_grid_reports_its_cursor_and_right_moves_it_along_the_line() {
 
 #[test]
 fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
-    let (verse, kick) = (SectionKind::VERSE, DrumMachine::KICK);
+    let (verse, kick) = (SectionKindWords::VERSE, DrumMachine::KICK);
     for key in [keys::C, keys::SPACE, keys::ENTER] {
         let mut tracker = Scenario::DRUMS_FIRST.on_clip_pattern(verse, kick);
         assert!(Screen::of(&tracker).has_key(&DegreeRow::PLACE));
         tracker.press(key);
         let beat = tracker.app.document.setlist().pattern(BEAT);
-        let notes = beat.and_then(|beat| beat.row(Row::DEGREE));
+        let notes = beat.and_then(|beat| beat.row(PatternRowWords::DEGREE));
         let first = notes.and_then(|notes| notes.first().cloned());
         assert_eq!(first, Some(Data::text(&keys::C.to_uppercase())), "{key}");
         assert!(!Screen::of(&tracker).has_key(&DegreeRow::PLACE));
@@ -84,7 +84,7 @@ fn n_renames_the_pattern_from_either_view() {
 
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
     let pattern = tracker.app.document.setlist().pattern(test_names::TUNE)?;
-    pattern.row(Row::VELOCITY)?.first()?.as_i64()
+    pattern.row(PatternRowWords::VELOCITY)?.first()?.as_i64()
 }
 
 #[test]
@@ -96,7 +96,7 @@ fn a_number_typed_over_the_digit_a_cell_holds_is_an_undo_step_of_its_own() {
     let held = 1;
     let typed = 12;
     press(&mut tracker, &EditorKeys::TO_EDITOR);
-    let velocity = row_label(Row::VELOCITY).to_string();
+    let velocity = row_label(PatternRowWords::VELOCITY).to_string();
     go_down_to_line(&mut tracker, &velocity);
     tracker.press(one);
     assert_eq!(first_velocity(&tracker), Some(held));

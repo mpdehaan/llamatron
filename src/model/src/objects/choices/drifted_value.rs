@@ -6,7 +6,7 @@
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{
-    DriftValue, Row, ScaleSetting, SongSetting, TrackSetting,
+    DriftValue, PatternRowWords, ScaleWords, SongWords, TrackWords,
 };
 use crate::objects::named_choice::NamedChoice;
 
@@ -39,13 +39,13 @@ impl NamedChoice for DriftedValue {
 
     fn word(self) -> &'static str {
         match self {
-            DriftedValue::Velocity => TrackSetting::VELOCITY,
-            DriftedValue::Probability => Row::PROBABILITY,
-            DriftedValue::Degree => Row::DEGREE,
+            DriftedValue::Velocity => TrackWords::VELOCITY,
+            DriftedValue::Probability => PatternRowWords::PROBABILITY,
+            DriftedValue::Degree => PatternRowWords::DEGREE,
             DriftedValue::DegreeRandom => DriftValue::DEGREE_RANDOM,
-            DriftedValue::Scale => SongSetting::SCALE,
+            DriftedValue::Scale => SongWords::SCALE,
             DriftedValue::ScaleProbability => DriftValue::SCALE_PROBABILITY,
-            DriftedValue::Root => ScaleSetting::ROOT,
+            DriftedValue::Root => ScaleWords::ROOT,
             DriftedValue::RootProbability => DriftValue::ROOT_PROBABILITY,
         }
     }

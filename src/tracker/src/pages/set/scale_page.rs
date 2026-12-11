@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scale, and shows its notes on a keyboard.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::ScaleField;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -45,13 +45,16 @@ impl ScalePage {
     fn uses_line(&self, app: &App) -> String {
         let setlist = app.document.setlist();
         let counts = [
-            (songs_naming(setlist, Section::SCALES, &self.name).len(), messages::MSG_SONGS_COUNTED),
             (
-                scenes_naming(setlist, Section::SCALES, &self.name).len(),
+                songs_naming(setlist, SetSectionWords::SCALES, &self.name).len(),
+                messages::MSG_SONGS_COUNTED,
+            ),
+            (
+                scenes_naming(setlist, SetSectionWords::SCALES, &self.name).len(),
                 messages::MSG_SCENES_COUNTED,
             ),
             (
-                clip_slots_naming(setlist, Section::SCALES, &self.name).len(),
+                clip_slots_naming(setlist, SetSectionWords::SCALES, &self.name).len(),
                 messages::MSG_CLIPS_COUNTED,
             ),
         ];
@@ -82,12 +85,12 @@ impl Named for ScalePage {
 
 impl Identity for ScalePage {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::SCALES;
+        let section = SetSectionWords::SCALES;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::SCALES, &self.name)
+        named_exists(app, SetSectionWords::SCALES, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -113,7 +116,7 @@ impl SettingsPage for ScalePage {
 
     fn layout(&self, _app: &App) -> PageLayout<ScaleRef> {
         let name = NameLayout::Listed {
-            section: Section::SCALES,
+            section: SetSectionWords::SCALES,
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_SCALE_PROMPT,
         };

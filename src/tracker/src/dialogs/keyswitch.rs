@@ -18,9 +18,14 @@ use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, 
 
 const OK: usize = 0;
 const COLUMNS: [TableColumn<'static>; 2] = [
-    TableColumn { heading: labels::Column::NAME, width: None, align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::Column::NOTE,
+        heading: labels::ColumnHeadings::NAME,
+        width: None,
+        align: Align::Left,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::ColumnHeadings::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
         align: Align::Left,
         picks: false,

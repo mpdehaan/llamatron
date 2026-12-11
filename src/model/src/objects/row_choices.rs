@@ -12,34 +12,34 @@ use crate::schema::tables::settings::{self as tables, Described};
 
 /// How a choice of the file's words shows on a page.
 #[derive(Clone, Copy)]
-pub(crate) enum Names {
+pub(crate) enum ChoiceNaming {
     AsWritten,
     Words,
     Named(fn(&str) -> Option<&'static str>),
 }
 
-impl Names {
+impl ChoiceNaming {
     fn shown(self, word: &str) -> String {
         match self {
-            Names::AsWritten => word.to_string(),
-            Names::Words => as_words(word),
-            Names::Named(name_of) => name_of(word).map_or(word.to_string(), str::to_string),
+            ChoiceNaming::AsWritten => word.to_string(),
+            ChoiceNaming::Words => as_words(word),
+            ChoiceNaming::Named(name_of) => name_of(word).map_or(word.to_string(), str::to_string),
         }
     }
 }
 
 /// One choice of a word, shown by its name.
-pub(crate) fn choice_of(word: &str, names: Names) -> ShownChoice {
+pub(crate) fn choice_of(word: &str, names: ChoiceNaming) -> ShownChoice {
     ShownChoice { value: PlainValue::Text(word.to_string()), shown: names.shown(word) }
 }
 
 /// Choices of names shown as they are written.
 pub(crate) fn plain_choices(names: &[String]) -> Vec<ShownChoice> {
-    names.iter().map(|name| choice_of(name, Names::AsWritten)).collect()
+    names.iter().map(|name| choice_of(name, ChoiceNaming::AsWritten)).collect()
 }
 
 /// The choices of the file's words a setting's description allows, in its order, each shown by its name.
-pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<ShownChoice> {
+pub(crate) fn described_choices(described: &Described, names: ChoiceNaming) -> Vec<ShownChoice> {
     let Described::Choice { choices, .. } = described else {
         return Vec::new();
     };

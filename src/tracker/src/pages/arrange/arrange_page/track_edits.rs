@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes tracks on Arrange.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{errors, messages, names};
@@ -87,7 +87,7 @@ impl ArrangePage {
             app,
             &title,
             Box::new(move |app: &mut App, own: bool| {
-                let copy = match app.document.copy_named(Section::TRACKS, &name) {
+                let copy = match app.document.copy_named(SetSectionWords::TRACKS, &name) {
                     Ok(copy) => copy,
                     Err(problem) => return app.refuse(&problem),
                 };
@@ -140,7 +140,9 @@ impl ArrangePage {
             &question,
             lines,
             Box::new(move |app: &mut App| {
-                ArrangePage::edited(app, |document| document.delete_named(Section::TRACKS, &name))
+                ArrangePage::edited(app, |document| {
+                    document.delete_named(SetSectionWords::TRACKS, &name)
+                })
             }),
         );
     }

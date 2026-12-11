@@ -64,7 +64,7 @@ impl AboutDialog {
     fn lines(&self, width: usize) -> Vec<Text> {
         let quote: Vec<String> =
             wrapped(&self.quote, width).iter().take(QUOTE_LINES).map(Text::text).collect();
-        let mut words = cow_saying(file_format::OctaveLabels::LLAMATRON);
+        let mut words = cow_saying(file_format::OctaveLabelsWords::LLAMATRON);
         words.push(about::MSG_ABOUT_POWERED.to_string());
         words.push(named(
             about::MSG_ABOUT_VERSION,

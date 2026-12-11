@@ -11,7 +11,7 @@ use llamatron_engine::error::RenderError;
 use llamatron_exporters::constants::export_kinds;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
-use llamatron_model::file::constants::file_format::{InstrumentKind, Row};
+use llamatron_model::file::constants::file_format::{InstrumentKind, PatternRowWords};
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
@@ -328,7 +328,7 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
     let can_stop = |pattern: &str| {
         setlist
             .pattern(pattern)
-            .and_then(|pattern| pattern.row(Row::STOP_C1))
+            .and_then(|pattern| pattern.row(PatternRowWords::STOP_C1))
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
     let mut scenes = Vec::new();

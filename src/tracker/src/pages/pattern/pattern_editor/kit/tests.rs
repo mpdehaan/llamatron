@@ -5,7 +5,7 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::legends;
 use llamatron_synthesis::constants::spec::DRUMS;
@@ -27,7 +27,7 @@ const SNARE_VELOCITY: i64 = 112;
 const SNARE_STEP: usize = 1;
 
 fn beat() -> Tracker {
-    Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS)
+    Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS)
 }
 
 fn hit(tracker: &Tracker, sound: i64, step: usize) -> Option<KitHit> {
@@ -54,7 +54,7 @@ fn a_kit_pattern_has_a_row_for_each_voice_and_each_other_sound_it_hits() {
     for name in labels::MSG_KIT_VOICE_NAMES {
         go_to(&mut tracker, &[name]);
     }
-    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, SAMPLED);
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, SAMPLED);
     go_to(&mut tracker, &["Cowbell"]);
 }
 

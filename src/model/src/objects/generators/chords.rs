@@ -10,18 +10,20 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::chords;
 
 use crate::file::constants::file_format;
-use crate::file::constants::file_format::{Row, Section, TrackSetting, ONE_BAR_WRITTEN};
+use crate::file::constants::file_format::{
+    PatternRowWords, SetSectionWords, TrackWords, ONE_BAR_WRITTEN,
+};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     GeneratorSettings, DEFAULT_VOICING_HIGHEST_OCTAVE, DEFAULT_VOICING_LOWEST_OCTAVE,
 };
 use crate::objects::named_choice::NamedChoice;
-use crate::schema::validation::{time_length, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 /// The degree a progression plays where it names no chord.
 const FIRST_DEGREE: i64 = 1;
 /// The length of one chord of a progression where it names none, a bar.
-const ONE_BAR: TimeLength = TimeLength::Bars(1);
+const ONE_BAR: BarsOrLength = BarsOrLength::Bars(1);
 
 /// What a Chords generator does to a clip's notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,10 +73,10 @@ impl NamedChoice for AutoChordKind {
     fn word(self) -> &'static str {
         match self {
             AutoChordKind::FromScale => generators::FROM_SCALE,
-            AutoChordKind::Major => file_format::Quality::MAJOR,
-            AutoChordKind::Minor => file_format::NamedProgression::MINOR,
-            AutoChordKind::Augmented => file_format::Quality::AUGMENTED,
-            AutoChordKind::Diminished => file_format::Quality::DIMINISHED,
+            AutoChordKind::Major => file_format::ChordQualityWords::MAJOR,
+            AutoChordKind::Minor => file_format::NamedProgressionWords::MINOR,
+            AutoChordKind::Augmented => file_format::ChordQualityWords::AUGMENTED,
+            AutoChordKind::Diminished => file_format::ChordQualityWords::DIMINISHED,
             AutoChordKind::Power => generators::POWER,
         }
     }
@@ -158,7 +160,7 @@ pub trait ChordsSettings {
     /// The progression's chords as written, by degree; None where it writes none.
     fn own_progression_chords(&self) -> Option<Vec<i64>>;
     /// How long each chord of the progression lasts, a bar where it names none.
-    fn every(&self) -> TimeLength;
+    fn every(&self) -> BarsOrLength;
     /// Each chord's accidental, by its name; None for a chord with none.
     fn accidentals(&self, count: usize) -> Vec<Option<String>>;
     /// Each chord's inversion; None for a chord with none.
@@ -218,7 +220,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn set_scale_names(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
-        self.put(Section::SCALES, row_data(row, Data::Text))
+        self.put(SetSectionWords::SCALES, row_data(row, Data::Text))
     }
 
     fn set_qualities(&mut self, row: Option<Vec<Option<String>>>) -> Result<(), Refusal> {
@@ -246,11 +248,11 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_auto_chord(&self) -> Option<String> {
-        self.written_text(Row::CHORD)
+        self.written_text(PatternRowWords::CHORD)
     }
 
     fn set_auto_chord(&mut self, chord: Option<String>) -> Result<(), Refusal> {
-        self.put(Row::CHORD, Data::optional_text(chord))
+        self.put(PatternRowWords::CHORD, Data::optional_text(chord))
     }
 
     fn own_note_on_top(&self) -> Option<bool> {
@@ -266,19 +268,19 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn own_voicing_lowest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackSetting::LOWEST_OCTAVE).and_then(Data::as_i64)
+        self.stored_value(TrackWords::LOWEST_OCTAVE).and_then(Data::as_i64)
     }
 
     fn set_voicing_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::LOWEST_OCTAVE, Data::optional_whole(octave))
+        self.put(TrackWords::LOWEST_OCTAVE, Data::optional_whole(octave))
     }
 
     fn own_voicing_highest_octave(&self) -> Option<i64> {
-        self.stored_value(TrackSetting::HIGHEST_OCTAVE).and_then(Data::as_i64)
+        self.stored_value(TrackWords::HIGHEST_OCTAVE).and_then(Data::as_i64)
     }
 
     fn set_voicing_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackSetting::HIGHEST_OCTAVE, Data::optional_whole(octave))
+        self.put(TrackWords::HIGHEST_OCTAVE, Data::optional_whole(octave))
     }
 
     fn own_root_in_bass(&self) -> Option<bool> {
@@ -326,7 +328,7 @@ impl ChordsSettings for GeneratorSettings {
         chords
     }
 
-    fn every(&self) -> TimeLength {
+    fn every(&self) -> BarsOrLength {
         let written = self
             .stored_value(generators::EVERY)
             .filter(|every| !every.is_null() && every.as_str() != Some(""));
@@ -345,7 +347,7 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn scale_names(&self, count: usize) -> Vec<Option<String>> {
-        let row = chord_row(self, Section::SCALES, count);
+        let row = chord_row(self, SetSectionWords::SCALES, count);
         row.into_iter().map(|value| value.map(Data::as_written)).collect()
     }
 
@@ -365,12 +367,12 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn voicing_lowest_octave(&self) -> i64 {
-        let written = self.stored_value(TrackSetting::LOWEST_OCTAVE);
+        let written = self.stored_value(TrackWords::LOWEST_OCTAVE);
         written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_LOWEST_OCTAVE)
     }
 
     fn voicing_highest_octave(&self) -> i64 {
-        let written = self.stored_value(TrackSetting::HIGHEST_OCTAVE);
+        let written = self.stored_value(TrackWords::HIGHEST_OCTAVE);
         written.and_then(Data::as_i64).unwrap_or(DEFAULT_VOICING_HIGHEST_OCTAVE)
     }
 
@@ -379,7 +381,8 @@ impl ChordsSettings for GeneratorSettings {
     }
 
     fn auto_chord(&self) -> String {
-        self.written_text(Row::CHORD).unwrap_or_else(|| generators::FROM_SCALE.to_string())
+        self.written_text(PatternRowWords::CHORD)
+            .unwrap_or_else(|| generators::FROM_SCALE.to_string())
     }
 
     fn note_on_top(&self) -> bool {

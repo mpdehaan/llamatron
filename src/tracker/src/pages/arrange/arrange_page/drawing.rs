@@ -36,7 +36,7 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
     });
     lines[BAR_LINE].push(Piece::Text {
         column,
-        text: fit_aligned(legends::What::ADD, width, Align::Center),
+        text: fit_aligned(legends::LegendWord::ADD, width, Align::Center),
         kind: TextKind::Plain,
     });
 }

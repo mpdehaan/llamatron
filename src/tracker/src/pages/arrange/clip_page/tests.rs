@@ -45,8 +45,8 @@ fn enter_on_the_name_names_the_clip_and_bksp_gives_back_the_patterns() {
 
 #[test]
 fn the_page_follows_its_clip_when_its_scenes_move_is_undone_and_redone() {
-    let verse = file_format::SectionKind::VERSE;
-    let chorus = file_format::SectionKind::CHORUS;
+    let verse = file_format::SectionKindWords::VERSE;
+    let chorus = file_format::SectionKindWords::CHORUS;
     let mut tracker = Scenario::TWO_BY_TWO.with_scene_pasted_below(verse, chorus);
     go_to_cell(&mut tracker, verse, test_names::LEAD);
     press(&mut tracker, &ArrangeKeys::EDIT_CLIP);
@@ -148,17 +148,17 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.shows(file_format::SectionKind::BRIDGE) && !screen.shows(test_names::BEAT),
+        screen.shows(file_format::SectionKindWords::BRIDGE) && !screen.shows(test_names::BEAT),
         "{:#?}",
         screen.lines()
     );
-    for letter in file_format::SectionKind::BRIDGE.chars() {
+    for letter in file_format::SectionKindWords::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     assert_eq!(
         clip_patterns(&tracker),
-        [test_names::TUNE, test_names::HOOK, file_format::SectionKind::BRIDGE]
+        [test_names::TUNE, test_names::HOOK, file_format::SectionKindWords::BRIDGE]
     );
     press(&mut tracker, &Keys::ADD_PATTERN);
     tracker.press(crate::keys::constants::keys::DOWN);
@@ -174,7 +174,7 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     let mut tracker = clip_of_two_patterns();
     press(&mut tracker, &Keys::ADD_PATTERN);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
-    for letter in file_format::SectionKind::BRIDGE.chars() {
+    for letter in file_format::SectionKindWords::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
     press(&mut tracker, &ChoiceDialog::CHOOSE);
@@ -197,7 +197,7 @@ fn the_cursor_stays_on_its_field_when_undo_shortens_the_list_above() {
     let before = clip_patterns(&tracker);
     press(&mut tracker, &Keys::ADD_PATTERN);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
-    for letter in file_format::SectionKind::BRIDGE.chars() {
+    for letter in file_format::SectionKindWords::BRIDGE.chars() {
         tracker.press(&letter.to_string());
     }
     press(&mut tracker, &ChoiceDialog::CHOOSE);
@@ -410,7 +410,7 @@ fn the_legend_reads_enter_on_the_name_as_rename() {
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.has_key_labeled(&FieldKeys::ENTER, legends::What::RENAME),
+        screen.has_key_labeled(&FieldKeys::ENTER, legends::LegendWord::RENAME),
         "{:#?}",
         screen.legend()
     );

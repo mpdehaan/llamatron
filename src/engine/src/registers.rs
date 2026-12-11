@@ -71,14 +71,14 @@ impl Draw {
         let written =
             |name: &str| data.and_then(|data| data.get(name)).filter(|value| !value.is_null());
         Draw {
-            direction: written(file_format::ClipSlotSetting::DIRECTION)
+            direction: written(file_format::ClipSlotWords::DIRECTION)
                 .map(Data::as_written)
-                .unwrap_or(file_format::Direction::FORWARD.to_string()),
-            slots: written(file_format::DrawSetting::SLOTS)
+                .unwrap_or(file_format::StepDirectionWords::FORWARD.to_string()),
+            slots: written(file_format::DrawWords::SLOTS)
                 .and_then(Data::as_list)
                 .map(|slots| slots.iter().map(|slot| slot.as_i64()).collect())
                 .unwrap_or_default(),
-            redraws_in_conditions: written(file_format::DrawSetting::CONDITIONS_REDRAW)
+            redraws_in_conditions: written(file_format::DrawWords::CONDITIONS_REDRAW)
                 .is_some_and(Data::is_true),
         }
     }
@@ -134,7 +134,7 @@ impl DrawPlay {
         let DrawPlay { draws, rounds, taken, places, .. } = self;
         let direction = draws[name].direction.as_str();
         if direction == file_format::DrawDirection::ANY
-            || direction == file_format::Direction::RANDOM
+            || direction == file_format::StepDirectionWords::RANDOM
         {
             return chooser.randrange_to(count as i128) as usize;
         }

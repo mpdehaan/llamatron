@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Item;
@@ -37,31 +37,31 @@ use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
     TableColumn {
-        heading: labels::Column::SELECT_PATTERN,
+        heading: labels::ColumnHeadings::SELECT_PATTERN,
         width: None,
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TYPE,
+        heading: labels::ColumnHeadings::TYPE,
         width: Some(labels::MSG_NORMAL_KIND_COLUMN.len()),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::STEPS,
+        heading: labels::ColumnHeadings::STEPS,
         width: Some(5),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TIME,
+        heading: labels::ColumnHeadings::TIME,
         width: Some(6),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::USED,
+        heading: labels::ColumnHeadings::USED,
         width: Some(4),
         align: Align::Right,
         picks: false,
@@ -98,7 +98,7 @@ impl PatternsPage {
         let mut groups: Vec<String> = app
             .document
             .setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(_, item)| group_of(item))
             .collect();
@@ -116,7 +116,7 @@ impl PatternsPage {
         let mut names: Vec<String> = app
             .document
             .setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter(|(_, item)| group_of(item).as_deref() == group)
             .map(|(name, _)| name.clone())
@@ -166,7 +166,7 @@ impl PatternsPage {
                 TrackKind::Kit => labels::MSG_KIT_KIND_COLUMN,
             };
             let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-            let uses = uses_of(setlist, Section::PATTERNS, &name).len();
+            let uses = uses_of(setlist, SetSectionWords::PATTERNS, &name).len();
             let cells = vec![
                 name.clone(),
                 kind.to_string(),
@@ -326,7 +326,8 @@ impl Identity for PatternsPage {
         if !renames.made_here {
             return;
         }
-        let renamed = renames.named.iter().find(|(section, _, _)| section == Section::PATTERNS);
+        let renamed =
+            renames.named.iter().find(|(section, _, _)| section == SetSectionWords::PATTERNS);
         if let Some((_, _, new)) = renamed {
             self.requested_row = Some(new.clone());
         }
@@ -373,7 +374,7 @@ impl Listing for PatternsPage {
 
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
-            section: Section::PATTERNS,
+            section: SetSectionWords::PATTERNS,
             rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT,
             what: legends::MSG_PATTERN_WHAT,
         })
@@ -413,7 +414,7 @@ impl Listing for PatternsPage {
 
     fn row_kind(&self, app: &App, row: &str) -> String {
         if row != BUTTON_ROW {
-            return file_format::ClipSlotSetting::PATTERN.to_string();
+            return file_format::ClipSlotWords::PATTERN.to_string();
         }
         if self.chosen(app) == PatternTab::New {
             "new group".to_string()

@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
-use llamatron_model::file::constants::file_format::{Quality, Section};
+use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -38,7 +38,7 @@ fn new_generator(section: &str) -> Option<GeneratorSettings> {
 impl Document {
     /// Adds a new chain, or a new generator of a section's kind at its defaults, a new Arp playing up.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
-        let item = if section == Section::CHAINS {
+        let item = if section == SetSectionWords::CHAINS {
             Item::Chain(Chain::default())
         } else {
             let Some(settings) = new_generator(section) else {
@@ -70,7 +70,7 @@ impl Document {
     /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
     /// scene, and turns to it.
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {
-        let scale = self.names_of(Section::SCALES).first().cloned();
+        let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
             .map_err(|problem| problem.message)?;
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
@@ -79,7 +79,7 @@ impl Document {
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let track = NewTrack { name: &main, place: None, kind: TrackKind::Normal };
         song.add_track(&track, instrument);
-        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))?;
+        self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);
         Ok(())
     }
@@ -92,9 +92,9 @@ impl Document {
     }
 
     pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
-        let scale =
-            NamedScale::of(NEW_SCALE_ROOT, Quality::MAJOR).map_err(|problem| problem.message)?;
-        self.add_item(Section::SCALES, name, Item::Scale(scale))
+        let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
+            .map_err(|problem| problem.message)?;
+        self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
     }
 }
 

@@ -7,7 +7,7 @@ mod munging;
 mod reconfiguring;
 
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
@@ -109,5 +109,5 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
 }
 
 pub fn rename(app: &mut App, name: &str) {
-    ask_rename(app, Section::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
+    ask_rename(app, SetSectionWords::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
 }

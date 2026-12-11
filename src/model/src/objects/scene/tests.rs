@@ -4,7 +4,7 @@
 //! The scene's own behavior: the order its file writes, the names it is read against, renames and forgotten chains.
 
 use super::*;
-use crate::file::constants::file_format::SceneSetting;
+use crate::file::constants::file_format::SceneWords;
 use crate::objects::track_kind::TrackKind;
 
 /// The made-up set's names.
@@ -22,9 +22,9 @@ const TWICE: i64 = 2;
 use test_names::{ARP, MINOR, MISSING, RENAMED, SCENE, SWING};
 
 /// A made-up set holding one scale, one groove and one generator.
-struct Names;
+struct SampleKnownNames;
 
-impl Context for Names {
+impl KnownNames for SampleKnownNames {
     fn has_scale(&self, name: &str) -> bool {
         name == MINOR
     }
@@ -46,7 +46,7 @@ impl Context for Names {
 }
 
 fn read(pairs: Vec<(&str, Data)>) -> Result<Scene, InvalidValue> {
-    Scene::from_data(&Data::map_of(pairs), &Names)
+    Scene::from_data(&Data::map_of(pairs), &SampleKnownNames)
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set
     assert!(scene.set(&REPEAT, Some(TWICE)).is_ok());
     let written: Vec<String> =
         scene.to_data().as_map().unwrap_or(&[]).iter().map(|(name, _)| name.as_written()).collect();
-    let in_order = [SceneSetting::NAME, SceneSetting::REPEAT, SceneSetting::LAUNCH_TOGETHER];
+    let in_order = [SceneWords::NAME, SceneWords::REPEAT, SceneWords::LAUNCH_TOGETHER];
     assert_eq!(written, in_order);
 }
 
@@ -64,29 +64,29 @@ fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set
 fn a_scale_groove_or_chain_the_set_lacks_is_left_out_and_one_it_has_kept() {
     let chains = Data::List(vec![Data::text(MISSING)]);
     let lacking = [
-        (SceneSetting::SCALE, Data::text(MISSING)),
-        (SceneSetting::GROOVE, Data::text(MISSING)),
-        (SceneSetting::CHAINS, chains),
+        (SceneWords::SCALE, Data::text(MISSING)),
+        (SceneWords::GROOVE, Data::text(MISSING)),
+        (SceneWords::CHAINS, chains),
     ];
     for (name, value) in lacking {
         let scene = read(vec![(name, value)]).expect("the scene opens");
         assert_eq!(scene.to_data().get(name), None, "{name}");
     }
     let known =
-        vec![(SceneSetting::SCALE, Data::text(MINOR)), (SceneSetting::GROOVE, Data::text(SWING))];
+        vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::GROOVE, Data::text(SWING))];
     let scene = read(known).expect("the scene opens");
-    assert_eq!(scene.to_data().get(SceneSetting::SCALE), Some(&Data::text(MINOR)));
+    assert_eq!(scene.to_data().get(SceneWords::SCALE), Some(&Data::text(MINOR)));
 }
 
 #[test]
 fn a_rename_is_followed_through_the_scenes_scale_and_chains() {
     let chains = Data::List(vec![Data::text(ARP)]);
     let mut scene =
-        read(vec![(SceneSetting::SCALE, Data::text(MINOR)), (SceneSetting::CHAINS, chains)])
+        read(vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::CHAINS, chains)])
             .expect("a scene of names the set holds");
-    scene.follow_rename(&Rename { section: Section::SCALES, old: MINOR, new: RENAMED });
+    scene.follow_rename(&Rename { section: SetSectionWords::SCALES, old: MINOR, new: RENAMED });
     assert_eq!(scene.own(&SCALE), Some(RENAMED.to_string()));
-    scene.follow_rename(&Rename { section: Section::CHAINS, old: ARP, new: RENAMED });
+    scene.follow_rename(&Rename { section: SetSectionWords::CHAINS, old: ARP, new: RENAMED });
     assert_eq!(scene.own(&CHAINS), Some(vec![RENAMED.to_string()]));
 }
 
@@ -94,7 +94,7 @@ fn a_rename_is_followed_through_the_scenes_scale_and_chains() {
 fn forgetting_the_last_chain_leaves_the_chains_out() {
     let chains = Data::List(vec![Data::text(ARP)]);
     let mut scene =
-        read(vec![(SceneSetting::CHAINS, chains)]).expect("a scene of a generator the set holds");
+        read(vec![(SceneWords::CHAINS, chains)]).expect("a scene of a generator the set holds");
     scene.forget_generator(ARP);
     assert_eq!(scene.own(&CHAINS), None);
     assert_eq!(scene.to_data(), Data::map_of(Vec::new()));

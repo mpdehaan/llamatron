@@ -18,7 +18,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{TrackSetting, FLUIDSYNTH_DEVICE};
+use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
@@ -458,7 +458,7 @@ impl Transport {
                 let direction = clip
                     .direction()
                     .or_else(|| held.direction())
-                    .unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+                    .unwrap_or_else(|| file_format::StepDirectionWords::FORWARD.to_string());
                 return step_sounding(
                     elapsed,
                     step_seconds,
@@ -654,7 +654,7 @@ pub fn device_of(instrument: &Instrument) -> Option<String> {
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
-    instrument.kind() == TrackSetting::BUILT_IN
+    instrument.kind() == TrackWords::BUILT_IN
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.
@@ -951,7 +951,7 @@ mod tests {
                 a_step_in(third as f64),
                 step_seconds,
                 steps,
-                file_format::Direction::FORWARD
+                file_format::StepDirectionWords::FORWARD
             ),
             Some(third)
         );
@@ -960,17 +960,22 @@ mod tests {
                 a_step_in(sixth as f64),
                 step_seconds,
                 steps,
-                file_format::Direction::FORWARD
+                file_format::StepDirectionWords::FORWARD
             ),
             Some(1)
         );
-        let backward = file_format::Direction::REVERSE_B;
+        let backward = file_format::StepDirectionWords::REVERSE_B;
         assert_eq!(
             step_sounding(a_step_in(0.0), step_seconds, steps, backward),
             Some(first_backward)
         );
         assert_eq!(
-            step_sounding(a_step_in(0.0), step_seconds, steps, file_format::Direction::RANDOM),
+            step_sounding(
+                a_step_in(0.0),
+                step_seconds,
+                steps,
+                file_format::StepDirectionWords::RANDOM
+            ),
             None
         );
     }

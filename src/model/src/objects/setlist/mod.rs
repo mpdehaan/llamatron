@@ -16,17 +16,17 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::constants::file_format::{
-    FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+    FileLayout, SetSectionWords, SetlistWords, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
 };
 use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
-use crate::objects::fracturing::Fracturing;
+use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_previews::preview_scale_instrument;
-use crate::objects::instrument_settings::HoldingTrack;
+use crate::objects::instrument_settings::InstrumentOwner;
 use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
@@ -38,7 +38,7 @@ use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::limits::MAX_STEP_SIZE;
 use crate::schema::tables::settings::{Described, SETLIST, TEXT_DESCRIBED};
-use crate::schema::validation::{written_length, Context, InvalidValue};
+use crate::schema::validation::{written_length, InvalidValue, KnownNames};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -90,9 +90,9 @@ pub struct Setlist {
 
 /// The set's sections, in the order a file writes them.
 pub fn setlist_sections() -> Vec<&'static str> {
-    let mut sections = vec![Section::SCALES, Section::PATTERNS];
+    let mut sections = vec![SetSectionWords::SCALES, SetSectionWords::PATTERNS];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
-    sections.extend([Section::CHAINS, Section::GROOVES, Section::SONGS]);
+    sections.extend([SetSectionWords::CHAINS, SetSectionWords::GROOVES, SetSectionWords::SONGS]);
     sections
 }
 
@@ -176,16 +176,16 @@ impl Setlist {
         });
         let mut settings = Holder::read(SETLIST, &data, None, &[]);
         settings.put(
-            SetlistSetting::VISUALIZER,
-            sensible_visualizer(settings.get(SetlistSetting::VISUALIZER).cloned()),
+            SetlistWords::VISUALIZER,
+            sensible_visualizer(settings.get(SetlistWords::VISUALIZER).cloned()),
         );
         settings.put(
-            SetlistSetting::HIDDEN_VISUALIZERS,
-            sensible_hidden_visualizers(settings.get(SetlistSetting::HIDDEN_VISUALIZERS)),
+            SetlistWords::HIDDEN_VISUALIZERS,
+            sensible_hidden_visualizers(settings.get(SetlistWords::HIDDEN_VISUALIZERS)),
         );
         settings.put(
-            SetlistSetting::GENERATOR_ORDER,
-            sensible_generator_order(settings.get(SetlistSetting::GENERATOR_ORDER)),
+            SetlistWords::GENERATOR_ORDER,
+            sensible_generator_order(settings.get(SetlistWords::GENERATOR_ORDER)),
         );
         let mut setlist = Setlist {
             settings,
@@ -196,7 +196,7 @@ impl Setlist {
             let Some(held) = data.get(section) else {
                 continue;
             };
-            if section == Section::GROOVES {
+            if section == SetSectionWords::GROOVES {
                 checked_groove_names(held).map_err(|(name, problem)| {
                     SongFileError::at(&setlist.place(section, &name), problem)
                 })?;
@@ -220,11 +220,11 @@ impl Setlist {
 
     fn read_item(&self, section: &str, data: &Data) -> Result<Item, InvalidValue> {
         Ok(match section {
-            Section::SCALES => Item::Scale(NamedScale::from_data(data)?),
-            Section::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
-            Section::CHAINS => Item::Chain(Chain::from_data(data)?),
-            Section::GROOVES => Item::Groove(Groove::from_data(data)?),
-            Section::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
+            SetSectionWords::SCALES => Item::Scale(NamedScale::from_data(data)?),
+            SetSectionWords::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
+            SetSectionWords::CHAINS => Item::Chain(Chain::from_data(data)?),
+            SetSectionWords::GROOVES => Item::Groove(Groove::from_data(data)?),
+            SetSectionWords::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
                 let table = kind_of_section(other).and_then(generator_setting_table).unwrap_or(&[]);
                 Item::Generator(GeneratorSettings::from_data(table, data)?)
@@ -254,7 +254,7 @@ impl Setlist {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
             return self.instrument_mut(instrument)?.preview_mut();
         }
-        match self.item_mut(Section::PATTERNS, name)? {
+        match self.item_mut(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
@@ -270,7 +270,7 @@ impl Setlist {
 
     /// A chain, by its name.
     pub fn chain(&self, name: &str) -> Option<&Chain> {
-        match self.item(Section::CHAINS, name)? {
+        match self.item(SetSectionWords::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
@@ -278,7 +278,7 @@ impl Setlist {
 
     /// A groove of the set's own, by its name; a factory groove is not one.
     pub fn groove(&self, name: &str) -> Option<&Groove> {
-        match self.item(Section::GROOVES, name)? {
+        match self.item(SetSectionWords::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
@@ -286,7 +286,7 @@ impl Setlist {
 
     /// A song, by its name, to change.
     pub fn song_mut(&mut self, name: &str) -> Option<&mut Song> {
-        match self.item_mut(Section::SONGS, name)? {
+        match self.item_mut(SetSectionWords::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
@@ -294,13 +294,13 @@ impl Setlist {
 
     /// A track's instrument, by its key, to change.
     pub fn instrument_mut(&mut self, key: &str) -> Option<&mut Instrument> {
-        let held = HoldingTrack::of_key(key)?;
+        let held = InstrumentOwner::of_key(key)?;
         self.song_mut(held.song)?.own_instrument_mut(held.track)
     }
 
     /// A scale of the set's own, by its name, to change.
     pub fn named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
-        match self.item_mut(Section::SCALES, name)? {
+        match self.item_mut(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
@@ -316,7 +316,7 @@ impl Setlist {
 
     /// A chain, by its name, to change.
     pub fn chain_mut(&mut self, name: &str) -> Option<&mut Chain> {
-        match self.item_mut(Section::CHAINS, name)? {
+        match self.item_mut(SetSectionWords::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
@@ -324,7 +324,7 @@ impl Setlist {
 
     /// A groove of the set's own, by its name, to change.
     pub fn groove_mut(&mut self, name: &str) -> Option<&mut Groove> {
-        match self.item_mut(Section::GROOVES, name)? {
+        match self.item_mut(SetSectionWords::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
@@ -361,7 +361,7 @@ impl Setlist {
     /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
     pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), Refusal> {
         let song = Song::at_tempo(tempo);
-        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))
+        self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))
     }
 
     /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
@@ -375,14 +375,15 @@ impl Setlist {
     /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
     /// own list stays one pattern there.
     pub fn fracture(&mut self, song: &str) -> Vec<String> {
-        let taken = self.items(Section::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
-        let mut fracturing = Fracturing::of(taken);
+        let taken =
+            self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+        let mut fracturing = PatternCopies::of(taken);
         if let Some(held) = self.song_mut(song) {
             held.fracture_clips(&mut fracturing);
         }
         let copies = fracturing.copies();
         for (old, new) in &copies {
-            self.copy_item(Section::PATTERNS, old, new);
+            self.copy_item(SetSectionWords::PATTERNS, old, new);
         }
         copies.into_iter().map(|(_, new)| new).collect()
     }
@@ -397,7 +398,7 @@ impl Setlist {
         if let Some(kind) = rename.step_kind() {
             self.follow_in_steps(kind, &rename);
         }
-        for item in self.items_mut(Section::SONGS) {
+        for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
                 song.follow_rename(&rename);
             }
@@ -413,7 +414,7 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
+        if let Some(Data::List(order)) = self.settings.value_mut(SetlistWords::GENERATOR_ORDER) {
             let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
             order.retain(|each| *each != step(new));
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
@@ -431,12 +432,12 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
-        for item in self.items_mut(Section::CHAINS) {
+        for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.forget_step(kind, name);
             }
         }
-        for item in self.items_mut(Section::SONGS) {
+        for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
                 song.forget_generator(name);
             }
@@ -448,7 +449,7 @@ impl Setlist {
         if let Some(held) = self.song_mut(song) {
             held.rename_track(old, new);
         }
-        let rename = Rename { section: Section::TRACKS, old, new };
+        let rename = Rename { section: SetSectionWords::TRACKS, old, new };
         for entry in GENERATOR_REGISTRY {
             for item in self.items_mut(entry.section) {
                 if let Item::Generator(settings) = item {
@@ -460,7 +461,7 @@ impl Setlist {
 
     /// The groups the patterns stand in, by name, as many times as patterns name them.
     pub fn pattern_groups(&self) -> Vec<String> {
-        self.items(Section::PATTERNS)
+        self.items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(_, item)| match item {
                 Item::Pattern(pattern) => pattern.group(),
@@ -471,7 +472,7 @@ impl Setlist {
 
     /// Moves every pattern of a group into the group under its new name.
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
-        for item in self.items_mut(Section::PATTERNS) {
+        for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
                 if pattern.group().as_deref() == Some(old) {
                     pattern.set_group(Some(new));
@@ -483,12 +484,12 @@ impl Setlist {
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
     fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
+        if let Some(Data::List(order)) = self.settings.value_mut(SetlistWords::GENERATOR_ORDER) {
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
             }
         }
-        for item in self.items_mut(Section::CHAINS) {
+        for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.follow_rename(kind, rename);
             }
@@ -563,15 +564,15 @@ pub struct ReadSet {
     pub conversion: crate::file::migrations::Conversion,
 }
 
-impl Context for Setlist {
+impl KnownNames for Setlist {
     fn has_scale(&self, name: &str) -> bool {
-        self.section(Section::SCALES).is_some_and(|items| items.has(name))
+        self.section(SetSectionWords::SCALES).is_some_and(|items| items.has(name))
     }
     fn has_pattern(&self, name: &str) -> bool {
-        self.section(Section::PATTERNS).is_some_and(|items| items.has(name))
+        self.section(SetSectionWords::PATTERNS).is_some_and(|items| items.has(name))
     }
     fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
-        match self.item(Section::PATTERNS, name)? {
+        match self.item(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern.kind()),
             _ => None,
         }
@@ -581,24 +582,24 @@ impl Context for Setlist {
     }
     fn has_groove(&self, name: &str) -> bool {
         FACTORY_GROOVE_NAMES.contains(&name)
-            || self.section(Section::GROOVES).is_some_and(|items| items.has(name))
+            || self.section(SetSectionWords::GROOVES).is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {
         GENERATOR_REGISTRY
             .iter()
             .map(|entry| entry.section)
-            .chain([Section::CHAINS])
+            .chain([SetSectionWords::CHAINS])
             .any(|section| self.section(section).is_some_and(|items| items.has(name)))
     }
 }
 
 impl Setlist {
     pub fn song_names(&self) -> Vec<&str> {
-        self.items(Section::SONGS).iter().map(|(name, _)| name.as_str()).collect()
+        self.items(SetSectionWords::SONGS).iter().map(|(name, _)| name.as_str()).collect()
     }
 
     pub fn song(&self, name: &str) -> Option<&Song> {
-        match self.item(Section::SONGS, name)? {
+        match self.item(SetSectionWords::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
@@ -609,7 +610,7 @@ impl Setlist {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
             return self.instrument(instrument)?.preview();
         }
-        match self.item(Section::PATTERNS, name)? {
+        match self.item(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
@@ -623,7 +624,7 @@ impl Setlist {
         if let Some(instrument) = preview_scale_instrument(name) {
             return self.instrument(instrument)?.preview_scale();
         }
-        match self.item(Section::SCALES, name)? {
+        match self.item(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
@@ -640,14 +641,14 @@ impl Setlist {
 
     /// A track's instrument, by its key.
     pub fn instrument(&self, key: &str) -> Option<&Instrument> {
-        let held = HoldingTrack::of_key(key)?;
+        let held = InstrumentOwner::of_key(key)?;
         let track = self.song(held.song)?.track(held.track)?;
         Some(track.own_instrument())
     }
 
     /// How long each step of a pattern is, as the set writes it; None where the file leaves it out.
     pub fn own_step_size(&self) -> Option<String> {
-        self.text(SetlistSetting::STEP_SIZE)
+        self.text(SetlistWords::STEP_SIZE)
     }
 
     /// How long each step of a pattern is, as the File page shows it: the set's own, else the default.
@@ -656,12 +657,12 @@ impl Setlist {
     }
 
     pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::STEP_SIZE, Data::optional_text(size))
+        self.put(SetlistWords::STEP_SIZE, Data::optional_text(size))
     }
 
     pub fn step_size(&self) -> Rational {
         let written = self
-            .stored_value(SetlistSetting::STEP_SIZE)
+            .stored_value(SetlistWords::STEP_SIZE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
         written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
@@ -680,7 +681,7 @@ impl Setlist {
 
     /// The octave a melodic note is entered in; None where the file leaves it out.
     pub fn own_default_octave(&self) -> Option<i64> {
-        self.whole(SetlistSetting::DEFAULT_OCTAVE)
+        self.whole(SetlistWords::DEFAULT_OCTAVE)
     }
 
     pub fn default_octave(&self) -> i64 {
@@ -688,12 +689,12 @@ impl Setlist {
     }
 
     pub fn set_default_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_OCTAVE, Data::optional_whole(octave))
+        self.put(SetlistWords::DEFAULT_OCTAVE, Data::optional_whole(octave))
     }
 
     /// The octave a drum note is entered in; None where the file leaves it out.
     pub fn own_default_drum_octave(&self) -> Option<i64> {
-        self.whole(SetlistSetting::DEFAULT_DRUM_OCTAVE)
+        self.whole(SetlistWords::DEFAULT_DRUM_OCTAVE)
     }
 
     pub fn default_drum_octave(&self) -> i64 {
@@ -701,45 +702,45 @@ impl Setlist {
     }
 
     pub fn set_default_drum_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_DRUM_OCTAVE, Data::optional_whole(octave))
+        self.put(SetlistWords::DEFAULT_DRUM_OCTAVE, Data::optional_whole(octave))
     }
 
     pub fn title(&self) -> Option<String> {
-        self.text(SetlistSetting::TITLE)
+        self.text(SetlistWords::TITLE)
     }
 
     pub fn set_title(&mut self, title: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::TITLE, Data::optional_text(title))
+        self.put(SetlistWords::TITLE, Data::optional_text(title))
     }
 
     pub fn author(&self) -> Option<String> {
-        self.text(SetlistSetting::AUTHOR)
+        self.text(SetlistWords::AUTHOR)
     }
 
     pub fn set_author(&mut self, author: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::AUTHOR, Data::optional_text(author))
+        self.put(SetlistWords::AUTHOR, Data::optional_text(author))
     }
 
     pub fn description(&self) -> Option<String> {
-        self.text(SetlistSetting::DESCRIPTION)
+        self.text(SetlistWords::DESCRIPTION)
     }
 
     pub fn set_description(&mut self, description: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DESCRIPTION, Data::optional_text(description))
+        self.put(SetlistWords::DESCRIPTION, Data::optional_text(description))
     }
 
     /// The set's Notes, as one text of lines.
     pub fn notes(&self) -> Option<String> {
-        self.text(SetlistSetting::NOTES)
+        self.text(SetlistWords::NOTES)
     }
 
     pub fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::NOTES, Data::optional_text(notes))
+        self.put(SetlistWords::NOTES, Data::optional_text(notes))
     }
 
     /// Whether a save under another name is kept from the set's own file; None where the file leaves it out.
     pub fn own_protected(&self) -> Option<bool> {
-        match self.stored_value(SetlistSetting::PROTECTED)? {
+        match self.stored_value(SetlistWords::PROTECTED)? {
             Data::Bool(flag) => Some(*flag),
             _ => None,
         }
@@ -750,12 +751,12 @@ impl Setlist {
     }
 
     pub fn set_protected(&mut self, protected: Option<bool>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::PROTECTED, protected.map(Data::Bool))
+        self.put(SetlistWords::PROTECTED, protected.map(Data::Bool))
     }
 
     /// How octaves are numbered on the pages; None where the file leaves it out.
     pub fn own_octave_labels(&self) -> Option<String> {
-        self.text(SetlistSetting::OCTAVE_LABELS)
+        self.text(SetlistWords::OCTAVE_LABELS)
     }
 
     pub fn octave_labels(&self) -> String {
@@ -763,23 +764,23 @@ impl Setlist {
     }
 
     pub fn set_octave_labels(&mut self, labels: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::OCTAVE_LABELS, Data::optional_text(labels))
+        self.put(SetlistWords::OCTAVE_LABELS, Data::optional_text(labels))
     }
 
     /// The visualizer Arrange shows where a song chooses none.
     pub fn visualizer(&self) -> Option<String> {
-        self.text(SetlistSetting::VISUALIZER)
+        self.text(SetlistWords::VISUALIZER)
     }
 
     /// Stores a visualizer by its name, or nothing where the name is not a visualizer's.
     pub fn set_visualizer(&mut self, visualizer: Option<String>) -> Result<(), Refusal> {
         let known = sensible_visualizer(Data::optional_text(visualizer));
-        self.put(SetlistSetting::VISUALIZER, known)
+        self.put(SetlistWords::VISUALIZER, known)
     }
 
     /// The visualizers Arrange leaves out, in the visualizers' own order; None where it leaves out none.
     pub fn hidden_visualizers(&self) -> Option<Vec<String>> {
-        self.stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
+        self.stored_value(SetlistWords::HIDDEN_VISUALIZERS)
             .and_then(Data::as_list)
             .map(|names| names.iter().filter_map(Data::as_text).collect())
     }
@@ -787,12 +788,12 @@ impl Setlist {
     /// Stores the visualizers to leave out, each a visualizer's name, in the visualizers' own order.
     pub fn set_hidden_visualizers(&mut self, names: Option<Vec<String>>) -> Result<(), Refusal> {
         let listed = Data::listed(names);
-        self.put(SetlistSetting::HIDDEN_VISUALIZERS, sensible_hidden_visualizers(listed.as_ref()))
+        self.put(SetlistWords::HIDDEN_VISUALIZERS, sensible_hidden_visualizers(listed.as_ref()))
     }
 
     /// What a clip does when it ends where it says nothing; None where the file leaves it out.
     pub fn own_default_follow_action(&self) -> Option<String> {
-        self.text(SetlistSetting::DEFAULT_FOLLOW_ACTION)
+        self.text(SetlistWords::DEFAULT_FOLLOW_ACTION)
     }
 
     pub fn default_follow_action(&self) -> String {
@@ -801,7 +802,7 @@ impl Setlist {
     }
 
     pub fn set_default_follow_action(&mut self, action: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_FOLLOW_ACTION, Data::optional_text(action))
+        self.put(SetlistWords::DEFAULT_FOLLOW_ACTION, Data::optional_text(action))
     }
 
     fn text(&self, name: &str) -> Option<String> {
@@ -909,18 +910,18 @@ impl SetField {
 
     fn file_name(self) -> &'static str {
         match self {
-            SetField::Author => SetlistSetting::AUTHOR,
-            SetField::DefaultDrumOctave => SetlistSetting::DEFAULT_DRUM_OCTAVE,
-            SetField::DefaultFollowAction => SetlistSetting::DEFAULT_FOLLOW_ACTION,
-            SetField::DefaultOctave => SetlistSetting::DEFAULT_OCTAVE,
-            SetField::Description => SetlistSetting::DESCRIPTION,
-            SetField::HiddenVisualizers => SetlistSetting::HIDDEN_VISUALIZERS,
-            SetField::Notes => SetlistSetting::NOTES,
-            SetField::OctaveLabels => SetlistSetting::OCTAVE_LABELS,
-            SetField::Protected => SetlistSetting::PROTECTED,
-            SetField::StepSize => SetlistSetting::STEP_SIZE,
-            SetField::Title => SetlistSetting::TITLE,
-            SetField::Visualizer => SetlistSetting::VISUALIZER,
+            SetField::Author => SetlistWords::AUTHOR,
+            SetField::DefaultDrumOctave => SetlistWords::DEFAULT_DRUM_OCTAVE,
+            SetField::DefaultFollowAction => SetlistWords::DEFAULT_FOLLOW_ACTION,
+            SetField::DefaultOctave => SetlistWords::DEFAULT_OCTAVE,
+            SetField::Description => SetlistWords::DESCRIPTION,
+            SetField::HiddenVisualizers => SetlistWords::HIDDEN_VISUALIZERS,
+            SetField::Notes => SetlistWords::NOTES,
+            SetField::OctaveLabels => SetlistWords::OCTAVE_LABELS,
+            SetField::Protected => SetlistWords::PROTECTED,
+            SetField::StepSize => SetlistWords::STEP_SIZE,
+            SetField::Title => SetlistWords::TITLE,
+            SetField::Visualizer => SetlistWords::VISUALIZER,
         }
     }
 }

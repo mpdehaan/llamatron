@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    Row, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
-    OMITTED_ROLES, STATEMENT_ROWS,
+    PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
 };
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
@@ -138,33 +138,33 @@ pub(super) enum StatementKind {
 
 /// The rows a pass plays; the draws' rows are read apart.
 const PLAYED_ROWS: &[&str] = &[
-    Row::DEGREE,
-    Row::GATE,
-    Row::DOT,
-    Row::ACCIDENTAL,
-    Row::OCTAVE,
-    Row::CHORD,
-    Row::VELOCITY,
-    Row::ACCENT,
-    Row::PROBABILITY,
-    Row::GLIDE,
-    Row::TIE,
-    Row::RATCHET,
-    Row::RATCHET_OFFSET,
-    Row::TENSION,
-    Row::OMIT,
-    Row::INVERSION,
-    Row::DOUBLE,
-    Row::BASS,
-    Row::KEYSWITCH,
-    Row::BASS_OCTAVE,
-    Row::CHORD_SCALE,
-    Row::CC1,
-    Row::CC2,
-    Row::CC3,
-    Row::CC4,
-    Row::SLIDE,
-    Row::GRAB,
+    PatternRowWords::DEGREE,
+    PatternRowWords::GATE,
+    PatternRowWords::DOT,
+    PatternRowWords::ACCIDENTAL,
+    PatternRowWords::OCTAVE,
+    PatternRowWords::CHORD,
+    PatternRowWords::VELOCITY,
+    PatternRowWords::ACCENT,
+    PatternRowWords::PROBABILITY,
+    PatternRowWords::GLIDE,
+    PatternRowWords::TIE,
+    PatternRowWords::RATCHET,
+    PatternRowWords::RATCHET_OFFSET,
+    PatternRowWords::TENSION,
+    PatternRowWords::OMIT,
+    PatternRowWords::INVERSION,
+    PatternRowWords::DOUBLE,
+    PatternRowWords::BASS,
+    PatternRowWords::KEYSWITCH,
+    PatternRowWords::BASS_OCTAVE,
+    PatternRowWords::CHORD_SCALE,
+    PatternRowWords::CC1,
+    PatternRowWords::CC2,
+    PatternRowWords::CC3,
+    PatternRowWords::CC4,
+    PatternRowWords::SLIDE,
+    PatternRowWords::GRAB,
 ];
 
 /// What one step holds on the rows a pass plays.
@@ -265,35 +265,35 @@ impl StepValues {
     /// Take the step's value on one of the rows a pass plays.
     fn take_played(&mut self, row: &str, value: &Data) {
         match row {
-            Row::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
-            Row::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
-            Row::DOT => self.dot = text(value).as_deref().and_then(GateDot::named),
-            Row::ACCIDENTAL => self.accidental = StepAccidental::of(value),
-            Row::OCTAVE => self.octave = value.as_i64(),
-            Row::CHORD => self.chord = text(value),
-            Row::VELOCITY => self.velocity = value.as_i64(),
-            Row::ACCENT => self.accent = value.is_truthy(),
-            Row::PROBABILITY => self.probability = value.as_i64(),
-            Row::GLIDE => self.glide = value.is_truthy(),
-            Row::TIE => self.tie = value.is_truthy(),
-            Row::RATCHET => self.ratchet = value.as_i64(),
-            Row::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
-            Row::TENSION => {
+            PatternRowWords::DEGREE => self.degree = (!value.is_null()).then(|| value.clone()),
+            PatternRowWords::GATE => self.gate = (!value.is_null()).then(|| value.clone()),
+            PatternRowWords::DOT => self.dot = text(value).as_deref().and_then(GateDot::named),
+            PatternRowWords::ACCIDENTAL => self.accidental = StepAccidental::of(value),
+            PatternRowWords::OCTAVE => self.octave = value.as_i64(),
+            PatternRowWords::CHORD => self.chord = text(value),
+            PatternRowWords::VELOCITY => self.velocity = value.as_i64(),
+            PatternRowWords::ACCENT => self.accent = value.is_truthy(),
+            PatternRowWords::PROBABILITY => self.probability = value.as_i64(),
+            PatternRowWords::GLIDE => self.glide = value.is_truthy(),
+            PatternRowWords::TIE => self.tie = value.is_truthy(),
+            PatternRowWords::RATCHET => self.ratchet = value.as_i64(),
+            PatternRowWords::RATCHET_OFFSET => self.ratchet_offset = value.as_i64(),
+            PatternRowWords::TENSION => {
                 self.tension =
                     value.as_list().unwrap_or(&[]).iter().map(Data::as_written).collect();
             }
-            Row::OMIT => self.omit = RowWord::of(value, omitted_roles),
-            Row::INVERSION => self.inversion = value.as_i64(),
-            Row::DOUBLE => self.double = RowWord::of(value, doubled_notes),
-            Row::BASS => self.bass = RowWord::of(value, BassAbove::named),
-            Row::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
-            Row::KEYSWITCH => {
+            PatternRowWords::OMIT => self.omit = RowWord::of(value, omitted_roles),
+            PatternRowWords::INVERSION => self.inversion = value.as_i64(),
+            PatternRowWords::DOUBLE => self.double = RowWord::of(value, doubled_notes),
+            PatternRowWords::BASS => self.bass = RowWord::of(value, BassAbove::named),
+            PatternRowWords::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
+            PatternRowWords::KEYSWITCH => {
                 self.keyswitch =
                     value.as_list().unwrap_or(&[]).iter().filter_map(Data::as_i64).collect();
             }
-            Row::CHORD_SCALE => self.chord_scale = BorrowedScale::of(value),
-            Row::SLIDE => self.slide = value.is_truthy(),
-            Row::GRAB => self.grab = value.is_truthy(),
+            PatternRowWords::CHORD_SCALE => self.chord_scale = BorrowedScale::of(value),
+            PatternRowWords::SLIDE => self.slide = value.is_truthy(),
+            PatternRowWords::GRAB => self.grab = value.is_truthy(),
             lane => {
                 self.cc[CC_ROWS.iter().position(|row| *row == lane).unwrap_or(0)] = value.as_i64();
             }

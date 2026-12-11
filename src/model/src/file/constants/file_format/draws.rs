@@ -16,9 +16,9 @@ impl DrawName {
     pub const HD: &'static str = "HD";
 }
 
-pub struct DrawSetting;
+pub struct DrawWords;
 
-impl DrawSetting {
+impl DrawWords {
     pub const DIRECTION: &'static str = "direction";
     pub const SLOTS: &'static str = "slots";
     pub const VALUE_MIN: &'static str = "value_min";
@@ -33,9 +33,9 @@ impl DrawDirection {
     pub const ANY: &'static str = "any";
 }
 
-pub struct RegisterUse;
+pub struct DrawUse;
 
-impl RegisterUse {
+impl DrawUse {
     pub const ADD: i64 = 1;
     pub const SUBTRACT: i64 = -1;
 }

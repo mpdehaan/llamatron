@@ -35,13 +35,13 @@ impl NamedChoice for PatternOrder {
 
     fn word(self) -> &'static str {
         match self {
-            PatternOrder::Forward => file_format::PatternOrder::FORWARD,
-            PatternOrder::ReverseA => file_format::PatternOrder::REVERSE_A,
-            PatternOrder::ReverseB => file_format::PatternOrder::REVERSE_B,
-            PatternOrder::Alternate => file_format::PatternOrder::ALTERNATE,
-            PatternOrder::Pendulum => file_format::PatternOrder::PENDULUM,
-            PatternOrder::Random => file_format::PatternOrder::RANDOM,
-            PatternOrder::FirstThenRandom => file_format::PatternOrder::FIRST_THEN_RANDOM,
+            PatternOrder::Forward => file_format::PatternOrderWords::FORWARD,
+            PatternOrder::ReverseA => file_format::PatternOrderWords::REVERSE_A,
+            PatternOrder::ReverseB => file_format::PatternOrderWords::REVERSE_B,
+            PatternOrder::Alternate => file_format::PatternOrderWords::ALTERNATE,
+            PatternOrder::Pendulum => file_format::PatternOrderWords::PENDULUM,
+            PatternOrder::Random => file_format::PatternOrderWords::RANDOM,
+            PatternOrder::FirstThenRandom => file_format::PatternOrderWords::FIRST_THEN_RANDOM,
         }
     }
 

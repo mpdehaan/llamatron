@@ -23,9 +23,9 @@ impl NamedChoice for LiveResponsiveness {
 
     fn word(self) -> &'static str {
         match self {
-            LiveResponsiveness::NextBar => file_format::LiveResponsiveness::NEXT_BAR,
-            LiveResponsiveness::ClipRestart => file_format::LiveResponsiveness::CLIP_RESTART,
-            LiveResponsiveness::Asap => file_format::LiveResponsiveness::ASAP,
+            LiveResponsiveness::NextBar => file_format::LiveResponsivenessWords::NEXT_BAR,
+            LiveResponsiveness::ClipRestart => file_format::LiveResponsivenessWords::CLIP_RESTART,
+            LiveResponsiveness::Asap => file_format::LiveResponsivenessWords::ASAP,
         }
     }
 

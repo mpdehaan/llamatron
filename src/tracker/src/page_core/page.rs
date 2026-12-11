@@ -364,11 +364,11 @@ pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
 }
 
 pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
-    use file_format::Section;
-    if section == Section::TRACKS {
+    use file_format::SetSectionWords;
+    if section == SetSectionWords::TRACKS {
         return app.document.song().track(name).is_some();
     }
-    if section == Section::GROOVES && is_factory_groove(name) {
+    if section == SetSectionWords::GROOVES && is_factory_groove(name) {
         return true;
     }
     app.document.setlist().item(section, name).is_some()

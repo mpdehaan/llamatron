@@ -319,7 +319,7 @@ impl Musician {
             let on_beat = (in_bar / self.beat).is_whole();
             let leaned = match self.accents.as_str() {
                 generators::DOWNBEAT => in_bar == Rational::ZERO,
-                file_format::ReadyBar::BACKBEAT => {
+                file_format::ReadyBarWords::BACKBEAT => {
                     on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1
                 }
                 _ => !on_beat,

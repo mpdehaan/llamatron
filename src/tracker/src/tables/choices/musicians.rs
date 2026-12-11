@@ -47,13 +47,13 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         instrument: "backing organ",
         plays_pitches: true,
         gives_way: generators::SOME,
-        notes: file_format::ReadyBar::HELD,
+        notes: file_format::ReadyBarWords::HELD,
     },
     MusicianKind {
         instrument: "backing synth",
         plays_pitches: true,
         gives_way: generators::SOME,
-        notes: file_format::ReadyBar::HELD,
+        notes: file_format::ReadyBarWords::HELD,
     },
     MusicianKind {
         instrument: "lead guitarist",
@@ -65,7 +65,7 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         instrument: "lead organ",
         plays_pitches: true,
         gives_way: "plays in the gaps",
-        notes: file_format::ReadyBar::HELD,
+        notes: file_format::ReadyBarWords::HELD,
     },
     MusicianKind {
         instrument: "lead piano",
@@ -89,7 +89,7 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         instrument: "backup singers",
         plays_pitches: true,
         gives_way: generators::SOME,
-        notes: file_format::ReadyBar::HELD,
+        notes: file_format::ReadyBarWords::HELD,
     },
     MusicianKind {
         instrument: "horn section",
@@ -101,7 +101,7 @@ pub static MUSICIAN_KINDS: &[MusicianKind] = &[
         instrument: "string section",
         plays_pitches: true,
         gives_way: generators::SOME,
-        notes: file_format::ReadyBar::HELD,
+        notes: file_format::ReadyBarWords::HELD,
     },
     MusicianKind {
         instrument: generators::PERCUSSIONIST,

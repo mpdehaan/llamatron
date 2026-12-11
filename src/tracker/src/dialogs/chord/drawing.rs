@@ -123,11 +123,11 @@ impl ChordDialog {
         let mut line = Text::default();
         for (index, list) in self.lists.iter().enumerate() {
             let heading = match *list {
-                QUALITY_LIST => labels::Column::SELECT_QUALITY,
-                INVERSION_LIST => labels::Column::INVERSION,
-                DOUBLE_LIST => labels::Column::DOUBLE,
-                TENSION_LIST => labels::Column::TENSIONS,
-                _ => labels::Column::BORROW_SCALE,
+                QUALITY_LIST => labels::ColumnHeadings::SELECT_QUALITY,
+                INVERSION_LIST => labels::ColumnHeadings::INVERSION,
+                DOUBLE_LIST => labels::ColumnHeadings::DOUBLE,
+                TENSION_LIST => labels::ColumnHeadings::TENSIONS,
+                _ => labels::ColumnHeadings::BORROW_SCALE,
             };
             let text = fit(
                 &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(false)))),

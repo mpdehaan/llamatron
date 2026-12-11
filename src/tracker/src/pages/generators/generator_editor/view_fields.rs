@@ -4,7 +4,7 @@
 //! Builds a field for a length of time, and a generator's Enabled field.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{TimeLength, TIME_CHOICES};
+use llamatron_model::file::constants::file_format::{TimeLengthWords, TIME_CHOICES};
 
 use super::generator_fields::GeneratorFieldBuilder;
 use super::writing::data_text;
@@ -15,11 +15,11 @@ use crate::prelude::*;
 /// The name a triplet or dotted length shows by; None for a length shown as written.
 fn time_name(length: &str) -> Option<&'static str> {
     match length {
-        TimeLength::SIXTEENTH_TRIPLET => Some(labels::MSG_SIXTEENTH_TRIPLET_NAME),
-        TimeLength::DOTTED_SIXTEENTH => Some(labels::MSG_DOTTED_SIXTEENTH_NAME),
-        TimeLength::EIGHTH_TRIPLET => Some(labels::MSG_EIGHTH_TRIPLET_NAME),
-        TimeLength::DOTTED_EIGHTH => Some(labels::MSG_DOTTED_EIGHTH_NAME),
-        TimeLength::QUARTER_TRIPLET => Some(labels::MSG_QUARTER_TRIPLET_NAME),
+        TimeLengthWords::SIXTEENTH_TRIPLET => Some(labels::MSG_SIXTEENTH_TRIPLET_NAME),
+        TimeLengthWords::DOTTED_SIXTEENTH => Some(labels::MSG_DOTTED_SIXTEENTH_NAME),
+        TimeLengthWords::EIGHTH_TRIPLET => Some(labels::MSG_EIGHTH_TRIPLET_NAME),
+        TimeLengthWords::DOTTED_EIGHTH => Some(labels::MSG_DOTTED_EIGHTH_NAME),
+        TimeLengthWords::QUARTER_TRIPLET => Some(labels::MSG_QUARTER_TRIPLET_NAME),
         _ => None,
     }
 }

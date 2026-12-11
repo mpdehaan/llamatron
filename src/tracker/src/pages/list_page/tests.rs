@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests a list page's Move mode.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_screen_reader::reader::{go_to, press};
 
 use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
@@ -12,7 +12,7 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 
 fn scale_names(tracker: &Tracker) -> Vec<String> {
-    let scales = tracker.app.document.setlist().items(Section::SCALES);
+    let scales = tracker.app.document.setlist().items(SetSectionWords::SCALES);
     scales.iter().map(|(name, _)| name.clone()).collect()
 }
 

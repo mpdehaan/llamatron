@@ -18,7 +18,7 @@ impl Control for NameControl {
     }
 
     fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(legends::What::RENAME)
+        Enter::with_legend(legends::LegendWord::RENAME)
     }
 
     fn enter_outcome(&self, _row: &Field) -> KeyOutcome {

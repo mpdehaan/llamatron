@@ -15,18 +15,20 @@ use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
-use crate::file::constants::file_format::{Direction, Section};
+use crate::file::constants::file_format::{SetSectionWords, StepDirectionWords};
 use crate::objects::choices::follow_action::FollowAction;
 use crate::objects::choices::pattern_order::PatternOrder;
 use crate::objects::named_choice::shown_name_of;
-use crate::objects::row_choices::{described_choices, described_range, plain_choices, Names};
+use crate::objects::row_choices::{
+    described_choices, described_range, plain_choices, ChoiceNaming,
+};
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
-pub struct ClipSurroundings<'a> {
+pub struct ClipContext<'a> {
     pub set: &'a Setlist,
     pub song: &'a Song,
     pub scene: usize,
@@ -41,7 +43,7 @@ impl ClipField {
 
     /// The field's row on the clip's page; None for a field its page draws in a tab of its own, its loudness, its
     /// shapes, its patterns, its chains and the draws it starts again.
-    pub fn row<'a>(self) -> Option<SettingRow<ClipSlot, ClipSurroundings<'a>>> {
+    pub fn row<'a>(self) -> Option<SettingRow<ClipSlot, ClipContext<'a>>> {
         let (label, allowed, control) = match self {
             ClipField::Name => (labels::MSG_NAME_LABEL, AllowedValues::Text, ControlKind::Typed),
             ClipField::PatternOrder => (
@@ -104,8 +106,8 @@ impl ClipField {
     }
 
     /// Where the field's value comes from when the clip leaves it out; None where it then plays its default.
-    fn above<'a>(self) -> Option<InheritedValue<ClipSlot, ClipSurroundings<'a>>> {
-        let (source, value): (InheritedFrom, fn(&ClipSlot, &ClipSurroundings<'a>) -> PlainValue) =
+    fn above<'a>(self) -> Option<InheritedValue<ClipSlot, ClipContext<'a>>> {
+        let (source, value): (InheritedFrom, fn(&ClipSlot, &ClipContext<'a>) -> PlainValue) =
             match self {
                 ClipField::Name => (InheritedFrom::Pattern, first_pattern),
                 ClipField::Direction => (InheritedFrom::Pattern, pattern_direction),
@@ -117,36 +119,36 @@ impl ClipField {
     }
 }
 
-fn pattern_orders(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
+fn pattern_orders(_clip: &ClipSlot, _around: &ClipContext<'_>) -> Vec<ShownChoice> {
     described_choices(
         ClipField::PatternOrder.described(),
-        Names::Named(shown_name_of::<PatternOrder>),
+        ChoiceNaming::Named(shown_name_of::<PatternOrder>),
     )
 }
 
-fn directions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
-    described_choices(ClipField::Direction.described(), Names::Words)
+fn directions(_clip: &ClipSlot, _around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    described_choices(ClipField::Direction.described(), ChoiceNaming::Words)
 }
 
-fn morph_styles(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
-    described_choices(ClipField::MorphStyle.described(), Names::AsWritten)
+fn morph_styles(_clip: &ClipSlot, _around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    described_choices(ClipField::MorphStyle.described(), ChoiceNaming::AsWritten)
 }
 
-fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
+fn follow_actions(_clip: &ClipSlot, _around: &ClipContext<'_>) -> Vec<ShownChoice> {
     described_choices(
         ClipField::FollowAction.described(),
-        Names::Named(shown_name_of::<FollowAction>),
+        ChoiceNaming::Named(shown_name_of::<FollowAction>),
     )
 }
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
 /// order.
-fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
+fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
     let own = clip.pattern_names();
     let first = own.first().and_then(|name| around.set.pattern(name));
     let kind = first.map_or(TrackKind::Normal, |pattern| pattern.kind());
     let mut names = Vec::new();
-    for (name, _) in around.set.items(Section::PATTERNS) {
+    for (name, _) in around.set.items(SetSectionWords::PATTERNS) {
         let is_kind = around.set.pattern(name).is_some_and(|pattern| pattern.kind() == kind);
         if is_kind && !own.contains(name) {
             names.push(name.clone());
@@ -155,13 +157,13 @@ fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownCho
     plain_choices(&names)
 }
 
-fn scales(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
-    let scales = around.set.items(Section::SCALES);
+fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    let scales = around.set.items(SetSectionWords::SCALES);
     plain_choices(&scales.iter().map(|(name, _)| name.clone()).collect::<Vec<String>>())
 }
 
 /// The song's tracks but the clip's own, in the song's order.
-fn other_tracks(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
+fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
     let others: Vec<String> = around
         .song
         .track_names()
@@ -172,24 +174,24 @@ fn other_tracks(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownCho
     plain_choices(&others)
 }
 
-fn first_pattern(clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> PlainValue {
+fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
     let first = clip.pattern_names().into_iter().next();
     PlainValue::Text(first.unwrap_or_default())
 }
 
 /// The first pattern's direction, forward where it names none.
-fn pattern_direction(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
+fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let first = clip.pattern_names().into_iter().next().unwrap_or_default();
     let direction = around.set.pattern(&first).and_then(|pattern| pattern.direction());
-    PlainValue::Text(direction.unwrap_or_else(|| Direction::FORWARD.to_string()))
+    PlainValue::Text(direction.unwrap_or_else(|| StepDirectionWords::FORWARD.to_string()))
 }
 
-fn default_follow_action(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
+fn default_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     PlainValue::Text(around.set.default_follow_action())
 }
 
 /// The scene's scale, else the song's, else no scale.
-fn scale_above(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
+fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let scene = around.song.scenes().get(around.scene);
     let scale =
         scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.scale_name());

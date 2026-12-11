@@ -18,7 +18,7 @@ use llamatron_strings::{errors, named};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    PatternSetting, Row, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
+    PatternRowWords, PatternWords, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
     STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
 use crate::objects::generators::constants::generators;
@@ -27,7 +27,7 @@ use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::step_checks::taken_step_at;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::limits::{MAX_STEPS, MAX_STEP_SIZE, MIN_STEPS};
-use crate::schema::tables::pattern_rows::{described, RowKind};
+use crate::schema::tables::pattern_rows::{described, RowStorage};
 use crate::schema::tables::settings::{Plain, PATTERN};
 use crate::schema::validation::{
     fraction_data, plain_data, time_signature, written_length, InvalidValue,
@@ -45,13 +45,13 @@ pub struct Pattern {
 
 fn kind_in(settings: &Holder) -> TrackKind {
     let is_on = |name: &str| settings.get(name).is_some_and(Data::is_truthy);
-    TrackKind::of(is_on(PatternSetting::DRUM), is_on(PatternSetting::KIT))
+    TrackKind::of(is_on(PatternWords::DRUM), is_on(PatternWords::KIT))
 }
 
-fn kind_of(row: &str) -> RowKind {
+fn kind_of(row: &str) -> RowStorage {
     match described(row) {
         Some(description) => description.kind,
-        None => RowKind::Plain,
+        None => RowStorage::Plain,
     }
 }
 
@@ -83,7 +83,7 @@ fn in_order(chosen: &Data, choices: &[Plain]) -> Data {
 /// A row's values as the pattern keeps them.
 fn read_row(row: &str, values: &[Data]) -> Vec<Data> {
     match kind_of(row) {
-        RowKind::ChosenSet(choices) => values
+        RowStorage::ChosenSet(choices) => values
             .iter()
             .map(|value| if value.is_null() { Data::Null } else { in_order(value, choices) })
             .collect(),
@@ -109,7 +109,7 @@ fn holds_something(row: &str, values: &[Data]) -> bool {
 /// A row as a file writes it: an on or off row as true and false.
 fn written_row(row: &str, values: &[Data]) -> Vec<Data> {
     match kind_of(row) {
-        RowKind::Toggle => values.iter().map(|value| Data::Bool(value.is_truthy())).collect(),
+        RowStorage::Toggle => values.iter().map(|value| Data::Bool(value.is_truthy())).collect(),
         _ => values.to_vec(),
     }
 }
@@ -133,17 +133,17 @@ impl Pattern {
             return Err(InvalidValue::new(errors::ERR_PATTERN_EXPECTED_SETTINGS.to_string()));
         }
         let data = passed_over(data, &|name| {
-            name == PatternSetting::STEPS
-                || name == PatternSetting::VOICES
+            name == PatternWords::STEPS
+                || name == PatternWords::VOICES
                 || in_table(PATTERN, name)
                 || PATTERN_ROWS.contains(&name)
         });
         let steps = data
-            .get(PatternSetting::STEPS)
+            .get(PatternWords::STEPS)
             .and_then(Data::as_whole)
             .filter(|steps| *steps >= MIN_STEPS as i128);
         let Some(steps) = steps else {
-            let found = data.get(PatternSetting::STEPS).cloned().unwrap_or(Data::Null);
+            let found = data.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
             return Err(InvalidValue::new(named(
                 errors::ERR_BAD_STEPS,
                 &[
@@ -156,7 +156,7 @@ impl Pattern {
         let kind = kind_in(&settings);
         let drum = kind.is_drum();
         let hits = if kind == TrackKind::Kit {
-            KitHits::from_data(data.get(PatternSetting::VOICES), steps as usize)?
+            KitHits::from_data(data.get(PatternWords::VOICES), steps as usize)?
         } else {
             KitHits::default()
         };
@@ -175,7 +175,7 @@ impl Pattern {
                         errors::ERR_ROW_WRONG_LENGTH,
                         &[
                             (problem_keys::ROW, (*row).into()),
-                            (PatternSetting::STEPS, (steps as i64).into()),
+                            (PatternWords::STEPS, (steps as i64).into()),
                             (file_format::StatementPart::VALUE, found.into()),
                         ],
                     )));
@@ -191,13 +191,15 @@ impl Pattern {
     /// Empty each step that both ties the note before it on and has a note or grabs one of its own, since a tied step
     /// plays nothing of its own: the tie and the note both go, the step a rest.
     fn empty_tied_notes(&mut self) {
-        let Some(ties) = self.row(Row::TIE) else { return };
+        let Some(ties) = self.row(PatternRowWords::TIE) else { return };
         let tied: Vec<usize> = (0..ties.len()).filter(|step| ties[*step].is_truthy()).collect();
         let tied_notes: Vec<usize> =
             tied.into_iter().filter(|step| self.has_sound(*step)).collect();
         for step in tied_notes {
-            if let Some(Some(ties)) = Self::place_of(Row::TIE).map(|place| &mut self.rows[place]) {
-                ties[step] = blank(Row::TIE);
+            if let Some(Some(ties)) =
+                Self::place_of(PatternRowWords::TIE).map(|place| &mut self.rows[place])
+            {
+                ties[step] = blank(PatternRowWords::TIE);
             }
             // The step is one of the pattern's own, so emptying it is never refused.
             let _ = self.clear_sound(step);
@@ -248,7 +250,8 @@ impl Pattern {
         let at = |row: &str| {
             self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
         };
-        at(Row::DEGREE).is_some() || at(Row::GRAB).is_some_and(Data::is_true)
+        at(PatternRowWords::DEGREE).is_some()
+            || at(PatternRowWords::GRAB).is_some_and(Data::is_true)
     }
 
     /// Whether a step plays a note, holds one with a tie or sends a CC value.
@@ -257,7 +260,7 @@ impl Pattern {
             self.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
         };
         self.has_sound(step)
-            || at(Row::TIE).is_some_and(Data::is_true)
+            || at(PatternRowWords::TIE).is_some_and(Data::is_true)
             || CC_ROWS.iter().any(|row| at(row).is_some())
     }
 
@@ -279,7 +282,7 @@ impl Pattern {
 
     /// Its steps, its settings and its rows, leaving out rows with nothing in them.
     pub fn to_data(&self) -> Data {
-        let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::Whole(self.steps))];
+        let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::Whole(self.steps))];
         pairs.extend(self.settings.written());
         for (row, values) in PATTERN_ROWS.iter().zip(&self.rows) {
             if let Some(values) = values.as_ref().filter(|values| holds_something(row, values)) {
@@ -287,7 +290,7 @@ impl Pattern {
             }
         }
         if let Some(voices) = self.hits.to_data() {
-            pairs.push((Data::text(PatternSetting::VOICES), voices));
+            pairs.push((Data::text(PatternWords::VOICES), voices));
         }
         Data::Map(pairs)
     }
@@ -318,7 +321,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (step as i64).into()),
-                    (PatternSetting::STEPS, (self.steps as i64).into()),
+                    (PatternWords::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -336,7 +339,7 @@ impl Pattern {
         let kept = match value {
             None => blank(row),
             Some(value) => match kind_of(row) {
-                RowKind::ChosenSet(choices) => in_order(&value, choices),
+                RowStorage::ChosenSet(choices) => in_order(&value, choices),
                 _ => value,
             },
         };
@@ -356,10 +359,12 @@ impl Pattern {
                 values[step] = blank(row);
             }
         }
-        if let Some(Some(ties)) = Self::place_of(Row::TIE).map(|place| &mut self.rows[place]) {
+        if let Some(Some(ties)) =
+            Self::place_of(PatternRowWords::TIE).map(|place| &mut self.rows[place])
+        {
             let mut later = step + 1;
             while later < ties.len() && ties[later].is_truthy() {
-                ties[later] = blank(Row::TIE);
+                ties[later] = blank(PatternRowWords::TIE);
                 later += 1;
             }
         }
@@ -394,7 +399,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (step as i64).into()),
-                    (PatternSetting::STEPS, (self.steps as i64).into()),
+                    (PatternWords::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -515,7 +520,7 @@ impl Pattern {
                 errors::ERR_PATTERN_NO_SUCH_STEP,
                 &[
                     (generators::STEP, (at as i64).into()),
-                    (PatternSetting::STEPS, (self.steps as i64).into()),
+                    (PatternWords::STEPS, (self.steps as i64).into()),
                 ],
             )));
         }
@@ -569,7 +574,7 @@ impl Pattern {
     /// Fill the blank velocities between two typed ones, on the steps that play a note.
     pub fn smooth_velocity(&mut self) {
         let notes_only = true;
-        self.smooth_rows(&[Row::VELOCITY], notes_only);
+        self.smooth_rows(&[PatternRowWords::VELOCITY], notes_only);
     }
 
     /// Blank everything a step holds but which notes it plays: its degree, octave, sharp or flat and chord stay.
@@ -689,14 +694,14 @@ impl Pattern {
     /// Put it in a group, by the group's name, or in none.
     pub fn set_group(&mut self, group: Option<&str>) {
         self.settings
-            .put(PatternSetting::GROUP, group.filter(|group| !group.is_empty()).map(Data::text));
+            .put(PatternWords::GROUP, group.filter(|group| !group.is_empty()).map(Data::text));
     }
 
     /// Set the order its steps play in, forward left out of the file as the default.
     pub fn set_direction(&mut self, direction: &str) {
         self.settings.put(
-            PatternSetting::DIRECTION,
-            (direction != file_format::Direction::FORWARD).then(|| Data::text(direction)),
+            PatternWords::DIRECTION,
+            (direction != file_format::StepDirectionWords::FORWARD).then(|| Data::text(direction)),
         );
     }
 }
@@ -704,17 +709,17 @@ impl Pattern {
 /// A blank pattern's data, as the file writes it: its steps, its group, what marks its kind, and the scale length it is
 /// written for.
 fn blank_data(steps: i64, group: Option<&str>, kind: TrackKind, scale_length: Option<i64>) -> Data {
-    let mut pairs = vec![(Data::text(PatternSetting::STEPS), Data::whole(steps))];
+    let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::whole(steps))];
     if let Some(group) = group {
-        pairs.push((Data::text(PatternSetting::GROUP), Data::text(group)));
+        pairs.push((Data::text(PatternWords::GROUP), Data::text(group)));
     }
     match kind {
         TrackKind::Normal => {}
-        TrackKind::Drum => pairs.push((Data::text(PatternSetting::DRUM), Data::Bool(true))),
-        TrackKind::Kit => pairs.push((Data::text(PatternSetting::KIT), Data::Bool(true))),
+        TrackKind::Drum => pairs.push((Data::text(PatternWords::DRUM), Data::Bool(true))),
+        TrackKind::Kit => pairs.push((Data::text(PatternWords::KIT), Data::Bool(true))),
     }
     if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
-        pairs.push((Data::text(PatternSetting::SCALE_LENGTH), Data::whole(length)));
+        pairs.push((Data::text(PatternWords::SCALE_LENGTH), Data::whole(length)));
     }
     Data::Map(pairs)
 }
@@ -777,79 +782,79 @@ impl Pattern {
         step_size: Rational,
     ) -> Result<Pattern, InvalidValue> {
         let mut pattern = Pattern::blank_for_scale(steps, group, kind, None)?;
-        pattern.settings.put(PatternSetting::STEP_SIZE, Some(fraction_data(step_size)));
+        pattern.settings.put(PatternWords::STEP_SIZE, Some(fraction_data(step_size)));
         Ok(pattern)
     }
 
     pub fn step_size(&self) -> Option<Rational> {
-        let written = self.stored_value(PatternSetting::STEP_SIZE)?;
+        let written = self.stored_value(PatternWords::STEP_SIZE)?;
         written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
     }
 
     /// How long each step is, as the pattern writes it; None where the set's step size holds.
     pub fn own_step_size(&self) -> Option<String> {
-        self.text(PatternSetting::STEP_SIZE)
+        self.text(PatternWords::STEP_SIZE)
     }
 
     pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternSetting::STEP_SIZE, Data::optional_text(size))
+        self.put(PatternWords::STEP_SIZE, Data::optional_text(size))
     }
 
     pub fn time_signature(&self) -> Option<TimeSignature> {
-        time_signature(self.stored_value(PatternSetting::TIME_SIGNATURE)?).ok()
+        time_signature(self.stored_value(PatternWords::TIME_SIGNATURE)?).ok()
     }
 
     /// The time signature as the pattern writes it; None where the song's holds.
     pub fn own_time_signature(&self) -> Option<String> {
-        self.text(PatternSetting::TIME_SIGNATURE)
+        self.text(PatternWords::TIME_SIGNATURE)
     }
 
     pub fn set_time_signature(&mut self, signature: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternSetting::TIME_SIGNATURE, Data::optional_text(signature))
+        self.put(PatternWords::TIME_SIGNATURE, Data::optional_text(signature))
     }
 
     /// How far the cursor moves after a note is entered, as the pattern writes it in a fraction's text; None where the
     /// song's holds, or where the pattern writes a whole number.
     pub fn own_entry_size(&self) -> Option<String> {
-        self.stored_value(PatternSetting::ENTRY_SIZE).and_then(Data::as_str).map(str::to_string)
+        self.stored_value(PatternWords::ENTRY_SIZE).and_then(Data::as_str).map(str::to_string)
     }
 
     /// How far the cursor moves after a note is entered, however the pattern writes it; None where the song's holds.
     pub fn entry_length(&self) -> Option<Rational> {
-        let written = self.stored_value(PatternSetting::ENTRY_SIZE)?;
+        let written = self.stored_value(PatternWords::ENTRY_SIZE)?;
         written_length(written, Rational::whole(MAX_STEP_SIZE as i128)).ok()
     }
 
     pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(PatternSetting::ENTRY_SIZE, Data::optional_text(size))
+        self.put(PatternWords::ENTRY_SIZE, Data::optional_text(size))
     }
 
     pub fn direction(&self) -> Option<String> {
-        self.text(PatternSetting::DIRECTION)
+        self.text(PatternWords::DIRECTION)
     }
 
     /// The group the Patterns page lists the pattern under; None where it stands in no group.
     pub fn group(&self) -> Option<String> {
-        self.text(PatternSetting::GROUP)
+        self.text(PatternWords::GROUP)
     }
 
     /// Makes the pattern a drum pattern or a tuned one; a drum pattern plays no scale, so it loses its scale length.
     pub fn set_drum(&mut self, drum: Option<bool>) -> Result<(), Refusal> {
         let is_drum = drum == Some(true);
-        self.put(PatternSetting::DRUM, is_drum.then_some(Data::Bool(true)))?;
+        self.put(PatternWords::DRUM, is_drum.then_some(Data::Bool(true)))?;
         if is_drum {
-            self.put(PatternSetting::SCALE_LENGTH, None)?;
+            self.put(PatternWords::SCALE_LENGTH, None)?;
         }
         Ok(())
     }
 
     /// How many degrees make an octave of the pattern's scale; None where its scale says.
     pub fn scale_length(&self) -> Option<i64> {
-        self.stored_value(PatternSetting::SCALE_LENGTH).and_then(Data::as_i64)
+        self.stored_value(PatternWords::SCALE_LENGTH).and_then(Data::as_i64)
     }
 
     pub fn set_scale_length(&mut self, length: Option<i64>) -> Result<(), Refusal> {
-        self.put(PatternSetting::SCALE_LENGTH, Data::optional_whole(length))
+        self.put(PatternWords::SCALE_LENGTH, Data::optional_whole(length))
     }
 
     fn text(&self, name: &str) -> Option<String> {
@@ -862,7 +867,7 @@ impl Pattern {
 
     /// The octave of the pattern's first step with one, or None.
     pub fn first_octave(&self) -> Option<i64> {
-        self.row(Row::OCTAVE)?
+        self.row(PatternRowWords::OCTAVE)?
             .iter()
             .find_map(|octave| octave.as_whole())
             .map(|octave| octave as i64)

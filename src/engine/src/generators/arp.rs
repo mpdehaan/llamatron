@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJump};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -54,8 +54,8 @@ impl Arp {
         let GeneratorPlace { bar, seed, .. } = *place;
         let step = match settings.step() {
             None => pattern_step,
-            Some(TimeLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(TimeLength::Length(length)) => length,
+            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
         };
         Ok(Arp {
             step,

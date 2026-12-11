@@ -17,9 +17,9 @@ use llamatron_strings::{errors, named};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    Row, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
-    DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS, STATEMENT_OF_ROW, TENSIONS,
-    VALUE_NAMES,
+    PatternRowWords, BASS_NOTES, CC_ROWS, CHORD_SYMBOLS, DOUBLINGS, DRAW_NOTE_ROWS,
+    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, KEYSWITCH_SLOTS, NOTE_LETTERS, OMISSIONS,
+    STATEMENT_OF_ROW, TENSIONS, VALUE_NAMES,
 };
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
 use crate::schema::tables::pattern_rows::described;
@@ -67,47 +67,47 @@ fn check_of(row: &str) -> StepCheck {
     let named_choices =
         |template: &str, list: String| named(template, &[(fill::CHOICES, list.into())]);
     match row {
-        Row::DEGREE => StepCheck::Degree,
-        Row::GATE => StepCheck::Gate,
-        Row::OCTAVE => StepCheck::Octave,
-        Row::DOT => {
+        PatternRowWords::DEGREE => StepCheck::Degree,
+        PatternRowWords::GATE => StepCheck::Gate,
+        PatternRowWords::OCTAVE => StepCheck::Octave,
+        PatternRowWords::DOT => {
             StepCheck::Choice { problem: errors::ERR_NOT_GATE_MODIFIER.to_string(), on_drums: None }
         }
-        Row::ACCIDENTAL => {
+        PatternRowWords::ACCIDENTAL => {
             StepCheck::Choice { problem: errors::ERR_NOT_ACCIDENTAL.to_string(), on_drums: None }
         }
-        Row::CHORD => StepCheck::Chord,
-        Row::INVERSION => StepCheck::Choice {
+        PatternRowWords::CHORD => StepCheck::Chord,
+        PatternRowWords::INVERSION => StepCheck::Choice {
             problem: named_choices(errors::ERR_NOT_INVERSION, numbers(INVERSIONS)),
             on_drums: Some(errors::ERR_INVERSION_ON_DRUMS),
         },
-        Row::DOUBLE => StepCheck::Choice {
+        PatternRowWords::DOUBLE => StepCheck::Choice {
             problem: named_choices(errors::ERR_NOT_DOUBLING, choices(DOUBLINGS)),
             on_drums: Some(errors::ERR_DOUBLING_ON_DRUMS),
         },
-        Row::OMIT => StepCheck::Choice {
+        PatternRowWords::OMIT => StepCheck::Choice {
             problem: named_choices(errors::ERR_NOT_OMISSION, choices(OMISSIONS)),
             on_drums: Some(errors::ERR_OMISSION_ON_DRUMS),
         },
-        Row::BASS => StepCheck::Choice {
+        PatternRowWords::BASS => StepCheck::Choice {
             problem: named_choices(
                 errors::ERR_NOT_BASS_NOTE,
                 choices(&BASS_NOTES.iter().map(|(name, _)| *name).collect::<Vec<_>>()),
             ),
             on_drums: Some(errors::ERR_BASS_NOTE_ON_DRUMS),
         },
-        Row::CHORD_SCALE => StepCheck::Choice {
+        PatternRowWords::CHORD_SCALE => StepCheck::Choice {
             problem: named_choices(errors::ERR_NOT_CHORD_SCALE, listed(&ScaleType::file_names())),
             on_drums: Some(errors::ERR_CHORD_SCALE_ON_DRUMS),
         },
-        Row::TENSION => StepCheck::ChosenSet {
+        PatternRowWords::TENSION => StepCheck::ChosenSet {
             problem: named_choices(
                 errors::ERR_NOT_TENSIONS,
                 choices(&TENSIONS.iter().map(|(name, _)| *name).collect::<Vec<_>>()),
             ),
             on_drums: Some(errors::ERR_TENSION_ON_DRUMS),
         },
-        Row::KEYSWITCH => StepCheck::ChosenSet {
+        PatternRowWords::KEYSWITCH => StepCheck::ChosenSet {
             problem: named_choices(errors::ERR_NOT_KEYSWITCHES, numbers(KEYSWITCH_SLOTS)),
             on_drums: None,
         },
@@ -377,30 +377,34 @@ mod tests {
     fn each_row_takes_its_values_and_refuses_the_rest() {
         let (third, velocity, too_loud, seventh_chord, second_keyswitch) = (3, 90, 500, 7, 2);
         let taken = [
-            (Row::DEGREE, Data::Whole(third), false),
-            (Row::DEGREE, Data::text("C"), true),
-            (Row::GATE, Data::text("1/8"), false),
-            (Row::VELOCITY, Data::Whole(velocity), false),
-            (Row::CHORD, Data::Whole(seventh_chord), false),
-            (Row::TENSION, Data::List(vec![Data::text("9")]), false),
-            (Row::KEYSWITCH, Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]), true),
-            (Row::TIE, Data::Bool(true), false),
-            (Row::AD_NOTE, Data::Whole(-1), false),
-            (Row::AD_NOTE, Data::Whole(0), true),
-            (Row::STOP_C3, Data::text("AD"), false),
+            (PatternRowWords::DEGREE, Data::Whole(third), false),
+            (PatternRowWords::DEGREE, Data::text("C"), true),
+            (PatternRowWords::GATE, Data::text("1/8"), false),
+            (PatternRowWords::VELOCITY, Data::Whole(velocity), false),
+            (PatternRowWords::CHORD, Data::Whole(seventh_chord), false),
+            (PatternRowWords::TENSION, Data::List(vec![Data::text("9")]), false),
+            (
+                PatternRowWords::KEYSWITCH,
+                Data::List(vec![Data::Whole(0), Data::Whole(second_keyswitch)]),
+                true,
+            ),
+            (PatternRowWords::TIE, Data::Bool(true), false),
+            (PatternRowWords::AD_NOTE, Data::Whole(-1), false),
+            (PatternRowWords::AD_NOTE, Data::Whole(0), true),
+            (PatternRowWords::STOP_C3, Data::text("AD"), false),
         ];
         for (row, value, drum) in &taken {
             assert!(check_step(row, value, *drum).is_ok(), "{row} {value:?}");
         }
         let refused = [
-            (Row::DEGREE, Data::text(test_names::BANANA), false),
-            (Row::DEGREE, Data::Whole(third), true),
-            (Row::VELOCITY, Data::Whole(too_loud), false),
-            (Row::CHORD, Data::text("M"), true),
-            (Row::TENSION, Data::List(vec![Data::text("9"), Data::text("9")]), false),
-            (Row::TIE, Data::Null, false),
-            (Row::AD_NOTE, Data::Whole(1), true),
-            (Row::STOP_C2, Data::text(test_names::ABOUT), false),
+            (PatternRowWords::DEGREE, Data::text(test_names::BANANA), false),
+            (PatternRowWords::DEGREE, Data::Whole(third), true),
+            (PatternRowWords::VELOCITY, Data::Whole(too_loud), false),
+            (PatternRowWords::CHORD, Data::text("M"), true),
+            (PatternRowWords::TENSION, Data::List(vec![Data::text("9"), Data::text("9")]), false),
+            (PatternRowWords::TIE, Data::Null, false),
+            (PatternRowWords::AD_NOTE, Data::Whole(1), true),
+            (PatternRowWords::STOP_C2, Data::text(test_names::ABOUT), false),
         ];
         for (row, value, drum) in &refused {
             assert!(check_step(row, value, *drum).is_err(), "{row} {value:?}");
@@ -413,10 +417,10 @@ mod tests {
     fn a_chord_scale_takes_every_name_of_every_scale_type() {
         let on_drums = false;
         for name in ScaleType::file_names() {
-            let taken = check_step(Row::CHORD_SCALE, &Data::text(&name), on_drums);
+            let taken = check_step(PatternRowWords::CHORD_SCALE, &Data::text(&name), on_drums);
             assert!(taken.is_ok(), "{name}: {taken:?}");
         }
         let unknown = Data::text(test_names::BANANA);
-        assert!(check_step(Row::CHORD_SCALE, &unknown, on_drums).is_err());
+        assert!(check_step(PatternRowWords::CHORD_SCALE, &unknown, on_drums).is_err());
     }
 }

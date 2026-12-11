@@ -10,12 +10,12 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 
 use crate::file::constants::file_format::{
-    ClipSlotSetting, Direction, DriftDirection, DriftVersion,
+    ClipSlotWords, DriftDirection, DriftVersion, StepDirectionWords,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described};
-use crate::schema::validation::{time_length, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 /// How many triggers a drift takes from A to B where it names none, or names nothing.
 const DEFAULT_STEPS_TO_B: i128 = 16;
@@ -42,9 +42,9 @@ impl DriftPath {
 
     fn of_word(word: &str) -> DriftPath {
         match word {
-            Direction::FORWARD => DriftPath::Forward,
+            StepDirectionWords::FORWARD => DriftPath::Forward,
             DriftDirection::LOOP => DriftPath::Loop,
-            Direction::PENDULUM => DriftPath::Pendulum,
+            StepDirectionWords::PENDULUM => DriftPath::Pendulum,
             _ => DriftPath::Brownian,
         }
     }
@@ -100,7 +100,7 @@ pub trait DriftSettings {
     fn own_path(&self) -> Option<DriftPath>;
     fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal>;
     /// How long one trigger lasts; None where the drift takes a bar.
-    fn every(&self) -> Option<TimeLength>;
+    fn every(&self) -> Option<BarsOrLength>;
     /// How many triggers it takes from A to B.
     fn steps_to_b(&self) -> i128;
     /// The path it takes between A and B, forward where it names none.
@@ -145,16 +145,16 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn own_path(&self) -> Option<DriftPath> {
-        let word = self.written_text(ClipSlotSetting::DIRECTION)?;
+        let word = self.written_text(ClipSlotWords::DIRECTION)?;
         DriftPath::from_plain(&PlainValue::Text(word))
     }
 
     fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal> {
         let word = path.map(|path| Data::text(path.word()));
-        self.put(ClipSlotSetting::DIRECTION, word)
+        self.put(ClipSlotWords::DIRECTION, word)
     }
 
-    fn every(&self) -> Option<TimeLength> {
+    fn every(&self) -> Option<BarsOrLength> {
         let written = self.stored_value(generators::EVERY)?;
         if written.is_null() {
             return None;
@@ -168,7 +168,7 @@ impl DriftSettings for GeneratorSettings {
     }
 
     fn path(&self) -> DriftPath {
-        self.written_text(ClipSlotSetting::DIRECTION)
+        self.written_text(ClipSlotWords::DIRECTION)
             .map_or(DriftPath::Forward, |word| DriftPath::of_word(&word))
     }
 

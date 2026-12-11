@@ -6,7 +6,7 @@
 
 use llamatron_math::Rational;
 use llamatron_model::constants::problem_keys;
-use llamatron_model::file::constants::file_format::ClipSlotSetting;
+use llamatron_model::file::constants::file_format::ClipSlotWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene::Scene;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
@@ -138,7 +138,7 @@ impl<'a> SongRealizer<'a> {
             let looped = circle.join(MSG_CIRCLE_ARROW);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
-                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotSetting::LOOP, &looped)],
+                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
             ));
         }
         Ok(())

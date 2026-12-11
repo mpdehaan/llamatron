@@ -24,7 +24,7 @@ pub mod tune;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::file::constants::file_format::Section as SetSection;
+use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,

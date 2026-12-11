@@ -5,7 +5,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS,
 };
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
@@ -62,11 +63,11 @@ fn title_words(text: &str) -> String {
 
 fn draw_use_text(held: Option<&Data>) -> String {
     match held {
-        Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
+        Some(Data::Whole(use_of)) if *use_of == DrawUse::ADD as i128 => {
             marks::MSG_REGISTER_ADDS.to_string()
         }
         Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
-        Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => {
+        Some(Data::Whole(use_of)) if *use_of == DrawUse::SUBTRACT as i128 => {
             marks::MSG_REGISTER_SUBTRACTS.to_string()
         }
         _ => marks::MSG_TOGGLE_OFF.to_string(),
@@ -93,7 +94,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
             description.default.as_ref().map_or("0".to_string(), plain_text)
         }
         None => marks::MSG_UNSET_MARK.to_string(),
-        Some(held) if name == Row::DOUBLE => {
+        Some(held) if name == PatternRowWords::DOUBLE => {
             let text = data_text(held);
             MSG_CELL_MARKS
                 .iter()
@@ -119,7 +120,7 @@ impl<'a> Rows<'a> {
                     &[(fill::MARK, mark.into()), (fill::NAME, section_name(section).into())],
                 )]
             }
-            RowName::Row(name) if *name == Row::DEGREE => {
+            RowName::Row(name) if *name == PatternRowWords::DEGREE => {
                 let label = if self.is_drum() {
                     marks::MSG_DRUM_LETTER_ROW.to_string()
                 } else {
@@ -163,7 +164,9 @@ impl<'a> Rows<'a> {
         let label = row_label(name).to_string();
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
         let mut plays: Vec<(String, String)> = Vec::new();
-        for (song, _, _, track) in clip_slots_naming(self.setlist, Section::PATTERNS, &self.name) {
+        for (song, _, _, track) in
+            clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, &self.name)
+        {
             if !plays.contains(&(song.clone(), track.clone())) {
                 plays.push((song, track));
             }
@@ -198,7 +201,7 @@ impl<'a> Rows<'a> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
-        if *name == Row::DEGREE && self.has_gauge() {
+        if *name == PatternRowWords::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
             let mut lines = VerticalGauge::from_rows(degree, self.visible_row_count()).cells();
             lines.push(self.cell_text(name, step));
@@ -229,8 +232,8 @@ impl<'a> Rows<'a> {
         let held = value(self.pattern, name, step);
         let note = self.is_note(step);
         match name {
-            _ if name == Row::DEGREE => self.degree_text(held, step),
-            _ if name == Row::OCTAVE => {
+            _ if name == PatternRowWords::DEGREE => self.degree_text(held, step),
+            _ if name == PatternRowWords::OCTAVE => {
                 if !note {
                     return String::new();
                 }
@@ -238,18 +241,25 @@ impl<'a> Rows<'a> {
                     held.and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
                 shown_octave(self.setlist, octave + self.octave_shift(step)).to_string()
             }
-            _ if name == Row::ACCIDENTAL
-                || name == Row::GATE
-                || name == Row::DOT
-                || name == Row::INVERSION =>
+            _ if name == PatternRowWords::ACCIDENTAL
+                || name == PatternRowWords::GATE
+                || name == PatternRowWords::DOT
+                || name == PatternRowWords::INVERSION =>
             {
                 if !note {
                     return String::new();
                 }
                 held.map(data_text).unwrap_or_default()
             }
-            _ if [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE]
-                .contains(&name)
+            _ if [
+                PatternRowWords::ACCENT,
+                PatternRowWords::GLIDE,
+                PatternRowWords::TIE,
+                PatternRowWords::GRAB,
+                PatternRowWords::SLIDE,
+                PatternRowWords::BASS_OCTAVE,
+            ]
+            .contains(&name)
                 || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) =>
             {
                 if !note && !self.applies_to_rests(name) {
@@ -265,8 +275,8 @@ impl<'a> Rows<'a> {
             _ if DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name) => {
                 draw_use_text(held)
             }
-            _ if name == Row::TENSION => tension_text(held),
-            _ if name == Row::CHORD_SCALE => held
+            _ if name == PatternRowWords::TENSION => tension_text(held),
+            _ if name == PatternRowWords::CHORD_SCALE => held
                 .map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
                     title_words(&data_text(kind)).chars().take(CELL_TEXT_WIDTH).collect()
                 }),
@@ -391,7 +401,8 @@ impl<'a> Rows<'a> {
 
     fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
         let mut parts = vec![self.rule(RuleKind::Top, Joints::Drawn, view), GridPart::StepNumbers];
-        let mut all = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
+        let mut all =
+            vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         all.extend(rows.iter().cloned());
         let blocks = self.row_blocks(&all);
         for (number, (row, rule_before)) in blocks.iter().enumerate() {

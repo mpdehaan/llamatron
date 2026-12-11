@@ -25,7 +25,7 @@ use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
-use llamatron_model::file::constants::file_format::TrackSetting;
+use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -121,7 +121,7 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         let Some(instrument) = instrument_of(track) else {
             continue;
         };
-        if instrument.kind() != TrackSetting::BUILT_IN {
+        if instrument.kind() != TrackWords::BUILT_IN {
             continue;
         }
         let spec = synth_spec(&Sound::of(instrument), drums_from);
@@ -210,7 +210,7 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
 
 /// Whether a track's instrument is one of the built-in synths.
 fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
-    instrument_of(document, track).is_some_and(|held| held.kind() == TrackSetting::BUILT_IN)
+    instrument_of(document, track).is_some_and(|held| held.kind() == TrackWords::BUILT_IN)
 }
 
 /// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the

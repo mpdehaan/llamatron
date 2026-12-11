@@ -10,7 +10,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::utils::pairs::{lookup, put};
 
-use crate::file::constants::file_format::{AccompanimentSetting, SetlistSetting, TrackSetting};
+use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 
@@ -97,7 +97,7 @@ fn by_section<'s>(settings: &'s GeneratorSettings, section: &str, name: &str) ->
 
 impl MusicianSettings for GeneratorSettings {
     fn own_player_name(&self) -> Option<String> {
-        self.written_text(TrackSetting::INSTRUMENT)
+        self.written_text(TrackWords::INSTRUMENT)
     }
 
     fn own_activity(&self) -> Option<String> {
@@ -121,15 +121,15 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn own_accents(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::ACCENTS)
+        self.written_text(AccompanimentWords::ACCENTS)
     }
 
     fn set_accents(&mut self, accents: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::ACCENTS, Data::optional_text(accents))
+        self.put(AccompanimentWords::ACCENTS, Data::optional_text(accents))
     }
 
     fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::NOTES, Data::optional_text(notes))
+        self.put(SetlistWords::NOTES, Data::optional_text(notes))
     }
 
     fn own_range(&self) -> Option<String> {
@@ -141,7 +141,7 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn player_name(&self) -> String {
-        self.written_text(TrackSetting::INSTRUMENT)
+        self.written_text(TrackWords::INSTRUMENT)
             .unwrap_or_else(|| generators::RHYTHM_GUITARIST.to_string())
     }
 
@@ -162,7 +162,7 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn own_notes(&self) -> Option<String> {
-        self.written_text(SetlistSetting::NOTES)
+        self.written_text(SetlistWords::NOTES)
     }
 
     fn activity(&self) -> String {
@@ -187,7 +187,7 @@ impl MusicianSettings for GeneratorSettings {
     }
 
     fn accents(&self) -> String {
-        self.written_text(AccompanimentSetting::ACCENTS)
+        self.written_text(AccompanimentWords::ACCENTS)
             .unwrap_or_else(|| generators::NONE.to_string())
     }
 

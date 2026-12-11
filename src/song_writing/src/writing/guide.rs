@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
@@ -33,11 +33,11 @@ pub fn guide_pattern(section: &Section) -> Result<Pattern, String> {
 
 /// Set a bar's step to a chord.
 fn write_chord(pattern: &mut Pattern, bar: usize, chord: Numeral) -> Result<(), InvalidValue> {
-    pattern.set_value(Row::DEGREE, bar, Some(Data::whole(chord.degree())))?;
-    pattern.set_value(Row::OCTAVE, bar, Some(Data::whole(GUIDE_OCTAVE)))?;
-    pattern.set_value(Row::CHORD, bar, Some(Data::whole(TRIAD_NOTES)))?;
+    pattern.set_value(PatternRowWords::DEGREE, bar, Some(Data::whole(chord.degree())))?;
+    pattern.set_value(PatternRowWords::OCTAVE, bar, Some(Data::whole(GUIDE_OCTAVE)))?;
+    pattern.set_value(PatternRowWords::CHORD, bar, Some(Data::whole(TRIAD_NOTES)))?;
     if let Some(scale) = chord.chord_scale() {
-        pattern.set_value(Row::CHORD_SCALE, bar, Some(Data::text(scale)))?;
+        pattern.set_value(PatternRowWords::CHORD_SCALE, bar, Some(Data::text(scale)))?;
     }
     Ok(())
 }

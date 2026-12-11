@@ -99,7 +99,7 @@ pub(super) fn import_choices(
         },
     );
     let mut names: Vec<String> = holding
-        .items(file_format::Section::PATTERNS)
+        .items(file_format::SetSectionWords::PATTERNS)
         .iter()
         .map(|(name, _)| name.clone())
         .collect();
@@ -160,7 +160,7 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
                 ),
                 (Data::text(spec::SONG), song.song),
                 (
-                    Data::text(file_format::Section::PATTERNS),
+                    Data::text(file_format::SetSectionWords::PATTERNS),
                     Data::Map(
                         song.patterns
                             .into_iter()
@@ -169,7 +169,7 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
                     ),
                 ),
                 (
-                    Data::text(file_format::Section::SCALES),
+                    Data::text(file_format::SetSectionWords::SCALES),
                     Data::Map(
                         song.scales
                             .into_iter()

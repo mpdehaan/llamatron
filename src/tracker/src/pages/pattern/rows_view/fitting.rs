@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Fits the Degree gauge to the screen, and scrolls the rows under it.
 
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 
 use super::{RowName, Rows, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
 use crate::widgets::viewport::VariableSizeList;
@@ -35,7 +35,10 @@ impl<'a> Rows<'a> {
     }
 
     fn fixed_lines(&self) -> usize {
-        let pinned = self.rows_height(&[RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)]);
+        let pinned = self.rows_height(&[
+            RowName::Row(PatternRowWords::DEGREE),
+            RowName::Row(PatternRowWords::OCTAVE),
+        ]);
         let gauge = if self.has_gauge() { self.visible_row_count() } else { 0 };
         LINES_AROUND_GRID + pinned - gauge
     }

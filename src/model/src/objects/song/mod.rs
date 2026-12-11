@@ -17,10 +17,10 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    DrawSetting, InstrumentKind, Section, SongSetting, TrackSetting, DRAW_NAMES, VISUALIZER_NAMES,
+    DrawWords, InstrumentKind, SetSectionWords, SongWords, TrackWords, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use crate::objects::clip::ClipSlot;
-use crate::objects::fracturing::Fracturing;
+use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::generator_setting_table;
 use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
@@ -33,12 +33,12 @@ use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::schema::tables::settings::{Described, DRAW, SONG, TEXT_DESCRIBED};
 use crate::schema::tables::{defaults, limits};
-use crate::schema::validation::{number, time_signature, written_length, Context, InvalidValue};
+use crate::schema::validation::{number, time_signature, written_length, InvalidValue, KnownNames};
 use crate::values::time_signature::TimeSignature;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
-pub struct Names<'a> {
-    pub set: &'a dyn Context,
+pub struct SongKnownNames<'a> {
+    pub set: &'a dyn KnownNames,
     pub tracks: Vec<String>,
 }
 
@@ -57,8 +57,8 @@ fn pair_ends(settings: &Holder, [lower, upper]: OrderedPair) -> (i64, i64) {
 
 /// A track's octaves, Lowest then Highest, with the defaults each plays where left out.
 const TRACK_OCTAVES: OrderedPair = [
-    (TrackSetting::LOWEST_OCTAVE, limits::MIN_OCTAVE),
-    (TrackSetting::HIGHEST_OCTAVE, limits::MAX_OCTAVE),
+    (TrackWords::LOWEST_OCTAVE, limits::MIN_OCTAVE),
+    (TrackWords::HIGHEST_OCTAVE, limits::MAX_OCTAVE),
 ];
 
 /// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
@@ -93,21 +93,21 @@ fn leave_out_crossed(settings: &mut Holder, pair: OrderedPair) {
 /// past them taking the nearer, and one that is no number left blank.
 fn bring_draw_into_range(settings: &mut Holder) {
     let values = [
-        (DrawSetting::VALUE_MIN, limits::MIN_DRAW_VALUE),
-        (DrawSetting::VALUE_MAX, limits::MAX_DRAW_VALUE),
+        (DrawWords::VALUE_MIN, limits::MIN_DRAW_VALUE),
+        (DrawWords::VALUE_MAX, limits::MAX_DRAW_VALUE),
     ];
     leave_out_crossed(settings, values);
     let (lowest, highest) = pair_ends(settings, values);
-    let Some(slots) = settings.get(DrawSetting::SLOTS).and_then(Data::as_list) else { return };
+    let Some(slots) = settings.get(DrawWords::SLOTS).and_then(Data::as_list) else { return };
     let nearest = |slot: &Data| match slot.as_whole() {
         Some(slot) => Data::Whole(slot.clamp(lowest as i128, highest as i128)),
         None => Data::Null,
     };
     let slots = slots.iter().map(nearest).collect();
-    settings.put(DrawSetting::SLOTS, Some(Data::List(slots)));
+    settings.put(DrawWords::SLOTS, Some(Data::List(slots)));
 }
 
-impl Context for Names<'_> {
+impl KnownNames for SongKnownNames<'_> {
     fn has_scale(&self, name: &str) -> bool {
         self.set.has_scale(name)
     }
@@ -197,16 +197,16 @@ impl Draw {
 
     /// The order the draw takes its slots in; None where it takes them forward.
     pub fn direction(&self) -> Option<String> {
-        self.stored_value(DrawSetting::DIRECTION).and_then(Data::as_str).map(str::to_string)
+        self.stored_value(DrawWords::DIRECTION).and_then(Data::as_str).map(str::to_string)
     }
 
     pub fn set_direction(&mut self, direction: Option<String>) -> Result<(), Refusal> {
-        self.put(DrawSetting::DIRECTION, Data::optional_text(direction))
+        self.put(DrawWords::DIRECTION, Data::optional_text(direction))
     }
 
     /// The draw's slots, each a value or empty; None where the file leaves them out.
     pub fn slots(&self) -> Option<Vec<Option<i64>>> {
-        let slots = self.stored_value(DrawSetting::SLOTS)?.as_list()?;
+        let slots = self.stored_value(DrawWords::SLOTS)?.as_list()?;
         Some(slots.iter().map(Data::as_i64).collect())
     }
 
@@ -216,7 +216,7 @@ impl Draw {
             let values = slots.into_iter().map(|slot| slot.map_or(Data::Null, Data::whole));
             Data::List(values.collect())
         });
-        self.put(DrawSetting::SLOTS, listed)
+        self.put(DrawWords::SLOTS, listed)
     }
 
     /// Whether any of the draw's slots holds a value.
@@ -225,7 +225,7 @@ impl Draw {
     }
 
     pub fn own_lowest(&self) -> Option<i64> {
-        self.stored_value(DrawSetting::VALUE_MIN).and_then(Data::as_i64)
+        self.stored_value(DrawWords::VALUE_MIN).and_then(Data::as_i64)
     }
 
     /// The lowest value a slot may hold: the draw's own, else the lowest a draw takes.
@@ -234,11 +234,11 @@ impl Draw {
     }
 
     pub fn set_lowest(&mut self, lowest: Option<i64>) -> Result<(), Refusal> {
-        self.put(DrawSetting::VALUE_MIN, Data::optional_whole(lowest))
+        self.put(DrawWords::VALUE_MIN, Data::optional_whole(lowest))
     }
 
     pub fn own_highest(&self) -> Option<i64> {
-        self.stored_value(DrawSetting::VALUE_MAX).and_then(Data::as_i64)
+        self.stored_value(DrawWords::VALUE_MAX).and_then(Data::as_i64)
     }
 
     /// The highest value a slot may hold: the draw's own, else the highest a draw takes.
@@ -247,16 +247,16 @@ impl Draw {
     }
 
     pub fn set_highest(&mut self, highest: Option<i64>) -> Result<(), Refusal> {
-        self.put(DrawSetting::VALUE_MAX, Data::optional_whole(highest))
+        self.put(DrawWords::VALUE_MAX, Data::optional_whole(highest))
     }
 
     /// Whether a step's condition draws again; false where the file leaves it out.
     pub fn redraws_in_conditions(&self) -> bool {
-        matches!(self.stored_value(DrawSetting::CONDITIONS_REDRAW), Some(Data::Bool(true)))
+        matches!(self.stored_value(DrawWords::CONDITIONS_REDRAW), Some(Data::Bool(true)))
     }
 
     pub fn set_redraws_in_conditions(&mut self, redraws: Option<bool>) -> Result<(), Refusal> {
-        self.put(DrawSetting::CONDITIONS_REDRAW, redraws.map(Data::Bool))
+        self.put(DrawWords::CONDITIONS_REDRAW, redraws.map(Data::Bool))
     }
 
     /// Holds every slot's value within the draw's values, or refuses values out of order.
@@ -369,7 +369,7 @@ impl Song {
     /// A new song of no tracks and no scenes, at a tempo.
     pub fn at_tempo(tempo: i64) -> Song {
         let mut settings = Holder::empty(SONG);
-        settings.put(SongSetting::TEMPO, Some(Data::whole(tempo)));
+        settings.put(SongWords::TEMPO, Some(Data::whole(tempo)));
         Song { settings, draws: None, tracks: Some(Vec::new()), scenes: Some(Vec::new()) }
     }
 
@@ -459,7 +459,7 @@ impl Song {
     }
 
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song.
-    pub fn from_data(data: &Data, set: &dyn Context) -> Result<Song, InvalidValue> {
+    pub fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, InvalidValue> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
@@ -469,27 +469,28 @@ impl Song {
         }
         let data = passed_over(&data, &|name| {
             in_table(SONG, name)
-                || [Section::DRAWS, Section::TRACKS, Section::SCENES].contains(&name)
+                || [SetSectionWords::DRAWS, SetSectionWords::TRACKS, SetSectionWords::SCENES]
+                    .contains(&name)
         });
-        let names = Names { set, tracks: track_names_in(&data) };
+        let names = SongKnownNames { set, tracks: track_names_in(&data) };
         let mut settings = Holder::read(SONG, &data, Some(&names), &[]);
         settings.put(
-            SongSetting::VISUALIZER,
-            sensible_visualizer(settings.get(SongSetting::VISUALIZER).cloned()),
+            SongWords::VISUALIZER,
+            sensible_visualizer(settings.get(SongWords::VISUALIZER).cloned()),
         );
         let (genre, subgenre) =
-            sensible_style(settings.get(SongSetting::GENRE), settings.get(SongSetting::SUBGENRE));
-        settings.put(SongSetting::GENRE, genre.map(Data::text));
-        settings.put(SongSetting::SUBGENRE, subgenre.map(Data::text));
-        let draws = match data.get(Section::DRAWS) {
+            sensible_style(settings.get(SongWords::GENRE), settings.get(SongWords::SUBGENRE));
+        settings.put(SongWords::GENRE, genre.map(Data::text));
+        settings.put(SongWords::SUBGENRE, subgenre.map(Data::text));
+        let draws = match data.get(SetSectionWords::DRAWS) {
             None => None,
             Some(draws) => Some(draws_from_data(draws)?),
         };
-        let tracks = match data.get(Section::TRACKS) {
+        let tracks = match data.get(SetSectionWords::TRACKS) {
             None => None,
             Some(tracks) => Some(tracks_from_data(tracks, &names)?),
         };
-        let scenes = match data.get(Section::SCENES) {
+        let scenes = match data.get(SetSectionWords::SCENES) {
             None => None,
             Some(scenes) => {
                 let mut read = Vec::new();
@@ -564,7 +565,7 @@ impl Song {
         let mut pairs = self.settings.written_without(&self.names_at_default());
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
-                Data::text(Section::DRAWS),
+                Data::text(SetSectionWords::DRAWS),
                 Data::Map(
                     draws.iter().map(|(name, draw)| (Data::text(name), draw.to_data())).collect(),
                 ),
@@ -572,7 +573,7 @@ impl Song {
         }
         if let Some(tracks) = self.tracks.as_ref().filter(|tracks| !tracks.is_empty()) {
             pairs.push((
-                Data::text(Section::TRACKS),
+                Data::text(SetSectionWords::TRACKS),
                 Data::Map(
                     tracks
                         .iter()
@@ -583,7 +584,7 @@ impl Song {
         }
         if let Some(scenes) = self.scenes.as_ref().filter(|scenes| !scenes.is_empty()) {
             pairs.push((
-                Data::text(Section::SCENES),
+                Data::text(SetSectionWords::SCENES),
                 Data::List(scenes.iter().map(Scene::to_data).collect()),
             ));
         }
@@ -610,14 +611,14 @@ fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, InvalidValue> {
 
 /// The names of the tracks in a song's data.
 fn track_names_in(song: &Data) -> Vec<String> {
-    let tracks = song.get(Section::TRACKS).and_then(Data::as_map);
+    let tracks = song.get(SetSectionWords::TRACKS).and_then(Data::as_map);
     tracks.unwrap_or(&[]).iter().map(|(name, _)| name.as_written()).collect()
 }
 
 /// A song's tracks, each by its name.
 fn tracks_from_data(
     tracks: &Data,
-    names: &Names<'_>,
+    names: &SongKnownNames<'_>,
 ) -> Result<Vec<(String, Track)>, InvalidValue> {
     let pairs = tracks.as_map().unwrap_or(&[]);
     let mut read = Vec::new();
@@ -646,7 +647,7 @@ fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
 impl Song {
     /// The song's tempo in beats a minute; None where the file leaves it out.
     pub fn own_tempo(&self) -> Option<Rational> {
-        self.stored_value(SongSetting::TEMPO).and_then(|value| number(value).ok())
+        self.stored_value(SongWords::TEMPO).and_then(|value| number(value).ok())
     }
 
     /// The tempo the song plays at: its own, else the default.
@@ -655,41 +656,41 @@ impl Song {
     }
 
     pub fn set_tempo(&mut self, tempo: Option<Rational>) -> Result<(), Refusal> {
-        self.put(SongSetting::TEMPO, Data::optional_exact(tempo))
+        self.put(SongWords::TEMPO, Data::optional_exact(tempo))
     }
 
     /// The time signature as the file writes it; None where the file leaves it out.
     pub fn own_time_signature(&self) -> Option<String> {
-        self.text(SongSetting::TIME_SIGNATURE)
+        self.text(SongWords::TIME_SIGNATURE)
     }
 
     pub fn set_time_signature(&mut self, signature: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::TIME_SIGNATURE, Data::optional_text(signature))
+        self.put(SongWords::TIME_SIGNATURE, Data::optional_text(signature))
     }
 
     /// How far the pattern editor's cursor moves after a note is entered, as a fraction's text; None for one step, or
     /// where the file writes a whole number.
     pub fn entry_size(&self) -> Option<String> {
-        self.stored_value(SongSetting::ENTRY_SIZE).and_then(Data::as_str).map(str::to_string)
+        self.stored_value(SongWords::ENTRY_SIZE).and_then(Data::as_str).map(str::to_string)
     }
 
     /// How far the pattern editor's cursor moves after a note is entered, however the file writes it; None for one step.
     pub fn entry_length(&self) -> Option<Rational> {
-        let written = self.stored_value(SongSetting::ENTRY_SIZE)?;
+        let written = self.stored_value(SongWords::ENTRY_SIZE)?;
         written_length(written, Rational::whole(i128::from(limits::MAX_STEP_SIZE))).ok()
     }
 
     pub fn set_entry_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::ENTRY_SIZE, Data::optional_text(size))
+        self.put(SongWords::ENTRY_SIZE, Data::optional_text(size))
     }
 
     pub fn set_scale(&mut self, scale: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::SCALE, Data::optional_text(scale))
+        self.put(SongWords::SCALE, Data::optional_text(scale))
     }
 
     /// The song's groove by name; None where the file leaves it out.
     pub fn own_groove(&self) -> Option<String> {
-        self.text(SongSetting::GROOVE)
+        self.text(SongWords::GROOVE)
     }
 
     /// The groove the song plays with: its own, else no groove.
@@ -698,19 +699,19 @@ impl Song {
     }
 
     pub fn set_groove(&mut self, groove: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::GROOVE, Data::optional_text(groove))
+        self.put(SongWords::GROOVE, Data::optional_text(groove))
     }
 
     /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
-        if rename.is_in(Section::TRACKS) {
-            self.settings.follow_rename(SongSetting::PREVIEW_INSTRUMENT, rename);
+        if rename.is_in(SetSectionWords::TRACKS) {
+            self.settings.follow_rename(SongWords::PREVIEW_INSTRUMENT, rename);
         }
-        if rename.is_in(Section::SCALES) {
-            self.settings.follow_rename(SongSetting::SCALE, rename);
+        if rename.is_in(SetSectionWords::SCALES) {
+            self.settings.follow_rename(SongWords::SCALE, rename);
         }
-        if rename.is_in(Section::GROOVES) {
-            self.settings.follow_rename(SongSetting::GROOVE, rename);
+        if rename.is_in(SetSectionWords::GROOVES) {
+            self.settings.follow_rename(SongWords::GROOVE, rename);
         }
         for (_, track) in self.tracks.iter_mut().flatten() {
             track.follow_rename(rename);
@@ -731,7 +732,7 @@ impl Song {
     }
 
     /// Gives each clip patterns of its own, reading the scenes from the top and each scene's tracks in the file's order.
-    pub(crate) fn fracture_clips(&mut self, fracturing: &mut Fracturing) {
+    pub(crate) fn fracture_clips(&mut self, fracturing: &mut PatternCopies) {
         let tracks: Vec<String> = self.tracks().iter().map(|(name, _)| name.clone()).collect();
         for scene in self.scenes.iter_mut().flatten() {
             for track in &tracks {
@@ -763,7 +764,7 @@ impl Song {
         if let Some(tracks) = self.tracks.as_mut() {
             tracks.retain(|(each, _)| each != name);
         }
-        self.settings.forget_name(SongSetting::PREVIEW_INSTRUMENT, name);
+        self.settings.forget_name(SongWords::PREVIEW_INSTRUMENT, name);
         for scene in self.scenes.iter_mut().flatten() {
             scene.forget_track(name);
         }
@@ -802,7 +803,7 @@ impl Song {
         for scene in self.scenes.iter_mut().flatten() {
             scene.rename_clip_track(old, new);
         }
-        let rename = Rename { section: Section::TRACKS, old, new };
+        let rename = Rename { section: SetSectionWords::TRACKS, old, new };
         self.follow_rename(&rename);
     }
 
@@ -817,7 +818,7 @@ impl Song {
     }
 
     pub fn genre(&self) -> Option<String> {
-        self.text(SongSetting::GENRE)
+        self.text(SongWords::GENRE)
     }
 
     /// Stores the genre, as the program writes it, or nothing where it names no known genre; the subgenre stays only
@@ -830,7 +831,7 @@ impl Song {
     }
 
     pub fn subgenre(&self) -> Option<String> {
-        self.text(SongSetting::SUBGENRE)
+        self.text(SongWords::SUBGENRE)
     }
 
     /// Stores the subgenre, as the program writes it, or nothing where the genre has no such subgenre.
@@ -844,13 +845,13 @@ impl Song {
         let genre = genre.map(Data::Text);
         let subgenre = subgenre.map(Data::Text);
         let (genre, subgenre) = sensible_style(genre.as_ref(), subgenre.as_ref());
-        self.settings.put(SongSetting::GENRE, genre.map(Data::text));
-        self.settings.put(SongSetting::SUBGENRE, subgenre.map(Data::text));
+        self.settings.put(SongWords::GENRE, genre.map(Data::text));
+        self.settings.put(SongWords::SUBGENRE, subgenre.map(Data::text));
     }
 
     /// When a clip launched during play starts; None where the file leaves it out.
     pub fn own_live_responsiveness(&self) -> Option<String> {
-        self.text(SongSetting::LIVE_RESPONSIVENESS)
+        self.text(SongWords::LIVE_RESPONSIVENESS)
     }
 
     /// When a clip launched during play starts: the song's own choice, else at the next bar.
@@ -860,45 +861,45 @@ impl Song {
     }
 
     pub fn set_live_responsiveness(&mut self, response: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::LIVE_RESPONSIVENESS, Data::optional_text(response))
+        self.put(SongWords::LIVE_RESPONSIVENESS, Data::optional_text(response))
     }
 
     /// The visualizer Arrange shows for the song; None where the set's is shown.
     pub fn visualizer(&self) -> Option<String> {
-        self.text(SongSetting::VISUALIZER)
+        self.text(SongWords::VISUALIZER)
     }
 
     /// Stores a visualizer by its name, or nothing where the name is not a visualizer's.
     pub fn set_visualizer(&mut self, visualizer: Option<String>) -> Result<(), Refusal> {
         let known = sensible_visualizer(Data::optional_text(visualizer));
-        self.put(SongSetting::VISUALIZER, known)
+        self.put(SongWords::VISUALIZER, known)
     }
 
     /// The track whose instrument plays the notes a page previews; None where the page chooses.
     pub fn preview_instrument(&self) -> Option<String> {
-        self.text(SongSetting::PREVIEW_INSTRUMENT)
+        self.text(SongWords::PREVIEW_INSTRUMENT)
     }
 
     pub fn set_preview_instrument(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(SongSetting::PREVIEW_INSTRUMENT, Data::optional_text(track))
+        self.put(SongWords::PREVIEW_INSTRUMENT, Data::optional_text(track))
     }
 
     /// The song's mixers, handed over whole until the mixers are objects of their own.
     pub fn mixers(&self) -> Option<&Data> {
-        self.stored_value(SongSetting::MIXERS)
+        self.stored_value(SongWords::MIXERS)
     }
 
     pub fn set_mixers(&mut self, mixers: Option<Data>) -> Result<(), Refusal> {
-        self.put(SongSetting::MIXERS, mixers)
+        self.put(SongWords::MIXERS, mixers)
     }
 
     /// The song's master mixer, handed over whole until the mixers are objects of their own.
     pub fn master(&self) -> Option<&Data> {
-        self.stored_value(SongSetting::MASTER)
+        self.stored_value(SongWords::MASTER)
     }
 
     pub fn set_master(&mut self, master: Option<Data>) -> Result<(), Refusal> {
-        self.put(SongSetting::MASTER, master)
+        self.put(SongWords::MASTER, master)
     }
 
     fn text(&self, name: &str) -> Option<String> {
@@ -911,14 +912,14 @@ impl Song {
 
     pub fn time_signature(&self) -> TimeSignature {
         let written = self
-            .stored_value(SongSetting::TIME_SIGNATURE)
+            .stored_value(SongWords::TIME_SIGNATURE)
             .cloned()
             .unwrap_or(Data::text(defaults::DEFAULT_TIME_SIGNATURE));
         time_signature(&written).unwrap_or(TimeSignature::COMMON)
     }
 
     pub fn scale_name(&self) -> Option<String> {
-        self.stored_value(SongSetting::SCALE).and_then(Data::as_text)
+        self.stored_value(SongWords::SCALE).and_then(Data::as_text)
     }
 
     pub fn track(&self, name: &str) -> Option<&Track> {
@@ -1072,16 +1073,16 @@ impl SongField {
 
     fn file_name(self) -> &'static str {
         match self {
-            SongField::EntrySize => SongSetting::ENTRY_SIZE,
-            SongField::Genre => SongSetting::GENRE,
-            SongField::Groove => SongSetting::GROOVE,
-            SongField::LiveResponsiveness => SongSetting::LIVE_RESPONSIVENESS,
-            SongField::PreviewInstrument => SongSetting::PREVIEW_INSTRUMENT,
-            SongField::Scale => SongSetting::SCALE,
-            SongField::Subgenre => SongSetting::SUBGENRE,
-            SongField::Tempo => SongSetting::TEMPO,
-            SongField::TimeSignature => SongSetting::TIME_SIGNATURE,
-            SongField::Visualizer => SongSetting::VISUALIZER,
+            SongField::EntrySize => SongWords::ENTRY_SIZE,
+            SongField::Genre => SongWords::GENRE,
+            SongField::Groove => SongWords::GROOVE,
+            SongField::LiveResponsiveness => SongWords::LIVE_RESPONSIVENESS,
+            SongField::PreviewInstrument => SongWords::PREVIEW_INSTRUMENT,
+            SongField::Scale => SongWords::SCALE,
+            SongField::Subgenre => SongWords::SUBGENRE,
+            SongField::Tempo => SongWords::TEMPO,
+            SongField::TimeSignature => SongWords::TIME_SIGNATURE,
+            SongField::Visualizer => SongWords::VISUALIZER,
         }
     }
 }

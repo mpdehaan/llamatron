@@ -74,7 +74,8 @@ fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
 }
 
 fn direction_cell(pattern: &Pattern) -> String {
-    let name = pattern.direction().unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
+    let name =
+        pattern.direction().unwrap_or_else(|| file_format::StepDirectionWords::FORWARD.to_string());
     let direction = as_words(&name);
     let words = [(fill::DIRECTION, direction.as_str().into())];
     named(marks::MSG_DIRECTION_HEADER, &words)

@@ -64,9 +64,9 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the demos, the examples | the sets in `examples/` | every set in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `~/Devel/llamatron_designs/`, one a topic | |
 | the support folder | nothing on screen: `development/scripts/`, the folder of development tools and scripts | `development/scripts/` |
-| follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowAction`, `ClipSlotSetting::FOLLOW_ACTION`, `follow_action_field` |
-| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneSetting::LAUNCH_TOGETHER`, `Scene::launches_together` |
-| an instrument, a device | a track's Instrument side, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `TrackSetting::INSTRUMENT`, `Song::plays_in_real_time` |
+| follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowActionWords`, `ClipSlotWords::FOLLOW_ACTION`, `follow_action_field` |
+| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneWords::LAUNCH_TOGETHER`, `Scene::launches_together` |
+| an instrument, a device | a track's Instrument side, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `TrackWords::INSTRUMENT`, `Song::plays_in_real_time` |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment | `daemon::sending`, `sender` |
 | the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `Score` |
 | the Realizer | nothing on screen: the part of llamatron that plays a song into clips, draws the draws and tests the statements as it evaluates the patterns and the other objects | `SongRealizer`, with a `ClipSlotPlayer` and a `PatternPlayer` for each clip |

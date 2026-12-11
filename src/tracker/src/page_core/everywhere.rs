@@ -66,11 +66,10 @@ pub fn save(app: &mut App, then: Option<AfterSaving>) {
 }
 
 pub fn save_as(app: &mut App, then: Option<AfterSaving>) {
-    let default = app
-        .document
-        .path()
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(file_format::Section::SONGS).join(DEFAULT_SAVE_NAME));
+    let default =
+        app.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
+            Path::new(file_format::SetSectionWords::SONGS).join(DEFAULT_SAVE_NAME)
+        });
     let mut then = Some(then);
     let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string())
         .then(Box::new(move |app: &mut App, answer: &Answer| {

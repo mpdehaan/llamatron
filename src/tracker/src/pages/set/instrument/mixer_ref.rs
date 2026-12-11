@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::MixerSetting;
+use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{AMP, VOLUME};
@@ -30,10 +30,10 @@ pub(in crate::pages::set) enum MixerRef {
 
 /// A mixer's sound and its own settings, paired as the sound names them and as the set file does.
 const SOUND_KEYS: [(&str, &str); 4] = [
-    (VOLUME, MixerSetting::VOLUME),
-    (MUTE, MixerSetting::MUTE),
-    (AMP, MixerSetting::CHARACTER),
-    (spec::EFFECTS, MixerSetting::EFFECTS),
+    (VOLUME, MixerWords::VOLUME),
+    (MUTE, MixerWords::MUTE),
+    (AMP, MixerWords::CHARACTER),
+    (spec::EFFECTS, MixerWords::EFFECTS),
 ];
 
 impl MixerRef {

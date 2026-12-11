@@ -35,9 +35,14 @@ const OK: usize = 0;
 const NAME_CELL: usize = 0;
 const NOTE_CELL: usize = 1;
 const COLUMNS: [TableColumn<'static>; 2] = [
-    TableColumn { heading: labels::Column::NAME, width: None, align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::Column::NOTE,
+        heading: labels::ColumnHeadings::NAME,
+        width: None,
+        align: Align::Left,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::ColumnHeadings::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
         align: Align::Left,
         picks: true,

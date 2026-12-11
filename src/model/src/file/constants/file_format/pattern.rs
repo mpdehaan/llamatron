@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern: its settings, its rows, and the values a step's cell takes.
 
-pub struct PatternSetting;
+pub struct PatternWords;
 
-impl PatternSetting {
+impl PatternWords {
     pub const STEPS: &'static str = "steps";
     pub const STEP_SIZE: &'static str = "step_size";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
@@ -18,9 +18,9 @@ impl PatternSetting {
     pub const SCALE_LENGTH: &'static str = "scale_length";
 }
 
-pub struct Row;
+pub struct PatternRowWords;
 
-impl Row {
+impl PatternRowWords {
     pub const DEGREE: &'static str = "degree";
     pub const GATE: &'static str = "gate";
     pub const DOT: &'static str = "dot";
@@ -89,9 +89,9 @@ impl Row {
     pub const MUTE_C5: &'static str = "mute_c5";
 }
 
-pub struct Direction;
+pub struct StepDirectionWords;
 
-impl Direction {
+impl StepDirectionWords {
     pub const FORWARD: &'static str = "forward";
     pub const REVERSE_A: &'static str = "reverse_a";
     pub const REVERSE_B: &'static str = "reverse_b";

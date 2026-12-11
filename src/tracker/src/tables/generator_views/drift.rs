@@ -30,7 +30,7 @@ pub static DRIFT: GeneratorView = GeneratorView {
             }),
             SettingView::Choice(ChoiceView {
                 setting: GeneratorField::DriftPath,
-                default: Plain::Text(file_format::Direction::FORWARD),
+                default: Plain::Text(file_format::StepDirectionWords::FORWARD),
             }),
             SettingView::Restart(RestartView),
             SettingView::DriftValues(DriftValuesView),

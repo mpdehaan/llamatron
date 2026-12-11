@@ -4,7 +4,7 @@
 //! Finds what uses an item of the set, and describes it.
 
 use llamatron_core::editing::described::HasLayout as _;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
@@ -18,14 +18,15 @@ use llamatron_strings::{messages, names};
 use crate::prelude::*;
 
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
+    section == SetSectionWords::CHAINS
+        || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }
 
 /// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
 fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     match section {
-        Section::SCALES => song.names_scale(name),
-        Section::GROOVES => song.names_groove(name),
+        SetSectionWords::SCALES => song.names_scale(name),
+        SetSectionWords::GROOVES => song.names_groove(name),
         _ => false,
     }
 }
@@ -34,8 +35,8 @@ fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
 /// chains.
 fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     match section {
-        Section::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
-        Section::GROOVES => {
+        SetSectionWords::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
+        SetSectionWords::GROOVES => {
             scene.own(&scene::GROOVE) == Some(GrooveChoice::Named(name.to_string()))
         }
         _ => {
@@ -48,7 +49,7 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
 /// Whether a track names an item of a section: a groove by its own setting, a chain or a generator in its chains.
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
     match section {
-        Section::GROOVES => track.names_groove(name),
+        SetSectionWords::GROOVES => track.names_groove(name),
         _ => is_generator_section(section) && track.names_in_chains(name),
     }
 }
@@ -57,9 +58,9 @@ fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
 /// in, a chain or a generator in its chains.
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     match section {
-        Section::PATTERNS => clip.plays_pattern(name),
-        Section::TRACKS => clip.names_track(name),
-        Section::SCALES => clip.names_scale(name),
+        SetSectionWords::PATTERNS => clip.plays_pattern(name),
+        SetSectionWords::TRACKS => clip.names_track(name),
+        SetSectionWords::SCALES => clip.names_scale(name),
         _ => is_generator_section(section) && clip.names_in_chains(name),
     }
 }
@@ -150,7 +151,7 @@ pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String
         return Vec::new();
     };
     let mut found = Vec::new();
-    for (chain_name, item) in setlist.items(Section::CHAINS) {
+    for (chain_name, item) in setlist.items(SetSectionWords::CHAINS) {
         if let Item::Chain(chain) = item {
             if chain.steps().iter().any(|(kind, step)| kind == entry.name && step == name) {
                 found.push(chain_name.clone());

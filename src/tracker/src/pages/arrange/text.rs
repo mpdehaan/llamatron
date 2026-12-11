@@ -10,18 +10,27 @@ use crate::prelude::*;
 
 pub(crate) static MSG_VELOCITY_RAMP_LABELS: &[(&[&str], &str)] = &[
     (
-        &[file_format::RampWay::IN, file_format::RampPart::START],
+        &[file_format::RampWayWords::IN, file_format::RampPartWords::START],
         labels::MSG_VELOCITY_IN_START_LABEL,
     ),
-    (&[file_format::RampWay::IN, file_format::RampPart::END], labels::MSG_VELOCITY_IN_END_LABEL),
-    (&[file_format::RampWay::IN, file_format::RampPart::OVER], labels::MSG_VELOCITY_IN_OVER_LABEL),
     (
-        &[file_format::RampWay::OUT, file_format::RampPart::START],
+        &[file_format::RampWayWords::IN, file_format::RampPartWords::END],
+        labels::MSG_VELOCITY_IN_END_LABEL,
+    ),
+    (
+        &[file_format::RampWayWords::IN, file_format::RampPartWords::OVER],
+        labels::MSG_VELOCITY_IN_OVER_LABEL,
+    ),
+    (
+        &[file_format::RampWayWords::OUT, file_format::RampPartWords::START],
         labels::MSG_VELOCITY_OUT_START_LABEL,
     ),
-    (&[file_format::RampWay::OUT, file_format::RampPart::END], labels::MSG_VELOCITY_OUT_END_LABEL),
     (
-        &[file_format::RampWay::OUT, file_format::RampPart::OVER],
+        &[file_format::RampWayWords::OUT, file_format::RampPartWords::END],
+        labels::MSG_VELOCITY_OUT_END_LABEL,
+    ),
+    (
+        &[file_format::RampWayWords::OUT, file_format::RampPartWords::OVER],
         labels::MSG_VELOCITY_OUT_OVER_LABEL,
     ),
 ];

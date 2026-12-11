@@ -9,10 +9,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
 
-use crate::file::constants::file_format::Row;
+use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
-use crate::schema::validation::{number, time_length, TimeLength};
+use crate::schema::validation::{number, time_length, BarsOrLength};
 
 /// The share of a whole note a lit Glide step glides over where the Timing names none, as a divisor.
 const DEFAULT_GLIDE_DIVISOR: i128 = 128;
@@ -36,7 +36,7 @@ impl TimingPart {
     /// The word the part's settings' names begin with in the file.
     pub(crate) fn word(self) -> &'static str {
         match self {
-            TimingPart::Glide => Row::GLIDE,
+            TimingPart::Glide => PatternRowWords::GLIDE,
             TimingPart::Shorten => generators::SHORTEN,
             TimingPart::Rush => generators::RUSH,
             TimingPart::Drag => generators::DRAG,
@@ -69,7 +69,7 @@ pub trait TimingSettings {
     fn set_part_steps(&mut self, part: TimingPart, steps: Option<Vec<bool>>)
         -> Result<(), Refusal>;
     /// How long each step of a part's row is; None where the row plays its clip's pattern's step.
-    fn part_step(&self, part: TimingPart) -> Option<TimeLength>;
+    fn part_step(&self, part: TimingPart) -> Option<BarsOrLength>;
     /// Stores a part's step length, written as the file writes a length, such as 1/8.
     fn set_part_step(&mut self, part: TimingPart, length: Option<String>) -> Result<(), Refusal>;
     /// How far a lit Glide step glides, a share of a whole note: the Timing's own, else a hundred and twenty-eighth.
@@ -130,7 +130,7 @@ impl TimingSettings for GeneratorSettings {
         self.put(&name, listed)
     }
 
-    fn part_step(&self, part: TimingPart) -> Option<TimeLength> {
+    fn part_step(&self, part: TimingPart) -> Option<BarsOrLength> {
         let name =
             crate::objects::generators::constants::name_templates::timing_part_step(part.word());
         let written = self.stored_value(&name)?;

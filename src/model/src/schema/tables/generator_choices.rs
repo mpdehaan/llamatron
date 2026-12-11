@@ -14,15 +14,15 @@ pub static ARP_ORDER_CHOICES: &[Plain] = &[
     Plain::Text(generators::DOWN),
     Plain::Text(generators::UP_DOWN),
     Plain::Text(file_format::StrumDirection::DOWN_UP),
-    Plain::Text(file_format::Direction::RANDOM),
+    Plain::Text(file_format::StepDirectionWords::RANDOM),
 ];
 
 /// The choices of the field DriftPath.
 pub static DRIFT_PATH_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::Direction::FORWARD),
-    Plain::Text(file_format::ClipSlotSetting::LOOP),
-    Plain::Text(file_format::Direction::PENDULUM),
-    Plain::Text(file_format::Direction::BROWNIAN),
+    Plain::Text(file_format::StepDirectionWords::FORWARD),
+    Plain::Text(file_format::ClipSlotWords::LOOP),
+    Plain::Text(file_format::StepDirectionWords::PENDULUM),
+    Plain::Text(file_format::StepDirectionWords::BROWNIAN),
 ];
 
 /// The choices of the field Player.
@@ -65,14 +65,14 @@ pub static GIVES_WAY_CHOICES: &[Plain] = &[
 pub static MUSICIAN_ACCENTS_CHOICES: &[Plain] = &[
     Plain::Text(generators::NONE),
     Plain::Text(generators::DOWNBEAT),
-    Plain::Text(file_format::ReadyBar::BACKBEAT),
+    Plain::Text(file_format::ReadyBarWords::BACKBEAT),
     Plain::Text(generators::OFFBEATS),
 ];
 
 /// The choices of the field MusicianNotes.
 pub static MUSICIAN_NOTES_CHOICES: &[Plain] = &[
     Plain::Text("as written"),
-    Plain::Text(file_format::ReadyBar::HELD),
+    Plain::Text(file_format::ReadyBarWords::HELD),
     Plain::Text(generators::SHORT),
 ];
 

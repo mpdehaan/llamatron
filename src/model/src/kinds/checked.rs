@@ -18,29 +18,29 @@ use llamatron_core::editing::settings::Settings;
 
 use super::refused_by;
 use crate::schema::tables::settings::Check;
-use crate::schema::validation::{checked, Context};
+use crate::schema::validation::{checked, KnownNames};
 
 /// A value of a typed kind, held to one of the model's checks.
-pub struct Checked<V> {
+pub struct CheckedKind<V> {
     check: Check,
     value: PhantomData<fn() -> V>,
 }
 
-impl<V> Clone for Checked<V> {
-    fn clone(&self) -> Checked<V> {
+impl<V> Clone for CheckedKind<V> {
+    fn clone(&self) -> CheckedKind<V> {
         *self
     }
 }
 
-impl<V> Copy for Checked<V> {}
+impl<V> Copy for CheckedKind<V> {}
 
-impl<V> Checked<V> {
-    pub const fn by(check: Check) -> Checked<V> {
-        Checked { check, value: PhantomData }
+impl<V> CheckedKind<V> {
+    pub const fn by(check: Check) -> CheckedKind<V> {
+        CheckedKind { check, value: PhantomData }
     }
 }
 
-impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for Checked<V> {
+impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKind<V> {
     type Value = V;
     type Default = ();
 
@@ -83,8 +83,8 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for Checked<V
 /// that looks a name up there, such as a scene's scale.
 pub fn leave_out_unnamed<V>(
     settings: &mut Settings,
-    key: &SettingDeclaration<Checked<V>>,
-    set: &dyn Context,
+    key: &SettingDeclaration<CheckedKind<V>>,
+    set: &dyn KnownNames,
 ) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {

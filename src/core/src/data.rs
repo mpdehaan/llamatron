@@ -8,7 +8,7 @@
 use llamatron_math::constants::yaml_words;
 use llamatron_math::number::shortest_float_text;
 use llamatron_math::rational::Rational;
-use llamatron_strings::{reprs, Value};
+use llamatron_strings::{reprs, TemplateValue};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Data {
@@ -244,14 +244,16 @@ impl From<&str> for Data {
     }
 }
 
-impl From<&Data> for Value {
+impl From<&Data> for TemplateValue {
     /// A value for a message, which a template writes as str() or, with !r, as repr() writes it.
-    fn from(data: &Data) -> Value {
+    fn from(data: &Data) -> TemplateValue {
         match data {
-            Data::Whole(whole) => Value::Whole(*whole as i64),
-            Data::Float(float) => Value::Float(*float),
-            Data::Text(text) => Value::Text(text.clone()),
-            other => Value::Shown { shown: other.as_written(), repr: other.single_quoted() },
+            Data::Whole(whole) => TemplateValue::Whole(*whole as i64),
+            Data::Float(float) => TemplateValue::Float(*float),
+            Data::Text(text) => TemplateValue::Text(text.clone()),
+            other => {
+                TemplateValue::Shown { shown: other.as_written(), repr: other.single_quoted() }
+            }
         }
     }
 }

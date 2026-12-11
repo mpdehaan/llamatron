@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{Accidental, Omission, Row};
+use llamatron_model::file::constants::file_format::{Accidental, Omission, PatternRowWords};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::validation::InvalidValue;
@@ -108,10 +108,11 @@ impl Figure {
 
 /// Set one step's rows to a stroke, and tie the steps it is held over.
 fn write_stroke(pattern: &mut Pattern, place: usize, stroke: &Stroke) -> Result<(), InvalidValue> {
-    let mut rows: Vec<(&str, Data)> = vec![(Row::VELOCITY, Data::whole(stroke.velocity))];
+    let mut rows: Vec<(&str, Data)> =
+        vec![(PatternRowWords::VELOCITY, Data::whole(stroke.velocity))];
     rows.extend(sound_rows(stroke.sound));
     if stroke.muted {
-        rows.push((Row::GATE, Data::text(MUTED_GATE)));
+        rows.push((PatternRowWords::GATE, Data::text(MUTED_GATE)));
     }
     for (row, value) in rows {
         pattern.set_value(row, place, Some(value))?;
@@ -119,7 +120,7 @@ fn write_stroke(pattern: &mut Pattern, place: usize, stroke: &Stroke) -> Result<
     let final_step = usize::try_from(pattern.step_count()).unwrap_or(0).saturating_sub(1);
     let last = (place + stroke.held).min(final_step);
     for tied in place + 1..=last {
-        pattern.set_value(Row::TIE, tied, Some(Data::Bool(true)))?;
+        pattern.set_value(PatternRowWords::TIE, tied, Some(Data::Bool(true)))?;
     }
     Ok(())
 }
@@ -130,13 +131,13 @@ fn sound_rows(sound: Sound) -> Vec<(&'static str, Data)> {
         Sound::Note { degree, octave } => pitch_rows(degree, octave),
         Sound::Chord { degree, octave } => {
             let mut rows = pitch_rows(degree, octave);
-            rows.push((Row::CHORD, Data::whole(TRIAD_NOTES)));
+            rows.push((PatternRowWords::CHORD, Data::whole(TRIAD_NOTES)));
             rows
         }
         Sound::Power { degree, octave } => {
             let mut rows = pitch_rows(degree, octave);
-            rows.push((Row::CHORD, Data::whole(TRIAD_NOTES)));
-            rows.push((Row::OMIT, Data::text(Omission::NO_THIRD)));
+            rows.push((PatternRowWords::CHORD, Data::whole(TRIAD_NOTES)));
+            rows.push((PatternRowWords::OMIT, Data::text(Omission::NO_THIRD)));
             rows
         }
         Sound::Drum(piece) => drum_rows(piece),
@@ -144,14 +145,19 @@ fn sound_rows(sound: Sound) -> Vec<(&'static str, Data)> {
 }
 
 fn pitch_rows(degree: i64, octave: i64) -> Vec<(&'static str, Data)> {
-    vec![(Row::DEGREE, Data::whole(degree)), (Row::OCTAVE, Data::whole(octave))]
+    vec![
+        (PatternRowWords::DEGREE, Data::whole(degree)),
+        (PatternRowWords::OCTAVE, Data::whole(octave)),
+    ]
 }
 
 fn drum_rows(piece: KitPiece) -> Vec<(&'static str, Data)> {
-    let mut rows =
-        vec![(Row::DEGREE, Data::text(piece.name)), (Row::OCTAVE, Data::whole(piece.octave))];
+    let mut rows = vec![
+        (PatternRowWords::DEGREE, Data::text(piece.name)),
+        (PatternRowWords::OCTAVE, Data::whole(piece.octave)),
+    ];
     if piece.sharp {
-        rows.push((Row::ACCIDENTAL, Data::text(Accidental::SHARP)));
+        rows.push((PatternRowWords::ACCIDENTAL, Data::text(Accidental::SHARP)));
     }
     rows
 }

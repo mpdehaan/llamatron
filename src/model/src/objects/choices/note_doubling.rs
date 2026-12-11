@@ -5,7 +5,7 @@
 
 use llamatron_strings::{labels, messages};
 
-use crate::file::constants::file_format::Doubling;
+use crate::file::constants::file_format::DoublingWords;
 use crate::objects::named_choice::NamedChoice;
 
 /// Which notes of a chord a step plays again an octave away.
@@ -24,10 +24,10 @@ impl NamedChoice for NoteDoubling {
 
     fn word(self) -> &'static str {
         match self {
-            NoteDoubling::LowUp => Doubling::LOW_UP,
-            NoteDoubling::AllUp => Doubling::ALL_UP,
-            NoteDoubling::AllDown => Doubling::ALL_DOWN,
-            NoteDoubling::TopDown => Doubling::TOP_DOWN,
+            NoteDoubling::LowUp => DoublingWords::LOW_UP,
+            NoteDoubling::AllUp => DoublingWords::ALL_UP,
+            NoteDoubling::AllDown => DoublingWords::ALL_DOWN,
+            NoteDoubling::TopDown => DoublingWords::TOP_DOWN,
         }
     }
 

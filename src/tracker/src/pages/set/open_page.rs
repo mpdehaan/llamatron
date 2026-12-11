@@ -27,7 +27,7 @@ const HIDDEN_PREFIX: char = '.';
 const MIDI_SUFFIXES: [&str; 2] = [".mid", ".midi"];
 
 static COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_FILE,
+    heading: labels::ColumnHeadings::SELECT_FILE,
     width: None,
     align: Align::Left,
     picks: false,
@@ -243,7 +243,7 @@ impl OpenPage {
 mod opening_tests {
     use llamatron_core::data::Data;
     use llamatron_midi::MAX_VELOCITY;
-    use llamatron_model::file::constants::file_format::Row;
+    use llamatron_model::file::constants::file_format::PatternRowWords;
 
     use super::*;
     use crate::testing::scenarios::Scenario;
@@ -258,7 +258,8 @@ mod opening_tests {
         assert_eq!(tracker.app.document.path(), Some(path.as_path()));
         assert!(!tracker.app.document.is_dirty());
         let tune = tracker.app.document.setlist().pattern(TUNE).expect("the pattern opens");
-        let first = tune.row(Row::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
+        let first =
+            tune.row(PatternRowWords::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
         assert_eq!(first, Some(MAX_VELOCITY));
     }
 }

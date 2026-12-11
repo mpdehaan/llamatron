@@ -11,14 +11,14 @@
 pub mod SongsPage {
     pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
     pub use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
     pub static CURRENT: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_MAKE_CURRENT_WHAT);
     pub use crate::keys::bindings::ListPage::{
         DELETE, DROP, MOVE, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE,
         SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };
-    pub static SETTINGS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::SETTINGS);
+    pub static SETTINGS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::SETTINGS);
     pub use crate::keys::bindings::ListPage::SORT;
     pub static CLASS: KeyClass = KeyClass {
         name: "SongsPage",
@@ -236,8 +236,8 @@ pub mod NotesPage {
     pub use crate::keys::bindings::ListPage::SEARCH_CANCEL as CANCEL;
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::ValueField::CLEAR;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
-    pub static EDIT: Binding = Binding::one(keys::E, KeyName::E, What::EDIT);
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, LegendWord};
+    pub static EDIT: Binding = Binding::one(keys::E, KeyName::E, LegendWord::EDIT);
     pub use crate::keys::bindings::GridPicker::MOVE;
     pub use crate::keys::bindings::Picker::ERASE;
     pub static NEW_LINE: Binding =
@@ -246,7 +246,7 @@ pub mod NotesPage {
     pub static SCROLL: Binding = Binding {
         keys: Keys::Steps { back: &[keys::UP], forward: &[keys::DOWN] },
         name: KeyName::UP_DOWN,
-        what: What::SCROLL,
+        what: LegendWord::SCROLL,
     };
     pub use crate::keys::bindings::ButtonRow::SELECT as SELECT_BUTTON;
     pub static TO_BUTTONS: Binding =

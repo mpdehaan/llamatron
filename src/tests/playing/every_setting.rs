@@ -10,9 +10,9 @@ use llamatron_core::editing::allowed::AllowedValues;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{AccompanimentSetting, AccompanimentStyle};
+use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::scene::{Scene, SceneSurroundings};
+use llamatron_model::objects::scene::{Scene, SceneContext};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
@@ -36,10 +36,10 @@ const A_QUARTER: &str = "1/4";
 /// hits, never degrees, and a morph's style is refused without the pattern it morphs into, which the morph's own tests
 /// write together.
 const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 4] = [
-    ("Clip", file_format::ClipSlotSetting::LOOP),
-    ("Pattern", file_format::PatternSetting::DRUM),
-    ("Pattern", file_format::PatternSetting::KIT),
-    ("Clip", file_format::ClipSlotSetting::MORPH_STYLE),
+    ("Clip", file_format::ClipSlotWords::LOOP),
+    ("Pattern", file_format::PatternWords::DRUM),
+    ("Pattern", file_format::PatternWords::KIT),
+    ("Clip", file_format::ClipSlotWords::MORPH_STYLE),
 ];
 
 /// Where a setting is written in the small set: on the song, its track, its scene, its clip, its pattern, its instrument, or
@@ -105,14 +105,14 @@ fn set_with(place: Place, name: &'static str, value: &Data) -> Data {
 fn set_with_all(place: Place, settings: &[(&'static str, Data)]) -> Data {
     let written = Written { place, settings };
     let mut set = vec![
-        (file_format::Section::SCALES, Data::List(vec![a_major_scale()])),
-        (file_format::Section::PATTERNS, Data::List(vec![the_pattern(&written)])),
+        (file_format::SetSectionWords::SCALES, Data::List(vec![a_major_scale()])),
+        (file_format::SetSectionWords::PATTERNS, Data::List(vec![the_pattern(&written)])),
     ];
     if let Place::Generator(kind) = place {
         let generator = written.in_part(the_generator(kind), place);
         set.push((file_format::FileLayout::GENERATORS, Data::List(vec![generator])));
     }
-    set.push((file_format::Section::SONGS, Data::List(vec![the_song(&written)])));
+    set.push((file_format::SetSectionWords::SONGS, Data::List(vec![the_song(&written)])));
     Data::map_of(set)
 }
 
@@ -120,8 +120,8 @@ fn set_with_all(place: Place, settings: &[(&'static str, Data)]) -> Data {
 fn a_major_scale() -> Data {
     Data::map_of(vec![
         (file_format::FileLayout::NAME, Data::text(SCALE)),
-        (file_format::ScaleSetting::ROOT, Data::text(NoteName::C)),
-        (file_format::ScaleSetting::TYPE, Data::text(file_format::Quality::MAJOR)),
+        (file_format::ScaleWords::ROOT, Data::text(NoteName::C)),
+        (file_format::ScaleWords::TYPE, Data::text(file_format::ChordQualityWords::MAJOR)),
     ])
 }
 
@@ -130,8 +130,8 @@ fn the_pattern(written: &Written<'_>) -> Data {
     let degrees = Data::List(DEGREES.iter().map(|degree| Data::Whole(*degree)).collect());
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::TUNE)),
-        (file_format::PatternSetting::STEPS, Data::Whole(STEPS)),
-        (file_format::Row::DEGREE, degrees),
+        (file_format::PatternWords::STEPS, Data::Whole(STEPS)),
+        (file_format::PatternRowWords::DEGREE, degrees),
     ];
     written.in_part(pairs, Place::Pattern)
 }
@@ -148,9 +148,9 @@ fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
 fn the_song(written: &Written<'_>) -> Data {
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(spec::SONG)),
-        (file_format::SongSetting::SCALE, Data::text(SCALE)),
-        (file_format::Section::TRACKS, Data::List(vec![the_track(written)])),
-        (file_format::Section::SCENES, Data::List(vec![the_scene(written)])),
+        (file_format::SongWords::SCALE, Data::text(SCALE)),
+        (file_format::SetSectionWords::TRACKS, Data::List(vec![the_track(written)])),
+        (file_format::SetSectionWords::SCENES, Data::List(vec![the_scene(written)])),
     ];
     written.in_part(pairs, Place::Song)
 }
@@ -160,7 +160,7 @@ fn the_track(written: &Written<'_>) -> Data {
     let instrument = written.in_part(Vec::new(), Place::Instrument);
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(test_names::LEAD)),
-        (file_format::TrackSetting::INSTRUMENT, instrument),
+        (file_format::TrackWords::INSTRUMENT, instrument),
     ];
     written.in_part(pairs, Place::Track)
 }
@@ -178,7 +178,7 @@ fn the_scene(written: &Written<'_>) -> Data {
 fn the_clip(written: &Written<'_>) -> Data {
     let mut pairs = vec![
         (file_format::FileLayout::TRACK, Data::text(test_names::LEAD)),
-        (file_format::ClipSlotSetting::PATTERN, Data::text(test_names::TUNE)),
+        (file_format::ClipSlotWords::PATTERN, Data::text(test_names::TUNE)),
     ];
     if let Place::Generator(_) = written.place {
         let named =
@@ -209,7 +209,7 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
 
 /// A value a scene's row offers, as the test writes it: a number at its lowest (held to 1 where that fits), its first
 /// choice, or on; None for a setting of text.
-fn row_sample(row: &SettingRow<Scene, SceneSurroundings<'_>>) -> Option<Data> {
+fn row_sample(row: &SettingRow<Scene, SceneContext<'_>>) -> Option<Data> {
     match &row.allowed {
         AllowedValues::Between(lowest, highest) => {
             Some(Data::whole((*lowest).max((*highest).min(1))))
@@ -271,8 +271,8 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
     let mut refused = Vec::new();
     for style in AccompanimentStyle::ALL {
         let settings = [
-            (AccompanimentSetting::MODE, Data::text(generators::KEYS_BAND)),
-            (AccompanimentSetting::STYLE, Data::text(style.word())),
+            (AccompanimentWords::MODE, Data::text(generators::KEYS_BAND)),
+            (AccompanimentWords::STYLE, Data::text(style.word())),
         ];
         let setlist = match Setlist::read_data(set_with_all(place, &settings)) {
             Ok(setlist) => setlist,

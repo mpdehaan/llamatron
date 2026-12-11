@@ -14,11 +14,11 @@ use std::collections::HashMap;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format::{
-    Approach, ChordColor, SingleNotes, Stroke, Tuning,
+    Approach, ChordColor, SingleNotes, StrokeWords, TuningWords,
 };
 use llamatron_model::objects::generators::accompaniment::{AccompanimentSettings, GUITAR_STRINGS};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -97,10 +97,10 @@ thread_local! {
 /// The open strings' notes of a tuning, lowest first.
 fn open_strings(tuning: &str) -> [i64; GUITAR_STRINGS] {
     match tuning {
-        Tuning::DROP_D => DROP_D_TUNING,
-        Tuning::OPEN_G => OPEN_G_TUNING,
-        Tuning::OPEN_D => OPEN_D_TUNING,
-        Tuning::DADGAD => DADGAD_TUNING,
+        TuningWords::DROP_D => DROP_D_TUNING,
+        TuningWords::OPEN_G => OPEN_G_TUNING,
+        TuningWords::OPEN_D => OPEN_D_TUNING,
+        TuningWords::DADGAD => DADGAD_TUNING,
         _ => STANDARD_TUNING,
     }
 }
@@ -108,8 +108,8 @@ fn open_strings(tuning: &str) -> [i64; GUITAR_STRINGS] {
 /// How long a short stroke rings, as a share of a cell.
 fn short_stroke(stroke: &str) -> Option<Rational> {
     match stroke {
-        Stroke::MUTE => Some(Rational::new(1, MUTE_RING_DIVISOR)),
-        Stroke::STAB | Stroke::MUTED_BASS | Stroke::SQUEAL => {
+        StrokeWords::MUTE => Some(Rational::new(1, MUTE_RING_DIVISOR)),
+        StrokeWords::STAB | StrokeWords::MUTED_BASS | StrokeWords::SQUEAL => {
             Some(Rational::new(1, STAB_RING_DIVISOR))
         }
         _ => None,
@@ -172,8 +172,8 @@ impl Guitar {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = settings.bar();
         let cell = match settings.cell().map_err(|problem| RenderError::Refused(problem.message))? {
-            TimeLength::Bars(count) => bar_length * Rational::whole(count as i128),
-            TimeLength::Length(length) => length,
+            BarsOrLength::Bars(count) => bar_length * Rational::whole(count as i128),
+            BarsOrLength::Length(length) => length,
         };
         let strings = settings.strings() as usize;
         let capo = settings.capo();
@@ -434,7 +434,7 @@ impl Guitar {
         let mut struck: Vec<StruckCell<'_>> = Vec::new();
         for (time, cell) in self.cells(start, end) {
             let stroke = self.bar[cell].as_str();
-            if stroke != Stroke::NOTHING {
+            if stroke != StrokeWords::NOTHING {
                 let strings = self.strings_of(stroke, &strings)?;
                 struck.push(StruckCell { time, stroke, accent: self.accents[cell], strings });
             }
@@ -501,16 +501,16 @@ impl Guitar {
     /// The notes a stroke strikes, in the order it strikes them, from a chord's notes given lowest first.
     fn strings_of(&self, stroke: &str, strings: &[NoteSound]) -> Rendered<Vec<NoteSound>> {
         Ok(match stroke {
-            Stroke::DOWN | Stroke::MUTE | Stroke::STAB => strings.to_vec(),
-            Stroke::UP => {
+            StrokeWords::DOWN | StrokeWords::MUTE | StrokeWords::STAB => strings.to_vec(),
+            StrokeWords::UP => {
                 let top = match self.upstroke {
                     Some(count) => &strings[strings.len().saturating_sub(count as usize)..],
                     None => strings,
                 };
                 top.iter().rev().copied().collect()
             }
-            Stroke::BASS | Stroke::MUTED_BASS => strings[..1].to_vec(),
-            Stroke::SQUEAL => {
+            StrokeWords::BASS | StrokeWords::MUTED_BASS => strings[..1].to_vec(),
+            StrokeWords::SQUEAL => {
                 let high = strings[0].midi + SQUEAL_ABOVE;
                 if high > MAX_MIDI_NUMBER {
                     strings[strings.len() - 1..].to_vec()
@@ -518,7 +518,7 @@ impl Guitar {
                     vec![moved(&strings[0], high)?]
                 }
             }
-            Stroke::ALT_BASS => {
+            StrokeWords::ALT_BASS => {
                 let fifth = (strings[0].midi + PERFECT_FIFTH).rem_euclid(HALF_STEPS_PER_OCTAVE);
                 match strings[1..]
                     .iter()
@@ -604,15 +604,15 @@ fn softened(note: NoteSound, share: Rational) -> NoteSound {
 /// quieter, and an unaccented stroke quieter in a bar with accents.
 fn stroke_share(stroke: &str, accented: Option<bool>) -> Rational {
     let mut share = Rational::whole(1);
-    if stroke == Stroke::MUTE {
+    if stroke == StrokeWords::MUTE {
         share = share * Rational::new(1, MUTE_SHARE_DIVISOR);
     }
     let (kept, of) = UNACCENTED_SHARE;
-    if stroke == Stroke::MUTED_BASS {
+    if stroke == StrokeWords::MUTED_BASS {
         if accented != Some(true) {
             share = share * Rational::new(kept, of);
         }
-    } else if accented == Some(false) && stroke != Stroke::SQUEAL {
+    } else if accented == Some(false) && stroke != StrokeWords::SQUEAL {
         share = share * Rational::new(kept, of);
     }
     share

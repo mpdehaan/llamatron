@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, TrackSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, TrackWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::track_kind::TrackKind;
@@ -236,7 +236,7 @@ impl InstrumentEditor {
         let kind = match engine {
             OFF => Some(OFF.to_string()),
             llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
-                Some(TrackSetting::BUILT_IN.to_string())
+                Some(TrackWords::BUILT_IN.to_string())
             }
             _ => None,
         };

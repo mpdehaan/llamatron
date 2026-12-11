@@ -5,7 +5,7 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
-use llamatron_model::file::constants::file_format::Quality;
+use llamatron_model::file::constants::file_format::ChordQualityWords;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -59,7 +59,7 @@ fn c_in(octave: i64) -> NoteSound {
 fn c_major_key() -> Scale {
     let spelling = Spelling { name: NoteName::C, octave: MIDDLE_OCTAVE };
     let root = Note::new(spelling, Expression::default()).expect("C");
-    Scale::new(root, ScaleType::named(Quality::MAJOR).expect(Quality::MAJOR))
+    Scale::new(root, ScaleType::named(ChordQualityWords::MAJOR).expect(ChordQualityWords::MAJOR))
 }
 
 fn bar() -> Rational {

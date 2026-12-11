@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Section, KEYSWITCH_SLOT_COUNT};
+use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::objects::instrument_settings::instrument_label;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -59,7 +59,7 @@ pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswi
                 .get(file_format::FileLayout::NAME)
                 .and_then(Data::as_str)
                 .map(str::to_string),
-            note: slot.get(file_format::KeyswitchSetting::NOTE).and_then(Data::as_i64),
+            note: slot.get(file_format::KeyswitchWords::NOTE).and_then(Data::as_i64),
         })
         .collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
@@ -102,7 +102,7 @@ pub fn keyswitch_instrument(
     if let Some(track) = opened {
         names.push(instrument_key(setlist, current, track));
     } else {
-        for (song, _, _, track) in clip_slots_naming(setlist, Section::PATTERNS, pattern) {
+        for (song, _, _, track) in clip_slots_naming(setlist, SetSectionWords::PATTERNS, pattern) {
             let instrument = instrument_key(setlist, &song, &track);
             if !names.contains(&instrument) {
                 names.push(instrument);
@@ -124,7 +124,8 @@ fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
         return used;
     };
     for step in 0..held.step_count().max(0) as usize {
-        let written = crate::music::patterns::value(held, file_format::Row::KEYSWITCH, step);
+        let written =
+            crate::music::patterns::value(held, file_format::PatternRowWords::KEYSWITCH, step);
         let slots = written.and_then(Data::as_list).unwrap_or(&[]);
         used.extend(slots.iter().filter_map(Data::as_whole).map(|slot| slot as usize));
     }

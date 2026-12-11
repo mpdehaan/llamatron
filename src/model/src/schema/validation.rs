@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Checking a setting's value against its description, the one
 //! check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
-//! the song or the set it is read in, through `Context`.
+//! the song or the set it is read in, through `KnownNames`.
 //!
 //! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
 //! ones (a built-in sound's own settings, keyswitches, statements, a musician's settings by section) check the value's
@@ -16,7 +16,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, messages, named, reprs, Value};
+use llamatron_strings::{errors, messages, named, reprs, TemplateValue};
 
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
@@ -58,7 +58,7 @@ impl InvalidValue {
 }
 
 /// What a check asks of the song or the set a value is read in.
-pub trait Context {
+pub trait KnownNames {
     fn has_scale(&self, name: &str) -> bool;
     fn has_pattern(&self, name: &str) -> bool;
     fn pattern_kind(&self, name: &str) -> Option<TrackKind>;
@@ -67,7 +67,7 @@ pub trait Context {
     fn has_generator_named(&self, name: &str) -> bool;
 }
 
-fn refused(template: &str, fields: &[(&str, Value)]) -> Result<(), InvalidValue> {
+fn refused(template: &str, fields: &[(&str, TemplateValue)]) -> Result<(), InvalidValue> {
     Err(InvalidValue::new(named(template, fields)))
 }
 
@@ -130,12 +130,14 @@ fn whole_number(
     if fits {
         return Ok(());
     }
-    let bound = |bound: Option<i64>| bound.map(Value::from).unwrap_or(Value::Text("None".into()));
+    let bound = |bound: Option<i64>| {
+        bound.map(TemplateValue::from).unwrap_or(TemplateValue::Text("None".into()))
+    };
     let result = refused(
         error,
         &[
             (file_format::FileLayout::NAME, name.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
             (fill::LOWEST, bound(lowest)),
             (fill::HIGHEST, bound(highest)),
             (fill::MOST, bound(highest)),
@@ -150,15 +152,15 @@ fn whole_number(
 /// What a setting offers: its choices, the one a wrong value is nearest to, where it has one, and what is said of a
 /// value that is none of them.
 #[derive(Clone, Copy)]
-struct Offered<'c> {
+struct ChoiceCheck<'c> {
     choices: &'c [Plain],
     default: Option<Plain>,
     error: &'c str,
 }
 
 /// One of a setting's choices, refused with its default nearest, or with the setting left out where it has none.
-fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), InvalidValue> {
-    let Offered { choices, default, error } = *offered;
+fn choice(name: &str, value: &Data, offered: &ChoiceCheck<'_>) -> Result<(), InvalidValue> {
+    let ChoiceCheck { choices, default, error } = *offered;
     if choices.iter().any(|choice| is_choice(value, choice)) {
         return Ok(());
     }
@@ -167,7 +169,7 @@ fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), Invalid
         error,
         &[
             (file_format::FileLayout::NAME, name.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
             (problem_keys::CHOICES, listed(&plain_texts(choices)).into()),
         ],
     );
@@ -179,7 +181,7 @@ fn choice(name: &str, value: &Data, offered: &Offered<'_>) -> Result<(), Invalid
 pub fn taken(
     setting: &Setting,
     value: &Data,
-    context: Option<&dyn Context>,
+    context: Option<&dyn KnownNames>,
 ) -> Result<Data, InvalidValue> {
     match check(setting, value, context) {
         Ok(()) => Ok(value.clone()),
@@ -192,10 +194,10 @@ pub fn taken(
 pub fn check(
     setting: &Setting,
     value: &Data,
-    context: Option<&dyn Context>,
+    context: Option<&dyn KnownNames>,
 ) -> Result<(), InvalidValue> {
     let name = setting.name;
-    let shown = || Value::from(value);
+    let shown = || TemplateValue::from(value);
     match setting.described {
         Described::Flag { error } | Described::Text { error } => {
             let fits = matches!(
@@ -217,7 +219,7 @@ pub fn check(
             whole_number(name, value, (lowest, highest), error)
         }
         Described::Choice { choices, default, error } => {
-            let offered = Offered { choices, default, error };
+            let offered = ChoiceCheck { choices, default, error };
             choice(name, value, &offered)
         }
         Described::TimeLength { most, blank_allowed } => {
@@ -358,7 +360,7 @@ pub fn time_signature(value: &Data) -> Result<TimeSignature, InvalidValue> {
 
 /// A time setting: a count of bars, written like `2 bars`, or a length.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum TimeLength {
+pub enum BarsOrLength {
     Bars(i64),
     Length(Rational),
 }
@@ -380,16 +382,16 @@ pub fn bars_written(value: &Data) -> Option<i64> {
 }
 
 /// A time setting as bars or a positive length.
-pub fn time_length(value: &Data) -> Result<TimeLength, InvalidValue> {
+pub fn time_length(value: &Data) -> Result<BarsOrLength, InvalidValue> {
     if let Some(count) = bars_written(value) {
-        return Ok(TimeLength::Bars(count));
+        return Ok(BarsOrLength::Bars(count));
     }
     let refusal = || InvalidValue::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
     let length = number(value).map_err(|_| refusal())?;
     if length <= Rational::ZERO {
         return Err(refusal());
     }
-    Ok(TimeLength::Length(length))
+    Ok(BarsOrLength::Length(length))
 }
 
 /// A version's parts, its three whole numbers.
@@ -411,7 +413,7 @@ fn names_in(value: &Data) -> Option<Vec<&str>> {
     value.as_list()?.iter().map(Data::as_str).collect()
 }
 
-fn named_in(context: Option<&dyn Context>, test: impl Fn(&dyn Context) -> bool) -> bool {
+fn named_in(context: Option<&dyn KnownNames>, test: impl Fn(&dyn KnownNames) -> bool) -> bool {
     context.is_none_or(test)
 }
 
@@ -421,9 +423,9 @@ pub(crate) fn checked(
     function: Check,
     arguments: &[Plain],
     value: &Data,
-    context: Option<&dyn Context>,
+    context: Option<&dyn KnownNames>,
 ) -> Result<(), InvalidValue> {
-    let shown = || Value::from(value);
+    let shown = || TemplateValue::from(value);
     let as_value = || vec![(file_format::StatementPart::VALUE, shown())];
     let named_as = |fill_name: &'static str| move || vec![(fill_name, shown())];
     match function {
@@ -502,7 +504,7 @@ enum Blank {
 fn refused_unless(
     fits: bool,
     template: &str,
-    fields: impl FnOnce() -> Vec<(&'static str, Value)>,
+    fields: impl FnOnce() -> Vec<(&'static str, TemplateValue)>,
 ) -> Result<(), InvalidValue> {
     if fits {
         return Ok(());
@@ -514,7 +516,7 @@ fn refused_unless(
 /// or song, and the refusal and the field it names the value in.
 struct Lookup {
     blank: Blank,
-    has: fn(&dyn Context, &str) -> bool,
+    has: fn(&dyn KnownNames, &str) -> bool,
     refusal: &'static str,
     fill: &'static str,
 }
@@ -522,13 +524,13 @@ struct Lookup {
 impl Lookup {
     /// Passed where the value names something the set or song has, or where there is nothing to ask; a blank value
     /// passed only where blank is allowed.
-    fn check(&self, value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+    fn check(&self, value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
         let fits = match value {
             Data::Null => self.blank == Blank::Allowed,
             Data::Text(name) => named_in(context, |song| (self.has)(song, name)),
             _ => false,
         };
-        refused_unless(fits, self.refusal, || vec![(self.fill, Value::from(value))])
+        refused_unless(fits, self.refusal, || vec![(self.fill, TemplateValue::from(value))])
     }
 }
 
@@ -589,8 +591,8 @@ const PREVIEW_INSTRUMENT: Lookup = Lookup {
 };
 
 /// A value as the only field of a refusal.
-fn as_value_of(value: &Data) -> Vec<(&'static str, Value)> {
-    vec![(file_format::StatementPart::VALUE, Value::from(value))]
+fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
+    vec![(file_format::StatementPart::VALUE, TemplateValue::from(value))]
 }
 
 /// A built-in synth's sound: settings by name, whose kit, where it has one, lists a voice for every slot. A shorter
@@ -610,7 +612,7 @@ fn sound(value: &Data) -> Result<(), InvalidValue> {
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
-fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+fn pattern_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
     let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
     };
@@ -629,7 +631,7 @@ fn pattern_names(value: &Data, context: Option<&dyn Context>) -> Result<(), Inva
 }
 
 /// A chain's generators: names, each a generator the set has.
-fn chain_names(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+fn chain_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
     let Some(names) = names_in(value) else {
         return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
     };
@@ -640,11 +642,13 @@ fn chain_names(value: &Data, context: Option<&dyn Context>) -> Result<(), Invali
 }
 
 /// A groove chosen: blank, off, or a groove the song has.
-fn groove_choice(value: &Data, context: Option<&dyn Context>) -> Result<(), InvalidValue> {
+fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), InvalidValue> {
     match value {
         Data::Null | Data::Bool(false) => Ok(()),
         Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
-        Data::Text(_) => refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, Value::from(value))]),
+        Data::Text(_) => {
+            refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, TemplateValue::from(value))])
+        }
         _ => refused(errors::ERR_GROOVE_NOT_NAME_OR_FALSE, &as_value_of(value)),
     }
 }
@@ -666,7 +670,7 @@ fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
             (generators::LANES, lanes.into()),
             (fill::LOWEST, MIN_CC_NUMBER.into()),
             (fill::HIGHEST, MAX_CC_NUMBER.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -678,7 +682,7 @@ fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
         vec![
             (problem_keys::NAMES, listed(file_format::DRAW_NAMES).into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -691,7 +695,7 @@ fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
         vec![
             (fill::LOWEST, limits::MIN_DRAW_SLOTS.into()),
             (fill::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -709,7 +713,7 @@ fn progression_chords(value: &Data) -> Result<(), InvalidValue> {
             (fill::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
             (fill::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
             (fill::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -778,7 +782,7 @@ fn keyswitches(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
         vec![
             (problem_keys::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -794,7 +798,7 @@ fn groove_cells(value: &Data) -> Result<(), InvalidValue> {
             (fill::MOST, limits::MAX_GROOVE_CELLS.into()),
             (fill::LOWEST, limits::MIN_GROOVE_AMOUNT.into()),
             (fill::HIGHEST, limits::MAX_GROOVE_AMOUNT.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -805,7 +809,7 @@ fn scale_kind(value: &Data) -> Result<(), InvalidValue> {
     let fits = crate::values::scale::ScaleType::named(&member).is_some();
     refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![
-            (file_format::FileLayout::KIND, Value::from(value)),
+            (file_format::FileLayout::KIND, TemplateValue::from(value)),
             (
                 problem_keys::NAMES,
                 crate::values::scale::ScaleType::file_names().join(messages::MSG_LIST_JOIN).into(),
@@ -822,7 +826,7 @@ fn statement_count(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_TOO_MANY_STATEMENTS, || {
         vec![
             (fill::MOST, limits::MAX_STATEMENTS.into()),
-            (file_format::StatementPart::VALUE, Value::from(value)),
+            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })
 }
@@ -835,7 +839,7 @@ fn drift_root(value: &Data) -> Result<(), InvalidValue> {
         || {
             vec![
                 (genres::ROOTS, listed(ROOT_NAMES).into()),
-                (file_format::StatementPart::VALUE, Value::from(value)),
+                (file_format::StatementPart::VALUE, TemplateValue::from(value)),
             ]
         },
     )
@@ -857,6 +861,6 @@ fn scale_root(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(
         value.as_str().is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
         errors::ERR_EXPECTED_ROOT_NOTE,
-        || vec![(file_format::ScaleSetting::ROOT, Value::from(value))],
+        || vec![(file_format::ScaleWords::ROOT, TemplateValue::from(value))],
     )
 }

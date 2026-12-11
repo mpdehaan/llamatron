@@ -12,14 +12,14 @@ use llamatron_core::editing::described::HasLayout as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Shape;
+use llamatron_model::file::constants::file_format::ShapeWords;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 
 use crate::sound::{NoteSound, Sound};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
@@ -38,8 +38,8 @@ const ACCENTED: i64 = ON_A_BEAT;
 const THERE_AND_BACK: i128 = 2;
 const DENSITY_STEP: i128 = 25;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
-pub const SHAPES: &[&str] = &[Shape::DENSITY, Shape::SWELL, Shape::ARTICULATE];
-pub const PLACED_SHAPES: &[&str] = &[Shape::DENSITY, Shape::ARTICULATE];
+pub const SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::SWELL, ShapeWords::ARTICULATE];
+pub const PLACED_SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::ARTICULATE];
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.
@@ -77,7 +77,7 @@ impl PlacedShape {
 pub struct ShapeParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
-    pub over: Option<TimeLength>,
+    pub over: Option<BarsOrLength>,
     pub then: Option<String>,
 }
 
@@ -95,13 +95,13 @@ impl ShapeParts {
     /// A clip's shape of a kind, through the clip's own getters; blank for a kind a clip does not shape.
     pub fn of_clip(clip: &ClipSlot, shape: &str) -> ShapeParts {
         match shape {
-            Shape::DENSITY => ShapeParts {
+            ShapeWords::DENSITY => ShapeParts {
                 start: clip.density_start(),
                 end: clip.density_end(),
                 over: clip.density_over(),
                 then: clip.density_then(),
             },
-            Shape::ARTICULATE => ShapeParts {
+            ShapeWords::ARTICULATE => ShapeParts {
                 start: clip.articulate_start(),
                 end: clip.articulate_end(),
                 over: clip.articulate_over(),
@@ -114,13 +114,13 @@ impl ShapeParts {
     /// A scene's shape of a kind, through the scene's own getters; blank for a kind a scene does not shape.
     pub fn of_scene(scene: &Scene, shape: &str) -> ShapeParts {
         match shape {
-            Shape::DENSITY => ShapeParts {
+            ShapeWords::DENSITY => ShapeParts {
                 start: scene.own(&scene::DENSITY.start).map(|start| Rational::whole(start.into())),
                 end: scene.own(&scene::DENSITY.end).map(|end| Rational::whole(end.into())),
                 over: scene.own(&scene::DENSITY.over).and_then(|over| over.length()),
                 then: scene.own(&scene::DENSITY.then).map(str::to_string),
             },
-            Shape::ARTICULATE => ShapeParts {
+            ShapeWords::ARTICULATE => ShapeParts {
                 start: scene
                     .own(&scene::ARTICULATE.start)
                     .map(|start| Rational::whole(start.into())),
@@ -140,8 +140,8 @@ pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<Sha
         return None;
     }
     let over = parts.over.map(|over| match over {
-        TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-        TimeLength::Length(length) => length,
+        BarsOrLength::Bars(count) => bar * Rational::whole(count as i128),
+        BarsOrLength::Length(length) => length,
     });
     Some(ShapeValues {
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),

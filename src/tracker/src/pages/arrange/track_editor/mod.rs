@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_model::file::constants::file_format::{Section, CC_ROWS};
+use llamatron_model::file::constants::file_format::{SetSectionWords, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene;
@@ -126,12 +126,12 @@ impl Named for TrackEditor {
 
 impl Identity for TrackEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::TRACKS;
+        let section = SetSectionWords::TRACKS;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::TRACKS, &self.name)
+        named_exists(app, SetSectionWords::TRACKS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -180,7 +180,7 @@ impl SettingsPage for TrackEditor {
         let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
         tabs.push(layout::TabLayout::Custom(generators));
         let name = NameLayout::Listed {
-            section: Section::TRACKS,
+            section: SetSectionWords::TRACKS,
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_TRACK_PROMPT,
         };

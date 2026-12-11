@@ -9,17 +9,17 @@
 )]
 
 pub mod MessageDialog {
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static CLOSE: Binding =
-        Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER, What::CLOSE);
+        Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER, LegendWord::CLOSE);
     pub static CLASS: KeyClass =
         KeyClass { name: "MessageDialog", keys: &[&CLOSE], help_only: &[] };
 }
 
 pub mod ConfirmDialog {
     pub use crate::keys::bindings::ButtonRow::{ANSWER, SELECT};
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
-    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::NO);
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
+    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, LegendWord::NO);
     pub static CLASS: KeyClass =
         KeyClass { name: "ConfirmDialog", keys: &[&NO, &SELECT, &ANSWER], help_only: &[] };
 }
@@ -54,8 +54,8 @@ pub mod ImportDialog {
     pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS};
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
-    pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::RENAME);
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
+    pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::RENAME);
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::ValueField::TOGGLE;
     pub static CLASS: KeyClass = KeyClass {
@@ -119,8 +119,9 @@ pub mod PdfExportPage {
 pub mod ExportDialog {
     pub use crate::keys::bindings::ChoiceDialog::CHOOSE;
     pub use crate::keys::bindings::Dialog::CANCEL;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
-    pub static CLOSE_FLYOUT: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, What::BACK);
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
+    pub static CLOSE_FLYOUT: Binding =
+        Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, LegendWord::BACK);
     pub use crate::keys::bindings::ChoiceDialog::{COMPLETE, ERASE};
     pub static EXPORT: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EXPORT_WHAT);
@@ -136,9 +137,9 @@ pub mod GroupedChoiceDialog {
     pub use crate::keys::bindings::ChoiceDialog::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::TreeView::{CLOSE, OPEN, SECTION};
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static START_SEARCH: Binding =
-        Binding::many(keys::SEARCH_STARTS, KeyName::SEARCH_CHARACTERS, What::SEARCH);
+        Binding::many(keys::SEARCH_STARTS, KeyName::SEARCH_CHARACTERS, LegendWord::SEARCH);
     pub static CLASS: KeyClass = KeyClass {
         name: "GroupedChoiceDialog",
         keys: &[
@@ -284,7 +285,7 @@ pub mod RowDialog {
 pub mod KeyswitchDialog {
     pub use crate::keys::bindings::Dialog::CANCEL;
     pub use crate::keys::bindings::PickManyDialog::{DONE, FLIP, MOVE};
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static TOGGLE_SLOT: Binding = Binding::many(
         &[
             keys::DIGIT_0,
@@ -299,7 +300,7 @@ pub mod KeyswitchDialog {
             keys::DIGIT_9,
         ],
         KeyName::DIGITS,
-        What::TOGGLE,
+        LegendWord::TOGGLE,
     );
     pub static CLASS: KeyClass = KeyClass {
         name: "KeyswitchDialog",
@@ -337,15 +338,18 @@ pub mod GridChoiceDialog {
 }
 
 pub mod HelpDialog {
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
-    pub static CLOSE: Binding =
-        Binding::many(&[keys::ENTER, keys::ESCAPE, keys::F1], KeyName::ENTER_ESCAPE, What::CLOSE);
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
+    pub static CLOSE: Binding = Binding::many(
+        &[keys::ENTER, keys::ESCAPE, keys::F1],
+        KeyName::ENTER_ESCAPE,
+        LegendWord::CLOSE,
+    );
     pub static CLASS: KeyClass = KeyClass { name: "HelpDialog", keys: &[&CLOSE], help_only: &[] };
 }
 
 pub mod AboutDialog {
-    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static CLOSE: Binding =
-        Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER_ESCAPE, What::CLOSE);
+        Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER_ESCAPE, LegendWord::CLOSE);
     pub static CLASS: KeyClass = KeyClass { name: "AboutDialog", keys: &[&CLOSE], help_only: &[] };
 }

@@ -6,7 +6,7 @@
 //! step through them; a chord chosen plays at that bar in every section of the kind, and Bksp gives the bar back to
 //! the subgenre, whose chords a cell says it shows.
 
-use llamatron_music_theory::constants::scales::ScaleKind;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_song_writing::chart::{Chart, Part};
 use llamatron_song_writing::own_chords::CHORD_CHOICES;
@@ -70,7 +70,7 @@ impl ChordTexts {
 
 /// A chord as its picker lists it: its numeral, and its chord spelled in the song's key.
 fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> String {
-    let kind = chord.chord_scale().map(|_| ScaleKind::MINOR);
+    let kind = chord.chord_scale().map(|_| ScaleTypeWords::MINOR);
     let spelled = ChordInWords::of_degree(scale.cloned(), chord.degree(), kind).name();
     named(
         labels::MSG_WIZARD_CHORD_CHOICE,

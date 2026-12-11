@@ -75,8 +75,8 @@ impl Control for TreeNodeControl {
 
     fn enter(&self) -> Option<Enter> {
         match self.kind {
-            NodeKind::Leaf => Enter::with_legend(legends::What::OPEN),
-            NodeKind::New => Enter::with_legend(legends::What::ADD),
+            NodeKind::Leaf => Enter::with_legend(legends::LegendWord::OPEN),
+            NodeKind::New => Enter::with_legend(legends::LegendWord::ADD),
             NodeKind::Holder | NodeKind::Bare => None,
         }
     }

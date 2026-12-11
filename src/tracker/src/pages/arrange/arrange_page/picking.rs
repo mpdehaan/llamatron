@@ -44,18 +44,18 @@ impl ArrangePage {
     }
 
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_model::file::constants::file_format::{Section, TrackSetting};
+        use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords};
         match target.kind {
-            Section::CHAINS => {
+            SetSectionWords::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
             }
-            Section::SCALES => {
+            SetSectionWords::SCALES => {
                 app.show_page(Box::new(FieldPage::new(ScalePage { name: target.name })));
             }
-            Section::GROOVES => {
+            SetSectionWords::GROOVES => {
                 app.show_page(Box::new(OneRowEditor::new(GrooveEditor { name: target.name })));
             }
-            TrackSetting::INSTRUMENT => {
+            TrackWords::INSTRUMENT => {
                 let side = TrackSide::Instrument;
                 app.show_page(track_page(app, &target.name, side, SideCursor::InSide));
             }

@@ -13,4 +13,4 @@ pub mod written;
 
 /// Why a file is not YAML, with where.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NotYaml(pub String);
+pub struct YamlError(pub String);

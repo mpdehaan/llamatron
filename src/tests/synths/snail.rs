@@ -8,7 +8,7 @@ use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
+    FileLayout, InstrumentRole, InstrumentWords, ScaleWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::file_format::SoundWords;
@@ -31,7 +31,7 @@ fn snail_instrument(weighting: i64, routes: &[Data]) -> Instrument {
 fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
     let (engine, snail) = ("basic", "snail");
     let snail_slot = settings(&[
-        (ScaleSetting::TYPE, Data::text(snail)),
+        (ScaleWords::TYPE, Data::text(snail)),
         (spec::SLOW, Data::Whole(weighting.into())),
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
@@ -42,9 +42,9 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
     ]);
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(test_names::TRIED)),
-        (FileLayout::KIND, Data::text(TrackSetting::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (FileLayout::KIND, Data::text(TrackWords::BUILT_IN)),
+        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }
@@ -96,7 +96,7 @@ fn every_source_moves_a_snails_weighting() {
     let unmoved =
         slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
     for source in [
-        TrackSetting::VELOCITY.to_string(),
+        TrackWords::VELOCITY.to_string(),
         file_format::SoundPart::ENV1.to_string(),
         format!("cc{control}"),
     ] {

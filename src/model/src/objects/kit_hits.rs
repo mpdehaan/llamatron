@@ -11,7 +11,7 @@ use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
-use crate::file::constants::file_format::Row;
+use crate::file::constants::file_format::PatternRowWords;
 use crate::objects::step_checks::taken_step_at;
 use crate::schema::validation::InvalidValue;
 
@@ -75,9 +75,9 @@ fn sound_of(voice: &Data) -> Result<i64, InvalidValue> {
 impl SoundHits {
     fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, InvalidValue> {
         let sound = sound_of(voice)?;
-        let velocities = taken_row(voice, Row::VELOCITY, step_count)?;
-        let accents = taken_row(voice, Row::ACCENT, step_count)?;
-        let chances = taken_row(voice, Row::PROBABILITY, step_count)?;
+        let velocities = taken_row(voice, PatternRowWords::VELOCITY, step_count)?;
+        let accents = taken_row(voice, PatternRowWords::ACCENT, step_count)?;
+        let chances = taken_row(voice, PatternRowWords::PROBABILITY, step_count)?;
         let hit = |step: usize| {
             let velocity = value_at(velocities.as_deref(), step)?.as_i64()?;
             Some(KitHit {
@@ -104,17 +104,19 @@ impl SoundHits {
 
     fn to_data(&self) -> Data {
         let velocities = self.row(|hit| Data::whole(hit.velocity), &Data::Null);
-        let mut pairs =
-            vec![(KitVoiceWords::SOUND, Data::whole(self.sound)), (Row::VELOCITY, velocities)];
+        let mut pairs = vec![
+            (KitVoiceWords::SOUND, Data::whole(self.sound)),
+            (PatternRowWords::VELOCITY, velocities),
+        ];
         let hits = || self.steps.iter().flatten();
         if hits().any(|hit| hit.accent) {
             let accents = self.row(|hit| Data::Bool(hit.accent), &Data::Bool(false));
-            pairs.push((Row::ACCENT, accents));
+            pairs.push((PatternRowWords::ACCENT, accents));
         }
         if hits().any(|hit| hit.chance.is_some()) {
             let chance = |hit: &KitHit| hit.chance.map_or(Data::Null, Data::whole);
             let chances = self.row(chance, &Data::Null);
-            pairs.push((Row::PROBABILITY, chances));
+            pairs.push((PatternRowWords::PROBABILITY, chances));
         }
         Data::map_of(pairs)
     }

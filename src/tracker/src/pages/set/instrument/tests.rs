@@ -5,12 +5,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
-    SongSetting, TrackSetting,
+    FileLayout, InstrumentKind, InstrumentRole, InstrumentWords, ScaleWords, SetSectionWords,
+    SongWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::constants::scales::ScaleKind;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
@@ -68,9 +68,9 @@ pub(super) fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
 pub(super) fn built_in_fish(sound: Data) -> Data {
     map(&[
         (FileLayout::NAME, Data::text(test_names::FISH)),
-        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (InstrumentWords::KIND, Data::text(InstrumentKind::BUILT_IN)),
+        (InstrumentWords::ROLE, Data::text(InstrumentRole::NORMAL)),
+        (InstrumentWords::SOUND, sound),
     ])
 }
 
@@ -79,7 +79,7 @@ pub(super) fn instrument_of(data: &Data) -> Instrument {
 }
 
 pub(super) fn fish_key() -> String {
-    let held = HoldingTrack { song: SONG, track: test_names::FISH };
+    let held = InstrumentOwner { song: SONG, track: test_names::FISH };
     held.key()
 }
 
@@ -90,26 +90,26 @@ pub(super) fn engine_app(instrument: Data) -> App {
         pairs.extend(more.iter().cloned());
         map(&pairs)
     };
-    let track = named_map(test_names::FISH, &[(TrackSetting::INSTRUMENT, instrument)]);
+    let track = named_map(test_names::FISH, &[(TrackWords::INSTRUMENT, instrument)]);
     let set = map(&[
         (
-            Section::SCALES,
+            SetSectionWords::SCALES,
             Data::List(vec![named_map(
                 scale,
                 &[
-                    (ScaleSetting::ROOT, Data::text(root)),
-                    (ScaleSetting::TYPE, Data::text(ScaleKind::MAJOR)),
+                    (ScaleWords::ROOT, Data::text(root)),
+                    (ScaleWords::TYPE, Data::text(ScaleTypeWords::MAJOR)),
                 ],
             )]),
         ),
         (
-            Section::SONGS,
+            SetSectionWords::SONGS,
             Data::List(vec![named_map(
                 SONG,
                 &[
-                    (SongSetting::SCALE, Data::text(scale)),
-                    (Section::TRACKS, Data::List(vec![track])),
-                    (Section::SCENES, Data::List(vec![named_map(test_names::ONE, &[])])),
+                    (SongWords::SCALE, Data::text(scale)),
+                    (SetSectionWords::TRACKS, Data::List(vec![track])),
+                    (SetSectionWords::SCENES, Data::List(vec![named_map(test_names::ONE, &[])])),
                 ],
             )]),
         ),
@@ -259,7 +259,7 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
 fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
-    let lead = HoldingTrack { song: SONG, track: LEAD };
+    let lead = InstrumentOwner { song: SONG, track: LEAD };
     let editor = InstrumentEditor { name: lead.key() };
     tracker.app.show_page(Box::new(FieldPage::new(editor.clone())));
     tracker.process_requests();

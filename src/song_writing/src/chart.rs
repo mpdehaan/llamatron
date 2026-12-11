@@ -6,7 +6,7 @@
 //! first chords, the key chosen for the main idea's peak, each section's Energy from the arc, then each section with
 //! its chords, a chord to a bar, and its tune, and last the band and the tempo.
 
-use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
@@ -80,13 +80,13 @@ impl Part {
     /// The kind of section a scene of this part is marked as.
     pub fn section_kind(self) -> &'static str {
         match self {
-            Part::Intro => SectionKind::INTRO,
-            Part::Verse => SectionKind::VERSE,
-            Part::PreChorus => SectionKind::PRE_CHORUS,
-            Part::Chorus => SectionKind::CHORUS,
-            Part::Bridge => SectionKind::BRIDGE,
-            Part::Solo => SectionKind::SOLO,
-            Part::Ending => SectionKind::ENDING,
+            Part::Intro => SectionKindWords::INTRO,
+            Part::Verse => SectionKindWords::VERSE,
+            Part::PreChorus => SectionKindWords::PRE_CHORUS,
+            Part::Chorus => SectionKindWords::CHORUS,
+            Part::Bridge => SectionKindWords::BRIDGE,
+            Part::Solo => SectionKindWords::SOLO,
+            Part::Ending => SectionKindWords::ENDING,
         }
     }
 }

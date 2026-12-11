@@ -50,22 +50,22 @@ impl<'a> GeneratorFieldBuilder<'a> {
             target.stored_value(document, key)
         };
         let is_set = SHAPE_PARTS.iter().any(|part| stored(part).is_some());
-        let start = stored(file_format::RampPart::START);
-        let end = stored(file_format::RampPart::END);
-        let over = stored(file_format::RampPart::OVER);
-        let then = stored(file_format::ShapePart::THEN);
+        let start = stored(file_format::RampPartWords::START);
+        let end = stored(file_format::RampPartWords::END);
+        let over = stored(file_format::RampPartWords::OVER);
+        let then = stored(file_format::ShapePartWords::THEN);
         let heading = Field::heading(shown_name_or_word::<Shape>(shape), is_set);
         let parts = [
             (
-                file_format::RampPart::START,
-                shape_end_field(shape, file_format::RampPart::START, start.as_ref()),
+                file_format::RampPartWords::START,
+                shape_end_field(shape, file_format::RampPartWords::START, start.as_ref()),
             ),
             (
-                file_format::RampPart::END,
-                shape_end_field(shape, file_format::RampPart::END, end.as_ref()),
+                file_format::RampPartWords::END,
+                shape_end_field(shape, file_format::RampPartWords::END, end.as_ref()),
             ),
-            (file_format::RampPart::OVER, self.shape_over_field(shape, over)),
-            (file_format::ShapePart::THEN, shape_then_field(shape, then)),
+            (file_format::RampPartWords::OVER, self.shape_over_field(shape, over)),
+            (file_format::ShapePartWords::THEN, shape_then_field(shape, then)),
         ];
         let mut fields = vec![heading];
         for (part, field) in parts {
@@ -80,7 +80,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     fn shape_over_field(&mut self, shape: &str, over: Option<Data>) -> Field {
-        let part = file_format::RampPart::OVER;
+        let part = file_format::RampPartWords::OVER;
         self.time_field(&shape_label(shape, part), over, labels::MSG_WHOLE_SPAN)
     }
 }
@@ -104,7 +104,7 @@ fn shape_end_field(shape: &str, part: &str, stored: Option<&Data>) -> Field {
 
 /// A shape's Then field, showing what it does after its length as written.
 fn shape_then_field(shape: &str, stored: Option<Data>) -> Field {
-    let part = file_format::ShapePart::THEN;
+    let part = file_format::ShapePartWords::THEN;
     let then = stored.map_or(SHAPE_THENS[0].to_string(), |value| data_text(&value));
     Field::choice(ChoiceField {
         label: &shape_label(shape, part),
@@ -128,8 +128,8 @@ fn shape_percent_text(percent: i64) -> String {
 
 fn shape_percents(shape: &str) -> (i64, i64) {
     match shape {
-        file_format::Shape::DENSITY => (0, MOST_DENSITY_PERCENT),
-        file_format::Shape::SWELL => (0, MOST_SWELL_PERCENT),
+        file_format::ShapeWords::DENSITY => (0, MOST_DENSITY_PERCENT),
+        file_format::ShapeWords::SWELL => (0, MOST_SWELL_PERCENT),
         _ => (LEAST_SHAPE_PERCENT, MOST_SHAPE_PERCENT),
     }
 }

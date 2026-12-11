@@ -73,9 +73,9 @@ pub static CHORD_SYMBOLS: &[&str] = &[
     "+M6",
 ];
 
-pub struct Doubling;
+pub struct DoublingWords;
 
-impl Doubling {
+impl DoublingWords {
     pub const LOW_UP: &'static str = "low_up";
     pub const ALL_UP: &'static str = "all_up";
     pub const ALL_DOWN: &'static str = "all_down";

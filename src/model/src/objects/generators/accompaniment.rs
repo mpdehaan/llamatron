@@ -11,13 +11,13 @@ use llamatron_strings::generator_texts::accompaniment;
 
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    AccompanimentSetting, AccompanimentStyle, Approach, ChordColor, SingleNotes, Stroke,
-    StrumDirection, Tuning,
+    AccompanimentStyle, AccompanimentWords, Approach, ChordColor, SingleNotes, StrokeWords,
+    StrumDirection, TuningWords,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
-use crate::schema::validation::{time_length, InvalidValue, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength, InvalidValue};
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.
 pub const GUITAR_STRINGS: usize = 6;
@@ -31,14 +31,14 @@ const DEFAULT_LOOSE_TIMING: i64 = 10;
 const DEFAULT_CELL: &str = "1/8";
 /// The bar of strokes, and which of them are accented, where the Accompaniment names none.
 const DEFAULT_BAR: &[&str] = &[
-    Stroke::DOWN,
-    Stroke::NOTHING,
-    Stroke::DOWN,
-    Stroke::UP,
-    Stroke::NOTHING,
-    Stroke::UP,
-    Stroke::DOWN,
-    Stroke::UP,
+    StrokeWords::DOWN,
+    StrokeWords::NOTHING,
+    StrokeWords::DOWN,
+    StrokeWords::UP,
+    StrokeWords::NOTHING,
+    StrokeWords::UP,
+    StrokeWords::DOWN,
+    StrokeWords::UP,
 ];
 const DEFAULT_ACCENTS: &[bool] = &[true, false, false, false, false, false, true, false];
 
@@ -122,17 +122,17 @@ impl NamedChoice for GuitarTuning {
 
     fn word(self) -> &'static str {
         match self {
-            GuitarTuning::Standard => Tuning::STANDARD,
-            GuitarTuning::DropD => Tuning::DROP_D,
-            GuitarTuning::OpenG => Tuning::OPEN_G,
-            GuitarTuning::OpenD => Tuning::OPEN_D,
-            GuitarTuning::Dadgad => Tuning::DADGAD,
+            GuitarTuning::Standard => TuningWords::STANDARD,
+            GuitarTuning::DropD => TuningWords::DROP_D,
+            GuitarTuning::OpenG => TuningWords::OPEN_G,
+            GuitarTuning::OpenD => TuningWords::OPEN_D,
+            GuitarTuning::Dadgad => TuningWords::DADGAD,
         }
     }
 
     fn shown_name(self) -> &'static str {
         match self {
-            GuitarTuning::Standard => Tuning::STANDARD,
+            GuitarTuning::Standard => TuningWords::STANDARD,
             GuitarTuning::DropD => accompaniment::MSG_DROP_D_NAME,
             GuitarTuning::OpenG => accompaniment::MSG_OPEN_G_NAME,
             GuitarTuning::OpenD => accompaniment::MSG_OPEN_D_NAME,
@@ -169,7 +169,7 @@ impl NamedChoice for SingleNoteHandling {
             SingleNoteHandling::Leave => SingleNotes::LEAVE,
             SingleNoteHandling::PowerChord => SingleNotes::POWER_CHORD,
             SingleNoteHandling::ScaleChord => SingleNotes::SCALE_CHORD,
-            SingleNoteHandling::Octave => file_format::Row::OCTAVE,
+            SingleNoteHandling::Octave => file_format::PatternRowWords::OCTAVE,
             SingleNoteHandling::ThirdAbove => SingleNotes::THIRD_ABOVE,
             SingleNoteHandling::DoubleStop => SingleNotes::DOUBLE_STOP,
         }
@@ -180,7 +180,7 @@ impl NamedChoice for SingleNoteHandling {
             SingleNoteHandling::Leave => SingleNotes::LEAVE,
             SingleNoteHandling::PowerChord => accompaniment::MSG_POWER_CHORD_NAME,
             SingleNoteHandling::ScaleChord => accompaniment::MSG_SCALE_CHORD_NAME,
-            SingleNoteHandling::Octave => file_format::Row::OCTAVE,
+            SingleNoteHandling::Octave => file_format::PatternRowWords::OCTAVE,
             SingleNoteHandling::ThirdAbove => accompaniment::MSG_THIRD_ABOVE_NAME,
             SingleNoteHandling::DoubleStop => accompaniment::MSG_DOUBLE_STOP_NAME,
         }
@@ -372,7 +372,7 @@ pub trait AccompanimentSettings {
     /// Which of the bar's strokes are accented, one for each stroke.
     fn accents(&self) -> Vec<bool>;
     /// How long each stroke lasts, or why it cannot be read.
-    fn cell(&self) -> Result<TimeLength, InvalidValue>;
+    fn cell(&self) -> Result<BarsOrLength, InvalidValue>;
     fn strings(&self) -> i64;
     fn capo(&self) -> i64;
     fn tuning(&self) -> String;
@@ -427,123 +427,121 @@ fn whole_or(settings: &GeneratorSettings, name: &str, default: i64) -> i64 {
 
 /// The bar of strokes the Accompaniment writes, where it writes one that is not empty.
 fn written_bar(settings: &GeneratorSettings) -> Option<&[Data]> {
-    written(settings, AccompanimentSetting::BAR)
-        .and_then(Data::as_list)
-        .filter(|bar| !bar.is_empty())
+    written(settings, AccompanimentWords::BAR).and_then(Data::as_list).filter(|bar| !bar.is_empty())
 }
 
 impl AccompanimentSettings for GeneratorSettings {
     fn own_mode(&self) -> Option<AccompanimentMode> {
-        let word = self.written_text(AccompanimentSetting::MODE)?;
+        let word = self.written_text(AccompanimentWords::MODE)?;
         AccompanimentMode::from_plain(&PlainValue::Text(word))
     }
 
     fn own_cell(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::CELL)
+        self.written_text(AccompanimentWords::CELL)
     }
 
     fn own_strum_direction(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::DIRECTION)
+        self.written_text(AccompanimentWords::DIRECTION)
     }
 
     fn set_strum_direction(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::DIRECTION, Data::optional_text(value))
+        self.put(AccompanimentWords::DIRECTION, Data::optional_text(value))
     }
 
     fn own_tuning(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::TUNING)
+        self.written_text(AccompanimentWords::TUNING)
     }
 
     fn set_tuning(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::TUNING, Data::optional_text(value))
+        self.put(AccompanimentWords::TUNING, Data::optional_text(value))
     }
 
     fn own_single_notes(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::SINGLE_NOTES)
+        self.written_text(AccompanimentWords::SINGLE_NOTES)
     }
 
     fn set_single_notes(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::SINGLE_NOTES, Data::optional_text(value))
+        self.put(AccompanimentWords::SINGLE_NOTES, Data::optional_text(value))
     }
 
     fn own_color(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::COLOR)
+        self.written_text(AccompanimentWords::COLOR)
     }
 
     fn set_color(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::COLOR, Data::optional_text(value))
+        self.put(AccompanimentWords::COLOR, Data::optional_text(value))
     }
 
     fn own_approach(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::APPROACH)
+        self.written_text(AccompanimentWords::APPROACH)
     }
 
     fn set_approach(&mut self, value: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::APPROACH, Data::optional_text(value))
+        self.put(AccompanimentWords::APPROACH, Data::optional_text(value))
     }
 
     fn own_position(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::POSITION).and_then(Data::as_i64)
+        written(self, AccompanimentWords::POSITION).and_then(Data::as_i64)
     }
 
     fn set_position(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::POSITION, Data::optional_whole(value))
+        self.put(AccompanimentWords::POSITION, Data::optional_whole(value))
     }
 
     fn own_capo(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::CAPO).and_then(Data::as_i64)
+        written(self, AccompanimentWords::CAPO).and_then(Data::as_i64)
     }
 
     fn set_capo(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::CAPO, Data::optional_whole(value))
+        self.put(AccompanimentWords::CAPO, Data::optional_whole(value))
     }
 
     fn own_strings(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::STRINGS).and_then(Data::as_i64)
+        written(self, AccompanimentWords::STRINGS).and_then(Data::as_i64)
     }
 
     fn set_strings(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::STRINGS, Data::optional_whole(value))
+        self.put(AccompanimentWords::STRINGS, Data::optional_whole(value))
     }
 
     fn own_fade(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::FADE).and_then(Data::as_i64)
+        written(self, AccompanimentWords::FADE).and_then(Data::as_i64)
     }
 
     fn set_fade(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::FADE, Data::optional_whole(value))
+        self.put(AccompanimentWords::FADE, Data::optional_whole(value))
     }
 
     fn own_upstroke(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::UPSTROKE).and_then(Data::as_i64)
+        written(self, AccompanimentWords::UPSTROKE).and_then(Data::as_i64)
     }
 
     fn set_upstroke(&mut self, value: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::UPSTROKE, Data::optional_whole(value))
+        self.put(AccompanimentWords::UPSTROKE, Data::optional_whole(value))
     }
 
     fn own_spread(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::SPREAD).and_then(Data::as_i64)
+        written(self, AccompanimentWords::SPREAD).and_then(Data::as_i64)
     }
 
     fn own_loose_timing(&self) -> Option<i64> {
-        written(self, AccompanimentSetting::LOOSE_TIMING).and_then(Data::as_i64)
+        written(self, AccompanimentWords::LOOSE_TIMING).and_then(Data::as_i64)
     }
 
     fn own_holds_shape(&self) -> Option<bool> {
-        written(self, AccompanimentSetting::SHAPE).map(Data::is_true)
+        written(self, AccompanimentWords::SHAPE).map(Data::is_true)
     }
 
     fn own_strikes(&self) -> Option<bool> {
-        written(self, AccompanimentSetting::STROKES).map(Data::is_true)
+        written(self, AccompanimentWords::STROKES).map(Data::is_true)
     }
 
     fn own_lets_ring(&self) -> Option<bool> {
-        written(self, AccompanimentSetting::LET_RING).map(Data::is_true)
+        written(self, AccompanimentWords::LET_RING).map(Data::is_true)
     }
 
     fn mode(&self) -> AccompanimentMode {
-        match self.written_text(AccompanimentSetting::MODE).as_deref() {
+        match self.written_text(AccompanimentWords::MODE).as_deref() {
             Some(generators::KEYS_BAND) => AccompanimentMode::KeysBand,
             Some(generators::STRUM) => AccompanimentMode::Strum,
             _ => AccompanimentMode::Guitar,
@@ -551,7 +549,7 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn style_word(&self) -> Option<String> {
-        self.written_text(AccompanimentSetting::STYLE)
+        self.written_text(AccompanimentWords::STYLE)
     }
 
     fn bar(&self) -> Vec<String> {
@@ -562,12 +560,12 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn own_bar(&self) -> Option<Vec<String>> {
-        let bar = written(self, AccompanimentSetting::BAR).and_then(Data::as_list)?;
+        let bar = written(self, AccompanimentWords::BAR).and_then(Data::as_list)?;
         Some(bar.iter().map(Data::as_written).collect())
     }
 
     fn accents(&self) -> Vec<bool> {
-        let accents = written(self, AccompanimentSetting::ACCENTS);
+        let accents = written(self, AccompanimentWords::ACCENTS);
         if written_bar(self).is_none() && accents.is_none() {
             return DEFAULT_ACCENTS.to_vec();
         }
@@ -578,8 +576,8 @@ impl AccompanimentSettings for GeneratorSettings {
             .collect()
     }
 
-    fn cell(&self) -> Result<TimeLength, InvalidValue> {
-        let cell = written(self, AccompanimentSetting::CELL)
+    fn cell(&self) -> Result<BarsOrLength, InvalidValue> {
+        let cell = written(self, AccompanimentWords::CELL)
             .filter(|cell| cell.as_str() != Some(""))
             .cloned()
             .unwrap_or(Data::text(DEFAULT_CELL));
@@ -587,107 +585,107 @@ impl AccompanimentSettings for GeneratorSettings {
     }
 
     fn strings(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::STRINGS, GUITAR_STRINGS as i64)
+        whole_or(self, AccompanimentWords::STRINGS, GUITAR_STRINGS as i64)
     }
 
     fn capo(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::CAPO, 0)
+        whole_or(self, AccompanimentWords::CAPO, 0)
     }
 
     fn tuning(&self) -> String {
-        text_or(self, AccompanimentSetting::TUNING, Tuning::STANDARD)
+        text_or(self, AccompanimentWords::TUNING, TuningWords::STANDARD)
     }
 
     fn spread(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::SPREAD, DEFAULT_SPREAD)
+        whole_or(self, AccompanimentWords::SPREAD, DEFAULT_SPREAD)
     }
 
     fn upstroke(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::UPSTROKE, DEFAULT_UPSTROKE)
+        whole_or(self, AccompanimentWords::UPSTROKE, DEFAULT_UPSTROKE)
     }
 
     fn fade(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::FADE, DEFAULT_FADE)
+        whole_or(self, AccompanimentWords::FADE, DEFAULT_FADE)
     }
 
     fn loose_timing(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::LOOSE_TIMING, DEFAULT_LOOSE_TIMING)
+        whole_or(self, AccompanimentWords::LOOSE_TIMING, DEFAULT_LOOSE_TIMING)
     }
 
     fn holds_shape(&self) -> bool {
-        written(self, AccompanimentSetting::SHAPE) != Some(&Data::Bool(false))
+        written(self, AccompanimentWords::SHAPE) != Some(&Data::Bool(false))
     }
 
     fn position(&self) -> i64 {
-        whole_or(self, AccompanimentSetting::POSITION, 0)
+        whole_or(self, AccompanimentWords::POSITION, 0)
     }
 
     fn single_notes(&self) -> String {
-        text_or(self, AccompanimentSetting::SINGLE_NOTES, SingleNotes::LEAVE)
+        text_or(self, AccompanimentWords::SINGLE_NOTES, SingleNotes::LEAVE)
     }
 
     fn color(&self) -> String {
-        text_or(self, AccompanimentSetting::COLOR, ChordColor::AS_WRITTEN)
+        text_or(self, AccompanimentWords::COLOR, ChordColor::AS_WRITTEN)
     }
 
     fn approach(&self) -> String {
-        text_or(self, AccompanimentSetting::APPROACH, Approach::OFF)
+        text_or(self, AccompanimentWords::APPROACH, Approach::OFF)
     }
 
     fn strikes(&self) -> bool {
-        written(self, AccompanimentSetting::STROKES) != Some(&Data::Bool(false))
+        written(self, AccompanimentWords::STROKES) != Some(&Data::Bool(false))
     }
 
     fn lets_ring(&self) -> bool {
-        written(self, AccompanimentSetting::LET_RING).is_some_and(Data::is_true)
+        written(self, AccompanimentWords::LET_RING).is_some_and(Data::is_true)
     }
 
     fn strum_direction(&self) -> String {
-        text_or(self, AccompanimentSetting::DIRECTION, StrumDirection::BY_THE_BEAT)
+        text_or(self, AccompanimentWords::DIRECTION, StrumDirection::BY_THE_BEAT)
     }
 
     fn set_mode(&mut self, mode: Option<AccompanimentMode>) -> Result<(), Refusal> {
         let word = mode.map(|mode| Data::text(mode.word()));
-        self.put(AccompanimentSetting::MODE, word)
+        self.put(AccompanimentWords::MODE, word)
     }
 
     fn set_style_word(&mut self, style: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::STYLE, Data::optional_text(style))
+        self.put(AccompanimentWords::STYLE, Data::optional_text(style))
     }
 
     fn set_holds_shape(&mut self, holds: Option<bool>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::SHAPE, holds.map(Data::Bool))
+        self.put(AccompanimentWords::SHAPE, holds.map(Data::Bool))
     }
 
     fn set_strikes(&mut self, strikes: Option<bool>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::STROKES, strikes.map(Data::Bool))
+        self.put(AccompanimentWords::STROKES, strikes.map(Data::Bool))
     }
 
     fn set_bar(&mut self, strokes: Option<Vec<String>>) -> Result<(), Refusal> {
         let listed =
             strokes.map(|strokes| Data::List(strokes.into_iter().map(Data::Text).collect()));
-        self.put(AccompanimentSetting::BAR, listed)
+        self.put(AccompanimentWords::BAR, listed)
     }
 
     fn set_bar_accents(&mut self, accents: Option<Vec<bool>>) -> Result<(), Refusal> {
         let listed =
             accents.map(|accents| Data::List(accents.into_iter().map(Data::Bool).collect()));
-        self.put(AccompanimentSetting::ACCENTS, listed)
+        self.put(AccompanimentWords::ACCENTS, listed)
     }
 
     fn set_cell(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::CELL, Data::optional_text(length))
+        self.put(AccompanimentWords::CELL, Data::optional_text(length))
     }
 
     fn set_lets_ring(&mut self, rings: Option<bool>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::LET_RING, rings.map(Data::Bool))
+        self.put(AccompanimentWords::LET_RING, rings.map(Data::Bool))
     }
 
     fn set_spread(&mut self, milliseconds: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::SPREAD, Data::optional_whole(milliseconds))
+        self.put(AccompanimentWords::SPREAD, Data::optional_whole(milliseconds))
     }
 
     fn set_loose_timing(&mut self, looseness: Option<i64>) -> Result<(), Refusal> {
-        self.put(AccompanimentSetting::LOOSE_TIMING, Data::optional_whole(looseness))
+        self.put(AccompanimentWords::LOOSE_TIMING, Data::optional_whole(looseness))
     }
 }

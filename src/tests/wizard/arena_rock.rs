@@ -13,7 +13,7 @@ use llamatron_core::data::Data;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::file::constants::file_format::{Omission, Row, Stroke};
+use llamatron_model::file::constants::file_format::{Omission, PatternRowWords, StrokeWords};
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
@@ -118,12 +118,12 @@ fn strokes_of(set: &Setlist, scene: usize, track: &str) -> Vec<String> {
 #[cfg(test)]
 fn mean_stroke_length(strokes: &[String]) -> f64 {
     let struck: Vec<usize> =
-        (0..strokes.len()).filter(|place| strokes[*place] != Stroke::NOTHING).collect();
+        (0..strokes.len()).filter(|place| strokes[*place] != StrokeWords::NOTHING).collect();
     let lengths: Vec<f64> = struck
         .iter()
         .enumerate()
         .map(|(index, place)| match strokes[*place].as_str() {
-            Stroke::MUTE => MUTED_LENGTH,
+            StrokeWords::MUTE => MUTED_LENGTH,
             _ => (struck.get(index + 1).copied().unwrap_or(strokes.len()) - place) as f64,
         })
         .collect();
@@ -146,7 +146,7 @@ fn the_guitar_plays_only_power_chords() {
             };
             for step in sounding(pattern) {
                 assert!(
-                    holds(pattern, Row::OMIT, step, Omission::NO_THIRD),
+                    holds(pattern, PatternRowWords::OMIT, step, Omission::NO_THIRD),
                     "seed {seed}, scene {scene}, step {step}"
                 );
             }
@@ -215,8 +215,12 @@ fn every_drum_bar_accents_some_strokes_over_others() {
         let Some(hats) = pattern_in(&set, scene, MSG_WIZARD_HATS_TRACK) else {
             continue;
         };
-        let mut velocities: Vec<i128> =
-            hats.row(Row::VELOCITY).unwrap_or(&[]).iter().filter_map(Data::as_whole).collect();
+        let mut velocities: Vec<i128> = hats
+            .row(PatternRowWords::VELOCITY)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(Data::as_whole)
+            .collect();
         velocities.sort_unstable();
         velocities.dedup();
         assert!(velocities.len() > 1, "scene {scene}: {velocities:?}");
@@ -276,9 +280,9 @@ fn the_first_verse_guitar_is_palm_muted() {
         let (verse, _) = first_and_last(&chart, Part::Verse);
         let strokes: Vec<String> = strokes_of(&set, verse, MSG_WIZARD_GUITAR_TRACK)
             .into_iter()
-            .filter(|stroke| *stroke != Stroke::NOTHING)
+            .filter(|stroke| *stroke != StrokeWords::NOTHING)
             .collect();
-        let muted = strokes.iter().filter(|stroke| *stroke == Stroke::MUTE).count();
+        let muted = strokes.iter().filter(|stroke| *stroke == StrokeWords::MUTE).count();
         assert!(muted as f64 >= strokes.len() as f64 * MUTED_SHARE, "seed {seed}: {strokes:?}");
     }
 }

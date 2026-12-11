@@ -19,7 +19,7 @@
 
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{FollowAction, LiveResponsiveness};
+use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 
 use crate::playback::realtime::clip_notes::{self, NoteKey};
 use crate::playback::realtime::score::{Replay, Score};
@@ -594,9 +594,11 @@ impl Player {
     fn switch_time(play: &Play, hearing: &Hearing<'_>) -> f64 {
         let now = hearing.now;
         let soonest = now + LIVE_LATENCY_SECONDS;
-        let at = if hearing.responsiveness == LiveResponsiveness::NEXT_BAR {
+        let at = if hearing.responsiveness == LiveResponsivenessWords::NEXT_BAR {
             hearing.bar
-        } else if hearing.responsiveness == LiveResponsiveness::CLIP_RESTART && play.start < now {
+        } else if hearing.responsiveness == LiveResponsivenessWords::CLIP_RESTART
+            && play.start < now
+        {
             hearing
                 .old
                 .next_pass_start(play.scene, &play.track, now - play.start)
@@ -648,7 +650,7 @@ impl Player {
             let Some(clip_end) = self.score.clip_end(scene, &track) else {
                 continue;
             };
-            let follows = self.score.follow_action(scene, &track) == FollowAction::NEXT;
+            let follows = self.score.follow_action(scene, &track) == FollowActionWords::NEXT;
             if follows && start + clip_end > now {
                 let done = Moment::of(start + clip_end, MomentKind::ClipDone, scene);
                 self.plan(done.on_tracks(vec![track]));
@@ -772,7 +774,7 @@ impl Player {
         let Some(clip_end) = self.score.clip_end(scene, track) else {
             return;
         };
-        if self.score.follow_action(scene, track) == FollowAction::NEXT {
+        if self.score.follow_action(scene, track) == FollowActionWords::NEXT {
             let done = Moment::of(at + clip_end, MomentKind::ClipDone, scene);
             self.plan(done.on_tracks(vec![track.to_string()]));
         }
@@ -819,8 +821,9 @@ impl Player {
             })
             .collect();
         for (track, loops, alone, preview) in &plays {
-            let ends_here =
-                done && last_scene && self.score.follow_action(scene, track) != FollowAction::OFF;
+            let ends_here = done
+                && last_scene
+                && self.score.follow_action(scene, track) != FollowActionWords::OFF;
             if *loops && !ends_here {
                 let again =
                     Launch { scene, track, at, alone: *alone, forever: true, preview: *preview };
@@ -830,7 +833,9 @@ impl Player {
         if done {
             let starts: Vec<String> = plays
                 .iter()
-                .filter(|(track, ..)| self.score.follow_action(scene, track) != FollowAction::OFF)
+                .filter(|(track, ..)| {
+                    self.score.follow_action(scene, track) != FollowActionWords::OFF
+                })
                 .map(|(track, ..)| track.clone())
                 .collect();
             self.send_starts(scene, at, starts);

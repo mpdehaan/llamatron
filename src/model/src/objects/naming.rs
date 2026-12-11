@@ -126,7 +126,7 @@ mod tests {
         let second = 2;
         assert_eq!(
             split_trailing_number("bass-2"),
-            Some((file_format::Row::BASS.into(), "-".into(), second))
+            Some((file_format::PatternRowWords::BASS.into(), "-".into(), second))
         );
         assert_eq!(
             split_trailing_number(test_names::NAME1),
@@ -134,7 +134,7 @@ mod tests {
         );
         assert_eq!(
             split_trailing_number("bass 2"),
-            Some((file_format::Row::BASS.into(), " ".into(), second))
+            Some((file_format::PatternRowWords::BASS.into(), " ".into(), second))
         );
         assert_eq!(split_trailing_number("12"), None);
         assert_eq!(
@@ -144,7 +144,7 @@ mod tests {
         assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-2");
         assert_eq!(unique_name("bass-2", &["Bass-2", "bass-3"]), "bass-4");
         assert_eq!(
-            new_name(file_format::ClipSlotSetting::PATTERN, &["pattern-3", "other-9"]),
+            new_name(file_format::ClipSlotWords::PATTERN, &["pattern-3", "other-9"]),
             "pattern-4"
         );
     }

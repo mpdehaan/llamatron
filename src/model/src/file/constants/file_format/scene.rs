@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scene: its settings, its tempo and velocity ramps, and the kinds of section.
 
-pub struct SceneSetting;
+pub struct SceneWords;
 
-impl SceneSetting {
+impl SceneWords {
     pub const NAME: &'static str = "name";
     pub const REPEAT: &'static str = "repeat";
     pub const SCALE: &'static str = "scale";
@@ -31,16 +31,16 @@ impl SceneSetting {
     pub const ARTICULATE_THEN: &'static str = "articulate_then";
 }
 
-pub struct RampWay;
+pub struct RampWayWords;
 
-impl RampWay {
+impl RampWayWords {
     pub const IN: &'static str = "in";
     pub const OUT: &'static str = "out";
 }
 
-pub struct RampPart;
+pub struct RampPartWords;
 
-impl RampPart {
+impl RampPartWords {
     pub const START: &'static str = "start";
     pub const END: &'static str = "end";
     pub const OVER: &'static str = "over";
@@ -50,9 +50,9 @@ pub static RAMP_WAYS: &[&str] = &["in", "out"];
 
 pub static RAMP_PARTS: &[&str] = &["start", "end", "over"];
 
-pub struct VelocitySetting;
+pub struct VelocityWords;
 
-impl VelocitySetting {
+impl VelocityWords {
     pub const IN_START: &'static str = "velocity_in_start";
     pub const IN_END: &'static str = "velocity_in_end";
     pub const IN_OVER: &'static str = "velocity_in_over";
@@ -89,9 +89,9 @@ pub static TEMPO_RAMP_SETTINGS: &[(&[&str], &str)] = &[
     (&["out", "over"], "tempo_out_over"),
 ];
 
-pub struct SectionKind;
+pub struct SectionKindWords;
 
-impl SectionKind {
+impl SectionKindWords {
     pub const INTRO: &'static str = "intro";
     pub const VERSE: &'static str = "verse";
     pub const PRE_CHORUS: &'static str = "pre-chorus";
@@ -111,20 +111,20 @@ impl SectionKind {
 }
 
 pub static SECTION_KINDS: &[&str] = &[
-    SectionKind::INTRO,
-    SectionKind::VERSE,
-    SectionKind::PRE_CHORUS,
-    SectionKind::CHORUS,
-    SectionKind::POST_CHORUS,
-    SectionKind::BRIDGE,
-    SectionKind::SOLO,
-    SectionKind::BREAKDOWN,
-    SectionKind::BUILD,
-    SectionKind::DROP,
-    SectionKind::GROOVE,
-    SectionKind::INTERLUDE,
-    SectionKind::THEME,
-    SectionKind::VARIATION,
-    SectionKind::DEVELOPMENT,
-    SectionKind::ENDING,
+    SectionKindWords::INTRO,
+    SectionKindWords::VERSE,
+    SectionKindWords::PRE_CHORUS,
+    SectionKindWords::CHORUS,
+    SectionKindWords::POST_CHORUS,
+    SectionKindWords::BRIDGE,
+    SectionKindWords::SOLO,
+    SectionKindWords::BREAKDOWN,
+    SectionKindWords::BUILD,
+    SectionKindWords::DROP,
+    SectionKindWords::GROOVE,
+    SectionKindWords::INTERLUDE,
+    SectionKindWords::THEME,
+    SectionKindWords::VARIATION,
+    SectionKindWords::DEVELOPMENT,
+    SectionKindWords::ENDING,
 ];

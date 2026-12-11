@@ -14,10 +14,10 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
-use crate::file::constants::file_format::{ChainSetting, GrooveSetting, ScaleSetting};
+use crate::file::constants::file_format::{ChainWords, GrooveWords, ScaleWords};
 use crate::objects::holder::{in_table, passed_over};
 use crate::objects::rename::Rename;
-use crate::objects::row_choices::{choice_of, Names};
+use crate::objects::row_choices::{choice_of, ChoiceNaming};
 use crate::schema::tables::settings::{self as tables, Described, TEXT_DESCRIBED};
 use crate::schema::validation::{check, taken, InvalidValue};
 use crate::values::note::{Expression, Note, Spelling};
@@ -33,7 +33,7 @@ pub struct NamedScale {
 }
 
 /// The keys a scale written in place holds, its root and its type, and nothing else.
-const SCALE_KEYS: [&str; 2] = [ScaleSetting::ROOT, ScaleSetting::TYPE];
+const SCALE_KEYS: [&str; 2] = [ScaleWords::ROOT, ScaleWords::TYPE];
 
 impl NamedScale {
     pub fn from_data(data: &Data) -> Result<NamedScale, InvalidValue> {
@@ -53,16 +53,16 @@ impl NamedScale {
             }
         }
         Ok(NamedScale {
-            root: data.get(ScaleSetting::ROOT).cloned().unwrap_or(Data::Null),
-            kind: data.get(ScaleSetting::TYPE).cloned().unwrap_or(Data::Null),
+            root: data.get(ScaleWords::ROOT).cloned().unwrap_or(Data::Null),
+            kind: data.get(ScaleWords::TYPE).cloned().unwrap_or(Data::Null),
         })
     }
 
     /// A scale of a root note's name and a scale type's name, as the scale's settings check them.
     pub fn of(root: &str, kind: &str) -> Result<NamedScale, InvalidValue> {
         NamedScale::from_data(&Data::map_of(vec![
-            (ScaleSetting::ROOT, Data::text(root)),
-            (ScaleSetting::TYPE, Data::text(kind)),
+            (ScaleWords::ROOT, Data::text(root)),
+            (ScaleWords::TYPE, Data::text(kind)),
         ]))
     }
 
@@ -82,7 +82,7 @@ impl NamedScale {
     /// Stores a root note's name after the setting's own check; a scale is never without its root, so None changes
     /// nothing.
     pub fn set_root(&mut self, root: Option<String>) -> Result<(), Refusal> {
-        if let Some(root) = checked(ScaleSetting::ROOT, root)? {
+        if let Some(root) = checked(ScaleWords::ROOT, root)? {
             self.root = root;
         }
         Ok(())
@@ -96,7 +96,7 @@ impl NamedScale {
     /// Stores a scale type's name after the setting's own check; a scale is never without its type, so None changes
     /// nothing.
     pub fn set_kind(&mut self, kind: Option<String>) -> Result<(), Refusal> {
-        if let Some(kind) = checked(ScaleSetting::TYPE, kind)? {
+        if let Some(kind) = checked(ScaleWords::TYPE, kind)? {
             self.kind = kind;
         }
         Ok(())
@@ -104,8 +104,8 @@ impl NamedScale {
 
     pub fn to_data(&self) -> Data {
         Data::Map(vec![
-            (Data::text(ScaleSetting::ROOT), self.root.clone()),
-            (Data::text(ScaleSetting::TYPE), self.kind.clone()),
+            (Data::text(ScaleWords::ROOT), self.root.clone()),
+            (Data::text(ScaleWords::TYPE), self.kind.clone()),
         ])
     }
 }
@@ -170,8 +170,8 @@ impl ScaleField {
     /// What the schema says of the setting: its kind, its limits and its choices.
     pub fn described(self) -> &'static Described {
         let name = match self {
-            ScaleField::Kind => ScaleSetting::TYPE,
-            ScaleField::Root => ScaleSetting::ROOT,
+            ScaleField::Kind => ScaleWords::TYPE,
+            ScaleField::Root => ScaleWords::ROOT,
         };
         let found = tables::NAMED_SCALE.iter().find(|setting| setting.name == name);
         found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
@@ -182,13 +182,13 @@ impl ScaleField {
 fn root_names(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
     let flats = FLAT_NAMES.iter().filter(|name| !SHARP_NAMES.contains(name));
     let names = SHARP_NAMES.iter().chain(flats);
-    names.map(|name| choice_of(name, Names::AsWritten)).collect()
+    names.map(|name| choice_of(name, ChoiceNaming::AsWritten)).collect()
 }
 
 /// The scale types, by their names in the file, each shown in words.
 fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
     let kinds = ScaleType::file_names();
-    kinds.iter().map(|kind| choice_of(kind, Names::Words)).collect()
+    kinds.iter().map(|kind| choice_of(kind, ChoiceNaming::Words)).collect()
 }
 
 /// A groove: its cells, and how long each is, or nothing for the default.
@@ -225,12 +225,12 @@ impl Groove {
         let data = passed_over(data, &|name| in_table(tables::GROOVE, name));
         let setting = |name| tables::GROOVE.iter().find(|setting| setting.name == name);
         let written = |name| data.get(name).unwrap_or(&Data::Null);
-        let cells = match setting(GrooveSetting::CELLS) {
-            Some(cells) => taken(cells, written(GrooveSetting::CELLS), None)?,
-            None => written(GrooveSetting::CELLS).clone(),
+        let cells = match setting(GrooveWords::CELLS) {
+            Some(cells) => taken(cells, written(GrooveWords::CELLS), None)?,
+            None => written(GrooveWords::CELLS).clone(),
         };
-        let cell_length = data.get(GrooveSetting::CELL_LENGTH).and_then(|length| {
-            setting(GrooveSetting::CELL_LENGTH)
+        let cell_length = data.get(GrooveWords::CELL_LENGTH).and_then(|length| {
+            setting(GrooveWords::CELL_LENGTH)
                 .map_or(Some(length.clone()), |kept| taken(kept, length, None).ok())
         });
         Ok(Groove { cells, cell_length })
@@ -251,9 +251,9 @@ impl Groove {
     }
 
     pub fn to_data(&self) -> Data {
-        let mut pairs = vec![(Data::text(GrooveSetting::CELLS), self.cells.clone())];
+        let mut pairs = vec![(Data::text(GrooveWords::CELLS), self.cells.clone())];
         if let Some(length) = &self.cell_length {
-            pairs.push((Data::text(GrooveSetting::CELL_LENGTH), length.clone()));
+            pairs.push((Data::text(GrooveWords::CELL_LENGTH), length.clone()));
         }
         Data::Map(pairs)
     }
@@ -269,7 +269,7 @@ impl Chain {
     pub fn from_data(data: &Data) -> Result<Chain, InvalidValue> {
         // A chain written as a mapping holds its steps under steps; an older file's other settings there are passed over.
         let steps_data = match data {
-            Data::Map(_) => data.get(ChainSetting::STEPS).unwrap_or(&Data::Null),
+            Data::Map(_) => data.get(ChainWords::STEPS).unwrap_or(&Data::Null),
             _ => data,
         };
         let Some(listed) = steps_data.as_list() else {

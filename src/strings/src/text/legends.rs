@@ -107,9 +107,9 @@ pub const MSG_FROM_TYPE_WHAT: &str = "from type";
 pub const MSG_TO_LIST_WHAT: &str = "to list";
 pub const MSG_LEGEND_LABEL: &str = " {label} ";
 pub const MSG_LEGEND_WHAT: &str = " {what}  ";
-pub struct What;
+pub struct LegendWord;
 
-impl What {
+impl LegendWord {
     pub const HELP: &'static str = "HELP";
     pub const BACK: &'static str = "back";
     pub const MOVE: &'static str = "move";

@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{Section, DIRECTIONS};
+use llamatron_model::file::constants::file_format::{SetSectionWords, DIRECTIONS};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
@@ -66,7 +66,7 @@ pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
     let names: Vec<String> = app
         .document
         .setlist()
-        .items(Section::PATTERNS)
+        .items(SetSectionWords::PATTERNS)
         .iter()
         .map(|(each, _)| each.clone())
         .filter(|each| each != name)

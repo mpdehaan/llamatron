@@ -287,7 +287,7 @@ impl<'a> PatternPlayer<'a> {
 
     fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
         self.setlist.named_scale(name).ok_or_else(|| {
-            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongSetting::SCALE, &name)])
+            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })
     }
 }

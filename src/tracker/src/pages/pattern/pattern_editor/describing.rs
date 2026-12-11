@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Row, LIVE_OCTAVE_OFFSET};
+use llamatron_model::file::constants::file_format::{PatternRowWords, LIVE_OCTAVE_OFFSET};
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
@@ -36,7 +36,7 @@ impl PatternEditor {
         let step = self.step;
         let number = step + 1;
         if !patterns::has_sound(roll.pattern, step) {
-            let tied = value(roll.pattern, Row::TIE, step).is_some_and(Data::is_true);
+            let tied = value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
             return named(
                 if tied { messages::MSG_DESCRIBE_TIED } else { messages::MSG_DESCRIBE_EMPTY },
                 &[(fill::STEP, number.into())],
@@ -50,7 +50,7 @@ impl PatternEditor {
             named(
                 messages::MSG_IN_SCALE,
                 &[(
-                    file_format::SongSetting::SCALE,
+                    file_format::SongWords::SCALE,
                     scale_name
                         .clone()
                         .unwrap_or_else(|| messages::MSG_NO_SCALE.to_string())
@@ -59,7 +59,7 @@ impl PatternEditor {
                 )],
             )
         };
-        let sound = if value(roll.pattern, Row::GRAB, step).is_some_and(Data::is_true) {
+        let sound = if value(roll.pattern, PatternRowWords::GRAB, step).is_some_and(Data::is_true) {
             messages::MSG_GRABBED_SOUND.to_string()
         } else {
             match Self::note_name(app, roll, scale_name.as_deref(), step) {
@@ -67,8 +67,8 @@ impl PatternEditor {
                 None => named(
                     messages::MSG_DEGREE_WITHOUT_SCALE,
                     &[(
-                        Row::DEGREE,
-                        value(roll.pattern, Row::DEGREE, step)
+                        PatternRowWords::DEGREE,
+                        value(roll.pattern, PatternRowWords::DEGREE, step)
                             .and_then(Data::as_whole)
                             .unwrap_or(0)
                             .to_string()
@@ -78,21 +78,25 @@ impl PatternEditor {
                 ),
             }
         };
-        let chord =
-            value(roll.pattern, Row::CHORD, step).map(data_text).map_or(String::new(), |chord| {
+        let chord = value(roll.pattern, PatternRowWords::CHORD, step)
+            .map(data_text)
+            .map_or(String::new(), |chord| {
                 named(messages::MSG_DESCRIBE_CHORD, &[(fill::CHORD, chord.as_str().into())])
             });
-        let gate_now = value(roll.pattern, Row::GATE, step)
+        let gate_now = value(roll.pattern, PatternRowWords::GATE, step)
             .and_then(|gate| written_length(gate, Rational::whole(i128::from(MAX_GATE))).ok())
             .unwrap_or(roll.step_size);
-        let dot = value(roll.pattern, Row::DOT, step)
+        let dot = value(roll.pattern, PatternRowWords::DOT, step)
             .and_then(Data::as_str)
             .and_then(StepDot::named)
             .map_or("", StepDot::shown_name);
         let mut gate = format!("{}{dot}", fraction(gate_now));
         let tied_after = step + 1 < roll.pattern.step_count() as usize
-            && matches!(value(roll.pattern, Row::TIE, step + 1), Some(Data::Bool(true)));
-        if value(roll.pattern, Row::GATE, step).is_some() && tied_after {
+            && matches!(
+                value(roll.pattern, PatternRowWords::TIE, step + 1),
+                Some(Data::Bool(true))
+            );
+        if value(roll.pattern, PatternRowWords::GATE, step).is_some() && tied_after {
             gate.push_str(messages::MSG_DESCRIBE_GATE_OVERRIDDEN);
         }
         named(
@@ -107,12 +111,13 @@ impl PatternEditor {
     }
 
     fn note_name(app: &App, roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
-        let degree = value(roll.pattern, Row::DEGREE, step)?;
-        let accidental =
-            value(roll.pattern, Row::ACCIDENTAL, step).and_then(Data::as_str).unwrap_or("");
-        let octave = value(roll.pattern, Row::OCTAVE, step).and_then(Data::as_i64);
+        let degree = value(roll.pattern, PatternRowWords::DEGREE, step)?;
+        let accidental = value(roll.pattern, PatternRowWords::ACCIDENTAL, step)
+            .and_then(Data::as_str)
+            .unwrap_or("");
+        let octave = value(roll.pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_i64);
         let setlist = app.document.setlist();
-        let offset = if setlist.octave_labels() == file_format::OctaveLabels::LIVE {
+        let offset = if setlist.octave_labels() == file_format::OctaveLabelsWords::LIVE {
             LIVE_OCTAVE_OFFSET
         } else {
             0

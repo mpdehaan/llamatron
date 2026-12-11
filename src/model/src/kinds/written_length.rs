@@ -7,21 +7,21 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 
-use crate::schema::validation::{time_length, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct WrittenLength {
+pub struct WrittenLengthKind {
     written: String,
 }
 
-impl WrittenLength {
+impl WrittenLengthKind {
     /// The length as it is written.
     pub fn as_written(&self) -> &str {
         &self.written
     }
 
     /// The length it stands for, where it is one.
-    pub fn length(&self) -> Option<TimeLength> {
+    pub fn length(&self) -> Option<BarsOrLength> {
         time_length(&self.data()).ok()
     }
 
@@ -31,7 +31,7 @@ impl WrittenLength {
     }
 }
 
-impl AsPlain for WrittenLength {
+impl AsPlain for WrittenLengthKind {
     fn to_plain(&self) -> PlainValue {
         match self.data() {
             Data::Whole(_) => PlainValue::Whole(self.written.parse().unwrap_or_default()),
@@ -39,12 +39,12 @@ impl AsPlain for WrittenLength {
         }
     }
 
-    fn from_plain(plain: &PlainValue) -> Option<WrittenLength> {
+    fn from_plain(plain: &PlainValue) -> Option<WrittenLengthKind> {
         let written = match plain {
             PlainValue::Whole(bars) => bars.to_string(),
             PlainValue::Text(text) => text.clone(),
             _ => return None,
         };
-        Some(WrittenLength { written })
+        Some(WrittenLengthKind { written })
     }
 }

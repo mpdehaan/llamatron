@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Generators page, which lists the set's generators and chains.
 
-use llamatron_model::file::constants::file_format::{Section, CHAIN_KIND};
+use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -28,19 +28,19 @@ use crate::widgets::panels::table::TableColumn;
 const KIND_WIDTH: usize = 12;
 const COLUMNS: [TableColumn<'static>; 3] = [
     TableColumn {
-        heading: labels::Column::SELECT_ANY_GENERATOR,
+        heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
         width: None,
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::KIND,
+        heading: labels::ColumnHeadings::KIND,
         width: Some(KIND_WIDTH),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::USED,
+        heading: labels::ColumnHeadings::USED,
         width: Some(4),
         align: Align::Right,
         picks: false,
@@ -119,7 +119,7 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
         .iter()
         .map(|entry| (entry.name, entry.section, label_of(entry.name)))
         .collect();
-    kinds.push((CHAIN_KIND, Section::CHAINS, labels::MSG_CHAIN_LABEL));
+    kinds.push((CHAIN_KIND, SetSectionWords::CHAINS, labels::MSG_CHAIN_LABEL));
     kinds.sort_by_key(|(_, _, label)| label.to_lowercase());
     kinds
 }

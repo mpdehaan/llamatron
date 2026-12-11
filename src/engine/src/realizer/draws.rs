@@ -12,7 +12,7 @@ use llamatron_core::editing::described::HasLayout as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Section, DRAW_NAMES};
+use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
@@ -32,10 +32,10 @@ use crate::units::DRAW_COUNT;
 pub(super) const REGISTER_SEED_OFFSET: i128 = 7;
 
 /// The row naming a Stop's register, which says a step holds one.
-const STOP_REGISTER_ROW: &str = file_format::Row::STOP_C1;
+const STOP_REGISTER_ROW: &str = file_format::PatternRowWords::STOP_C1;
 
 /// The row naming a Restart's register, which says a step holds one.
-const RESTART_REGISTER_ROW: &str = file_format::Row::RESTART_C1;
+const RESTART_REGISTER_ROW: &str = file_format::PatternRowWords::RESTART_C1;
 
 /// What deciding a scene works from: the scene, the draws' values at its start and how the song draws them, the tracks
 /// whose clips end the scene and those that fill it, the lengths fixed without playing, and where the draws' random
@@ -69,7 +69,7 @@ pub(super) fn song_draws(song: &Song) -> Vec<Draw> {
 /// Whether playing any song of a set can take a draw: a pattern that uses a draw or holds a statement, which reads one, or a
 /// song whose draw holding a value redraws in conditions.
 pub(super) fn takes_draws(setlist: &Setlist) -> bool {
-    let patterns = setlist.items(Section::PATTERNS).iter().any(|(_, item)| match item {
+    let patterns = setlist.items(SetSectionWords::PATTERNS).iter().any(|(_, item)| match item {
         Item::Pattern(pattern) => ROW_DESCRIPTIONS
             .iter()
             .filter(|described| described.reads_draws)
@@ -84,7 +84,7 @@ pub(super) fn takes_draws(setlist: &Setlist) -> bool {
         _ => false,
     });
     patterns
-        || setlist.items(Section::SONGS).iter().any(|(_, item)| match item {
+        || setlist.items(SetSectionWords::SONGS).iter().any(|(_, item)| match item {
             Item::Song(song) => song_draws(song)
                 .iter()
                 .any(|draw| draw.redraws_in_conditions && !draw.filled_places().is_empty()),

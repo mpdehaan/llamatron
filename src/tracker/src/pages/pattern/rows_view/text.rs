@@ -6,11 +6,11 @@
 use llamatron_model::file::constants::file_format;
 
 pub(crate) static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(
-    file_format::Row::DOUBLE,
+    file_format::PatternRowWords::DOUBLE,
     &[
-        (file_format::Doubling::LOW_UP, "L+8"),
-        (file_format::Doubling::ALL_UP, "A+8"),
-        (file_format::Doubling::ALL_DOWN, "A-8"),
-        (file_format::Doubling::TOP_DOWN, "T-8"),
+        (file_format::DoublingWords::LOW_UP, "L+8"),
+        (file_format::DoublingWords::ALL_UP, "A+8"),
+        (file_format::DoublingWords::ALL_DOWN, "A-8"),
+        (file_format::DoublingWords::TOP_DOWN, "T-8"),
     ],
 )];

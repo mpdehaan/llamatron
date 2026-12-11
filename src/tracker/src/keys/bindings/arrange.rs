@@ -100,7 +100,7 @@ pub mod TrackEditor {
 }
 
 pub mod ArrangePage {
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, LegendWord};
     pub static ADD_CHAIN: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
     pub static ADD_CLIP: Binding =
@@ -156,17 +156,17 @@ pub mod ArrangePage {
     pub static INTO_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_DETAILS_WHAT);
     pub use crate::keys::bindings::GridPicker::MOVE;
-    pub static CUT_CLIP: Binding = Binding::one(keys::X, KeyName::X, What::CUT_CLIP);
-    pub static CUT_SCENE: Binding = Binding::one(keys::X, KeyName::X, What::CUT_SCENE);
-    pub static CUT_TRACK: Binding = Binding::one(keys::X, KeyName::X, What::CUT_TRACK);
+    pub static CUT_CLIP: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_CLIP);
+    pub static CUT_SCENE: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_SCENE);
+    pub static CUT_TRACK: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_TRACK);
     pub use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
     pub static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
-    pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::MUTE);
-    pub static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::UNMUTE);
-    pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::SOLO);
-    pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::UNSOLO);
-    pub static PASTE: Binding = Binding::one(keys::V, KeyName::V, What::PASTE);
+    pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, LegendWord::MUTE);
+    pub static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, LegendWord::UNMUTE);
+    pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, LegendWord::SOLO);
+    pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, LegendWord::UNSOLO);
+    pub static PASTE: Binding = Binding::one(keys::V, KeyName::V, LegendWord::PASTE);
     pub use crate::keys::bindings::Picker::MOVE as PICK_DETAIL;
     pub static PLAY_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_CLIP_WHAT);

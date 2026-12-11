@@ -8,7 +8,7 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
 use llamatron_model::objects::setlist::Setlist;
@@ -105,7 +105,7 @@ fn a_made_song_puts_its_muted_guide_first_and_its_drums_apart() {
 fn two_made_songs_in_one_set_save_and_open_again() {
     let empty = Setlist::empty().expect("an empty set");
     let first = make_song(&empty, &arena_rock_choices(SEEDS[0]), SONG).expect("the first song");
-    let name = first.free_name(Section::SONGS, SONG);
+    let name = first.free_name(SetSectionWords::SONGS, SONG);
     let both = make_song(&first, &arena_rock_choices(SEEDS[1]), &name).expect("the second song");
     let text = Document::new(both, None).file_text();
     let opened = Setlist::read_text(&text).unwrap_or_else(|problem| panic!("{}", problem.message));

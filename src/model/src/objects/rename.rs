@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 
-use crate::file::constants::file_format::{FileLayout, Section};
+use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
@@ -34,7 +34,7 @@ impl Rename<'_> {
 
     /// Whether the item renamed is a generator or a chain, which lists of generators name.
     pub(crate) fn is_of_generators(&self) -> bool {
-        self.section == Section::CHAINS
+        self.section == SetSectionWords::CHAINS
             || GENERATOR_REGISTRY.iter().any(|entry| entry.section == self.section)
     }
 
@@ -101,7 +101,7 @@ impl Rename<'_> {
 /// The kind a chain's step names an item of a section by: its generator kind's name, or chain; None for a section whose
 /// items no chain names.
 pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
-    if section == Section::CHAINS {
+    if section == SetSectionWords::CHAINS {
         return Some(FileLayout::CHAIN);
     }
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)

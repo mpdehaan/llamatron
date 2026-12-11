@@ -111,7 +111,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         commands::TIMELINE => Ok(line(
             &timelines(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        file_format::OctaveLabels::LIVE => Ok(line(
+        file_format::OctaveLabelsWords::LIVE => Ok(line(
             &exported_live(&setlist_of(text)?).map_err(render_refusal)?,
         )),
         file_format::InstrumentKind::MIDI => {

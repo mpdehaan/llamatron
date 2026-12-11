@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    Row, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_strings::legends;
@@ -258,10 +258,14 @@ impl RowKind {
 fn cycle_class(name: &str) -> &'static KeyClass {
     use bindings::{AccidentalRow, CycleRow, DotRow, InversionRow, RegisterRow};
     match name {
-        _ if name == Row::ACCIDENTAL => &AccidentalRow::CLASS,
-        _ if name == Row::DOT => &DotRow::CLASS,
-        _ if name == Row::INVERSION => &InversionRow::CLASS,
-        _ if [Row::DOUBLE, Row::OMIT, Row::BASS].contains(&name) => &CycleRow::CLASS,
+        _ if name == PatternRowWords::ACCIDENTAL => &AccidentalRow::CLASS,
+        _ if name == PatternRowWords::DOT => &DotRow::CLASS,
+        _ if name == PatternRowWords::INVERSION => &InversionRow::CLASS,
+        _ if [PatternRowWords::DOUBLE, PatternRowWords::OMIT, PatternRowWords::BASS]
+            .contains(&name) =>
+        {
+            &CycleRow::CLASS
+        }
         _ => &RegisterRow::CLASS,
     }
 }
@@ -272,12 +276,12 @@ fn toggle_class(name: &str) -> &'static KeyClass {
     };
     match name {
         _ if slot_of_row(name).is_some() => &KeyswitchSlotRow::CLASS,
-        _ if name == Row::ACCENT => &AccentRow::CLASS,
-        _ if name == Row::GLIDE => &GlideRow::CLASS,
-        _ if name == Row::TIE => &TieRow::CLASS,
-        _ if name == Row::GRAB => &GrabRow::CLASS,
-        _ if name == Row::SLIDE => &SlideRow::CLASS,
-        _ if name == Row::BASS_OCTAVE => &ToggleRow::CLASS,
+        _ if name == PatternRowWords::ACCENT => &AccentRow::CLASS,
+        _ if name == PatternRowWords::GLIDE => &GlideRow::CLASS,
+        _ if name == PatternRowWords::TIE => &TieRow::CLASS,
+        _ if name == PatternRowWords::GRAB => &GrabRow::CLASS,
+        _ if name == PatternRowWords::SLIDE => &SlideRow::CLASS,
+        _ if name == PatternRowWords::BASS_OCTAVE => &ToggleRow::CLASS,
         _ => &DrawResetRow::CLASS,
     }
 }
@@ -285,8 +289,8 @@ fn toggle_class(name: &str) -> &'static KeyClass {
 fn chord_class(name: &str) -> &'static KeyClass {
     use bindings::{ChordRow, ChordScaleRow, TensionRow};
     match name {
-        _ if name == Row::CHORD => &ChordRow::CLASS,
-        _ if name == Row::TENSION => &TensionRow::CLASS,
+        _ if name == PatternRowWords::CHORD => &ChordRow::CLASS,
+        _ if name == PatternRowWords::TENSION => &TensionRow::CLASS,
         _ => &ChordScaleRow::CLASS,
     }
 }
@@ -310,18 +314,33 @@ impl<'a> Rows<'a> {
     pub(super) fn kind_of(name: &str) -> RowKind {
         let draw_register =
             DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name);
-        let toggled = [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE];
-        let cycled = [Row::ACCIDENTAL, Row::DOT, Row::INVERSION, Row::DOUBLE, Row::OMIT, Row::BASS];
-        let chords = [Row::CHORD, Row::TENSION, Row::CHORD_SCALE];
+        let toggled = [
+            PatternRowWords::ACCENT,
+            PatternRowWords::GLIDE,
+            PatternRowWords::TIE,
+            PatternRowWords::GRAB,
+            PatternRowWords::SLIDE,
+            PatternRowWords::BASS_OCTAVE,
+        ];
+        let cycled = [
+            PatternRowWords::ACCIDENTAL,
+            PatternRowWords::DOT,
+            PatternRowWords::INVERSION,
+            PatternRowWords::DOUBLE,
+            PatternRowWords::OMIT,
+            PatternRowWords::BASS,
+        ];
+        let chords =
+            [PatternRowWords::CHORD, PatternRowWords::TENSION, PatternRowWords::CHORD_SCALE];
         match name {
-            _ if name == Row::DEGREE => RowKind::Degree,
-            _ if name == Row::OCTAVE => RowKind::Octave,
+            _ if name == PatternRowWords::DEGREE => RowKind::Degree,
+            _ if name == PatternRowWords::OCTAVE => RowKind::Octave,
             _ if cycled.contains(&name) || draw_register => RowKind::Cycle,
             _ if slot_of_row(name).is_some() => RowKind::KeyswitchSlot,
             _ if toggled.contains(&name) => RowKind::Toggle,
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
-            _ if name == Row::GATE => RowKind::Gate,
+            _ if name == PatternRowWords::GATE => RowKind::Gate,
             _ if Self::statement_place(name).is_some() => RowKind::Statement,
             _ => RowKind::Number,
         }

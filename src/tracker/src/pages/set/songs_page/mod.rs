@@ -22,37 +22,37 @@ use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 6] = [
     TableColumn {
-        heading: labels::Column::SELECT_SONG,
+        heading: labels::ColumnHeadings::SELECT_SONG,
         width: None,
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::CURRENT,
+        heading: labels::ColumnHeadings::CURRENT,
         width: Some(7),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TEMPO,
+        heading: labels::ColumnHeadings::TEMPO,
         width: Some(7),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::SCALE,
+        heading: labels::ColumnHeadings::SCALE,
         width: Some(14),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TRACKS,
+        heading: labels::ColumnHeadings::TRACKS,
         width: Some(6),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::SCENES,
+        heading: labels::ColumnHeadings::SCENES,
         width: Some(6),
         align: Align::Right,
         picks: false,
@@ -115,14 +115,14 @@ impl Listing for SongsPage {
 
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
-            section: file_format::Section::SONGS,
+            section: file_format::SetSectionWords::SONGS,
             rename_prompt: messages::MSG_RENAME_SONG_PROMPT,
             what: legends::MSG_SONG_WHAT,
         })
     }
 
     fn delete_refusal(&self, app: &App) -> Option<&'static str> {
-        (app.document.names_of(file_format::Section::SONGS).len() <= 1)
+        (app.document.names_of(file_format::SetSectionWords::SONGS).len() <= 1)
             .then_some(errors::ERR_LAST_SONG_SHOWN)
     }
 
@@ -137,7 +137,7 @@ impl Listing for SongsPage {
 }
 
 fn ask_new_song(app: &mut App) {
-    let taken = app.document.names_of(file_format::Section::SONGS);
+    let taken = app.document.names_of(file_format::SetSectionWords::SONGS);
     let mut prompt = PromptDialog::new(messages::MSG_NEW_SONG_PROMPT, "");
     prompt.max_length = Some(MAX_NAME_LENGTH as usize);
     let prompt = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {

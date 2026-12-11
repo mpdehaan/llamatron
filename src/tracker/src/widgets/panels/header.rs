@@ -80,7 +80,7 @@ impl Header<'_> {
         let names_width = cell_width(self.set).max(cell_width(self.song));
         let names_start = width.saturating_sub(names_width) / 2;
         let first = HeaderLine {
-            left: file_format::OctaveLabels::LLAMATRON,
+            left: file_format::OctaveLabelsWords::LLAMATRON,
             names: self.set,
             mark: self.save_mark,
         };
@@ -132,7 +132,10 @@ mod tests {
         let unthemed = false;
         assert_eq!(lines.len(), Header::height(unthemed, size.height));
         assert!(lines.iter().all(|line| line.cell_len() <= size.width));
-        assert!(lines[0].text().trim_start().starts_with(file_format::OctaveLabels::LLAMATRON));
+        assert!(lines[0]
+            .text()
+            .trim_start()
+            .starts_with(file_format::OctaveLabelsWords::LLAMATRON));
         assert!(lines[0].text().contains(header.set));
         assert!(lines[0].text().contains(header.save_mark));
         assert!(lines[1].text().contains(header.song));

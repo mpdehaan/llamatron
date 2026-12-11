@@ -4,7 +4,7 @@
 //! The table of a drift's values, with a column for each of its two versions.
 
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Section, DRIFT_VERSIONS};
+use llamatron_model::file::constants::file_format::{SetSectionWords, DRIFT_VERSIONS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::{version_limits, DriftSettings};
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -32,8 +32,7 @@ struct DriftCell {
 
 impl DriftCell {
     fn is_chosen_by_name(&self) -> bool {
-        self.value == file_format::SongSetting::SCALE
-            || self.value == file_format::ScaleSetting::ROOT
+        self.value == file_format::SongWords::SCALE || self.value == file_format::ScaleWords::ROOT
     }
 
     /// Stores a scale's or a root's name in the generator, or takes it out with None.
@@ -77,12 +76,12 @@ impl DriftCell {
 
     fn names(&self, app: &App) -> Vec<String> {
         let mut names = vec![NO_NAME.to_string()];
-        if self.value == file_format::ScaleSetting::ROOT {
+        if self.value == file_format::ScaleWords::ROOT {
             names.extend(ROOT_NAMES.iter().map(|name| name.to_string()));
             return names;
         }
         let mut scales = Vec::new();
-        for (name, _) in app.document.setlist().items(Section::SCALES) {
+        for (name, _) in app.document.setlist().items(SetSectionWords::SCALES) {
             scales.push(name.clone());
         }
         names.extend(sorted_names(&scales));

@@ -10,8 +10,8 @@ use llamatron_strings::generator_texts::{
 };
 
 use crate::file::constants::file_format::{
-    AccompanimentSetting, ClipSlotSetting, RampPart, Row, SetlistSetting, Shape, ShapePart,
-    TrackSetting, GENERATOR_ENABLED, GENERATOR_RESTART,
+    AccompanimentWords, ClipSlotWords, PatternRowWords, RampPartWords, SetlistWords,
+    ShapePartWords, ShapeWords, TrackWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::arp::ArpSettings;
@@ -189,10 +189,10 @@ enum ShapeEnd {
 impl ShapeEnd {
     fn word(self) -> &'static str {
         match self {
-            ShapeEnd::Start => RampPart::START,
-            ShapeEnd::End => RampPart::END,
-            ShapeEnd::Over => RampPart::OVER,
-            ShapeEnd::Then => ShapePart::THEN,
+            ShapeEnd::Start => RampPartWords::START,
+            ShapeEnd::End => RampPartWords::END,
+            ShapeEnd::Over => RampPartWords::OVER,
+            ShapeEnd::Then => ShapePartWords::THEN,
         }
     }
 }
@@ -200,7 +200,7 @@ impl ShapeEnd {
 /// Each shape's fields, by shape, in the order of the shape's parts.
 const SHAPE_FIELDS: [(&str, [GeneratorField; 4]); 3] = [
     (
-        Shape::DENSITY,
+        ShapeWords::DENSITY,
         [
             GeneratorField::DensityStart,
             GeneratorField::DensityEnd,
@@ -209,7 +209,7 @@ const SHAPE_FIELDS: [(&str, [GeneratorField; 4]); 3] = [
         ],
     ),
     (
-        Shape::SWELL,
+        ShapeWords::SWELL,
         [
             GeneratorField::SwellStart,
             GeneratorField::SwellEnd,
@@ -218,7 +218,7 @@ const SHAPE_FIELDS: [(&str, [GeneratorField; 4]); 3] = [
         ],
     ),
     (
-        Shape::ARTICULATE,
+        ShapeWords::ARTICULATE,
         [
             GeneratorField::ArticulateStart,
             GeneratorField::ArticulateEnd,
@@ -572,24 +572,24 @@ impl GeneratorField {
             GeneratorField::SwitchedOn => GENERATOR_ENABLED,
             GeneratorField::Restart => GENERATOR_RESTART,
             GeneratorField::ChordsFrom => generators::CHORDS_FROM,
-            GeneratorField::AccompanimentMode => AccompanimentSetting::MODE,
-            GeneratorField::Style => AccompanimentSetting::STYLE,
-            GeneratorField::StrumDirection => AccompanimentSetting::DIRECTION,
-            GeneratorField::HoldsShape => AccompanimentSetting::SHAPE,
-            GeneratorField::Tuning => AccompanimentSetting::TUNING,
-            GeneratorField::Position => AccompanimentSetting::POSITION,
-            GeneratorField::Capo => AccompanimentSetting::CAPO,
-            GeneratorField::Strings => AccompanimentSetting::STRINGS,
-            GeneratorField::SingleNotes => AccompanimentSetting::SINGLE_NOTES,
-            GeneratorField::Color => AccompanimentSetting::COLOR,
-            GeneratorField::Strikes => AccompanimentSetting::STROKES,
-            GeneratorField::Cell => AccompanimentSetting::CELL,
-            GeneratorField::LetsRing => AccompanimentSetting::LET_RING,
-            GeneratorField::Spread => AccompanimentSetting::SPREAD,
-            GeneratorField::Fade => AccompanimentSetting::FADE,
-            GeneratorField::LooseTiming => AccompanimentSetting::LOOSE_TIMING,
-            GeneratorField::Upstroke => AccompanimentSetting::UPSTROKE,
-            GeneratorField::Approach => AccompanimentSetting::APPROACH,
+            GeneratorField::AccompanimentMode => AccompanimentWords::MODE,
+            GeneratorField::Style => AccompanimentWords::STYLE,
+            GeneratorField::StrumDirection => AccompanimentWords::DIRECTION,
+            GeneratorField::HoldsShape => AccompanimentWords::SHAPE,
+            GeneratorField::Tuning => AccompanimentWords::TUNING,
+            GeneratorField::Position => AccompanimentWords::POSITION,
+            GeneratorField::Capo => AccompanimentWords::CAPO,
+            GeneratorField::Strings => AccompanimentWords::STRINGS,
+            GeneratorField::SingleNotes => AccompanimentWords::SINGLE_NOTES,
+            GeneratorField::Color => AccompanimentWords::COLOR,
+            GeneratorField::Strikes => AccompanimentWords::STROKES,
+            GeneratorField::Cell => AccompanimentWords::CELL,
+            GeneratorField::LetsRing => AccompanimentWords::LET_RING,
+            GeneratorField::Spread => AccompanimentWords::SPREAD,
+            GeneratorField::Fade => AccompanimentWords::FADE,
+            GeneratorField::LooseTiming => AccompanimentWords::LOOSE_TIMING,
+            GeneratorField::Upstroke => AccompanimentWords::UPSTROKE,
+            GeneratorField::Approach => AccompanimentWords::APPROACH,
             _ => self.other_file_name(),
         }
     }
@@ -604,23 +604,23 @@ impl GeneratorField {
             GeneratorField::OctaveJump => generators::OCTAVE_JUMP,
             GeneratorField::ChordsMode => generators::MODE,
             GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generators::EVERY,
-            GeneratorField::AutoChord => Row::CHORD,
+            GeneratorField::AutoChord => PatternRowWords::CHORD,
             GeneratorField::NoteOnTop => generators::NOTE_ON_TOP,
             GeneratorField::VoiceLeading => generators::VOICE_LEADING,
-            GeneratorField::VoicingLowestOctave => TrackSetting::LOWEST_OCTAVE,
-            GeneratorField::VoicingHighestOctave => TrackSetting::HIGHEST_OCTAVE,
+            GeneratorField::VoicingLowestOctave => TrackWords::LOWEST_OCTAVE,
+            GeneratorField::VoicingHighestOctave => TrackWords::HIGHEST_OCTAVE,
             GeneratorField::RootInBass => generators::ROOT_IN_BASS,
             GeneratorField::StepsToB => generators::STEPS_TO_B,
-            GeneratorField::DriftPath => ClipSlotSetting::DIRECTION,
+            GeneratorField::DriftPath => ClipSlotWords::DIRECTION,
             GeneratorField::HocketSource => generators::SOURCE,
-            GeneratorField::Player => TrackSetting::INSTRUMENT,
+            GeneratorField::Player => TrackWords::INSTRUMENT,
             GeneratorField::TuneFrom => generators::TUNE_FROM,
             GeneratorField::Activity => generators::ACTIVITY,
             GeneratorField::Loudness => generators::LOUDNESS,
             GeneratorField::Looseness => generators::LOOSENESS,
             GeneratorField::GivesWay => generators::GIVES_WAY,
-            GeneratorField::MusicianAccents => AccompanimentSetting::ACCENTS,
-            GeneratorField::MusicianNotes | GeneratorField::NoteJoin => SetlistSetting::NOTES,
+            GeneratorField::MusicianAccents => AccompanimentWords::ACCENTS,
+            GeneratorField::MusicianNotes | GeneratorField::NoteJoin => SetlistWords::NOTES,
             GeneratorField::Range => generators::RANGE,
             GeneratorField::LineBars => generators::LINE_BARS,
             GeneratorField::Breath => generators::BREATH,

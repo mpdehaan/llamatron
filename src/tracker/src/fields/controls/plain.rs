@@ -61,7 +61,7 @@ impl Control for PlainControl {
     fn enter(&self) -> Option<Enter> {
         match self.enter_target {
             EnterTarget::Nothing => None,
-            EnterTarget::PageOrPrompt => Enter::with_legend(legends::What::EDIT),
+            EnterTarget::PageOrPrompt => Enter::with_legend(legends::LegendWord::EDIT),
             EnterTarget::Picker => Some(Enter::OpensPicker),
         }
     }

@@ -194,7 +194,7 @@ pub(super) fn live_edit_lines(
     setlist: &llamatron_model::objects::setlist::Setlist,
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    use file_format::Section;
+    use file_format::SetSectionWords;
     use llamatron_tracker::playback::realtime::player::{Player, ScoreUpdate};
     use llamatron_tracker::playback::realtime::score::Score;
     let mut document = llamatron_tracker::document::Document::new(setlist.clone(), None);
@@ -241,7 +241,7 @@ pub(super) fn live_edit_lines(
         now,
         ScoreUpdate {
             score: score_now(&document)?,
-            responsiveness: file_format::LiveResponsiveness::ASAP,
+            responsiveness: file_format::LiveResponsivenessWords::ASAP,
             scene_map: &|old| Some(old),
             track_map: &|old| Some(old.to_string()),
         },
@@ -255,7 +255,7 @@ pub(super) fn live_edit_lines(
         now,
         ScoreUpdate {
             score: score_now(&document)?,
-            responsiveness: file_format::LiveResponsiveness::NEXT_BAR,
+            responsiveness: file_format::LiveResponsivenessWords::NEXT_BAR,
             scene_map: &|old| (old < scenes).then_some(old + 1),
             track_map: &|old| Some(old.to_string()),
         },
@@ -263,7 +263,7 @@ pub(super) fn live_edit_lines(
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
     if tracks.len() > 1 {
         let last = tracks[tracks.len() - 1].clone();
-        let _ = document.delete_named(Section::TRACKS, &last);
+        let _ = document.delete_named(SetSectionWords::TRACKS, &last);
         sender.lines.push("edit clip_restart".to_string());
         let gone = |old: &str| (old != last).then(|| old.to_string());
         player.update_score(
@@ -271,7 +271,7 @@ pub(super) fn live_edit_lines(
             now,
             ScoreUpdate {
                 score: score_now(&document)?,
-                responsiveness: file_format::LiveResponsiveness::CLIP_RESTART,
+                responsiveness: file_format::LiveResponsivenessWords::CLIP_RESTART,
                 scene_map: &|old| Some(old),
                 track_map: &gone,
             },

@@ -10,7 +10,9 @@ use std::collections::HashMap;
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
+use llamatron_model::file::constants::file_format::{
+    GeneratorKind, GeneratorRestart, ShapeWords, CC_ROWS,
+};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
@@ -407,7 +409,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    Shape::SWELL => settings.swell_accent(),
+                    ShapeWords::SWELL => settings.swell_accent(),
                     _ => 0,
                 };
                 let restart = settings.restart();
@@ -435,9 +437,9 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(clip);
         }
         let reshaping = Reshaping {
-            density: placed.remove(Shape::DENSITY),
-            swell: placed.remove(Shape::SWELL),
-            articulate: placed.remove(Shape::ARTICULATE),
+            density: placed.remove(ShapeWords::DENSITY),
+            swell: placed.remove(ShapeWords::SWELL),
+            articulate: placed.remove(ShapeWords::ARTICULATE),
             velocity,
             span: clip_length,
             bar,
@@ -470,7 +472,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if velocity.changes_nothing() {
             return Ok(None);
         }
-        let before = self.realizer.run_offset(self.scene, Some(Restart::OnNewScene))?;
+        let before = self.realizer.run_offset(self.scene, Some(GeneratorRestart::OnNewScene))?;
         let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
             start: ramp.start,
             end: ramp.end,
@@ -481,8 +483,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             None => None,
             Some(ramp) => {
                 let end = if !ramp.of_clip {
-                    self.realizer.run_span(self.scene, Some(Restart::OnNewScene), clip_length)?
-                        - before
+                    self.realizer.run_span(
+                        self.scene,
+                        Some(GeneratorRestart::OnNewScene),
+                        clip_length,
+                    )? - before
                 } else if self.clip_slot.loops() {
                     scene_length
                 } else {
@@ -522,7 +527,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let setlist = self.realizer.setlist();
         let named = setlist.named_scale(&name).ok_or_else(|| {
-            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongSetting::SCALE, &name)])
+            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })?;
         let pattern = self.first_pattern()?;
         let octave = pattern.first_octave().unwrap_or(setlist.default_octave());

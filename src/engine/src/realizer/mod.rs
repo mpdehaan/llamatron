@@ -21,7 +21,7 @@ use llamatron_core::editing::described::HasLayout as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{ClipSlotSetting, GeneratorKind};
+use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -610,7 +610,7 @@ impl<'a> SongRealizer<'a> {
             let looped = circle_text(&waiting[first..], other);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
-                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotSetting::LOOP, &looped)],
+                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
             ));
         }
         self.grabbing.borrow_mut().push(track.to_string());
@@ -647,7 +647,7 @@ impl<'a> SongRealizer<'a> {
             let looped = circle_text(&names, source);
             return Err(refused(
                 errors::ERR_CIRCULAR_FOLLOW,
-                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotSetting::LOOP, &looped)],
+                &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
             ));
         }
         self.following.borrow_mut().push((scene.number, track.to_string()));

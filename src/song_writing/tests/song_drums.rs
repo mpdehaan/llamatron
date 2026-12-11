@@ -10,7 +10,7 @@
 //! riding cymbal, then the kick, then the rest; and a verse of eight bars lifts its fourth with an open hat.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
@@ -336,7 +336,7 @@ fn an_intro_adds_the_riding_cymbal_then_the_kick_then_the_rest() {
 
 /// The piece a drum pattern strikes on a step, by its Degree row, the piece's note name.
 fn drum_at(pattern: &Pattern, step: usize) -> Option<Data> {
-    pattern.row(Row::DEGREE)?.get(step).cloned()
+    pattern.row(PatternRowWords::DEGREE)?.get(step).cloned()
 }
 
 #[test]
@@ -370,7 +370,7 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
 fn last_bar_velocities(pattern: &Pattern, section: &Section) -> Option<Vec<i64>> {
     let steps = steps_in_a_bar(pattern);
     let last_bar = (section.bars() - 1) * steps;
-    let velocities = pattern.row(Row::VELOCITY)?;
+    let velocities = pattern.row(PatternRowWords::VELOCITY)?;
     velocities[last_bar..last_bar + steps].iter().map(Data::as_i64).collect()
 }
 

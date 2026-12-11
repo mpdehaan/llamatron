@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
-use llamatron_model::file::constants::file_format::{Section, CHAIN_KIND};
+use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -29,7 +29,7 @@ use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_ANY_GENERATOR,
+    heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
     picks: false,
@@ -148,12 +148,12 @@ impl Named for ChainEditor {
 
 impl Identity for ChainEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::CHAINS;
+        let section = SetSectionWords::CHAINS;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::CHAINS, &self.name)
+        named_exists(app, SetSectionWords::CHAINS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -266,7 +266,7 @@ impl ChainEditor {
 
     fn rename(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
-        ask_rename(app, Section::CHAINS, &self.name, prompt);
+        ask_rename(app, SetSectionWords::CHAINS, &self.name, prompt);
         None
     }
 }

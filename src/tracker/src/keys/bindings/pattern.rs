@@ -65,9 +65,9 @@ pub mod StepEditor {
 pub mod PatternEditor {
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::Shared::LISTEN;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
     pub static LOAD_OVER: Binding = Binding::one(keys::O, KeyName::O, legends::MSG_LOAD_OVER_WHAT);
-    pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, What::MUNGE);
+    pub static MUNGE: Binding = Binding::one(keys::M, KeyName::M, LegendWord::MUNGE);
     pub static RECONFIGURE: Binding =
         Binding::one(keys::R, KeyName::R, legends::MSG_RECONFIGURE_WHAT);
     pub use crate::keys::bindings::ListPage::RENAME;

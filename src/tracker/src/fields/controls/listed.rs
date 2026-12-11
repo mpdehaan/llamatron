@@ -21,8 +21,8 @@ impl Control for ListedControl {
 
     fn enter(&self) -> Option<Enter> {
         match self {
-            ListedControl::Name(_) => Enter::with_legend(legends::What::EDIT),
-            ListedControl::Add => Enter::with_legend(legends::What::ADD),
+            ListedControl::Name(_) => Enter::with_legend(legends::LegendWord::EDIT),
+            ListedControl::Add => Enter::with_legend(legends::LegendWord::ADD),
         }
     }
 

@@ -10,8 +10,8 @@ use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
-use crate::kinds::checked::Checked;
-use crate::kinds::written_length::WrittenLength;
+use crate::kinds::checked::CheckedKind;
+use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::named_choice::NamedChoice;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
@@ -29,9 +29,9 @@ impl NamedChoice for Shape {
 
     fn word(self) -> &'static str {
         match self {
-            Shape::Density => file_format::Shape::DENSITY,
-            Shape::Swell => file_format::Shape::SWELL,
-            Shape::Articulate => file_format::Shape::ARTICULATE,
+            Shape::Density => file_format::ShapeWords::DENSITY,
+            Shape::Swell => file_format::ShapeWords::SWELL,
+            Shape::Articulate => file_format::ShapeWords::ARTICULATE,
         }
     }
 
@@ -71,10 +71,10 @@ impl NamedChoice for ShapePart {
 
     fn word(self) -> &'static str {
         match self {
-            ShapePart::Start => file_format::RampPart::START,
-            ShapePart::End => file_format::RampPart::END,
-            ShapePart::Over => file_format::RampPart::OVER,
-            ShapePart::Then => file_format::ShapePart::THEN,
+            ShapePart::Start => file_format::RampPartWords::START,
+            ShapePart::End => file_format::RampPartWords::END,
+            ShapePart::Over => file_format::RampPartWords::OVER,
+            ShapePart::Then => file_format::ShapePartWords::THEN,
         }
     }
 
@@ -101,21 +101,21 @@ impl ShapePart {
 }
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
-pub struct ShapeKeys {
+pub struct ShapeSettings {
     pub start: SettingDeclaration<WholeKind>,
     pub end: SettingDeclaration<WholeKind>,
-    pub over: SettingDeclaration<Checked<WrittenLength>>,
+    pub over: SettingDeclaration<CheckedKind<WrittenLengthKind>>,
     pub then: SettingDeclaration<WordListKind>,
 }
 
-impl ShapeKeys {
+impl ShapeSettings {
     /// The key of a part, by the file's word for it.
     pub fn id_of(&self, part: &str) -> Option<SettingId> {
         let parts = [
-            (file_format::RampPart::START, self.start.id()),
-            (file_format::RampPart::END, self.end.id()),
-            (file_format::RampPart::OVER, self.over.id()),
-            (file_format::ShapePart::THEN, self.then.id()),
+            (file_format::RampPartWords::START, self.start.id()),
+            (file_format::RampPartWords::END, self.end.id()),
+            (file_format::RampPartWords::OVER, self.over.id()),
+            (file_format::ShapePartWords::THEN, self.then.id()),
         ];
         parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
     }

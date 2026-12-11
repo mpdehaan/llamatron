@@ -6,7 +6,7 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::setlist::Item;
@@ -21,12 +21,12 @@ pub fn is_factory_groove(name: &str) -> bool {
 
 impl Document {
     pub fn names_of(&self, section: &str) -> Vec<String> {
-        if section == Section::TRACKS {
+        if section == SetSectionWords::TRACKS {
             return self.song().track_names().into_iter().map(str::to_string).collect();
         }
         let own: Vec<String> =
             self.setlist().items(section).iter().map(|(name, _)| name.clone()).collect();
-        if section != Section::GROOVES {
+        if section != SetSectionWords::GROOVES {
             return own;
         }
         let mut names: Vec<String> =
@@ -41,7 +41,9 @@ impl Document {
             return self.names_of(section);
         }
         let mut names: Vec<String> = Vec::new();
-        for each in GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([Section::CHAINS]) {
+        for each in
+            GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([SetSectionWords::CHAINS])
+        {
             names.extend(self.names_of(each));
         }
         names
@@ -53,7 +55,7 @@ impl Document {
 
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        if section == Section::TRACKS {
+        if section == SetSectionWords::TRACKS {
             self.change_set(|setlist| setlist.rename_track(&song, old, new));
             let groups = self.setlist().pattern_groups();
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
@@ -62,7 +64,7 @@ impl Document {
             return Ok(());
         }
         self.change_set(|setlist| setlist.rename_item(section, old, new));
-        if section == Section::SONGS && song == old {
+        if section == SetSectionWords::SONGS && song == old {
             self.select_song(new);
         }
         Ok(())
@@ -71,18 +73,18 @@ impl Document {
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
         let new = copy_name(name, &self.names_taken(section));
         let song = self.current_song_name().to_string();
-        if section == Section::TRACKS {
+        if section == SetSectionWords::TRACKS {
             self.change_set(|setlist| {
                 if let Some(held) = setlist.song_mut(&song) {
                     held.copy_track(name, &new);
                 }
             });
-        } else if let (Section::GROOVES, Some((_, cells, length))) =
+        } else if let (SetSectionWords::GROOVES, Some((_, cells, length))) =
             (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
         {
             let cell_length = Rational::new(length.0, length.1);
             let groove = Groove::of_cells(cells, &cell_length.to_string());
-            self.add_item(Section::GROOVES, &new, Item::Groove(groove))?;
+            self.add_item(SetSectionWords::GROOVES, &new, Item::Groove(groove))?;
         } else {
             self.change_set(|setlist| setlist.copy_item(section, name, &new));
         }
@@ -92,7 +94,7 @@ impl Document {
     /// The caller has checked that nothing uses the item. Refuses to delete the last song.
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        if section == Section::TRACKS {
+        if section == SetSectionWords::TRACKS {
             self.change_set(|setlist| {
                 if let Some(held) = setlist.song_mut(&song) {
                     held.remove_track(name);
@@ -101,13 +103,13 @@ impl Document {
             return Ok(());
         }
         let before = self.names_of(section);
-        if section == Section::SONGS && before.len() <= 1 {
+        if section == SetSectionWords::SONGS && before.len() <= 1 {
             return Err(errors::ERR_LAST_SONG.to_string());
         }
         self.change_set(|setlist| setlist.remove_item(section, name));
-        if section == Section::SONGS && song == name {
+        if section == SetSectionWords::SONGS && song == name {
             let index = before.iter().position(|each| each == name).unwrap_or(0).saturating_sub(1);
-            let names = self.names_of(Section::SONGS);
+            let names = self.names_of(SetSectionWords::SONGS);
             if let Some(chosen) = names.get(index.min(names.len().saturating_sub(1))) {
                 let chosen = chosen.clone();
                 self.select_song(&chosen);
@@ -119,7 +121,7 @@ impl Document {
     pub fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
         let song = self.current_song_name().to_string();
         self.change_set_where(|setlist| {
-            if section != Section::TRACKS {
+            if section != SetSectionWords::TRACKS {
                 return setlist.move_item(section, index, offset);
             }
             setlist.song_mut(&song).is_some_and(|song| song.move_track(index, offset))
@@ -129,7 +131,7 @@ impl Document {
     pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         self.change_set(|setlist| {
-            if section != Section::TRACKS {
+            if section != SetSectionWords::TRACKS {
                 setlist.sort_section(section);
             } else if let Some(song) = setlist.song_mut(&song) {
                 song.sort_tracks();
@@ -140,5 +142,6 @@ impl Document {
 }
 
 fn is_generator_section(section: &str) -> bool {
-    section == Section::CHAINS || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
+    section == SetSectionWords::CHAINS
+        || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }

@@ -34,8 +34,8 @@ pub struct History {
 }
 
 const SETLIST_SECTIONS: [&str; 14] = [
-    file_format::Section::SCALES,
-    file_format::Section::PATTERNS,
+    file_format::SetSectionWords::SCALES,
+    file_format::SetSectionWords::PATTERNS,
     generators::ARPS,
     generators::CHORDS,
     generators::DRIFTS,
@@ -45,9 +45,9 @@ const SETLIST_SECTIONS: [&str; 14] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    file_format::Section::CHAINS,
-    file_format::Section::GROOVES,
-    file_format::Section::SONGS,
+    file_format::SetSectionWords::CHAINS,
+    file_format::SetSectionWords::GROOVES,
+    file_format::SetSectionWords::SONGS,
 ];
 /// The set's settings an undo names, each with what its message says changed.
 const SET_SETTINGS: [(SetField, &str); 9] = [
@@ -156,10 +156,10 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
         return SetSection::Songs.shown_name().to_string();
     };
     if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
-        return changed_named(file_format::Section::DRAWS, &name);
+        return changed_named(file_format::SetSectionWords::DRAWS, &name);
     }
     if let Some(name) = differing_name(leaving.tracks(), arriving.tracks()) {
-        return changed_named(file_format::Section::TRACKS, &name);
+        return changed_named(file_format::SetSectionWords::TRACKS, &name);
     }
     let (before, after) = (leaving.scenes(), arriving.scenes());
     if before != after {
@@ -185,7 +185,7 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
         let Some(name) = differing_name(before.items(section), after.items(section)) else {
             continue;
         };
-        if section != file_format::Section::SONGS {
+        if section != file_format::SetSectionWords::SONGS {
             return changed_named(section, &name);
         }
         let what = song_change(before.song(&name), after.song(&name));
@@ -243,7 +243,7 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let before = leaving.set.song(&arriving.song);
     let after = arriving.set.song(&arriving.song);
     if let (Some(before), Some(after)) = (before, after) {
-        let section = file_format::Section::TRACKS;
+        let section = file_format::SetSectionWords::TRACKS;
         add_renames(&mut renames, section, before.tracks(), after.tracks());
         renames.moved_scenes = moved_scenes(before.scenes(), after.scenes());
     }

@@ -10,14 +10,14 @@ use llamatron_core::editing::allowed::AllowedValues;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 
-use crate::objects::scene::{Scene, SceneSurroundings};
+use crate::objects::scene::{Scene, SceneContext};
 use crate::objects::track_kind::TrackKind;
-use crate::schema::validation::Context;
+use crate::schema::validation::KnownNames;
 
 /// A made-up set that holds every name it is asked about.
 struct EveryName;
 
-impl Context for EveryName {
+impl KnownNames for EveryName {
     fn has_scale(&self, _name: &str) -> bool {
         true
     }
@@ -52,7 +52,7 @@ fn other_value<O, C>(row: &SettingRow<O, C>, played: &PlainValue) -> Option<Plai
 
 #[test]
 fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
-    let rows: Vec<SettingRow<Scene, SceneSurroundings<'_>>> = Scene::rows();
+    let rows: Vec<SettingRow<Scene, SceneContext<'_>>> = Scene::rows();
     let new =
         Scene::from_data(&Data::map_of(Vec::new()), &EveryName).expect("an empty scene reads");
     for row in &rows {

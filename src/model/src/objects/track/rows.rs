@@ -22,7 +22,7 @@ use crate::objects::song::Song;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// Where a track stands: its song, which holds the instrument it may play through from another track.
-pub struct TrackSurroundings<'a> {
+pub struct TrackContext<'a> {
     pub song: &'a Song,
 }
 
@@ -40,7 +40,7 @@ impl TrackField {
 
     /// The field's row on the track's page; None for a field its page draws in its own way, its kind, its groove, its
     /// chains and its solo.
-    pub fn row<'a>(self) -> Option<SettingRow<Track, TrackSurroundings<'a>>> {
+    pub fn row<'a>(self) -> Option<SettingRow<Track, TrackContext<'a>>> {
         let (label, control) = match self {
             TrackField::Mute => (labels::MSG_MUTE_LABEL, ControlKind::Toggle),
             TrackField::Transpose => (labels::MSG_TRANSPOSE_LABEL, ControlKind::Stepped),
@@ -88,7 +88,7 @@ impl TrackField {
     }
 
     /// Where the field's value comes from when the track leaves it out; None where it then plays its default.
-    fn above<'a>(self) -> Option<InheritedValue<Track, TrackSurroundings<'a>>> {
+    fn above<'a>(self) -> Option<InheritedValue<Track, TrackContext<'a>>> {
         match self {
             TrackField::DefaultVelocity => Some(InheritedValue {
                 source: InheritedFrom::Instrument,
@@ -101,15 +101,15 @@ impl TrackField {
 
 /// The default velocity the track's instrument gives it.
 /// The octaves the track's lowest may take: up to its highest, so that the two never cross.
-fn lowest_octaves(track: &Track, _around: &TrackSurroundings<'_>) -> RangeInclusive<i64> {
+fn lowest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<i64> {
     MIN_OCTAVE..=track.highest_octave()
 }
 
 /// The octaves the track's highest may take: down to its lowest, so that the two never cross.
-fn highest_octaves(track: &Track, _around: &TrackSurroundings<'_>) -> RangeInclusive<i64> {
+fn highest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<i64> {
     track.lowest_octave()..=MAX_OCTAVE
 }
 
-fn instrument_velocity(track: &Track, around: &TrackSurroundings<'_>) -> PlainValue {
+fn instrument_velocity(track: &Track, around: &TrackContext<'_>) -> PlainValue {
     PlainValue::Whole(around.song.default_velocity_of(track))
 }

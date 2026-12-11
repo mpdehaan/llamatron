@@ -51,7 +51,7 @@ pub fn pitch_class_of(name: &str) -> i64 {
 
 impl MusicalKey {
     pub fn half_steps(&self) -> &'static [i64] {
-        if self.kind == file_format::NamedProgression::MINOR {
+        if self.kind == file_format::NamedProgressionWords::MINOR {
             &MINOR_STEPS
         } else {
             MAJOR
@@ -87,9 +87,9 @@ pub fn key_of_signature(text: &str) -> MusicalKey {
     MusicalKey {
         root,
         kind: if minor {
-            file_format::NamedProgression::MINOR
+            file_format::NamedProgressionWords::MINOR
         } else {
-            file_format::Quality::MAJOR
+            file_format::ChordQualityWords::MAJOR
         }
         .to_string(),
         flats,
@@ -154,9 +154,9 @@ pub fn key_of_notes(notes: &[impl Heard]) -> MusicalKey {
     MusicalKey {
         root: root.to_string(),
         kind: if minor {
-            file_format::NamedProgression::MINOR
+            file_format::NamedProgressionWords::MINOR
         } else {
-            file_format::Quality::MAJOR
+            file_format::ChordQualityWords::MAJOR
         }
         .to_string(),
         flats: root.ends_with(characters::FLAT_MARK),

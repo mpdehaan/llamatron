@@ -28,7 +28,7 @@ fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
 
 #[test]
 fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does() {
-    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKindWords::INTRO);
     go_to(&mut tracker, &[labels::MSG_TEMPO_LABEL]);
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_TEMPO_LABEL).unwrap_or_default();
     assert!(shown.starts_with(&percent(AS_WRITTEN)), "{shown}");
@@ -37,11 +37,11 @@ fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does()
 
 #[test]
 fn the_legend_reads_enter_on_the_name_as_rename() {
-    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKindWords::INTRO);
     go_to(&mut tracker, &[labels::MSG_NAME_LABEL]);
     let screen = Screen::of(&tracker);
     assert!(
-        screen.has_key_labeled(&FieldKeys::ENTER, legends::What::RENAME),
+        screen.has_key_labeled(&FieldKeys::ENTER, legends::LegendWord::RENAME),
         "{:#?}",
         screen.legend()
     );
@@ -49,27 +49,33 @@ fn the_legend_reads_enter_on_the_name_as_rename() {
 
 #[test]
 fn enter_on_the_name_renames_the_scene_and_refuses_a_taken_name() {
-    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKind::INTRO);
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKindWords::INTRO);
     let name = [labels::MSG_NAME_LABEL];
     go_to(&mut tracker, &name);
     press(&mut tracker, &FieldKeys::ENTER);
-    type_name(&mut tracker, file_format::SectionKind::INTRO, test_names::DAWN);
+    type_name(&mut tracker, file_format::SectionKindWords::INTRO, test_names::DAWN);
     assert_eq!(
         scene_names(&tracker),
-        vec![Some(test_names::DAWN.to_string()), Some(file_format::SectionKind::VERSE.to_string())]
+        vec![
+            Some(test_names::DAWN.to_string()),
+            Some(file_format::SectionKindWords::VERSE.to_string())
+        ]
     );
     press(&mut tracker, &FieldKeys::RENAME);
-    type_name(&mut tracker, test_names::DAWN, file_format::SectionKind::VERSE);
+    type_name(&mut tracker, test_names::DAWN, file_format::SectionKindWords::VERSE);
     assert_eq!(
         scene_names(&tracker),
-        vec![Some(test_names::DAWN.to_string()), Some(file_format::SectionKind::VERSE.to_string())]
+        vec![
+            Some(test_names::DAWN.to_string()),
+            Some(file_format::SectionKindWords::VERSE.to_string())
+        ]
     );
 }
 
 #[test]
 fn the_page_follows_its_scene_when_a_move_is_undone_and_redone() {
-    let intro = file_format::SectionKind::INTRO;
-    let verse = file_format::SectionKind::VERSE;
+    let intro = file_format::SectionKindWords::INTRO;
+    let verse = file_format::SectionKindWords::VERSE;
     let names = |first: &str, second: &str| vec![Some(first.to_string()), Some(second.to_string())];
     let mut tracker = Scenario::TWO_SCENES.with_scene_pasted_below(intro, verse);
     press(&mut tracker, &ArrangeKeys::SCENE_SETTINGS);
@@ -143,7 +149,7 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::REPEAT);
     assert_eq!(repeat(&tracker), Some(DEFAULT_REPEAT + 1));
     let default = DEFAULT_REPEAT.to_string();
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::What::RESET));
+    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(repeat(&tracker), None);
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_REPEAT_LABEL);

@@ -61,7 +61,7 @@ impl Enter {
 
     pub(crate) fn legend_word(&self) -> &str {
         match self {
-            Enter::OpensPicker => legends::What::CHOOSE,
+            Enter::OpensPicker => legends::LegendWord::CHOOSE,
             Enter::Does(what) => what,
         }
     }
@@ -80,9 +80,9 @@ impl Clearing {
     /// The word the legend says beside `Bksp`.
     pub fn word(self) -> &'static str {
         match self {
-            Clearing::Reset => legends::What::RESET,
-            Clearing::Clear => legends::What::CLEAR,
-            Clearing::Remove => legends::What::REMOVE,
+            Clearing::Reset => legends::LegendWord::RESET,
+            Clearing::Clear => legends::LegendWord::CLEAR,
+            Clearing::Remove => legends::LegendWord::REMOVE,
         }
     }
 }

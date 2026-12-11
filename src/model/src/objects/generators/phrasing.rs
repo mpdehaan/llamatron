@@ -10,7 +10,7 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::phrasing;
 
-use crate::file::constants::file_format::SetlistSetting;
+use crate::file::constants::file_format::SetlistWords;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 
@@ -246,7 +246,7 @@ impl PhrasingSettings for GeneratorSettings {
     }
 
     fn own_note_join(&self) -> Option<NoteJoin> {
-        self.written_text(SetlistSetting::NOTES).map(|word| NoteJoin::of_word(&word))
+        self.written_text(SetlistWords::NOTES).map(|word| NoteJoin::of_word(&word))
     }
 
     fn note_join(&self) -> NoteJoin {
@@ -255,6 +255,6 @@ impl PhrasingSettings for GeneratorSettings {
 
     fn set_note_join(&mut self, join: Option<NoteJoin>) -> Result<(), Refusal> {
         let word = join.map(|join| Data::text(join.word()));
-        self.put(SetlistSetting::NOTES, word)
+        self.put(SetlistWords::NOTES, word)
     }
 }

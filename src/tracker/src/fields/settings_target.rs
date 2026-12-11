@@ -6,17 +6,17 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingId;
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::clip::rows::ClipSurroundings;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip::rows::ClipContext;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentField};
 use llamatron_model::objects::named::ScaleField;
-use llamatron_model::objects::scene::{self, Scene, SceneSurroundings};
+use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
-use llamatron_model::objects::song::rows::SongSurroundings;
+use llamatron_model::objects::song::rows::SongContext;
 use llamatron_model::objects::song::{Song, SongField};
-use llamatron_model::objects::track::rows::TrackSurroundings;
+use llamatron_model::objects::track::rows::TrackContext;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
@@ -327,7 +327,7 @@ impl SettingsTarget for CurrentSong {
 
     fn row_facts(&self, document: &Document, setting: SongField) -> Option<RowFacts> {
         let song = document.song();
-        let around = SongSurroundings { set: document.setlist() };
+        let around = SongContext { set: document.setlist() };
         let settings_only = song.with_settings_only();
         Some(RowFacts::of(&setting.row(), song, &around, &settings_only))
     }
@@ -369,7 +369,7 @@ impl SettingsTarget for TrackRef {
         let row = setting.row()?;
         let song = document.song();
         let track = self.track_in(song)?;
-        let around = TrackSurroundings { song };
+        let around = TrackContext { song };
         Some(RowFacts::of(&row, track, &around, track))
     }
 }
@@ -411,7 +411,7 @@ impl SettingsTarget for SceneRef {
         let row = Scene::row(setting)?;
         let song = document.song();
         let scene = self.scene_in(song)?;
-        let around = SceneSurroundings { set: document.setlist(), song };
+        let around = SceneContext { set: document.setlist(), song };
         Some(RowFacts::of(&row, scene, &around, &scene.with_settings_only()))
     }
 }
@@ -459,12 +459,8 @@ impl SettingsTarget for ClipRef {
         let row = setting.row()?;
         let song = document.song();
         let clip = self.clip_in(song)?;
-        let around = ClipSurroundings {
-            set: document.setlist(),
-            song,
-            scene: self.scene,
-            track: &self.track,
-        };
+        let around =
+            ClipContext { set: document.setlist(), song, scene: self.scene, track: &self.track };
         Some(RowFacts::of(&row, clip, &around, clip))
     }
 }
@@ -568,12 +564,12 @@ impl GeneratorHolder {
     pub fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorHolder::Track(track) => {
-                follow_name(&mut track.name, Section::TRACKS, renames);
+                follow_name(&mut track.name, SetSectionWords::TRACKS, renames);
             }
             GeneratorHolder::Scene(scene) => scene.index = renames.scene_index(scene.index),
             GeneratorHolder::Clip(clip) => {
                 clip.scene = renames.scene_index(clip.scene);
-                follow_name(&mut clip.track, Section::TRACKS, renames);
+                follow_name(&mut clip.track, SetSectionWords::TRACKS, renames);
             }
         }
     }

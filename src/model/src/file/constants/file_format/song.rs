@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song's settings, and the step sizes, times and time signatures a set or a song chooses from.
 
-pub struct SongSetting;
+pub struct SongWords;
 
-impl SongSetting {
+impl SongWords {
     pub const TEMPO: &'static str = "tempo";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
     pub const ENTRY_SIZE: &'static str = "entry_size";
@@ -23,9 +23,9 @@ impl SongSetting {
 }
 
 /// A mixer's own settings, as a submixer or the master holds them.
-pub struct MixerSetting;
+pub struct MixerWords;
 
-impl MixerSetting {
+impl MixerWords {
     pub const VOLUME: &'static str = "volume";
     /// Whether a submixer is silent, true or false.
     pub const MUTE: &'static str = "mute";
@@ -33,9 +33,9 @@ impl MixerSetting {
     pub const EFFECTS: &'static str = "effects";
 }
 
-pub struct LiveResponsiveness;
+pub struct LiveResponsivenessWords;
 
-impl LiveResponsiveness {
+impl LiveResponsivenessWords {
     pub const NEXT_BAR: &'static str = "next_bar";
     pub const CLIP_RESTART: &'static str = "clip_restart";
     pub const ASAP: &'static str = "asap";
@@ -66,9 +66,9 @@ pub const ONE_BAR_WRITTEN: &str = "1 bar";
 pub const BARS_WRITTEN: &str = "{count} bars";
 
 /// The triplet and dotted lengths a time setting offers, as a file writes them.
-pub struct TimeLength;
+pub struct TimeLengthWords;
 
-impl TimeLength {
+impl TimeLengthWords {
     pub const SIXTEENTH_TRIPLET: &'static str = "1/24";
     pub const DOTTED_SIXTEENTH: &'static str = "3/32";
     pub const EIGHTH_TRIPLET: &'static str = "1/12";
@@ -80,13 +80,13 @@ pub static TIME_CHOICES: &[&str] = &[
     "1/64",
     "1/32",
     "1/16",
-    TimeLength::SIXTEENTH_TRIPLET,
-    TimeLength::DOTTED_SIXTEENTH,
+    TimeLengthWords::SIXTEENTH_TRIPLET,
+    TimeLengthWords::DOTTED_SIXTEENTH,
     "1/8",
-    TimeLength::EIGHTH_TRIPLET,
-    TimeLength::DOTTED_EIGHTH,
+    TimeLengthWords::EIGHTH_TRIPLET,
+    TimeLengthWords::DOTTED_EIGHTH,
     "1/4",
-    TimeLength::QUARTER_TRIPLET,
+    TimeLengthWords::QUARTER_TRIPLET,
     "1/2",
     "1 bar",
     "2 bars",

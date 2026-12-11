@@ -28,7 +28,7 @@ const DECIMAL: i128 = characters::DECIMAL_RADIX as i128;
 
 /// Why a text is not a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotANumber(pub String);
+pub struct NumberTextError(pub String);
 
 /// An exact fraction, always in lowest terms with a positive denominator, so that two equal values are equal fields:
 /// every length and time of the music is one, never a float.
@@ -207,9 +207,9 @@ impl Rational {
     }
 
     /// Read a written number as Python's Fraction reads text: a whole number, `5/16`, or a decimal such as `0.25` or `1e-3`.
-    pub fn parse(text: &str) -> Result<Rational, NotANumber> {
+    pub fn parse(text: &str) -> Result<Rational, NumberTextError> {
         let trimmed = text.trim();
-        let refused = || NotANumber(text.to_string());
+        let refused = || NumberTextError(text.to_string());
         if let Some((top, bottom)) = trimmed.split_once(characters::FRACTION_SLASH) {
             let numerator: i128 = top.trim().parse().map_err(|_| refused())?;
             let denominator: i128 = bottom.trim().parse().map_err(|_| refused())?;

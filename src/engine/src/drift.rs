@@ -14,7 +14,7 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;
@@ -76,8 +76,8 @@ impl DriftWritten<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
         match self.settings.every() {
-            Some(TimeLength::Bars(count)) => self.bar * Rational::whole(count as i128),
-            Some(TimeLength::Length(length)) => length,
+            Some(BarsOrLength::Bars(count)) => self.bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
             None => self.bar,
         }
     }
@@ -142,8 +142,8 @@ impl Drift {
             degree_random: written.versions(file_format::DriftValue::DEGREE_RANDOM),
             scale_chance: written.versions(file_format::DriftValue::SCALE_PROBABILITY),
             root_chance: written.versions(file_format::DriftValue::ROOT_PROBABILITY),
-            scale: written.overrides(file_format::SongSetting::SCALE),
-            root: written.overrides(file_format::ScaleSetting::ROOT),
+            scale: written.overrides(file_format::SongWords::SCALE),
+            root: written.overrides(file_format::ScaleWords::ROOT),
             chooser,
             walk: vec![0],
             triggers: HashMap::new(),

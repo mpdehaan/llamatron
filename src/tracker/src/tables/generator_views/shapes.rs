@@ -15,15 +15,15 @@ pub static SHAPES: GeneratorView = GeneratorView {
     columns: &[ColumnView {
         heading: None,
         settings: &[
-            SettingView::Shape(ShapeView { shape: file_format::Shape::DENSITY }),
-            SettingView::Shape(ShapeView { shape: file_format::Shape::SWELL }),
+            SettingView::Shape(ShapeView { shape: file_format::ShapeWords::DENSITY }),
+            SettingView::Shape(ShapeView { shape: file_format::ShapeWords::SWELL }),
             SettingView::Number(NumberView {
                 setting: GeneratorField::SwellAccent,
                 default: None,
                 shown: None,
                 zero_shown: None,
             }),
-            SettingView::Shape(ShapeView { shape: file_format::Shape::ARTICULATE }),
+            SettingView::Shape(ShapeView { shape: file_format::ShapeWords::ARTICULATE }),
             SettingView::Restart(RestartView),
         ],
         modes: &[],

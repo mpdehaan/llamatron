@@ -10,11 +10,11 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::arp;
 
-use crate::file::constants::file_format::{Direction, StrumDirection};
+use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::named_choice::NamedChoice;
-use crate::schema::validation::{time_length, TimeLength};
+use crate::schema::validation::{time_length, BarsOrLength};
 
 /// One step's offset as the file writes it: its number, or nothing for a step left where it is.
 fn offset_data(offset: Option<i64>) -> Data {
@@ -52,7 +52,7 @@ impl ArpOrder {
             ArpOrder::Down => generators::DOWN,
             ArpOrder::UpDown => generators::UP_DOWN,
             ArpOrder::DownUp => StrumDirection::DOWN_UP,
-            ArpOrder::Random => Direction::RANDOM,
+            ArpOrder::Random => StepDirectionWords::RANDOM,
         }
     }
 }
@@ -133,7 +133,7 @@ pub trait ArpSettings {
     /// Stores the step each note lasts, written as the file writes a length, such as 1/16.
     fn set_step(&mut self, length: Option<String>) -> Result<(), Refusal>;
     /// The step each note lasts; None where the Arp plays its clip's pattern's step.
-    fn step(&self) -> Option<TimeLength>;
+    fn step(&self) -> Option<BarsOrLength>;
     /// The order it plays a chord's notes in; None where the Arp leaves it out.
     fn own_order(&self) -> Option<ArpOrder>;
     fn order(&self) -> ArpOrder;
@@ -167,7 +167,7 @@ impl ArpSettings for GeneratorSettings {
         self.put(generators::STEP, Data::optional_text(length))
     }
 
-    fn step(&self) -> Option<TimeLength> {
+    fn step(&self) -> Option<BarsOrLength> {
         let written = self.stored_value(generators::STEP)?;
         if written.is_null() {
             return None;

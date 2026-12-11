@@ -4,7 +4,7 @@
 //! Tests the engine's Settings tab and the choice of engine.
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentRole, InstrumentSetting, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentRole, InstrumentWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
@@ -29,8 +29,8 @@ fn voice_fields(app: &App) -> Vec<Field> {
 fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_sound() {
     let outside_device = "a synthesizer";
     let fluid = engine_app(fish(&[
-        (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-        (InstrumentSetting::GM_SOUND, Data::Whole(1)),
+        (InstrumentWords::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
+        (InstrumentWords::GM_SOUND, Data::Whole(1)),
     ]));
     let (tabs, fields) = engine_tabs(&fluid);
     assert_eq!(
@@ -46,8 +46,8 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     let channel_place = 1;
     assert_eq!(voice[channel_place].value(), synths::MSG_AUTO_CHANNEL_SHOWN);
     let drums = engine_app(fish(&[
-        (InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::PERCUSSION)),
+        (InstrumentWords::DEVICE, Data::text(FLUIDSYNTH_DEVICE)),
+        (InstrumentWords::ROLE, Data::text(InstrumentRole::PERCUSSION)),
     ]));
     let (_, fields) = engine_tabs(&drums);
     assert_eq!(labels_of(&fields), [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]);
@@ -56,8 +56,8 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
     assert_eq!(drum_voice[0].value(), synths::MSG_DRUM_CHANNEL_SHOWN);
     let outside_channel = 3;
     let outside = engine_app(fish(&[
-        (InstrumentSetting::DEVICE, Data::text(outside_device)),
-        (InstrumentSetting::CHANNEL, Data::Whole(outside_channel)),
+        (InstrumentWords::DEVICE, Data::text(outside_device)),
+        (InstrumentWords::CHANNEL, Data::Whole(outside_channel)),
     ]));
     let (_, fields) = engine_tabs(&outside);
     let expected = [
@@ -78,7 +78,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
         !labels_of(&fields).contains(&synths::MSG_VOICES_LABEL),
         "Voices stands with the oscillators, not beside the Settings"
     );
-    let off = engine_app(fish(&[(InstrumentSetting::KIND, Data::text(InstrumentKind::OFF))]));
+    let off = engine_app(fish(&[(InstrumentWords::KIND, Data::text(InstrumentKind::OFF))]));
     let (tabs, fields) = engine_tabs(&off);
     assert_eq!(tabs, [synths::MSG_INSTRUMENT_SETTINGS_TAB]);
     assert!(fields.is_empty());
@@ -87,7 +87,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
 #[test]
 fn choosing_an_engine_sets_kind_and_device() {
     let outside_device = "a synthesizer";
-    let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(outside_device))]));
+    let mut app = engine_app(fish(&[(InstrumentWords::DEVICE, Data::text(outside_device))]));
     let instrument_of = |app: &App| match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
@@ -136,11 +136,11 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
     assert_eq!(gm_sound_of(&melodic), Some(STARTING_GM_SOUND));
     let chosen_sound = 34;
     let mut chosen =
-        engine_app(fish(&[(InstrumentSetting::GM_SOUND, Data::Whole(chosen_sound.into()))]));
+        engine_app(fish(&[(InstrumentWords::GM_SOUND, Data::Whole(chosen_sound.into()))]));
     edit_field(&editor, &mut chosen, Write::Engine, fluidsynth.clone());
     assert_eq!(gm_sound_of(&chosen), Some(chosen_sound), "a chosen sound stays");
     let mut drums =
-        engine_app(fish(&[(InstrumentSetting::ROLE, Data::text(InstrumentRole::PERCUSSION))]));
+        engine_app(fish(&[(InstrumentWords::ROLE, Data::text(InstrumentRole::PERCUSSION))]));
     edit_field(&editor, &mut drums, Write::Engine, fluidsynth);
     assert_eq!(gm_sound_of(&drums), None);
 }

@@ -37,14 +37,14 @@ impl NamedChoice for StepDirection {
 
     fn word(self) -> &'static str {
         match self {
-            StepDirection::Forward => file_format::Direction::FORWARD,
-            StepDirection::ReverseA => file_format::Direction::REVERSE_A,
-            StepDirection::ReverseB => file_format::Direction::REVERSE_B,
-            StepDirection::Alternate => file_format::Direction::ALTERNATE,
-            StepDirection::Pendulum => file_format::Direction::PENDULUM,
-            StepDirection::Random => file_format::Direction::RANDOM,
-            StepDirection::Brownian => file_format::Direction::BROWNIAN,
-            StepDirection::Eitherway => file_format::Direction::EITHERWAY,
+            StepDirection::Forward => file_format::StepDirectionWords::FORWARD,
+            StepDirection::ReverseA => file_format::StepDirectionWords::REVERSE_A,
+            StepDirection::ReverseB => file_format::StepDirectionWords::REVERSE_B,
+            StepDirection::Alternate => file_format::StepDirectionWords::ALTERNATE,
+            StepDirection::Pendulum => file_format::StepDirectionWords::PENDULUM,
+            StepDirection::Random => file_format::StepDirectionWords::RANDOM,
+            StepDirection::Brownian => file_format::StepDirectionWords::BROWNIAN,
+            StepDirection::Eitherway => file_format::StepDirectionWords::EITHERWAY,
         }
     }
 

@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 
-use crate::file::constants::file_format::{Row, Section, SetlistSetting};
+use crate::file::constants::file_format::{PatternRowWords, SetSectionWords, SetlistWords};
 
 /// What reading a file moved: whether any migration ran.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -34,7 +34,7 @@ pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 use crate::constants::characters;
 
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
-    data.get(SetlistSetting::VERSION).and_then(Data::as_str).and_then(version_numbers)
+    data.get(SetlistWords::VERSION).and_then(Data::as_str).and_then(version_numbers)
 }
 
 /// One breaking change of the layout: the version that first wrote the new layout, and the change itself.
@@ -68,16 +68,16 @@ pub fn migrated(data: Data) -> (Data, Conversion) {
 fn live_octaves(data: Data) -> Data {
     const OFFSET: i128 = 2;
     let mut moved = data;
-    for name in [SetlistSetting::DEFAULT_OCTAVE, SetlistSetting::DEFAULT_DRUM_OCTAVE] {
+    for name in [SetlistWords::DEFAULT_OCTAVE, SetlistWords::DEFAULT_DRUM_OCTAVE] {
         if let Some(Data::Whole(octave)) = moved.get(name).cloned() {
             moved.set(name, Data::Whole(octave + OFFSET));
         }
     }
-    if let Some(Data::Map(patterns)) = moved.get(Section::PATTERNS).cloned() {
+    if let Some(Data::Map(patterns)) = moved.get(SetSectionWords::PATTERNS).cloned() {
         let shifted = patterns
             .into_iter()
             .map(|(name, mut pattern)| {
-                if let Some(Data::List(octaves)) = pattern.get(Row::OCTAVE).cloned() {
+                if let Some(Data::List(octaves)) = pattern.get(PatternRowWords::OCTAVE).cloned() {
                     let raised = octaves
                         .into_iter()
                         .map(|octave| match octave {
@@ -85,12 +85,12 @@ fn live_octaves(data: Data) -> Data {
                             other => other,
                         })
                         .collect();
-                    pattern.set(Row::OCTAVE, Data::List(raised));
+                    pattern.set(PatternRowWords::OCTAVE, Data::List(raised));
                 }
                 (name, pattern)
             })
             .collect();
-        moved.set(Section::PATTERNS, Data::Map(shifted));
+        moved.set(SetSectionWords::PATTERNS, Data::Map(shifted));
     }
     moved
 }

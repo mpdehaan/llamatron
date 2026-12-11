@@ -7,7 +7,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{Quality, Row, Section};
+use llamatron_model::file::constants::file_format::{
+    ChordQualityWords, PatternRowWords, SetSectionWords,
+};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
@@ -94,7 +96,7 @@ pub fn accompanied_c_then_f(
             .expect("the Accompaniment");
         chain.add_step(ACCOMPANIMENT, step.name);
     }
-    set.add_item(Section::CHAINS, PLAYER_TRACK, Item::Chain(chain)).expect("the chain");
+    set.add_item(SetSectionWords::CHAINS, PLAYER_TRACK, Item::Chain(chain)).expect("the chain");
     let song = the_song(&mut set);
     song.add_scene(FIRST_SCENE, test_names::ONE);
     song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
@@ -133,8 +135,9 @@ pub fn played_by_musician_c_then_f(
 fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(spec::SONG, DEFAULT_TEMPO).expect("a song");
-    let scale = NamedScale::of(NoteName::C, Quality::MAJOR).expect("C major");
-    set.add_item(Section::SCALES, test_names::C_MAJOR, Item::Scale(scale)).expect("the scale");
+    let scale = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
+    set.add_item(SetSectionWords::SCALES, test_names::C_MAJOR, Item::Scale(scale))
+        .expect("the scale");
     let song = the_song(&mut set);
     song.set_scale(Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
@@ -142,12 +145,12 @@ fn song_of_two_tracks(written: Written, octave: i64) -> Setlist {
         song.add_track(&new_track, Instrument::general_midi(None));
     }
     let chords = Item::Pattern(chords_pattern(octave));
-    set.add_item(Section::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
+    set.add_item(SetSectionWords::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
     let part = match written {
         Written::HeldRootUnderChordsTrack => held_root(octave),
         Written::OwnChords => chords_pattern(octave),
     };
-    set.add_item(Section::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
+    set.add_item(SetSectionWords::PATTERNS, PLAYER_TRACK, Item::Pattern(part)).expect("the part");
     set
 }
 
@@ -176,9 +179,15 @@ fn chords_pattern(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
     for (step, degree) in CHORD_DEGREES.iter().enumerate() {
-        pattern.set_value(Row::DEGREE, step, Some(Data::whole(*degree))).expect("the degree");
-        pattern.set_value(Row::OCTAVE, step, Some(Data::whole(octave))).expect("the octave");
-        pattern.set_value(Row::CHORD, step, Some(Data::whole(TRIAD_NOTES))).expect("the chord");
+        pattern
+            .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
+            .expect("the degree");
+        pattern
+            .set_value(PatternRowWords::OCTAVE, step, Some(Data::whole(octave)))
+            .expect("the octave");
+        pattern
+            .set_value(PatternRowWords::CHORD, step, Some(Data::whole(TRIAD_NOTES)))
+            .expect("the chord");
     }
     pattern
 }
@@ -189,8 +198,10 @@ fn held_root(octave: i64) -> Pattern {
     let steps = CHORD_DEGREES.len() as i64;
     let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
     let (first, second) = (0, 1);
-    pattern.set_value(Row::DEGREE, first, Some(Data::whole(1))).expect("the degree");
-    pattern.set_value(Row::OCTAVE, first, Some(Data::whole(octave))).expect("the octave");
-    pattern.set_value(Row::TIE, second, Some(Data::Bool(true))).expect("the tie");
+    pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(1))).expect("the degree");
+    pattern
+        .set_value(PatternRowWords::OCTAVE, first, Some(Data::whole(octave)))
+        .expect("the octave");
+    pattern.set_value(PatternRowWords::TIE, second, Some(Data::Bool(true))).expect("the tie");
     pattern
 }

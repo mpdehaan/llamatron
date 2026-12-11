@@ -5,7 +5,7 @@
 
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::MixerSetting;
+use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -66,11 +66,11 @@ impl Sound {
     /// its Character in the Amp's place, and its effects.
     pub fn of_mixer(mixer: Option<&Data>) -> Sound {
         let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
-        let volume = stored(MixerSetting::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
+        let volume = stored(MixerWords::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
         let mut parts = vec![(VOLUME, volume)];
-        parts.extend(stored(MixerSetting::MUTE).map(|muted| (MUTE, muted)));
-        parts.extend(stored(MixerSetting::CHARACTER).map(|character| (spec::AMP, character)));
-        parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (EFFECTS, effects)));
+        parts.extend(stored(MixerWords::MUTE).map(|muted| (MUTE, muted)));
+        parts.extend(stored(MixerWords::CHARACTER).map(|character| (spec::AMP, character)));
+        parts.extend(stored(MixerWords::EFFECTS).map(|effects| (EFFECTS, effects)));
         Sound {
             written: Some(Data::map_of(parts)),
             kind: TrackKind::Normal,
