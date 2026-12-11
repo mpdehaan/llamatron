@@ -17,7 +17,7 @@ if [ "$#" = 0 ]; then
     exit 2
 fi
 # The stamp the commit check leaves where it passes.
-passed=/tmp/claude/llamatron/check_passed_stamp
+passed=scratch/check_passed_stamp
 # The documents for developers stand beside the tools and are documents still, committed as any other.
 code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/)' | grep -v '^development/developer_docs/' || true)
 if [ -n "$code" ]; then

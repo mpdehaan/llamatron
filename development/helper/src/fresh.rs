@@ -91,7 +91,8 @@ mod tests {
 
     use super::*;
 
-    const SCRATCH: &str = "/tmp/claude/llamatron/fresh_test";
+    /// A folder of the top folder's scratch folder, two above this crate's.
+    const TEST_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/fresh_test");
     const CODE_FILE: &str = "code.rs";
     const TESTS_FILE: &str = "code_tests.rs";
     /// Seconds after the epoch: when the code changed, and a build before and after it.
@@ -101,7 +102,7 @@ mod tests {
 
     #[test]
     fn a_code_file_changed_after_a_build_is_found_and_one_before_it_or_a_tests_file_is_not() {
-        let folder = Path::new(SCRATCH);
+        let folder = Path::new(TEST_FOLDER);
         std::fs::create_dir_all(folder).unwrap();
         let changed = SystemTime::UNIX_EPOCH + Duration::from_secs(CHANGED);
         for name in [CODE_FILE, TESTS_FILE] {

@@ -27,8 +27,8 @@ if [ -n "$changed" ]; then
     built=src/target/commit-check
     # Each step's output, kept for reading after a failure, in a folder of this run's own, so that two checks running
     # at once (one in a worktree) never read each other's results.
-    mkdir -p /tmp/claude/llamatron
-    results=$(mktemp -d /tmp/claude/llamatron/check_steps.XXXXXX)
+    mkdir -p scratch
+    results=$(mktemp -d scratch/check_steps.XXXXXX)
     # Run a step beside the others, its output, its exit code and its seconds kept under its name.
     beside() {
         name=$1
@@ -146,4 +146,4 @@ if [ -n "$changed" ]; then
 fi
 echo "check took $(( $(date +%s) - check_started )) s"
 # Everything passed: the stamp of the files as they stand, which development/scripts/commit.sh asks for before committing code.
-sh development/scripts/tree_stamp.sh > /tmp/claude/llamatron/check_passed_stamp
+sh development/scripts/tree_stamp.sh > scratch/check_passed_stamp

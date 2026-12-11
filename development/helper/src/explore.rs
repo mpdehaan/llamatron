@@ -9,8 +9,8 @@ use std::process::ExitCode;
 use super::MISUSED;
 use crate::constants::commands;
 
-/// Where a walk of the program keeps its copies of the set.
-pub(super) const EXPLORE_FOLDER: &str = "/tmp/claude/llamatron/explore";
+/// Where a walk of the program keeps its copies of the set, from the top folder, where the helper runs.
+pub(super) const EXPLORE_FOLDER: &str = "scratch/explore";
 /// The screen a walk of the program draws at, and the wide one its layout is checked at too.
 pub(super) const EXPLORE_COLUMNS: usize = 80;
 pub(super) const EXPLORE_ROWS: usize = 24;

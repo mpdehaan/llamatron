@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The hook Claude Code runs before every shell command Claude issues (`.claude/settings.json`), handed the command as
 //! JSON on standard input: it refuses what the shell rule of `CLAUDE.md` forbids, answering as Claude Code reads a hook's denial, and lets every
-//! other command run. A saved script run by its path, such as one in `/tmp/claude/llamatron/scripts/`, passes.
+//! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, as does a write into
+//! the scratch folder, which git ignores.
 
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -18,8 +19,8 @@ use llamatron_strings::text::fill;
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
     FOLDER, FOLLOWERS, HEREDOC, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS,
-    IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SHELL, SINGLE_QUOTE,
-    TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WRITES,
+    IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SCRATCH, SHELL,
+    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WRITES,
 };
 use crate::text::{MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_WRITES_INTO};
 
@@ -280,9 +281,11 @@ fn words_of(line: &str) -> Vec<String> {
     words
 }
 
-/// Whether a path, from the folder a command runs in, lies inside the repository.
+/// Whether a path, from the folder a command runs in, lies inside the repository, outside its scratch folder.
 fn is_in_repository(target: &str, folder: &Path) -> bool {
-    resolved(target, folder).starts_with(repository())
+    let path = resolved(target, folder);
+    let top = repository();
+    path.starts_with(&top) && !path.starts_with(top.join(SCRATCH))
 }
 
 /// A path as the command means it: the home folder for `~/`, the command's folder for a relative path, with `.` and
@@ -328,17 +331,16 @@ mod tests {
     const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
     const QUOTED_ARROW: &str =
         "grep -n \"(MORPH_TO, Edit::Enter) =>\" src/tracker/src/pages/arrange/clip_page.rs";
-    const BUILD_ALONE: &str = "sh build.sh > /tmp/claude/llamatron/build.log 2>&1";
+    const BUILD_ALONE: &str = "sh build.sh > scratch/build.log 2>&1";
     const BUILD_AFTER_A_MOVE: &str = "cd src && cargo build";
-    const SED_ON_A_SCRATCH_FILE: &str =
-        "sed -i '' 's/\"Old\"/\"New\"/' /tmp/claude/llamatron/scripts/rename.py";
-    const SAVED_SCRIPT: &str = "python3 /tmp/claude/llamatron/scripts/rename.py --apply";
+    const SED_ON_A_SCRATCH_FILE: &str = "sed -i '' 's/\"Old\"/\"New\"/' scratch/scripts/rename.py";
+    const SAVED_SCRIPT: &str = "python3 scratch/scripts/rename.py --apply";
     const CHECK_SCRIPT_READ: &str =
         "sed -n 1,9p development/scripts/check_before_commit.sh; git grep -n venv";
     const READ_BESIDE_A_SEARCH: &str =
         "git grep -n -i display -- src; sed -n 1,40p src/core/src/editing/format.rs";
     const FOLLOWED_CLIPPY_ON_A_PATH: &str =
-        "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > /tmp/claude/llamatron/clippy.log; grep error x";
+        "PATH=\"$HOME/.cargo/bin:$PATH\" cargo clippy -q > scratch/clippy.log; grep error x";
     const FOLLOWED_CHECK_SCRIPT: &str = "development/scripts/check_before_commit.sh; echo done";
 
     #[test]

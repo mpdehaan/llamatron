@@ -64,7 +64,7 @@ the turn going, once, while the program is older than the code; reads Claude Cod
 pub(crate) const MSG_BUILD_OLDER: &str =
     "the built program is older than the code: run sh build.sh first";
 pub(crate) const MSG_INLINE_WRITES: &str = "an inline script writes files: save the script in \
-/tmp/claude/llamatron/scripts/ and run it by its path";
+scratch/scripts/ and run it by its path";
 
 pub(crate) const MSG_GENERATE_KEYMAP_ARGUMENTS: &str = "[--out FILE]";
 pub(crate) const MSG_GENERATE_KEYMAP: &str =

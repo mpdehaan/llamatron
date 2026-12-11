@@ -21,12 +21,12 @@ fn scale_set() -> PathBuf {
     from_top("examples/learning/04_scale.yml")
 }
 
-/// Where the project's tools keep their working files.
-const WORKING_FOLDER: &str = "/tmp/claude/llamatron/command_line_tests";
+/// Where these tests keep their exports, in the top folder's scratch folder, which git ignores.
+const WORKING_FOLDER: &str = "scratch/command_line_tests";
 
 /// A fresh folder for one test's exports, under the project's folder for working files, emptied first.
 fn fresh_folder(name: &str) -> PathBuf {
-    let folder = Path::new(WORKING_FOLDER).join(name);
+    let folder = from_top(WORKING_FOLDER).join(name);
     let _ = std::fs::remove_dir_all(&folder);
     folder
 }

@@ -19,7 +19,8 @@ set -eu
 # Run from the top folder, the one above this script's folder's, wherever it is started from.
 cd "$(dirname "$0")/../.."
 
-problems=$(mktemp /tmp/claude-repository.XXXXXX)
+mkdir -p scratch
+problems=$(mktemp scratch/repository.XXXXXX)
 trap 'rm -f "$problems"' EXIT
 
 # The license header and the scripts' first line, every file read in one pass.
@@ -56,7 +57,7 @@ done
     echo CLAUDE.md
     echo README.md
     find docs development/developer_docs -name '*.md'
-    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*'
+    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*' ! -path '*/plans/*'
 } | while read -r document; do
     grep -oE '`(src|test|development|user_scripts|examples|docs)/[A-Za-z0-9_./-]+\.(py|rs|toml|yml|svg|sh|md|mid|als|ly)`' "$document" \
         | tr -d '`' | sort -u | while read -r path; do
@@ -70,7 +71,7 @@ generic_folders='tests tables'
 folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
 {
     echo CLAUDE.md
-    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*'
+    find .claude -name '*.md' ! -path '*/synthesis/*' ! -path '*/worktrees/*' ! -path '*/research/*' ! -path '*/plans/*'
     find development/developer_docs -name '*.md'
 } | while read -r document; do
     grep -oE '`[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*/`' "$document" | tr -d '`' | sort -u | while read -r named; do

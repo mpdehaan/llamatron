@@ -34,7 +34,8 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 TAB="$(printf '\t')"
-work=$(mktemp -d /tmp/claude-prune.XXXXXX)
+mkdir -p scratch
+work=$(mktemp -d scratch/prune.XXXXXX)
 trap 'rm -rf "$work"' EXIT
 
 # Every file under a folder with its modification time and size, a line each: time, size, path. macOS's stat and
