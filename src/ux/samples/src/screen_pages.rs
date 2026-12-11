@@ -16,6 +16,7 @@ use crate::constants::{
     CAPTION_PARTS, CHOSEN_EDGE, CURSOR, EDGES, LIGHT_RULE, LIST_COLUMN_GAP, RULE_LENGTH,
     SIDES_LINES, TAB_EDGE, TAB_ROW_LINES, TOGGLES_ON, TOGGLE_OFF,
 };
+use crate::tab_ids::tab_id;
 use crate::targets::Targets;
 
 /// A boxed label of a row of tabs or sides: its title, its toggle where it has one, whether it is chosen, and whether
@@ -87,9 +88,19 @@ fn labels(row: &[char], under: Option<&[char]>) -> Vec<BoxedLabel> {
     found
 }
 
-fn label(targets: &mut Targets, boxed: BoxedLabel) -> TabLabel {
+/// A tab or a side, by its kind, its target the next; none for a title of no kind known.
+fn label(targets: &mut Targets, boxed: BoxedLabel, color: PageColor) -> Option<TabLabel> {
     let BoxedLabel { title, is_on, is_chosen, is_group_start } = boxed;
-    TabLabel { target: targets.next_target(), title, is_chosen, is_group_start, is_on }
+    let id = tab_id(&title, color)?;
+    Some(TabLabel { target: targets.next_target(), id, title, is_chosen, is_group_start, is_on })
+}
+
+/// The titles of the row of tabs a screen shows, where it has one.
+pub fn tab_titles(lines: &[String]) -> Vec<String> {
+    let Some(row) = tab_row(lines) else {
+        return Vec::new();
+    };
+    labels(&cells_of(&lines[row]), None).into_iter().map(|boxed| boxed.title).collect()
 }
 
 fn cells_of(line: &str) -> Vec<char> {
@@ -106,19 +117,19 @@ pub fn tab_row(lines: &[String]) -> Option<usize> {
 }
 
 /// A screen's sides: the boxed row over its tabs, the chosen side's box doubled.
-fn sides(lines: &[String], targets: &mut Targets) -> Vec<TabLabel> {
+fn sides(lines: &[String], targets: &mut Targets, color: PageColor) -> Option<Vec<TabLabel>> {
     let row = SIDES_LINES.filter_map(|at| lines.get(at)).find(|line| {
         line.contains(CHOSEN_EDGE) && line.trim_start().starts_with([CHOSEN_EDGE, TAB_EDGE, CURSOR])
     });
     let Some(row) = row else {
-        return Vec::new();
+        return Some(Vec::new());
     };
     let found = labels(&cells_of(&row.replace(CURSOR, BLANK_TEXT)), None);
     let firsts = found
         .into_iter()
         .enumerate()
         .map(|(at, boxed)| BoxedLabel { is_group_start: at == 0, ..boxed });
-    firsts.map(|boxed| label(targets, boxed)).collect()
+    firsts.map(|boxed| label(targets, boxed, color)).collect()
 }
 
 /// A tab box's lines inside its edges, from under its row of tabs to its bottom, the blank ones at either end left out.
@@ -148,16 +159,15 @@ fn grid(lines: Vec<String>) -> CharacterGrid {
     }
 }
 
-/// A page as one tab's sample, read from a screen with a tab box.
+/// A page as one tab's sample, read from a screen with a tab box; none where a tab or side is of no kind known.
 pub fn tab_sample(lines: &[String], color: PageColor) -> Option<DetailsDescription> {
     let mut targets = Targets::default();
-    let sides = sides(lines, &mut targets);
+    let sides = sides(lines, &mut targets, color)?;
     let row = tab_row(lines)?;
+    let under = lines.get(row + 1).map(|under| cells_of(under));
+    let boxed = labels(&cells_of(&lines[row]), under.as_deref());
     let tabs: Vec<TabLabel> =
-        labels(&cells_of(&lines[row]), lines.get(row + 1).map(|under| cells_of(under)).as_deref())
-            .into_iter()
-            .map(|boxed| label(&mut targets, boxed))
-            .collect();
+        boxed.into_iter().map(|boxed| label(&mut targets, boxed, color)).collect::<Option<_>>()?;
     let inner = box_lines(lines, row);
     let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     let mut page = empty_page(lines, color);

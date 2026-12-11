@@ -5,7 +5,7 @@
 //! by a tab of its patterns.
 
 use llamatron_ux::description::arrange::ArrangeDescription;
-use llamatron_ux::description::details::{DetailsDescription, PageColor, TabLabel};
+use llamatron_ux::description::details::{DetailsDescription, PageColor, TabId, TabLabel};
 use llamatron_ux::description::list::{ListCell, ListDescription, ListHeading, ListRow};
 use llamatron_ux::window::page_address::PageAddress;
 use llamatron_ux::window::targets::TargetId;
@@ -28,9 +28,9 @@ pub fn write_arrange_pages(
         let mut keys = vec![ARRANGE, UP];
         keys.extend(vec![RIGHT; *rights]);
         keys.push(ENTER);
-        let mut samples = maker.tabs(&keys, PageColor::Arrange);
+        let mut samples = maker.tabs(&keys, PageColor::Arrange)?;
         keys.extend(TO_INSTRUMENT);
-        samples.extend(maker.tabs(&keys, PageColor::Instruments));
+        samples.extend(maker.tabs(&keys, PageColor::Instruments)?);
         let address = PageAddress::Track { track: track.clone() };
         maker.write_page(&[TRACK_FILE, track], address, Samples::Tabs(same_box(samples)))?;
     }
@@ -39,7 +39,7 @@ pub fn write_arrange_pages(
         let mut keys = vec![ARRANGE];
         keys.extend(vec![DOWN; row]);
         let address = PageAddress::Scene { scene: scene_name.clone() };
-        let samples = maker.tabs(&[keys.as_slice(), &[ENTER]].concat(), PageColor::Arrange);
+        let samples = maker.tabs(&[keys.as_slice(), &[ENTER]].concat(), PageColor::Arrange)?;
         maker.write_page(&[SCENE_FILE, scene_name], address, Samples::Tabs(samples))?;
         for ((track, rights), cell) in tracks.iter().zip(&scene.cells) {
             if cell.clip.is_some() {
@@ -78,7 +78,7 @@ fn write_clip_page(
     if !shows_the_clip {
         return Err(format!("{keys:?}"));
     }
-    let tabs = maker.tabs(&[keys, &[TAB]].concat(), PageColor::Arrange);
+    let tabs = maker.tabs(&[keys, &[TAB]].concat(), PageColor::Arrange)?;
     let samples = with_patterns_tab(tabs, &clip_patterns(&lines));
     let address = PageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
     maker.write_page(&[CLIP_FILE, scene, track], address, Samples::Tabs(same_box(samples)))
@@ -101,6 +101,7 @@ fn with_patterns_tab(
 ) -> Vec<DetailsDescription> {
     let patterns_tab = TabLabel {
         target: TargetId(CLIP_PATTERNS_TAB),
+        id: TabId::Patterns,
         title: PATTERNS_TITLE.to_string(),
         is_chosen: false,
         is_group_start: true,

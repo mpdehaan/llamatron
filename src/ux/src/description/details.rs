@@ -95,16 +95,54 @@ pub enum PageColor {
     Wizard,
 }
 
-/// A tab or a side: its title, whether it is the one shown, whether it begins a group of tabs, and, for a tab that
-/// switches something on, such as a generator's, whether it is on.
+/// A tab or a side: which it is, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
+/// tab that switches something on, such as a generator's, whether it is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TabLabel {
     pub target: TargetId,
+    pub id: TabId,
     pub title: String,
     pub is_chosen: bool,
     pub is_group_start: bool,
     pub is_on: Option<bool>,
+}
+
+/// Every kind of tab and side, by the name a front end finds its icon by: a track's sides; a track's, a clip's, a
+/// scene's and an instrument's tabs; the song's, the set's; and any mixer's.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabId {
+    TrackSide,
+    InstrumentSide,
+    TrackSettings,
+    MidiCcs,
+    Chords,
+    Arp,
+    Accompaniment,
+    Musician,
+    Timing,
+    Phrasing,
+    Hocket,
+    Drift,
+    Shapes,
+    MoreGenerators,
+    Patterns,
+    Settings,
+    Velocity,
+    TempoRamps,
+    ResetDraws,
+    InstrumentSettings,
+    Oscillators,
+    Envelopes,
+    Filter,
+    Amp,
+    Fx,
+    Modulators,
+    ModMatrix,
+    Voice,
+    Song,
+    File,
+    Mixer,
 }
 
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.

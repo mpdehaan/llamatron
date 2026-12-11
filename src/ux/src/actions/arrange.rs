@@ -1,45 +1,57 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's button bar: Insert scene, Fracture and Scene view, each with the tracker's key, applying where the
-//! tracker's Arrange takes that key and greyed elsewhere on the grid. A track is added by the `+` column and moved by
-//! dragging, a pattern made in the sidebar's Patterns mode, so neither has a button. Scene view stays greyed until it
-//! is built (after stage 4); the others change nothing until the window holds a set.
+//! Arrange's actions, with the tracker's keys, each applying where the tracker's Arrange takes its key and greyed
+//! elsewhere on the grid: Insert scene, Fracture and Scene view are buttons; Insert track (on a track's heading) and
+//! Blank pattern (on an empty cell) are keys alone, a track being added by the `+` column and a pattern made in the
+//! sidebar. Scene view stays greyed until it is built (after stage 4); none changes anything until the window holds a
+//! set.
 
-use llamatron_strings::text::window::{
-    MSG_WINDOW_FRACTURE, MSG_WINDOW_INSERT_SCENE, MSG_WINDOW_SCENE_VIEW,
-};
+use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{
-    applies_if, ActionId, ActionPlace, ActionStanding, BarGroup, ButtonBar, UserAction,
-};
+use crate::actions::{applies_if, greyed_everywhere, ActionId, ActionStanding, UserAction};
 use crate::description::page::PageDescription;
-use crate::keys::chords::{KEY_F, KEY_I, KEY_W};
+use crate::keys::chords::KeyChord;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::UxWindow;
 
-const ON_ARRANGE_BAR: ActionPlace = ActionPlace::Bar(ButtonBar::Arrange, BarGroup::Continues);
-
-pub static ACTIONS: [UserAction; 3] = [
-    UserAction::new(ActionId::InsertScene, MSG_WINDOW_INSERT_SCENE, &[KEY_I], ON_ARRANGE_BAR).when(
-        |window| {
-            on_arrange(window, |place| {
-                matches!(place, CursorPlace::SceneHeader(_) | CursorPlace::Clip { .. })
-            })
-        },
-    ),
-    UserAction::new(ActionId::Fracture, MSG_WINDOW_FRACTURE, &[KEY_F], ON_ARRANGE_BAR)
-        .when(|window| on_arrange(window, |_| true)),
-    UserAction::new(ActionId::SceneView, MSG_WINDOW_SCENE_VIEW, &[KEY_W], ON_ARRANGE_BAR)
-        .when(|window| on_arrange(window, |_| false)),
+pub static ACTIONS: [UserAction; 5] = [
+    UserAction::new(ActionId::InsertScene, ActionTitle::INSERT_SCENE, &[KeyChord::I])
+        .when(on_scene_or_clip),
+    UserAction::new(ActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[KeyChord::I])
+        .when(on_track_heading),
+    UserAction::new(ActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[KeyChord::B])
+        .when(on_empty_cell),
+    UserAction::new(ActionId::Fracture, ActionTitle::FRACTURE, &[KeyChord::F]),
+    UserAction::new(ActionId::SceneView, ActionTitle::SCENE_VIEW, &[KeyChord::W])
+        .when(greyed_everywhere),
 ];
 
-/// An Arrange action's standing: applying where the cursor is on a place it acts on, greyed elsewhere on Arrange,
-/// absent on any other page.
-fn on_arrange(window: &UxWindow, acts_on: fn(&CursorPlace) -> bool) -> ActionStanding {
+/// Applying where the cursor is on Arrange's place that is one of a kind, greyed elsewhere.
+fn on_place(
+    window: &UxWindow,
+    is_kind: fn(&PageDescription, &CursorPlace) -> bool,
+) -> ActionStanding {
     let page = window.describe_page();
-    if !matches!(page, PageDescription::Arrange(_)) {
-        return ActionStanding::Absent;
-    }
-    applies_if(page.cursor_place().is_some_and(|place| acts_on(&place)))
+    applies_if(page.cursor_place().is_some_and(|place| is_kind(&page, &place)))
+}
+
+fn on_scene_or_clip(window: &UxWindow) -> ActionStanding {
+    on_place(window, |_, place| {
+        matches!(place, CursorPlace::SceneHeader(_) | CursorPlace::Clip { .. })
+    })
+}
+
+fn on_track_heading(window: &UxWindow) -> ActionStanding {
+    on_place(window, |_, place| matches!(place, CursorPlace::TrackHeader(_)))
+}
+
+/// Applying where the cursor is on a cell of the grid with no clip in it.
+fn on_empty_cell(window: &UxWindow) -> ActionStanding {
+    on_place(window, |page, place| match (page, place) {
+        (PageDescription::Arrange(arrange), CursorPlace::Clip { track, scene }) => {
+            arrange.clip_at(track, scene).is_none()
+        }
+        _ => false,
+    })
 }

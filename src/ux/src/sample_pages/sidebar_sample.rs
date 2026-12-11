@@ -8,7 +8,7 @@ use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
 
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
-use crate::description::sidebar::{ButtonDescription, SidebarDescription, SidebarMode};
+use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
 use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
@@ -22,11 +22,11 @@ pub struct SidebarSample {
     pub lists: Vec<ModeList>,
 }
 
-/// One mode's list, by the mode's title: its groups of rows.
+/// One mode's list: its groups of rows.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModeList {
-    pub mode: String,
+    pub mode: ModeId,
     pub groups: Vec<RowGroup>,
 }
 
@@ -39,19 +39,19 @@ pub struct RowGroup {
 }
 
 impl SidebarSample {
-    /// The title of the mode shown where none is chosen: the one the sample shows.
-    pub fn first_mode(&self) -> &str {
-        self.modes.iter().find(|mode| mode.is_chosen).map_or("", |mode| mode.title.as_str())
+    /// The mode shown where none is chosen: the one the sample shows.
+    pub fn first_mode(&self) -> Option<ModeId> {
+        self.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)
     }
 
     /// The sidebar as it shows now: the mode chosen, its group's rows whose name holds the filter's text whatever its
     /// letters' case, and its cursor on a row where one is given, else on the first.
     pub fn describe(&self, state: &SidebarState) -> SidebarDescription {
-        let mode = state.mode.as_deref().unwrap_or_else(|| self.first_mode());
+        let mode = state.mode.or_else(|| self.first_mode());
         let modes = self
             .modes
             .iter()
-            .map(|shown| SidebarMode { is_chosen: shown.title == mode, ..shown.clone() });
+            .map(|shown| SidebarMode { is_chosen: Some(shown.id) == mode, ..shown.clone() });
         let groups = self.groups(mode);
         let group = groups.get(state.group % groups.len().max(1));
         let filter = state.filter.to_lowercase();
@@ -82,16 +82,16 @@ impl SidebarSample {
         TargetId(last + 1)
     }
 
-    /// The mode a target stands for, by its title.
-    pub fn mode_of(&self, target: TargetId) -> Option<&str> {
-        self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.title.as_str())
+    /// The mode a target stands for.
+    pub fn mode_of(&self, target: TargetId) -> Option<ModeId> {
+        self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.id)
     }
 
     /// A mode's groups of rows; none for a mode the sample has no list for.
-    fn groups(&self, mode: &str) -> &[RowGroup] {
+    fn groups(&self, mode: Option<ModeId>) -> &[RowGroup] {
         self.lists
             .iter()
-            .find(|list| list.mode == mode)
+            .find(|list| Some(list.mode) == mode)
             .map(|list| list.groups.as_slice())
             .unwrap_or_default()
     }

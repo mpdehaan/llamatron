@@ -4,6 +4,8 @@
 //! The set the samples are made from, the screen they are read on, the keys that reach each page, and the marks the
 //! tracker draws with that the reading looks for.
 
+use llamatron_ux::description::sidebar::ModeId;
+
 /// The set, from this crate's folder, and the screen it is drawn on: wide enough that no tab box hides a column, tall
 /// enough that none hides a row.
 pub const SET: &str =
@@ -104,29 +106,22 @@ pub const NEW_GROUP: &str = "+ New";
 pub const DRAW_MARKS: [char; 2] = ['+', '-'];
 pub const DRAW_END: char = 'D';
 pub const DRAW_NAME_CELLS: usize = 2;
-/// The words of the sidebar's modes, by which its lists are found, and the one row of the Set mode.
-pub const SET_MODE: &str = "Set";
-pub const SONG_MODE: &str = "Song";
-pub const SCALES_MODE: &str = "Scales";
-pub const GROOVES_MODE: &str = "Grooves";
-pub const MIXERS_MODE: &str = "Mixers";
-pub const GENERATORS_MODE: &str = "Generators";
-pub const DRAWS_MODE: &str = "Draws";
+/// The Set mode's one row.
 pub const SET_ROW: &str = "File/Global";
-pub const PATTERNS_MODE: &str = "Patterns";
-/// The sidebar's modes, each its key on the tracker's main screen and its title, in the sidebar's order; their targets
-/// count from the first, the box their list is filtered by takes the one past the group's, and the Patterns mode is
-/// shown first.
-pub const MODES: [(&str, &str); 8] = [
-    ("F", SET_MODE),
-    ("S", SONG_MODE),
-    ("Z", SCALES_MODE),
-    ("P", PATTERNS_MODE),
-    ("V", GROOVES_MODE),
-    ("M", MIXERS_MODE),
-    ("G", GENERATORS_MODE),
-    ("D", DRAWS_MODE),
+/// The sidebar's modes, each its key on the tracker's main screen, its title and its name, in the sidebar's order;
+/// their targets count from the first, the box their list is filtered by takes the one past the group's, and the
+/// Patterns mode is shown first.
+pub const MODES: [(&str, &str, ModeId); 8] = [
+    ("F", "Set", ModeId::Set),
+    ("S", "Song", ModeId::Song),
+    ("Z", "Scales", ModeId::Scales),
+    ("P", "Patterns", ModeId::Patterns),
+    ("V", "Grooves", ModeId::Grooves),
+    ("M", "Mixers", ModeId::Mixers),
+    ("G", "Generators", ModeId::Generators),
+    ("D", "Draws", ModeId::Draws),
 ];
+pub const FIRST_SHOWN_MODE: ModeId = ModeId::Patterns;
 pub const FIRST_MODE_TARGET: u32 = 900;
 pub const FILTER_TARGET: u32 = 929;
 /// The names of a pattern's two views, in the order the tracker shows them: the piano roll, then, on Tab, the steps.
@@ -144,4 +139,6 @@ pub const MIXER_FILE: &str = "mixer";
 pub const DRAW_FILE: &str = "draw";
 pub const SET_FILE_NAME: &str = "set";
 pub const NAME_JOIN: char = '_';
+/// What parts the titles of a page's tabs where one is of no kind known, in the refusal that names them.
+pub const TITLES_JOINED: &str = ", ";
 pub const NAME_MARK: char = '-';

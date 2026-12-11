@@ -31,14 +31,10 @@ struct CursorWords {
     is_sidebar_in_view: bool,
 }
 
-/// The sidebar's modes with what each says under the pointer, as the page draws it (`Sidebar.tsx`).
+/// The sidebar's modes with what each says under the pointer.
 fn modes() -> Vec<(String, String)> {
     let sample: SidebarSample = SampleFile::Sidebar.read();
-    sample
-        .modes
-        .into_iter()
-        .map(|mode| (format!("{} ({})", mode.title, mode.letter), mode.title))
-        .collect()
+    sample.modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
 }
 
 /// A mode's icon clicked, by what it says under the pointer: the sidebar it then shows.

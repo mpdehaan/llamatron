@@ -75,6 +75,7 @@ pub const CONTROL_LETTERS: [(&str, &str); 7] = [
 
 /// The letters and the mark the window's actions are pressed with, each its own name.
 pub const A: &str = "a";
+pub const B: &str = "b";
 pub const D: &str = "d";
 pub const E: &str = "e";
 pub const F: &str = "f";
@@ -91,3 +92,7 @@ pub const S: &str = "s";
 pub const W: &str = "w";
 pub const X: &str = "x";
 pub const PERIOD: &str = ".";
+/// The keys the menu bar's shortcuts are pressed with beside Command, each its own name.
+pub const Q: &str = "q";
+pub const Z: &str = "z";
+pub const SLASH: &str = "/";

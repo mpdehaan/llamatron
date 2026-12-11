@@ -8,7 +8,7 @@
 
 use std::fs;
 
-use llamatron_ux::actions::edit::SystemItem;
+use llamatron_ux::actions::menus::SystemItem;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
 use serde::Deserialize;

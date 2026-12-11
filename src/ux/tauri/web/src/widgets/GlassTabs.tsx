@@ -32,7 +32,7 @@ export function GlassTabs({ labels, kind, cursor }: { labels: TabLabel[]; kind: 
       </span>
       <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
         {labels.map((tab) => {
-          const icon = TAB_ICONS[tab.title];
+          const icon = TAB_ICONS[tab.id];
           return (
             <span class={tabClass(tab, cursor)} data-target={tab.target}>
               {icon && <Icon icon={icon} />}

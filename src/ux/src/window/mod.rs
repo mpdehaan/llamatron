@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `UxWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
-//! the window shows now, and what moves at the screen's rate; and the menu bar the engine builds the system's from.
+//! the window shows now, and what moves at the screen's rate.
 
 pub mod cursor_place;
 pub mod engine_request;
@@ -15,11 +15,11 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
-use crate::actions::edit::system_items_taken;
-use crate::actions::{ActionId, ActionScope, ActionStanding, ButtonBar, UserAction};
+use crate::actions::bars::{PAGE_BARS, SIDEBAR_FOOT, TOP_BAR};
+use crate::actions::menus::system_items_taken;
+use crate::actions::{action_for, find, standing, ActionId, ActionScope, ActionStanding};
 use crate::description::button_bar::bar_buttons;
 use crate::description::info_bar::InfoBarDescription;
-use crate::description::menu_bar::{menu_bar, MenuBarDescription};
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -27,7 +27,6 @@ use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
 use crate::keys::constants::ENTER;
 use crate::keys::key_names::tracker_key;
-use crate::keys::resolver::action_for;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{sidebar_step, SampleMove};
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
@@ -132,13 +131,13 @@ impl UxWindow {
         self.revision += 1;
         let page = self.describe_page();
         let mut sidebar = self.sidebar();
-        sidebar.buttons = bar_buttons(self, &[ButtonBar::SidebarFoot]);
+        sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         let mut top_bar = self.samples.top_bar().clone();
         top_bar.breadcrumbs = self.trail.breadcrumbs();
-        top_bar.buttons = bar_buttons(self, &[ButtonBar::Top]);
+        top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
         let mut info_bar = self.notice.clone();
         info_bar.view = self.samples.view_name(self.page_address()).map(str::to_string);
-        info_bar.buttons = bar_buttons(self, &ButtonBar::PAGE_BARS);
+        info_bar.buttons = bar_buttons(self, &PAGE_BARS);
         let taken = system_items_taken(self);
         let described = &mut self.described;
         WindowDescription {
@@ -155,11 +154,6 @@ impl UxWindow {
     /// What moves at the screen's rate: each light's state and the clock.
     pub fn lights(&self) -> LightReport {
         self.samples.lights().clone()
-    }
-
-    /// The menu bar where the person is, for the engine to build the system's from and grey its items.
-    pub fn menu_bar(&self) -> MenuBarDescription {
-        menu_bar(self)
     }
 
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
@@ -260,9 +254,8 @@ impl UxWindow {
 
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
     fn act(&mut self, id: ActionId) -> Vec<EngineRequest> {
-        let applying =
-            UserAction::find(id).filter(|action| action.standing(self) == ActionStanding::Applies);
-        applying.map(|action| action.perform(self)).unwrap_or_default()
+        let applying = find(id).filter(|_| standing(self, id) == ActionStanding::Applies);
+        applying.map(|(_, action)| action.perform(self)).unwrap_or_default()
     }
 
     /// A click with the main button: on the program's name or the back icon it goes home to Arrange; on a mode of
@@ -276,9 +269,9 @@ impl UxWindow {
         let sample = self.samples.sidebar_sample();
         if press.target == self.samples.top_bar().home.target {
             self.trail.close_all();
-        } else if let Some(mode) = sample.mode_of(press.target).map(str::to_string) {
+        } else if let Some(mode) = sample.mode_of(press.target) {
             self.is_in_sidebar = true;
-            self.sidebar.choose_mode(&mode);
+            self.sidebar.choose_mode(mode);
         } else if press.target == sample.group_target() {
             self.is_in_sidebar = true;
             self.sidebar.show_next_group();
@@ -313,7 +306,7 @@ impl UxWindow {
     /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
     fn open_sidebar_row(&mut self) {
         let sidebar = self.sidebar();
-        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.title.clone());
+        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
         if let (Some(mode), Some(CursorPlace::Row(name))) = (mode, sidebar.list.cursor_place()) {
             self.open(PageAddress::Item { mode, name });
         }

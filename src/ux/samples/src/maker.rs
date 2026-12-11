@@ -11,8 +11,10 @@ use llamatron_ux::sample_pages::page_sample::{PageFile, PageView};
 use llamatron_ux::window::page_address::PageAddress;
 use serde::Serialize;
 
-use crate::constants::{JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES};
-use crate::screen_pages::{rows_of, tab_row, tab_sample};
+use crate::constants::{
+    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES, TITLES_JOINED,
+};
+use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
 use crate::screens::ScreenReader;
 
 /// The screens' reader, the folder the samples are written into, and how many files are written.
@@ -33,15 +35,17 @@ impl SampleMaker {
     }
 
     /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each
-    /// sample with the rows of the page's tallest tab.
-    pub fn tabs(&self, keys: &[&str], color: PageColor) -> Vec<DetailsDescription> {
+    /// sample with the rows of the page's tallest tab. Refused where a tab or side is of no kind known.
+    pub fn tabs(&self, keys: &[&str], color: PageColor) -> Result<Vec<DetailsDescription>, String> {
         let mut samples: Vec<DetailsDescription> = Vec::new();
         let mut pressed = keys.to_vec();
         for _ in 0..MOST_TABS {
             let lines = self.screen(&pressed);
-            let Some(sample) = tab_row(&lines).and_then(|_| tab_sample(&lines, color)) else {
+            if tab_row(&lines).is_none() {
                 break;
-            };
+            }
+            let unknown = || tab_titles(&lines).join(TITLES_JOINED);
+            let sample = tab_sample(&lines, color).ok_or_else(unknown)?;
             let title = sample.chosen_tab().map(|tab| tab.title.clone());
             if samples.iter().any(|seen| seen.chosen_tab().map(|tab| tab.title.clone()) == title) {
                 break;
@@ -49,7 +53,7 @@ impl SampleMaker {
             samples.push(sample);
             pressed.push(PAGEDOWN);
         }
-        same_box(samples)
+        Ok(same_box(samples))
     }
 
     /// Write a page's file, its tabs' or its views' samples, named by its kind and its object's names.

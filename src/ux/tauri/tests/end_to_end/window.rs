@@ -112,7 +112,7 @@ fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
 #[test]
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn one_key_on_the_stress_table_repaints_every_cell_inside_the_budget() {
-    let mut door = PageDoor::in_window_on(SampleStart::StressTable);
+    let mut door = PageDoor::in_window_on(&SampleStart::StressTable);
     let keys = vec!["ArrowDown".into()];
     assert_inside_the_budget(&door.ask(&DoorStep::Press { keys, count: PRESSES }));
 }

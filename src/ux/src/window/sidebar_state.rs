@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where the person is in the sidebar.
 
+use crate::description::sidebar::ModeId;
 use crate::window::cursor_place::CursorPlace;
 
-/// The sidebar's mode, by its title, none until one is chosen; which of its groups the list shows; the row its cursor
-/// is on, none until it is put on one; and the text its list is filtered by.
+/// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
+/// until it is put on one; and the text its list is filtered by.
 #[derive(Default)]
 pub struct SidebarState {
-    pub mode: Option<String>,
+    pub mode: Option<ModeId>,
     pub group: usize,
     pub cursor: Option<CursorPlace>,
     pub filter: String,
@@ -17,8 +18,8 @@ pub struct SidebarState {
 
 impl SidebarState {
     /// Show a mode, its first group's list, the cursor on its first row.
-    pub fn choose_mode(&mut self, mode: &str) {
-        self.mode = Some(mode.to_string());
+    pub fn choose_mode(&mut self, mode: ModeId) {
+        self.mode = Some(mode);
         self.group = 0;
         self.cursor = None;
     }

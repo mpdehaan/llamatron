@@ -21,7 +21,7 @@ use std::io::{BufRead, BufReader, Lines, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use llamatron_ux::actions::edit::SystemItem;
+use llamatron_ux::actions::menus::SystemItem;
 use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::window::UxWindow;
@@ -182,7 +182,7 @@ impl PageDoor {
     }
 
     /// The program started on a sample, as its command line opens it, its window open.
-    pub fn in_window_on(sample: SampleStart) -> PageDoor {
+    pub fn in_window_on(sample: &SampleStart) -> PageDoor {
         let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
         command.args([SAMPLE_OPTION, sample.name()]);
         PageDoor::start(command, None)

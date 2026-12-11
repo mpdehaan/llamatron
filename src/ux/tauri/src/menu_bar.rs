@@ -1,31 +1,30 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The system's menu bar, built from the window's description of it: llamatron's menus with their items and
-//! shortcuts, the Window menu and Edit's Cut, Copy, Paste and Delete the system's own, the Help menu where the system
-//! puts its search. Each of llamatron's items is named by its action, sent back to the window as an input when chosen,
-//! and greyed afresh after every input.
+//! The system's menu bar, built from the window's menu tree: llamatron's menus with their items and shortcuts, the
+//! Window menu and Edit's Cut, Copy, Paste and Delete the system's own, the Help menu where the system puts its search.
+//! Each of llamatron's items is named by its action, sent back to the window as an input when chosen, and greyed
+//! afresh after every input by its action's standing.
 
-use llamatron_ux::actions::edit::SystemItem;
-use llamatron_ux::actions::{ActionId, MenuPlace, MenuShortcut, ShortcutKey};
-use llamatron_ux::description::menu_bar::{
-    MenuBarDescription, MenuDescription, MenuEntry, MenuItemDescription,
-};
+use llamatron_ux::actions::menus::{Menu, MenuEntry, MenuKind, Shortcut, SystemItem, MENU_BAR};
+use llamatron_ux::actions::{find, standing, ActionId, ActionStanding};
 use llamatron_ux::window::input::{ChosenAction, UserInput};
 use serde_json::Value;
 use tauri::menu::{
-    IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu, HELP_SUBMENU_ID,
-    WINDOW_SUBMENU_ID,
+    IsMenuItem, Menu as SystemMenu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
+    HELP_SUBMENU_ID, WINDOW_SUBMENU_ID,
 };
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::commands::push;
 use crate::session_thread::SessionThread;
 
-/// The words of a shortcut as the menu reads them, joined by `+`.
+/// The words of a shortcut as the menu reads them, joined by `+`, and the one key whose word is not its own name
+/// upper-cased.
 const COMMAND: &str = "Cmd";
 const SHIFT: &str = "Shift";
 const JOINED: &str = "+";
+const SLASH: (&str, &str) = ("/", "Slash");
 /// A menu can always be opened; only its items are greyed.
 const IS_MENU_ENABLED: bool = true;
 
@@ -34,59 +33,66 @@ pub(crate) struct MenuItems<R: Runtime> {
     items: Vec<(ActionId, MenuItem<R>)>,
 }
 
-/// The menu bar built from the window's description and set as the program's.
+/// The menu bar built from the window's menu tree and set as the program's, each item greyed as the window stands.
 pub(crate) fn install_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let session = app.state::<SessionThread>();
-    let description: MenuBarDescription = session
-        .run(|window| window.menu_bar())
-        .map_err(|_| tauri::Error::FailedToReceiveMessage)?;
     let mut items = Vec::new();
-    let menus = description
-        .menus
+    let menus = MENU_BAR
         .iter()
         .map(|menu| submenu(app, menu, &mut items))
         .collect::<tauri::Result<Vec<_>>>()?;
     let shown: Vec<&dyn IsMenuItem<R>> =
         menus.iter().map(|menu| -> &dyn IsMenuItem<R> { menu }).collect();
-    app.set_menu(Menu::with_items(app, &shown)?)?;
+    app.set_menu(SystemMenu::with_items(app, &shown)?)?;
     app.manage(MenuItems { items });
+    grey_menu_items(app);
     Ok(())
 }
 
 /// A menu with its entries; the Window menu the system's own.
 fn submenu<R: Runtime>(
     app: &AppHandle<R>,
-    menu: &MenuDescription,
+    menu: &Menu,
     items: &mut Vec<(ActionId, MenuItem<R>)>,
 ) -> tauri::Result<Submenu<R>> {
-    let built = match menu.place {
-        MenuPlace::Window => return window_menu(app, &menu.title),
-        MenuPlace::Help => Submenu::with_id(app, HELP_SUBMENU_ID, &menu.title, IS_MENU_ENABLED)?,
-        _ => Submenu::new(app, &menu.title, IS_MENU_ENABLED)?,
+    let built = match menu.kind {
+        MenuKind::SystemWindow => return window_menu(app, menu.title),
+        MenuKind::SystemHelp => {
+            Submenu::with_id(app, HELP_SUBMENU_ID, menu.title, IS_MENU_ENABLED)?
+        }
+        MenuKind::Own => Submenu::new(app, menu.title, IS_MENU_ENABLED)?,
     };
-    for entry in &menu.entries {
+    for entry in menu.entries {
         match entry {
-            MenuEntry::Item(item) => match SystemItem::of(item.action) {
-                Some(system) => built.append(&system_item(app, system, &item.title)?)?,
-                None => {
-                    let made = own_item(app, item)?;
-                    built.append(&made)?;
-                    items.push((item.action, made));
-                }
-            },
-            MenuEntry::Menu(under) => built.append(&submenu(app, under, items)?)?,
+            MenuEntry::Item(action, shortcut) => {
+                let made = own_item(app, *action, *shortcut)?;
+                built.append(&made)?;
+                items.push((*action, made));
+            }
+            MenuEntry::Under(under) => built.append(&submenu(app, under, items)?)?,
+            MenuEntry::System(system) => built.append(&system_item(app, *system)?)?,
         }
     }
     Ok(built)
 }
 
+/// The title of an action's item.
+fn title(action: ActionId) -> &'static str {
+    find(action).map_or("", |(_, found)| found.title)
+}
+
 /// One of llamatron's own items, named by its action, with its shortcut.
 fn own_item<R: Runtime>(
     app: &AppHandle<R>,
-    item: &MenuItemDescription,
+    action: ActionId,
+    shortcut: Option<Shortcut>,
 ) -> tauri::Result<MenuItem<R>> {
-    let shortcut = item.shortcut.map(accelerator);
-    MenuItem::with_id(app, item_id(item.action), &item.title, !item.is_greyed, shortcut)
+    MenuItem::with_id(
+        app,
+        item_id(action),
+        title(action),
+        IS_MENU_ENABLED,
+        shortcut.map(accelerator),
+    )
 }
 
 /// The system's own Edit item under its action's title, with the system's shortcut. The system greys it and sends it
@@ -94,9 +100,8 @@ fn own_item<R: Runtime>(
 fn system_item<R: Runtime>(
     app: &AppHandle<R>,
     system: SystemItem,
-    title: &str,
 ) -> tauri::Result<PredefinedMenuItem<R>> {
-    let title = Some(title);
+    let title = Some(title(system.action()));
     match system {
         SystemItem::Cut => PredefinedMenuItem::cut(app, title),
         SystemItem::Copy => PredefinedMenuItem::copy(app, title),
@@ -129,20 +134,24 @@ pub(crate) fn choose_menu_item<R: Runtime>(app: &AppHandle<R>, event: &MenuEvent
     }
 }
 
-/// Each item greyed or not as the window now says; nothing where the program has no menu bar, as in the tests.
+/// Each item greyed or not as its action now stands; nothing where the program has no menu bar, as in the tests.
 pub(crate) fn grey_menu_items<R: Runtime>(app: &AppHandle<R>) {
     let Some(built) = app.try_state::<MenuItems<R>>() else {
         return;
     };
+    let actions: Vec<ActionId> = built.items.iter().map(|(action, _)| *action).collect();
     let session = app.state::<SessionThread>();
-    let Ok(description) = session.run(|window| window.menu_bar()) else {
+    let asked = session.run(move |window| {
+        actions
+            .iter()
+            .map(|action| standing(window, *action) == ActionStanding::Applies)
+            .collect::<Vec<_>>()
+    });
+    let Ok(applying) = asked else {
         return;
     };
-    for item in description.items() {
-        let handle = built.items.iter().find(|(action, _)| *action == item.action);
-        if let Some((_, handle)) = handle {
-            let _ = handle.set_enabled(!item.is_greyed);
-        }
+    for ((_, handle), applies) in built.items.iter().zip(applying) {
+        let _ = handle.set_enabled(applies);
     }
 }
 
@@ -152,26 +161,15 @@ fn item_id(action: ActionId) -> String {
     named.and_then(|name| name.as_str().map(str::to_string)).unwrap_or_default()
 }
 
-/// A shortcut in the words the menu reads.
-fn accelerator(shortcut: MenuShortcut) -> String {
-    let command = shortcut.is_command.then_some(COMMAND);
-    let shift = shortcut.is_shifted.then_some(SHIFT);
-    let words: Vec<&str> =
-        [command, shift, Some(key_word(shortcut.key))].into_iter().flatten().collect();
+/// A shortcut in the words the menu reads: its key by its name upper-cased, the slash by its word.
+fn accelerator(shortcut: Shortcut) -> String {
+    let (modifiers, key): (&[&str], &str) = match shortcut {
+        Shortcut::Command(key) => (&[COMMAND], key),
+        Shortcut::ShiftCommand(key) => (&[COMMAND, SHIFT], key),
+        Shortcut::Alone(key) => (&[], key),
+    };
+    let word = if key == SLASH.0 { SLASH.1.to_string() } else { key.to_uppercase() };
+    let mut words: Vec<String> = modifiers.iter().map(|modifier| (*modifier).to_string()).collect();
+    words.push(word);
     words.join(JOINED)
-}
-
-/// A shortcut's key in the words the menu reads.
-fn key_word(key: ShortcutKey) -> &'static str {
-    match key {
-        ShortcutKey::C => "C",
-        ShortcutKey::O => "O",
-        ShortcutKey::Q => "Q",
-        ShortcutKey::S => "S",
-        ShortcutKey::V => "V",
-        ShortcutKey::X => "X",
-        ShortcutKey::Z => "Z",
-        ShortcutKey::Slash => "Slash",
-        ShortcutKey::F3 => "F3",
-    }
 }

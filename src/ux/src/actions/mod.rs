@@ -1,32 +1,33 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The one table of everything a person can do in the window, a file a menu or a button bar. Each action is declared
-//! once: its title, the keys it is pressed with (the tracker's own), its one place (a menu item with its shortcut, a
-//! button on a bar, or a key alone), where it applies, and what it does. What a key does, the menu bar, the button
-//! bars and the keys list all come from this table.
+//! The one table of everything a person can do in the window, a file for each part of the window whose actions they
+//! are: an action is declared once, one line, with its title, the keys it is pressed with (the tracker's own), where
+//! it applies and what it does. Which bar shows which buttons is `bars`, the menu bar's tree is `menus`; what a key
+//! does, the button bars, the menu bar and the keys list all come from these.
 
 pub mod arrange;
-pub mod edit;
-pub mod everywhere;
+pub mod bars;
 pub mod instrument;
+pub mod menus;
 pub mod pattern;
 pub mod sidebar;
-pub mod transport;
+pub mod window;
 
 #[cfg(test)]
 mod tests;
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
-    MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_NOT_BUILT,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::actions::instrument::is_on_instrument_side;
+use crate::description::page::PageDescription;
+use crate::description::sidebar::ModeId;
 use crate::keys::chords::KeyChord;
 use crate::window::engine_request::EngineRequest;
 use crate::window::UxWindow;
@@ -58,6 +59,8 @@ pub enum ActionId {
     Stop,
     Silence,
     InsertScene,
+    InsertTrack,
+    BlankPattern,
     Fracture,
     SceneView,
     KeyswitchMap,
@@ -99,172 +102,80 @@ pub enum ActionScope {
     Sidebar,
 }
 
-/// A bar of buttons: the top bar's, the page's (Arrange's, an instrument's, a pattern's) and the sidebar's foot.
+/// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument
+/// side's, a pattern's page's, and the sidebar's Patterns mode's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ButtonBar {
-    Top,
-    Arrange,
-    Instrument,
-    Pattern,
-    SidebarFoot,
-}
-
-impl ButtonBar {
-    /// The bars a page shows its own buttons on.
-    pub const PAGE_BARS: [ButtonBar; 3] =
-        [ButtonBar::Arrange, ButtonBar::Instrument, ButtonBar::Pattern];
-
-    /// Where the keys must go for a button's key to reach its action.
-    fn scope(self) -> ActionScope {
-        match self {
-            ButtonBar::Top => ActionScope::Window,
-            ButtonBar::Arrange | ButtonBar::Instrument | ButtonBar::Pattern => ActionScope::Page,
-            ButtonBar::SidebarFoot => ActionScope::Sidebar,
-        }
-    }
-}
-
-/// Whether a button begins a group of its bar, set apart from the buttons before it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BarGroup {
-    Continues,
-    Starts,
-}
-
-/// The menus of the menu bar, each with its title and the menu it opens from, none for those on the bar itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MenuPlace {
-    App,
-    File,
-    Export,
-    ExportMidi,
-    Edit,
+pub enum ActionOwner {
     Window,
-    Help,
+    Arrange,
+    InstrumentSide,
+    Pattern,
+    PatternsMode,
 }
 
-impl MenuPlace {
-    /// The menus on the bar, in its order.
-    pub const ON_BAR: [MenuPlace; 5] =
-        [MenuPlace::App, MenuPlace::File, MenuPlace::Edit, MenuPlace::Window, MenuPlace::Help];
+impl ActionOwner {
+    /// The owners, in the order a key is matched: the window's own first.
+    pub const ALL: [ActionOwner; 5] = [
+        ActionOwner::Window,
+        ActionOwner::Arrange,
+        ActionOwner::InstrumentSide,
+        ActionOwner::Pattern,
+        ActionOwner::PatternsMode,
+    ];
 
-    pub fn title(self) -> &'static str {
+    /// Its actions, in the order a key is matched.
+    pub fn actions(self) -> &'static [UserAction] {
         match self {
-            MenuPlace::App => MSG_WINDOW_MENU_APP,
-            MenuPlace::File => MSG_WINDOW_MENU_FILE,
-            MenuPlace::Export => PageName::EXPORT,
-            MenuPlace::ExportMidi => MSG_MIDI_EXPORT_HEADING,
-            MenuPlace::Edit => MSG_WINDOW_MENU_EDIT,
-            MenuPlace::Window => MSG_WINDOW_MENU_WINDOW,
-            MenuPlace::Help => MSG_WINDOW_MENU_HELP,
+            ActionOwner::Window => &window::ACTIONS,
+            ActionOwner::Arrange => &arrange::ACTIONS,
+            ActionOwner::InstrumentSide => &instrument::ACTIONS,
+            ActionOwner::Pattern => &pattern::ACTIONS,
+            ActionOwner::PatternsMode => &sidebar::ACTIONS,
         }
     }
 
-    /// The menu this one opens from.
-    pub fn parent(self) -> Option<MenuPlace> {
+    /// Whether its page, or its sidebar mode, is the one shown.
+    pub fn is_shown(self, window: &UxWindow) -> bool {
         match self {
-            MenuPlace::Export => Some(MenuPlace::File),
-            MenuPlace::ExportMidi => Some(MenuPlace::Export),
-            MenuPlace::App
-            | MenuPlace::File
-            | MenuPlace::Edit
-            | MenuPlace::Window
-            | MenuPlace::Help => None,
+            ActionOwner::Window => true,
+            ActionOwner::Arrange => matches!(window.describe_page(), PageDescription::Arrange(_)),
+            ActionOwner::InstrumentSide => is_on_instrument_side(window),
+            ActionOwner::Pattern => window.page_address().is_pattern(),
+            ActionOwner::PatternsMode => window
+                .sidebar()
+                .modes
+                .iter()
+                .any(|mode| mode.is_chosen && mode.id == ModeId::Patterns),
         }
     }
 
-    /// The menu opening from `menu` that this one is, or opens from in turn; none where this one is not under it.
-    pub fn under(self, menu: MenuPlace) -> Option<MenuPlace> {
-        let mut place = self;
-        while let Some(parent) = place.parent() {
-            if parent == menu {
-                return Some(place);
+    /// Where the keys must go to reach its actions.
+    pub fn key_scope(self) -> ActionScope {
+        match self {
+            ActionOwner::Window => ActionScope::Window,
+            ActionOwner::Arrange | ActionOwner::InstrumentSide | ActionOwner::Pattern => {
+                ActionScope::Page
             }
-            place = parent;
+            ActionOwner::PatternsMode => ActionScope::Sidebar,
         }
-        None
     }
 }
 
-/// A menu item's shortcut: its key, with Command and with Shift or not.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MenuShortcut {
-    pub key: ShortcutKey,
-    pub is_command: bool,
-    pub is_shifted: bool,
-}
-
-impl MenuShortcut {
-    /// Command and a key.
-    pub const fn command(key: ShortcutKey) -> MenuShortcut {
-        MenuShortcut { key, is_command: true, is_shifted: false }
-    }
-
-    /// Shift, Command and a key.
-    pub const fn shifted_command(key: ShortcutKey) -> MenuShortcut {
-        MenuShortcut { key, is_command: true, is_shifted: true }
-    }
-
-    /// A key alone.
-    pub const fn alone(key: ShortcutKey) -> MenuShortcut {
-        MenuShortcut { key, is_command: false, is_shifted: false }
-    }
-}
-
-/// The keys a menu item's shortcut is made with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShortcutKey {
-    C,
-    O,
-    Q,
-    S,
-    V,
-    X,
-    Z,
-    Slash,
-    F3,
-}
-
-/// An action's one place: a menu item with its shortcut, a button on a bar, or a key alone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActionPlace {
-    Menu(MenuPlace, Option<MenuShortcut>),
-    Bar(ButtonBar, BarGroup),
-    KeyAlone,
-}
-
-/// Something a person can do: its name, its title, the keys it is pressed with, its place, whether it applies where
-/// the person is, and what it does there, asking the engine for what only the engine can do; none where it is not
-/// built yet.
+/// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
+/// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
+/// yet.
 pub struct UserAction {
     pub id: ActionId,
     pub title: &'static str,
     pub keys: &'static [KeyChord],
-    pub place: ActionPlace,
-    pub applies: fn(&UxWindow) -> ActionStanding,
+    applies: fn(&UxWindow) -> ActionStanding,
     pub does: Option<fn(&mut UxWindow) -> Vec<EngineRequest>>,
 }
 
-/// The whole table, a file's part at a time, in the order a key is matched and a menu or bar lists its items.
-static ACTIONS: [&[UserAction]; 7] = [
-    &everywhere::ACTIONS,
-    &edit::ACTIONS,
-    &transport::ACTIONS,
-    &arrange::ACTIONS,
-    &instrument::ACTIONS,
-    &pattern::ACTIONS,
-    &sidebar::ACTIONS,
-];
-
 impl UserAction {
-    /// An action that applies everywhere and is not built yet; `when` and `doing` say otherwise.
-    pub const fn new(
-        id: ActionId,
-        title: &'static str,
-        keys: &'static [KeyChord],
-        place: ActionPlace,
-    ) -> UserAction {
-        UserAction { id, title, keys, place, applies: applies_everywhere, does: None }
+    /// An action that applies wherever its owner is shown and is not built yet; `when` and `doing` say otherwise.
+    pub const fn new(id: ActionId, title: &'static str, keys: &'static [KeyChord]) -> UserAction {
+        UserAction { id, title, keys, applies: applies_everywhere, does: None }
     }
 
     /// The action, applying where `applies` says.
@@ -282,49 +193,14 @@ impl UserAction {
         self.does.map(|does| does(window)).unwrap_or_default()
     }
 
-    /// Every action, in the table's order.
+    /// Every action, in the order a key is matched.
     pub fn all() -> impl Iterator<Item = &'static UserAction> {
-        ACTIONS.iter().flat_map(|part| part.iter())
-    }
-
-    /// The action with a name.
-    pub fn find(id: ActionId) -> Option<&'static UserAction> {
-        UserAction::all().find(|action| action.id == id)
-    }
-
-    /// Whether the action applies, is lit, greyed or absent where the person is.
-    pub fn standing(&self, window: &UxWindow) -> ActionStanding {
-        (self.applies)(window)
+        ActionOwner::ALL.into_iter().flat_map(ActionOwner::actions)
     }
 
     /// Whether a key, by the tracker's name, presses the action.
     pub fn is_pressed_by(&self, key: &str) -> bool {
         self.keys.iter().any(|chord| chord.name == key)
-    }
-
-    /// Whether the keys go where the action's keys must go: to the window as a whole, to the page or to the sidebar.
-    pub fn is_reached(&self, window: &UxWindow) -> bool {
-        let scope = match self.place {
-            ActionPlace::Menu(..) | ActionPlace::KeyAlone => ActionScope::Window,
-            ActionPlace::Bar(bar, _) => bar.scope(),
-        };
-        scope == ActionScope::Window || scope == window.key_scope()
-    }
-
-    /// The menu the action is an item of.
-    pub fn menu(&self) -> Option<MenuPlace> {
-        match self.place {
-            ActionPlace::Menu(menu, _) => Some(menu),
-            ActionPlace::Bar(..) | ActionPlace::KeyAlone => None,
-        }
-    }
-
-    /// The shortcut of the action's menu item.
-    pub fn shortcut(&self) -> Option<MenuShortcut> {
-        match self.place {
-            ActionPlace::Menu(_, shortcut) => shortcut,
-            ActionPlace::Bar(..) | ActionPlace::KeyAlone => None,
-        }
     }
 
     /// The action's keys as the tracker shows them, none where it has no key.
@@ -350,7 +226,39 @@ impl UserAction {
     }
 }
 
-/// Where an action applies everywhere.
+/// The action with a name, and its owner.
+pub fn find(id: ActionId) -> Option<(ActionOwner, &'static UserAction)> {
+    let owned = ActionOwner::ALL
+        .into_iter()
+        .flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
+    owned.into_iter().find(|(_, action)| action.id == id)
+}
+
+/// An action's standing where the person is: absent where its owner is not shown, else what it says of itself.
+pub fn standing(window: &UxWindow, id: ActionId) -> ActionStanding {
+    match find(id) {
+        Some((owner, action)) if owner.is_shown(window) => (action.applies)(window),
+        _ => ActionStanding::Absent,
+    }
+}
+
+/// The actions the keys reach now and that apply, in the order a key is matched.
+pub fn taking_keys(window: &UxWindow) -> impl Iterator<Item = &'static UserAction> + '_ {
+    let scope = window.key_scope();
+    let reached = ActionOwner::ALL.into_iter().filter(move |owner| {
+        let reach = owner.key_scope();
+        (reach == ActionScope::Window || reach == scope) && owner.is_shown(window)
+    });
+    let actions = reached.flat_map(ActionOwner::actions);
+    actions.filter(move |action| (action.applies)(window) == ActionStanding::Applies)
+}
+
+/// The action a key, by the tracker's name, does here: the first the keys reach that it presses and that applies.
+pub fn action_for(window: &UxWindow, key: &str) -> Option<&'static UserAction> {
+    taking_keys(window).find(|action| action.is_pressed_by(key))
+}
+
+/// Where an action applies everywhere its owner is shown.
 pub fn applies_everywhere(_: &UxWindow) -> ActionStanding {
     ActionStanding::Applies
 }
@@ -366,14 +274,5 @@ pub fn applies_if(can_act: bool) -> ActionStanding {
         ActionStanding::Applies
     } else {
         ActionStanding::Greyed
-    }
-}
-
-/// An action's standing on a page it belongs to, absent on any other page.
-pub fn on_page(is_on_page: bool, standing: ActionStanding) -> ActionStanding {
-    if is_on_page {
-        standing
-    } else {
-        ActionStanding::Absent
     }
 }

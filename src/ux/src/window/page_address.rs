@@ -6,9 +6,11 @@
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
-    PageName, MSG_CLIP_CRUMB, MSG_ITEM_CRUMB, MSG_PATTERN_CRUMB, MSG_SCENE_CRUMB, MSG_TRACK_CRUMB,
+    MSG_CLIP_CRUMB, MSG_ITEM_CRUMB, MSG_PATTERN_CRUMB, MSG_SCENE_CRUMB, MSG_TRACK_CRUMB,
 };
 use serde::{Deserialize, Serialize};
+
+use crate::description::sidebar::ModeId;
 
 /// A page, by what it shows: Arrange; a track's page by the track's name, a scene's by its name, a clip's by its
 /// track's and scene's names; the page of a row of one of the sidebar's lists, by the list's mode and the row's name;
@@ -20,14 +22,14 @@ pub enum PageAddress {
     Track { track: String },
     Scene { scene: String },
     Clip { track: String, scene: String },
-    Item { mode: String, name: String },
+    Item { mode: ModeId, name: String },
     StressTable,
 }
 
 impl PageAddress {
     /// The page of a pattern, as the sidebar's Patterns mode and a clip's list of patterns open it.
     pub fn pattern(name: &str) -> PageAddress {
-        PageAddress::Item { mode: PageName::PATTERNS.to_string(), name: name.to_string() }
+        PageAddress::Item { mode: ModeId::Patterns, name: name.to_string() }
     }
 
     /// The page's breadcrumb, as the tracker words it; none for Arrange, which the program's name stands for, nor for
@@ -57,6 +59,6 @@ impl PageAddress {
 
     /// Whether the page is a pattern's.
     pub fn is_pattern(&self) -> bool {
-        matches!(self, PageAddress::Item { mode, .. } if mode == PageName::PATTERNS)
+        matches!(self, PageAddress::Item { mode: ModeId::Patterns, .. })
     }
 }

@@ -22,14 +22,29 @@ pub struct SidebarDescription {
     pub buttons: Vec<BarButton>,
 }
 
-/// One of the sidebar's modes: its letter, its name shown under the pointer, and whether it is the mode shown.
+/// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
+/// tracker's main screen opens its page with), and whether it is the mode shown.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarMode {
     pub target: TargetId,
-    pub letter: String,
+    pub id: ModeId,
     pub title: String,
+    pub hint: String,
     pub is_chosen: bool,
+}
+
+/// Every mode of the sidebar, by the name a front end finds its icon by.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ModeId {
+    Set,
+    Song,
+    Scales,
+    Patterns,
+    Grooves,
+    Mixers,
+    Generators,
+    Draws,
 }
 
 /// A button: what it says, and what it says under the pointer.

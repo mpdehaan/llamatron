@@ -65,7 +65,7 @@ import {
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import type { ActionId } from './generated/descriptions';
+import type { ActionId, ModeId, TabId } from './generated/descriptions';
 
 /** What an icon is drawn from: its width and height, and its outline's paths, as the free set gives them. */
 type Drawing = Pick<IconDefinition, 'icon'>;
@@ -97,10 +97,10 @@ export const ICONS = {
   back: faLessThan,
 } as const;
 
-/** Each tab's icon, by the tab's title: the only identity a tab's description carries. */
-export const TAB_ICONS: Readonly<Record<string, Drawing>> = {
-  'Track Settings': faScrewdriverWrench,
-  'MIDI CCs': faChartLine,
+/** Each tab's icon, by the tab's name; a side has none. */
+export const TAB_ICONS: Readonly<Partial<Record<TabId, Drawing>>> = {
+  TrackSettings: faScrewdriverWrench,
+  MidiCcs: faChartLine,
   Chords: faLayerGroup,
   Arp: faArrowTrendUp,
   Accompaniment: faGuitar,
@@ -110,33 +110,29 @@ export const TAB_ICONS: Readonly<Record<string, Drawing>> = {
   Hocket: faPeopleArrows,
   Drift: faWind,
   Shapes: faBezierCurve,
-  'More Generators': faEllipsis,
+  MoreGenerators: faEllipsis,
   Settings: faScrewdriverWrench,
   Velocity: faGaugeHigh,
-  'Reset Draws': faArrowRotateLeft,
-  'Instrument Settings': faScrewdriverWrench,
+  ResetDraws: faArrowRotateLeft,
+  InstrumentSettings: faScrewdriverWrench,
   Oscillators: faWaveSquare,
   Envelopes: faMountain,
   Filter: faFilter,
   Amp: faVolumeHigh,
-  FX: faBolt,
+  Fx: faBolt,
   Modulators: faWater,
-  'Mod Matrix': faDiagramProject,
+  ModMatrix: faDiagramProject,
   Voice: faMicrophone,
   // A tab that shows one thing a sidebar's mode lists takes that mode's icon, which means the same thing there.
   Patterns: faTableCells,
   Song: faMusic,
   File: faFolderOpen,
-  'Mixer 1': faSliders,
-  'Mixer 2': faSliders,
-  'Mixer 3': faSliders,
-  'Mixer 4': faSliders,
-  Master: faSliders,
-  'Tempo Ramps': faGaugeSimpleHigh,
+  Mixer: faSliders,
+  TempoRamps: faGaugeSimpleHigh,
 };
 
-/** Each of the sidebar's modes' icon, by the mode's title: the only identity a mode's description carries. */
-export const MODE_ICONS: Readonly<Record<string, Drawing>> = {
+/** Each of the sidebar's modes' icon, by the mode's name. */
+export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
   Set: faFolderOpen,
   Song: faMusic,
   Scales: faStairs,

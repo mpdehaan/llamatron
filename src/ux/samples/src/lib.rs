@@ -13,6 +13,7 @@ pub mod maker;
 pub mod screen_pages;
 pub mod screens;
 pub mod sidebar_pages;
+pub mod tab_ids;
 pub mod targets;
 
 use std::path::Path;

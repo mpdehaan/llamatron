@@ -12,13 +12,13 @@ use crate::description::arrange::{
 use crate::description::button_bar::BarButton;
 use crate::description::details::{
     ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldControl,
-    FieldDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
+    FieldDescription, PageColor, PageStripe, TabBoxMeasure, TabId, TabLabel,
 };
 use crate::description::grid::CharacterGrid;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
 use crate::description::page::PageDescription;
-use crate::description::sidebar::{ButtonDescription, SidebarDescription, SidebarMode};
+use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
@@ -38,7 +38,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 51] = [
+const DECLARATIONS: [fn(&Config) -> String; 53] = [
     WindowDescription::decl,
     TopBarDescription::decl,
     BarButton::decl,
@@ -46,6 +46,7 @@ const DECLARATIONS: [fn(&Config) -> String; 51] = [
     ActionStanding::decl,
     SidebarDescription::decl,
     SidebarMode::decl,
+    ModeId::decl,
     ButtonDescription::decl,
     InfoBarDescription::decl,
     PageDescription::decl,
@@ -55,6 +56,7 @@ const DECLARATIONS: [fn(&Config) -> String; 51] = [
     CharacterGrid::decl,
     PageColor::decl,
     TabLabel::decl,
+    TabId::decl,
     TabBoxMeasure::decl,
     ColumnGroupDescription::decl,
     ColumnDescription::decl,

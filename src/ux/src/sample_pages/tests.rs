@@ -13,6 +13,7 @@ use crate::description::details::FieldControl;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
+use crate::description::sidebar::ModeId;
 use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
@@ -214,26 +215,24 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 #[test]
 fn every_row_of_every_sidebar_mode_opens_its_page_showing_its_name_and_every_mode_lists_rows() {
     let mut reader = DescriptionReader::new();
-    let modes: Vec<String> = reader
+    let modes: Vec<(ModeId, String)> = reader
         .sidebar()
-        .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
+        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
         .unwrap_or_default();
     let mut problems = Vec::new();
-    for mode in modes {
-        assert!(reader.click_mode(&mode));
+    for (mode, title) in modes {
+        assert!(reader.click_mode(&title));
         let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        let is_empty_in_the_set = mode == "Generators";
+        let is_empty_in_the_set = mode == ModeId::Generators;
         if shown.is_empty() != is_empty_in_the_set {
-            problems.push(format!("{mode} lists {} rows", shown.len()));
+            problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
         for row in shown {
             reader.click(row.name(), ClickCount::Double);
-            problems.extend(page_problems(
-                &reader,
-                &PageAddress::Item { mode: mode.clone(), name: row.name().to_string() },
-            ));
+            let address = PageAddress::Item { mode, name: row.name().to_string() };
+            problems.extend(page_problems(&reader, &address));
             reader.press(ESCAPE);
-            reader.click_mode(&mode);
+            reader.click_mode(&title);
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

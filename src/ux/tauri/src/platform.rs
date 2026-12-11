@@ -33,9 +33,9 @@ pub(crate) fn show_about<R: Runtime>(_: &AppHandle<R>) {}
 )]
 pub(crate) fn choose_system_item<R: Runtime>(
     window: &tauri::WebviewWindow<R>,
-    item: llamatron_ux::actions::edit::SystemItem,
+    item: llamatron_ux::actions::menus::SystemItem,
 ) -> tauri::Result<()> {
-    use llamatron_ux::actions::edit::SystemItem;
+    use llamatron_ux::actions::menus::SystemItem;
     use objc2::runtime::AnyObject;
     use objc2::{sel, MainThreadMarker};
     use objc2_app_kit::NSApplication;
@@ -66,7 +66,7 @@ pub(crate) fn choose_system_item<R: Runtime>(
 #[cfg(all(not(target_os = "macos"), feature = "end-to-end"))]
 pub(crate) fn choose_system_item<R: Runtime>(
     _: &tauri::WebviewWindow<R>,
-    _: llamatron_ux::actions::edit::SystemItem,
+    _: llamatron_ux::actions::menus::SystemItem,
 ) -> tauri::Result<()> {
     Ok(())
 }

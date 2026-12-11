@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Walks of the table of actions, over every sample the window opens on.
+//! Walks of the table of actions, its bars and its menu tree, over every sample the window opens on.
 
 use std::collections::HashSet;
 
@@ -12,20 +12,18 @@ use llamatron_strings::text::labels::{
     PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_MIDI_EXPORT_HEADING,
 };
 use llamatron_strings::text::window::{
-    MSG_WINDOW_COPY, MSG_WINDOW_CUT, MSG_WINDOW_DELETE, MSG_WINDOW_FRACTURE,
-    MSG_WINDOW_INSERT_SCENE, MSG_WINDOW_KEYS_LIST, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
-    MSG_WINDOW_OPEN, MSG_WINDOW_PASTE, MSG_WINDOW_PLAY, MSG_WINDOW_REDO, MSG_WINDOW_SILENCE,
-    MSG_WINDOW_UNDO,
+    ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
+    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
-use crate::actions::edit::SystemItem;
-use crate::actions::{ActionId, ActionPlace, ActionStanding, MenuPlace, UserAction};
-use crate::description::menu_bar::{MenuBarDescription, MenuDescription, MenuEntry};
+use crate::actions::bars::{PAGE_BARS, SIDEBAR_FOOT, TOP_BAR};
+use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
+use crate::actions::{
+    action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
+};
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::constants::{ENTER, F1};
-use crate::keys::resolver::action_for;
 use crate::sample_pages::sample_start::SampleStart;
 use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK, SAMPLE_TRACK_PAGE};
 use crate::testing::DescriptionReader;
@@ -54,11 +52,35 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
     })
 }
 
+/// Every action a bar or the menu tree lists, as many times as it lists it.
+fn listed() -> Vec<ActionId> {
+    let bars = [TOP_BAR, SIDEBAR_FOOT].into_iter().chain(PAGE_BARS);
+    let mut listed: Vec<ActionId> =
+        bars.flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
+    listed.extend(MENU_BAR.iter().flat_map(menu_actions));
+    listed
+}
+
+/// The actions a menu and the menus under it list, the system's items by their actions.
+fn menu_actions(menu: &Menu) -> Vec<ActionId> {
+    let entries = menu.entries.iter().flat_map(|entry| match entry {
+        MenuEntry::Item(action, _) => vec![*action],
+        MenuEntry::Under(under) => menu_actions(under),
+        MenuEntry::System(item) => vec![item.action()],
+    });
+    entries.collect()
+}
+
 #[test]
-fn every_action_is_in_a_menu_or_on_a_bar_or_has_a_key() {
+fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
+    let listed = listed();
+    for id in &listed {
+        assert!(find(*id).is_some(), "{id:?} is listed but in no owner's table");
+        assert_eq!(listed.iter().filter(|other| *other == id).count(), 1, "{id:?} is listed twice");
+    }
     for action in UserAction::all() {
-        let is_placed = !matches!(action.place, ActionPlace::KeyAlone);
-        assert!(is_placed || !action.keys.is_empty(), "{:?} cannot be reached", action.id);
+        let is_listed = listed.contains(&action.id);
+        assert!(is_listed || !action.keys.is_empty(), "{:?} cannot be reached", action.id);
     }
 }
 
@@ -76,12 +98,26 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
     for (name, window) in every_window() {
         let mut taken = HashSet::new();
-        let reached = UserAction::all().filter(|action| {
-            action.is_reached(&window) && action.standing(&window) == ActionStanding::Applies
-        });
-        for chord in reached.flat_map(|action| action.keys) {
+        for chord in taking_keys(&window).flat_map(|action| action.keys) {
             assert!(taken.insert(chord.name), "{name}: two actions take {}", chord.name);
         }
+    }
+}
+
+#[test]
+fn a_bar_never_shows_the_actions_of_two_pages() {
+    let bars = [TOP_BAR, SIDEBAR_FOOT].into_iter().chain(PAGE_BARS);
+    for bar in bars {
+        let mut owners: Vec<ActionOwner> = bar
+            .iter()
+            .copied()
+            .flatten()
+            .filter_map(|id| find(*id))
+            .map(|(owner, _)| owner)
+            .collect();
+        owners.dedup();
+        owners.retain(|owner| *owner != ActionOwner::Window);
+        assert!(owners.len() <= 1, "{owners:?}");
     }
 }
 
@@ -109,15 +145,28 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
     let on_track = keys_listed(&mut on_arranges(SAMPLE_TRACK));
     let expected = [
         MSG_ABOUT_TITLE,
-        MSG_WINDOW_OPEN,
-        MSG_WINDOW_KEYS_LIST,
-        MSG_WINDOW_PLAY,
-        MSG_WINDOW_SILENCE,
-        MSG_WINDOW_FRACTURE,
+        ActionTitle::OPEN,
+        ActionTitle::KEYS_LIST,
+        ActionTitle::PLAY,
+        ActionTitle::SILENCE,
+        ActionTitle::INSERT_TRACK,
+        ActionTitle::FRACTURE,
     ];
     assert_eq!(on_track, expected);
     let on_scene = keys_listed(&mut on_arranges(SAMPLE_SCENE));
-    assert!(on_scene.contains(&MSG_WINDOW_INSERT_SCENE.to_string()));
+    assert!(on_scene.contains(&ActionTitle::INSERT_SCENE.to_string()));
+    assert!(!on_scene.contains(&ActionTitle::INSERT_TRACK.to_string()));
+}
+
+#[test]
+fn i_on_a_tracks_heading_and_b_on_an_empty_cell_are_keys_with_no_button() {
+    let empty_cell = "lead";
+    let mut on_empty = DescriptionReader::new();
+    assert!(on_empty.click_cell(empty_cell, SAMPLE_SCENE, ClickCount::Single));
+    assert_eq!(page_button(&on_empty, ActionId::BlankPattern), None);
+    let titles = keys_listed(&mut on_empty);
+    assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
+    assert_eq!(page_button(&on_arranges(SAMPLE_TRACK), ActionId::InsertTrack), None);
 }
 
 /// The standing of a button of the page's bar; none where the bar has no such button.
@@ -160,7 +209,7 @@ fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_
     for action in UserAction::all() {
         assert_eq!(not_built(action), action.does.is_none(), "{:?}", action.id);
     }
-    let fracture = UserAction::find(ActionId::Fracture).expect("Fracture is in the table");
+    let fracture = find(ActionId::Fracture).expect("Fracture is in the table").1;
     assert!(not_built(fracture));
 }
 
@@ -189,44 +238,29 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     assert!(sidebar.buttons.is_empty(), "no mode but Patterns has its buttons yet");
 }
 
-/// A menu's entry by its title: an item's title and whether it is greyed, or a menu under it.
-fn entry<'a>(menu: &'a MenuDescription, title: &str) -> Option<&'a MenuEntry> {
-    menu.entries.iter().find(|entry| entry_title(entry) == title)
+/// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.
+fn titles(menu: &Menu) -> Vec<&'static str> {
+    let title = |id: ActionId| find(id).map_or("", |(_, action)| action.title);
+    let entries = menu.entries.iter().map(|entry| match entry {
+        MenuEntry::Item(id, _) => title(*id),
+        MenuEntry::Under(under) => under.title,
+        MenuEntry::System(item) => title(item.action()),
+    });
+    entries.collect()
 }
 
-fn entry_title(entry: &MenuEntry) -> &str {
-    match entry {
-        MenuEntry::Item(item) => item.title.as_str(),
-        MenuEntry::Menu(menu) => menu.title.as_str(),
-    }
-}
-
-/// The titles of a menu's entries, in order.
-fn titles(menu: &MenuDescription) -> Vec<&str> {
-    menu.entries.iter().map(entry_title).collect()
-}
-
-/// A menu on the bar, or under another, by its title.
-fn menu<'a>(menus: &'a [MenuDescription], title: &str) -> &'a MenuDescription {
-    menus.iter().find(|menu| menu.title == title).expect("the menu is on the bar")
-}
-
-fn under<'a>(menu: &'a MenuDescription, title: &str) -> &'a MenuDescription {
-    match entry(menu, title) {
-        Some(MenuEntry::Menu(under)) => under,
-        _ => panic!("{title} opens a menu"),
-    }
-}
-
-/// Whether a menu's item is greyed.
-fn is_greyed(menu: &MenuDescription, title: &str) -> bool {
-    matches!(entry(menu, title), Some(MenuEntry::Item(item)) if item.is_greyed)
+/// A menu under another, by its title.
+fn under(menu: &Menu, title: &str) -> &'static Menu {
+    let found = menu.entries.iter().find_map(|entry| match entry {
+        MenuEntry::Under(under) if under.title == title => Some(*under),
+        _ => None,
+    });
+    found.expect("the menu opens one of that title")
 }
 
 #[test]
 fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
-    let MenuBarDescription { menus } = UxWindow::default().menu_bar();
-    let on_bar: Vec<&str> = menus.iter().map(|menu| menu.title.as_str()).collect();
+    let on_bar: Vec<&str> = MENU_BAR.iter().map(|menu| menu.title).collect();
     let expected = [
         MSG_WINDOW_MENU_APP,
         MSG_WINDOW_MENU_FILE,
@@ -235,20 +269,20 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
         MSG_WINDOW_MENU_HELP,
     ];
     assert_eq!(on_bar, expected);
-    assert_eq!(titles(menu(&menus, MSG_WINDOW_MENU_APP)), [MSG_ABOUT_TITLE, PageName::QUIT]);
-    let file = menu(&menus, MSG_WINDOW_MENU_FILE);
-    assert_eq!(titles(file), [MSG_WINDOW_OPEN, PageName::SAVE, PageName::EXPORT]);
-    let edit = [
-        MSG_WINDOW_UNDO,
-        MSG_WINDOW_REDO,
-        MSG_WINDOW_CUT,
-        MSG_WINDOW_COPY,
-        MSG_WINDOW_PASTE,
-        MSG_WINDOW_DELETE,
+    let [app, file, edit, window, help] = &MENU_BAR;
+    assert_eq!(titles(app), [MSG_ABOUT_TITLE, PageName::QUIT]);
+    assert_eq!(titles(file), [ActionTitle::OPEN, PageName::SAVE, PageName::EXPORT]);
+    let edits = [
+        ActionTitle::UNDO,
+        ActionTitle::REDO,
+        ActionTitle::CUT,
+        ActionTitle::COPY,
+        ActionTitle::PASTE,
+        ActionTitle::DELETE,
     ];
-    assert_eq!(titles(menu(&menus, MSG_WINDOW_MENU_EDIT)), edit);
-    assert!(menu(&menus, MSG_WINDOW_MENU_WINDOW).entries.is_empty(), "the system's own");
-    assert_eq!(titles(menu(&menus, MSG_WINDOW_MENU_HELP)), [MSG_WINDOW_KEYS_LIST]);
+    assert_eq!(titles(edit), edits);
+    assert!(window.entries.is_empty(), "the system's own");
+    assert_eq!(titles(help), [ActionTitle::KEYS_LIST]);
     let export = under(file, PageName::EXPORT);
     let categories = [
         MSG_EXPORT_CATEGORIES[LIVE_SET_CATEGORY],
@@ -261,20 +295,18 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 
 #[test]
 fn save_and_every_edit_item_are_greyed_while_the_window_holds_no_set() {
-    let MenuBarDescription { menus } = UxWindow::default().menu_bar();
-    let file = menu(&menus, MSG_WINDOW_MENU_FILE);
-    assert!(is_greyed(file, PageName::SAVE));
-    assert!(!is_greyed(file, MSG_WINDOW_OPEN));
-    let edit = menu(&menus, MSG_WINDOW_MENU_EDIT);
-    assert!(titles(edit).iter().all(|title| is_greyed(edit, title)));
+    let window = UxWindow::default();
+    assert_eq!(standing(&window, ActionId::Save), ActionStanding::Greyed);
+    assert_eq!(standing(&window, ActionId::Open), ActionStanding::Applies);
+    let [_, _, edit, _, _] = &MENU_BAR;
+    assert!(menu_actions(edit).iter().all(|id| standing(&window, *id) == ActionStanding::Greyed));
 }
 
 #[test]
 fn cut_copy_paste_and_delete_are_the_systems_and_none_is_taken_while_no_set_is_held() {
-    let edit = UserAction::all().filter(|action| action.menu() == Some(MenuPlace::Edit));
-    let system: Vec<ActionId> =
-        edit.map(|action| action.id).filter(|id| SystemItem::of(*id).is_some()).collect();
-    assert_eq!(system, [ActionId::Cut, ActionId::Copy, ActionId::Paste, ActionId::Delete]);
+    let [_, _, edit, _, _] = &MENU_BAR;
+    let system = [SystemItem::Cut, SystemItem::Copy, SystemItem::Paste, SystemItem::Delete];
+    assert_eq!(edit.system_items(), system);
     for (name, mut window) in every_window() {
         assert!(window.description().system_items_taken.is_empty(), "{name}");
     }

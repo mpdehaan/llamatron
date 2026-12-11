@@ -4,9 +4,9 @@
 //! The keys list `F1` opens: every action that applies where the person is and has a key, in the table's order, its
 //! keys as the tracker shows them beside its title.
 
-use llamatron_strings::text::window::MSG_WINDOW_KEYS_LIST;
+use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{ActionStanding, UserAction};
+use crate::actions::taking_keys;
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -20,10 +20,7 @@ const COLUMNS: usize = 2;
 
 /// The keys list for where the person is.
 pub fn keys_list(window: &UxWindow) -> SubwindowDescription {
-    let applying = UserAction::all().filter(|action| {
-        action.is_reached(window) && action.standing(window) == ActionStanding::Applies
-    });
-    let lines: Vec<[String; COLUMNS]> = applying
+    let lines: Vec<[String; COLUMNS]> = taking_keys(window)
         .filter_map(|action| Some([action.shown_keys()?, action.title.to_string()]))
         .collect();
     let rows = (FIRST_TARGET..).zip(&lines).map(|(target, cells)| ListRow {
@@ -44,7 +41,7 @@ pub fn keys_list(window: &UxWindow) -> SubwindowDescription {
         cursor: None,
     };
     SubwindowDescription::Open {
-        title: MSG_WINDOW_KEYS_LIST.to_string(),
+        title: ActionTitle::KEYS_LIST.to_string(),
         look: Box::new(PageDescription::List(list)),
     }
 }
