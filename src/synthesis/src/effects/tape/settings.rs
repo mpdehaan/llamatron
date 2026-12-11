@@ -5,9 +5,9 @@
 //! Hiss, Wear and Dropouts, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{
@@ -23,7 +23,7 @@ pub enum TapeSpeed {
     Fast,
 }
 
-impl Word for TapeSpeed {
+impl ClosedSet for TapeSpeed {
     const ALL: &'static [TapeSpeed] = &[TapeSpeed::Slow, TapeSpeed::Middle, TapeSpeed::Fast];
     const WORDS: &'static [&'static str] =
         &[constants::IPS_7, constants::IPS_15, constants::IPS_30];
@@ -34,7 +34,7 @@ pub struct TapeEffect {
     settings: Settings,
 }
 
-impl Described for TapeEffect {
+impl HasLayout for TapeEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -47,23 +47,23 @@ impl Described for TapeEffect {
         TapeEffect { settings }
     }
 
-    fn layout() -> Layout<TapeEffect> {
+    fn layout() -> ObjectLayout<TapeEffect> {
         let machine = vec![
-            Entry::of(&DRIVE),
-            Entry::of(&SPEED),
-            Entry::of(&BUMP),
-            Entry::of(&STEREO),
-            Entry::of(&MIX),
+            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&SPEED),
+            ObjectSetting::of(&BUMP),
+            ObjectSetting::of(&STEREO),
+            ObjectSetting::of(&MIX),
         ];
         let service = vec![
-            Entry::of(&WOW),
-            Entry::of(&FLUTTER),
-            Entry::of(&ASPERITY),
-            Entry::of(&HISS),
-            Entry::of(&WEAR),
-            Entry::of(&DROPOUTS),
+            ObjectSetting::of(&WOW),
+            ObjectSetting::of(&FLUTTER),
+            ObjectSetting::of(&ASPERITY),
+            ObjectSetting::of(&HISS),
+            ObjectSetting::of(&WEAR),
+            ObjectSetting::of(&DROPOUTS),
         ];
-        Layout::columns(
+        ObjectLayout::columns(
             synths::MSG_FX_TAB,
             vec![(None, machine), (Some(text::MSG_SERVICE_HEADING), service)],
         )

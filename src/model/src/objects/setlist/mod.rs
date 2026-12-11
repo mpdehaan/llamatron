@@ -10,7 +10,7 @@ pub mod rows;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -25,8 +25,8 @@ use crate::objects::fracturing::Fracturing;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};
 use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
 use crate::objects::instrument::Instrument;
-use crate::objects::instrument_keys::HoldingTrack;
 use crate::objects::instrument_previews::preview_scale_instrument;
+use crate::objects::instrument_settings::HoldingTrack;
 use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
@@ -855,42 +855,48 @@ pub enum SetField {
 
 impl SetField {
     /// The setting's value through the set's own getters and setter.
-    pub fn value(self) -> Value<Setlist> {
+    pub fn value(self) -> ValueAccess<Setlist> {
         match self {
-            SetField::Author => Value::held(Setlist::author, Setlist::set_author),
-            SetField::DefaultDrumOctave => Value::of(
+            SetField::Author => ValueAccess::held(Setlist::author, Setlist::set_author),
+            SetField::DefaultDrumOctave => ValueAccess::of(
                 Setlist::own_default_drum_octave,
                 Setlist::set_default_drum_octave,
                 Setlist::default_drum_octave,
             ),
-            SetField::DefaultFollowAction => Value::of(
+            SetField::DefaultFollowAction => ValueAccess::of(
                 Setlist::own_default_follow_action,
                 Setlist::set_default_follow_action,
                 Setlist::default_follow_action,
             ),
-            SetField::DefaultOctave => Value::of(
+            SetField::DefaultOctave => ValueAccess::of(
                 Setlist::own_default_octave,
                 Setlist::set_default_octave,
                 Setlist::default_octave,
             ),
-            SetField::Description => Value::held(Setlist::description, Setlist::set_description),
-            SetField::HiddenVisualizers => {
-                Value::held(Setlist::hidden_visualizers, Setlist::set_hidden_visualizers)
+            SetField::Description => {
+                ValueAccess::held(Setlist::description, Setlist::set_description)
             }
-            SetField::Notes => Value::held(Setlist::notes, Setlist::set_notes),
-            SetField::OctaveLabels => Value::of(
+            SetField::HiddenVisualizers => {
+                ValueAccess::held(Setlist::hidden_visualizers, Setlist::set_hidden_visualizers)
+            }
+            SetField::Notes => ValueAccess::held(Setlist::notes, Setlist::set_notes),
+            SetField::OctaveLabels => ValueAccess::of(
                 Setlist::own_octave_labels,
                 Setlist::set_octave_labels,
                 Setlist::octave_labels,
             ),
-            SetField::Protected => {
-                Value::of(Setlist::own_protected, Setlist::set_protected, Setlist::is_protected)
-            }
-            SetField::StepSize => {
-                Value::of(Setlist::own_step_size, Setlist::set_step_size, Setlist::step_size_name)
-            }
-            SetField::Title => Value::held(Setlist::title, Setlist::set_title),
-            SetField::Visualizer => Value::held(Setlist::visualizer, Setlist::set_visualizer),
+            SetField::Protected => ValueAccess::of(
+                Setlist::own_protected,
+                Setlist::set_protected,
+                Setlist::is_protected,
+            ),
+            SetField::StepSize => ValueAccess::of(
+                Setlist::own_step_size,
+                Setlist::set_step_size,
+                Setlist::step_size_name,
+            ),
+            SetField::Title => ValueAccess::held(Setlist::title, Setlist::set_title),
+            SetField::Visualizer => ValueAccess::held(Setlist::visualizer, Setlist::set_visualizer),
         }
     }
 

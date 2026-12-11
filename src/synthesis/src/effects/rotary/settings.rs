@@ -5,9 +5,9 @@
 //! microphones' Distance and Width, the horn against the drum, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{
@@ -16,7 +16,7 @@ use super::{
 use crate::constants::spec;
 use crate::settings::part_heading;
 
-impl Word for DrumSpeed {
+impl ClosedSet for DrumSpeed {
     const ALL: &'static [DrumSpeed] = &[DrumSpeed::WithHorn, DrumSpeed::Slow, DrumSpeed::Stopped];
     const WORDS: &'static [&'static str] =
         &[constants::WITH_HORN, constants::DRUM_SLOW, constants::DRUM_STOPPED];
@@ -27,7 +27,7 @@ pub struct RotaryEffect {
     settings: Settings,
 }
 
-impl Described for RotaryEffect {
+impl HasLayout for RotaryEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -40,18 +40,18 @@ impl Described for RotaryEffect {
         RotaryEffect { settings }
     }
 
-    fn layout() -> Layout<RotaryEffect> {
+    fn layout() -> ObjectLayout<RotaryEffect> {
         let entries = vec![
-            Entry::of(&SPEED),
-            Entry::of(&DRUM_SPEED),
-            Entry::of(&ACCELERATION),
-            Entry::of(&DRIVE),
-            Entry::of(&DISTANCE),
-            Entry::of(&WIDTH),
-            Entry::of(&BALANCE),
-            Entry::of(&MIX),
+            ObjectSetting::of(&SPEED),
+            ObjectSetting::of(&DRUM_SPEED),
+            ObjectSetting::of(&ACCELERATION),
+            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&DISTANCE),
+            ObjectSetting::of(&WIDTH),
+            ObjectSetting::of(&BALANCE),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

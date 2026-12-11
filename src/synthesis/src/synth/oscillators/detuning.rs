@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::row::SettingRow;
 
 use super::{DETUNE, FINE};
 use crate::dsp::TENTHS_A_CENT;
@@ -55,7 +55,7 @@ impl Detuning {
         &self,
         get: fn(&O) -> &Detuning,
         get_mut: fn(&mut O) -> &mut Detuning,
-    ) -> Vec<Row<O, ()>> {
+    ) -> Vec<SettingRow<O, ()>> {
         vec![
             self.detune.row(
                 move |object| &get(object).detune,

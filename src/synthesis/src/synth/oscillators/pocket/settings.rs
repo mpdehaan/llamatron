@@ -5,10 +5,10 @@
 //! length, the sweep's Pace, Direction and Step, and its Detune and Fine.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{CHIP_VOICE, DUTY, NOISE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::constants::spec;
@@ -19,7 +19,7 @@ use crate::synth::oscillators::{
     column, oscillators_tab, ChipVoice, OscillatorPart, OscillatorSettings,
 };
 
-impl Word for ChipVoice {
+impl ClosedSet for ChipVoice {
     const ALL: &'static [ChipVoice] = &[ChipVoice::Pulse, ChipVoice::Wave, ChipVoice::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::WAVE, spec::NOISE];
 }
@@ -34,7 +34,7 @@ pub enum WaveShape {
     Organ,
 }
 
-impl Word for WaveShape {
+impl ClosedSet for WaveShape {
     const ALL: &'static [WaveShape] = &[
         WaveShape::Triangle,
         WaveShape::Saw,
@@ -129,7 +129,7 @@ impl PocketSettings {
     }
 }
 
-impl Edited for PocketSettings {
+impl SavedObject for PocketSettings {
     fn from_data(data: &Data) -> PocketSettings {
         PocketSettings {
             chip_voice: Chosen::read(&CHIP_VOICE, data),

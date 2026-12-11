@@ -5,10 +5,10 @@
 //! Character, Noise, Ring, Snap, Drift and Feedback.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::oscillator::AshevilleOscillator;
 use super::sound::{Character, OSCILLATOR_COUNT};
@@ -26,12 +26,12 @@ pub enum Model {
     Continuous,
 }
 
-impl Word for Model {
+impl ClosedSet for Model {
     const ALL: &'static [Model] = &[Model::Classic, Model::Continuous];
     const WORDS: &'static [&'static str] = &[spec::CLASSIC, spec::CONTINUOUS];
 }
 
-impl Word for Character {
+impl ClosedSet for Character {
     const ALL: &'static [Character] = &[Character::Warm, Character::ColdStart, Character::Worn];
     const WORDS: &'static [&'static str] = &[spec::WARM, spec::COLD_START, spec::WORN];
 }
@@ -132,7 +132,7 @@ impl AshevilleSettings {
     }
 }
 
-impl Edited for AshevilleSettings {
+impl SavedObject for AshevilleSettings {
     fn from_data(data: &Data) -> AshevilleSettings {
         AshevilleSettings {
             oscillators: std::array::from_fn(|place| AshevilleOscillator::read(place, data)),

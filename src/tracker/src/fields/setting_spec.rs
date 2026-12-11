@@ -52,7 +52,7 @@ pub struct ResetOption {
 }
 
 pub struct SettingSpec<T: SettingsTarget> {
-    pub setting: T::Key,
+    pub setting: T::SettingId,
     pub label: &'static str,
     pub title: Option<&'static str>,
     pub choice_labels: ChoiceLabels,
@@ -84,7 +84,7 @@ impl<T: SettingsTarget> Clone for SettingSpec<T> {
 impl<T: SettingsTarget> Copy for SettingSpec<T> {}
 
 impl<T: SettingsTarget> SettingSpec<T> {
-    pub const fn new(setting: T::Key, label: &'static str) -> SettingSpec<T> {
+    pub const fn new(setting: T::SettingId, label: &'static str) -> SettingSpec<T> {
         SettingSpec {
             setting,
             label,
@@ -110,7 +110,7 @@ impl<T: SettingsTarget> SettingSpec<T> {
 
     /// The spec of a setting its object's row describes: only how its page draws it, the row giving its label, its
     /// choices, its default and its value from above.
-    pub const fn hints(setting: T::Key) -> SettingSpec<T> {
+    pub const fn hints(setting: T::SettingId) -> SettingSpec<T> {
         SettingSpec::new(setting, "")
     }
 

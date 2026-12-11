@@ -6,23 +6,23 @@
 //! that context; a synth part names none.
 
 use crate::data::Data;
-use crate::editing::above::{Above, Source};
-use crate::editing::allowed::{Allowed, Choice, Offered};
-use crate::editing::band::Band;
+use crate::editing::above::{InheritedFrom, InheritedValue};
+use crate::editing::allowed::{AllowedValues, KindValues, ShownChoice};
+use crate::editing::band::ColumnGroup;
 use crate::editing::column::Column;
-use crate::editing::control::Control;
+use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::kind::Kind;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::{Refusal, Refused};
-use crate::editing::row::{Line, Row};
-use crate::editing::setting_declaration::{KeyId, SettingDeclaration};
+use crate::editing::kind::ValueKind;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
+use crate::editing::row::{CellLine, SettingRow};
+use crate::editing::setting_declaration::{SettingDeclaration, SettingId};
 use crate::editing::settings::Settings;
-use crate::editing::shown::Shown;
+use crate::editing::shown::Visibility;
 use crate::editing::tab::Tab;
-use crate::editing::value::Value;
+use crate::editing::value::ValueAccess;
 
-pub trait Described<C = ()>: Clone + 'static {
+pub trait HasLayout<C = ()>: Clone + 'static {
     fn settings(&self) -> &Settings;
 
     fn settings_mut(&mut self) -> &mut Settings;
@@ -31,7 +31,7 @@ pub trait Described<C = ()>: Clone + 'static {
     fn of(settings: Settings) -> Self;
 
     /// Its settings' keys in its file's order, and where its page places them.
-    fn layout() -> Layout<Self, C>;
+    fn layout() -> ObjectLayout<Self, C>;
 
     /// What its data starts with that is no setting, such as a part's type.
     fn heading() -> Vec<(&'static str, Data)> {
@@ -44,73 +44,73 @@ pub trait Described<C = ()>: Clone + 'static {
     }
 
     /// What plays: its own value, else the key's start.
-    fn get<K: Kind>(&self, key: &SettingDeclaration<K>) -> K::Value {
-        self.settings().get(key)
+    fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+        self.settings().get(setting)
     }
 
     /// The value the object holds; None where it leaves the setting out.
-    fn own<K: Kind>(&self, key: &SettingDeclaration<K>) -> Option<K::Value> {
-        self.settings().own(key)
+    fn own<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> Option<K::Value> {
+        self.settings().own(setting)
     }
 
     /// Stores a value the key takes, None taking the setting out; otherwise the key's refusal.
-    fn set<K: Kind>(
+    fn set<K: ValueKind>(
         &mut self,
-        key: &SettingDeclaration<K>,
+        setting: &SettingDeclaration<K>,
         value: Option<K::Value>,
     ) -> Result<(), Refusal> {
-        self.settings_mut().set(key, value)
+        self.settings_mut().set(setting, value)
     }
 }
 
-type BuildValue<O> = Box<dyn Fn() -> Value<O>>;
-type Written = Box<dyn Fn(&Settings) -> Option<Data>>;
-type Taken = Box<dyn Fn(&Data) -> Result<(), Refused>>;
+type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
+type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
+type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 /// Where a setting's value comes from when the object leaves it out, and how it is read there.
-type FromAbove<O, C> = (Source, fn(&O, &C) -> Plain);
+type FromAbove<O, C> = (InheritedFrom, fn(&O, &C) -> PlainValue);
 /// A column of entries, headed or not.
-pub type EntryColumn<O, C> = (Option<&'static str>, Vec<Entry<O, C>>);
+pub type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
 /// Where a setting's key stands on its object: what its key says of it, and what depends on the object and where it
 /// stands.
-pub struct Entry<O, C = ()> {
-    id: KeyId,
+pub struct ObjectSetting<O, C = ()> {
+    id: SettingId,
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
-    offered: Offered,
-    control: Control,
+    offered: KindValues,
+    control: ControlKind,
     format: Format,
-    value: BuildValue<O>,
-    written: Written,
-    taken: Taken,
+    value: MakeValueAccess<O>,
+    written: WriteSetting,
+    taken: CheckData,
     shows: Option<fn(&O) -> bool>,
-    line: Option<Line>,
-    offering: Option<fn(&O, &C) -> Vec<Choice>>,
+    line: Option<CellLine>,
+    offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     above: Option<FromAbove<O, C>>,
 }
 
-impl<O: Described<C>, C> Entry<O, C> {
-    pub fn of<K: Kind>(key: &'static SettingDeclaration<K>) -> Entry<O, C> {
-        Entry::through(key, |object: &mut O, value| object.set(key, value))
+impl<O: HasLayout<C>, C> ObjectSetting<O, C> {
+    pub fn of<K: ValueKind>(setting: &'static SettingDeclaration<K>) -> ObjectSetting<O, C> {
+        ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
     }
 
     /// A key whose value is stored through a method of the object that does more than store it.
-    pub fn through<K: Kind>(
-        key: &'static SettingDeclaration<K>,
+    pub fn through<K: ValueKind>(
+        setting: &'static SettingDeclaration<K>,
         set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + Clone + 'static,
-    ) -> Entry<O, C> {
-        Entry {
-            id: key.id(),
-            name: key.name(),
-            label: key.label(),
-            short_label: key.short_label(),
-            offered: key.kind().offered(),
-            control: key.control(),
-            format: key.format(),
-            value: Box::new(move || key_value(key, set.clone())),
-            written: Box::new(move |settings| written_value(settings, key)),
-            taken: Box::new(move |data| key.taken(data).map(|_| ())),
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            id: setting.id(),
+            name: setting.name(),
+            label: setting.label(),
+            short_label: setting.short_label(),
+            offered: setting.kind().offered(),
+            control: setting.control(),
+            format: setting.format(),
+            value: Box::new(move || key_value(setting, set.clone())),
+            written: Box::new(move |settings| written_value(settings, setting)),
+            taken: Box::new(move |data| setting.taken(data).map(|_| ())),
             shows: None,
             line: None,
             offering: None,
@@ -119,30 +119,35 @@ impl<O: Described<C>, C> Entry<O, C> {
     }
 
     /// The entry, shown only while the object says so.
-    pub fn when(self, shows: fn(&O) -> bool) -> Entry<O, C> {
-        Entry { shows: Some(shows), ..self }
+    pub fn when(self, shows: fn(&O) -> bool) -> ObjectSetting<O, C> {
+        ObjectSetting { shows: Some(shows), ..self }
     }
 
     /// The entry, drawn as a cell of a line beside the other entries of its line.
-    pub fn in_line(self, line: Line) -> Entry<O, C> {
-        Entry { line: Some(line), ..self }
+    pub fn in_line(self, line: CellLine) -> ObjectSetting<O, C> {
+        ObjectSetting { line: Some(line), ..self }
     }
 
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
-    pub fn offering(self, choices: fn(&O, &C) -> Vec<Choice>) -> Entry<O, C> {
-        Entry { offering: Some(choices), ..self }
+    pub fn offering(self, choices: fn(&O, &C) -> Vec<ShownChoice>) -> ObjectSetting<O, C> {
+        ObjectSetting { offering: Some(choices), ..self }
     }
 
     /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song.
-    pub fn from_above(self, source: Source, value: fn(&O, &C) -> Plain) -> Entry<O, C> {
-        Entry { above: Some((source, value)), ..self }
+    pub fn from_above(
+        self,
+        source: InheritedFrom,
+        value: fn(&O, &C) -> PlainValue,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting { above: Some((source, value)), ..self }
     }
 
     /// The entry's row, as a front end reads it.
-    fn row(&self) -> Row<O, C> {
-        let allowed = self.offering.map_or_else(|| self.offered.clone().into(), Allowed::OneOf);
-        let shown = self.shows.map_or(Shown::Always, Shown::when);
-        Row {
+    fn row(&self) -> SettingRow<O, C> {
+        let allowed =
+            self.offering.map_or_else(|| self.offered.clone().into(), AllowedValues::OneOf);
+        let shown = self.shows.map_or(Visibility::Always, Visibility::when);
+        SettingRow {
             label: self.label,
             short_label: self.short_label,
             setting: Some(self.name),
@@ -156,73 +161,79 @@ impl<O: Described<C>, C> Entry<O, C> {
             prompt: None,
             shown,
             locked: None,
-            above: self.above.map(|(source, value)| Above { source, value }),
+            above: self.above.map(|(source, value)| InheritedValue { source, value }),
         }
     }
 }
 
 /// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
 /// the key is optional.
-fn key_value<O: Described<C>, C, K: Kind>(
-    key: &'static SettingDeclaration<K>,
+fn key_value<O: HasLayout<C>, C, K: ValueKind>(
+    setting: &'static SettingDeclaration<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
-) -> Value<O> {
-    let own = move |object: &O| plain_of(key, object.own(key));
-    let played = move |object: &O| match key.is_optional() {
-        true => plain_of(key, object.own(key)),
-        false => key.kind().to_plain(&object.get(key)),
+) -> ValueAccess<O> {
+    let own = move |object: &O| plain_of(setting, object.own(setting));
+    let played = move |object: &O| match setting.is_optional() {
+        true => plain_of(setting, object.own(setting)),
+        false => setting.kind().to_plain(&object.get(setting)),
     };
-    let store = move |object: &mut O, plain: &Plain| set(object, typed_value(key, plain)?);
-    Value::plain(own, store, played)
+    let store = move |object: &mut O, plain: &PlainValue| set(object, typed_value(setting, plain)?);
+    ValueAccess::plain(own, store, played)
 }
 
-fn plain_of<K: Kind>(key: &SettingDeclaration<K>, value: Option<K::Value>) -> Plain {
-    value.map_or(Plain::Nothing, |value| key.kind().to_plain(&value))
+fn plain_of<K: ValueKind>(setting: &SettingDeclaration<K>, value: Option<K::Value>) -> PlainValue {
+    value.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
 
 /// The typed value a plain value stands for, None for nothing; refused where it is of another kind.
-fn typed_value<K: Kind>(
-    key: &SettingDeclaration<K>,
-    plain: &Plain,
+fn typed_value<K: ValueKind>(
+    setting: &SettingDeclaration<K>,
+    plain: &PlainValue,
 ) -> Result<Option<K::Value>, Refusal> {
-    if *plain == Plain::Nothing {
+    if *plain == PlainValue::Nothing {
         return Ok(None);
     }
-    key.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
+    setting.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
 }
 
 /// A setting's value as the data writes it, where the object holds one the key takes; left out where it is the
 /// key's start, unless the key is optional and plays nothing of its own when left out.
-fn written_value<K: Kind>(settings: &Settings, key: &SettingDeclaration<K>) -> Option<Data> {
-    let held = settings.held(key.name())?;
-    let own = key.taken(held).ok()?;
-    (key.is_optional() || own != key.start()).then(|| held.clone())
+fn written_value<K: ValueKind>(
+    settings: &Settings,
+    setting: &SettingDeclaration<K>,
+) -> Option<Data> {
+    let held = settings.held(setting.name())?;
+    let own = setting.taken(held).ok()?;
+    (setting.is_optional() || own != setting.default_value()).then(|| held.clone())
 }
 
 /// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
-pub type TabPlacing = (&'static str, Vec<(Option<&'static str>, Vec<KeyId>)>);
+pub type TabPlacing = (&'static str, Vec<(Option<&'static str>, Vec<SettingId>)>);
 
 /// A page's tab: its label, and its columns, each headed or not, of the keys it shows.
 struct TabPlace {
     label: &'static str,
-    columns: Vec<(Option<&'static str>, Vec<KeyId>)>,
+    columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
 }
 
 /// An object's entries in its file's order, and the tabs its page places them on.
-pub struct Layout<O, C = ()> {
-    entries: Vec<Entry<O, C>>,
+pub struct ObjectLayout<O, C = ()> {
+    entries: Vec<ObjectSetting<O, C>>,
     tabs: Vec<TabPlace>,
 }
 
-impl<O: Described<C>, C> Layout<O, C> {
+impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
     /// One tab of one column, its entries in the file's order.
-    pub fn column(label: &'static str, entries: Vec<Entry<O, C>>) -> Layout<O, C> {
-        Layout::columns(label, vec![(None, entries)])
+    pub fn column(label: &'static str, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
+        ObjectLayout::columns(label, vec![(None, entries)])
     }
 
     /// One tab of columns side by side, each headed or not, the file writing them column after column.
-    pub fn columns(label: &'static str, columns: Vec<EntryColumn<O, C>>) -> Layout<O, C> {
-        let mut layout = Layout { entries: Vec::new(), tabs: Vec::new() };
+    pub fn columns(
+        label: &'static str,
+        columns: Vec<ObjectSettingColumn<O, C>>,
+    ) -> ObjectLayout<O, C> {
+        let mut layout = ObjectLayout { entries: Vec::new(), tabs: Vec::new() };
         let mut placed = Vec::new();
         for (heading, entries) in columns {
             placed.push((heading, entries.iter().map(|entry| entry.id).collect()));
@@ -232,16 +243,16 @@ impl<O: Described<C>, C> Layout<O, C> {
     }
 
     /// The entries in the file's order, placed on no tab yet, for an object whose page shows them in another order.
-    pub fn filed(entries: Vec<Entry<O, C>>) -> Layout<O, C> {
-        Layout { entries, tabs: Vec::new() }
+    pub fn filed(entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
+        ObjectLayout { entries, tabs: Vec::new() }
     }
 
     /// The layout with a tab more, its columns of keys each headed or not.
     pub fn tab(
         mut self,
         label: &'static str,
-        columns: Vec<(Option<&'static str>, Vec<KeyId>)>,
-    ) -> Layout<O, C> {
+        columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+    ) -> ObjectLayout<O, C> {
         self.tabs.push(TabPlace { label, columns });
         self
     }
@@ -271,7 +282,7 @@ impl<O: Described<C>, C> Layout<O, C> {
     /// The object's settings as its data writes them, in the file's order: each set to other than its start, an
     /// optional one whenever set.
     pub fn written(&self, settings: &Settings) -> Vec<(&'static str, Data)> {
-        let written = |entry: &Entry<O, C>| Some((entry.name, (entry.written)(settings)?));
+        let written = |entry: &ObjectSetting<O, C>| Some((entry.name, (entry.written)(settings)?));
         self.entries.iter().filter_map(written).collect()
     }
 
@@ -288,24 +299,24 @@ impl<O: Described<C>, C> Layout<O, C> {
     }
 
     /// Every entry's row, in the file's order.
-    pub fn rows(&self) -> Vec<Row<O, C>> {
-        self.entries.iter().map(Entry::row).collect()
+    pub fn rows(&self) -> Vec<SettingRow<O, C>> {
+        self.entries.iter().map(ObjectSetting::row).collect()
     }
 
     /// The row of a key, wherever its page places it.
-    pub fn row(&self, id: KeyId) -> Option<Row<O, C>> {
-        self.entries.iter().find(|entry| entry.id == id).map(Entry::row)
+    pub fn row(&self, id: SettingId) -> Option<SettingRow<O, C>> {
+        self.entries.iter().find(|entry| entry.id == id).map(ObjectSetting::row)
     }
 
     /// The page's tabs, each column's rows in the order the tab places its keys.
     pub fn tabs(&self) -> Vec<Tab<O, C>> {
-        let rows_of = |ids: &[KeyId]| ids.iter().filter_map(|id| self.row(*id)).collect();
+        let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
         let tab = |place: &TabPlace| {
             let columns = place.columns.iter().map(|(heading, ids)| Column {
                 heading: heading.map(str::to_string),
                 groups: vec![rows_of(ids)],
             });
-            Tab { label: place.label, bands: vec![Band { columns: columns.collect() }] }
+            Tab { label: place.label, bands: vec![ColumnGroup { columns: columns.collect() }] }
         };
         self.tabs.iter().map(tab).collect()
     }
@@ -314,9 +325,9 @@ impl<O: Described<C>, C> Layout<O, C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::editing::edited::{Edited, Editor};
-    use crate::editing::kinds::flag::Flag;
-    use crate::editing::kinds::whole::Whole;
+    use crate::editing::edited::{SavedObject, SavedObjectAccess};
+    use crate::editing::kinds::flag::FlagKind;
+    use crate::editing::kinds::whole::WholeKind;
 
     const LEVEL_START: i64 = 5;
     const LEVEL_HIGHEST: i64 = 10;
@@ -336,28 +347,28 @@ mod tests {
     }
     use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME};
 
-    static LEVEL: SettingDeclaration<Whole> =
-        SettingDeclaration::new(LEVEL_NAME, LEVEL_LABEL, Whole::between(0, LEVEL_HIGHEST))
-            .starting(LEVEL_START)
+    static LEVEL: SettingDeclaration<WholeKind> =
+        SettingDeclaration::new(LEVEL_NAME, LEVEL_LABEL, WholeKind::between(0, LEVEL_HIGHEST))
+            .defaulting_to(LEVEL_START)
             .refused_with(REFUSED_LEVEL);
-    static ON: SettingDeclaration<Flag> = SettingDeclaration::new(ON_NAME, ON_LABEL, Flag);
-    static DEPTH: SettingDeclaration<Whole> =
-        SettingDeclaration::optional(DEPTH_NAME, DEPTH_LABEL, Whole::between(0, LEVEL_HIGHEST));
+    static ON: SettingDeclaration<FlagKind> = SettingDeclaration::new(ON_NAME, ON_LABEL, FlagKind);
+    static DEPTH: SettingDeclaration<WholeKind> =
+        SettingDeclaration::optional(DEPTH_NAME, DEPTH_LABEL, WholeKind::between(0, LEVEL_HIGHEST));
 
     /// A made-up object with a level, a switch, and a depth that plays nothing when left out, shown only while it is
     /// on; it writes its depth first and shows it last.
     #[derive(Clone)]
-    struct Panel {
+    struct LevelAndDepthPanel {
         settings: Settings,
     }
 
-    impl Panel {
+    impl LevelAndDepthPanel {
         fn is_on(&self) -> bool {
             self.get(&ON)
         }
     }
 
-    impl Described for Panel {
+    impl HasLayout for LevelAndDepthPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -366,13 +377,13 @@ mod tests {
             &mut self.settings
         }
 
-        fn of(settings: Settings) -> Panel {
-            Panel { settings }
+        fn of(settings: Settings) -> LevelAndDepthPanel {
+            LevelAndDepthPanel { settings }
         }
 
-        fn layout() -> Layout<Panel> {
-            let depth = Entry::of(&DEPTH).when(Panel::is_on);
-            Layout::filed(vec![depth, Entry::of(&LEVEL), Entry::of(&ON)])
+        fn layout() -> ObjectLayout<LevelAndDepthPanel> {
+            let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
+            ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
                 .tab(PANEL_LABEL, vec![(None, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
         }
     }
@@ -389,7 +400,7 @@ mod tests {
         settings: Settings,
     }
 
-    impl Described<Around> for PlacedPanel {
+    impl HasLayout<Around> for PlacedPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -402,24 +413,28 @@ mod tests {
             PlacedPanel { settings }
         }
 
-        fn layout() -> Layout<PlacedPanel, Around> {
-            let level = Entry::of(&LEVEL).offering(|_, around: &Around| {
-                let choice =
-                    |level: &i64| Choice { value: Plain::Whole(*level), shown: level.to_string() };
+        fn layout() -> ObjectLayout<PlacedPanel, Around> {
+            let level = ObjectSetting::of(&LEVEL).offering(|_, around: &Around| {
+                let choice = |level: &i64| ShownChoice {
+                    value: PlainValue::Whole(*level),
+                    shown: level.to_string(),
+                };
                 around.levels.iter().map(choice).collect()
             });
-            let depth = Entry::of(&DEPTH)
-                .from_above(Source::Song, |_, around: &Around| Plain::Whole(around.depth));
-            Layout::column(PANEL_LABEL, vec![level, depth])
+            let depth = ObjectSetting::of(&DEPTH)
+                .from_above(InheritedFrom::Song, |_, around: &Around| {
+                    PlainValue::Whole(around.depth)
+                });
+            ObjectLayout::column(PANEL_LABEL, vec![level, depth])
         }
     }
 
-    fn panel_of(pairs: Vec<(&str, Data)>) -> Panel {
-        Panel::from_data(&Data::map_of(pairs))
+    fn panel_of(pairs: Vec<(&str, Data)>) -> LevelAndDepthPanel {
+        LevelAndDepthPanel::from_data(&Data::map_of(pairs))
     }
 
     fn labels_shown(data: &Data) -> Vec<&'static str> {
-        let columns = (Editor::of::<Panel>().columns)(data);
+        let columns = (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(data);
         columns.into_iter().flat_map(|column| column.rows).map(|row| row.facts.label).collect()
     }
 
@@ -495,18 +510,18 @@ mod tests {
         assert_eq!(level.allowed.choices(&panel, &around).len(), around.levels.len());
         let depth = layout.row(DEPTH.id()).expect("a Depth row");
         let above = depth.above.map(|above| above.value_for(&panel, &around));
-        assert_eq!(above, Some(Plain::Whole(FROM_ABOVE)));
+        assert_eq!(above, Some(PlainValue::Whole(FROM_ABOVE)));
     }
 
     #[test]
     fn a_value_stored_through_a_row_is_checked_by_its_key() {
-        let editor = Editor::of::<Panel>();
+        let editor = SavedObjectAccess::of::<LevelAndDepthPanel>();
         let data = Data::map_of(Vec::new());
         let columns = (editor.columns)(&data);
         let level = columns.into_iter().flat_map(|column| column.rows).next();
         let level = level.map(|row| row.key).expect("a Level row first");
-        assert!((editor.store)(&data, level, &Plain::Whole(LEVEL_HIGHEST + 1)).is_err());
-        let stored = (editor.store)(&data, level, &Plain::Whole(LEVEL_HIGHEST));
+        assert!((editor.store)(&data, level, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        let stored = (editor.store)(&data, level, &PlainValue::Whole(LEVEL_HIGHEST));
         let written = Data::map_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         assert_eq!(stored.ok(), Some(written));
     }

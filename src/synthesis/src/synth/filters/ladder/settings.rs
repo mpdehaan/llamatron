@@ -4,7 +4,7 @@
 //! The Ladder's settings as an object: the filters' shared settings, its Slope and its Bass compensation.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -41,7 +41,7 @@ impl LadderFilter {
     }
 }
 
-impl Described for LadderFilter {
+impl HasLayout for LadderFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -54,15 +54,15 @@ impl Described for LadderFilter {
         LadderFilter { settings }
     }
 
-    fn layout() -> Layout<LadderFilter> {
+    fn layout() -> ObjectLayout<LadderFilter> {
         filter_layout(vec![
-            Entry::of(&CUTOFF),
-            Entry::of(&RESONANCE),
-            Entry::of(&SLOPE),
-            Entry::of(&ENV_AMOUNT),
-            Entry::of(&KEY_TRACK),
-            Entry::of(&DRIVE),
-            Entry::of(&BASS_COMPENSATION),
+            ObjectSetting::of(&CUTOFF),
+            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&SLOPE),
+            ObjectSetting::of(&ENV_AMOUNT),
+            ObjectSetting::of(&KEY_TRACK),
+            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&BASS_COMPENSATION),
         ])
     }
 

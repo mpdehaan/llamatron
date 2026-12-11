@@ -6,7 +6,7 @@
 //! the generator leaves it out.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::arp;
 
@@ -76,12 +76,12 @@ impl OctaveJump {
 
 /// The ArpOrder as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for ArpOrder {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<ArpOrder> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<ArpOrder> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [ArpOrder::Up, ArpOrder::Down, ArpOrder::UpDown, ArpOrder::DownUp, ArpOrder::Random]
@@ -92,12 +92,12 @@ impl AsPlain for ArpOrder {
 
 /// The OctaveJump as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for OctaveJump {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<OctaveJump> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<OctaveJump> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [OctaveJump::AfterChord, OctaveJump::AfterEachNote]

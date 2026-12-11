@@ -4,16 +4,16 @@
 //! Drive's settings as an object: its Curve and Amount, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{Curve, AMOUNT, CURVE, MIX};
 use crate::constants::spec;
 use crate::settings::part_heading;
 
-impl Word for Curve {
+impl ClosedSet for Curve {
     const ALL: &'static [Curve] =
         &[Curve::Soft, Curve::Warm, Curve::Hard, Curve::Fold, Curve::Wrap];
     const WORDS: &'static [&'static str] =
@@ -25,7 +25,7 @@ pub struct DriveEffect {
     settings: Settings,
 }
 
-impl Described for DriveEffect {
+impl HasLayout for DriveEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -38,10 +38,10 @@ impl Described for DriveEffect {
         DriveEffect { settings }
     }
 
-    fn layout() -> Layout<DriveEffect> {
-        Layout::column(
+    fn layout() -> ObjectLayout<DriveEffect> {
+        ObjectLayout::column(
             synths::MSG_FX_TAB,
-            vec![Entry::of(&CURVE), Entry::of(&AMOUNT), Entry::of(&MIX)],
+            vec![ObjectSetting::of(&CURVE), ObjectSetting::of(&AMOUNT), ObjectSetting::of(&MIX)],
         )
     }
 

@@ -6,7 +6,7 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasLayout;
 
 use super::settings::RotaryEffect;
 use super::{constants, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, SPEED, WIDTH};
@@ -1146,7 +1146,7 @@ fn time_share(seconds: f64, rate: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};

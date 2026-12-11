@@ -6,46 +6,46 @@
 use std::marker::PhantomData;
 
 use crate::data::Data;
-use crate::editing::allowed::{Choice as Offering, Offered};
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::{KindValues, ShownChoice as Offering};
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::Refused;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
-use crate::editing::word::Word;
+use crate::editing::word::ClosedSet;
 
 /// One value of a closed set, each shown by the name its table gives its word.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Choice<W: Word> {
+pub struct ChoiceKind<W: ClosedSet> {
     names: &'static [(&'static str, &'static str)],
-    among: Among,
+    among: OfferedSubset,
     set: PhantomData<W>,
 }
 
 /// Which of its set's words a choice offers and takes: every one, or only those its table names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Among {
+enum OfferedSubset {
     EveryWord,
     NamedWords,
 }
 
-impl<W: Word> Choice<W> {
+impl<W: ClosedSet> ChoiceKind<W> {
     /// A choice of every word of its set, each shown by its table's name.
-    pub const fn named(names: &'static [(&'static str, &'static str)]) -> Choice<W> {
-        Choice { names, among: Among::EveryWord, set: PhantomData }
+    pub const fn named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
+        ChoiceKind { names, among: OfferedSubset::EveryWord, set: PhantomData }
     }
 
     /// A choice of only the words its table names, in its table's order, such as what lights a gate where it stands.
-    pub const fn only_named(names: &'static [(&'static str, &'static str)]) -> Choice<W> {
-        Choice { names, among: Among::NamedWords, set: PhantomData }
+    pub const fn only_named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
+        ChoiceKind { names, among: OfferedSubset::NamedWords, set: PhantomData }
     }
 
     /// The words it offers and takes, in order.
     fn words(&self) -> Vec<&'static str> {
         match self.among {
-            Among::EveryWord => W::WORDS.to_vec(),
-            Among::NamedWords => self.names.iter().map(|(word, _)| *word).collect(),
+            OfferedSubset::EveryWord => W::WORDS.to_vec(),
+            OfferedSubset::NamedWords => self.names.iter().map(|(word, _)| *word).collect(),
         }
     }
 
@@ -55,19 +55,19 @@ impl<W: Word> Choice<W> {
     }
 }
 
-impl<W: Word> Kind for Choice<W> {
+impl<W: ClosedSet> ValueKind for ChoiceKind<W> {
     type Value = W;
-    type Start = W;
+    type Default = W;
 
-    fn started(&self, start: W) -> W {
-        start
+    fn default_value(&self, default: W) -> W {
+        default
     }
 
-    fn unset(&self) -> W {
+    fn kind_default(&self) -> W {
         W::ALL[0]
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<W, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<W, RefusalWithNearest> {
         let words = self.words();
         let found = data.as_str().filter(|word| words.contains(word)).and_then(W::from_word);
         found.ok_or_else(|| not_a_choice(wording, &words, data))
@@ -77,26 +77,26 @@ impl<W: Word> Kind for Choice<W> {
         Data::text(value.word())
     }
 
-    fn to_plain(&self, value: &W) -> Plain {
-        Plain::Text(value.word().to_string())
+    fn to_plain(&self, value: &W) -> PlainValue {
+        PlainValue::Text(value.word().to_string())
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<W> {
+    fn value_of(&self, plain: &PlainValue) -> Option<W> {
         match plain {
-            Plain::Text(word) if self.words().contains(&word.as_str()) => W::from_word(word),
+            PlainValue::Text(word) if self.words().contains(&word.as_str()) => W::from_word(word),
             _ => None,
         }
     }
 
-    fn offered(&self) -> Offered {
+    fn offered(&self) -> KindValues {
         let offered = self.words().into_iter().map(|word| Offering {
-            value: Plain::Text(word.to_string()),
+            value: PlainValue::Text(word.to_string()),
             shown: self.shown(word).to_string(),
         });
-        Offered::Listed(offered.collect())
+        KindValues::Listed(offered.collect())
     }
 
-    fn control(&self) -> Control {
-        Control::Chosen
+    fn control(&self) -> ControlKind {
+        ControlKind::Chosen
     }
 }

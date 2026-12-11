@@ -6,12 +6,12 @@
 //! them as text and its setters ask the matrix whether it reads each.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::value::Value;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths};
 
@@ -29,7 +29,7 @@ pub enum Polarity {
     Unipolar,
 }
 
-impl Word for Polarity {
+impl ClosedSet for Polarity {
     const ALL: &'static [Polarity] = &[Polarity::Bipolar, Polarity::Unipolar];
     const WORDS: &'static [&'static str] = &[spec::BIPOLAR, spec::UNIPOLAR];
 }
@@ -149,8 +149,8 @@ fn read_name(setting: &Setting, data: &Data, reads: fn(&str) -> bool) -> Option<
 }
 
 /// The row of one of a route's names, reading and storing it as text.
-fn name_row(setting: &'static Setting, which: RouteName) -> Row<MatrixRoute, ()> {
-    let value = Value::of(
+fn name_row(setting: &'static Setting, which: RouteName) -> SettingRow<MatrixRoute, ()> {
+    let value = ValueAccess::of(
         move |route: &MatrixRoute| route.name(which).clone(),
         move |route: &mut MatrixRoute, name: Option<String>| route.set_name(which, name),
         move |route: &MatrixRoute| {
@@ -160,7 +160,7 @@ fn name_row(setting: &'static Setting, which: RouteName) -> Row<MatrixRoute, ()>
     setting.row(value)
 }
 
-impl Edited for MatrixRoute {
+impl SavedObject for MatrixRoute {
     fn from_data(data: &Data) -> MatrixRoute {
         MatrixRoute {
             source: read_name(&SOURCE, data, reads_source),

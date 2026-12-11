@@ -6,35 +6,35 @@
 //! page offers and how it is drawn. Each kind is written once for every setting of its kind.
 
 use crate::data::Data;
-use crate::editing::allowed::Offered;
-use crate::editing::control::Control;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::Refused;
+use crate::editing::allowed::KindValues;
+use crate::editing::control::ControlKind;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
-pub trait Kind: Copy + 'static {
+pub trait ValueKind: Copy + 'static {
     /// The typed value a caller gets and gives.
     type Value: Clone + PartialEq + 'static;
-    /// What a static key can hold as the value its setting starts on.
-    type Start: Copy + 'static;
+    /// What a static key can hold as its setting's default.
+    type Default: Copy + 'static;
 
-    fn started(&self, start: Self::Start) -> Self::Value;
+    fn default_value(&self, default: Self::Default) -> Self::Value;
 
-    /// What plays where the key names no start: zero, off, or the first of a set.
-    fn unset(&self) -> Self::Value;
+    /// What plays where the key names no default: zero, off, or the first of a set.
+    fn kind_default(&self) -> Self::Value;
 
     /// The value some data gives, where the kind takes it; otherwise its refusal in the key's wording.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, Refused>;
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, RefusalWithNearest>;
 
     fn written(&self, value: &Self::Value) -> Data;
 
-    fn to_plain(&self, value: &Self::Value) -> Plain;
+    fn to_plain(&self, value: &Self::Value) -> PlainValue;
 
     /// The value a plain value stands for; None where it is of another kind.
-    fn value_of(&self, plain: &Plain) -> Option<Self::Value>;
+    fn value_of(&self, plain: &PlainValue) -> Option<Self::Value>;
 
-    fn offered(&self) -> Offered;
+    fn offered(&self) -> KindValues;
 
     /// The control that suits the kind where its key names none.
-    fn control(&self) -> Control;
+    fn control(&self) -> ControlKind;
 }

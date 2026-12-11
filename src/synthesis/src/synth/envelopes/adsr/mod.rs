@@ -6,27 +6,28 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::AdsrEnvelope;
 pub use self::sound::*;
 use super::{text, LONGEST_DECAY};
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::{declared, Layout, Offers, Part};
 
 /// The longest the ADSR holds full before its decay, in milliseconds, and where its Decay and Sustain start.
 const LONGEST_HOLD: i64 = 2_000;
 const STARTING_DECAY: i64 = 300;
 const STARTING_SUSTAIN: i64 = 60;
 
-pub static HOLD: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
-pub static DECAY: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::DECAY, text::MSG_DECAY, (0, LONGEST_DECAY)).starting(STARTING_DECAY);
-pub static SNAP: SettingDeclaration<Whole> = keys::percent(spec::SNAP, text::MSG_SNAP, 0);
-pub static SUSTAIN: SettingDeclaration<Whole> =
-    keys::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
+pub static HOLD: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
+pub static DECAY: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::DECAY, text::MSG_DECAY, (0, LONGEST_DECAY))
+        .defaulting_to(STARTING_DECAY);
+pub static SNAP: SettingDeclaration<WholeKind> = declared::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub static SUSTAIN: SettingDeclaration<WholeKind> =
+    declared::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,

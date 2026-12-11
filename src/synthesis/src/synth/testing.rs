@@ -5,8 +5,8 @@
 //! every setting of a part's object.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited, Editor, RowKey};
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess};
+use llamatron_core::editing::plain::PlainValue;
 
 use crate::constants::spec;
 
@@ -18,7 +18,7 @@ pub(crate) fn part_of(kind: &str, settings: &[(&str, Data)]) -> Data {
 }
 
 /// Asserts that a part's data, read as its type's object and written back, comes back as it was.
-pub(crate) fn a_round_trip_keeps_what_is_set<O: Edited>(data: &Data) {
+pub(crate) fn a_round_trip_keeps_what_is_set<O: SavedObject>(data: &Data) {
     assert_eq!(O::from_data(data).to_data(), *data);
 }
 
@@ -28,14 +28,14 @@ const NUDGES_ACROSS: i64 = 20;
 /// A setting of an effect, nudged as a test moves it: the row of its object that stores it, its word in the file, and
 /// the value it is nudged to.
 pub(crate) struct Nudged {
-    pub key: RowKey,
+    pub key: RowIndex,
     pub name: &'static str,
-    pub value: Plain,
+    pub value: PlainValue,
 }
 
 /// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along
 /// (back, where that passes its end), or the other side of a switch.
-pub(crate) fn settings_nudged(editor: &Editor, data: &Data) -> Vec<Nudged> {
+pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<Nudged> {
     let rows = (editor.columns)(data).into_iter().flat_map(|column| column.rows);
     let nudged = rows.filter_map(|row| {
         let facts = row.facts;
@@ -44,11 +44,11 @@ pub(crate) fn settings_nudged(editor: &Editor, data: &Data) -> Vec<Nudged> {
                 let place = choices.iter().position(|choice| choice.value == *played).unwrap_or(0);
                 choices[(place + 1) % choices.len()].value.clone()
             }
-            (None, Some((lowest, highest)), Plain::Whole(at)) => {
+            (None, Some((lowest, highest)), PlainValue::Whole(at)) => {
                 let nudge = ((highest - lowest) / NUDGES_ACROSS).max(1);
-                Plain::Whole(if at + nudge <= highest { at + nudge } else { at - nudge })
+                PlainValue::Whole(if at + nudge <= highest { at + nudge } else { at - nudge })
             }
-            (None, None, Plain::Flag(on)) => Plain::Flag(!on),
+            (None, None, PlainValue::Flag(on)) => PlainValue::Flag(!on),
             _ => return None,
         };
         Some(Nudged { key: row.key, name: facts.setting?, value })
@@ -60,7 +60,7 @@ pub(crate) fn settings_nudged(editor: &Editor, data: &Data) -> Vec<Nudged> {
 /// data, a value at its start is left out of the data, and a number past its limits is refused.
 pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
     part: &str,
-    editor: &Editor,
+    editor: &SavedObjectAccess,
 ) {
     let new = Data::map_of(Vec::new());
     let nudged = settings_nudged(editor, &new);
@@ -79,7 +79,7 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
             (editor.store)(&new, row.key, &row.facts.played).expect("its start is taken");
         assert_eq!(at_start.get(name), None, "{part} {name} at its start is left out");
         if let Some((_, highest)) = row.facts.range {
-            let past = (editor.store)(&new, row.key, &Plain::Whole(highest + 1));
+            let past = (editor.store)(&new, row.key, &PlainValue::Whole(highest + 1));
             assert!(past.is_err(), "{part} {name} past its limits");
         }
     }

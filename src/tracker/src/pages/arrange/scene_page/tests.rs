@@ -4,7 +4,7 @@
 //! Tests the scene page.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;

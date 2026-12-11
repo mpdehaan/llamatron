@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 

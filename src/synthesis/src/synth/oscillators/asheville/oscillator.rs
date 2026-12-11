@@ -8,9 +8,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::sound::{Wave, OSCILLATOR_COUNT};
 use super::{
@@ -34,13 +34,13 @@ pub enum Speed {
     High,
 }
 
-impl Word for Speed {
+impl ClosedSet for Speed {
     const ALL: &'static [Speed] = &[Speed::Audio, Speed::Low, Speed::Medium, Speed::High];
     const WORDS: &'static [&'static str] =
         &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH];
 }
 
-impl Word for Wave {
+impl ClosedSet for Wave {
     const ALL: &'static [Wave] = &[
         Wave::Triangle,
         Wave::SharkTooth,
@@ -264,16 +264,16 @@ impl AshevilleOscillator {
         get: impl Fn(&O) -> &AshevilleOscillator + Copy + 'static,
         get_mut: impl Fn(&mut O) -> &mut AshevilleOscillator + Copy + 'static,
         continuous: fn(&O) -> bool,
-    ) -> Vec<Row<O, ()>> {
+    ) -> Vec<SettingRow<O, ()>> {
         let mut rate = self.rate.row(move |o| &get(o).rate, move |o, v| get_mut(o).set_rate(v));
-        rate.shown = Shown::when(move |o| get(o).runs_as_lfo());
+        rate.shown = Visibility::when(move |o| get(o).runs_as_lfo());
         rate.measured = Some(Box::new(move |o| get(o).rate_hertz()));
         let mut range = self.range.row(move |o| &get(o).range, move |o, v| get_mut(o).set_range(v));
-        range.shown = Shown::when(move |o| !get(o).runs_as_lfo());
+        range.shown = Visibility::when(move |o| !get(o).runs_as_lfo());
         let mut wave = self.wave.row(move |o| &get(o).wave, move |o, v| get_mut(o).set_wave(v));
-        wave.shown = Shown::when(move |o| !continuous(o));
+        wave.shown = Visibility::when(move |o| !continuous(o));
         let mut shape = self.shape.row(move |o| &get(o).shape, move |o, v| get_mut(o).set_shape(v));
-        shape.shown = Shown::when(continuous);
+        shape.shown = Visibility::when(continuous);
         vec![
             self.speed.row(move |o| &get(o).speed, move |o, v| get_mut(o).set_speed(v)),
             rate,

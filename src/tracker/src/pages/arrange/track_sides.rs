@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The two sides of a track's page: the track's own settings, and its instrument.
 
-use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::instrument_settings::HoldingTrack;
 
 use crate::fields::field_page::{FieldPage, Form, Sides};
 use crate::page_core::app::TrackSide;

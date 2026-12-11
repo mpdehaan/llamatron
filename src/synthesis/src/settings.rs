@@ -7,15 +7,15 @@
 //! page from its description.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::control::{Control as Hint, Gauge, Strides};
-use llamatron_core::editing::format::{Format, MeasureKind};
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::control::{ControlKind as Hint, Gauge, Strides};
+use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::plain::AsPlain;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
-use llamatron_core::editing::value::Value;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
+use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -110,7 +110,7 @@ impl Setting {
 
     /// The value of a closed set a word names, where the setting offers it, or the refusal of a word it does not
     /// offer; None for no word.
-    fn chosen<W: Word>(&self, word: Option<String>) -> Result<Option<W>, Refusal> {
+    fn chosen<W: ClosedSet>(&self, word: Option<String>) -> Result<Option<W>, Refusal> {
         let Some(word) = word else {
             return Ok(None);
         };
@@ -125,30 +125,33 @@ impl Setting {
     }
 
     /// The values the setting allows, as its page offers them.
-    fn allowed<O>(&self) -> Allowed<O, ()> {
+    fn allowed<O>(&self) -> AllowedValues<O, ()> {
         if let Some((lowest, highest)) = self.limits() {
-            return Allowed::Between(lowest, highest);
+            return AllowedValues::Between(lowest, highest);
         }
         match self.control {
             Control::Choice { choices, names } => {
                 let named = choices.iter().zip(names.iter());
-                Allowed::Listed(
+                AllowedValues::Listed(
                     named
-                        .map(|(word, name)| Choice {
+                        .map(|(word, name)| ShownChoice {
                             value: word.to_string().to_plain(),
                             shown: name.to_string(),
                         })
                         .collect(),
                 )
             }
-            Control::Steps { values, format } => Allowed::Listed(
+            Control::Steps { values, format } => AllowedValues::Listed(
                 values
                     .iter()
-                    .map(|number| Choice { value: number.to_plain(), shown: format.shown(*number) })
+                    .map(|number| ShownChoice {
+                        value: number.to_plain(),
+                        shown: format.shown(*number),
+                    })
                     .collect(),
             ),
-            Control::Toggle => Allowed::YesOrNo,
-            _ => Allowed::Text,
+            Control::Toggle => AllowedValues::YesOrNo,
+            _ => AllowedValues::Text,
         }
     }
 
@@ -194,20 +197,20 @@ impl Setting {
             Control::Number { .. } => Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER),
             Control::Zoned { zones, .. } => Format::zoned(zones, fill::NUMBER),
             Control::Rate { .. } => Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
-                .measured(fill::HERTZ, MeasureKind::Hertz),
+                .measured(fill::HERTZ, ReadoutKind::Hertz),
             Control::Note => Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
-                .measured(fill::NAME, MeasureKind::NoteName),
+                .measured(fill::NAME, ReadoutKind::NoteName),
             Control::SidTime { milliseconds, .. } => {
                 Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
-                    .measured(fill::MILLISECONDS, MeasureKind::Listed(milliseconds))
+                    .measured(fill::MILLISECONDS, ReadoutKind::Listed(milliseconds))
             }
             _ => Format::plain(),
         }
     }
 
     /// The setting's row, with its value, as the description says it is shown.
-    pub fn row<O>(&'static self, value: Value<O>) -> Row<O, ()> {
-        Row {
+    pub fn row<O>(&'static self, value: ValueAccess<O>) -> SettingRow<O, ()> {
+        SettingRow {
             label: self.label,
             short_label: self.shown,
             setting: Some(self.key),
@@ -219,7 +222,7 @@ impl Setting {
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: None,
             above: None,
         }
@@ -283,9 +286,9 @@ impl Whole {
         &self,
         get: impl Fn(&O) -> &Whole + Clone + 'static,
         set: impl Fn(&mut O, Option<i64>) -> Result<(), Refusal> + 'static,
-    ) -> Row<O, ()> {
+    ) -> SettingRow<O, ()> {
         let played = get.clone();
-        let value = Value::of(
+        let value = ValueAccess::of(
             move |object: &O| get(object).own(),
             set,
             move |object: &O| played(object).played(),
@@ -332,9 +335,9 @@ impl Flag {
         &self,
         get: impl Fn(&O) -> &Flag + Clone + 'static,
         set: impl Fn(&mut O, Option<bool>) + 'static,
-    ) -> Row<O, ()> {
+    ) -> SettingRow<O, ()> {
         let played = get.clone();
-        let value = Value::of(
+        let value = ValueAccess::of(
             move |object: &O| get(object).own(),
             move |object: &mut O, on| {
                 set(object, on);
@@ -348,12 +351,12 @@ impl Flag {
 
 /// A choice among the values of a closed set, as its object holds it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Chosen<W: Word> {
+pub struct Chosen<W: ClosedSet> {
     setting: &'static Setting,
     own: Option<W>,
 }
 
-impl<W: Word> Chosen<W> {
+impl<W: ClosedSet> Chosen<W> {
     /// The setting as the data holds it; nothing where it is left out or holds a word the setting does not offer.
     pub fn read(setting: &'static Setting, data: &Data) -> Chosen<W> {
         let word = data.get(setting.key).and_then(Data::as_str);
@@ -393,10 +396,10 @@ impl<W: Word> Chosen<W> {
         &self,
         get: impl Fn(&O) -> &Chosen<W> + Clone + 'static,
         set: impl Fn(&mut O, Option<W>) -> Result<(), Refusal> + 'static,
-    ) -> Row<O, ()> {
+    ) -> SettingRow<O, ()> {
         let played = get.clone();
         let setting = self.setting;
-        let value = Value::of(
+        let value = ValueAccess::of(
             move |object: &O| get(object).own().map(|value| value.word().to_string()),
             move |object: &mut O, word: Option<String>| set(object, setting.chosen(word)?),
             move |object: &O| played(object).played().word().to_string(),
@@ -452,9 +455,9 @@ impl Listed {
         &self,
         get: impl Fn(&O) -> &Listed + Clone + 'static,
         set: impl Fn(&mut O, Option<&str>) -> Result<(), Refusal> + 'static,
-    ) -> Row<O, ()> {
+    ) -> SettingRow<O, ()> {
         let played = get.clone();
-        let value = Value::of(
+        let value = ValueAccess::of(
             move |object: &O| get(object).own().map(str::to_string),
             move |object: &mut O, word: Option<String>| set(object, word.as_deref()),
             move |object: &O| played(object).played().to_string(),

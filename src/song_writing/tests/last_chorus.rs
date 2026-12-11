@@ -5,7 +5,7 @@
 //! scene after it to a scale a whole step above the song's, and the scenes before keep the song's; a style that never
 //! changes key keeps its scale; and the lead plays its own pattern in the last chorus.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
 use llamatron_song_writing::chart::{Chart, Part};

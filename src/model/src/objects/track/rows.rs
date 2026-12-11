@@ -6,13 +6,13 @@
 
 use std::ops::RangeInclusive;
 
-use llamatron_core::editing::above::{Above, Source};
-use llamatron_core::editing::allowed::Allowed;
-use llamatron_core::editing::control::Control;
+use llamatron_core::editing::above::{InheritedFrom, InheritedValue};
+use llamatron_core::editing::allowed::AllowedValues;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::plain::Plain;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::{Locked, Shown};
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::{LockRule, Visibility};
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
@@ -40,24 +40,26 @@ impl TrackField {
 
     /// The field's row on the track's page; None for a field its page draws in its own way, its kind, its groove, its
     /// chains and its solo.
-    pub fn row<'a>(self) -> Option<Row<Track, TrackSurroundings<'a>>> {
+    pub fn row<'a>(self) -> Option<SettingRow<Track, TrackSurroundings<'a>>> {
         let (label, control) = match self {
-            TrackField::Mute => (labels::MSG_MUTE_LABEL, Control::Toggle),
-            TrackField::Transpose => (labels::MSG_TRANSPOSE_LABEL, Control::Stepped),
-            TrackField::LowestOctave => (labels::MSG_LOWEST_OCTAVE_LABEL, Control::Stepped),
-            TrackField::HighestOctave => (labels::MSG_HIGHEST_OCTAVE_LABEL, Control::Stepped),
-            TrackField::DefaultVelocity => (labels::MSG_DEFAULT_VELOCITY_LABEL, Control::Stepped),
-            TrackField::Accent => (labels::MSG_ACCENT_LABEL, Control::Stepped),
-            TrackField::Velocity => (labels::MSG_VELOCITY_PERCENT_LABEL, Control::Stepped),
+            TrackField::Mute => (labels::MSG_MUTE_LABEL, ControlKind::Toggle),
+            TrackField::Transpose => (labels::MSG_TRANSPOSE_LABEL, ControlKind::Stepped),
+            TrackField::LowestOctave => (labels::MSG_LOWEST_OCTAVE_LABEL, ControlKind::Stepped),
+            TrackField::HighestOctave => (labels::MSG_HIGHEST_OCTAVE_LABEL, ControlKind::Stepped),
+            TrackField::DefaultVelocity => {
+                (labels::MSG_DEFAULT_VELOCITY_LABEL, ControlKind::Stepped)
+            }
+            TrackField::Accent => (labels::MSG_ACCENT_LABEL, ControlKind::Stepped),
+            TrackField::Velocity => (labels::MSG_VELOCITY_PERCENT_LABEL, ControlKind::Stepped),
             _ => return None,
         };
         let allowed = match self {
-            TrackField::Mute => Allowed::YesOrNo,
-            TrackField::LowestOctave => Allowed::Range(lowest_octaves),
-            TrackField::HighestOctave => Allowed::Range(highest_octaves),
+            TrackField::Mute => AllowedValues::YesOrNo,
+            TrackField::LowestOctave => AllowedValues::Range(lowest_octaves),
+            TrackField::HighestOctave => AllowedValues::Range(highest_octaves),
             _ => described_range(self.described()),
         };
-        Some(Row {
+        Some(SettingRow {
             label,
             short_label: None,
             setting: None,
@@ -69,28 +71,29 @@ impl TrackField {
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: self.locked(),
             above: self.above(),
         })
     }
 
     /// Where the field stands fixed: a drum track's notes are not transposed.
-    fn locked(self) -> Option<Locked<Track>> {
+    fn locked(self) -> Option<LockRule<Track>> {
         match self {
             TrackField::Transpose => {
-                Some(Locked { when: Track::is_drum, text: marks::MSG_DRUM_TRACK_SHOWN })
+                Some(LockRule { when: Track::is_drum, text: marks::MSG_DRUM_TRACK_SHOWN })
             }
             _ => None,
         }
     }
 
     /// Where the field's value comes from when the track leaves it out; None where it then plays its default.
-    fn above<'a>(self) -> Option<Above<Track, TrackSurroundings<'a>>> {
+    fn above<'a>(self) -> Option<InheritedValue<Track, TrackSurroundings<'a>>> {
         match self {
-            TrackField::DefaultVelocity => {
-                Some(Above { source: Source::Instrument, value: instrument_velocity })
-            }
+            TrackField::DefaultVelocity => Some(InheritedValue {
+                source: InheritedFrom::Instrument,
+                value: instrument_velocity,
+            }),
             _ => None,
         }
     }
@@ -107,6 +110,6 @@ fn highest_octaves(track: &Track, _around: &TrackSurroundings<'_>) -> RangeInclu
     track.lowest_octave()..=MAX_OCTAVE
 }
 
-fn instrument_velocity(track: &Track, around: &TrackSurroundings<'_>) -> Plain {
-    Plain::Whole(around.song.default_velocity_of(track))
+fn instrument_velocity(track: &Track, around: &TrackSurroundings<'_>) -> PlainValue {
+    PlainValue::Whole(around.song.default_velocity_of(track))
 }

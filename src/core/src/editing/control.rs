@@ -7,7 +7,7 @@
 /// items listed by name, a number stepped or typed, a number only stepped, a switch turned on and off, a number drawn
 /// as a gauge, or text typed in a prompt that ENTER opens, such as an arpeggio's steps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Control {
+pub enum ControlKind {
     Typed,
     Chosen,
     Picked,

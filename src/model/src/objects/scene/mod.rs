@@ -4,19 +4,19 @@
 //! A scene as a set stores it: its settings, each reached through its key (`scene.get(&REPEAT)`,
 //! `scene.set(&REPEAT, value)`), which checks a value and refuses a bad one with its text; and its clips by track.
 
-pub mod keys;
+pub mod settings;
 #[cfg(test)]
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Layout, TabPlacing};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::setting_declaration::KeyId;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, TabPlacing};
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-pub use self::keys::{
+pub use self::settings::{
     loudness_key, shape_key, tempo_ramp_key, SceneSurroundings, ARTICULATE, CHAINS, DENSITY,
     GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
     VELOCITY, VELOCITY_IN, VELOCITY_OUT,
@@ -36,8 +36,8 @@ pub struct Scene {
 }
 
 /// The scene's layout, wherever it stands: its keys in the file's order.
-fn layout<'a>() -> Layout<Scene, SceneSurroundings<'a>> {
-    <Scene as Described<SceneSurroundings<'a>>>::layout()
+fn layout<'a>() -> ObjectLayout<Scene, SceneSurroundings<'a>> {
+    <Scene as HasLayout<SceneSurroundings<'a>>>::layout()
 }
 
 impl Scene {
@@ -83,12 +83,12 @@ impl Scene {
     }
 
     /// The row of one of the scene's keys, as its page draws it.
-    pub fn row<'a>(id: KeyId) -> Option<Row<Scene, SceneSurroundings<'a>>> {
+    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Scene, SceneSurroundings<'a>>> {
         layout().row(id)
     }
 
     /// Every one of the scene's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<Row<Scene, SceneSurroundings<'a>>> {
+    pub fn rows<'a>() -> Vec<SettingRow<Scene, SceneSurroundings<'a>>> {
         layout().rows()
     }
 

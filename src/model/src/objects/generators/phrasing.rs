@@ -6,7 +6,7 @@
 //! out.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::phrasing;
 
@@ -140,12 +140,12 @@ impl NoteJoin {
 
 /// The Breath as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for Breath {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<Breath> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<Breath> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [Breath::NoBreath, Breath::Quick, Breath::Deep]
@@ -156,12 +156,12 @@ impl AsPlain for Breath {
 
 /// The RiseAndFall as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for RiseAndFall {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<RiseAndFall> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<RiseAndFall> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [RiseAndFall::Flat, RiseAndFall::ALittle, RiseAndFall::ALot]
@@ -172,12 +172,12 @@ impl AsPlain for RiseAndFall {
 
 /// The NoteJoin as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for NoteJoin {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<NoteJoin> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<NoteJoin> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [NoteJoin::Choppy, NoteJoin::AsWritten, NoteJoin::Flowing]

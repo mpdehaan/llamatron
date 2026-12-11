@@ -4,9 +4,9 @@
 //! The Chip steps' settings as an object: the level it starts at, its pace, and which way it steps.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{ChipSteps, LEVEL_DIRECTION, LEVEL_PACE, START_LEVEL};
 use crate::constants::file_format::ChipDirection;
@@ -21,7 +21,7 @@ pub enum StepDirection {
     Up,
 }
 
-impl Word for StepDirection {
+impl ClosedSet for StepDirection {
     const ALL: &'static [StepDirection] = &[StepDirection::Down, StepDirection::Up];
     const WORDS: &'static [&'static str] = &[ChipDirection::DOWN, ChipDirection::UP];
 }
@@ -42,7 +42,7 @@ impl ChipStepsEnvelope {
     }
 }
 
-impl Described for ChipStepsEnvelope {
+impl HasLayout for ChipStepsEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -55,11 +55,11 @@ impl Described for ChipStepsEnvelope {
         ChipStepsEnvelope { settings }
     }
 
-    fn layout() -> Layout<ChipStepsEnvelope> {
+    fn layout() -> ObjectLayout<ChipStepsEnvelope> {
         envelope_layout(vec![
-            Entry::of(&START_LEVEL),
-            Entry::of(&LEVEL_PACE),
-            Entry::of(&LEVEL_DIRECTION),
+            ObjectSetting::of(&START_LEVEL),
+            ObjectSetting::of(&LEVEL_PACE),
+            ObjectSetting::of(&LEVEL_DIRECTION),
         ])
     }
 

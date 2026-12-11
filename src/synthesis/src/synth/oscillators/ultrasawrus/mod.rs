@@ -8,7 +8,7 @@ mod sound;
 mod stack;
 pub mod text;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use self::settings::{Chorus, Saws, Width};
 pub use self::sound::*;

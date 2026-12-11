@@ -4,39 +4,39 @@
 //! A whole number between two limits.
 
 use crate::data::Data;
-use crate::editing::allowed::Offered;
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::KindValues;
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::out_of_range;
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refused;
+use crate::editing::plain::{AsPlain, PlainValue};
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Whole {
+pub struct WholeKind {
     lowest: i64,
     highest: i64,
 }
 
-impl Whole {
-    pub const fn between(lowest: i64, highest: i64) -> Whole {
-        Whole { lowest, highest }
+impl WholeKind {
+    pub const fn between(lowest: i64, highest: i64) -> WholeKind {
+        WholeKind { lowest, highest }
     }
 }
 
-impl Kind for Whole {
+impl ValueKind for WholeKind {
     type Value = i64;
-    type Start = i64;
+    type Default = i64;
 
-    fn started(&self, start: i64) -> i64 {
-        start
+    fn default_value(&self, default: i64) -> i64 {
+        default
     }
 
-    fn unset(&self) -> i64 {
+    fn kind_default(&self) -> i64 {
         0
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, RefusalWithNearest> {
         let bounds = (self.lowest, self.highest);
         let fits = data.as_i64().filter(|value| (self.lowest..=self.highest).contains(value));
         fits.ok_or_else(|| out_of_range(wording, data, bounds))
@@ -46,19 +46,19 @@ impl Kind for Whole {
         Data::whole(*value)
     }
 
-    fn to_plain(&self, value: &i64) -> Plain {
+    fn to_plain(&self, value: &i64) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<i64> {
+    fn value_of(&self, plain: &PlainValue) -> Option<i64> {
         i64::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
-        Offered::Between(self.lowest, self.highest)
+    fn offered(&self) -> KindValues {
+        KindValues::Between(self.lowest, self.highest)
     }
 
-    fn control(&self) -> Control {
-        Control::Stepped
+    fn control(&self) -> ControlKind {
+        ControlKind::Stepped
     }
 }

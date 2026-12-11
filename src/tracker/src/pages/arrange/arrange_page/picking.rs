@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;

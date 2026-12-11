@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::Grid;
 use llamatron_engine::realizer::SongRealizer;

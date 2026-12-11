@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Tape: its machine for each side, and the tape's movement.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasLayout;
 
 use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;
@@ -125,7 +125,7 @@ impl Tape {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::super::bump::Bump;
     use super::super::constants;

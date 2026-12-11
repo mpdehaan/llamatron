@@ -12,9 +12,9 @@ use llamatron_backend::daemon::{HitStore, Struck};
 use llamatron_backend::engine::{Engine, Event};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited as _, Editor, RowKey, ShownRow};
-use llamatron_core::editing::facts::Facts;
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, ShownRow};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
 use llamatron_synthesis::constants::file_format::{KitVoiceSetting, SoundSetting};
 use llamatron_synthesis::constants::spec;
@@ -52,7 +52,7 @@ fn a_kit() -> Data {
 }
 
 /// The editor of a kit's voice, which stores a value through one of the voice's rows.
-const VOICE: Editor = Editor::of::<KitVoiceSettings>();
+const VOICE: SavedObjectAccess = SavedObjectAccess::of::<KitVoiceSettings>();
 
 /// A kit's sound with a voice's data changed, the voice replaced in the kit.
 fn with_voice(
@@ -77,7 +77,7 @@ fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
 }
 
 /// A kit's sound with a value stored through a row of a voice; None where the voice refuses it.
-fn with_row(sound: &Data, voice: usize, key: RowKey, value: &Plain) -> Option<Data> {
+fn with_row(sound: &Data, voice: usize, key: RowIndex, value: &PlainValue) -> Option<Data> {
     with_voice(sound, voice, |data| (VOICE.store)(&data, key, value).ok())
 }
 
@@ -145,15 +145,15 @@ fn kit_for_hearing() -> Data {
 }
 
 /// The values a row is moved to: each of its choices, the ends of its range, or a switch turned the other way.
-fn moved(facts: &Facts) -> Vec<Plain> {
+fn moved(facts: &ResolvedRow) -> Vec<PlainValue> {
     if let Some(choices) = &facts.choices {
         return choices.iter().map(|choice| choice.value.clone()).collect();
     }
     if let Some((lowest, highest)) = facts.range {
-        return vec![Plain::Whole(lowest), Plain::Whole(highest)];
+        return vec![PlainValue::Whole(lowest), PlainValue::Whole(highest)];
     }
     match facts.played {
-        Plain::Flag(on) => vec![Plain::Flag(!on)],
+        PlainValue::Flag(on) => vec![PlainValue::Flag(!on)],
         _ => Vec::new(),
     }
 }
@@ -175,7 +175,7 @@ fn every_setting_of_a_voice_changes_the_kit() {
         );
         let before = kick_kick_snare(&sound);
         for row in voice_rows(&sound, KICK).into_iter().filter(|row| tried.insert(row.key)) {
-            let heard_otherwise = |value: &Plain| {
+            let heard_otherwise = |value: &PlainValue| {
                 with_row(&sound, KICK, row.key, value)
                     .is_some_and(|changed| kick_kick_snare(&changed) != before)
             };

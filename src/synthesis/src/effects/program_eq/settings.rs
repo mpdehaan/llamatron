@@ -5,7 +5,7 @@
 //! boost, bandwidth and attenuation, its shelf, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -20,7 +20,7 @@ pub struct ProgramEqEffect {
     settings: Settings,
 }
 
-impl Described for ProgramEqEffect {
+impl HasLayout for ProgramEqEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -33,21 +33,21 @@ impl Described for ProgramEqEffect {
         ProgramEqEffect { settings }
     }
 
-    fn layout() -> Layout<ProgramEqEffect> {
+    fn layout() -> ObjectLayout<ProgramEqEffect> {
         let low = vec![
-            Entry::of(&LOW_FREQ),
-            Entry::of(&LOW_BOOST),
-            Entry::of(&LOW_ATTEN),
-            Entry::of(&MIX),
+            ObjectSetting::of(&LOW_FREQ),
+            ObjectSetting::of(&LOW_BOOST),
+            ObjectSetting::of(&LOW_ATTEN),
+            ObjectSetting::of(&MIX),
         ];
         let high = vec![
-            Entry::of(&HIGH_FREQ),
-            Entry::of(&HIGH_BOOST),
-            Entry::of(&BANDWIDTH),
-            Entry::of(&HIGH_ATTEN),
-            Entry::of(&SHELF),
+            ObjectSetting::of(&HIGH_FREQ),
+            ObjectSetting::of(&HIGH_BOOST),
+            ObjectSetting::of(&BANDWIDTH),
+            ObjectSetting::of(&HIGH_ATTEN),
+            ObjectSetting::of(&SHELF),
         ];
-        Layout::columns(
+        ObjectLayout::columns(
             synths::MSG_FX_TAB,
             vec![(Some(text::MSG_LOW_HEADING), low), (Some(text::MSG_HIGH_HEADING), high)],
         )

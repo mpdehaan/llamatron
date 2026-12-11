@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{Section, KEYSWITCH_SLOT_COUNT};
-use llamatron_model::objects::instrument_keys::instrument_label;
+use llamatron_model::objects::instrument_settings::instrument_label;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;

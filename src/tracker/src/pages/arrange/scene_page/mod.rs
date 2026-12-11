@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scene.
 
-use llamatron_core::editing::plain::{AsPlain, Plain};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::setting_declaration::KeyId;
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_engine::units::percent_of;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
@@ -79,13 +79,13 @@ impl TempoRamps<'_> {
     }
 
     /// The row of one part of the scene's tempo ramp.
-    fn row(&self, way: &str, part: &str) -> Option<Row<Scene, SceneSurroundings<'static>>> {
+    fn row(&self, way: &str, part: &str) -> Option<SettingRow<Scene, SceneSurroundings<'static>>> {
         Scene::row(scene::tempo_ramp_key(way, part)?)
     }
 
     /// One part of the scene's tempo ramp, as the scene holds it.
-    fn own(&self, way: &str, part: &str) -> Plain {
-        self.row(way, part).map_or(Plain::Nothing, |row| row.value.own(self.scene))
+    fn own(&self, way: &str, part: &str) -> PlainValue {
+        self.row(way, part).map_or(PlainValue::Nothing, |row| row.value.own(self.scene))
     }
 
     /// The label of one part of the scene's tempo ramp.
@@ -203,7 +203,7 @@ impl SettingsPage for ScenePage {
         let velocity = VelocityTab { document: &app.document, target: &target, above: None };
         let holder = GeneratorHolder::Scene(target);
         let crumbs = self.crumbs(app);
-        let mut tabs: Vec<TabLayout<KeyId>> =
+        let mut tabs: Vec<TabLayout<SettingId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
         tabs.extend([
             TabLayout::Custom(velocity.build()),

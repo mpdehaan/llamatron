@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;

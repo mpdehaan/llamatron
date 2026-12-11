@@ -4,7 +4,7 @@
 //! The handheld chip's oscillator: its pulse of four duties, its wave channel, its noise from a shift register, and
 //! its frequency sweep.
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::settings::PocketSettings;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};

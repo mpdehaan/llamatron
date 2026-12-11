@@ -7,9 +7,9 @@
 
 use std::f64::consts::{PI, TAU};
 
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
@@ -57,7 +57,7 @@ const MAKE_UP_SPREAD_DECIBELS: f64 = 0.3;
 /// object.
 struct EqKnob {
     knob: Knob,
-    percent: &'static SettingDeclaration<Whole>,
+    percent: &'static SettingDeclaration<WholeKind>,
 }
 
 const EQ_KNOBS: [EqKnob; 5] = [
@@ -111,7 +111,7 @@ fn make_up_gain() -> f64 {
 /// and its steps.
 struct EqFrequency {
     knob: Knob,
-    hertz: &'static SettingDeclaration<Step>,
+    hertz: &'static SettingDeclaration<ListedNumber>,
     steps: FrequencySteps,
 }
 

@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, synths};
 
@@ -61,8 +61,8 @@ impl Arpeggio {
     pub fn row<O: 'static>(
         get: fn(&O) -> &Arpeggio,
         set: fn(&mut O, Option<Vec<i64>>) -> Result<(), Refusal>,
-    ) -> Row<O, ()> {
-        let value = Value::of(
+    ) -> SettingRow<O, ()> {
+        let value = ValueAccess::of(
             move |object: &O| get(object).own.as_deref().map(typed),
             move |object: &mut O, text: Option<String>| set(object, steps_typed(text)?),
             move |object: &O| typed(get(object).steps()),

@@ -8,12 +8,12 @@ pub mod checked;
 pub mod exact;
 pub mod written_length;
 
-use llamatron_core::editing::refusal::{Refusal, Refused};
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 
 use crate::schema::validation::InvalidValue;
 
 /// A check's refusal as a key's, with the nearest value the check names.
-fn refused_by(invalid: InvalidValue) -> Refused {
+fn refused_by(invalid: InvalidValue) -> RefusalWithNearest {
     let nearest = invalid.nearest.clone();
-    Refused { refusal: Refusal::from(invalid), nearest }
+    RefusalWithNearest { refusal: Refusal::from(invalid), nearest }
 }

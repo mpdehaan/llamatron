@@ -4,35 +4,35 @@
 //! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
 //! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
 
-use crate::editing::above::Source;
-use crate::editing::allowed::Choice;
-use crate::editing::control::Control;
+use crate::editing::above::InheritedFrom;
+use crate::editing::allowed::ShownChoice;
+use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::plain::Plain;
-use crate::editing::row::{Line, Row};
+use crate::editing::plain::PlainValue;
+use crate::editing::row::{CellLine, SettingRow};
 
 /// A row's facts, worked out for one object where it stands.
-pub struct Facts {
+pub struct ResolvedRow {
     pub label: &'static str,
     pub short_label: Option<&'static str>,
     pub setting: Option<&'static str>,
-    pub line: Option<Line>,
+    pub line: Option<CellLine>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
-    pub own: Plain,
+    pub own: PlainValue,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
-    pub choices: Option<Vec<Choice>>,
+    pub choices: Option<Vec<ShownChoice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
-    pub default: Option<Plain>,
+    pub default: Option<PlainValue>,
     /// The value in effect.
-    pub played: Plain,
+    pub played: PlainValue,
     /// The lowest and highest whole number the setting takes; None for a setting that is not a number.
     pub range: Option<(i64, i64)>,
     /// Where the value comes from when the object leaves the setting out, and the value there.
-    pub above: Option<(Source, Plain)>,
+    pub above: Option<(InheritedFrom, PlainValue)>,
     pub format: Format,
-    pub control: Control,
+    pub control: ControlKind,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
     /// The measure the format's second field shows, where the row has one.
@@ -41,17 +41,17 @@ pub struct Facts {
     pub prompt: Option<String>,
 }
 
-impl Facts {
+impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
     pub fn of<O: Clone + 'static, C>(
-        row: &Row<O, C>,
+        row: &SettingRow<O, C>,
         object: &O,
         context: &C,
         settings_only: &O,
-    ) -> Facts {
+    ) -> ResolvedRow {
         let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
-        Facts {
+        ResolvedRow {
             label: row.label,
             short_label: row.short_label,
             setting: row.setting,
@@ -73,9 +73,12 @@ impl Facts {
 }
 
 /// The value an object plays with a row's setting left out; None where it then plays nothing of its own.
-fn played_left_out<O: Clone + 'static, C>(row: &Row<O, C>, object: &O) -> Option<Plain> {
+fn played_left_out<O: Clone + 'static, C>(
+    row: &SettingRow<O, C>,
+    object: &O,
+) -> Option<PlainValue> {
     let mut left_out = object.clone();
-    row.value.store(&mut left_out, &Plain::Nothing).ok()?;
+    row.value.store(&mut left_out, &PlainValue::Nothing).ok()?;
     let played = row.value.played(&left_out);
-    (played != Plain::Nothing).then_some(played)
+    (played != PlainValue::Nothing).then_some(played)
 }

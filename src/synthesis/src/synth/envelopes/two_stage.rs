@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::seconds;
 
@@ -36,7 +36,7 @@ impl<K: TwoStageKind> TwoStageEnvelope<K> {
     }
 }
 
-impl<K: TwoStageKind> Described for TwoStageEnvelope<K> {
+impl<K: TwoStageKind> HasLayout for TwoStageEnvelope<K> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -49,8 +49,12 @@ impl<K: TwoStageKind> Described for TwoStageEnvelope<K> {
         TwoStageEnvelope { settings, kind: PhantomData }
     }
 
-    fn layout() -> Layout<TwoStageEnvelope<K>> {
-        envelope_layout(vec![Entry::of(&ATTACK), Entry::of(&ATTACK_CURVE), Entry::of(&RELEASE)])
+    fn layout() -> ObjectLayout<TwoStageEnvelope<K>> {
+        envelope_layout(vec![
+            ObjectSetting::of(&ATTACK),
+            ObjectSetting::of(&ATTACK_CURVE),
+            ObjectSetting::of(&RELEASE),
+        ])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

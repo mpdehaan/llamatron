@@ -4,7 +4,7 @@
 //! What a whole sound shares: its defaults, the parts of its voice, and the lookups of a part type's description, its
 //! defaults and the editor of its object.
 
-use llamatron_core::editing::edited::Editor;
+use llamatron_core::editing::edited::SavedObjectAccess;
 
 use crate::constants::file_format::{GlideShape, SoundSetting};
 use crate::constants::spec::{self, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME};
@@ -52,7 +52,7 @@ pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
 
 /// The editor of the object a part of the voice is, by its slot and its type, for the page; None where that type is
 /// not yet an object of its own and is edited by its description.
-pub fn editor(part: &str, kind: &str) -> Option<Editor> {
+pub fn editor(part: &str, kind: &str) -> Option<SavedObjectAccess> {
     match part {
         OSCILLATORS => oscillators::editor(kind),
         SoundSetting::FILTER => filters::editor(kind),

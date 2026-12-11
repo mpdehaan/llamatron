@@ -4,30 +4,30 @@
 //! A switch, on or off.
 
 use crate::data::Data;
-use crate::editing::allowed::Offered;
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::KindValues;
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_flag;
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refused;
+use crate::editing::plain::{AsPlain, PlainValue};
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Flag;
+pub struct FlagKind;
 
-impl Kind for Flag {
+impl ValueKind for FlagKind {
     type Value = bool;
-    type Start = bool;
+    type Default = bool;
 
-    fn started(&self, start: bool) -> bool {
-        start
+    fn default_value(&self, default: bool) -> bool {
+        default
     }
 
-    fn unset(&self) -> bool {
+    fn kind_default(&self) -> bool {
         false
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<bool, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<bool, RefusalWithNearest> {
         data.as_bool().ok_or_else(|| not_a_flag(wording, data))
     }
 
@@ -35,19 +35,19 @@ impl Kind for Flag {
         Data::Bool(*value)
     }
 
-    fn to_plain(&self, value: &bool) -> Plain {
+    fn to_plain(&self, value: &bool) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<bool> {
+    fn value_of(&self, plain: &PlainValue) -> Option<bool> {
         bool::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
-        Offered::YesOrNo
+    fn offered(&self) -> KindValues {
+        KindValues::YesOrNo
     }
 
-    fn control(&self) -> Control {
-        Control::Toggle
+    fn control(&self) -> ControlKind {
+        ControlKind::Toggle
     }
 }

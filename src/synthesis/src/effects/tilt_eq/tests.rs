@@ -5,7 +5,7 @@
 //! by its steps and by the Mod Matrix, and a Tilt that glides.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::*;
 use crate::dsp::testing::{sine, HALF_SECOND, RATE, SECOND, TENTH_SECOND};

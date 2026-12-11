@@ -9,18 +9,18 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::format::Zone;
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::RotaryEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, FULL_PERCENT};
+use crate::{declared, Offers, FULL_PERCENT};
 
 /// The speeds the cabinet's switch stands at, each shown by its word.
 const SPEED_ZONES: [Zone; 3] = [
@@ -29,38 +29,38 @@ const SPEED_ZONES: [Zone; 3] = [
     Zone::from(constants::FAST, text::MSG_FAST_SHOWN),
 ];
 
-pub static SPEED: SettingDeclaration<Whole> =
-    keys::zoned(constants::SPEED, text::MSG_SPEED_LABEL, constants::FAST, &SPEED_ZONES)
-        .starting(constants::SLOW)
+pub static SPEED: SettingDeclaration<WholeKind> =
+    declared::zoned(constants::SPEED, text::MSG_SPEED_LABEL, constants::FAST, &SPEED_ZONES)
+        .defaulting_to(constants::SLOW)
         .short(text::MSG_SPEED_SHOWN);
-pub static DRUM_SPEED: SettingDeclaration<Choice<DrumSpeed>> = SettingDeclaration::new(
+pub static DRUM_SPEED: SettingDeclaration<ChoiceKind<DrumSpeed>> = SettingDeclaration::new(
     constants::DRUM_SPEED,
     text::MSG_DRUM_SPEED_LABEL,
-    Choice::named(text::MSG_DRUM_SPEED_NAMES),
+    ChoiceKind::named(text::MSG_DRUM_SPEED_NAMES),
 )
 .short(text::MSG_DRUM_SPEED_SHOWN);
 /// How quickly the rotors change speed: at its middle the cabinet's own times, quicker above, slower below.
-pub static ACCELERATION: SettingDeclaration<Whole> =
-    keys::percent(constants::ACCELERATION, text::MSG_ACCELERATION_LABEL, 50)
+pub static ACCELERATION: SettingDeclaration<WholeKind> =
+    declared::percent(constants::ACCELERATION, text::MSG_ACCELERATION_LABEL, 50)
         .short(text::MSG_ACCELERATION_SHOWN);
-pub static DRIVE: SettingDeclaration<Whole> =
-    keys::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 20).short(text::MSG_DRIVE_SHOWN);
-pub static DISTANCE: SettingDeclaration<Whole> =
-    keys::percent(constants::DISTANCE, text::MSG_DISTANCE_LABEL, 40)
+pub static DRIVE: SettingDeclaration<WholeKind> =
+    declared::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 20).short(text::MSG_DRIVE_SHOWN);
+pub static DISTANCE: SettingDeclaration<WholeKind> =
+    declared::percent(constants::DISTANCE, text::MSG_DISTANCE_LABEL, 40)
         .short(text::MSG_DISTANCE_SHOWN);
-pub static WIDTH: SettingDeclaration<Whole> =
-    keys::percent(constants::WIDTH, text::MSG_WIDTH_LABEL, 70).short(text::MSG_WIDTH_SHOWN);
-pub static BALANCE: SettingDeclaration<Whole> =
-    keys::signed_percent(constants::BALANCE, text::MSG_BALANCE_LABEL)
+pub static WIDTH: SettingDeclaration<WholeKind> =
+    declared::percent(constants::WIDTH, text::MSG_WIDTH_LABEL, 70).short(text::MSG_WIDTH_SHOWN);
+pub static BALANCE: SettingDeclaration<WholeKind> =
+    declared::signed_percent(constants::BALANCE, text::MSG_BALANCE_LABEL)
         .short(text::MSG_BALANCE_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: spec::ROTARY,
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers { sources: &[], destinations: &[spec::BLOCK_SPEED] },
     mix: Some(&MIX),
-    editor: Editor::of::<RotaryEffect>(),
+    editor: SavedObjectAccess::of::<RotaryEffect>(),
     compiled,
     names: RotaryEffect::names,
 };

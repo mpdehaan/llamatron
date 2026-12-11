@@ -4,7 +4,7 @@
 //! The step that compiles a patch from the sound the tracker sends, on the reader thread.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{
     AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDES, LFOS, MATRIX, OSCILLATORS, RESONANCE,

@@ -19,14 +19,18 @@ use crate::page_core::move_mode::{say_carried, MoveMode};
 use crate::prelude::*;
 
 pub struct NameList<T: SettingsTarget> {
-    pub setting: T::Key,
+    pub setting: T::SettingId,
     pub label: &'static str,
     pub add: fn(&mut App, &T),
     pub open: fn(&mut App, &T, usize),
     pub remove: fn(&mut App, &T, usize),
 }
 
-pub fn listed_names<T: SettingsTarget>(app: &App, target: &T, setting: T::Key) -> Vec<String> {
+pub fn listed_names<T: SettingsTarget>(
+    app: &App,
+    target: &T,
+    setting: T::SettingId,
+) -> Vec<String> {
     let value = target.stored_value(&app.document, setting);
     let names = value.as_ref().and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
@@ -35,7 +39,7 @@ pub fn listed_names<T: SettingsTarget>(app: &App, target: &T, setting: T::Key) -
 pub fn write_names<T: SettingsTarget>(
     app: &mut App,
     target: &T,
-    setting: T::Key,
+    setting: T::SettingId,
     names: &[String],
 ) {
     let list = Data::List(names.iter().map(|name| Data::text(name)).collect());

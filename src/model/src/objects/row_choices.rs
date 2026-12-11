@@ -4,8 +4,8 @@
 //! The choices and ranges an object's rows offer, made from its schema's description of a setting or from names the
 //! set holds, each choice shown by its name.
 
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::spoken::as_words;
 
 use crate::schema::tables::settings::{self as tables, Described};
@@ -29,17 +29,17 @@ impl Names {
 }
 
 /// One choice of a word, shown by its name.
-pub(crate) fn choice_of(word: &str, names: Names) -> Choice {
-    Choice { value: Plain::Text(word.to_string()), shown: names.shown(word) }
+pub(crate) fn choice_of(word: &str, names: Names) -> ShownChoice {
+    ShownChoice { value: PlainValue::Text(word.to_string()), shown: names.shown(word) }
 }
 
 /// Choices of names shown as they are written.
-pub(crate) fn plain_choices(names: &[String]) -> Vec<Choice> {
+pub(crate) fn plain_choices(names: &[String]) -> Vec<ShownChoice> {
     names.iter().map(|name| choice_of(name, Names::AsWritten)).collect()
 }
 
 /// The choices of the file's words a setting's description allows, in its order, each shown by its name.
-pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<Choice> {
+pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<ShownChoice> {
     let Described::Choice { choices, .. } = described else {
         return Vec::new();
     };
@@ -51,11 +51,11 @@ pub(crate) fn described_choices(described: &Described, names: Names) -> Vec<Choi
 }
 
 /// The whole numbers a setting's description allows, every whole number where it sets no bound.
-pub(crate) fn described_range<O, C>(described: &Described) -> Allowed<O, C> {
+pub(crate) fn described_range<O, C>(described: &Described) -> AllowedValues<O, C> {
     match described {
         Described::WholeNumber { lowest, highest, .. } => {
-            Allowed::Between(lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX))
+            AllowedValues::Between(lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX))
         }
-        _ => Allowed::Between(i64::MIN, i64::MAX),
+        _ => AllowedValues::Between(i64::MIN, i64::MAX),
     }
 }

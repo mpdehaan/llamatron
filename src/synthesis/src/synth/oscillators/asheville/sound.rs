@@ -397,7 +397,7 @@ impl Asheville {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::constants::spec;

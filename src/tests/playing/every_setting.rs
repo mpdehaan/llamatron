@@ -6,8 +6,8 @@
 //! cannot hold, a name of something or a list of cells, is checked where its own feature is tested.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::Allowed;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::allowed::AllowedValues;
+use llamatron_core::editing::row::SettingRow;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentSetting, AccompanimentStyle};
@@ -209,13 +209,15 @@ fn tables() -> Vec<(Place, &'static [Setting])> {
 
 /// A value a scene's row offers, as the test writes it: a number at its lowest (held to 1 where that fits), its first
 /// choice, or on; None for a setting of text.
-fn row_sample(row: &Row<Scene, SceneSurroundings<'_>>) -> Option<Data> {
+fn row_sample(row: &SettingRow<Scene, SceneSurroundings<'_>>) -> Option<Data> {
     match &row.allowed {
-        Allowed::Between(lowest, highest) => Some(Data::whole((*lowest).max((*highest).min(1)))),
-        Allowed::Listed(choices) => {
+        AllowedValues::Between(lowest, highest) => {
+            Some(Data::whole((*lowest).max((*highest).min(1))))
+        }
+        AllowedValues::Listed(choices) => {
             choices.first().and_then(|choice| choice.value.clone().into_data())
         }
-        Allowed::YesOrNo => Some(Data::Bool(true)),
+        AllowedValues::YesOrNo => Some(Data::Bool(true)),
         _ => None,
     }
 }

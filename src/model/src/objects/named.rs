@@ -4,13 +4,13 @@
 //! The small things a set names: a scale, a groove and a chain of generators.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::control::Control;
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
@@ -130,10 +130,10 @@ pub enum ScaleField {
 
 impl ScaleField {
     /// The setting's value through the scale's own getters and setter.
-    pub fn value(self) -> Value<NamedScale> {
+    pub fn value(self) -> ValueAccess<NamedScale> {
         match self {
-            ScaleField::Kind => Value::held(NamedScale::own_kind, NamedScale::set_kind),
-            ScaleField::Root => Value::held(NamedScale::own_root, NamedScale::set_root),
+            ScaleField::Kind => ValueAccess::held(NamedScale::own_kind, NamedScale::set_kind),
+            ScaleField::Root => ValueAccess::held(NamedScale::own_root, NamedScale::set_root),
         }
     }
 
@@ -144,12 +144,12 @@ impl ScaleField {
 
     /// The field's row on the scale's page: its root among the note names, or its type among the scale types. A scale
     /// stands on its own, so its rows need nothing around it.
-    pub fn row(self) -> Row<NamedScale, ()> {
-        let (label, allowed): (&'static str, Allowed<NamedScale, ()>) = match self {
-            ScaleField::Root => (labels::MSG_ROOT_LABEL, Allowed::OneOf(root_names)),
-            ScaleField::Kind => (labels::MSG_KIND_LABEL, Allowed::OneOf(scale_types)),
+    pub fn row(self) -> SettingRow<NamedScale, ()> {
+        let (label, allowed): (&'static str, AllowedValues<NamedScale, ()>) = match self {
+            ScaleField::Root => (labels::MSG_ROOT_LABEL, AllowedValues::OneOf(root_names)),
+            ScaleField::Kind => (labels::MSG_KIND_LABEL, AllowedValues::OneOf(scale_types)),
         };
-        Row {
+        SettingRow {
             label,
             short_label: None,
             setting: None,
@@ -157,11 +157,11 @@ impl ScaleField {
             number: None,
             value: self.value(),
             allowed,
-            control: Control::Chosen,
+            control: ControlKind::Chosen,
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: None,
             above: None,
         }
@@ -179,14 +179,14 @@ impl ScaleField {
 }
 
 /// The notes a scale may start on, spelled with sharps, then those spelled with flats.
-fn root_names(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
+fn root_names(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
     let flats = FLAT_NAMES.iter().filter(|name| !SHARP_NAMES.contains(name));
     let names = SHARP_NAMES.iter().chain(flats);
     names.map(|name| choice_of(name, Names::AsWritten)).collect()
 }
 
 /// The scale types, by their names in the file, each shown in words.
-fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<Choice> {
+fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
     let kinds = ScaleType::file_names();
     kinds.iter().map(|kind| choice_of(kind, Names::Words)).collect()
 }

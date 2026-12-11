@@ -4,8 +4,8 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::Plain;
-use llamatron_core::editing::setting_declaration::KeyId;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::rows::ClipSurroundings;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
@@ -48,24 +48,24 @@ impl EditedSet<'_> {
 
 pub trait SettingsTarget: Clone + 'static {
     /// How the target's settings are named: a moved object's typed key, else the setting's name in the file.
-    type Key: Copy + PartialEq + std::fmt::Debug + 'static;
+    type SettingId: Copy + PartialEq + std::fmt::Debug + 'static;
 
     fn setting_specs(&self) -> &'static [SettingSpec<Self>];
 
-    fn stored_value(&self, document: &Document, setting: Self::Key) -> Option<Data>;
+    fn stored_value(&self, document: &Document, setting: Self::SettingId) -> Option<Data>;
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: Self::Key, value: Option<Data>);
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: Self::SettingId, value: Option<Data>);
 
     fn exists(&self, document: &Document) -> bool;
 
     /// What the schema says of a setting; None where the object's own rows say it all.
-    fn described(&self, _setting: Self::Key) -> Option<&'static Described> {
+    fn described(&self, _setting: Self::SettingId) -> Option<&'static Described> {
         None
     }
 
     /// What the object's own row says of a setting where the object stands; None for an object that does not yet
     /// describe the setting, whose page keeps its facts in the setting's spec.
-    fn row_facts(&self, _document: &Document, _setting: Self::Key) -> Option<RowFacts> {
+    fn row_facts(&self, _document: &Document, _setting: Self::SettingId) -> Option<RowFacts> {
         None
     }
 
@@ -82,28 +82,28 @@ pub trait SettingsTarget: Clone + 'static {
 
     /// The key of the target's loudness level, or of one part of its loudness ramp in or out (by the file format's way
     /// and part); None for a target with no loudness.
-    fn loudness_key(&self, _ramp: Option<(&str, &str)>) -> Option<Self::Key> {
+    fn loudness_key(&self, _ramp: Option<(&str, &str)>) -> Option<Self::SettingId> {
         None
     }
 
     /// The key of one part of one of the target's shapes, by the file format's shape and part; None for a target with
     /// no shapes.
-    fn shape_key(&self, _shape: &str, _part: &str) -> Option<Self::Key> {
+    fn shape_key(&self, _shape: &str, _part: &str) -> Option<Self::SettingId> {
         None
     }
 
     /// The description of how a setting is shown: its own, else a plain one labelled by its key's text.
-    fn setting_spec(&self, setting: Self::Key) -> SettingSpec<Self> {
+    fn setting_spec(&self, setting: Self::SettingId) -> SettingSpec<Self> {
         let entries = self.setting_specs().iter();
         let found = entries.copied().find(|each| each.setting == setting);
         found.unwrap_or(SettingSpec::new(setting, ""))
     }
 
-    fn write(&self, app: &mut App, setting: Self::Key, value: Option<Data>) {
+    fn write(&self, app: &mut App, setting: Self::SettingId, value: Option<Data>) {
         self.write_all(app, vec![(setting, value)]);
     }
 
-    fn write_all(&self, app: &mut App, written: Vec<(Self::Key, Option<Data>)>) {
+    fn write_all(&self, app: &mut App, written: Vec<(Self::SettingId, Option<Data>)>) {
         let song = app.document.current_song_name().to_string();
         app.document.change_set(|setlist| {
             let mut edited = EditedSet { setlist, song: &song };
@@ -190,7 +190,7 @@ impl ClipRef {
 }
 
 impl SettingsTarget for TheSet {
-    type Key = SetField;
+    type SettingId = SetField;
 
     fn described(&self, setting: SetField) -> Option<&'static Described> {
         Some(setting.described())
@@ -206,7 +206,7 @@ impl SettingsTarget for TheSet {
 
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SetField, value: Option<Data>) {
         // A page's controls offer only values the setting holds, so the set's check passes them.
-        let _ = setting.value().store(edited.setlist, &Plain::of(value.as_ref()));
+        let _ = setting.value().store(edited.setlist, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, _document: &Document) -> bool {
@@ -220,7 +220,7 @@ impl SettingsTarget for TheSet {
 }
 
 impl SettingsTarget for ScaleRef {
-    type Key = ScaleField;
+    type SettingId = ScaleField;
 
     fn described(&self, setting: ScaleField) -> Option<&'static Described> {
         Some(setting.described())
@@ -238,7 +238,7 @@ impl SettingsTarget for ScaleRef {
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: ScaleField, value: Option<Data>) {
         if let Some(scale) = edited.setlist.named_scale_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the scale's check passes them.
-            let _ = setting.value().store(scale, &Plain::of(value.as_ref()));
+            let _ = setting.value().store(scale, &PlainValue::of(value.as_ref()));
         }
     }
 
@@ -272,7 +272,7 @@ impl InstrumentRef {
 }
 
 impl SettingsTarget for InstrumentRef {
-    type Key = InstrumentField;
+    type SettingId = InstrumentField;
 
     fn described(&self, setting: InstrumentField) -> Option<&'static Described> {
         Some(setting.described())
@@ -290,7 +290,7 @@ impl SettingsTarget for InstrumentRef {
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: InstrumentField, value: Option<Data>) {
         if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
             // A page's controls offer only values the setting holds, so the instrument's check passes them.
-            let _ = setting.value().store(instrument, &Plain::of(value.as_ref()));
+            let _ = setting.value().store(instrument, &PlainValue::of(value.as_ref()));
         }
     }
 
@@ -300,7 +300,7 @@ impl SettingsTarget for InstrumentRef {
 }
 
 impl SettingsTarget for CurrentSong {
-    type Key = SongField;
+    type SettingId = SongField;
 
     fn described(&self, setting: SongField) -> Option<&'static Described> {
         Some(setting.described())
@@ -317,7 +317,7 @@ impl SettingsTarget for CurrentSong {
     fn write_in(&self, edited: &mut EditedSet<'_>, setting: SongField, value: Option<Data>) {
         if let Some(song) = edited.song() {
             // A page's controls offer only values the setting holds, so the song's check passes them.
-            let _ = setting.value().store(song, &Plain::of(value.as_ref()));
+            let _ = setting.value().store(song, &PlainValue::of(value.as_ref()));
         }
     }
 
@@ -334,7 +334,7 @@ impl SettingsTarget for CurrentSong {
 }
 
 impl SettingsTarget for TrackRef {
-    type Key = TrackField;
+    type SettingId = TrackField;
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         setting_specs::track::SETTINGS
@@ -350,7 +350,7 @@ impl SettingsTarget for TrackRef {
             return;
         };
         // A page's controls offer only values the setting holds, so the track's check passes them.
-        let _ = setting.value().store(track, &Plain::of(value.as_ref()));
+        let _ = setting.value().store(track, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -375,39 +375,39 @@ impl SettingsTarget for TrackRef {
 }
 
 impl SettingsTarget for SceneRef {
-    type Key = KeyId;
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
         setting_specs::scene::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: KeyId) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let scene = self.scene_in(document.song())?;
         Scene::row(setting)?.value.own(scene).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: KeyId, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditedSet<'_>, setting: SettingId, value: Option<Data>) {
         let Some(scene) = edited.song().and_then(|song| song.scene_mut(self.index)) else {
             return;
         };
         let Some(row) = Scene::row(setting) else { return };
         // A page's controls offer only values the setting holds, so the scene's check passes them.
-        let _ = row.value.store(scene, &Plain::of(value.as_ref()));
+        let _ = row.value.store(scene, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.scene_in(document.song()).is_some()
     }
 
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<KeyId> {
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
         scene::loudness_key(ramp)
     }
 
-    fn shape_key(&self, shape: &str, part: &str) -> Option<KeyId> {
+    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
         scene::shape_key(shape, part)
     }
 
-    fn row_facts(&self, document: &Document, setting: KeyId) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
         let row = Scene::row(setting)?;
         let song = document.song();
         let scene = self.scene_in(song)?;
@@ -417,7 +417,7 @@ impl SettingsTarget for SceneRef {
 }
 
 impl SettingsTarget for ClipRef {
-    type Key = ClipField;
+    type SettingId = ClipField;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         setting_specs::clip::SETTINGS
@@ -435,7 +435,7 @@ impl SettingsTarget for ClipRef {
             .and_then(|scene| scene.clip_slot_mut(&self.track));
         if let Some(clip) = clip {
             // A page's controls offer only values the setting holds, so the clip's check passes them.
-            let _ = setting.value().store(clip, &Plain::of(value.as_ref()));
+            let _ = setting.value().store(clip, &PlainValue::of(value.as_ref()));
         }
     }
 

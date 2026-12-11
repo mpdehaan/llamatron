@@ -5,7 +5,7 @@
 //! switches, and its block's Mix. The chorus program does not reverberate, so it shows none of what only a reverb uses.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -27,7 +27,7 @@ impl Reverb1Effect {
     }
 }
 
-impl Described for Reverb1Effect {
+impl HasLayout for Reverb1Effect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -40,22 +40,22 @@ impl Described for Reverb1Effect {
         Reverb1Effect { settings }
     }
 
-    fn layout() -> Layout<Reverb1Effect> {
+    fn layout() -> ObjectLayout<Reverb1Effect> {
         let reverberating = Reverb1Effect::reverberates;
         let entries = vec![
-            Entry::of(&PROGRAM),
-            Entry::of(&BASS).when(reverberating),
-            Entry::of(&MID).when(reverberating),
-            Entry::of(&CROSSOVER).when(reverberating),
-            Entry::of(&TREBLE_DECAY),
-            Entry::of(&DEPTH),
-            Entry::of(&PRE_DELAY),
-            Entry::of(&DIFFUSION).when(reverberating),
-            Entry::of(&MODE_ENHANCE).when(reverberating),
-            Entry::of(&DECAY_OPTIMUM).when(reverberating),
-            Entry::of(&MIX),
+            ObjectSetting::of(&PROGRAM),
+            ObjectSetting::of(&BASS).when(reverberating),
+            ObjectSetting::of(&MID).when(reverberating),
+            ObjectSetting::of(&CROSSOVER).when(reverberating),
+            ObjectSetting::of(&TREBLE_DECAY),
+            ObjectSetting::of(&DEPTH),
+            ObjectSetting::of(&PRE_DELAY),
+            ObjectSetting::of(&DIFFUSION).when(reverberating),
+            ObjectSetting::of(&MODE_ENHANCE).when(reverberating),
+            ObjectSetting::of(&DECAY_OPTIMUM).when(reverberating),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

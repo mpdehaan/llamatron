@@ -12,7 +12,7 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 
 use self::settings::MatrixRoute;
 use crate::constants::spec;
@@ -25,8 +25,8 @@ use crate::synth::modulators::LFO_COUNT;
 use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
 
 /// The editor of a Mod Matrix route's object, for its page.
-pub fn editor() -> Editor {
-    Editor::of::<MatrixRoute>()
+pub fn editor() -> SavedObjectAccess {
+    SavedObjectAccess::of::<MatrixRoute>()
 }
 
 /// What a matrix slot reads.

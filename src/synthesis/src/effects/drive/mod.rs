@@ -8,39 +8,39 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::DriveEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, FULL_PERCENT};
+use crate::{declared, Offers, FULL_PERCENT};
 
 /// How hard Drive starts pushing the sound, in percent.
 const STARTING_AMOUNT: i64 = 33;
 
-pub static CURVE: SettingDeclaration<Choice<Curve>> = SettingDeclaration::new(
+pub static CURVE: SettingDeclaration<ChoiceKind<Curve>> = SettingDeclaration::new(
     spec::CURVE,
     text::MSG_EFFECT_CURVE_LABEL,
-    Choice::named(text::MSG_CURVE_NAMES),
+    ChoiceKind::named(text::MSG_CURVE_NAMES),
 )
-.starting(Curve::Warm)
+.defaulting_to(Curve::Warm)
 .short(text::MSG_EFFECT_CURVE_SHOWN);
-pub static AMOUNT: SettingDeclaration<Whole> =
-    keys::percent(spec::AMOUNT, text::MSG_EFFECT_AMOUNT_LABEL, STARTING_AMOUNT)
+pub static AMOUNT: SettingDeclaration<WholeKind> =
+    declared::percent(spec::AMOUNT, text::MSG_EFFECT_AMOUNT_LABEL, STARTING_AMOUNT)
         .short(text::MSG_EFFECT_AMOUNT_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
 pub const ENTRY: Entry = Entry {
     name: spec::DRIVE_EFFECT,
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers::NOTHING,
     mix: Some(&MIX),
-    editor: Editor::of::<DriveEffect>(),
+    editor: SavedObjectAccess::of::<DriveEffect>(),
     compiled,
     names: DriveEffect::names,
 };

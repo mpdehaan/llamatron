@@ -4,39 +4,39 @@
 //! One of a list of whole numbers, each shown by a text of its own, such as a sample rate.
 
 use crate::data::Data;
-use crate::editing::allowed::{Choice, Offered};
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::{KindValues, ShownChoice};
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refused;
+use crate::editing::plain::{AsPlain, PlainValue};
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug)]
-pub struct Step {
+pub struct ListedNumber {
     values: &'static [i64],
     shown: fn(i64) -> String,
 }
 
-impl Step {
-    pub const fn shown_by(values: &'static [i64], shown: fn(i64) -> String) -> Step {
-        Step { values, shown }
+impl ListedNumber {
+    pub const fn shown_by(values: &'static [i64], shown: fn(i64) -> String) -> ListedNumber {
+        ListedNumber { values, shown }
     }
 }
 
-impl Kind for Step {
+impl ValueKind for ListedNumber {
     type Value = i64;
-    type Start = i64;
+    type Default = i64;
 
-    fn started(&self, start: i64) -> i64 {
-        start
+    fn default_value(&self, default: i64) -> i64 {
+        default
     }
 
-    fn unset(&self) -> i64 {
+    fn kind_default(&self) -> i64 {
         self.values.first().copied().unwrap_or_default()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, RefusalWithNearest> {
         let found = data.as_i64().filter(|value| self.values.contains(value));
         let written = || self.values.iter().map(i64::to_string).collect::<Vec<_>>();
         found.ok_or_else(|| not_a_choice(wording, &written(), data))
@@ -46,24 +46,24 @@ impl Kind for Step {
         Data::whole(*value)
     }
 
-    fn to_plain(&self, value: &i64) -> Plain {
+    fn to_plain(&self, value: &i64) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<i64> {
+    fn value_of(&self, plain: &PlainValue) -> Option<i64> {
         i64::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
+    fn offered(&self) -> KindValues {
         let offered = self
             .values
             .iter()
-            .map(|number| Choice { value: number.to_plain(), shown: (self.shown)(*number) });
-        Offered::Listed(offered.collect())
+            .map(|number| ShownChoice { value: number.to_plain(), shown: (self.shown)(*number) });
+        KindValues::Listed(offered.collect())
     }
 
-    fn control(&self) -> Control {
-        Control::Chosen
+    fn control(&self) -> ControlKind {
+        ControlKind::Chosen
     }
 }
 
@@ -85,8 +85,8 @@ mod tests {
 
     #[test]
     fn a_step_offers_each_value_shown_by_its_text_and_refuses_any_other() {
-        let step = Step::shown_by(&RATES, rate_shown);
-        let Offered::Listed(offered) = step.offered() else {
+        let step = ListedNumber::shown_by(&RATES, rate_shown);
+        let KindValues::Listed(offered) = step.offered() else {
             panic!("a step offers a list");
         };
         let shown: Vec<String> = offered.into_iter().map(|choice| choice.shown).collect();
@@ -94,6 +94,6 @@ mod tests {
         let wording = Wording { name: OFF_SHOWN, text: None };
         assert!(step.taken(&wording, &Data::whole(RATES[1])).is_ok());
         assert!(step.taken(&wording, &Data::whole(RATES[1] + 1)).is_err());
-        assert_eq!(step.unset(), RATES[0]);
+        assert_eq!(step.kind_default(), RATES[0]);
     }
 }

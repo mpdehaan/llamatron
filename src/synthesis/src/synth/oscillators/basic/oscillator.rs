@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{DETUNE, FINE, LEVEL, WAVEFORM};
 use crate::constants::spec;
@@ -25,7 +25,7 @@ pub enum OscillatorWave {
     Pulse,
 }
 
-impl Word for OscillatorWave {
+impl ClosedSet for OscillatorWave {
     const ALL: &'static [OscillatorWave] = &[
         OscillatorWave::Off,
         OscillatorWave::Square,
@@ -127,7 +127,7 @@ impl BasicOscillator {
         number: usize,
         get: impl Fn(&O) -> &BasicOscillator + Clone + 'static,
         get_mut: impl Fn(&mut O) -> &mut BasicOscillator + Clone + 'static,
-    ) -> Vec<Row<O, ()>> {
+    ) -> Vec<SettingRow<O, ()>> {
         let (wave, wave_mut) = (get.clone(), get_mut.clone());
         let (detune, detune_mut) = (get.clone(), get_mut.clone());
         let (fine, fine_mut) = (get.clone(), get_mut.clone());

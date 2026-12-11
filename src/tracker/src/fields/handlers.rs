@@ -73,7 +73,11 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
 }
 
 impl Field {
-    pub(crate) fn store_in_setting<T: SettingsTarget>(self, target: &T, setting: T::Key) -> Field {
+    pub(crate) fn store_in_setting<T: SettingsTarget>(
+        self,
+        target: &T,
+        setting: T::SettingId,
+    ) -> Field {
         let control = self.control.cloned();
         let target = target.clone();
         let store: OnEdit = Rc::new(move |app, edit| {

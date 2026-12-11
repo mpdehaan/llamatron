@@ -4,7 +4,7 @@
 //! Collects the notes, tempo, scale and groove that Scene View shows for a scene.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_engine::realizer::tempo::{ramps_tempo, tempo_in};
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::timing::timed_events;

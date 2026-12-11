@@ -10,7 +10,7 @@
 //! the low, its corner moved up by as much.
 // After Andrew Simper, "Linear Trap Integrated SVF" (Cytomic technical paper, 2013); our own implementation.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasLayout;
 
 use super::gentle::{End, GentleShelf, ShelfLevel};
 use super::settings::{ShelfBand, ShelfEqEffect};

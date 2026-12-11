@@ -4,7 +4,7 @@
 //! Bitcrush's settings as an object: its Bits, Dither and Rate, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -16,7 +16,7 @@ pub struct BitcrushEffect {
     settings: Settings,
 }
 
-impl Described for BitcrushEffect {
+impl HasLayout for BitcrushEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -29,9 +29,14 @@ impl Described for BitcrushEffect {
         BitcrushEffect { settings }
     }
 
-    fn layout() -> Layout<BitcrushEffect> {
-        let entries = vec![Entry::of(&BITS), Entry::of(&DITHER), Entry::of(&RATE), Entry::of(&MIX)];
-        Layout::column(synths::MSG_FX_TAB, entries)
+    fn layout() -> ObjectLayout<BitcrushEffect> {
+        let entries = vec![
+            ObjectSetting::of(&BITS),
+            ObjectSetting::of(&DITHER),
+            ObjectSetting::of(&RATE),
+            ObjectSetting::of(&MIX),
+        ];
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

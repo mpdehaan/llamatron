@@ -12,9 +12,9 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
@@ -22,7 +22,7 @@ pub use self::settings::CutFilterEffect;
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
 use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::{declared, Offers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
 const LOW_STEPS: FrequencySteps =
@@ -40,17 +40,17 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub static LOW_FREQ: SettingDeclaration<Step> =
+pub static LOW_FREQ: SettingDeclaration<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_SLOPE: SettingDeclaration<Step> =
-    keys::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
-        .starting(LOW_SLOPE_START)
+pub static LOW_SLOPE: SettingDeclaration<ListedNumber> =
+    declared::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
+        .defaulting_to(LOW_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
-pub static HIGH_FREQ: SettingDeclaration<Step> =
+pub static HIGH_FREQ: SettingDeclaration<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_SLOPE: SettingDeclaration<Step> =
-    keys::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
-        .starting(HIGH_SLOPE_START)
+pub static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
+    declared::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
+        .defaulting_to(HIGH_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
 
 pub const ENTRY: Entry = Entry {
@@ -58,7 +58,7 @@ pub const ENTRY: Entry = Entry {
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers::NOTHING,
     mix: None,
-    editor: Editor::of::<CutFilterEffect>(),
+    editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,
     names: CutFilterEffect::names,
 };

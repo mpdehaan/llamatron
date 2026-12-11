@@ -6,7 +6,7 @@
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::dsp::PERCENT;
 use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, MOST_PAN};

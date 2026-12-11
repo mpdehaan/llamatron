@@ -14,10 +14,10 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
@@ -26,7 +26,7 @@ pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::{declared, Offers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 15;
@@ -44,28 +44,28 @@ const SLOPE_START: i64 = 6;
 const FIRM_SLOPE: i64 = 12;
 
 /// A shelf's gain, up to its most either way.
-const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
-    keys::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
+const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
+    declared::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
 }
 
 /// A shelf's slope, gentle or firm.
-const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<Step> {
-    keys::steps(name, label, &SLOPES, shown::slope)
-        .starting(SLOPE_START)
+const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<ListedNumber> {
+    declared::steps(name, label, &SLOPES, shown::slope)
+        .defaulting_to(SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN)
 }
 
-pub static LOW_FREQ: SettingDeclaration<Step> =
+pub static LOW_FREQ: SettingDeclaration<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_GAIN: SettingDeclaration<Whole> =
+pub static LOW_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub static LOW_SLOPE: SettingDeclaration<Step> =
+pub static LOW_SLOPE: SettingDeclaration<ListedNumber> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub static HIGH_FREQ: SettingDeclaration<Step> =
+pub static HIGH_FREQ: SettingDeclaration<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_GAIN: SettingDeclaration<Whole> =
+pub static HIGH_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub static HIGH_SLOPE: SettingDeclaration<Step> =
+pub static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
     slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.
@@ -86,7 +86,7 @@ pub const ENTRY: Entry = Entry {
         ],
     },
     mix: None,
-    editor: Editor::of::<ShelfEqEffect>(),
+    editor: SavedObjectAccess::of::<ShelfEqEffect>(),
     compiled,
     names: ShelfEqEffect::names,
 };

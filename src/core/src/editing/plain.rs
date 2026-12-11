@@ -10,7 +10,7 @@ use crate::data::Data;
 
 /// A setting's value as a front end shows and edits it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Plain {
+pub enum PlainValue {
     Whole(i64),
     Exact(Rational),
     Flag(bool),
@@ -19,30 +19,34 @@ pub enum Plain {
     Nothing,
 }
 
-impl Plain {
+impl PlainValue {
     /// The plain value some of a set's data holds; nothing for no data, or data that is no one value.
-    pub fn of(value: Option<&Data>) -> Plain {
+    pub fn of(value: Option<&Data>) -> PlainValue {
         match value {
-            None | Some(Data::Null) => Plain::Nothing,
-            Some(Data::Whole(whole)) => i64::try_from(*whole).map_or(Plain::Nothing, Plain::Whole),
-            Some(Data::Float(float)) => Plain::Exact(Rational::from_float(*float)),
-            Some(Data::Bool(flag)) => Plain::Flag(*flag),
-            Some(Data::Text(text)) => Plain::Text(text.clone()),
-            Some(Data::List(items)) => Plain::Names(items.iter().map(Data::as_written).collect()),
-            Some(Data::Map(_)) => Plain::Nothing,
+            None | Some(Data::Null) => PlainValue::Nothing,
+            Some(Data::Whole(whole)) => {
+                i64::try_from(*whole).map_or(PlainValue::Nothing, PlainValue::Whole)
+            }
+            Some(Data::Float(float)) => PlainValue::Exact(Rational::from_float(*float)),
+            Some(Data::Bool(flag)) => PlainValue::Flag(*flag),
+            Some(Data::Text(text)) => PlainValue::Text(text.clone()),
+            Some(Data::List(items)) => {
+                PlainValue::Names(items.iter().map(Data::as_written).collect())
+            }
+            Some(Data::Map(_)) => PlainValue::Nothing,
         }
     }
 
     /// The value as a set's data holds it; None for nothing.
     pub fn into_data(self) -> Option<Data> {
         match self {
-            Plain::Nothing => None,
-            Plain::Whole(whole) => Some(Data::whole(whole)),
-            Plain::Exact(exact) if exact.is_whole() => Some(Data::Whole(exact.numerator())),
-            Plain::Exact(exact) => Some(Data::Float(exact.to_float())),
-            Plain::Flag(flag) => Some(Data::Bool(flag)),
-            Plain::Text(text) => Some(Data::text(&text)),
-            Plain::Names(names) => {
+            PlainValue::Nothing => None,
+            PlainValue::Whole(whole) => Some(Data::whole(whole)),
+            PlainValue::Exact(exact) if exact.is_whole() => Some(Data::Whole(exact.numerator())),
+            PlainValue::Exact(exact) => Some(Data::Float(exact.to_float())),
+            PlainValue::Flag(flag) => Some(Data::Bool(flag)),
+            PlainValue::Text(text) => Some(Data::text(&text)),
+            PlainValue::Names(names) => {
                 Some(Data::List(names.iter().map(|name| Data::text(name)).collect()))
             }
         }
@@ -51,73 +55,73 @@ impl Plain {
 
 /// A typed value an object's getter gives and its setter takes, and how it becomes a plain value and back.
 pub trait AsPlain: Sized {
-    fn to_plain(&self) -> Plain;
+    fn to_plain(&self) -> PlainValue;
 
     /// The typed value a plain value stands for; None where the plain value is of another kind.
-    fn from_plain(plain: &Plain) -> Option<Self>;
+    fn from_plain(plain: &PlainValue) -> Option<Self>;
 }
 
 impl AsPlain for i64 {
-    fn to_plain(&self) -> Plain {
-        Plain::Whole(*self)
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Whole(*self)
     }
 
-    fn from_plain(plain: &Plain) -> Option<i64> {
+    fn from_plain(plain: &PlainValue) -> Option<i64> {
         match plain {
-            Plain::Whole(whole) => Some(*whole),
+            PlainValue::Whole(whole) => Some(*whole),
             _ => None,
         }
     }
 }
 
 impl AsPlain for bool {
-    fn to_plain(&self) -> Plain {
-        Plain::Flag(*self)
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Flag(*self)
     }
 
-    fn from_plain(plain: &Plain) -> Option<bool> {
+    fn from_plain(plain: &PlainValue) -> Option<bool> {
         match plain {
-            Plain::Flag(flag) => Some(*flag),
+            PlainValue::Flag(flag) => Some(*flag),
             _ => None,
         }
     }
 }
 
 impl AsPlain for String {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.clone())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.clone())
     }
 
-    fn from_plain(plain: &Plain) -> Option<String> {
+    fn from_plain(plain: &PlainValue) -> Option<String> {
         match plain {
-            Plain::Text(text) => Some(text.clone()),
+            PlainValue::Text(text) => Some(text.clone()),
             _ => None,
         }
     }
 }
 
 impl AsPlain for Rational {
-    fn to_plain(&self) -> Plain {
-        Plain::Exact(*self)
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Exact(*self)
     }
 
-    fn from_plain(plain: &Plain) -> Option<Rational> {
+    fn from_plain(plain: &PlainValue) -> Option<Rational> {
         match plain {
-            Plain::Exact(exact) => Some(*exact),
-            Plain::Whole(whole) => Some(Rational::whole(i128::from(*whole))),
+            PlainValue::Exact(exact) => Some(*exact),
+            PlainValue::Whole(whole) => Some(Rational::whole(i128::from(*whole))),
             _ => None,
         }
     }
 }
 
 impl AsPlain for Vec<String> {
-    fn to_plain(&self) -> Plain {
-        Plain::Names(self.clone())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Names(self.clone())
     }
 
-    fn from_plain(plain: &Plain) -> Option<Vec<String>> {
+    fn from_plain(plain: &PlainValue) -> Option<Vec<String>> {
         match plain {
-            Plain::Names(names) => Some(names.clone()),
+            PlainValue::Names(names) => Some(names.clone()),
             _ => None,
         }
     }
@@ -125,13 +129,13 @@ impl AsPlain for Vec<String> {
 
 /// A value a setting may leave unset: nothing where it is unset.
 impl<T: AsPlain> AsPlain for Option<T> {
-    fn to_plain(&self) -> Plain {
-        self.as_ref().map_or(Plain::Nothing, T::to_plain)
+    fn to_plain(&self) -> PlainValue {
+        self.as_ref().map_or(PlainValue::Nothing, T::to_plain)
     }
 
-    fn from_plain(plain: &Plain) -> Option<Option<T>> {
+    fn from_plain(plain: &PlainValue) -> Option<Option<T>> {
         match plain {
-            Plain::Nothing => Some(None),
+            PlainValue::Nothing => Some(None),
             _ => T::from_plain(plain).map(Some),
         }
     }
@@ -153,8 +157,8 @@ mod tests {
     #[test]
     fn an_unset_value_is_nothing_and_a_plain_value_of_another_kind_is_refused() {
         let unset: Option<i64> = None;
-        assert_eq!(unset.to_plain(), Plain::Nothing);
-        assert_eq!(Option::<i64>::from_plain(&Plain::Nothing), Some(None));
-        assert_eq!(i64::from_plain(&Plain::Flag(true)), None);
+        assert_eq!(unset.to_plain(), PlainValue::Nothing);
+        assert_eq!(Option::<i64>::from_plain(&PlainValue::Nothing), Some(None));
+        assert_eq!(i64::from_plain(&PlainValue::Flag(true)), None);
     }
 }

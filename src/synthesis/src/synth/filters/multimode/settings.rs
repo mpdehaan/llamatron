@@ -4,9 +4,9 @@
 //! The Multimode's settings as an object: the filters' shared settings and its Mode.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::MODE;
 use crate::constants::spec;
@@ -17,7 +17,7 @@ use crate::synth::filters::{
     ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
 };
 
-impl Word for FilterMode {
+impl ClosedSet for FilterMode {
     const ALL: &'static [FilterMode] =
         &[FilterMode::Band, FilterMode::High, FilterMode::Low, FilterMode::Notch];
     const WORDS: &'static [&'static str] = &[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH];
@@ -38,7 +38,7 @@ impl MultimodeFilter {
     }
 }
 
-impl Described for MultimodeFilter {
+impl HasLayout for MultimodeFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -51,14 +51,14 @@ impl Described for MultimodeFilter {
         MultimodeFilter { settings }
     }
 
-    fn layout() -> Layout<MultimodeFilter> {
+    fn layout() -> ObjectLayout<MultimodeFilter> {
         filter_layout(vec![
-            Entry::of(&CUTOFF),
-            Entry::of(&RESONANCE),
-            Entry::of(&MODE),
-            Entry::of(&ENV_AMOUNT),
-            Entry::of(&KEY_TRACK),
-            Entry::of(&DRIVE),
+            ObjectSetting::of(&CUTOFF),
+            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&MODE),
+            ObjectSetting::of(&ENV_AMOUNT),
+            ObjectSetting::of(&KEY_TRACK),
+            ObjectSetting::of(&DRIVE),
         ])
     }
 

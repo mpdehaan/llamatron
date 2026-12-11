@@ -88,23 +88,23 @@ fn touch_views() -> Vec<TouchView> {
 }
 
 /// A setting's value in a list of settings.
-fn value_in(settings: &[TouchSetting], setting: GeneratorField) -> Option<plain::Plain> {
+fn value_in(settings: &[TouchSetting], setting: GeneratorField) -> Option<plain::PlainValue> {
     settings.iter().find(|(field, _)| *field == setting).map(|(_, value)| value.clone())
 }
 
 /// A plain value as a field shows it: a word as it is, a number in digits.
-fn shown_value(value: &plain::Plain) -> String {
+fn shown_value(value: &plain::PlainValue) -> String {
     match value {
-        plain::Plain::Text(text) => text.clone(),
-        plain::Plain::Whole(whole) => whole.to_string(),
+        plain::PlainValue::Text(text) => text.clone(),
+        plain::PlainValue::Whole(whole) => whole.to_string(),
         _ => String::new(),
     }
 }
 
 /// A plain value's whole number; None for a value that is not one.
-fn whole_of(value: &plain::Plain) -> Option<i64> {
+fn whole_of(value: &plain::PlainValue) -> Option<i64> {
     match value {
-        plain::Plain::Whole(whole) => Some(*whole),
+        plain::PlainValue::Whole(whole) => Some(*whole),
         _ => None,
     }
 }
@@ -144,7 +144,7 @@ impl PlayerTouch<'_> {
         &self,
         view: &TouchView,
         values: &ChoiceValues,
-        typed: Option<&plain::Plain>,
+        typed: Option<&plain::PlainValue>,
     ) -> Field {
         let chosen = self.choice.touch_of(view.setting).map(shown_value);
         let named: Vec<(String, String)> = values
@@ -181,7 +181,7 @@ impl PlayerTouch<'_> {
         &self,
         view: &TouchView,
         values: GaugeValues,
-        typed: Option<&plain::Plain>,
+        typed: Option<&plain::PlainValue>,
     ) -> Field {
         let chosen = self.choice.touch_of(view.setting).and_then(whole_of);
         let from_type = typed.and_then(whole_of);
@@ -217,15 +217,15 @@ fn set_touch(
     state: &SharedState,
     player: usize,
     setting: GeneratorField,
-    value: Option<plain::Plain>,
+    value: Option<plain::PlainValue>,
 ) {
     state.borrow_mut().set_touch(player, setting, value);
 }
 
 fn choose_touch(state: &SharedState, player: usize, setting: GeneratorField, edit: &Edit) {
     let value = match edit {
-        Edit::Choice(chosen) => plain::Plain::Text(chosen.clone()),
-        Edit::Number(number) => plain::Plain::Whole(*number),
+        Edit::Choice(chosen) => plain::PlainValue::Text(chosen.clone()),
+        Edit::Number(number) => plain::PlainValue::Whole(*number),
         _ => return,
     };
     set_touch(state, player, setting, Some(value));

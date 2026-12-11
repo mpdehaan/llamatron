@@ -4,11 +4,11 @@
 //! The song's description as its page shows it: each setting's row, with its label, its value and the values it allows,
 //! worked out where the song stands in its set.
 
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::control::Control;
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
@@ -40,36 +40,52 @@ impl SongField {
     }
 
     /// The field's row on the song's page.
-    pub fn row<'a>(self) -> Row<Song, SongSurroundings<'a>> {
+    pub fn row<'a>(self) -> SettingRow<Song, SongSurroundings<'a>> {
         let (label, allowed, control) = match self {
-            SongField::Tempo => {
-                (labels::MSG_TEMPO_LABEL, Allowed::Between(MIN_TEMPO, MAX_TEMPO), Control::Stepped)
+            SongField::Tempo => (
+                labels::MSG_TEMPO_LABEL,
+                AllowedValues::Between(MIN_TEMPO, MAX_TEMPO),
+                ControlKind::Stepped,
+            ),
+            SongField::TimeSignature => (
+                labels::MSG_TIME_SIGNATURE_LABEL,
+                AllowedValues::OneOf(time_signatures),
+                ControlKind::Typed,
+            ),
+            SongField::EntrySize => (
+                labels::MSG_ENTRY_SIZE_LABEL,
+                AllowedValues::OneOf(entry_sizes),
+                ControlKind::Chosen,
+            ),
+            SongField::Scale => {
+                (labels::MSG_SCALE_LABEL, AllowedValues::OneOf(scales), ControlKind::Chosen)
             }
-            SongField::TimeSignature => {
-                (labels::MSG_TIME_SIGNATURE_LABEL, Allowed::OneOf(time_signatures), Control::Typed)
-            }
-            SongField::EntrySize => {
-                (labels::MSG_ENTRY_SIZE_LABEL, Allowed::OneOf(entry_sizes), Control::Chosen)
-            }
-            SongField::Scale => (labels::MSG_SCALE_LABEL, Allowed::OneOf(scales), Control::Chosen),
             SongField::Groove => {
-                (labels::MSG_GROOVE_LABEL, Allowed::OneOf(grooves), Control::Chosen)
+                (labels::MSG_GROOVE_LABEL, AllowedValues::OneOf(grooves), ControlKind::Chosen)
             }
-            SongField::Genre => (labels::MSG_GENRE_LABEL, Allowed::OneOf(genres), Control::Chosen),
+            SongField::Genre => {
+                (labels::MSG_GENRE_LABEL, AllowedValues::OneOf(genres), ControlKind::Chosen)
+            }
             SongField::Subgenre => {
-                (labels::MSG_SUBGENRE_LABEL, Allowed::OneOf(subgenres), Control::Chosen)
+                (labels::MSG_SUBGENRE_LABEL, AllowedValues::OneOf(subgenres), ControlKind::Chosen)
             }
-            SongField::LiveResponsiveness => {
-                (labels::MSG_LIVE_RESPONSIVENESS_LABEL, Allowed::OneOf(responses), Control::Chosen)
-            }
-            SongField::PreviewInstrument => {
-                (labels::MSG_PREVIEW_INSTRUMENT_LABEL, Allowed::OneOf(tracks), Control::Chosen)
-            }
-            SongField::Visualizer => {
-                (labels::MSG_VISUALIZER_LABEL, Allowed::OneOf(visualizers), Control::Chosen)
-            }
+            SongField::LiveResponsiveness => (
+                labels::MSG_LIVE_RESPONSIVENESS_LABEL,
+                AllowedValues::OneOf(responses),
+                ControlKind::Chosen,
+            ),
+            SongField::PreviewInstrument => (
+                labels::MSG_PREVIEW_INSTRUMENT_LABEL,
+                AllowedValues::OneOf(tracks),
+                ControlKind::Chosen,
+            ),
+            SongField::Visualizer => (
+                labels::MSG_VISUALIZER_LABEL,
+                AllowedValues::OneOf(visualizers),
+                ControlKind::Chosen,
+            ),
         };
-        Row {
+        SettingRow {
             label,
             short_label: None,
             setting: None,
@@ -81,7 +97,7 @@ impl SongField {
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: None,
             above: None,
         }
@@ -89,26 +105,26 @@ impl SongField {
 }
 
 /// Choices of words written alike in a fixed list, in its order.
-fn listed(words: &[&str], names: Names) -> Vec<Choice> {
+fn listed(words: &[&str], names: Names) -> Vec<ShownChoice> {
     words.iter().map(|word| choice_of(word, names)).collect()
 }
 
-fn time_signatures(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn time_signatures(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     listed(TIME_SIGNATURE_CHOICES, Names::AsWritten)
 }
 
-fn entry_sizes(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn entry_sizes(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     listed(STEP_SIZE_CHOICES, Names::AsWritten)
 }
 
-fn scales(_song: &Song, around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn scales(_song: &Song, around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     let scales = around.set.items(Section::SCALES);
     let names: Vec<String> = scales.iter().map(|(name, _)| name.clone()).collect();
     plain_choices(&names)
 }
 
 /// The factory grooves, then the set's own.
-fn grooves(_song: &Song, around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn grooves(_song: &Song, around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
     for (name, _) in around.set.items(Section::GROOVES) {
         names.push(name.clone());
@@ -116,26 +132,26 @@ fn grooves(_song: &Song, around: &SongSurroundings<'_>) -> Vec<Choice> {
     plain_choices(&names)
 }
 
-fn genres(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn genres(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     listed(GENRES, Names::AsWritten)
 }
 
 /// The subgenres of the song's genre; none where it names no genre or one with none.
-fn subgenres(song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn subgenres(song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     let genre = song.genre();
     let found = SUBGENRES.iter().find(|(found, _)| Some(*found) == genre.as_deref());
     listed(found.map_or(&[], |(_, subgenres)| subgenres), Names::AsWritten)
 }
 
-fn responses(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn responses(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     listed(LIVE_RESPONSIVENESSES, Names::Named(shown_name_of::<LiveResponsiveness>))
 }
 
-fn tracks(song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn tracks(song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
     plain_choices(&names)
 }
 
-fn visualizers(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<Choice> {
+fn visualizers(_song: &Song, _around: &SongSurroundings<'_>) -> Vec<ShownChoice> {
     listed(VISUALIZER_NAMES, Names::Named(shown_name_of::<Visualizer>))
 }

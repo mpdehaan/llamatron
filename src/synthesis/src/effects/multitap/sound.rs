@@ -12,7 +12,7 @@
 
 use std::f64::consts::PI;
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasLayout;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
@@ -384,7 +384,7 @@ mod tests {
     use std::f64::consts::TAU;
 
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::constants::spec;

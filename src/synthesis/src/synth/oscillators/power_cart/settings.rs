@@ -5,11 +5,11 @@
 //! console's tone, its Detune and Fine, and the pulse's sweep: its Pace, Direction, Step and Channel.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, DUTY, NOISE, PACE, STEP, VOICE};
 use crate::constants::spec;
@@ -26,7 +26,7 @@ pub enum CartVoice {
     Noise,
 }
 
-impl Word for CartVoice {
+impl ClosedSet for CartVoice {
     const ALL: &'static [CartVoice] = &[CartVoice::Pulse, CartVoice::Triangle, CartVoice::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::TRIANGLE, spec::NOISE];
 }
@@ -38,7 +38,7 @@ pub enum Channel {
     Second,
 }
 
-impl Word for Channel {
+impl ClosedSet for Channel {
     const ALL: &'static [Channel] = &[Channel::First, Channel::Second];
     const WORDS: &'static [&'static str] = &[spec::FIRST, spec::SECOND];
 }
@@ -151,7 +151,7 @@ impl PowerCartSettings {
     }
 }
 
-impl Edited for PowerCartSettings {
+impl SavedObject for PowerCartSettings {
     fn from_data(data: &Data) -> PowerCartSettings {
         PowerCartSettings {
             voice: Chosen::read(&VOICE, data),
@@ -185,9 +185,9 @@ impl Edited for PowerCartSettings {
     fn tabs(&self) -> Vec<Tab<PowerCartSettings, ()>> {
         type Cart = PowerCartSettings;
         let mut duty = self.duty.row(|cart: &Cart| &cart.duty, Cart::set_duty);
-        duty.shown = Shown::when(Cart::plays_pulse);
+        duty.shown = Visibility::when(Cart::plays_pulse);
         let mut noise = self.noise.row(|cart: &Cart| &cart.noise, Cart::set_noise);
-        noise.shown = Shown::when(Cart::plays_noise);
+        noise.shown = Visibility::when(Cart::plays_noise);
         let mut chip = vec![
             self.voice.row(|cart: &Cart| &cart.voice, Cart::set_voice),
             duty,
@@ -203,7 +203,7 @@ impl Edited for PowerCartSettings {
             self.channel.row(|cart: &Cart| &cart.channel, Cart::set_channel),
         ];
         for row in &mut sweep {
-            row.shown = Shown::when(Cart::plays_pulse);
+            row.shown = Visibility::when(Cart::plays_pulse);
         }
         oscillators_tab(vec![
             column(Some(text::MSG_CHIP_HEADING), chip),

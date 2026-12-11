@@ -5,7 +5,7 @@
 //! strings, capo, tuning, hand and strum. Each getter gives the setting's default where the generator leaves it out.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_strings::generator_texts::accompaniment;
 
@@ -52,12 +52,12 @@ pub enum AccompanimentMode {
 
 /// The AccompanimentMode as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for AccompanimentMode {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<AccompanimentMode> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<AccompanimentMode> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [AccompanimentMode::Guitar, AccompanimentMode::Strum, AccompanimentMode::KeysBand]
@@ -435,7 +435,7 @@ fn written_bar(settings: &GeneratorSettings) -> Option<&[Data]> {
 impl AccompanimentSettings for GeneratorSettings {
     fn own_mode(&self) -> Option<AccompanimentMode> {
         let word = self.written_text(AccompanimentSetting::MODE)?;
-        AccompanimentMode::from_plain(&Plain::Text(word))
+        AccompanimentMode::from_plain(&PlainValue::Text(word))
     }
 
     fn own_cell(&self) -> Option<String> {

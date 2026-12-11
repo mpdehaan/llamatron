@@ -4,7 +4,7 @@
 //! The ADSR's settings as an object: its Attack and the attack's curve, Hold, Decay, Snap, Sustain and Release.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, share};
 
@@ -34,7 +34,7 @@ impl AdsrEnvelope {
     }
 }
 
-impl Described for AdsrEnvelope {
+impl HasLayout for AdsrEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -47,15 +47,15 @@ impl Described for AdsrEnvelope {
         AdsrEnvelope { settings }
     }
 
-    fn layout() -> Layout<AdsrEnvelope> {
+    fn layout() -> ObjectLayout<AdsrEnvelope> {
         envelope_layout(vec![
-            Entry::of(&ATTACK),
-            Entry::of(&ATTACK_CURVE),
-            Entry::of(&HOLD),
-            Entry::of(&DECAY),
-            Entry::of(&SNAP),
-            Entry::of(&SUSTAIN),
-            Entry::of(&RELEASE),
+            ObjectSetting::of(&ATTACK),
+            ObjectSetting::of(&ATTACK_CURVE),
+            ObjectSetting::of(&HOLD),
+            ObjectSetting::of(&DECAY),
+            ObjectSetting::of(&SNAP),
+            ObjectSetting::of(&SUSTAIN),
+            ObjectSetting::of(&RELEASE),
         ])
     }
 

@@ -16,7 +16,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, Value};
 
 use crate::data::Data;
-use crate::editing::refusal::{Refusal, Refused};
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting_declaration::Wording;
 
 /// A refusal in the key's wording, else the kind's, filled with the setting's name, the value the data gave and what
@@ -26,10 +26,10 @@ fn refused(
     kind_text: &'static str,
     data: &Data,
     more: &[(&str, Value)],
-) -> Refused {
+) -> RefusalWithNearest {
     let mut words = vec![(fill::NAME, wording.name.into()), (fill::VALUE, Value::from(data))];
     words.extend(more.iter().cloned());
-    Refused::without_nearest(Refusal::new(named(wording.text_or(kind_text), &words)))
+    RefusalWithNearest::without_nearest(Refusal::new(named(wording.text_or(kind_text), &words)))
 }
 
 /// The refusal of a whole number past its limits, or of data that is no whole number, its nearest the limit it passed.
@@ -37,14 +37,14 @@ pub(crate) fn out_of_range(
     wording: &Wording,
     data: &Data,
     (lowest, highest): (i64, i64),
-) -> Refused {
+) -> RefusalWithNearest {
     let bounds = [
         (fill::LOWEST, lowest.into()),
         (fill::HIGHEST, highest.into()),
         (fill::MOST, highest.into()),
     ];
     let nearest = data.as_i64().map(|value| Data::whole(value.clamp(lowest, highest)));
-    Refused { nearest, ..refused(wording, errors::ERR_BAD_VALUE, data, &bounds) }
+    RefusalWithNearest { nearest, ..refused(wording, errors::ERR_BAD_VALUE, data, &bounds) }
 }
 
 /// The refusal of data that is none of a setting's choices, listed by the words a file writes.
@@ -52,16 +52,16 @@ pub(crate) fn not_a_choice<T: AsRef<str>>(
     wording: &Wording,
     choices: &[T],
     data: &Data,
-) -> Refused {
+) -> RefusalWithNearest {
     refused(wording, errors::ERR_NOT_A_CHOICE, data, &[(fill::CHOICES, listed(choices).into())])
 }
 
 /// The refusal of data that is not true or false.
-pub(crate) fn not_a_flag(wording: &Wording, data: &Data) -> Refused {
+pub(crate) fn not_a_flag(wording: &Wording, data: &Data) -> RefusalWithNearest {
     refused(wording, errors::ERR_NOT_TRUE_OR_FALSE, data, &[])
 }
 
 /// The refusal of data that is not text.
-pub(crate) fn not_text(wording: &Wording, data: &Data) -> Refused {
+pub(crate) fn not_text(wording: &Wording, data: &Data) -> RefusalWithNearest {
     refused(wording, errors::ERR_NOT_TEXT_VALUE, data, &[])
 }

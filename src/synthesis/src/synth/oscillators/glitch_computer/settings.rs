@@ -4,10 +4,10 @@
 //! Glitch Computer's settings as an object: its Tone, the tone it is Driven by, and its Grain.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::tones::{DRIVERS, LETTERS};
 use super::{DRIVEN_BY, TONE};
@@ -31,7 +31,7 @@ pub enum Tone {
     J,
 }
 
-impl Word for Tone {
+impl ClosedSet for Tone {
     const ALL: &'static [Tone] =
         &[Tone::A, Tone::B, Tone::C, Tone::D, Tone::E, Tone::F, Tone::G, Tone::H, Tone::I, Tone::J];
     const WORDS: &'static [&'static str] = &LETTERS;
@@ -53,7 +53,7 @@ pub enum Driver {
     J,
 }
 
-impl Word for Driver {
+impl ClosedSet for Driver {
     const ALL: &'static [Driver] = &[
         Driver::Off,
         Driver::A,
@@ -104,7 +104,7 @@ impl GlitchComputerSettings {
     }
 }
 
-impl Edited for GlitchComputerSettings {
+impl SavedObject for GlitchComputerSettings {
     fn from_data(data: &Data) -> GlitchComputerSettings {
         GlitchComputerSettings {
             tone: Chosen::read(&TONE, data),

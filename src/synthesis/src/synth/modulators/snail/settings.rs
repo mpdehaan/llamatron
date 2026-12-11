@@ -4,7 +4,7 @@
 //! The Snail's settings as an object: its Slow and Slower weightings, each lane's speed, and its slot's On switch.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
 
@@ -85,7 +85,7 @@ impl SnailModulator {
     }
 }
 
-impl Edited for SnailModulator {
+impl SavedObject for SnailModulator {
     fn from_data(data: &Data) -> SnailModulator {
         SnailModulator {
             slow: Whole::read(&SLOW, data),

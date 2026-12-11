@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a clip.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};

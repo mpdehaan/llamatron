@@ -4,23 +4,23 @@
 //! A column of a page: an optional heading and groups of rows, a gap between each group and the next, its size the
 //! front end's.
 
-use crate::editing::row::Row;
+use crate::editing::row::SettingRow;
 
 /// A column: its heading, where it has one, and its groups of rows, top to bottom.
 pub struct Column<O, C> {
     pub heading: Option<String>,
-    pub groups: Vec<Vec<Row<O, C>>>,
+    pub groups: Vec<Vec<SettingRow<O, C>>>,
 }
 
 impl<O, C> Column<O, C> {
     /// A column with no heading and one group of rows.
     #[cfg(test)]
-    pub(crate) fn of_rows(rows: Vec<Row<O, C>>) -> Column<O, C> {
+    pub(crate) fn of_rows(rows: Vec<SettingRow<O, C>>) -> Column<O, C> {
         Column { heading: None, groups: vec![rows] }
     }
 
     /// Every row of the column, its groups in order.
-    pub fn rows(&self) -> impl Iterator<Item = &Row<O, C>> {
+    pub fn rows(&self) -> impl Iterator<Item = &SettingRow<O, C>> {
         self.groups.iter().flatten()
     }
 }

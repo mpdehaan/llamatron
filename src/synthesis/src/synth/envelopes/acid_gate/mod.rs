@@ -7,8 +7,8 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::AcidGateEnvelope;
@@ -17,7 +17,7 @@ use super::text;
 use crate::constants::spec;
 use crate::synth::circuit::Circuit;
 use crate::synth::constants::part_values;
-use crate::{keys, Layout, Offers, Part, Unit};
+use crate::{declared, Layout, Offers, Part, Unit};
 
 /// Where the Acid gate's settings start, and the ranges of its accent's threshold, in velocity, and of its times.
 const STARTING_ACCENT: i64 = 60;
@@ -31,36 +31,36 @@ const STARTING_AMP_DECAY: i64 = 1_500;
 const SOFT_ATTACK_TENTHS: (i64, i64) = (3, 300);
 const STARTING_SOFT_ATTACK: i64 = 30;
 
-pub static CIRCUIT: SettingDeclaration<Choice<Circuit>> = SettingDeclaration::new(
+pub static CIRCUIT: SettingDeclaration<ChoiceKind<Circuit>> = SettingDeclaration::new(
     part_values::CIRCUIT,
     text::MSG_CIRCUIT,
-    Choice::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
+    ChoiceKind::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
 )
-.starting(Circuit::Stock);
-pub static ACCENT: SettingDeclaration<Whole> =
-    keys::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
-pub static ACCENT_THRESHOLD: SettingDeclaration<Whole> = keys::bounded(
+.defaulting_to(Circuit::Stock);
+pub static ACCENT: SettingDeclaration<WholeKind> =
+    declared::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
+pub static ACCENT_THRESHOLD: SettingDeclaration<WholeKind> = declared::bounded(
     spec::ACCENT_THRESHOLD,
     text::MSG_ACCENT_THRESHOLD,
     THRESHOLD_VELOCITY,
     text::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT,
 )
-.starting(STARTING_THRESHOLD);
-pub static ACCENT_SWEEP: SettingDeclaration<Whole> =
-    keys::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, STARTING_SWEEP);
-pub static ACCENT_DECAY: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::ACCENT_DECAY, text::MSG_ACCENT_DECAY, ACCENT_DECAY_MILLISECONDS)
-        .starting(STARTING_ACCENT_DECAY);
-pub static AMP_DECAY: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::AMP_DECAY, text::MSG_AMP_DECAY, AMP_DECAY_MILLISECONDS)
-        .starting(STARTING_AMP_DECAY);
-pub static SOFT_ATTACK: SettingDeclaration<Whole> = keys::gauge(
+.defaulting_to(STARTING_THRESHOLD);
+pub static ACCENT_SWEEP: SettingDeclaration<WholeKind> =
+    declared::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, STARTING_SWEEP);
+pub static ACCENT_DECAY: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::ACCENT_DECAY, text::MSG_ACCENT_DECAY, ACCENT_DECAY_MILLISECONDS)
+        .defaulting_to(STARTING_ACCENT_DECAY);
+pub static AMP_DECAY: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::AMP_DECAY, text::MSG_AMP_DECAY, AMP_DECAY_MILLISECONDS)
+        .defaulting_to(STARTING_AMP_DECAY);
+pub static SOFT_ATTACK: SettingDeclaration<WholeKind> = declared::gauge(
     spec::SOFT_ATTACK,
     text::MSG_SOFT_ATTACK,
     SOFT_ATTACK_TENTHS,
     Unit::TenthMilliseconds,
 )
-.starting(STARTING_SOFT_ATTACK);
+.defaulting_to(STARTING_SOFT_ATTACK);
 
 pub static ACID_GATE: Part = Part {
     name: spec::ACID_GATE,

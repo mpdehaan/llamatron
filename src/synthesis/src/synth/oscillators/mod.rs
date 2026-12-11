@@ -36,10 +36,10 @@ pub mod ultrasawrus;
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
+use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
 use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
@@ -230,7 +230,7 @@ pub fn tuning_cents(spec: &Data) -> f64 {
 
 /// How the page edits the oscillators of a type, by the type's name; None for a type its page edits by its
 /// description, such as a drum's.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
 }
 
@@ -239,7 +239,7 @@ pub type Build = fn(&Data, f64) -> OscillatorPart;
 
 /// An oscillator type's settings as an object: read from the part's data and written back, its rows on the page, and
 /// what it compiles into, each setting in the units its file holds, converted here.
-pub trait OscillatorSettings: Edited {
+pub trait OscillatorSettings: SavedObject {
     fn compiled(&self, rate: f64) -> OscillatorPart;
 
     /// How far the type moves the voice's notes, in cents; none for a type that tunes each oscillator its own way.
@@ -265,11 +265,11 @@ fn untuned(_spec: &Data) -> f64 {
 
 /// The Oscillators tab of a type's page, its columns side by side.
 fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
-    vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![Band { columns }] }]
+    vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![ColumnGroup { columns }] }]
 }
 
 /// A column of a type's page under a heading, the part's own where it has none.
-fn column<O>(heading: Option<&str>, rows: Vec<Row<O, ()>>) -> Column<O, ()> {
+fn column<O>(heading: Option<&str>, rows: Vec<SettingRow<O, ()>>) -> Column<O, ()> {
     let part_heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied().unwrap_or_default();
     Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
 }
@@ -331,7 +331,7 @@ pub struct Entry {
     pub build: Build,
     pub tuning: fn(&Data) -> f64,
     /// None for a type its page edits by its description.
-    pub editor: Option<Editor>,
+    pub editor: Option<SavedObjectAccess>,
     pub plays: Plays,
     pub range: Range,
     pub glide: GlideSupport,
@@ -396,7 +396,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &basic::BASIC,
         build: built::<basic::settings::BasicSettings>,
         tuning: tuned::<basic::settings::BasicSettings>,
-        editor: Some(Editor::of::<basic::settings::BasicSettings>()),
+        editor: Some(SavedObjectAccess::of::<basic::settings::BasicSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Offered,
@@ -407,7 +407,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &asheville::ASHEVILLE,
         build: built::<asheville::settings::AshevilleSettings>,
         tuning: tuned::<asheville::settings::AshevilleSettings>,
-        editor: Some(Editor::of::<asheville::settings::AshevilleSettings>()),
+        editor: Some(SavedObjectAccess::of::<asheville::settings::AshevilleSettings>()),
         plays: Plays::OneVoice,
         range: Range::Any,
         glide: GlideSupport::Offered,
@@ -418,7 +418,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &sid::SID,
         build: built::<sid::settings::SidSettings>,
         tuning: tuned::<sid::settings::SidSettings>,
-        editor: Some(Editor::of::<sid::settings::SidSettings>()),
+        editor: Some(SavedObjectAccess::of::<sid::settings::SidSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -429,7 +429,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &pocket::POCKET,
         build: built::<pocket::settings::PocketSettings>,
         tuning: tuned::<pocket::settings::PocketSettings>,
-        editor: Some(Editor::of::<pocket::settings::PocketSettings>()),
+        editor: Some(SavedObjectAccess::of::<pocket::settings::PocketSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -440,7 +440,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &oh3::ACID,
         build: built::<oh3::settings::Oh3Settings>,
         tuning: tuned::<oh3::settings::Oh3Settings>,
-        editor: Some(Editor::of::<oh3::settings::Oh3Settings>()),
+        editor: Some(SavedObjectAccess::of::<oh3::settings::Oh3Settings>()),
         plays: Plays::OneVoice,
         range: Range::Bass,
         glide: GlideSupport::Offered,
@@ -451,7 +451,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &drum::DRUM,
         build: |_spec, _rate| OscillatorPart::Silent,
         tuning: untuned,
-        editor: Some(Editor::of::<drum::DrumOscillators>()),
+        editor: Some(SavedObjectAccess::of::<drum::DrumOscillators>()),
         plays: Plays::Hits,
         range: Range::Drum,
         glide: GlideSupport::Never,
@@ -473,7 +473,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &glitch_computer::GLITCH_COMPUTER,
         build: built::<glitch_computer::settings::GlitchComputerSettings>,
         tuning: tuned::<glitch_computer::settings::GlitchComputerSettings>,
-        editor: Some(Editor::of::<glitch_computer::settings::GlitchComputerSettings>()),
+        editor: Some(SavedObjectAccess::of::<glitch_computer::settings::GlitchComputerSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,
@@ -484,7 +484,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &glitch_drum::GLITCH_DRUM,
         build: built::<glitch_drum::settings::GlitchDrumSettings>,
         tuning: tuned::<glitch_drum::settings::GlitchDrumSettings>,
-        editor: Some(Editor::of::<glitch_drum::settings::GlitchDrumSettings>()),
+        editor: Some(SavedObjectAccess::of::<glitch_drum::settings::GlitchDrumSettings>()),
         plays: Plays::Voices,
         range: Range::Drum,
         glide: GlideSupport::Never,
@@ -495,7 +495,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &ultrasawrus::ULTRASAWRUS,
         build: built::<ultrasawrus::settings::UltrasawrusSettings>,
         tuning: tuned::<ultrasawrus::settings::UltrasawrusSettings>,
-        editor: Some(Editor::of::<ultrasawrus::settings::UltrasawrusSettings>()),
+        editor: Some(SavedObjectAccess::of::<ultrasawrus::settings::UltrasawrusSettings>()),
         plays: Plays::Voices,
         range: Range::Chords,
         glide: GlideSupport::Offered,
@@ -506,7 +506,7 @@ pub static REGISTRY: &[Entry] = &[
         part: &power_cart::POWER_CART,
         build: built::<power_cart::settings::PowerCartSettings>,
         tuning: tuned::<power_cart::settings::PowerCartSettings>,
-        editor: Some(Editor::of::<power_cart::settings::PowerCartSettings>()),
+        editor: Some(SavedObjectAccess::of::<power_cart::settings::PowerCartSettings>()),
         plays: Plays::Voices,
         range: Range::Any,
         glide: GlideSupport::Never,

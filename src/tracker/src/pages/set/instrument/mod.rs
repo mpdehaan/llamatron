@@ -46,7 +46,7 @@ mod writing;
 
 use llamatron_model::file::constants::file_format::Section;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
+use llamatron_model::objects::instrument_settings::{instrument_label, HoldingTrack};
 use llamatron_strings::{messages, synths};
 
 use self::settings_tab::EngineSettings;

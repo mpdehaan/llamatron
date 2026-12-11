@@ -11,7 +11,7 @@ pub mod rows;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -710,71 +710,81 @@ pub enum ClipField {
 
 impl ClipField {
     /// The setting's value through the clip's own getters and setter.
-    pub fn value(self) -> Value<ClipSlot> {
+    pub fn value(self) -> ValueAccess<ClipSlot> {
         match self {
-            ClipField::Name => Value::held(ClipSlot::name, ClipSlot::set_name),
-            ClipField::Patterns => Value::held(ClipSlot::own_patterns, ClipSlot::set_patterns),
-            ClipField::Chains => Value::held(ClipSlot::own_chains, ClipSlot::set_chains),
-            ClipField::Loop => Value::of(ClipSlot::own_loop, ClipSlot::set_loop, ClipSlot::loops),
+            ClipField::Name => ValueAccess::held(ClipSlot::name, ClipSlot::set_name),
+            ClipField::Patterns => {
+                ValueAccess::held(ClipSlot::own_patterns, ClipSlot::set_patterns)
+            }
+            ClipField::Chains => ValueAccess::held(ClipSlot::own_chains, ClipSlot::set_chains),
+            ClipField::Loop => {
+                ValueAccess::of(ClipSlot::own_loop, ClipSlot::set_loop, ClipSlot::loops)
+            }
             ClipField::PatternOrder => {
-                Value::held(ClipSlot::pattern_order, ClipSlot::set_pattern_order)
+                ValueAccess::held(ClipSlot::pattern_order, ClipSlot::set_pattern_order)
             }
             ClipField::Repeat => {
-                Value::of(ClipSlot::own_repeat, ClipSlot::set_repeat, ClipSlot::repeat)
+                ValueAccess::of(ClipSlot::own_repeat, ClipSlot::set_repeat, ClipSlot::repeat)
             }
-            ClipField::Direction => Value::held(ClipSlot::direction, ClipSlot::set_direction),
-            ClipField::MorphTo => Value::held(ClipSlot::morph_to, ClipSlot::set_morph_to),
-            ClipField::MorphStyle => Value::held(ClipSlot::morph_style, ClipSlot::set_morph_style),
-            ClipField::GrabTrack => Value::held(ClipSlot::grab_track, ClipSlot::set_grab_track),
+            ClipField::Direction => ValueAccess::held(ClipSlot::direction, ClipSlot::set_direction),
+            ClipField::MorphTo => ValueAccess::held(ClipSlot::morph_to, ClipSlot::set_morph_to),
+            ClipField::MorphStyle => {
+                ValueAccess::held(ClipSlot::morph_style, ClipSlot::set_morph_style)
+            }
+            ClipField::GrabTrack => {
+                ValueAccess::held(ClipSlot::grab_track, ClipSlot::set_grab_track)
+            }
             ClipField::FollowAction => {
-                Value::held(ClipSlot::follow_action, ClipSlot::set_follow_action)
+                ValueAccess::held(ClipSlot::follow_action, ClipSlot::set_follow_action)
             }
-            ClipField::Scale => Value::held(ClipSlot::scale_name, ClipSlot::set_scale),
+            ClipField::Scale => ValueAccess::held(ClipSlot::scale_name, ClipSlot::set_scale),
             ClipField::Velocity => {
-                Value::held(ClipSlot::velocity_percent, ClipSlot::set_velocity_percent)
+                ValueAccess::held(ClipSlot::velocity_percent, ClipSlot::set_velocity_percent)
             }
             ClipField::VelocityInStart => {
-                Value::held(ClipSlot::velocity_in_start, ClipSlot::set_velocity_in_start)
+                ValueAccess::held(ClipSlot::velocity_in_start, ClipSlot::set_velocity_in_start)
             }
             ClipField::VelocityInEnd => {
-                Value::held(ClipSlot::velocity_in_end, ClipSlot::set_velocity_in_end)
+                ValueAccess::held(ClipSlot::velocity_in_end, ClipSlot::set_velocity_in_end)
             }
             ClipField::VelocityInOver => {
-                Value::held(ClipSlot::velocity_in_over, ClipSlot::set_velocity_in_over)
+                ValueAccess::held(ClipSlot::velocity_in_over, ClipSlot::set_velocity_in_over)
             }
             ClipField::VelocityOutStart => {
-                Value::held(ClipSlot::velocity_out_start, ClipSlot::set_velocity_out_start)
+                ValueAccess::held(ClipSlot::velocity_out_start, ClipSlot::set_velocity_out_start)
             }
             ClipField::VelocityOutEnd => {
-                Value::held(ClipSlot::velocity_out_end, ClipSlot::set_velocity_out_end)
+                ValueAccess::held(ClipSlot::velocity_out_end, ClipSlot::set_velocity_out_end)
             }
             ClipField::VelocityOutOver => {
-                Value::held(ClipSlot::velocity_out_over, ClipSlot::set_velocity_out_over)
+                ValueAccess::held(ClipSlot::velocity_out_over, ClipSlot::set_velocity_out_over)
             }
             ClipField::DensityStart => {
-                Value::held(ClipSlot::density_start, ClipSlot::set_density_start)
+                ValueAccess::held(ClipSlot::density_start, ClipSlot::set_density_start)
             }
-            ClipField::DensityEnd => Value::held(ClipSlot::density_end, ClipSlot::set_density_end),
+            ClipField::DensityEnd => {
+                ValueAccess::held(ClipSlot::density_end, ClipSlot::set_density_end)
+            }
             ClipField::DensityOver => {
-                Value::held(ClipSlot::own_density_over, ClipSlot::set_density_over)
+                ValueAccess::held(ClipSlot::own_density_over, ClipSlot::set_density_over)
             }
             ClipField::DensityThen => {
-                Value::held(ClipSlot::density_then, ClipSlot::set_density_then)
+                ValueAccess::held(ClipSlot::density_then, ClipSlot::set_density_then)
             }
             ClipField::ArticulateStart => {
-                Value::held(ClipSlot::articulate_start, ClipSlot::set_articulate_start)
+                ValueAccess::held(ClipSlot::articulate_start, ClipSlot::set_articulate_start)
             }
             ClipField::ArticulateEnd => {
-                Value::held(ClipSlot::articulate_end, ClipSlot::set_articulate_end)
+                ValueAccess::held(ClipSlot::articulate_end, ClipSlot::set_articulate_end)
             }
             ClipField::ArticulateOver => {
-                Value::held(ClipSlot::own_articulate_over, ClipSlot::set_articulate_over)
+                ValueAccess::held(ClipSlot::own_articulate_over, ClipSlot::set_articulate_over)
             }
             ClipField::ArticulateThen => {
-                Value::held(ClipSlot::articulate_then, ClipSlot::set_articulate_then)
+                ValueAccess::held(ClipSlot::articulate_then, ClipSlot::set_articulate_then)
             }
             ClipField::ResetDraws => {
-                Value::held(ClipSlot::own_draws_reset, ClipSlot::set_draws_reset)
+                ValueAccess::held(ClipSlot::own_draws_reset, ClipSlot::set_draws_reset)
             }
         }
     }

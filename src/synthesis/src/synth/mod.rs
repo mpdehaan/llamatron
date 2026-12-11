@@ -21,9 +21,9 @@ pub mod speeds;
 pub(crate) mod testing;
 pub mod text;
 
-use llamatron_core::editing::band::Band;
+use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
 
 /// The parts several kinds offer, each in a folder of its own beside the kinds': the low-pass gate, in the Filter's
@@ -32,7 +32,10 @@ pub static SHARED: &[&crate::Part] = &[&low_pass_gate::IN_FILTER, &low_pass_gate
 
 /// A part's page as one tab of its label, its settings in one column headed by nothing, as a filter, an envelope or a
 /// gate shows under its type in its slot.
-pub(crate) fn one_column_tab<O>(label: &'static str, rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+pub(crate) fn one_column_tab<O>(
+    label: &'static str,
+    rows: Vec<SettingRow<O, ()>>,
+) -> Vec<Tab<O, ()>> {
     let column = Column { heading: None, groups: vec![rows] };
-    vec![Tab { label, bands: vec![Band { columns: vec![column] }] }]
+    vec![Tab { label, bands: vec![ColumnGroup { columns: vec![column] }] }]
 }

@@ -6,7 +6,7 @@
 mod settings;
 mod sound;
 
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::marks;
 
@@ -14,7 +14,7 @@ pub use self::settings::SidAdsrEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::{declared, Layout, Offers, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
@@ -44,15 +44,21 @@ const STARTING_FALL: i64 = 9;
 const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
-pub static ATTACK: SettingDeclaration<Whole> =
-    keys::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
-pub static DECAY: SettingDeclaration<Whole> =
-    keys::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS).starting(STARTING_FALL);
-pub static SUSTAIN: SettingDeclaration<Whole> =
-    keys::bounded(spec::SUSTAIN, text::MSG_SUSTAIN, (0, LOUDEST_SUSTAIN), marks::MSG_LEVEL_SHOWN)
-        .starting(STARTING_SUSTAIN);
-pub static RELEASE: SettingDeclaration<Whole> =
-    keys::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS).starting(STARTING_FALL);
+pub static ATTACK: SettingDeclaration<WholeKind> =
+    declared::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
+pub static DECAY: SettingDeclaration<WholeKind> =
+    declared::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS)
+        .defaulting_to(STARTING_FALL);
+pub static SUSTAIN: SettingDeclaration<WholeKind> = declared::bounded(
+    spec::SUSTAIN,
+    text::MSG_SUSTAIN,
+    (0, LOUDEST_SUSTAIN),
+    marks::MSG_LEVEL_SHOWN,
+)
+.defaulting_to(STARTING_SUSTAIN);
+pub static RELEASE: SettingDeclaration<WholeKind> =
+    declared::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS)
+        .defaulting_to(STARTING_FALL);
 
 pub static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,

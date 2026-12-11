@@ -7,68 +7,68 @@
 
 use std::ops::RangeInclusive;
 
-use crate::editing::plain::Plain;
+use crate::editing::plain::PlainValue;
 
 /// One choice of a setting: the value stored, and the text a person sees for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Choice {
-    pub value: Plain,
+pub struct ShownChoice {
+    pub value: PlainValue,
     pub shown: String,
 }
 
 /// The values a setting allows, for an object standing in a context.
-pub enum Allowed<O, C> {
+pub enum AllowedValues<O, C> {
     Text,
     YesOrNo,
     Range(fn(&O, &C) -> RangeInclusive<i64>),
     /// The whole numbers from one bound to another, the same wherever the object stands.
     Between(i64, i64),
-    OneOf(fn(&O, &C) -> Vec<Choice>),
+    OneOf(fn(&O, &C) -> Vec<ShownChoice>),
     /// One of a list of choices that is the same whatever the object holds, such as a part's waves.
-    Listed(Vec<Choice>),
+    Listed(Vec<ShownChoice>),
 }
 
 /// What a kind of setting offers, the same wherever its object stands: any text, yes or no, the whole numbers between
 /// two bounds, or one of a list.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Offered {
+pub enum KindValues {
     Text,
     YesOrNo,
     Between(i64, i64),
-    Listed(Vec<Choice>),
+    Listed(Vec<ShownChoice>),
 }
 
-impl<O, C> From<Offered> for Allowed<O, C> {
-    fn from(offered: Offered) -> Allowed<O, C> {
+impl<O, C> From<KindValues> for AllowedValues<O, C> {
+    fn from(offered: KindValues) -> AllowedValues<O, C> {
         match offered {
-            Offered::Text => Allowed::Text,
-            Offered::YesOrNo => Allowed::YesOrNo,
-            Offered::Between(lowest, highest) => Allowed::Between(lowest, highest),
-            Offered::Listed(choices) => Allowed::Listed(choices),
+            KindValues::Text => AllowedValues::Text,
+            KindValues::YesOrNo => AllowedValues::YesOrNo,
+            KindValues::Between(lowest, highest) => AllowedValues::Between(lowest, highest),
+            KindValues::Listed(choices) => AllowedValues::Listed(choices),
         }
     }
 }
 
-impl<O, C> Allowed<O, C> {
+impl<O, C> AllowedValues<O, C> {
     /// The whole numbers allowed, where the setting is a range.
     pub fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {
         match self {
-            Allowed::Range(range) => Some(range(object, context)),
-            Allowed::Between(lowest, highest) => Some(*lowest..=*highest),
+            AllowedValues::Range(range) => Some(range(object, context)),
+            AllowedValues::Between(lowest, highest) => Some(*lowest..=*highest),
             _ => None,
         }
     }
 
     /// Whether the setting is one of a list of choices, which may be empty where it stands.
     pub fn is_one_of(&self) -> bool {
-        matches!(self, Allowed::OneOf(_) | Allowed::Listed(_))
+        matches!(self, AllowedValues::OneOf(_) | AllowedValues::Listed(_))
     }
 
     /// The choices offered, in their order, where the setting is one of a list.
-    pub fn choices(&self, object: &O, context: &C) -> Vec<Choice> {
+    pub fn choices(&self, object: &O, context: &C) -> Vec<ShownChoice> {
         match self {
-            Allowed::OneOf(choices) => choices(object, context),
-            Allowed::Listed(choices) => choices.clone(),
+            AllowedValues::OneOf(choices) => choices(object, context),
+            AllowedValues::Listed(choices) => choices.clone(),
             _ => Vec::new(),
         }
     }

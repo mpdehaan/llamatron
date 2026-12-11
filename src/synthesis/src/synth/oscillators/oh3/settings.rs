@@ -4,10 +4,10 @@
 //! Oh3's settings as an object: its Wave, its Tuning in half steps, and its Detune and Fine.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{ACID_WAVE, TUNING};
 use crate::constants::spec;
@@ -22,7 +22,7 @@ pub enum AcidWave {
     Square,
 }
 
-impl Word for AcidWave {
+impl ClosedSet for AcidWave {
     const ALL: &'static [AcidWave] = &[AcidWave::Saw, AcidWave::Square];
     const WORDS: &'static [&'static str] = &[spec::SAW, spec::SQUARE];
 }
@@ -61,7 +61,7 @@ impl Oh3Settings {
     }
 }
 
-impl Edited for Oh3Settings {
+impl SavedObject for Oh3Settings {
     fn from_data(data: &Data) -> Oh3Settings {
         Oh3Settings {
             wave: Chosen::read(&ACID_WAVE, data),

@@ -7,7 +7,7 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::marks;
 
 use self::settings::AcidWave;

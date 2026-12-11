@@ -8,11 +8,11 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::Offered;
-use llamatron_core::editing::control::Control;
-use llamatron_core::editing::kind::Kind;
-use llamatron_core::editing::plain::{AsPlain, Plain};
-use llamatron_core::editing::refusal::{Refusal, Refused};
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, Wording};
 use llamatron_core::editing::settings::Settings;
 
@@ -40,42 +40,42 @@ impl<V> Checked<V> {
     }
 }
 
-impl<V: AsPlain + Clone + PartialEq + Default + 'static> Kind for Checked<V> {
+impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for Checked<V> {
     type Value = V;
-    type Start = ();
+    type Default = ();
 
-    fn started(&self, _start: ()) -> V {
+    fn default_value(&self, _default: ()) -> V {
         V::default()
     }
 
-    fn unset(&self) -> V {
+    fn kind_default(&self) -> V {
         V::default()
     }
 
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, Refused> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, RefusalWithNearest> {
         checked(self.check, &[], data, None).map_err(refused_by)?;
-        let value = V::from_plain(&Plain::of(Some(data)));
-        value.ok_or_else(|| Refused::without_nearest(Refusal::wrong_kind()))
+        let value = V::from_plain(&PlainValue::of(Some(data)));
+        value.ok_or_else(|| RefusalWithNearest::without_nearest(Refusal::wrong_kind()))
     }
 
     fn written(&self, value: &V) -> Data {
         value.to_plain().into_data().unwrap_or(Data::Null)
     }
 
-    fn to_plain(&self, value: &V) -> Plain {
+    fn to_plain(&self, value: &V) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<V> {
+    fn value_of(&self, plain: &PlainValue) -> Option<V> {
         V::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
-        Offered::Text
+    fn offered(&self) -> KindValues {
+        KindValues::Text
     }
 
-    fn control(&self) -> Control {
-        Control::Typed
+    fn control(&self) -> ControlKind {
+        ControlKind::Typed
     }
 }
 

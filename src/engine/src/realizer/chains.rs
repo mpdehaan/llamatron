@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, Restart};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;

@@ -6,15 +6,15 @@
 //! block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::flag::Flag;
-use llamatron_core::editing::kinds::one_of::OneOf;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Line;
+use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{
@@ -33,7 +33,7 @@ pub enum TimeChange {
     Glide,
 }
 
-impl Word for TimeChange {
+impl ClosedSet for TimeChange {
     const ALL: &'static [TimeChange] = &[TimeChange::Fade, TimeChange::Glide];
     const WORDS: &'static [&'static str] = &[constants::FADE, spec::GLIDE];
 }
@@ -45,7 +45,7 @@ pub enum DelayMode {
     Digital,
 }
 
-impl Word for DelayMode {
+impl ClosedSet for DelayMode {
     const ALL: &'static [DelayMode] = &[DelayMode::Analog, DelayMode::Digital];
     const WORDS: &'static [&'static str] = &[spec::ANALOG, spec::DIGITAL];
 }
@@ -53,17 +53,17 @@ impl Word for DelayMode {
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
 pub struct TapKeys {
-    pub division: SettingDeclaration<OneOf>,
-    pub ms: SettingDeclaration<Whole>,
-    pub level: SettingDeclaration<Whole>,
-    pub on: SettingDeclaration<Flag>,
+    pub division: SettingDeclaration<WordListKind>,
+    pub ms: SettingDeclaration<WholeKind>,
+    pub level: SettingDeclaration<WholeKind>,
+    pub on: SettingDeclaration<FlagKind>,
 }
 
 impl TapKeys {
     /// The tap's entries, drawn as one line of cells: its switch, its time as a division where synced and in
     /// milliseconds where not, and its level, each time taking its own width so that every tap's cells stand in line.
-    fn entries(&'static self, place: usize) -> Vec<Entry<MultiTapEffect>> {
-        let line = |width| Line {
+    fn entries(&'static self, place: usize) -> Vec<ObjectSetting<MultiTapEffect>> {
+        let line = |width| CellLine {
             label: text::MSG_EFFECT_TAP_LABEL,
             short_label: text::MSG_TAP_SHOWN_LABEL,
             place: place + 1,
@@ -71,10 +71,12 @@ impl TapKeys {
         };
         let unpadded = 0;
         vec![
-            Entry::of(&self.on).in_line(line(unpadded)),
-            Entry::of(&self.division).when(MultiTapEffect::is_synced).in_line(line(DIVISION_WIDTH)),
-            Entry::of(&self.ms).when(MultiTapEffect::is_free).in_line(line(TAP_MS_WIDTH)),
-            Entry::of(&self.level).in_line(line(unpadded)),
+            ObjectSetting::of(&self.on).in_line(line(unpadded)),
+            ObjectSetting::of(&self.division)
+                .when(MultiTapEffect::is_synced)
+                .in_line(line(DIVISION_WIDTH)),
+            ObjectSetting::of(&self.ms).when(MultiTapEffect::is_free).in_line(line(TAP_MS_WIDTH)),
+            ObjectSetting::of(&self.level).in_line(line(unpadded)),
         ]
     }
 }
@@ -130,7 +132,7 @@ impl MultiTapEffect {
     }
 }
 
-impl Described for MultiTapEffect {
+impl HasLayout for MultiTapEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -143,30 +145,30 @@ impl Described for MultiTapEffect {
         MultiTapEffect { settings }
     }
 
-    fn layout() -> Layout<MultiTapEffect> {
+    fn layout() -> ObjectLayout<MultiTapEffect> {
         let analog = MultiTapEffect::is_analog;
         let mut entries = vec![
-            Entry::through(&MODE, MultiTapEffect::set_mode),
-            Entry::of(&SYNC),
+            ObjectSetting::through(&MODE, MultiTapEffect::set_mode),
+            ObjectSetting::of(&SYNC),
             // The analog device's one clock always glides, so it has no choice of how a time changes.
-            Entry::of(&TIME_CHANGE).when(MultiTapEffect::is_digital),
+            ObjectSetting::of(&TIME_CHANGE).when(MultiTapEffect::is_digital),
         ];
         for (place, tap) in TAPS.iter().enumerate() {
             entries.extend(tap.entries(place));
         }
         entries.extend([
-            Entry::of(&FEEDBACK_FROM),
-            Entry::of(&FEEDBACK),
-            Entry::of(&TONE),
-            Entry::of(&LOW_CUT),
-            Entry::of(&DARKNESS).when(analog),
-            Entry::of(&NOISE).when(analog),
-            Entry::of(&DRIVE).when(analog),
-            Entry::of(&WOW).when(analog),
-            Entry::of(&FLUTTER).when(analog),
-            Entry::of(&MIX),
+            ObjectSetting::of(&FEEDBACK_FROM),
+            ObjectSetting::of(&FEEDBACK),
+            ObjectSetting::of(&TONE),
+            ObjectSetting::of(&LOW_CUT),
+            ObjectSetting::of(&DARKNESS).when(analog),
+            ObjectSetting::of(&NOISE).when(analog),
+            ObjectSetting::of(&DRIVE).when(analog),
+            ObjectSetting::of(&WOW).when(analog),
+            ObjectSetting::of(&FLUTTER).when(analog),
+            ObjectSetting::of(&MIX),
         ]);
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
@@ -176,7 +178,7 @@ impl Described for MultiTapEffect {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
 

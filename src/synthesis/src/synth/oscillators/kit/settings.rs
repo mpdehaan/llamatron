@@ -5,11 +5,11 @@
 //! Pan and the note that plays it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
+use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
-use llamatron_core::editing::control::{Control, Gauge, Strides};
-use llamatron_core::editing::edited::Edited;
-use llamatron_core::editing::listing::{Listed, Listing};
+use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
+use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
 use llamatron_strings::{labels, synths};
@@ -79,7 +79,7 @@ impl KitVoiceSettings {
     }
 }
 
-impl Edited for KitVoiceSettings {
+impl SavedObject for KitVoiceSettings {
     fn from_data(data: &Data) -> KitVoiceSettings {
         KitVoiceSettings {
             name: data.get(KitVoiceSetting::NAME).and_then(Data::as_str).map(str::to_string),
@@ -113,7 +113,7 @@ impl Edited for KitVoiceSettings {
         let mut sound = machine_and_models;
         sound.extend(knobs);
         let mut level = self.level.row(|o: &KitVoiceSettings| &o.level, |o, v| o.set_level(v));
-        level.control = Control::Gauge(Gauge::even(Strides::ONES));
+        level.control = ControlKind::Gauge(Gauge::even(Strides::ONES));
         let mut mix = vec![level];
         mix.push(self.pan.row(|o: &KitVoiceSettings| &o.pan, |o, v| o.set_pan(v)));
         mix.extend([choke, overlap]);
@@ -122,7 +122,7 @@ impl Edited for KitVoiceSettings {
             Column { heading: None, groups: vec![sound] },
             Column { heading: Some(MSG_KIT_MIX_HEADING.to_string()), groups: vec![mix] },
         ];
-        vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![Band { columns }] }]
+        vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![ColumnGroup { columns }] }]
     }
 }
 
@@ -143,15 +143,15 @@ impl Kit {
     }
 
     /// Its voices, each by its own name, else the name its slot starts with.
-    pub fn voices(&self) -> Listing<KitVoiceSettings> {
+    pub fn voices(&self) -> ObjectList<KitVoiceSettings> {
         let listed = |(slot, data): (usize, &Data)| {
             let object = KitVoiceSettings::from_data(data);
             let starting = labels::MSG_KIT_VOICE_NAMES.get(slot).copied().unwrap_or_default();
             let name = object.name().unwrap_or(starting).to_string();
-            Listed { name, object }
+            NamedObject { name, object }
         };
         let items = self.voices.iter().enumerate().map(listed).collect();
-        Listing { heading: Some(MSG_KIT_VOICES_HEADING), items }
+        ObjectList { heading: Some(MSG_KIT_VOICES_HEADING), items }
     }
 
     /// The voice of a number, from 1.

@@ -9,11 +9,11 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::flag::Flag;
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{shown, synths};
 
@@ -21,7 +21,7 @@ pub use self::settings::BitcrushEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, FULL_PERCENT};
+use crate::{declared, Offers, FULL_PERCENT};
 
 /// The fewest and the most bits Bitcrush keeps, and the bits it starts on.
 const MIN_BITS: i64 = 1;
@@ -33,22 +33,22 @@ pub const CRUSH_RATES: [i64; 11] =
 /// The sample rate that leaves the sound's own rate as it is.
 const OWN_RATE: i64 = 0;
 
-pub static BITS: SettingDeclaration<Whole> = keys::bounded(
+pub static BITS: SettingDeclaration<WholeKind> = declared::bounded(
     constants::BITS,
     text::MSG_EFFECT_BITS_LABEL,
     (MIN_BITS, MAX_BITS),
     synths::MSG_NUMBER_SHOWN,
 )
-.starting(STARTING_BITS)
+.defaulting_to(STARTING_BITS)
 .short(text::MSG_EFFECT_BITS_SHOWN);
-pub static DITHER: SettingDeclaration<Flag> =
-    SettingDeclaration::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, Flag)
+pub static DITHER: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, FlagKind)
         .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub static RATE: SettingDeclaration<Step> =
-    keys::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
+pub static RATE: SettingDeclaration<ListedNumber> =
+    declared::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
         .short(text::MSG_EFFECT_RATE_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
+pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
 /// A sample rate in hertz, the sound's own rate by the word for it.
 fn rate_shown(hertz: i64) -> String {
@@ -64,7 +64,7 @@ pub const ENTRY: Entry = Entry {
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers::NOTHING,
     mix: Some(&MIX),
-    editor: Editor::of::<BitcrushEffect>(),
+    editor: SavedObjectAccess::of::<BitcrushEffect>(),
     compiled,
     names: BitcrushEffect::names,
 };

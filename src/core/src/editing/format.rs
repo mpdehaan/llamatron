@@ -33,7 +33,7 @@ pub struct Template {
 
 /// What fills a template's second field, a measure beside the number, and how a page writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MeasureKind {
+pub enum ReadoutKind {
     /// A frequency the object works out, written in hertz or kilohertz to suit its size, such as an LFO's rate.
     Hertz,
     /// A whole number the list holds at the place of the number shown, such as the milliseconds each step of a chip's
@@ -45,9 +45,9 @@ pub enum MeasureKind {
 
 /// The template's second field, which a measure beside the number fills, and what that measure is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MeasureField {
+pub struct ReadoutField {
     pub field: &'static str,
-    pub kind: MeasureKind,
+    pub kind: ReadoutKind,
 }
 
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
@@ -83,7 +83,7 @@ pub struct Format {
     zones: &'static [Zone],
     /// The template's second field, which a measure beside the number fills, such as the hertz an LFO's Rate gives at
     /// its Speed.
-    measure: Option<MeasureField>,
+    measure: Option<ReadoutField>,
 }
 
 impl Format {
@@ -136,8 +136,8 @@ impl Format {
     }
 
     /// The same format, a measure of a kind filling the template's field of this name.
-    pub const fn measured(self, field: &'static str, kind: MeasureKind) -> Format {
-        Format { measure: Some(MeasureField { field, kind }), ..self }
+    pub const fn measured(self, field: &'static str, kind: ReadoutKind) -> Format {
+        Format { measure: Some(ReadoutField { field, kind }), ..self }
     }
 
     /// The text a number is filled into: its zone's where the format has zones, else its template's.
@@ -169,7 +169,7 @@ impl Format {
         self.zero
     }
 
-    pub fn measure(&self) -> Option<MeasureField> {
+    pub fn measure(&self) -> Option<ReadoutField> {
         self.measure
     }
 }

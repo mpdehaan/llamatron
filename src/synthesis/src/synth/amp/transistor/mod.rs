@@ -4,21 +4,21 @@
 //! The Transistor amp: the classic monosynths' discrete VCA, warming its loudest notes. Its settings are its own
 //! circuit's, set only in the file.
 
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use super::text;
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::{declared, Layout, Offers, Part};
 
 /// Where this circuit's Response, from linear to exponential, and its Drive start, in percent.
 const STARTING_RESPONSE: i64 = 30;
 const STARTING_DRIVE: i64 = 25;
 
-pub static RESPONSE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static DRIVE: SettingDeclaration<Whole> =
-    keys::percent(spec::DRIVE, text::MSG_DRIVE, STARTING_DRIVE);
+pub static RESPONSE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
+pub static DRIVE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::DRIVE, text::MSG_DRIVE, STARTING_DRIVE);
 
 pub static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,

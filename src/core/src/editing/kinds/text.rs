@@ -4,30 +4,30 @@
 //! A text as typed, such as a scene's name.
 
 use crate::data::Data;
-use crate::editing::allowed::Offered;
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::KindValues;
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_text;
-use crate::editing::plain::{AsPlain, Plain};
-use crate::editing::refusal::Refused;
+use crate::editing::plain::{AsPlain, PlainValue};
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Text;
+pub struct TypedTextKind;
 
-impl Kind for Text {
+impl ValueKind for TypedTextKind {
     type Value = String;
-    type Start = &'static str;
+    type Default = &'static str;
 
-    fn started(&self, start: &'static str) -> String {
-        start.to_string()
+    fn default_value(&self, default: &'static str) -> String {
+        default.to_string()
     }
 
-    fn unset(&self) -> String {
+    fn kind_default(&self) -> String {
         String::new()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, RefusalWithNearest> {
         data.as_str().map(str::to_string).ok_or_else(|| not_text(wording, data))
     }
 
@@ -35,20 +35,20 @@ impl Kind for Text {
         Data::text(value)
     }
 
-    fn to_plain(&self, value: &String) -> Plain {
+    fn to_plain(&self, value: &String) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<String> {
+    fn value_of(&self, plain: &PlainValue) -> Option<String> {
         String::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
-        Offered::Text
+    fn offered(&self) -> KindValues {
+        KindValues::Text
     }
 
-    fn control(&self) -> Control {
-        Control::Typed
+    fn control(&self) -> ControlKind {
+        ControlKind::Typed
     }
 }
 
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn text_is_taken_and_anything_else_refused() {
         let wording = Wording { name: NAME, text: None };
-        assert_eq!(Text.taken(&wording, &Data::text(NAME)).ok(), Some(NAME.to_string()));
-        assert!(Text.taken(&wording, &Data::whole(1)).is_err());
+        assert_eq!(TypedTextKind.taken(&wording, &Data::text(NAME)).ok(), Some(NAME.to_string()));
+        assert!(TypedTextKind.taken(&wording, &Data::whole(1)).is_err());
     }
 }

@@ -5,10 +5,10 @@
 //! up and down, the sub, the drive and the chorus.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{text, CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::constants::spec;
@@ -25,7 +25,7 @@ pub enum Saws {
     SixtyFour,
 }
 
-impl Word for Saws {
+impl ClosedSet for Saws {
     const ALL: &'static [Saws] =
         &[Saws::Seven, Saws::Nine, Saws::Sixteen, Saws::ThirtyTwo, Saws::SixtyFour];
     const WORDS: &'static [&'static str] =
@@ -40,7 +40,7 @@ pub enum Width {
     Wide,
 }
 
-impl Word for Width {
+impl ClosedSet for Width {
     const ALL: &'static [Width] = &[Width::Mono, Width::Half, Width::Wide];
     const WORDS: &'static [&'static str] = &[spec::MONO, spec::HALF, spec::WIDE];
 }
@@ -53,7 +53,7 @@ pub enum Chorus {
     Deep,
 }
 
-impl Word for Chorus {
+impl ClosedSet for Chorus {
     const ALL: &'static [Chorus] = &[Chorus::Off, Chorus::Light, Chorus::Deep];
     const WORDS: &'static [&'static str] = &[spec::OFF, spec::LIGHT, spec::DEEP];
 }
@@ -150,7 +150,7 @@ impl UltrasawrusSettings {
     }
 }
 
-impl Edited for UltrasawrusSettings {
+impl SavedObject for UltrasawrusSettings {
     fn from_data(data: &Data) -> UltrasawrusSettings {
         UltrasawrusSettings {
             saws: Chosen::read(&SAWS, data),

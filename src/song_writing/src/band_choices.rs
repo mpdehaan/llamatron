@@ -5,7 +5,7 @@
 //! plays, the player's type, its sound, and any of its Musician's touch settings, which come over what the type sets.
 //! The band as played is the subgenre's players with these choices laid over them.
 
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::objects::generators::constants::generators::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
@@ -18,7 +18,7 @@ use crate::last_chorus::LeadDouble;
 const SHOWING_OFF_LOOSENESS: i64 = 2;
 
 /// A Musician's setting, by its field, and the value it is set to.
-pub type TouchSetting = (GeneratorField, Plain);
+pub type TouchSetting = (GeneratorField, PlainValue);
 
 /// A person's choices about one player, each None until made.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -34,12 +34,12 @@ pub struct PlayerChoice {
 
 impl PlayerChoice {
     /// The touch setting a person set, by the setting's field.
-    pub fn touch_of(&self, setting: GeneratorField) -> Option<&Plain> {
+    pub fn touch_of(&self, setting: GeneratorField) -> Option<&PlainValue> {
         self.touch.iter().find(|(field, _)| *field == setting).map(|(_, value)| value)
     }
 
     /// The choice with one touch setting set, or given back to the type with None.
-    pub fn set_touch(&mut self, setting: GeneratorField, value: Option<Plain>) {
+    pub fn set_touch(&mut self, setting: GeneratorField, value: Option<PlainValue>) {
         self.touch.retain(|(field, _)| *field != setting);
         if let Some(value) = value {
             self.touch.push((setting, value));
@@ -82,7 +82,7 @@ impl BandMember {
 
 /// A Musician's setting that takes a word, set to a word.
 fn word_of(setting: GeneratorField, word: &str) -> TouchSetting {
-    (setting, Plain::Text(word.to_string()))
+    (setting, PlainValue::Text(word.to_string()))
 }
 
 fn activity(word: &str) -> TouchSetting {
@@ -108,7 +108,7 @@ impl PlayerType {
             }
             PlayerType::ShowsOff => vec![
                 activity(VERY_BUSY),
-                (GeneratorField::Looseness, Plain::Whole(SHOWING_OFF_LOOSENESS)),
+                (GeneratorField::Looseness, PlainValue::Whole(SHOWING_OFF_LOOSENESS)),
             ],
         }
     }

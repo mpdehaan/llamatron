@@ -5,9 +5,9 @@
 //! whole, so it has no Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
@@ -19,15 +19,19 @@ use crate::settings::part_heading;
 /// an octave.
 #[derive(Clone, Copy)]
 pub struct ShelfBand {
-    pub frequency: &'static SettingDeclaration<Step>,
-    pub gain: &'static SettingDeclaration<Whole>,
-    pub slope: &'static SettingDeclaration<Step>,
+    pub frequency: &'static SettingDeclaration<ListedNumber>,
+    pub gain: &'static SettingDeclaration<WholeKind>,
+    pub slope: &'static SettingDeclaration<ListedNumber>,
 }
 
 impl ShelfBand {
     /// The shelf's entries, in its column's order.
-    fn entries(self) -> Vec<Entry<ShelfEqEffect>> {
-        vec![Entry::of(self.frequency), Entry::of(self.gain), Entry::of(self.slope)]
+    fn entries(self) -> Vec<ObjectSetting<ShelfEqEffect>> {
+        vec![
+            ObjectSetting::of(self.frequency),
+            ObjectSetting::of(self.gain),
+            ObjectSetting::of(self.slope),
+        ]
     }
 }
 
@@ -36,7 +40,7 @@ pub struct ShelfEqEffect {
     settings: Settings,
 }
 
-impl Described for ShelfEqEffect {
+impl HasLayout for ShelfEqEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -49,8 +53,8 @@ impl Described for ShelfEqEffect {
         ShelfEqEffect { settings }
     }
 
-    fn layout() -> Layout<ShelfEqEffect> {
-        Layout::columns(
+    fn layout() -> ObjectLayout<ShelfEqEffect> {
+        ObjectLayout::columns(
             synths::MSG_FX_TAB,
             vec![
                 (Some(text::MSG_LOW_HEADING), LOW_BAND.entries()),

@@ -4,7 +4,7 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
@@ -110,7 +110,7 @@ impl GeneratorRef {
 }
 
 impl SettingsTarget for GeneratorRef {
-    type Key = GeneratorField;
+    type SettingId = GeneratorField;
 
     fn described(&self, field: GeneratorField) -> Option<&'static Described> {
         field.described_in(self.schema())
@@ -130,7 +130,7 @@ impl SettingsTarget for GeneratorRef {
     }
 
     fn write_in(&self, edited: &mut EditedSet<'_>, field: GeneratorField, value: Option<Data>) {
-        let plain = Plain::of(value.as_ref());
+        let plain = PlainValue::of(value.as_ref());
         // A page's controls offer only values the setting holds, so the generator's check passes them.
         self.change_in(edited, |settings| field.value().store(settings, &plain));
     }

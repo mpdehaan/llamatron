@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
-use llamatron_core::editing::described::{Described, Entry};
-use llamatron_core::editing::kinds::one_of::OneOf;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
+use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
@@ -102,15 +102,15 @@ impl ShapePart {
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
 pub struct ShapeKeys {
-    pub start: SettingDeclaration<Whole>,
-    pub end: SettingDeclaration<Whole>,
+    pub start: SettingDeclaration<WholeKind>,
+    pub end: SettingDeclaration<WholeKind>,
     pub over: SettingDeclaration<Checked<WrittenLength>>,
-    pub then: SettingDeclaration<OneOf>,
+    pub then: SettingDeclaration<WordListKind>,
 }
 
 impl ShapeKeys {
     /// The key of a part, by the file's word for it.
-    pub fn id_of(&self, part: &str) -> Option<KeyId> {
+    pub fn id_of(&self, part: &str) -> Option<SettingId> {
         let parts = [
             (file_format::RampPart::START, self.start.id()),
             (file_format::RampPart::END, self.end.id()),
@@ -121,9 +121,9 @@ impl ShapeKeys {
     }
 
     /// The shape's entries, in the file's order.
-    pub fn entries<O: Described<C>, C>(&'static self) -> Vec<Entry<O, C>> {
-        let start_and_end = [Entry::of(&self.start), Entry::of(&self.end)];
-        let over_and_then = [Entry::of(&self.over), Entry::of(&self.then)];
+    pub fn entries<O: HasLayout<C>, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+        let start_and_end = [ObjectSetting::of(&self.start), ObjectSetting::of(&self.end)];
+        let over_and_then = [ObjectSetting::of(&self.over), ObjectSetting::of(&self.then)];
         start_and_end.into_iter().chain(over_and_then).collect()
     }
 }

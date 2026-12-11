@@ -18,8 +18,8 @@ pub mod text;
 use std::f64::consts::PI;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::row::Row;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
 use llamatron_strings::synths;
 
@@ -131,10 +131,10 @@ pub enum ModulatorKind {
 
 impl ModulatorKind {
     /// The editor of this type's object, for its page.
-    fn editor(self) -> Editor {
+    fn editor(self) -> SavedObjectAccess {
         match self {
-            ModulatorKind::Lfo => Editor::of::<LfoModulator>(),
-            ModulatorKind::Snail => Editor::of::<SnailModulator>(),
+            ModulatorKind::Lfo => SavedObjectAccess::of::<LfoModulator>(),
+            ModulatorKind::Snail => SavedObjectAccess::of::<SnailModulator>(),
         }
     }
 }
@@ -176,13 +176,13 @@ pub fn modulator(name: &str) -> Option<&'static Part> {
 }
 
 /// The editor of the slot type of a name, for its page; None for a name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.kind.editor())
 }
 
 /// A slot type's settings: one tab, its settings in one column, which the page shows under the type in its slot's
 /// column of the Modulators tab.
-pub(crate) fn slot_tab<O>(rows: Vec<Row<O, ()>>) -> Vec<Tab<O, ()>> {
+pub(crate) fn slot_tab<O>(rows: Vec<SettingRow<O, ()>>) -> Vec<Tab<O, ()>> {
     one_column_tab(synths::MSG_LFOS_TAB, rows)
 }
 

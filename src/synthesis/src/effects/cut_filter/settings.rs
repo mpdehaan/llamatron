@@ -5,7 +5,7 @@
 //! it has no Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -17,7 +17,7 @@ pub struct CutFilterEffect {
     settings: Settings,
 }
 
-impl Described for CutFilterEffect {
+impl HasLayout for CutFilterEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -30,12 +30,18 @@ impl Described for CutFilterEffect {
         CutFilterEffect { settings }
     }
 
-    fn layout() -> Layout<CutFilterEffect> {
-        Layout::columns(
+    fn layout() -> ObjectLayout<CutFilterEffect> {
+        ObjectLayout::columns(
             synths::MSG_FX_TAB,
             vec![
-                (Some(text::MSG_LOW_HEADING), vec![Entry::of(&LOW_FREQ), Entry::of(&LOW_SLOPE)]),
-                (Some(text::MSG_HIGH_HEADING), vec![Entry::of(&HIGH_FREQ), Entry::of(&HIGH_SLOPE)]),
+                (
+                    Some(text::MSG_LOW_HEADING),
+                    vec![ObjectSetting::of(&LOW_FREQ), ObjectSetting::of(&LOW_SLOPE)],
+                ),
+                (
+                    Some(text::MSG_HIGH_HEADING),
+                    vec![ObjectSetting::of(&HIGH_FREQ), ObjectSetting::of(&HIGH_SLOPE)],
+                ),
             ],
         )
     }

@@ -8,7 +8,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::spec;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
@@ -69,7 +69,7 @@ pub enum Lit {
 }
 
 /// A Trigger's choices: a flash, or the key held as a gate.
-impl Word for Lit {
+impl ClosedSet for Lit {
     const ALL: &'static [Lit] = &[Lit::ByFlash, Lit::WhileHeld];
     const WORDS: &'static [&'static str] = &[spec::TRIGGER, spec::GATE];
 }

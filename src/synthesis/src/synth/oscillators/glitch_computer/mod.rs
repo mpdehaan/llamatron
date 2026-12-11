@@ -8,7 +8,7 @@ mod sound;
 pub mod text;
 pub mod tones;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use self::settings::{Driver, Tone};
 pub use self::sound::*;

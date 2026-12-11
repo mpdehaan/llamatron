@@ -12,19 +12,19 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::flag::Flag;
-use llamatron_core::editing::kinds::one_of::OneOf;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, Unit};
+use crate::{declared, Offers, Unit};
 
 /// How much of the echoes a new MultiTap mixes in.
 const STARTING_MIX: i64 = 35;
@@ -71,21 +71,21 @@ const ANALOG_TONE_HERTZ: i64 = 3500;
 const ANALOG_LOW_CUT_HERTZ: i64 = 120;
 const ANALOG_FEEDBACK_FROM: &str = "3";
 
-pub static MODE: SettingDeclaration<Choice<DelayMode>> = SettingDeclaration::new(
+pub static MODE: SettingDeclaration<ChoiceKind<DelayMode>> = SettingDeclaration::new(
     spec::MODE,
     text::MSG_EFFECT_MODE_LABEL,
-    Choice::named(text::MSG_DELAY_MODE_NAMES),
+    ChoiceKind::named(text::MSG_DELAY_MODE_NAMES),
 )
-.starting(DelayMode::Digital)
+.defaulting_to(DelayMode::Digital)
 .short(text::MSG_EFFECT_MODE_SHOWN);
-pub static SYNC: SettingDeclaration<Flag> =
-    SettingDeclaration::new(spec::SYNC, text::MSG_EFFECT_SYNC_LABEL, Flag)
-        .starting(true)
+pub static SYNC: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(spec::SYNC, text::MSG_EFFECT_SYNC_LABEL, FlagKind)
+        .defaulting_to(true)
         .short(text::MSG_EFFECT_SYNC_SHOWN);
-pub static TIME_CHANGE: SettingDeclaration<Choice<TimeChange>> = SettingDeclaration::new(
+pub static TIME_CHANGE: SettingDeclaration<ChoiceKind<TimeChange>> = SettingDeclaration::new(
     constants::TIME_CHANGE,
     text::MSG_EFFECT_TIME_CHANGE_LABEL,
-    Choice::named(text::MSG_TIME_CHANGE_NAMES),
+    ChoiceKind::named(text::MSG_TIME_CHANGE_NAMES),
 )
 .short(text::MSG_EFFECT_TIME_CHANGE_SHOWN);
 
@@ -100,14 +100,18 @@ const fn tap(
         division: SettingDeclaration::new(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
-            OneOf::named(text::MSG_DELAY_DIVISION_NAMES),
+            WordListKind::named(text::MSG_DELAY_DIVISION_NAMES),
         )
-        .starting(division_start),
-        ms: keys::milliseconds(ms, text::MSG_EFFECT_TAP_TIME_LABEL, (SHORTEST_TAP_MS, MAX_TAP_MS))
-            .starting(ms_start),
-        level: keys::percent(level, text::MSG_EFFECT_TAP_LEVEL_LABEL, level_start),
-        on: SettingDeclaration::new(on, text::MSG_EFFECT_TAP_ON_LABEL, Flag)
-            .starting(TAP_STARTS_ON),
+        .defaulting_to(division_start),
+        ms: declared::milliseconds(
+            ms,
+            text::MSG_EFFECT_TAP_TIME_LABEL,
+            (SHORTEST_TAP_MS, MAX_TAP_MS),
+        )
+        .defaulting_to(ms_start),
+        level: declared::percent(level, text::MSG_EFFECT_TAP_LEVEL_LABEL, level_start),
+        on: SettingDeclaration::new(on, text::MSG_EFFECT_TAP_ON_LABEL, FlagKind)
+            .defaulting_to(TAP_STARTS_ON),
     }
 }
 
@@ -130,59 +134,60 @@ pub static TAPS: [TapKeys; TAP_COUNT] = [
     ),
 ];
 
-pub static FEEDBACK_FROM: SettingDeclaration<OneOf> = SettingDeclaration::new(
+pub static FEEDBACK_FROM: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     constants::FEEDBACK_FROM,
     text::MSG_EFFECT_FEEDBACK_FROM_LABEL,
-    OneOf::named(text::MSG_FEEDBACK_FROM_NAMES),
+    WordListKind::named(text::MSG_FEEDBACK_FROM_NAMES),
 )
-.starting(LAST_TAP)
+.defaulting_to(LAST_TAP)
 .short(text::MSG_EFFECT_FEEDBACK_FROM_SHOWN);
-pub static FEEDBACK: SettingDeclaration<Whole> = keys::gauge(
+pub static FEEDBACK: SettingDeclaration<WholeKind> = declared::gauge(
     spec::FEEDBACK,
     text::MSG_EFFECT_FEEDBACK_LABEL,
     (0, MAX_TAP_FEEDBACK),
     Unit::Percent,
 )
-.starting(25)
+.defaulting_to(25)
 .short(text::MSG_EFFECT_FEEDBACK_SHOWN);
-pub static TONE: SettingDeclaration<Whole> = keys::gauge(
+pub static TONE: SettingDeclaration<WholeKind> = declared::gauge(
     constants::TONE,
     text::MSG_EFFECT_TONE_LABEL,
     (MIN_TAP_TONE, MAX_TAP_TONE),
     Unit::Hertz,
 )
-.starting(6000)
+.defaulting_to(6000)
 .short(text::MSG_EFFECT_TONE_SHOWN);
-pub static LOW_CUT: SettingDeclaration<Whole> = keys::gauge(
+pub static LOW_CUT: SettingDeclaration<WholeKind> = declared::gauge(
     constants::LOW_CUT,
     text::MSG_EFFECT_LOW_CUT_LABEL,
     (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
     Unit::Hertz,
 )
-.starting(80)
+.defaulting_to(80)
 .short(text::MSG_EFFECT_LOW_CUT_SHOWN);
-pub static DARKNESS: SettingDeclaration<Whole> =
-    keys::percent(constants::DARKNESS, text::MSG_EFFECT_DARKNESS_LABEL, 35)
+pub static DARKNESS: SettingDeclaration<WholeKind> =
+    declared::percent(constants::DARKNESS, text::MSG_EFFECT_DARKNESS_LABEL, 35)
         .short(text::MSG_EFFECT_DARKNESS_SHOWN);
-pub static NOISE: SettingDeclaration<Whole> =
-    keys::percent(spec::NOISE, text::MSG_EFFECT_NOISE_LABEL, 15)
+pub static NOISE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::NOISE, text::MSG_EFFECT_NOISE_LABEL, 15)
         .short(text::MSG_EFFECT_NOISE_SHOWN);
-pub static DRIVE: SettingDeclaration<Whole> =
-    keys::percent(spec::DRIVE, text::MSG_EFFECT_DRIVE_LABEL, 30)
+pub static DRIVE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::DRIVE, text::MSG_EFFECT_DRIVE_LABEL, 30)
         .short(text::MSG_EFFECT_DRIVE_SHOWN);
-pub static WOW: SettingDeclaration<Whole> =
-    keys::percent(constants::WOW, text::MSG_EFFECT_WOW_LABEL, 10).short(text::MSG_EFFECT_WOW_SHOWN);
-pub static FLUTTER: SettingDeclaration<Whole> =
-    keys::percent(constants::FLUTTER, text::MSG_EFFECT_FLUTTER_LABEL, 5)
+pub static WOW: SettingDeclaration<WholeKind> =
+    declared::percent(constants::WOW, text::MSG_EFFECT_WOW_LABEL, 10)
+        .short(text::MSG_EFFECT_WOW_SHOWN);
+pub static FLUTTER: SettingDeclaration<WholeKind> =
+    declared::percent(constants::FLUTTER, text::MSG_EFFECT_FLUTTER_LABEL, 5)
         .short(text::MSG_EFFECT_FLUTTER_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(STARTING_MIX);
+pub static MIX: SettingDeclaration<WholeKind> = mix(STARTING_MIX);
 
 pub const ENTRY: Entry = Entry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers::NOTHING,
     mix: Some(&MIX),
-    editor: Editor::of::<MultiTapEffect>(),
+    editor: SavedObjectAccess::of::<MultiTapEffect>(),
     compiled,
     names: MultiTapEffect::names,
 };

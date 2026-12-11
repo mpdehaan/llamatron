@@ -5,11 +5,11 @@
 //! sides sway apart, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, MIX, SCRAPE, STEREO, UNEVEN, WOW};
@@ -26,7 +26,7 @@ pub enum TapeMachine {
     Portable,
 }
 
-impl Word for TapeMachine {
+impl ClosedSet for TapeMachine {
     const ALL: &'static [TapeMachine] = &[
         TapeMachine::StudioReel,
         TapeMachine::HomeReel,
@@ -57,7 +57,7 @@ pub struct WowFlutterEffect {
 impl WowFlutterEffect {
     /// How much each of its movements sways the tape, each a share from 0 to 1.
     pub fn movement(&self) -> Movement {
-        let share = |key: &SettingDeclaration<Whole>| {
+        let share = |key: &SettingDeclaration<WholeKind>| {
             (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0)
         };
         Movement {
@@ -71,7 +71,7 @@ impl WowFlutterEffect {
     }
 }
 
-impl Described for WowFlutterEffect {
+impl HasLayout for WowFlutterEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -84,19 +84,19 @@ impl Described for WowFlutterEffect {
         WowFlutterEffect { settings }
     }
 
-    fn layout() -> Layout<WowFlutterEffect> {
+    fn layout() -> ObjectLayout<WowFlutterEffect> {
         let entries = vec![
-            Entry::of(&MACHINE),
-            Entry::of(&WOW),
-            Entry::of(&FLUTTER),
-            Entry::of(&UNEVEN),
-            Entry::of(&DRIFT),
-            Entry::of(&SCRAPE),
-            Entry::of(&CATCHES),
-            Entry::of(&STEREO),
-            Entry::of(&MIX),
+            ObjectSetting::of(&MACHINE),
+            ObjectSetting::of(&WOW),
+            ObjectSetting::of(&FLUTTER),
+            ObjectSetting::of(&UNEVEN),
+            ObjectSetting::of(&DRIFT),
+            ObjectSetting::of(&SCRAPE),
+            ObjectSetting::of(&CATCHES),
+            ObjectSetting::of(&STEREO),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

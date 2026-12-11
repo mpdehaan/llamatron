@@ -7,9 +7,9 @@
 pub mod rows;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
@@ -1040,26 +1040,26 @@ pub enum SongField {
 
 impl SongField {
     /// The setting's value through the song's own getters and setter.
-    pub fn value(self) -> Value<Song> {
+    pub fn value(self) -> ValueAccess<Song> {
         match self {
-            SongField::EntrySize => Value::held(Song::entry_size, Song::set_entry_size),
-            SongField::Genre => Value::held(Song::genre, Song::set_genre),
-            SongField::Groove => Value::of(Song::own_groove, Song::set_groove, Song::groove),
-            SongField::LiveResponsiveness => Value::of(
+            SongField::EntrySize => ValueAccess::held(Song::entry_size, Song::set_entry_size),
+            SongField::Genre => ValueAccess::held(Song::genre, Song::set_genre),
+            SongField::Groove => ValueAccess::of(Song::own_groove, Song::set_groove, Song::groove),
+            SongField::LiveResponsiveness => ValueAccess::of(
                 Song::own_live_responsiveness,
                 Song::set_live_responsiveness,
                 Song::live_responsiveness,
             ),
             SongField::PreviewInstrument => {
-                Value::held(Song::preview_instrument, Song::set_preview_instrument)
+                ValueAccess::held(Song::preview_instrument, Song::set_preview_instrument)
             }
-            SongField::Scale => Value::held(Song::scale_name, Song::set_scale),
-            SongField::Subgenre => Value::held(Song::subgenre, Song::set_subgenre),
-            SongField::Tempo => Value::of(Song::own_tempo, Song::set_tempo, Song::tempo),
+            SongField::Scale => ValueAccess::held(Song::scale_name, Song::set_scale),
+            SongField::Subgenre => ValueAccess::held(Song::subgenre, Song::set_subgenre),
+            SongField::Tempo => ValueAccess::of(Song::own_tempo, Song::set_tempo, Song::tempo),
             SongField::TimeSignature => {
-                Value::held(Song::own_time_signature, Song::set_time_signature)
+                ValueAccess::held(Song::own_time_signature, Song::set_time_signature)
             }
-            SongField::Visualizer => Value::held(Song::visualizer, Song::set_visualizer),
+            SongField::Visualizer => ValueAccess::held(Song::visualizer, Song::set_visualizer),
         }
     }
 

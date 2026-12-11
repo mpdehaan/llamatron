@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Estimates how many seconds each scene and clip of the current song lasts.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_engine::realizer::estimates::SceneEstimate;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::objects::scene;

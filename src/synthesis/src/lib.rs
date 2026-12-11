@@ -16,10 +16,10 @@ use llamatron_strings::{shown, synths};
 use crate::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 
 pub mod constants;
+pub mod declared;
 pub mod drums;
 pub mod dsp;
 pub mod effects;
-pub mod keys;
 pub mod registry;
 pub mod settings;
 pub mod synth;

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The columns of a kit: its voices' names, and the settings of the voice that is chosen, drawn from the voice's object.
 
-use llamatron_core::editing::listing::Listed;
+use llamatron_core::editing::listing::NamedObject;
 use llamatron_strings::messages;
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 
@@ -24,7 +24,7 @@ pub(super) fn voice_name(sound: &Sound, number: usize) -> Option<String> {
 /// A voice's name in the column of names: ENTER renames it, `Bksp` gives back its slot's name, and choosing it shows
 /// its settings beside.
 fn name_field(
-    voice: &Listed<KitVoiceSettings>,
+    voice: &NamedObject<KitVoiceSettings>,
     number: usize,
     chosen: usize,
     wiring: &mut Wiring,

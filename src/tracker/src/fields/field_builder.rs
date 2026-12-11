@@ -7,7 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::{Control, Gauge};
+use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -150,15 +150,20 @@ fn stored_choices(choices: &[Plain]) -> Vec<String> {
 }
 
 impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
-    fn of(field: &FieldLayout<T::Key>, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
+    fn of(
+        field: &FieldLayout<T::SettingId>,
+        context: &'a TargetContext<'a, T>,
+    ) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
         let schema = context.target.described(field.setting);
         let document = &context.app.document;
         let facts = context.target.row_facts(document, field.setting);
         let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
         let spec_default = spec.omitted_default.or(schema_default(schema));
-        let default = row_default
-            .map_or_else(|| spec_default.map(|plain| plain_data(&plain)), plain::Plain::into_data);
+        let default = row_default.map_or_else(
+            || spec_default.map(|plain| plain_data(&plain)),
+            plain::PlainValue::into_data,
+        );
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
         let writer = SettingWriter {
             target: context.target.clone(),
@@ -210,7 +215,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// them; None for a setting chosen otherwise.
     fn listed_names(&self) -> Option<Vec<String>> {
         let facts = self.facts.as_ref();
-        let is_picked = facts.is_some_and(|facts| facts.control == Control::Picked);
+        let is_picked = facts.is_some_and(|facts| facts.control == ControlKind::Picked);
         let from_row = facts.and_then(RowFacts::choice_values);
         if let Some(names) = from_row.filter(|_| is_picked) {
             return Some(names);
@@ -378,32 +383,32 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     /// The number the object holds of its own, from its row where it has one, else as the file holds it.
-    fn own_value(&self) -> Option<plain::Plain> {
+    fn own_value(&self) -> Option<plain::PlainValue> {
         if let Some(facts) = &self.facts {
-            return (facts.own != plain::Plain::Nothing).then(|| facts.own.clone());
+            return (facts.own != plain::PlainValue::Nothing).then(|| facts.own.clone());
         }
         let own = self.current.as_ref().and_then(Data::as_i64)?;
-        Some(plain::Plain::Whole(own))
+        Some(plain::PlainValue::Whole(own))
     }
 
     /// The number the object plays with the setting left out, where it plays one.
-    fn default_value(&self) -> Option<plain::Plain> {
+    fn default_value(&self) -> Option<plain::PlainValue> {
         if let Some(default) = self.facts.as_ref().and_then(|facts| facts.default.clone()) {
             return Some(default);
         }
         let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64)?;
-        Some(plain::Plain::Whole(default))
+        Some(plain::PlainValue::Whole(default))
     }
 
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
-    fn value_from_above(&self) -> Option<(Above, plain::Plain)> {
+    fn value_from_above(&self) -> Option<(Above, plain::PlainValue)> {
         self.facts.as_ref()?.above.clone()
     }
 
     /// The key that types the number: none for a row only stepped.
     fn typed_with(&self) -> TypedWith {
         match self.facts.as_ref().map(|facts| facts.control) {
-            Some(Control::StepOnly) => TypedWith::NoKey,
+            Some(ControlKind::StepOnly) => TypedWith::NoKey,
             _ => TypedWith::Enter,
         }
     }
@@ -573,7 +578,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(text) = facts.and_then(|facts| facts.locked) {
             return field::Field::fixed(self.label(), text);
         }
-        if let Some(facts) = facts.filter(|facts| facts.control == Control::Prompted) {
+        if let Some(facts) = facts.filter(|facts| facts.control == ControlKind::Prompted) {
             return self.prompted_field(facts);
         }
         if let Some(names) = self.listed_names() {
@@ -585,11 +590,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                 None => self.choice_field(choices),
             };
         }
-        if facts.is_some_and(|facts| facts.control == Control::Toggle) {
+        if facts.is_some_and(|facts| facts.control == ControlKind::Toggle) {
             return self.toggle_field();
         }
         if let Some((lowest, highest)) = facts.and_then(|facts| facts.range) {
-            if let Some(Control::Gauge(gauge)) = facts.map(|facts| facts.control) {
+            if let Some(ControlKind::Gauge(gauge)) = facts.map(|facts| facts.control) {
                 return self.gauge_field(Range { lowest, highest }, gauge);
             }
             return self.number_field(Some(lowest), Some(highest));
@@ -653,7 +658,7 @@ pub(crate) struct NamePrompt<T: SettingsTarget> {
 }
 
 impl<T: SettingsTarget> NamePrompt<T> {
-    fn of(name: &FieldLayout<T::Key>, context: &TargetContext<'_, T>) -> NamePrompt<T> {
+    fn of(name: &FieldLayout<T::SettingId>, context: &TargetContext<'_, T>) -> NamePrompt<T> {
         let bound = BoundSetting::of(name, context);
         let spec = bound.spec();
         let prompt_initial = spec.prompt_initial;
@@ -683,14 +688,14 @@ impl<T: SettingsTarget> NamePrompt<T> {
 
 /// The field of one of a target's settings, as its row and its spec say it is drawn.
 pub(crate) fn setting_field<T: SettingsTarget>(
-    setting: T::Key,
+    setting: T::SettingId,
     context: &TargetContext<'_, T>,
 ) -> field::Field {
     BoundSetting::of(&FieldLayout::new(setting), context).field()
 }
 
 fn build_column<T: SettingsTarget>(
-    column: &ColumnLayout<T::Key>,
+    column: &ColumnLayout<T::SettingId>,
     context: &TargetContext<'_, T>,
 ) -> TabColumn {
     let mut fields = Vec::new();
@@ -701,7 +706,7 @@ fn build_column<T: SettingsTarget>(
 }
 
 fn build_tab<T: SettingsTarget>(
-    tab: TabLayout<T::Key>,
+    tab: TabLayout<T::SettingId>,
     context: &TargetContext<'_, T>,
 ) -> tab_box::Tab {
     match tab {
@@ -777,10 +782,10 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
 }
 
 /// A plain value as a field shows it: a word as it is, a number in digits.
-fn plain_text(value: &plain::Plain) -> String {
+fn plain_text(value: &plain::PlainValue) -> String {
     match value {
-        plain::Plain::Text(text) => text.clone(),
-        plain::Plain::Whole(whole) => whole.to_string(),
+        plain::PlainValue::Text(text) => text.clone(),
+        plain::PlainValue::Whole(whole) => whole.to_string(),
         _ => String::new(),
     }
 }

@@ -5,7 +5,7 @@
 //! writes as false.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -35,17 +35,17 @@ impl GrooveChoice {
 
 /// A groove choice as a page shows and edits it: a groove's name, or no groove as false.
 impl AsPlain for GrooveChoice {
-    fn to_plain(&self) -> Plain {
+    fn to_plain(&self) -> PlainValue {
         match self {
-            GrooveChoice::Named(name) => Plain::Text(name.clone()),
-            GrooveChoice::Without => Plain::Flag(false),
+            GrooveChoice::Named(name) => PlainValue::Text(name.clone()),
+            GrooveChoice::Without => PlainValue::Flag(false),
         }
     }
 
-    fn from_plain(plain: &Plain) -> Option<GrooveChoice> {
+    fn from_plain(plain: &PlainValue) -> Option<GrooveChoice> {
         match plain {
-            Plain::Text(name) => Some(GrooveChoice::Named(name.clone())),
-            Plain::Flag(false) => Some(GrooveChoice::Without),
+            PlainValue::Text(name) => Some(GrooveChoice::Named(name.clone())),
+            PlainValue::Flag(false) => Some(GrooveChoice::Without),
             _ => None,
         }
     }

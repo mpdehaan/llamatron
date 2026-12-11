@@ -5,7 +5,7 @@
 //! Stability.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds_from_tenths, share};
 
@@ -34,7 +34,7 @@ impl VactrolEnvelope {
     }
 }
 
-impl Described for VactrolEnvelope {
+impl HasLayout for VactrolEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -47,16 +47,16 @@ impl Described for VactrolEnvelope {
         VactrolEnvelope { settings }
     }
 
-    fn layout() -> Layout<VactrolEnvelope> {
+    fn layout() -> ObjectLayout<VactrolEnvelope> {
         envelope_layout(vec![
-            Entry::of(&TRIGGER),
+            ObjectSetting::of(&TRIGGER),
             // A flash's length acts only while a flash lights the cell.
-            Entry::of(&TRIGGER_TIME)
+            ObjectSetting::of(&TRIGGER_TIME)
                 .when(|vactrol: &VactrolEnvelope| vactrol.get(&TRIGGER) == Lit::ByFlash),
-            Entry::of(&RESPONSE),
-            Entry::of(&MEMORY),
-            Entry::of(&AGE),
-            Entry::of(&STABILITY),
+            ObjectSetting::of(&RESPONSE),
+            ObjectSetting::of(&MEMORY),
+            ObjectSetting::of(&AGE),
+            ObjectSetting::of(&STABILITY),
         ])
     }
 

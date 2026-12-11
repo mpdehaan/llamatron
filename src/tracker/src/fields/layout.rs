@@ -4,7 +4,7 @@
 //! Describes what a settings page contains.
 
 use llamatron_core::editing::described::TabPlacing;
-use llamatron_core::editing::setting_declaration::KeyId;
+use llamatron_core::editing::setting_declaration::SettingId;
 
 use crate::fields::name_list::NameList;
 use crate::fields::settings_target::SettingsTarget;
@@ -37,10 +37,10 @@ pub enum TabLayout<K = &'static str> {
     Custom(tab_box::Tab),
 }
 
-impl TabLayout<KeyId> {
+impl TabLayout<SettingId> {
     /// A tab as a described object places its keys on it.
-    pub fn placed((label, columns): TabPlacing) -> TabLayout<KeyId> {
-        let column = |(heading, ids): (Option<&'static str>, Vec<KeyId>)| ColumnLayout {
+    pub fn placed((label, columns): TabPlacing) -> TabLayout<SettingId> {
+        let column = |(heading, ids): (Option<&'static str>, Vec<SettingId>)| ColumnLayout {
             heading,
             fields: ids.into_iter().map(FieldLayout::new).collect(),
         };
@@ -54,10 +54,10 @@ pub struct ButtonLayout<T> {
 }
 
 pub struct PageLayout<T: SettingsTarget> {
-    pub name: Option<NameLayout<T::Key>>,
+    pub name: Option<NameLayout<T::SettingId>>,
     pub list: Option<NameList<T>>,
-    pub fields: Vec<FieldLayout<T::Key>>,
-    pub tabs: Vec<TabLayout<T::Key>>,
+    pub fields: Vec<FieldLayout<T::SettingId>>,
+    pub tabs: Vec<TabLayout<T::SettingId>>,
     pub buttons: Vec<ButtonLayout<T>>,
 }
 

@@ -6,7 +6,7 @@
 //! the generator leaves it out.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::Refusal;
 
 use crate::file::constants::file_format::{
@@ -75,12 +75,12 @@ pub fn drift_at_defaults() -> GeneratorSettings {
 
 /// The DriftPath as a page shows and edits it: its word in the file, and only a word one of its values has.
 impl AsPlain for DriftPath {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.word().to_string())
     }
 
-    fn from_plain(plain: &Plain) -> Option<DriftPath> {
-        let Plain::Text(word) = plain else {
+    fn from_plain(plain: &PlainValue) -> Option<DriftPath> {
+        let PlainValue::Text(word) = plain else {
             return None;
         };
         [DriftPath::Forward, DriftPath::Loop, DriftPath::Pendulum, DriftPath::Brownian]
@@ -146,7 +146,7 @@ impl DriftSettings for GeneratorSettings {
 
     fn own_path(&self) -> Option<DriftPath> {
         let word = self.written_text(ClipSlotSetting::DIRECTION)?;
-        DriftPath::from_plain(&Plain::Text(word))
+        DriftPath::from_plain(&PlainValue::Text(word))
     }
 
     fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal> {

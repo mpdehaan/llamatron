@@ -5,21 +5,21 @@
 
 /// The objects an object holds, under the heading a page shows over them.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Listing<O> {
+pub struct ObjectList<O> {
     pub heading: Option<&'static str>,
-    pub items: Vec<Listed<O>>,
+    pub items: Vec<NamedObject<O>>,
 }
 
 /// One object of a listing, by its name.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Listed<O> {
+pub struct NamedObject<O> {
     pub name: String,
     pub object: O,
 }
 
-impl<O> Listing<O> {
+impl<O> ObjectList<O> {
     /// The item of a number, counting from 1; none past the last.
-    pub fn item(&self, number: usize) -> Option<&Listed<O>> {
+    pub fn item(&self, number: usize) -> Option<&NamedObject<O>> {
         self.items.get(number.checked_sub(1)?)
     }
 }
@@ -41,8 +41,8 @@ mod tests {
 
     #[test]
     fn an_item_is_found_by_its_number_from_one_and_none_past_the_last() {
-        let named = |name: &&str| Listed { name: name.to_string(), object: () };
-        let listing = Listing { heading: None, items: NAMES.iter().map(named).collect() };
+        let named = |name: &&str| NamedObject { name: name.to_string(), object: () };
+        let listing = ObjectList { heading: None, items: NAMES.iter().map(named).collect() };
         for (place, name) in NAMES.iter().enumerate() {
             assert_eq!(listing.item(place + 1).map(|item| item.name.as_str()), Some(*name));
         }

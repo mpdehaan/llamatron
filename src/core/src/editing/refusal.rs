@@ -33,14 +33,14 @@ impl Refusal {
 /// A value refused, and the value nearest it the setting takes, which a file's reading puts in its place; None where
 /// the setting is best left out.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Refused {
+pub struct RefusalWithNearest {
     pub refusal: Refusal,
     pub nearest: Option<Data>,
 }
 
-impl Refused {
+impl RefusalWithNearest {
     /// A refusal with no value near enough to put in its place.
-    pub fn without_nearest(refusal: Refusal) -> Refused {
-        Refused { refusal, nearest: None }
+    pub fn without_nearest(refusal: Refusal) -> RefusalWithNearest {
+        RefusalWithNearest { refusal, nearest: None }
     }
 }

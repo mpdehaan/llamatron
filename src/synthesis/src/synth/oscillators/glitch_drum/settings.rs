@@ -5,11 +5,11 @@
 //! (Attack, Hold, Decay, Curve, and while it is bent its Bend and Bend time).
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::waves::Source;
 use super::{
@@ -28,12 +28,12 @@ pub enum Mode {
     Normal,
 }
 
-impl Word for Mode {
+impl ClosedSet for Mode {
     const ALL: &'static [Mode] = &[Mode::Bent, Mode::Metal, Mode::Normal];
     const WORDS: &'static [&'static str] = &[spec::BENT, spec::METAL, spec::NORMAL];
 }
 
-impl Word for Source {
+impl ClosedSet for Source {
     const ALL: &'static [Source] = &[Source::Waves, Source::Pulses, Source::Bits, Source::Folds];
     const WORDS: &'static [&'static str] = &[spec::WAVES, spec::PULSES, spec::BITS, spec::FOLDS];
 }
@@ -176,7 +176,7 @@ impl GlitchDrumSettings {
     }
 }
 
-impl Edited for GlitchDrumSettings {
+impl SavedObject for GlitchDrumSettings {
     fn from_data(data: &Data) -> GlitchDrumSettings {
         GlitchDrumSettings {
             mode: Chosen::read(&MODE, data),
@@ -229,9 +229,9 @@ impl Edited for GlitchDrumSettings {
             self.grain.row(|drum: &Drum| &drum.grain, Drum::set_grain),
         ];
         let mut bend = self.bend.row(|drum: &Drum| &drum.bend, Drum::set_bend);
-        bend.shown = Shown::when(Drum::is_bent);
+        bend.shown = Visibility::when(Drum::is_bent);
         let mut bend_time = self.bend_time.row(|drum: &Drum| &drum.bend_time, Drum::set_bend_time);
-        bend_time.shown = Shown::when(Drum::is_bent);
+        bend_time.shown = Visibility::when(Drum::is_bent);
         let hit = vec![
             self.attack.row(|drum: &Drum| &drum.attack, Drum::set_attack),
             self.hold.row(|drum: &Drum| &drum.hold, Drum::set_hold),

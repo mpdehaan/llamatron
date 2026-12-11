@@ -9,7 +9,7 @@ pub mod text;
 pub mod waves;
 
 use llamatron_core::editing::format::Zone;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use self::settings::Mode;
 pub use self::sound::*;

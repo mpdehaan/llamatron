@@ -5,7 +5,7 @@
 //! rows of its own.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -31,7 +31,7 @@ impl CleanAmp {
     }
 }
 
-impl Described for CleanAmp {
+impl HasLayout for CleanAmp {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -44,8 +44,8 @@ impl Described for CleanAmp {
         CleanAmp { settings }
     }
 
-    fn layout() -> Layout<CleanAmp> {
-        amp_layout(vec![Entry::of(&RESPONSE), Entry::of(&AMP_CHARACTER)])
+    fn layout() -> ObjectLayout<CleanAmp> {
+        amp_layout(vec![ObjectSetting::of(&RESPONSE), ObjectSetting::of(&AMP_CHARACTER)])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

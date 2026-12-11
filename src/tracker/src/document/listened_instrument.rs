@@ -5,8 +5,8 @@
 //! the song's Default Preview Instrument, else a new track's.
 
 use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::instrument_keys::HoldingTrack;
 use llamatron_model::objects::instrument_previews::preview_instrument;
+use llamatron_model::objects::instrument_settings::HoldingTrack;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -77,7 +77,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::instrument_keys::instrument_label;
+    use llamatron_model::objects::instrument_settings::instrument_label;
 
     use super::*;
     use crate::constants::spec;

@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -521,33 +521,43 @@ pub enum InstrumentField {
 
 impl InstrumentField {
     /// The setting's value through the instrument's own getters and setter.
-    pub fn value(self) -> Value<Instrument> {
+    pub fn value(self) -> ValueAccess<Instrument> {
         match self {
             InstrumentField::Accent => {
-                Value::of(Instrument::own_accent, Instrument::set_accent, Instrument::accent)
+                ValueAccess::of(Instrument::own_accent, Instrument::set_accent, Instrument::accent)
             }
-            InstrumentField::Channel => Value::held(Instrument::channel, Instrument::set_channel),
+            InstrumentField::Channel => {
+                ValueAccess::held(Instrument::channel, Instrument::set_channel)
+            }
             InstrumentField::DefaultVelocity => {
-                Value::held(Instrument::default_velocity, Instrument::set_default_velocity)
+                ValueAccess::held(Instrument::default_velocity, Instrument::set_default_velocity)
             }
-            InstrumentField::Device => Value::held(Instrument::device, Instrument::set_device),
-            InstrumentField::Glides => Value::held(Instrument::own_glides, Instrument::set_glides),
-            InstrumentField::GmSound => Value::held(Instrument::gm_sound, Instrument::set_gm_sound),
-            InstrumentField::KeyswitchLead => Value::of(
+            InstrumentField::Device => {
+                ValueAccess::held(Instrument::device, Instrument::set_device)
+            }
+            InstrumentField::Glides => {
+                ValueAccess::held(Instrument::own_glides, Instrument::set_glides)
+            }
+            InstrumentField::GmSound => {
+                ValueAccess::held(Instrument::gm_sound, Instrument::set_gm_sound)
+            }
+            InstrumentField::KeyswitchLead => ValueAccess::of(
                 Instrument::own_keyswitch_lead,
                 Instrument::set_keyswitch_lead,
                 Instrument::keyswitch_lead,
             ),
-            InstrumentField::Latency => Value::held(Instrument::latency, Instrument::set_latency),
+            InstrumentField::Latency => {
+                ValueAccess::held(Instrument::latency, Instrument::set_latency)
+            }
             InstrumentField::Mixer => {
-                Value::of(Instrument::own_mixer, Instrument::set_mixer, Instrument::mixer)
+                ValueAccess::of(Instrument::own_mixer, Instrument::set_mixer, Instrument::mixer)
             }
             InstrumentField::Pan => {
-                Value::of(Instrument::own_pan, Instrument::set_pan, Instrument::pan)
+                ValueAccess::of(Instrument::own_pan, Instrument::set_pan, Instrument::pan)
             }
-            InstrumentField::Track => Value::held(Instrument::track, Instrument::set_track),
+            InstrumentField::Track => ValueAccess::held(Instrument::track, Instrument::set_track),
             InstrumentField::Velocity => {
-                Value::held(Instrument::velocity, Instrument::set_velocity)
+                ValueAccess::held(Instrument::velocity, Instrument::set_velocity)
             }
         }
     }

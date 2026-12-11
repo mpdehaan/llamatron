@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::synths;
 
@@ -256,10 +256,10 @@ impl<O> Copy for VoiceAccess<O> {}
 
 /// Rows of a drum voice, held by an object that reaches it through the access given.
 pub struct VoiceRows<O> {
-    pub machine_and_models: Vec<Row<O, ()>>,
-    pub choke: Row<O, ()>,
-    pub overlap: Row<O, ()>,
-    pub knobs: Vec<Row<O, ()>>,
+    pub machine_and_models: Vec<SettingRow<O, ()>>,
+    pub choke: SettingRow<O, ()>,
+    pub overlap: SettingRow<O, ()>,
+    pub knobs: Vec<SettingRow<O, ()>>,
 }
 
 /// A drum voice's rows, written once for a drum track's voice and for each of a kit's: its Machine, the Model of each
@@ -273,7 +273,7 @@ pub fn voice_rows<O: 'static>(voice: &DrumVoiceSettings, access: VoiceAccess<O>)
         let mut row = voice.models[place]
             .row(move |o: &O| &get(o).models[place], move |o, v| get_mut(o).set_model(place, v));
         let machine = *machine;
-        row.shown = Shown::when(move |o: &O| get(o).machine() == machine);
+        row.shown = Visibility::when(move |o: &O| get(o).machine() == machine);
         machine_and_models.push(row);
     }
     let choke = voice.choke.row(move |o: &O| &get(o).choke, move |o, v| get_mut(o).set_choke(v));
@@ -288,9 +288,13 @@ pub fn voice_rows<O: 'static>(voice: &DrumVoiceSettings, access: VoiceAccess<O>)
 }
 
 /// The row of one knob, labeled as its gauge is.
-fn knob_row<O: 'static>(access: VoiceAccess<O>, place: usize, label: &'static str) -> Row<O, ()> {
+fn knob_row<O: 'static>(
+    access: VoiceAccess<O>,
+    place: usize,
+    label: &'static str,
+) -> SettingRow<O, ()> {
     let VoiceAccess { get, get_mut } = access;
-    let value = Value::of(
+    let value = ValueAccess::of(
         move |o: &O| get(o).knobs.own.as_ref().and_then(|knobs| knobs.get(place).copied()),
         move |o: &mut O, knob: Option<i64>| get_mut(o).set_knob(place, knob),
         move |o: &O| get(o).knobs.knob(place),

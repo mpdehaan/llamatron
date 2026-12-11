@@ -5,9 +5,9 @@
 //! diffusion and its low and high roll-offs, and its block's Mix. Each program shows only the settings it has.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{
@@ -25,7 +25,7 @@ pub enum Reverb2Program {
     DensePlate,
 }
 
-impl Word for Reverb2Program {
+impl ClosedSet for Reverb2Program {
     const ALL: &'static [Reverb2Program] = &[
         Reverb2Program::StereoRoom,
         Reverb2Program::Room,
@@ -63,7 +63,7 @@ impl Reverb2Effect {
     }
 }
 
-impl Described for Reverb2Effect {
+impl HasLayout for Reverb2Effect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -76,25 +76,25 @@ impl Described for Reverb2Effect {
         Reverb2Effect { settings }
     }
 
-    fn layout() -> Layout<Reverb2Effect> {
+    fn layout() -> ObjectLayout<Reverb2Effect> {
         let hall = Reverb2Effect::is_stereo_room;
         let entries = vec![
-            Entry::of(&PROGRAM),
-            Entry::of(&HALL_DECAY).when(hall),
-            Entry::of(&DECAY).when(Reverb2Effect::is_room_or_plate),
-            Entry::of(&DENSE_DECAY).when(Reverb2Effect::is_dense_plate),
-            Entry::of(&HALL_PRE_DELAY).when(hall),
-            Entry::of(&PRE_DELAY).when(Reverb2Effect::is_not_stereo_room),
-            Entry::of(&HALL_POSITION).when(hall),
-            Entry::of(&POSITION).when(Reverb2Effect::is_room),
-            Entry::of(&DIFFUSION).when(hall),
-            Entry::of(&LOW_FACTOR).when(hall),
-            Entry::of(&LOW_ROLLOFF).when(hall),
-            Entry::of(&HIGH_FACTOR).when(hall),
-            Entry::of(&HIGH_ROLLOFF).when(hall),
-            Entry::of(&MIX),
+            ObjectSetting::of(&PROGRAM),
+            ObjectSetting::of(&HALL_DECAY).when(hall),
+            ObjectSetting::of(&DECAY).when(Reverb2Effect::is_room_or_plate),
+            ObjectSetting::of(&DENSE_DECAY).when(Reverb2Effect::is_dense_plate),
+            ObjectSetting::of(&HALL_PRE_DELAY).when(hall),
+            ObjectSetting::of(&PRE_DELAY).when(Reverb2Effect::is_not_stereo_room),
+            ObjectSetting::of(&HALL_POSITION).when(hall),
+            ObjectSetting::of(&POSITION).when(Reverb2Effect::is_room),
+            ObjectSetting::of(&DIFFUSION).when(hall),
+            ObjectSetting::of(&LOW_FACTOR).when(hall),
+            ObjectSetting::of(&LOW_ROLLOFF).when(hall),
+            ObjectSetting::of(&HIGH_FACTOR).when(hall),
+            ObjectSetting::of(&HIGH_ROLLOFF).when(hall),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

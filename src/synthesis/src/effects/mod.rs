@@ -25,8 +25,8 @@ pub mod text;
 pub mod tilt_eq;
 pub mod wow_flutter;
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Editor;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 
@@ -48,7 +48,7 @@ use crate::constants::spec;
 use crate::dsp::resample::Sides;
 use crate::registry::{self, Registered};
 use crate::values::{number, word};
-use crate::{keys, Offers, Part, FULL_PERCENT};
+use crate::{declared, Offers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
 pub enum Kind {
@@ -102,8 +102,8 @@ pub struct Entry {
     pub name: &'static str,
     pub shown_name: &'static str,
     pub offers: Offers,
-    pub mix: Option<&'static SettingDeclaration<Whole>>,
-    pub editor: Editor,
+    pub mix: Option<&'static SettingDeclaration<WholeKind>>,
+    pub editor: SavedObjectAccess,
     pub compiled: fn(&Data, f64) -> Kind,
     /// Its settings' words in the file.
     pub names: fn() -> Vec<&'static str>,
@@ -143,18 +143,19 @@ pub static REGISTRY: &[Entry] = &[
 const WHOLE: f64 = 1.0;
 
 /// An effect's Mix as a share of the whole, from its block's data.
-fn share_of(spec: &Data, mix: &'static SettingDeclaration<Whole>) -> f64 {
+fn share_of(spec: &Data, mix: &'static SettingDeclaration<WholeKind>) -> f64 {
     let settings = Settings::read(spec, std::iter::once(mix.name()));
     settings.get(mix) as f64 / FULL_PERCENT as f64
 }
 
 /// An effect's Mix, starting where the effect starts it.
-pub(crate) const fn mix(start: i64) -> SettingDeclaration<Whole> {
-    keys::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, start).short(text::MSG_EFFECT_MIX_SHOWN)
+pub(crate) const fn mix(start: i64) -> SettingDeclaration<WholeKind> {
+    declared::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, start)
+        .short(text::MSG_EFFECT_MIX_SHOWN)
 }
 
 /// The editor of the effect of a name, for its page; None for the empty block or a name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(entry(name)?.editor)
 }
 

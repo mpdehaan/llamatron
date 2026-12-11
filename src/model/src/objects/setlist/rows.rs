@@ -4,11 +4,11 @@
 //! The set's description as its page shows it: each setting's row, with its label, its value and the values it
 //! allows. The set stands on its own, so its rows need nothing around it.
 
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::control::Control;
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::labels;
 
 use super::{SetField, Setlist};
@@ -29,42 +29,52 @@ impl SetField {
     }
 
     /// The field's row on the set's page.
-    pub fn row(self) -> Row<Setlist, ()> {
+    pub fn row(self) -> SettingRow<Setlist, ()> {
         let (label, allowed, control) = match self {
-            SetField::Title => (labels::MSG_TITLE_LABEL, Allowed::Text, Control::Typed),
-            SetField::Author => (labels::MSG_AUTHOR_LABEL, Allowed::Text, Control::Typed),
-            SetField::Description => (labels::MSG_DESCRIPTION_LABEL, Allowed::Text, Control::Typed),
-            SetField::Protected => (labels::MSG_PROTECTED_LABEL, Allowed::YesOrNo, Control::Toggle),
-            SetField::OctaveLabels => {
-                (labels::MSG_OCTAVE_LABELS_LABEL, Allowed::OneOf(octave_labels), Control::Chosen)
+            SetField::Title => (labels::MSG_TITLE_LABEL, AllowedValues::Text, ControlKind::Typed),
+            SetField::Author => (labels::MSG_AUTHOR_LABEL, AllowedValues::Text, ControlKind::Typed),
+            SetField::Description => {
+                (labels::MSG_DESCRIPTION_LABEL, AllowedValues::Text, ControlKind::Typed)
             }
+            SetField::Protected => {
+                (labels::MSG_PROTECTED_LABEL, AllowedValues::YesOrNo, ControlKind::Toggle)
+            }
+            SetField::OctaveLabels => (
+                labels::MSG_OCTAVE_LABELS_LABEL,
+                AllowedValues::OneOf(octave_labels),
+                ControlKind::Chosen,
+            ),
             SetField::DefaultFollowAction => (
                 labels::MSG_DEFAULT_FOLLOW_ACTION_LABEL,
-                Allowed::OneOf(follow_actions),
-                Control::Chosen,
+                AllowedValues::OneOf(follow_actions),
+                ControlKind::Chosen,
             ),
-            SetField::Notes => (labels::MSG_NOTES_LABEL, Allowed::Text, Control::Typed),
-            SetField::Visualizer => {
-                (labels::MSG_VISUALIZER_LABEL, Allowed::OneOf(visualizers), Control::Chosen)
-            }
-            SetField::HiddenVisualizers => {
-                (labels::MSG_HIDE_VISUALIZERS_LABEL, Allowed::OneOf(visualizers), Control::Chosen)
-            }
+            SetField::Notes => (labels::MSG_NOTES_LABEL, AllowedValues::Text, ControlKind::Typed),
+            SetField::Visualizer => (
+                labels::MSG_VISUALIZER_LABEL,
+                AllowedValues::OneOf(visualizers),
+                ControlKind::Chosen,
+            ),
+            SetField::HiddenVisualizers => (
+                labels::MSG_HIDE_VISUALIZERS_LABEL,
+                AllowedValues::OneOf(visualizers),
+                ControlKind::Chosen,
+            ),
             SetField::DefaultDrumOctave => (
                 labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
                 described_range(SetField::DefaultDrumOctave.described()),
-                Control::StepOnly,
+                ControlKind::StepOnly,
             ),
             SetField::DefaultOctave => (
                 labels::MSG_DEFAULT_OCTAVE_LABEL,
                 described_range(SetField::DefaultOctave.described()),
-                Control::StepOnly,
+                ControlKind::StepOnly,
             ),
             SetField::StepSize => {
-                (labels::MSG_STEP_SIZE_LABEL, Allowed::OneOf(step_sizes), Control::Chosen)
+                (labels::MSG_STEP_SIZE_LABEL, AllowedValues::OneOf(step_sizes), ControlKind::Chosen)
             }
         };
-        Row {
+        SettingRow {
             label,
             short_label: None,
             setting: None,
@@ -76,30 +86,30 @@ impl SetField {
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: None,
             above: None,
         }
     }
 }
 
-fn visualizers(_set: &Setlist, _around: &()) -> Vec<Choice> {
+fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     VISUALIZER_NAMES
         .iter()
         .map(|name| choice_of(name, Names::Named(shown_name_of::<Visualizer>)))
         .collect()
 }
 
-fn step_sizes(_set: &Setlist, _around: &()) -> Vec<Choice> {
+fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     STEP_SIZE_CHOICES.iter().map(|size| choice_of(size, Names::AsWritten)).collect()
 }
 
-fn octave_labels(_set: &Setlist, _around: &()) -> Vec<Choice> {
+fn octave_labels(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     let names = Names::Named(shown_name_of::<OctaveLabels>);
     described_choices(SetField::OctaveLabels.described(), names)
 }
 
-fn follow_actions(_set: &Setlist, _around: &()) -> Vec<Choice> {
+fn follow_actions(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     let names = Names::Named(shown_name_of::<FollowAction>);
     described_choices(SetField::DefaultFollowAction.described(), names)
 }

@@ -4,14 +4,14 @@
 //! The clip's description as its page shows it: each setting's row, with its label, its value, the values it allows
 //! and where its value comes from when the clip leaves it out, worked out where the clip stands.
 
-use llamatron_core::editing::above::{Above, Source};
-use llamatron_core::editing::allowed::{Allowed, Choice};
-use llamatron_core::editing::control::Control;
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::above::{InheritedFrom, InheritedValue};
+use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::plain::Plain;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::{labels, messages};
 
 use super::{ClipField, ClipSlot};
@@ -41,37 +41,51 @@ impl ClipField {
 
     /// The field's row on the clip's page; None for a field its page draws in a tab of its own, its loudness, its
     /// shapes, its patterns, its chains and the draws it starts again.
-    pub fn row<'a>(self) -> Option<Row<ClipSlot, ClipSurroundings<'a>>> {
+    pub fn row<'a>(self) -> Option<SettingRow<ClipSlot, ClipSurroundings<'a>>> {
         let (label, allowed, control) = match self {
-            ClipField::Name => (labels::MSG_NAME_LABEL, Allowed::Text, Control::Typed),
-            ClipField::PatternOrder => {
-                (labels::MSG_PATTERN_ORDER_LABEL, Allowed::OneOf(pattern_orders), Control::Chosen)
-            }
+            ClipField::Name => (labels::MSG_NAME_LABEL, AllowedValues::Text, ControlKind::Typed),
+            ClipField::PatternOrder => (
+                labels::MSG_PATTERN_ORDER_LABEL,
+                AllowedValues::OneOf(pattern_orders),
+                ControlKind::Chosen,
+            ),
             ClipField::Direction => {
-                (labels::MSG_DIRECTION_LABEL, Allowed::OneOf(directions), Control::Chosen)
+                (labels::MSG_DIRECTION_LABEL, AllowedValues::OneOf(directions), ControlKind::Chosen)
             }
             ClipField::Repeat => (
                 labels::MSG_REPEAT_LABEL,
                 described_range(ClipField::Repeat.described()),
-                Control::Stepped,
+                ControlKind::Stepped,
             ),
-            ClipField::Loop => (labels::MSG_LOOP_LABEL, Allowed::YesOrNo, Control::Toggle),
-            ClipField::MorphTo => {
-                (labels::MSG_MORPH_TO_LABEL, Allowed::OneOf(morph_targets), Control::Picked)
+            ClipField::Loop => {
+                (labels::MSG_LOOP_LABEL, AllowedValues::YesOrNo, ControlKind::Toggle)
             }
-            ClipField::MorphStyle => {
-                (labels::MSG_MORPH_DIRECTION_LABEL, Allowed::OneOf(morph_styles), Control::Chosen)
+            ClipField::MorphTo => (
+                labels::MSG_MORPH_TO_LABEL,
+                AllowedValues::OneOf(morph_targets),
+                ControlKind::Picked,
+            ),
+            ClipField::MorphStyle => (
+                labels::MSG_MORPH_DIRECTION_LABEL,
+                AllowedValues::OneOf(morph_styles),
+                ControlKind::Chosen,
+            ),
+            ClipField::FollowAction => (
+                labels::MSG_FOLLOW_ACTION_LABEL,
+                AllowedValues::OneOf(follow_actions),
+                ControlKind::Chosen,
+            ),
+            ClipField::Scale => {
+                (labels::MSG_SCALE_LABEL, AllowedValues::OneOf(scales), ControlKind::Picked)
             }
-            ClipField::FollowAction => {
-                (labels::MSG_FOLLOW_ACTION_LABEL, Allowed::OneOf(follow_actions), Control::Chosen)
-            }
-            ClipField::Scale => (labels::MSG_SCALE_LABEL, Allowed::OneOf(scales), Control::Picked),
-            ClipField::GrabTrack => {
-                (labels::MSG_GRAB_TRACK_LABEL, Allowed::OneOf(other_tracks), Control::Picked)
-            }
+            ClipField::GrabTrack => (
+                labels::MSG_GRAB_TRACK_LABEL,
+                AllowedValues::OneOf(other_tracks),
+                ControlKind::Picked,
+            ),
             _ => return None,
         };
-        Some(Row {
+        Some(SettingRow {
             label,
             short_label: None,
             setting: None,
@@ -83,41 +97,42 @@ impl ClipField {
             format: self.format(),
             measured: None,
             prompt: None,
-            shown: Shown::Always,
+            shown: Visibility::Always,
             locked: None,
             above: self.above(),
         })
     }
 
     /// Where the field's value comes from when the clip leaves it out; None where it then plays its default.
-    fn above<'a>(self) -> Option<Above<ClipSlot, ClipSurroundings<'a>>> {
-        let (source, value): (Source, fn(&ClipSlot, &ClipSurroundings<'a>) -> Plain) = match self {
-            ClipField::Name => (Source::Pattern, first_pattern),
-            ClipField::Direction => (Source::Pattern, pattern_direction),
-            ClipField::FollowAction => (Source::Set, default_follow_action),
-            ClipField::Scale => (Source::Scene, scale_above),
-            _ => return None,
-        };
-        Some(Above { source, value })
+    fn above<'a>(self) -> Option<InheritedValue<ClipSlot, ClipSurroundings<'a>>> {
+        let (source, value): (InheritedFrom, fn(&ClipSlot, &ClipSurroundings<'a>) -> PlainValue) =
+            match self {
+                ClipField::Name => (InheritedFrom::Pattern, first_pattern),
+                ClipField::Direction => (InheritedFrom::Pattern, pattern_direction),
+                ClipField::FollowAction => (InheritedFrom::Set, default_follow_action),
+                ClipField::Scale => (InheritedFrom::Scene, scale_above),
+                _ => return None,
+            };
+        Some(InheritedValue { source, value })
     }
 }
 
-fn pattern_orders(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn pattern_orders(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     described_choices(
         ClipField::PatternOrder.described(),
         Names::Named(shown_name_of::<PatternOrder>),
     )
 }
 
-fn directions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn directions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     described_choices(ClipField::Direction.described(), Names::Words)
 }
 
-fn morph_styles(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn morph_styles(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     described_choices(ClipField::MorphStyle.described(), Names::AsWritten)
 }
 
-fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     described_choices(
         ClipField::FollowAction.described(),
         Names::Named(shown_name_of::<FollowAction>),
@@ -126,7 +141,7 @@ fn follow_actions(_clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Vec<Choic
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
 /// order.
-fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     let own = clip.pattern_names();
     let first = own.first().and_then(|name| around.set.pattern(name));
     let kind = first.map_or(TrackKind::Normal, |pattern| pattern.kind());
@@ -140,13 +155,13 @@ fn morph_targets(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> 
     plain_choices(&names)
 }
 
-fn scales(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn scales(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     let scales = around.set.items(Section::SCALES);
     plain_choices(&scales.iter().map(|(name, _)| name.clone()).collect::<Vec<String>>())
 }
 
 /// The song's tracks but the clip's own, in the song's order.
-fn other_tracks(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> {
+fn other_tracks(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<ShownChoice> {
     let others: Vec<String> = around
         .song
         .track_names()
@@ -157,26 +172,26 @@ fn other_tracks(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Vec<Choice> 
     plain_choices(&others)
 }
 
-fn first_pattern(clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> Plain {
+fn first_pattern(clip: &ClipSlot, _around: &ClipSurroundings<'_>) -> PlainValue {
     let first = clip.pattern_names().into_iter().next();
-    Plain::Text(first.unwrap_or_default())
+    PlainValue::Text(first.unwrap_or_default())
 }
 
 /// The first pattern's direction, forward where it names none.
-fn pattern_direction(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
+fn pattern_direction(clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
     let first = clip.pattern_names().into_iter().next().unwrap_or_default();
     let direction = around.set.pattern(&first).and_then(|pattern| pattern.direction());
-    Plain::Text(direction.unwrap_or_else(|| Direction::FORWARD.to_string()))
+    PlainValue::Text(direction.unwrap_or_else(|| Direction::FORWARD.to_string()))
 }
 
-fn default_follow_action(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
-    Plain::Text(around.set.default_follow_action())
+fn default_follow_action(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
+    PlainValue::Text(around.set.default_follow_action())
 }
 
 /// The scene's scale, else the song's, else no scale.
-fn scale_above(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> Plain {
+fn scale_above(_clip: &ClipSlot, around: &ClipSurroundings<'_>) -> PlainValue {
     let scene = around.song.scenes().get(around.scene);
     let scale =
         scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.scale_name());
-    Plain::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+    PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

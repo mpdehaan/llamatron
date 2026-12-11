@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Effects tab.
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Editor, RowKey};
-use llamatron_core::editing::facts::Facts;
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
@@ -62,29 +62,30 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
 
 /// The values the Effects tab could write to a row other than the one it plays, each as the edit that writes it and
 /// the plain value it then plays: both ends of a range, another choice, or the other side of a switch.
-fn other_values(facts: &Facts) -> Vec<(Edit, Plain)> {
+fn other_values(facts: &ResolvedRow) -> Vec<(Edit, PlainValue)> {
     if let Some(choices) = &facts.choices {
         let other = choices.iter().find(|choice| choice.value != facts.played);
         let edit = other.and_then(|choice| match &choice.value {
-            Plain::Text(word) => Some(Edit::Choice(word.clone())),
-            Plain::Whole(number) => Some(Edit::Number(*number)),
+            PlainValue::Text(word) => Some(Edit::Choice(word.clone())),
+            PlainValue::Whole(number) => Some(Edit::Number(*number)),
             _ => None,
         });
         return edit.into_iter().zip(other.map(|choice| choice.value.clone())).collect();
     }
     if let Some((lowest, highest)) = facts.range {
-        let ends = [lowest, highest].into_iter().filter(|end| facts.played != Plain::Whole(*end));
-        return ends.map(|end| (Edit::Number(end), Plain::Whole(end))).collect();
+        let ends =
+            [lowest, highest].into_iter().filter(|end| facts.played != PlainValue::Whole(*end));
+        return ends.map(|end| (Edit::Number(end), PlainValue::Whole(end))).collect();
     }
     match facts.played {
-        Plain::Flag(on) => vec![(Edit::Toggle(!on), Plain::Flag(!on))],
+        PlainValue::Flag(on) => vec![(Edit::Toggle(!on), PlainValue::Flag(!on))],
         _ => Vec::new(),
     }
 }
 
 /// The label a row of the first effect block shows by on the Effects tab: filled with the block's number and, for a
 /// row in a line of cells, the line's place.
-fn first_block_label(facts: &Facts) -> String {
+fn first_block_label(facts: &ResolvedRow) -> String {
     let mut fills = vec![(fill::NUMBER, 1.into())];
     fills.extend(facts.line.map(|line| (fill::TAP, line.place.into())));
     named(facts.label, &fills)
@@ -104,7 +105,10 @@ fn edit_on_effects_tab(app: &mut App, label: &str, edit: Edit) {
 }
 
 /// What every setting of an effect's block plays, by its file key.
-fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, Plain)> {
+fn played_settings(
+    effect_editor: &SavedObjectAccess,
+    block: &Data,
+) -> Vec<(&'static str, PlainValue)> {
     let rows = (effect_editor.columns)(block).into_iter().flat_map(|column| column.rows);
     rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
 }
@@ -157,11 +161,11 @@ struct Written {
     entry: &'static effects::Entry,
     setting: &'static str,
     /// The row of the effect's object that stores it.
-    key: RowKey,
+    key: RowIndex,
     /// The label its field shows by on the Effects tab.
     label: String,
     edit: Edit,
-    plays: Plain,
+    plays: PlainValue,
 }
 
 impl Written {

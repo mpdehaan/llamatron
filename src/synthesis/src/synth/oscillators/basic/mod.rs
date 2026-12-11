@@ -8,7 +8,7 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use self::oscillator::OscillatorWave;
 pub use self::sound::*;

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes scenes on Arrange.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scene;
 use llamatron_strings::{errors, messages, names};

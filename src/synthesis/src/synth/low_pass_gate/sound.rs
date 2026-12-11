@@ -17,7 +17,7 @@
 use std::f64::consts::LN_10;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{GateInAmp, GateInFilter};
 use crate::constants::spec;

@@ -5,7 +5,7 @@
 //! adds.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -47,7 +47,7 @@ impl DiodeFilter {
     }
 }
 
-impl Described for DiodeFilter {
+impl HasLayout for DiodeFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -61,16 +61,16 @@ impl Described for DiodeFilter {
     }
 
     /// Its settings, the Filter FM showing only on the Modded circuit, since it is a modification.
-    fn layout() -> Layout<DiodeFilter> {
+    fn layout() -> ObjectLayout<DiodeFilter> {
         filter_layout(vec![
-            Entry::of(&CIRCUIT),
-            Entry::of(&CUTOFF),
-            Entry::of(&RESONANCE),
-            Entry::of(&ENV_AMOUNT),
-            Entry::of(&FILTER_FM)
+            ObjectSetting::of(&CIRCUIT),
+            ObjectSetting::of(&CUTOFF),
+            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&ENV_AMOUNT),
+            ObjectSetting::of(&FILTER_FM)
                 .when(|diode: &DiodeFilter| diode.get(&CIRCUIT) == Circuit::Modded),
-            Entry::of(&KEY_TRACK),
-            Entry::of(&DRIVE),
+            ObjectSetting::of(&KEY_TRACK),
+            ObjectSetting::of(&DRIVE),
         ])
     }
 

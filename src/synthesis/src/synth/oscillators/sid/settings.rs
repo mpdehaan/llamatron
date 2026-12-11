@@ -5,10 +5,10 @@
 //! Arpeggio, and its Detune and Fine.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::arpeggio::Arpeggio;
 use super::{INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
@@ -19,7 +19,7 @@ use crate::synth::oscillators::{
     column, oscillators_tab, OscillatorPart, OscillatorSettings, SidWave,
 };
 
-impl Word for SidWave {
+impl ClosedSet for SidWave {
     const ALL: &'static [SidWave] =
         &[SidWave::Triangle, SidWave::Saw, SidWave::Pulse, SidWave::Noise];
     const WORDS: &'static [&'static str] = &[spec::TRIANGLE, spec::SAW, spec::PULSE, spec::NOISE];
@@ -96,7 +96,7 @@ impl SidSettings {
     }
 }
 
-impl Edited for SidSettings {
+impl SavedObject for SidSettings {
     fn from_data(data: &Data) -> SidSettings {
         SidSettings {
             wave: Chosen::read(&WAVE, data),

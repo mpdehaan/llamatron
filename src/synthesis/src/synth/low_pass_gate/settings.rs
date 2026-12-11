@@ -2,18 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The low-pass gate's settings as an object, written once for both places it stands in: what lights it and a flash's
-//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and SettingDeclaration track, and its
+//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and Key track, and its
 //! cell's Response, Memory, Age and Stability. Each place says its type's name and its own choices of what lights the
 //! gate and what it shuts.
 
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::choice::Choice;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::{seconds_from_tenths, share};
 use llamatron_strings::synths;
 
@@ -25,19 +25,19 @@ use super::{
 use crate::constants::spec;
 use crate::settings::part_heading;
 
-impl Word for GateLight {
+impl ClosedSet for GateLight {
     const ALL: &'static [GateLight] =
         &[GateLight::Flash, GateLight::Key, GateLight::Env1, GateLight::Env2, GateLight::Env3];
     const WORDS: &'static [&'static str] =
         &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3];
 }
 
-impl Word for GateMode {
+impl ClosedSet for GateMode {
     const ALL: &'static [GateMode] = &[GateMode::Both, GateMode::Lowpass, GateMode::Vca];
     const WORDS: &'static [&'static str] = &[spec::BOTH, spec::LOWPASS, spec::VCA];
 }
 
-impl Word for GateSignal {
+impl ClosedSet for GateSignal {
     const ALL: &'static [GateSignal] =
         &[GateSignal::Oscillator, GateSignal::Ping, GateSignal::Both];
     const WORDS: &'static [&'static str] = &[spec::OSCILLATOR, spec::PING, spec::BOTH];
@@ -47,8 +47,8 @@ impl Word for GateSignal {
 /// settings are drawn on.
 pub trait GatePlace: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>>;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>>;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>>;
+    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>>;
     const TAB: &'static str;
 }
 
@@ -58,8 +58,8 @@ pub struct InFilter;
 
 impl GatePlace for InFilter {
     const NAME: &'static str = IN_FILTER.name;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER;
+    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE;
     const TAB: &'static str = synths::MSG_FILTER_TAB;
 }
 
@@ -69,8 +69,8 @@ pub struct InAmp;
 
 impl GatePlace for InAmp {
     const NAME: &'static str = IN_AMP.name;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER_IN_AMP;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE_IN_AMP;
+    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER_IN_AMP;
+    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE_IN_AMP;
     const TAB: &'static str = synths::MSG_AMP_TAB;
 }
 
@@ -120,7 +120,7 @@ impl<P: GatePlace> LowPassGate<P> {
     }
 }
 
-impl<P: GatePlace> Described for LowPassGate<P> {
+impl<P: GatePlace> HasLayout for LowPassGate<P> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -133,22 +133,22 @@ impl<P: GatePlace> Described for LowPassGate<P> {
         LowPassGate { settings, place: PhantomData }
     }
 
-    fn layout() -> Layout<LowPassGate<P>> {
-        Layout::column(
+    fn layout() -> ObjectLayout<LowPassGate<P>> {
+        ObjectLayout::column(
             P::TAB,
             vec![
-                Entry::of(P::TRIGGER),
-                Entry::of(&TRIGGER_TIME).when(LowPassGate::is_flashed),
-                Entry::of(P::GATE_MODE),
-                Entry::of(&SIGNAL),
-                Entry::of(&PING_TIME).when(LowPassGate::is_pinged),
-                Entry::of(&GATE_RESONANCE),
-                Entry::of(&OPEN),
-                Entry::of(&GATE_KEY_TRACK),
-                Entry::of(&RESPONSE),
-                Entry::of(&MEMORY),
-                Entry::of(&AGE),
-                Entry::of(&STABILITY),
+                ObjectSetting::of(P::TRIGGER),
+                ObjectSetting::of(&TRIGGER_TIME).when(LowPassGate::is_flashed),
+                ObjectSetting::of(P::GATE_MODE),
+                ObjectSetting::of(&SIGNAL),
+                ObjectSetting::of(&PING_TIME).when(LowPassGate::is_pinged),
+                ObjectSetting::of(&GATE_RESONANCE),
+                ObjectSetting::of(&OPEN),
+                ObjectSetting::of(&GATE_KEY_TRACK),
+                ObjectSetting::of(&RESPONSE),
+                ObjectSetting::of(&MEMORY),
+                ObjectSetting::of(&AGE),
+                ObjectSetting::of(&STABILITY),
             ],
         )
     }

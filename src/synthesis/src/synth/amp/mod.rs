@@ -17,8 +17,8 @@ pub mod text;
 pub mod transistor;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{self, Described, Layout};
-use llamatron_core::editing::edited::{Edited, Editor};
+use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_strings::synths;
 
 use self::clean::CleanAmp;
@@ -154,12 +154,12 @@ impl AmpType {
     }
 
     /// The editor of this type's object, for its page.
-    fn editor(self) -> Editor {
+    fn editor(self) -> SavedObjectAccess {
         match self {
-            AmpType::Clean => Editor::of::<CleanAmp>(),
-            AmpType::Transistor => Editor::of::<TransistorAmp>(),
-            AmpType::Ota => Editor::of::<OtaAmp>(),
-            AmpType::Gate => Editor::of::<GateInAmp>(),
+            AmpType::Clean => SavedObjectAccess::of::<CleanAmp>(),
+            AmpType::Transistor => SavedObjectAccess::of::<TransistorAmp>(),
+            AmpType::Ota => SavedObjectAccess::of::<OtaAmp>(),
+            AmpType::Gate => SavedObjectAccess::of::<GateInAmp>(),
         }
     }
 }
@@ -252,13 +252,15 @@ pub fn compiled(spec: &Data) -> AmpPart {
 
 /// The editor of the Amp type of a name, for its page, the low-pass gate's in the Amp's place among them; None for a
 /// name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.amp_type.editor())
 }
 
 /// An Amp circuit's page: one tab, its entries in one column.
-pub(crate) fn amp_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
-    Layout::column(synths::MSG_AMP_TAB, entries)
+pub(crate) fn amp_layout<O: HasLayout>(
+    entries: Vec<described::ObjectSetting<O>>,
+) -> ObjectLayout<O> {
+    ObjectLayout::column(synths::MSG_AMP_TAB, entries)
 }
 
 /// The words of the settings the Amp type of a name holds; None for a name no registry holds.

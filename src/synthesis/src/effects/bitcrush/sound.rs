@@ -5,7 +5,7 @@
 //! its step smoothed, then rounded to a converter's codes for its Bits, with triangular dither before the rounding when
 //! asked.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasLayout;
 
 use super::settings::BitcrushEffect;
 use super::{BITS, DITHER, RATE};

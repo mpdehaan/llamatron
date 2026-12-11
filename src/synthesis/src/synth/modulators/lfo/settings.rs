@@ -5,12 +5,12 @@
 //! its Ratio and Key at audio rate, its Fade in and Restart, and its slot's On switch.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::shown::Shown;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::shown::Visibility;
 use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::{DIVISION, FADE_IN, KEY, RATE, RATIO, RESTART, SHAPE, SPEED, SYNC};
 use crate::constants::spec;
@@ -19,7 +19,7 @@ use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Written};
 use crate::synth::modulators::{slot_tab, LfoSettings, Restart, Shape, ON, SHAPES};
 use crate::synth::speeds as speed;
 
-impl Word for Restart {
+impl ClosedSet for Restart {
     const ALL: &'static [Restart] =
         &[Restart::OnPlay, Restart::EachNote, Restart::EachScene, Restart::Never];
     const WORDS: &'static [&'static str] =
@@ -158,17 +158,17 @@ impl LfoModulator {
     }
 
     /// Its Rate's row, showing beside the percent the hertz it gives at its Speed.
-    fn rate_row(&self) -> Row<LfoModulator, ()> {
+    fn rate_row(&self) -> SettingRow<LfoModulator, ()> {
         let mut row = self.rate.row(|o: &LfoModulator| &o.rate, |o, v| o.set_rate(v));
         row.measured = Some(Box::new(LfoModulator::hertz));
         // The Rate's place holds a length of the beat when synced, a ratio to the note when following the key, and a
         // Rate across the Speed otherwise.
-        row.shown = Shown::when(|o: &LfoModulator| !o.sync() && !o.follows_the_key());
+        row.shown = Visibility::when(|o: &LfoModulator| !o.sync() && !o.follows_the_key());
         row
     }
 }
 
-impl Edited for LfoModulator {
+impl SavedObject for LfoModulator {
     fn from_data(data: &Data) -> LfoModulator {
         LfoModulator {
             shape: Listed::read(&SHAPE, data),
@@ -201,14 +201,14 @@ impl Edited for LfoModulator {
 
     fn tabs(&self) -> Vec<Tab<LfoModulator, ()>> {
         let mut speed = self.speed.row(|o: &LfoModulator| &o.speed, |o, v| o.set_speed(v));
-        speed.shown = Shown::when(|o: &LfoModulator| !o.sync());
+        speed.shown = Visibility::when(|o: &LfoModulator| !o.sync());
         let mut division =
             self.division.row(|o: &LfoModulator| &o.division, |o, v| o.set_division(v));
-        division.shown = Shown::when(LfoModulator::sync);
+        division.shown = Visibility::when(LfoModulator::sync);
         let mut ratio = self.ratio.row(|o: &LfoModulator| &o.ratio, |o, v| o.set_ratio(v));
-        ratio.shown = Shown::when(LfoModulator::follows_the_key);
+        ratio.shown = Visibility::when(LfoModulator::follows_the_key);
         let mut key = self.key.row(|o: &LfoModulator| &o.key, |o, v| o.set_key(v));
-        key.shown = Shown::when(LfoModulator::is_free_at_audio_rate);
+        key.shown = Visibility::when(LfoModulator::is_free_at_audio_rate);
         slot_tab(vec![
             self.shape.row(|o: &LfoModulator| &o.shape, |o, v| o.set_shape(v)),
             self.sync.row(|o: &LfoModulator| &o.sync, |o, v| o.set_sync(v)),

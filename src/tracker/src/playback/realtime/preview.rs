@@ -19,8 +19,8 @@ use llamatron_model::file::constants::file_format::{
     FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
+use llamatron_model::objects::instrument_settings::{instrument_label, HoldingTrack};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::Pattern;

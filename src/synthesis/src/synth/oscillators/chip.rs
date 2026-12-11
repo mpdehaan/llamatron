@@ -4,7 +4,7 @@
 //! The choices the handheld chip's voice and the console chip's voice share: a pulse's duty, the noise's length, and
 //! which way the sweep moves the pitch.
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::{file_format, spec};
 
@@ -17,7 +17,7 @@ pub enum Duty {
     ThreeQuarters,
 }
 
-impl Word for Duty {
+impl ClosedSet for Duty {
     const ALL: &'static [Duty] = &[Duty::Eighth, Duty::Quarter, Duty::Half, Duty::ThreeQuarters];
     const WORDS: &'static [&'static str] = &[
         file_format::Duty::EIGHTH,
@@ -44,7 +44,7 @@ pub enum NoiseLength {
     Short,
 }
 
-impl Word for NoiseLength {
+impl ClosedSet for NoiseLength {
     const ALL: &'static [NoiseLength] = &[NoiseLength::Long, NoiseLength::Short];
     const WORDS: &'static [&'static str] = &[spec::LONG, spec::SHORT];
 }
@@ -56,7 +56,7 @@ pub enum SweepDirection {
     Up,
 }
 
-impl Word for SweepDirection {
+impl ClosedSet for SweepDirection {
     const ALL: &'static [SweepDirection] = &[SweepDirection::Down, SweepDirection::Up];
     const WORDS: &'static [&'static str] =
         &[file_format::ChipDirection::DOWN, file_format::ChipDirection::UP];

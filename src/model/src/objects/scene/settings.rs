@@ -4,16 +4,16 @@
 //! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
 //! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out.
 
-use llamatron_core::editing::above::Source;
-use llamatron_core::editing::allowed::Choice;
-use llamatron_core::editing::control::Control;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::flag::Flag;
-use llamatron_core::editing::kinds::one_of::OneOf;
-use llamatron_core::editing::kinds::text::Text;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::plain::Plain;
-use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels, messages};
 
@@ -46,41 +46,44 @@ pub struct SceneSurroundings<'a> {
 }
 
 const TEMPO_PERCENT: Exact = Exact::between(MIN_TEMPO_PERCENT, MAX_TEMPO_PERCENT);
-const RAMP_BARS: Whole = Whole::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
-const VELOCITY_PERCENT: Whole = Whole::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
+const RAMP_BARS: WholeKind = WholeKind::between(MIN_RAMP_BARS, MAX_RAMP_BARS);
+const VELOCITY_PERCENT: WholeKind = WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT);
 
-pub static NAME: SettingDeclaration<Text> =
-    SettingDeclaration::optional(SceneSetting::NAME, labels::MSG_NAME_LABEL, Text)
+pub static NAME: SettingDeclaration<TypedTextKind> =
+    SettingDeclaration::optional(SceneSetting::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
         .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
-pub static SECTION: SettingDeclaration<OneOf> = SettingDeclaration::optional(
+pub static SECTION: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
     SceneSetting::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
-    OneOf::as_written(SECTION_KINDS),
+    WordListKind::as_written(SECTION_KINDS),
 )
 .refused_with(errors::ERR_BAD_SECTION);
-pub static REPEAT: SettingDeclaration<Whole> = SettingDeclaration::new(
+pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     SceneSetting::REPEAT,
     labels::MSG_REPEAT_LABEL,
-    Whole::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
+    WholeKind::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
 )
-.starting(DEFAULT_REPEAT)
+.defaulting_to(DEFAULT_REPEAT)
 .refused_with(errors::ERR_BAD_REPEAT);
-pub static LAUNCH_TOGETHER: SettingDeclaration<Flag> =
-    SettingDeclaration::new(SceneSetting::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, Flag)
-        .starting(true)
-        .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
+pub static LAUNCH_TOGETHER: SettingDeclaration<FlagKind> = SettingDeclaration::new(
+    SceneSetting::LAUNCH_TOGETHER,
+    labels::MSG_LAUNCH_TOGETHER_LABEL,
+    FlagKind,
+)
+.defaulting_to(true)
+.refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
 pub static SCALE: SettingDeclaration<Checked<String>> = SettingDeclaration::optional(
     SceneSetting::SCALE,
     labels::MSG_SCALE_LABEL,
     Checked::by(Check::SceneScaleName),
 )
-.drawn(Control::Picked);
+.drawn(ControlKind::Picked);
 pub static GROOVE: SettingDeclaration<Checked<GrooveChoice>> = SettingDeclaration::optional(
     SceneSetting::GROOVE,
     labels::MSG_GROOVE_LABEL,
     Checked::by(Check::GrooveChoice),
 )
-.drawn(Control::Chosen);
+.drawn(ControlKind::Chosen);
 pub static TEMPO: SettingDeclaration<Exact> =
     SettingDeclaration::optional(SceneSetting::TEMPO, labels::MSG_TEMPO_LABEL, TEMPO_PERCENT)
         .refused_with(errors::ERR_BAD_TEMPO_PERCENT);
@@ -104,17 +107,17 @@ pub static CHAINS: SettingDeclaration<Checked<Vec<String>>> = SettingDeclaration
     labels::MSG_GENERATORS_FIELD_LABEL,
     Checked::by(Check::ChainNames),
 );
-pub static VELOCITY: SettingDeclaration<Whole> = SettingDeclaration::optional(
+pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     TrackSetting::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
     VELOCITY_PERCENT,
 );
-pub static VELOCITY_IN: RampKeys<Whole> = RampKeys {
+pub static VELOCITY_IN: RampKeys<WholeKind> = RampKeys {
     start: velocity(VelocitySetting::IN_START, labels::MSG_VELOCITY_IN_START_LABEL),
     end: velocity(VelocitySetting::IN_END, labels::MSG_VELOCITY_IN_END_LABEL),
     over: bars(VelocitySetting::IN_OVER, labels::MSG_VELOCITY_IN_OVER_LABEL),
 };
-pub static VELOCITY_OUT: RampKeys<Whole> = RampKeys {
+pub static VELOCITY_OUT: RampKeys<WholeKind> = RampKeys {
     start: velocity(VelocitySetting::OUT_START, labels::MSG_VELOCITY_OUT_START_LABEL),
     end: velocity(VelocitySetting::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL),
     over: bars(VelocitySetting::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
@@ -126,7 +129,7 @@ pub static DENSITY: ShapeKeys = shape(
         (SceneSetting::DENSITY_OVER, labels::MSG_DENSITY_OVER_LABEL),
         (SceneSetting::DENSITY_THEN, labels::MSG_DENSITY_THEN_LABEL),
     ],
-    Whole::between(0, MAX_PERCENT),
+    WholeKind::between(0, MAX_PERCENT),
 );
 pub static ARTICULATE: ShapeKeys = shape(
     [
@@ -135,7 +138,7 @@ pub static ARTICULATE: ShapeKeys = shape(
         (SceneSetting::ARTICULATE_OVER, labels::MSG_ARTICULATE_OVER_LABEL),
         (SceneSetting::ARTICULATE_THEN, labels::MSG_ARTICULATE_THEN_LABEL),
     ],
-    Whole::between(MIN_ARTICULATE, MAX_ARTICULATE),
+    WholeKind::between(MIN_ARTICULATE, MAX_ARTICULATE),
 );
 
 /// A part of a tempo ramp, as a percentage of the song's tempo.
@@ -145,12 +148,12 @@ const fn tempo(name: &'static str, label: &'static str) -> SettingDeclaration<Ex
 }
 
 /// The bars a ramp takes.
-const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
+const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
     SettingDeclaration::optional(name, label, RAMP_BARS).refused_with(errors::ERR_BAD_RAMP_BARS)
 }
 
 /// A part of a velocity ramp, as a percentage of the scene's loudness.
-const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
+const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
     SettingDeclaration::optional(name, label, VELOCITY_PERCENT)
 }
 
@@ -160,17 +163,17 @@ const PARTS_A_SHAPE: usize = 4;
 /// A shape's keys, by its four file words and labels, its start and end held within a range of its own.
 const fn shape(
     [start, end, over, then]: [(&'static str, &'static str); PARTS_A_SHAPE],
-    percent: Whole,
+    percent: WholeKind,
 ) -> ShapeKeys {
     ShapeKeys {
         start: SettingDeclaration::optional(start.0, start.1, percent),
         end: SettingDeclaration::optional(end.0, end.1, percent),
         over: SettingDeclaration::optional(over.0, over.1, Checked::by(Check::TimeLength)),
-        then: SettingDeclaration::optional(then.0, then.1, OneOf::as_written(SHAPE_THENS)),
+        then: SettingDeclaration::optional(then.0, then.1, WordListKind::as_written(SHAPE_THENS)),
     }
 }
 
-impl<'a> Described<SceneSurroundings<'a>> for Scene {
+impl<'a> HasLayout<SceneSurroundings<'a>> for Scene {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -185,24 +188,27 @@ impl<'a> Described<SceneSurroundings<'a>> for Scene {
     }
 
     /// The scene's settings in the file's order, and its page's Settings tab.
-    fn layout() -> Layout<Scene, SceneSurroundings<'a>> {
-        let mut entries = vec![Entry::of(&NAME), Entry::of(&SECTION), Entry::of(&REPEAT)];
-        entries.push(Entry::of(&SCALE).offering(scales).from_above(Source::Song, song_scale));
-        entries.push(Entry::of(&TEMPO));
+    fn layout() -> ObjectLayout<Scene, SceneSurroundings<'a>> {
+        let mut entries =
+            vec![ObjectSetting::of(&NAME), ObjectSetting::of(&SECTION), ObjectSetting::of(&REPEAT)];
+        entries.push(
+            ObjectSetting::of(&SCALE).offering(scales).from_above(InheritedFrom::Song, song_scale),
+        );
+        entries.push(ObjectSetting::of(&TEMPO));
         entries.extend(TEMPO_IN.entries());
         entries.extend(TEMPO_OUT.entries());
-        entries.push(Entry::of(&RESET_DRAWS));
-        entries.push(Entry::of(&GROOVE).offering(grooves));
-        entries.push(Entry::of(&LAUNCH_TOGETHER));
-        entries.push(Entry::of(&CHAINS));
-        entries.push(Entry::of(&VELOCITY));
+        entries.push(ObjectSetting::of(&RESET_DRAWS));
+        entries.push(ObjectSetting::of(&GROOVE).offering(grooves));
+        entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
+        entries.push(ObjectSetting::of(&CHAINS));
+        entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
         entries.extend(DENSITY.entries());
         entries.extend(ARTICULATE.entries());
         let playing =
             [SECTION.id(), REPEAT.id(), LAUNCH_TOGETHER.id(), SCALE.id(), GROOVE.id(), TEMPO.id()];
-        Layout::filed(entries).tab(
+        ObjectLayout::filed(entries).tab(
             labels::MSG_SETTINGS_TAB,
             vec![(Some(labels::MSG_PLAYING_HEADING), playing.to_vec())],
         )
@@ -210,7 +216,7 @@ impl<'a> Described<SceneSurroundings<'a>> for Scene {
 }
 
 /// The key of the scene's loudness level, or of one part of its ramp in or out, by the file's way and part.
-pub fn loudness_key(ramp: Option<(&str, &str)>) -> Option<KeyId> {
+pub fn loudness_key(ramp: Option<(&str, &str)>) -> Option<SettingId> {
     let Some((way, part)) = ramp else { return Some(VELOCITY.id()) };
     match way {
         RampWay::IN => VELOCITY_IN.id_of(part),
@@ -220,7 +226,7 @@ pub fn loudness_key(ramp: Option<(&str, &str)>) -> Option<KeyId> {
 }
 
 /// The key of one part of the scene's tempo ramp in or out, by the file's way and part.
-pub fn tempo_ramp_key(way: &str, part: &str) -> Option<KeyId> {
+pub fn tempo_ramp_key(way: &str, part: &str) -> Option<SettingId> {
     match way {
         RampWay::IN => TEMPO_IN.id_of(part),
         RampWay::OUT => TEMPO_OUT.id_of(part),
@@ -229,7 +235,7 @@ pub fn tempo_ramp_key(way: &str, part: &str) -> Option<KeyId> {
 }
 
 /// The key of one part of one of the scene's shapes, by the file's shape and part.
-pub fn shape_key(shape: &str, part: &str) -> Option<KeyId> {
+pub fn shape_key(shape: &str, part: &str) -> Option<SettingId> {
     match shape {
         Shape::DENSITY => DENSITY.id_of(part),
         Shape::ARTICULATE => ARTICULATE.id_of(part),
@@ -238,21 +244,21 @@ pub fn shape_key(shape: &str, part: &str) -> Option<KeyId> {
 }
 
 /// The set's scales, by name.
-fn scales(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
+fn scales(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<ShownChoice> {
     let names: Vec<String> =
         around.set.items(Section::SCALES).iter().map(|(name, _)| name.clone()).collect();
     plain_choices(&names)
 }
 
 /// The factory grooves, then the set's own.
-fn grooves(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<Choice> {
+fn grooves(_scene: &Scene, around: &SceneSurroundings<'_>) -> Vec<ShownChoice> {
     let mut names: Vec<String> = FACTORY_GROOVE_NAMES.iter().map(|name| name.to_string()).collect();
     names.extend(around.set.items(Section::GROOVES).iter().map(|(name, _)| name.clone()));
     plain_choices(&names)
 }
 
 /// The song's scale, else no scale.
-fn song_scale(_scene: &Scene, around: &SceneSurroundings<'_>) -> Plain {
+fn song_scale(_scene: &Scene, around: &SceneSurroundings<'_>) -> PlainValue {
     let scale = around.song.scale_name();
-    Plain::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+    PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
 }

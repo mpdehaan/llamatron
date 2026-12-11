@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ramps a clip's velocity and a scene's tempo take in and out, the parts each is set by, and a ramp's keys.
 
-use llamatron_core::editing::described::{Described, Entry};
-use llamatron_core::editing::kind::Kind;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
+use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
@@ -70,15 +70,15 @@ impl NamedChoice for RampPart {
 }
 
 /// A ramp's three keys: the percent it starts and ends at, of a kind of its own, and the bars it takes.
-pub struct RampKeys<K: Kind> {
+pub struct RampKeys<K: ValueKind> {
     pub start: SettingDeclaration<K>,
     pub end: SettingDeclaration<K>,
-    pub over: SettingDeclaration<Whole>,
+    pub over: SettingDeclaration<WholeKind>,
 }
 
-impl<K: Kind> RampKeys<K> {
+impl<K: ValueKind> RampKeys<K> {
     /// The key of a part, by the file's word for it.
-    pub fn id_of(&self, part: &str) -> Option<KeyId> {
+    pub fn id_of(&self, part: &str) -> Option<SettingId> {
         let parts = [
             (file_format::RampPart::START, self.start.id()),
             (file_format::RampPart::END, self.end.id()),
@@ -88,7 +88,11 @@ impl<K: Kind> RampKeys<K> {
     }
 
     /// The ramp's entries, in the file's order.
-    pub fn entries<O: Described<C>, C>(&'static self) -> Vec<Entry<O, C>> {
-        vec![Entry::of(&self.start), Entry::of(&self.end), Entry::of(&self.over)]
+    pub fn entries<O: HasLayout<C>, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+        vec![
+            ObjectSetting::of(&self.start),
+            ObjectSetting::of(&self.end),
+            ObjectSetting::of(&self.over),
+        ]
     }
 }

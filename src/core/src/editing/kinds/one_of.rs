@@ -5,43 +5,43 @@
 //! word into what it carries.
 
 use crate::data::Data;
-use crate::editing::allowed::{Choice, Offered};
-use crate::editing::control::Control;
-use crate::editing::kind::Kind;
+use crate::editing::allowed::{KindValues, ShownChoice};
+use crate::editing::control::ControlKind;
+use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::Refused;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
 /// The words offered, in their order: each shown by the name beside it, or each shown as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Words {
+enum WordNaming {
     Named(&'static [(&'static str, &'static str)]),
     AsWritten(&'static [&'static str]),
 }
 
 /// One of a list's words, in its order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OneOf {
-    words: Words,
+pub struct WordListKind {
+    words: WordNaming,
 }
 
-impl OneOf {
+impl WordListKind {
     /// One of a table's words, each shown by the name beside it.
-    pub const fn named(table: &'static [(&'static str, &'static str)]) -> OneOf {
-        OneOf { words: Words::Named(table) }
+    pub const fn named(table: &'static [(&'static str, &'static str)]) -> WordListKind {
+        WordListKind { words: WordNaming::Named(table) }
     }
 
     /// One of a list's words, each shown as written.
-    pub const fn as_written(words: &'static [&'static str]) -> OneOf {
-        OneOf { words: Words::AsWritten(words) }
+    pub const fn as_written(words: &'static [&'static str]) -> WordListKind {
+        WordListKind { words: WordNaming::AsWritten(words) }
     }
 
     /// Each word with the name it is shown by.
     fn shown(&self) -> Vec<(&'static str, &'static str)> {
         match self.words {
-            Words::Named(table) => table.to_vec(),
-            Words::AsWritten(words) => words.iter().map(|word| (*word, *word)).collect(),
+            WordNaming::Named(table) => table.to_vec(),
+            WordNaming::AsWritten(words) => words.iter().map(|word| (*word, *word)).collect(),
         }
     }
 
@@ -55,19 +55,19 @@ impl OneOf {
     }
 }
 
-impl Kind for OneOf {
+impl ValueKind for WordListKind {
     type Value = &'static str;
-    type Start = &'static str;
+    type Default = &'static str;
 
-    fn started(&self, start: &'static str) -> &'static str {
-        start
+    fn default_value(&self, default: &'static str) -> &'static str {
+        default
     }
 
-    fn unset(&self) -> &'static str {
+    fn kind_default(&self) -> &'static str {
         self.words().first().copied().unwrap_or_default()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<&'static str, Refused> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<&'static str, RefusalWithNearest> {
         let found = data.as_str().and_then(|word| self.offered_word(word));
         found.ok_or_else(|| not_a_choice(wording, &self.words(), data))
     }
@@ -76,26 +76,26 @@ impl Kind for OneOf {
         Data::text(value)
     }
 
-    fn to_plain(&self, value: &&'static str) -> Plain {
-        Plain::Text(value.to_string())
+    fn to_plain(&self, value: &&'static str) -> PlainValue {
+        PlainValue::Text(value.to_string())
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<&'static str> {
+    fn value_of(&self, plain: &PlainValue) -> Option<&'static str> {
         match plain {
-            Plain::Text(word) => self.offered_word(word),
+            PlainValue::Text(word) => self.offered_word(word),
             _ => None,
         }
     }
 
-    fn offered(&self) -> Offered {
-        let choices = self.shown().into_iter().map(|(word, name)| Choice {
-            value: Plain::Text(word.to_string()),
+    fn offered(&self) -> KindValues {
+        let choices = self.shown().into_iter().map(|(word, name)| ShownChoice {
+            value: PlainValue::Text(word.to_string()),
             shown: name.to_string(),
         });
-        Offered::Listed(choices.collect())
+        KindValues::Listed(choices.collect())
     }
 
-    fn control(&self) -> Control {
-        Control::Chosen
+    fn control(&self) -> ControlKind {
+        ControlKind::Chosen
     }
 }

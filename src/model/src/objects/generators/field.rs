@@ -4,7 +4,7 @@
 //! A generator's setting that a page shows as one field, named for what it is: its value through the generator's own
 //! getters and setters, and its description in the generator's table.
 
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::generator_texts::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
@@ -361,7 +361,7 @@ impl GeneratorField {
     }
 
     /// The setting's value through the generator's own getters and setter.
-    pub fn value(self) -> Value<GeneratorSettings> {
+    pub fn value(self) -> ValueAccess<GeneratorSettings> {
         if let Some((shape, end)) = self.shape_part() {
             return shape_value(shape, end);
         }
@@ -403,132 +403,148 @@ impl GeneratorField {
     }
 
     /// The value of a field that is neither a shape's part nor a Timing part's.
-    fn plain_value(self) -> Value<GeneratorSettings> {
+    fn plain_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
-            GeneratorField::SwitchedOn => Value::held(S::own_switched_on, S::set_switched_on),
-            GeneratorField::Restart => Value::held(S::own_restart_word, S::set_restart_word),
-            GeneratorField::ChordsFrom => Value::held(S::chords_from, S::set_chords_from),
-            GeneratorField::HocketSource => Value::held(S::source, S::set_source),
+            GeneratorField::SwitchedOn => ValueAccess::held(S::own_switched_on, S::set_switched_on),
+            GeneratorField::Restart => ValueAccess::held(S::own_restart_word, S::set_restart_word),
+            GeneratorField::ChordsFrom => ValueAccess::held(S::chords_from, S::set_chords_from),
+            GeneratorField::HocketSource => ValueAccess::held(S::source, S::set_source),
             GeneratorField::SwellAccent => {
-                Value::of(S::own_swell_accent, S::set_swell_accent, S::swell_accent)
+                ValueAccess::of(S::own_swell_accent, S::set_swell_accent, S::swell_accent)
             }
             _ => self.accompaniment_value().unwrap_or_else(|| self.other_value()),
         }
     }
 
     /// The value of one of the Accompaniment's fields; None for another kind's.
-    fn accompaniment_value(self) -> Option<Value<GeneratorSettings>> {
+    fn accompaniment_value(self) -> Option<ValueAccess<GeneratorSettings>> {
         type S = GeneratorSettings;
         Some(match self {
             GeneratorField::AccompanimentMode => {
-                Value::of(S::own_mode, AccompanimentSettings::set_mode, |settings: &S| {
+                ValueAccess::of(S::own_mode, AccompanimentSettings::set_mode, |settings: &S| {
                     AccompanimentSettings::mode(settings)
                 })
             }
-            GeneratorField::Style => Value::held(S::style_word, S::set_style_word),
+            GeneratorField::Style => ValueAccess::held(S::style_word, S::set_style_word),
             GeneratorField::StrumDirection => {
-                Value::of(S::own_strum_direction, S::set_strum_direction, S::strum_direction)
+                ValueAccess::of(S::own_strum_direction, S::set_strum_direction, S::strum_direction)
             }
             GeneratorField::HoldsShape => {
-                Value::of(S::own_holds_shape, S::set_holds_shape, S::holds_shape)
+                ValueAccess::of(S::own_holds_shape, S::set_holds_shape, S::holds_shape)
             }
-            GeneratorField::Tuning => Value::of(S::own_tuning, S::set_tuning, S::tuning),
-            GeneratorField::Position => Value::of(S::own_position, S::set_position, S::position),
-            GeneratorField::Capo => Value::of(S::own_capo, S::set_capo, S::capo),
-            GeneratorField::Strings => Value::of(S::own_strings, S::set_strings, S::strings),
+            GeneratorField::Tuning => ValueAccess::of(S::own_tuning, S::set_tuning, S::tuning),
+            GeneratorField::Position => {
+                ValueAccess::of(S::own_position, S::set_position, S::position)
+            }
+            GeneratorField::Capo => ValueAccess::of(S::own_capo, S::set_capo, S::capo),
+            GeneratorField::Strings => ValueAccess::of(S::own_strings, S::set_strings, S::strings),
             GeneratorField::SingleNotes => {
-                Value::of(S::own_single_notes, S::set_single_notes, S::single_notes)
+                ValueAccess::of(S::own_single_notes, S::set_single_notes, S::single_notes)
             }
-            GeneratorField::Color => Value::of(S::own_color, S::set_color, S::color),
-            GeneratorField::Strikes => Value::of(S::own_strikes, S::set_strikes, S::strikes),
-            GeneratorField::Cell => Value::held(S::own_cell, S::set_cell),
-            GeneratorField::LetsRing => Value::of(S::own_lets_ring, S::set_lets_ring, S::lets_ring),
-            GeneratorField::Spread => Value::of(S::own_spread, S::set_spread, S::spread),
-            GeneratorField::Fade => Value::of(S::own_fade, S::set_fade, S::fade),
+            GeneratorField::Color => ValueAccess::of(S::own_color, S::set_color, S::color),
+            GeneratorField::Strikes => ValueAccess::of(S::own_strikes, S::set_strikes, S::strikes),
+            GeneratorField::Cell => ValueAccess::held(S::own_cell, S::set_cell),
+            GeneratorField::LetsRing => {
+                ValueAccess::of(S::own_lets_ring, S::set_lets_ring, S::lets_ring)
+            }
+            GeneratorField::Spread => ValueAccess::of(S::own_spread, S::set_spread, S::spread),
+            GeneratorField::Fade => ValueAccess::of(S::own_fade, S::set_fade, S::fade),
             GeneratorField::LooseTiming => {
-                Value::of(S::own_loose_timing, S::set_loose_timing, S::loose_timing)
+                ValueAccess::of(S::own_loose_timing, S::set_loose_timing, S::loose_timing)
             }
-            GeneratorField::Upstroke => Value::of(S::own_upstroke, S::set_upstroke, S::upstroke),
-            GeneratorField::Approach => Value::of(S::own_approach, S::set_approach, S::approach),
+            GeneratorField::Upstroke => {
+                ValueAccess::of(S::own_upstroke, S::set_upstroke, S::upstroke)
+            }
+            GeneratorField::Approach => {
+                ValueAccess::of(S::own_approach, S::set_approach, S::approach)
+            }
             _ => return None,
         })
     }
 
     /// The value of one of the Arp's, the Chords', the Drift's, the Musician's or the Phrasing's fields.
-    fn other_value(self) -> Value<GeneratorSettings> {
+    fn other_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
-            GeneratorField::ArpStep => Value::held(S::own_step, S::set_step),
-            GeneratorField::ArpOrder => Value::of(S::own_order, S::set_order, S::order),
+            GeneratorField::ArpStep => ValueAccess::held(S::own_step, S::set_step),
+            GeneratorField::ArpOrder => ValueAccess::of(S::own_order, S::set_order, S::order),
             GeneratorField::OctaveRange => {
-                Value::of(S::own_octave_range, S::set_octave_range, S::octave_range)
+                ValueAccess::of(S::own_octave_range, S::set_octave_range, S::octave_range)
             }
             GeneratorField::OctaveJump => {
-                Value::of(S::own_octave_jump, S::set_octave_jump, S::octave_jump)
+                ValueAccess::of(S::own_octave_jump, S::set_octave_jump, S::octave_jump)
             }
             GeneratorField::ChordsMode => {
-                Value::of(S::own_mode_word, S::set_mode_word, S::mode_word)
+                ValueAccess::of(S::own_mode_word, S::set_mode_word, S::mode_word)
             }
             GeneratorField::ChordsEvery => {
-                Value::held(ChordsSettings::own_every, ChordsSettings::set_every)
+                ValueAccess::held(ChordsSettings::own_every, ChordsSettings::set_every)
             }
             GeneratorField::AutoChord => {
-                Value::of(S::own_auto_chord, S::set_auto_chord, S::auto_chord)
+                ValueAccess::of(S::own_auto_chord, S::set_auto_chord, S::auto_chord)
             }
             GeneratorField::NoteOnTop => {
-                Value::of(S::own_note_on_top, S::set_note_on_top, S::note_on_top)
+                ValueAccess::of(S::own_note_on_top, S::set_note_on_top, S::note_on_top)
             }
-            GeneratorField::VoiceLeading => Value::held(S::voice_leading, S::set_voice_leading),
-            GeneratorField::VoicingLowestOctave => Value::of(
+            GeneratorField::VoiceLeading => {
+                ValueAccess::held(S::voice_leading, S::set_voice_leading)
+            }
+            GeneratorField::VoicingLowestOctave => ValueAccess::of(
                 S::own_voicing_lowest_octave,
                 S::set_voicing_lowest_octave,
                 S::voicing_lowest_octave,
             ),
-            GeneratorField::VoicingHighestOctave => Value::of(
+            GeneratorField::VoicingHighestOctave => ValueAccess::of(
                 S::own_voicing_highest_octave,
                 S::set_voicing_highest_octave,
                 S::voicing_highest_octave,
             ),
             GeneratorField::RootInBass => {
-                Value::of(S::own_root_in_bass, S::set_root_in_bass, S::root_in_bass)
+                ValueAccess::of(S::own_root_in_bass, S::set_root_in_bass, S::root_in_bass)
             }
             GeneratorField::DriftEvery => {
-                Value::held(DriftSettings::own_every, DriftSettings::set_every)
+                ValueAccess::held(DriftSettings::own_every, DriftSettings::set_every)
             }
-            GeneratorField::StepsToB => Value::held(S::own_steps_to_b, S::set_steps_to_b),
-            GeneratorField::DriftPath => Value::of(S::own_path, S::set_path, S::path),
+            GeneratorField::StepsToB => ValueAccess::held(S::own_steps_to_b, S::set_steps_to_b),
+            GeneratorField::DriftPath => ValueAccess::of(S::own_path, S::set_path, S::path),
             _ => self.player_value(),
         }
     }
 
     /// The value of one of the Musician's or the Phrasing's fields.
-    fn player_value(self) -> Value<GeneratorSettings> {
+    fn player_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
             GeneratorField::Player => {
-                Value::of(S::own_player_name, S::set_player_name, S::player_name)
+                ValueAccess::of(S::own_player_name, S::set_player_name, S::player_name)
             }
-            GeneratorField::TuneFrom => Value::held(S::tune_from, S::set_tune_from),
-            GeneratorField::Activity => Value::of(S::own_activity, S::set_activity, S::activity),
-            GeneratorField::Loudness => Value::of(S::own_loudness, S::set_loudness, S::loudness),
+            GeneratorField::TuneFrom => ValueAccess::held(S::tune_from, S::set_tune_from),
+            GeneratorField::Activity => {
+                ValueAccess::of(S::own_activity, S::set_activity, S::activity)
+            }
+            GeneratorField::Loudness => {
+                ValueAccess::of(S::own_loudness, S::set_loudness, S::loudness)
+            }
             GeneratorField::Looseness => {
-                Value::of(S::own_looseness, S::set_looseness, S::looseness)
+                ValueAccess::of(S::own_looseness, S::set_looseness, S::looseness)
             }
-            GeneratorField::GivesWay => Value::held(S::own_gives_way, S::set_gives_way),
-            GeneratorField::MusicianAccents => Value::of(
+            GeneratorField::GivesWay => ValueAccess::held(S::own_gives_way, S::set_gives_way),
+            GeneratorField::MusicianAccents => ValueAccess::of(
                 MusicianSettings::own_accents,
                 MusicianSettings::set_accents,
                 MusicianSettings::accents,
             ),
-            GeneratorField::MusicianNotes => Value::held(S::own_notes, S::set_notes),
-            GeneratorField::Range => Value::of(S::own_range, S::set_range, S::range),
-            GeneratorField::LineBars => Value::of(S::own_line_bars, S::set_line_bars, S::line_bars),
-            GeneratorField::Breath => Value::of(S::own_breath, S::set_breath, S::breath),
-            GeneratorField::RiseAndFall => {
-                Value::of(S::own_rise_and_fall, S::set_rise_and_fall, S::rise_and_fall)
+            GeneratorField::MusicianNotes => ValueAccess::held(S::own_notes, S::set_notes),
+            GeneratorField::Range => ValueAccess::of(S::own_range, S::set_range, S::range),
+            GeneratorField::LineBars => {
+                ValueAccess::of(S::own_line_bars, S::set_line_bars, S::line_bars)
             }
-            _ => Value::of(S::own_note_join, S::set_note_join, S::note_join),
+            GeneratorField::Breath => ValueAccess::of(S::own_breath, S::set_breath, S::breath),
+            GeneratorField::RiseAndFall => {
+                ValueAccess::of(S::own_rise_and_fall, S::set_rise_and_fall, S::rise_and_fall)
+            }
+            _ => ValueAccess::of(S::own_note_join, S::set_note_join, S::note_join),
         }
     }
 
@@ -615,22 +631,22 @@ impl GeneratorField {
 }
 
 /// The value of one part of a shape.
-fn shape_value(shape: &'static str, end: ShapeEnd) -> Value<GeneratorSettings> {
+fn shape_value(shape: &'static str, end: ShapeEnd) -> ValueAccess<GeneratorSettings> {
     type S = GeneratorSettings;
     match end {
-        ShapeEnd::Start => Value::held(
+        ShapeEnd::Start => ValueAccess::held(
             move |settings: &S| settings.own_shape_start(shape),
             move |settings: &mut S, percent| settings.set_shape_start(shape, percent),
         ),
-        ShapeEnd::End => Value::held(
+        ShapeEnd::End => ValueAccess::held(
             move |settings: &S| settings.own_shape_end(shape),
             move |settings: &mut S, percent| settings.set_shape_end(shape, percent),
         ),
-        ShapeEnd::Over => Value::held(
+        ShapeEnd::Over => ValueAccess::held(
             move |settings: &S| settings.own_shape_over(shape),
             move |settings: &mut S, length| settings.set_shape_over(shape, length),
         ),
-        ShapeEnd::Then => Value::held(
+        ShapeEnd::Then => ValueAccess::held(
             move |settings: &S| settings.shape_then(shape),
             move |settings: &mut S, then| settings.set_shape_then(shape, then),
         ),
@@ -638,18 +654,18 @@ fn shape_value(shape: &'static str, end: ShapeEnd) -> Value<GeneratorSettings> {
 }
 
 /// The value of a Timing part's step or amount; the Glide's amount is a length, the others' a percent.
-fn timing_value(field: GeneratorField, part: TimingPart) -> Value<GeneratorSettings> {
+fn timing_value(field: GeneratorField, part: TimingPart) -> ValueAccess<GeneratorSettings> {
     type S = GeneratorSettings;
     if field.is_timing_step() {
-        return Value::held(
+        return ValueAccess::held(
             move |settings: &S| settings.own_part_step(part),
             move |settings: &mut S, length| settings.set_part_step(part, length),
         );
     }
     if part == TimingPart::Glide {
-        return Value::held(S::own_glide_amount, S::set_glide_amount);
+        return ValueAccess::held(S::own_glide_amount, S::set_glide_amount);
     }
-    Value::held(
+    ValueAccess::held(
         move |settings: &S| settings.own_part_percent(part),
         move |settings: &mut S, percent| settings.set_part_percent(part, percent),
     )

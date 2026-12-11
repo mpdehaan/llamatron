@@ -9,7 +9,7 @@ pub mod rows;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -387,30 +387,34 @@ pub enum TrackField {
 
 impl TrackField {
     /// The setting's value through the track's own getters and setter.
-    pub fn value(self) -> Value<Track> {
+    pub fn value(self) -> ValueAccess<Track> {
         match self {
-            TrackField::Accent => Value::of(Track::own_accent, Track::set_accent, Track::accent),
-            TrackField::Chains => Value::held(Track::own_chains, Track::set_chains),
-            TrackField::DefaultVelocity => {
-                Value::held(Track::default_velocity, Track::set_default_velocity)
+            TrackField::Accent => {
+                ValueAccess::of(Track::own_accent, Track::set_accent, Track::accent)
             }
-            TrackField::Drum => Value::held(Track::own_drum, Track::set_drum),
-            TrackField::Groove => Value::held(Track::groove, Track::set_groove),
-            TrackField::HighestOctave => Value::of(
+            TrackField::Chains => ValueAccess::held(Track::own_chains, Track::set_chains),
+            TrackField::DefaultVelocity => {
+                ValueAccess::held(Track::default_velocity, Track::set_default_velocity)
+            }
+            TrackField::Drum => ValueAccess::held(Track::own_drum, Track::set_drum),
+            TrackField::Groove => ValueAccess::held(Track::groove, Track::set_groove),
+            TrackField::HighestOctave => ValueAccess::of(
                 Track::own_highest_octave,
                 Track::set_highest_octave,
                 Track::highest_octave,
             ),
-            TrackField::Kit => Value::held(Track::own_kit, Track::set_kit),
-            TrackField::LowestOctave => {
-                Value::of(Track::own_lowest_octave, Track::set_lowest_octave, Track::lowest_octave)
-            }
-            TrackField::Mute => Value::of(Track::own_mute, Track::set_mute, Track::is_muted),
-            TrackField::Solo => Value::of(Track::own_solo, Track::set_solo, Track::is_soloed),
+            TrackField::Kit => ValueAccess::held(Track::own_kit, Track::set_kit),
+            TrackField::LowestOctave => ValueAccess::of(
+                Track::own_lowest_octave,
+                Track::set_lowest_octave,
+                Track::lowest_octave,
+            ),
+            TrackField::Mute => ValueAccess::of(Track::own_mute, Track::set_mute, Track::is_muted),
+            TrackField::Solo => ValueAccess::of(Track::own_solo, Track::set_solo, Track::is_soloed),
             TrackField::Transpose => {
-                Value::of(Track::own_transpose, Track::set_transpose, Track::transpose)
+                ValueAccess::of(Track::own_transpose, Track::set_transpose, Track::transpose)
             }
-            TrackField::Velocity => Value::of(
+            TrackField::Velocity => ValueAccess::of(
                 Track::own_velocity_percent,
                 Track::set_velocity_percent,
                 Track::velocity_percent,

@@ -4,9 +4,9 @@
 //! MechaDrum on a drum track as an object: its one drum voice in place of the oscillators.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
+use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::tab::Tab;
 use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
@@ -34,7 +34,7 @@ impl DrumOscillators {
     }
 }
 
-impl Edited for DrumOscillators {
+impl SavedObject for DrumOscillators {
     fn from_data(data: &Data) -> DrumOscillators {
         DrumOscillators { voice: DrumVoiceSettings::read(data) }
     }
@@ -59,7 +59,7 @@ impl Edited for DrumOscillators {
         let column = Column { heading: heading.map(str::to_string), groups: vec![rows] };
         vec![Tab {
             label: synths::MSG_OSCILLATORS_TAB,
-            bands: vec![Band { columns: vec![column] }],
+            bands: vec![ColumnGroup { columns: vec![column] }],
         }]
     }
 }

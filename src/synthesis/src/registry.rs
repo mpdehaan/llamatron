@@ -108,7 +108,7 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
 
 /// Every registered type's editor, by its name, for a type whose object draws its page.
 #[cfg(test)]
-fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::Editor)> {
+fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::SavedObjectAccess)> {
     use crate::constants::file_format::SoundSetting;
     use crate::constants::spec::{EFFECTS, ENV1, LFOS, OSCILLATORS};
     use crate::synth::{amp, envelopes, filters, modulators, oscillators, sound};

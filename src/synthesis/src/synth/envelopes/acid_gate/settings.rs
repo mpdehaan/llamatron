@@ -5,8 +5,8 @@
 //! Modded circuit the classic modifications' sweep, decays and soft attack.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, seconds_from_tenths, share};
@@ -27,10 +27,10 @@ pub struct AcidGateEnvelope {
 impl AcidGateEnvelope {
     /// A classic modification's setting as the sound reads it: its own on the Modded circuit, and on Stock the
     /// circuit's own value, its start, whatever is written.
-    fn modification(&self, key: &'static SettingDeclaration<Whole>) -> i64 {
+    fn modification(&self, key: &'static SettingDeclaration<WholeKind>) -> i64 {
         match self.get(&CIRCUIT) {
             Circuit::Modded => self.get(key),
-            Circuit::Stock => key.start(),
+            Circuit::Stock => key.default_value(),
         }
     }
 
@@ -53,7 +53,7 @@ impl AcidGateEnvelope {
     }
 }
 
-impl Described for AcidGateEnvelope {
+impl HasLayout for AcidGateEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -66,15 +66,15 @@ impl Described for AcidGateEnvelope {
         AcidGateEnvelope { settings }
     }
 
-    fn layout() -> Layout<AcidGateEnvelope> {
+    fn layout() -> ObjectLayout<AcidGateEnvelope> {
         envelope_layout(vec![
-            Entry::of(&CIRCUIT),
-            Entry::of(&ACCENT),
-            Entry::of(&ACCENT_THRESHOLD),
-            Entry::of(&ACCENT_SWEEP).when(AcidGateEnvelope::is_modded),
-            Entry::of(&ACCENT_DECAY).when(AcidGateEnvelope::is_modded),
-            Entry::of(&AMP_DECAY).when(AcidGateEnvelope::is_modded),
-            Entry::of(&SOFT_ATTACK).when(AcidGateEnvelope::is_modded),
+            ObjectSetting::of(&CIRCUIT),
+            ObjectSetting::of(&ACCENT),
+            ObjectSetting::of(&ACCENT_THRESHOLD),
+            ObjectSetting::of(&ACCENT_SWEEP).when(AcidGateEnvelope::is_modded),
+            ObjectSetting::of(&ACCENT_DECAY).when(AcidGateEnvelope::is_modded),
+            ObjectSetting::of(&AMP_DECAY).when(AcidGateEnvelope::is_modded),
+            ObjectSetting::of(&SOFT_ATTACK).when(AcidGateEnvelope::is_modded),
         ])
     }
 

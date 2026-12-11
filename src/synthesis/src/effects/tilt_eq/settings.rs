@@ -4,7 +4,7 @@
 //! The Tilt EQ's settings as an object: how far it tips the spectrum, and around which frequency.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -16,7 +16,7 @@ pub struct TiltEqEffect {
     settings: Settings,
 }
 
-impl Described for TiltEqEffect {
+impl HasLayout for TiltEqEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -29,8 +29,11 @@ impl Described for TiltEqEffect {
         TiltEqEffect { settings }
     }
 
-    fn layout() -> Layout<TiltEqEffect> {
-        Layout::column(synths::MSG_FX_TAB, vec![Entry::of(&TILT), Entry::of(&PIVOT)])
+    fn layout() -> ObjectLayout<TiltEqEffect> {
+        ObjectLayout::column(
+            synths::MSG_FX_TAB,
+            vec![ObjectSetting::of(&TILT), ObjectSetting::of(&PIVOT)],
+        )
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

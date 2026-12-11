@@ -7,14 +7,14 @@
 
 use crate::data::Data;
 use crate::editing::column::Column;
-use crate::editing::described::Described;
-use crate::editing::facts::Facts;
-use crate::editing::plain::Plain;
+use crate::editing::described::HasLayout;
+use crate::editing::facts::ResolvedRow;
+use crate::editing::plain::PlainValue;
 use crate::editing::refusal::Refusal;
 use crate::editing::tab::Tab;
 
 /// An object kept as data: read from it, written back to it, and described as tabs of rows.
-pub trait Edited: Clone + 'static {
+pub trait SavedObject: Clone + 'static {
     /// The object the data holds; a setting the data leaves out, or holds as something unreadable, plays its default.
     fn from_data(data: &Data) -> Self;
 
@@ -25,7 +25,7 @@ pub trait Edited: Clone + 'static {
 }
 
 /// An object that lists its keys is edited through that one list.
-impl<O: Described> Edited for O {
+impl<O: HasLayout> SavedObject for O {
     fn from_data(data: &Data) -> O {
         O::layout().read(data)
     }
@@ -41,7 +41,7 @@ impl<O: Described> Edited for O {
 
 /// A row's place among its object's rows, tab by tab, band by band, column by column, top to bottom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct RowKey(usize);
+pub struct RowIndex(usize);
 
 /// A column of rows the object shows as it stands: its heading, and each row shown, by its key, with its facts.
 pub struct ShownColumn {
@@ -50,27 +50,27 @@ pub struct ShownColumn {
 }
 
 pub struct ShownRow {
-    pub key: RowKey,
-    pub facts: Facts,
+    pub key: RowIndex,
+    pub facts: ResolvedRow,
 }
 
 /// How a front end edits an object kept as data, whatever the object's type: the columns it shows, and a value stored
 /// through a row, giving the data back or why the object refused it.
 #[derive(Clone, Copy)]
-pub struct Editor {
+pub struct SavedObjectAccess {
     pub columns: fn(&Data) -> Vec<ShownColumn>,
-    pub store: fn(&Data, RowKey, &Plain) -> Result<Data, Refusal>,
+    pub store: fn(&Data, RowIndex, &PlainValue) -> Result<Data, Refusal>,
 }
 
-impl Editor {
+impl SavedObjectAccess {
     /// The editor of the objects of a type.
-    pub const fn of<O: Edited>() -> Editor {
-        Editor { columns: shown_columns::<O>, store: stored::<O> }
+    pub const fn of<O: SavedObject>() -> SavedObjectAccess {
+        SavedObjectAccess { columns: shown_columns::<O>, store: stored::<O> }
     }
 }
 
 /// The columns of the object some data holds, each with the rows it shows as the object stands.
-fn shown_columns<O: Edited>(data: &Data) -> Vec<ShownColumn> {
+fn shown_columns<O: SavedObject>(data: &Data) -> Vec<ShownColumn> {
     let object = O::from_data(data);
     let mut first = 0;
     let mut columns = Vec::new();
@@ -85,15 +85,17 @@ fn shown_columns<O: Edited>(data: &Data) -> Vec<ShownColumn> {
 }
 
 /// The rows of a column the object shows as it stands, keyed by their places, the column's first at a place.
-fn shown_rows<O: Edited>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
-    let placed = column.rows().enumerate().map(|(offset, row)| (RowKey(first + offset), row));
+fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
+    let placed = column.rows().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
     let shown = placed.filter(|(_, row)| row.shown.is_shown(object));
-    shown.map(|(key, row)| ShownRow { key, facts: Facts::of(row, object, &(), object) }).collect()
+    shown
+        .map(|(key, row)| ShownRow { key, facts: ResolvedRow::of(row, object, &(), object) })
+        .collect()
 }
 
 /// The data of an object some data holds, with a value stored through the row of a key; refused where the object
 /// refuses it or holds no such row.
-fn stored<O: Edited>(data: &Data, key: RowKey, plain: &Plain) -> Result<Data, Refusal> {
+fn stored<O: SavedObject>(data: &Data, key: RowIndex, plain: &PlainValue) -> Result<Data, Refusal> {
     let mut object = O::from_data(data);
     let tabs = object.tabs();
     let row = tabs.iter().flat_map(Tab::rows).nth(key.0).ok_or_else(Refusal::wrong_kind)?;

@@ -4,7 +4,7 @@
 //! A part's circuit, as the Diode filter and the Acid gate offer it: as it left the factory, or with the classic
 //! modifications that add settings of their own.
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::spec;
 use crate::synth::constants::part_values;
@@ -15,7 +15,7 @@ pub enum Circuit {
     Modded,
 }
 
-impl Word for Circuit {
+impl ClosedSet for Circuit {
     const ALL: &'static [Circuit] = &[Circuit::Stock, Circuit::Modded];
     const WORDS: &'static [&'static str] = &[spec::STOCK, part_values::MODDED];
 }

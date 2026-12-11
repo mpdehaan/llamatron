@@ -12,10 +12,10 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub use self::settings::TiltEqEffect;
@@ -23,7 +23,7 @@ pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::{declared, Offers};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 6;
@@ -33,10 +33,10 @@ const STEPS_A_DECIBEL: i64 = 2;
 const PIVOT_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[250, 500, 1_000, 2_000], start: 1_000 };
 
-pub static TILT: SettingDeclaration<Whole> =
-    keys::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
+pub static TILT: SettingDeclaration<WholeKind> =
+    declared::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
         .short(text::MSG_TILT_SHOWN);
-pub static PIVOT: SettingDeclaration<Step> =
+pub static PIVOT: SettingDeclaration<ListedNumber> =
     PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
 pub const ENTRY: Entry = Entry {
@@ -44,7 +44,7 @@ pub const ENTRY: Entry = Entry {
     shown_name: text::MSG_NAME_SHOWN,
     offers: Offers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
     mix: None,
-    editor: Editor::of::<TiltEqEffect>(),
+    editor: SavedObjectAccess::of::<TiltEqEffect>(),
     compiled,
     names: TiltEqEffect::names,
 };

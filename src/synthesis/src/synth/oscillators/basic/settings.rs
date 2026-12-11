@@ -4,7 +4,7 @@
 //! Basic's settings as an object: its list of oscillators, each one item of the same type in a column of its own.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::tab::Tab;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -39,7 +39,7 @@ impl BasicSettings {
     }
 }
 
-impl Edited for BasicSettings {
+impl SavedObject for BasicSettings {
     fn from_data(data: &Data) -> BasicSettings {
         let own = data.get(OSCILLATORS.key).and_then(Data::as_list);
         let starting = OSCILLATORS.default.to_data();

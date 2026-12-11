@@ -23,9 +23,9 @@ pub(crate) mod testing;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{self, Described, Layout};
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{marks, synths};
 
@@ -40,7 +40,7 @@ use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate;
 use crate::values::word;
-use crate::{keys, Part, Unit};
+use crate::{declared, Part, Unit};
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;
@@ -63,16 +63,18 @@ const STARTING_RESONANCE: i64 = 25;
 const STARTING_ENV_AMOUNT: i64 = 50;
 const STARTING_KEY_TRACK: i64 = 50;
 
-pub static CUTOFF: SettingDeclaration<Whole> =
-    keys::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
-        .starting(STARTING_CUTOFF);
-pub static RESONANCE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
-pub static ENV_AMOUNT: SettingDeclaration<Whole> =
-    keys::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT).starting(STARTING_ENV_AMOUNT);
-pub static KEY_TRACK: SettingDeclaration<Whole> =
-    keys::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
-pub static DRIVE: SettingDeclaration<Whole> = keys::percent(spec::DRIVE, text::MSG_DRIVE, 0);
+pub static CUTOFF: SettingDeclaration<WholeKind> =
+    declared::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
+        .defaulting_to(STARTING_CUTOFF);
+pub static RESONANCE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
+pub static ENV_AMOUNT: SettingDeclaration<WholeKind> =
+    declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
+        .defaulting_to(STARTING_ENV_AMOUNT);
+pub static KEY_TRACK: SettingDeclaration<WholeKind> =
+    declared::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
+pub static DRIVE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
@@ -149,11 +151,11 @@ impl FilterKind {
     }
 
     /// The editor of this type's object, for its page.
-    fn editor(self) -> Editor {
+    fn editor(self) -> SavedObjectAccess {
         match self {
-            FilterKind::Ladder => Editor::of::<LadderFilter>(),
-            FilterKind::Diode => Editor::of::<DiodeFilter>(),
-            FilterKind::Multimode => Editor::of::<MultimodeFilter>(),
+            FilterKind::Ladder => SavedObjectAccess::of::<LadderFilter>(),
+            FilterKind::Diode => SavedObjectAccess::of::<DiodeFilter>(),
+            FilterKind::Multimode => SavedObjectAccess::of::<MultimodeFilter>(),
         }
     }
 
@@ -213,8 +215,10 @@ pub(crate) struct FilterBuild {
 }
 
 /// A filter type's page: one tab, its settings in one column, headed by nothing.
-pub(crate) fn filter_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
-    Layout::column(synths::MSG_FILTER_TAB, entries)
+pub(crate) fn filter_layout<O: HasLayout>(
+    entries: Vec<described::ObjectSetting<O>>,
+) -> ObjectLayout<O> {
+    ObjectLayout::column(synths::MSG_FILTER_TAB, entries)
 }
 
 /// The words of the settings the filter type of a name holds, the low-pass gate's in the Filter's place among them;
@@ -229,10 +233,10 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 
 /// The editor of the filter type of a name, for its page, the low-pass gate's in the Filter's place among them; None
 /// for the empty slot or a name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     match registry::entry(REGISTRY, name)?.build {
         Slot::Filter(kind) => Some(kind.editor()),
-        Slot::Gate => Some(Editor::of::<low_pass_gate::GateInFilter>()),
+        Slot::Gate => Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
         Slot::Empty => None,
     }
 }

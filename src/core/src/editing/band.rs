@@ -6,6 +6,6 @@
 use crate::editing::column::Column;
 
 /// A band: its columns, left to right.
-pub struct Band<O, C> {
+pub struct ColumnGroup<O, C> {
     pub columns: Vec<Column<O, C>>,
 }

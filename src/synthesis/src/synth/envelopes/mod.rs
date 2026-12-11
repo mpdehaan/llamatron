@@ -30,9 +30,9 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{self, Described, Layout};
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::whole::Whole;
+use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{marks, synths};
 
@@ -48,7 +48,7 @@ use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Cell;
 use crate::values::word;
-use crate::{keys, Part};
+use crate::{declared, Part};
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
@@ -221,16 +221,16 @@ impl EnvelopeKind {
     }
 
     /// The editor of this type's object, for its page; None for Off, which has no settings.
-    fn editor(self) -> Option<Editor> {
+    fn editor(self) -> Option<SavedObjectAccess> {
         match self {
-            EnvelopeKind::AcidGate => Some(Editor::of::<AcidGateEnvelope>()),
-            EnvelopeKind::Adsr => Some(Editor::of::<AdsrEnvelope>()),
-            EnvelopeKind::Ar => Some(Editor::of::<ArEnvelope>()),
-            EnvelopeKind::Asr => Some(Editor::of::<AsrEnvelope>()),
-            EnvelopeKind::ChipFall => Some(Editor::of::<ChipFallEnvelope>()),
-            EnvelopeKind::ChipSteps => Some(Editor::of::<ChipStepsEnvelope>()),
-            EnvelopeKind::SidAdsr => Some(Editor::of::<SidAdsrEnvelope>()),
-            EnvelopeKind::Vactrol => Some(Editor::of::<VactrolEnvelope>()),
+            EnvelopeKind::AcidGate => Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
+            EnvelopeKind::Adsr => Some(SavedObjectAccess::of::<AdsrEnvelope>()),
+            EnvelopeKind::Ar => Some(SavedObjectAccess::of::<ArEnvelope>()),
+            EnvelopeKind::Asr => Some(SavedObjectAccess::of::<AsrEnvelope>()),
+            EnvelopeKind::ChipFall => Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
+            EnvelopeKind::ChipSteps => Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
+            EnvelopeKind::SidAdsr => Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
+            EnvelopeKind::Vactrol => Some(SavedObjectAccess::of::<VactrolEnvelope>()),
             EnvelopeKind::Off => None,
         }
     }
@@ -242,14 +242,16 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 }
 
 /// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
+pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     registry::entry(REGISTRY, name)?.kind.editor()
 }
 
 /// An envelope type's settings: one tab, its entries in one column, headed by nothing, which the page shows under the
 /// type in its slot's column.
-pub(crate) fn envelope_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
-    Layout::column(synths::MSG_ENVELOPES_TAB, entries)
+pub(crate) fn envelope_layout<O: HasLayout>(
+    entries: Vec<described::ObjectSetting<O>>,
+) -> ObjectLayout<O> {
+    ObjectLayout::column(synths::MSG_ENVELOPES_TAB, entries)
 }
 
 /// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AR and
@@ -261,19 +263,19 @@ const STARTING_RELEASE: i64 = 200;
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
-pub static ATTACK: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
-        .starting(STARTING_ATTACK);
-pub static RELEASE: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
-        .starting(STARTING_RELEASE);
-pub static ATTACK_CURVE: SettingDeclaration<Whole> = keys::bounded(
+pub static ATTACK: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
+        .defaulting_to(STARTING_ATTACK);
+pub static RELEASE: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
+        .defaulting_to(STARTING_RELEASE);
+pub static ATTACK_CURVE: SettingDeclaration<WholeKind> = declared::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
     (-MOST_CURVE, MOST_CURVE),
     marks::MSG_SIGNED_NUMBER_SHOWN,
 )
-.starting(STARTING_CURVE);
+.defaulting_to(STARTING_CURVE);
 /// The longest stage the ADSR's Decay reaches, for the ADSR's own keys.
 pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
