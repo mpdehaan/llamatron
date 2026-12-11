@@ -83,8 +83,8 @@ fn assert_scale_is_the_songs(subgenre: &'static Subgenre, scale: ScaleType) {
 fn a_persons_own_form_is_the_songs_scenes() {
     let mut choices = choices_of(SEEDS[0]);
     let own = vec![
-        ChosenSection::of(section(SectionKind::Verse, VERSE_BARS)),
-        ChosenSection::of(section(SectionKind::Chorus, CHORUS_BARS)),
+        ChosenSection::of_form(section(SectionKind::Verse, VERSE_BARS)),
+        ChosenSection::of_form(section(SectionKind::Chorus, CHORUS_BARS)),
     ];
     choices.set_form(Some(own));
     let mut document = Document::new(made_set(&choices), None);

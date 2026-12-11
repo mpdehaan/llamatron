@@ -319,11 +319,17 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn gauge_field(&self, range: GaugeLimits, gauge: Gauge) -> field::Field {
         let GaugeLimits { lowest, highest } = range;
         let facts = self.facts.as_ref();
-        let number = facts.and_then(|facts| whole_part(&facts.played)).unwrap_or(lowest);
+        let above = self.value_from_above().filter(|_| self.own_value().is_none());
+        let in_effect = facts.and_then(|facts| whole_part(&facts.played));
+        let number = in_effect.or_else(|| whole_part(&above.as_ref()?.1)).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
         let setlist = self.context.app.document.setlist();
         let value =
             shown_measured(&self.writer.format, ReadoutNumber { held: number, measured }, setlist);
+        let value = match above {
+            Some((source, _)) => InheritedLabel { value: &value, above: source }.shown(),
+            None => value,
+        };
         let bar = HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth };
         // A gauge standing in a line of cells is drawn narrow, so that the line fits.
         let in_a_line = facts.is_some_and(|facts| facts.line.is_some());
@@ -413,31 +419,34 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
+        let mut entries: Vec<(String, String)> =
+            choices.into_iter().map(|choice| (self.shown_name(&choice), choice)).collect();
         // Left out with nothing above, a field offering the choice that leaves it out steps from that choice.
         let left_out = spec.none_label.map(|_| FROM_ABOVE.to_string());
-        let current = own
-            .or_else(|| self.inherited_value())
-            .or(left_out)
-            .unwrap_or_else(|| self.default_text());
-        let mut names = Vec::new();
-        for choice in &choices {
-            names.push(self.shown_name(choice));
-        }
-        let mut choices = choices;
+        let current = match self.inherited_value() {
+            // The value from above stands first, marked with its source, and is not listed again unless held as the
+            // object's own.
+            Some(given) => {
+                entries.retain(|(_, value)| *value != given || own.as_ref() == Some(&given));
+                entries.insert(0, (self.unset_text(), FROM_ABOVE.to_string()));
+                own.unwrap_or_else(|| FROM_ABOVE.to_string())
+            }
+            None => own.or(left_out).unwrap_or_else(|| self.default_text()),
+        };
         if let Some(none) = spec.none_label {
-            choices.insert(0, FROM_ABOVE.to_string());
-            names.insert(0, none.to_string());
+            entries.insert(0, (none.to_string(), FROM_ABOVE.to_string()));
         }
+        let (names, choices) = entries.into_iter().unzip();
         let mut field = field::Field::choice(ChoiceField {
             label: self.label(),
             choices,
             names: Some(names),
             current: &current,
             shown: Some(shown),
+            leaves_out: self.above_value().map(|_| FROM_ABOVE),
             unavailable: self.facts.as_ref().map_or_else(Vec::new, |facts| {
                 facts.unavailable.iter().filter_map(plain::PlainValue::choice_text).collect()
             }),
-            ..ChoiceField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
         self.attach_default_clear(&mut field);

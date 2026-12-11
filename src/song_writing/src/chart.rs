@@ -394,7 +394,7 @@ fn form_of(
         let given = pre_choruses_given(subgenre, kind, drawn, draws);
         (given, VerseLength::MayHalve)
     };
-    let sections: Vec<ChosenSection> = sections.into_iter().map(ChosenSection::of).collect();
+    let sections: Vec<ChosenSection> = sections.into_iter().map(ChosenSection::of_form).collect();
     let returns = VerseReturns::drawn(&sections, length, draws);
     PlannedForm { sections: returns.shortened(sections), plan: SectionPlan { returns, solo } }
 }

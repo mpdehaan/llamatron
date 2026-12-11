@@ -40,6 +40,8 @@ impl SourceWord {
 pub(crate) struct ChoiceWord;
 
 impl ChoiceWord {
+    pub(crate) const GENRE: &'static str = "genre";
+    pub(crate) const SUBGENRE: &'static str = "subgenre";
     pub(crate) const KEY: &'static str = "key";
     pub(crate) const TEMPO: &'static str = "tempo";
     pub(crate) const SCALE: &'static str = "scale";

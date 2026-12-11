@@ -15,18 +15,15 @@ mod composition_panels;
 mod composition_tab;
 mod double_field;
 mod drummer_fields;
-mod entry_field;
 mod form_tab;
 mod genre_tab;
 mod names;
-mod section_drums_field;
-mod song_fields;
 mod state;
 #[cfg(test)]
 mod tests;
 mod touch;
 mod tree;
-mod verse_change_fields;
+mod wizard_ref;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -143,28 +140,18 @@ impl FieldPageContent for SongWizard {
 
     fn form(&self, app: &App) -> Vec<Node> {
         let name = self.song_name(app);
-        let (chart, drawn_key, drawn_scale, drawn_composition) = {
+        let (chart, drawn_composition) = {
             let mut state = self.state.borrow_mut();
-            (
-                state.chart(ChartPurpose::Chosen),
-                state.chart(ChartPurpose::DrawnKey),
-                state.chart(ChartPurpose::DrawnScale),
-                state.chart(ChartPurpose::DrawnComposition),
-            )
+            (state.chart(ChartPurpose::Chosen), state.chart(ChartPurpose::DrawnComposition))
         };
-        let genre = GenreTabInputs {
-            state: &self.state,
-            drawn_key: drawn_key.frame,
-            drawn_scale: drawn_scale.frame.scale,
-            name: &name,
-        };
+        let genre = GenreTabInputs { state: &self.state, name: &name };
         let form = FormTabInputs { state: &self.state, chart: &chart };
         let band = BandTabInputs { state: &self.state, chart: &chart };
         let composition =
             CompositionTabInputs { state: &self.state, chart: &chart, drawn: &drawn_composition };
         let apply = ApplyTabInputs { state: &self.state, chart: &chart, name: &name };
         let tabs = vec![
-            genre_tab(&genre),
+            genre_tab(app, &genre),
             form_tab(app, &form),
             band_tab(app, &band),
             composition_tab(app, &composition),

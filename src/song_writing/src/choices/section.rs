@@ -5,36 +5,46 @@
 //! enters it, its fade and, for a verse that returns, its changes; with whether each player plays in it, and the changes
 //! the wizard drew for it when the form became a person's.
 
-use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
 use crate::chart::{Chart, Fade, Section, SectionKind};
+use crate::choices::{WizardChoicesContext, GAUGED};
 use crate::constants::wizard::ChoiceWord;
 use crate::energy::{LEAST_ENERGY, MOST_ENERGY};
 use crate::form::{FormSection, FEWEST_BARS, MOST_BARS};
-use crate::returns::{SecondChange, VerseChange};
+use crate::returns::{SecondChange, VerseChange, PICKED_CHANGES};
 use crate::writing::fills::SectionEntry;
 use crate::writing::section_drums::DrumShape;
+use crate::writing::subgenre_entry;
 
 /// The kind of section.
 pub static KIND: SettingDeclaration<ChoiceKind<SectionKind>> =
     SettingDeclaration::new(ChoiceWord::KIND, labels::MSG_KIND_LABEL, ChoiceKind::as_written());
+/// How many bars a section lasts where nothing says otherwise: a phrase of eight.
+const USUAL_BARS: i64 = 8;
 /// How many bars the section lasts.
 pub static BARS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     ChoiceWord::BARS,
     labels::MSG_WIZARD_BARS_LABEL,
     WholeKind::between(FEWEST_BARS as i64, MOST_BARS as i64),
-);
+)
+.defaulting_to(USUAL_BARS);
 /// The section's Energy; the arc's where it is left out.
 pub static ENERGY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     ChoiceWord::ENERGY,
     labels::MSG_WIZARD_ENERGY_LABEL,
     WholeKind::between(LEAST_ENERGY, MOST_ENERGY),
-);
+)
+.drawn(GAUGED);
 /// How the drums shape the section; the subgenre's for its kind where it is left out.
 pub static DRUMS: SettingDeclaration<ChoiceKind<DrumShape>> = SettingDeclaration::optional(
     ChoiceWord::DRUMS,
@@ -89,14 +99,120 @@ impl HasSettings for ChosenSection {
     }
 }
 
+impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
+    fn of(settings: Settings) -> ChosenSection {
+        ChosenSection { settings, plays: Vec::new(), drawn_changes: Vec::new() }
+    }
+
+    /// A section's choices, as its panel on the Form tab shows them.
+    fn layout() -> ObjectLayout<ChosenSection, WizardChoicesContext<'a>> {
+        ObjectLayout::column(
+            labels::MSG_WIZARD_FORM_TAB,
+            vec![
+                ObjectSetting::of(&KIND),
+                ObjectSetting::of(&BARS),
+                ObjectSetting::of(&ENERGY).from_above(InheritedFrom::Arc, arc_energy),
+                ObjectSetting::of(&ENTERS)
+                    .when_in(is_joined)
+                    .from_above(InheritedFrom::Energy, joined_entry),
+                ObjectSetting::of(&FADE),
+                ObjectSetting::of(&DRUMS).from_above(InheritedFrom::Subgenre, subgenre_drums),
+                ObjectSetting::of(&CHANGE)
+                    .when_in(returns_changed)
+                    .offering(picked_changes)
+                    .from_above(InheritedFrom::Subgenre, drawn_change),
+                ObjectSetting::of(&SECOND_CHANGE)
+                    .when_in(returns_changed)
+                    .from_above(InheritedFrom::Subgenre, drawn_second_change),
+            ],
+        )
+    }
+}
+
+/// The Energy the arc gives the section.
+fn arc_energy(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
+    at.section().map_or(PlainValue::Nothing, |section| PlainValue::Whole(section.energy))
+}
+
+/// Whether a section comes before the section, so that the band crosses into it.
+fn is_joined(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> bool {
+    subgenre_entry(at.chart, at.place).is_some()
+}
+
+/// How the band crosses into the section: by the fill its join asks for.
+fn joined_entry(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
+    word_or_nothing(subgenre_entry(at.chart, at.place))
+}
+
+/// The shape the subgenre gives the section's drums.
+fn subgenre_drums(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
+    word_or_nothing(at.section().map(|section| {
+        let pre_chorus = at.chart.subgenre_draws.pre_chorus_drums;
+        DrumShape::given(section.part, section.bars(), pre_chorus)
+    }))
+}
+
+fn returns_changed(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> bool {
+    at.returns_changed()
+}
+
+/// The changes a person picks a returning verse's first from: half its length is not offered, since a verse's Bars
+/// makes its length.
+fn picked_changes(_: &ChosenSection, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+    PICKED_CHANGES.iter().map(|change| shown_word(*change)).collect()
+}
+
+/// The first change the wizard draws for the returning verse.
+fn drawn_change(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
+    let drawn = at.drawn_changes().first().copied();
+    word_or_nothing(Some(drawn.unwrap_or(VerseChange::NewPickups)))
+}
+
+/// The second change the wizard draws for the returning verse, or none.
+fn drawn_second_change(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> PlainValue {
+    let drawn = at.drawn_changes().get(1).copied();
+    word_or_nothing(Some(drawn.map_or(SecondChange::Nothing, SecondChange::Also)))
+}
+
+/// A closed set's value as a row takes it, by its word; nothing for none.
+fn word_or_nothing<W: ClosedSet>(value: Option<W>) -> PlainValue {
+    value.map_or(PlainValue::Nothing, |value| PlainValue::Text(value.word().to_string()))
+}
+
+/// A closed set's value offered by its word, shown by it.
+fn shown_word<W: ClosedSet>(value: W) -> ShownChoice {
+    ShownChoice::word(value.word(), value.word().to_string())
+}
+
+impl WizardChoicesContext<'_> {
+    /// The section of the song as written at the context's place.
+    fn section(&self) -> Option<&Section> {
+        self.chart.sections.get(self.place)
+    }
+
+    /// Whether the section is a verse that returns with its notes changed: a verse after the first, in a song whose
+    /// main tune is not the verse's, since that tune's hook never changes.
+    fn returns_changed(&self) -> bool {
+        let main_tune_part = self.chart.chorus.as_ref().map(|tune| tune.part);
+        self.section().is_some_and(|section| {
+            section.part == SectionKind::Verse
+                && section.number > 1
+                && main_tune_part != Some(SectionKind::Verse)
+        })
+    }
+
+    /// The changes the wizard draws for the section as a returning verse.
+    fn drawn_changes(&self) -> &[VerseChange] {
+        self.section()
+            .map_or(&[], |section| self.chart.verse_returns.drawn_of_verse(section.number))
+    }
+}
+
 impl ChosenSection {
     /// A section of a form's kind and bars, everything else left to the wizard.
-    pub fn of(section: FormSection) -> ChosenSection {
-        let mut chosen = ChosenSection {
-            settings: Settings::default(),
-            plays: Vec::new(),
-            drawn_changes: Vec::new(),
-        };
+    pub fn of_form(section: FormSection) -> ChosenSection {
+        let mut chosen =
+            <ChosenSection as HasLayout<WizardChoicesContext<'_>>>::of(Settings::default());
         // A form's section is a kind of section and bars within a section's limits, so neither is refused.
         let _ = chosen.set(&KIND, Some(section.part));
         let _ = chosen.set(&BARS, Some(section.bars as i64));
@@ -106,7 +222,8 @@ impl ChosenSection {
     /// A section of a written song as a person's own: its kind, bars, players, drums, entry and fade as the song has
     /// them, and the changes the wizard drew for it; its Energy left to the arc.
     pub fn as_written(section: &Section, chart: &Chart) -> ChosenSection {
-        let mut own = ChosenSection::of(FormSection { part: section.part, bars: section.bars() });
+        let mut own =
+            ChosenSection::of_form(FormSection { part: section.part, bars: section.bars() });
         own.plays = section.plays.clone();
         own.drawn_changes = chart.verse_returns.drawn_of(section).to_vec();
         // The song's own drums, entry and fade are values a section takes, so none is refused.

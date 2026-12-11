@@ -2,38 +2,23 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The song wizard's Form tab: a tree of the song, a node a section with its bars and its Energy, and `+ (New)`,
-//! beside the panel of the node under the cursor. The song's panel holds its arc and Contrast and sums it up; a
-//! section's holds its kind, bars, chords, Energy and who plays in it.
+//! beside the panel of the node under the cursor. The song's panel holds its arc, Contrast and contrasts and sums it
+//! up; a section's holds its choices, its chords and who plays in it.
 
 use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_song_writing::chart::{Chart, SectionKind};
-use llamatron_song_writing::choices::section::{self, ChosenSection};
-use llamatron_song_writing::choices::{ARC, CONTRAST};
-use llamatron_song_writing::energy::{
-    Arc, LEAST_CONTRAST, LEAST_ENERGY, MOST_CONTRAST, MOST_ENERGY,
-};
-use llamatron_song_writing::form::{FEWEST_BARS, MOST_BARS};
 
 use super::chords_row::chords_field;
-use super::entry_field::{entry_field, fade_field};
 use super::names::{from, section_name};
-use super::section_drums_field::section_drums_field;
-use super::song_fields::song_choice_fields;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
-use super::verse_change_fields::verse_change_fields;
+use super::wizard_ref::WizardRef;
 use super::SharedState;
-use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
-use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
-use crate::fields::marked_choice::MarkedChoice;
+use crate::fields::field::{Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::page::clock_from_rational;
 use crate::prelude::*;
-use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::controls::tree_node::NodeFigures;
 
@@ -42,6 +27,8 @@ const BEATS_IN_A_BAR: i128 = 4;
 const SECONDS_A_MINUTE: i128 = 60;
 /// The node the song's own settings hold, first in the tree.
 const SONG_NODE: usize = 0;
+/// The section's fields its chords stand after: its kind and its bars.
+const FIELDS_BEFORE_CHORDS: usize = 2;
 
 /// What the Form tab shows: the page's state and the chart of the song as chosen.
 pub(super) struct FormTabInputs<'a> {
@@ -49,7 +36,7 @@ pub(super) struct FormTabInputs<'a> {
     pub(super) chart: &'a Chart,
 }
 
-/// A section's place in the form, and the page's state its panel changes.
+/// A section's place in the form, and the page's state its Who plays changes.
 #[derive(Clone)]
 struct SectionPlace {
     state: SharedState,
@@ -57,36 +44,9 @@ struct SectionPlace {
 }
 
 impl SectionPlace {
-    fn change(&self, change: impl FnOnce(&mut ChosenSection) -> Result<(), Refusal>) {
-        self.state.borrow_mut().change_section(self.place, change);
-    }
-
-    fn choose_kind(&self, edit: &Edit) {
-        let Edit::Choice(chosen) = edit else { return };
-        if let Some(part) = SectionKind::from_word(chosen) {
-            self.change(|own| own.set(&section::KIND, Some(part)));
-        }
-    }
-
-    fn choose_bars(&self, edit: &Edit) {
-        if let Edit::Number(bars) = edit {
-            self.change(|own| own.set(&section::BARS, Some(*bars)));
-        }
-    }
-
-    fn set_energy(&self, energy: Option<i64>) {
-        self.change(|own| own.set(&section::ENERGY, energy));
-    }
-
-    fn choose_energy(&self, edit: &Edit) {
-        if let Edit::Number(energy) = edit {
-            self.set_energy(Some(*energy));
-        }
-    }
-
     /// Sets whether a player plays in the section, or gives it back to the Energy with None.
     fn set_plays(&self, slot: MemberSlot, chosen: Option<bool>) {
-        self.change(|own| {
+        self.state.borrow_mut().change_section(self.place, |own| {
             slot.set(&mut own.plays, chosen);
             Ok(())
         });
@@ -117,59 +77,6 @@ struct MemberInSection<'a> {
     chosen: Option<bool>,
 }
 
-/// A number drawn as a gauge with its value, and where the value comes from until a person sets it.
-fn gauge_text(number: i64, lowest: i64, highest: i64, value: &str) -> String {
-    let steps = (highest - lowest).max(1) as usize;
-    bounded_gauge_text(&BoundedNumber {
-        number,
-        lowest,
-        highest,
-        value,
-        layout: GaugeLayout::Bare(steps),
-    })
-}
-
-fn choose_contrast(state: &SharedState, edit: &Edit) {
-    if let Edit::Number(contrast) = edit {
-        state.borrow_mut().change(|choices| choices.set(&CONTRAST, Some(*contrast)));
-    }
-}
-
-fn arc_field(state: &SharedState) -> Field {
-    let choices = state.borrow().choices().clone();
-    let given = (choices.subgenre().usual_arc(), choices.own(&ARC));
-    let changed = state.clone();
-    MarkedChoice::of_set(&ARC, InheritedFrom::Subgenre, given, Arc::ALL)
-        .writing(move |arc| changed.borrow_mut().change(|choices| choices.set(&ARC, arc)))
-}
-
-fn contrast_field(state: &SharedState) -> Field {
-    let choices = state.borrow().choices().clone();
-    let contrast = choices.own(&CONTRAST);
-    let number = contrast.unwrap_or(choices.subgenre().contrast.energy_contrast());
-    let value = match contrast {
-        Some(_) => number.to_string(),
-        None => from(InheritedFrom::Subgenre, &number.to_string()),
-    };
-    let changed = state.clone();
-    let cleared = state.clone();
-    let field = Field::number(NumberField {
-        label: labels::MSG_WIZARD_CONTRAST_LABEL,
-        number: Some(number),
-        lowest: Some(LEAST_CONTRAST),
-        highest: Some(MOST_CONTRAST),
-        start: number,
-        shown: Some(gauge_text(number, LEAST_CONTRAST, MOST_CONTRAST, &value)),
-        ..NumberField::default()
-    })
-    .on_change(move |_, edit| choose_contrast(&changed, edit))
-    .on_clear(move |_| cleared.borrow_mut().change(|choices| choices.set(&CONTRAST, None)));
-    match contrast {
-        Some(_) => field.with_clear(Clearing::Reset),
-        None => field,
-    }
-}
-
 /// The song's length in time at its tempo.
 pub(super) fn song_time(chart: &Chart) -> String {
     let beats = chart.bars() as i128 * BEATS_IN_A_BAR;
@@ -196,58 +103,15 @@ fn song_summary(chart: &Chart) -> Vec<String> {
     lines
 }
 
-fn song_panel(view: &FormTabInputs<'_>) -> TabColumn {
-    let mut fields = vec![arc_field(view.state), contrast_field(view.state)];
-    fields.extend(song_choice_fields(view.state, view.chart));
+/// The fields a place's object places on the Form tab, as the shared builder draws them.
+fn placed_fields(app: &App, place: &WizardRef) -> Vec<Field> {
+    let tab = place.tab(app, labels::MSG_WIZARD_FORM_TAB).unwrap_or_default();
+    tab.columns.into_iter().flat_map(|column| column.fields).collect()
+}
+
+fn song_panel(app: &App, view: &FormTabInputs<'_>) -> TabColumn {
+    let fields = placed_fields(app, &WizardRef::song(view.state));
     TabColumn::panel(labels::MSG_WIZARD_SONG_HEADING, fields).with_remarks(song_summary(view.chart))
-}
-
-fn kind_field(section: &SectionPlace, part: SectionKind) -> Field {
-    let choices = SectionKind::WORDS.iter().map(|word| word.to_string()).collect();
-    let changed = section.clone();
-    Field::choice(ChoiceField {
-        label: labels::MSG_KIND_LABEL,
-        choices,
-        current: part.word(),
-        ..ChoiceField::default()
-    })
-    .on_change(move |_, edit| changed.choose_kind(edit))
-}
-
-fn bars_field(section: &SectionPlace, bars: usize) -> Field {
-    let changed = section.clone();
-    Field::number(NumberField {
-        label: labels::MSG_WIZARD_BARS_LABEL,
-        number: Some(bars as i64),
-        lowest: Some(FEWEST_BARS as i64),
-        highest: Some(MOST_BARS as i64),
-        start: bars as i64,
-        ..NumberField::default()
-    })
-    .on_change(move |_, edit| changed.choose_bars(edit))
-}
-
-fn energy_field(section: &SectionPlace, energy: i64, is_own: bool) -> Field {
-    let value =
-        if is_own { energy.to_string() } else { from(InheritedFrom::Arc, &energy.to_string()) };
-    let changed = section.clone();
-    let cleared = section.clone();
-    let field = Field::number(NumberField {
-        label: labels::MSG_WIZARD_ENERGY_LABEL,
-        number: Some(energy),
-        lowest: Some(LEAST_ENERGY),
-        highest: Some(MOST_ENERGY),
-        start: energy,
-        shown: Some(gauge_text(energy, LEAST_ENERGY, MOST_ENERGY, &value)),
-        ..NumberField::default()
-    })
-    .on_change(move |_, edit| changed.choose_energy(edit))
-    .on_clear(move |_| cleared.set_energy(None));
-    if is_own {
-        field.with_clear(Clearing::Reset)
-    } else {
-        field
-    }
 }
 
 /// One player's toggle in a section's Who plays, showing where its value comes from until a person sets it.
@@ -298,21 +162,11 @@ fn who_plays_fields(app: &App, view: &FormTabInputs<'_>, section: &SectionPlace)
 fn section_panel(app: &App, view: &FormTabInputs<'_>, place: usize) -> Option<TabColumn> {
     let chart = view.chart;
     let played = chart.sections.get(place)?;
-    let is_own = view
-        .state
-        .borrow()
-        .choices()
-        .form()
-        .and_then(|form| form.get(place))
-        .is_some_and(|own| own.own(&section::ENERGY).is_some());
+    let mut fields = placed_fields(app, &WizardRef::section(view.state, place));
+    let chords = chords_field(view.state, chart, place);
+    let at = FIELDS_BEFORE_CHORDS.min(fields.len());
+    fields.splice(at..at, chords);
     let section = SectionPlace { state: view.state.clone(), place };
-    let mut fields = vec![kind_field(&section, played.part), bars_field(&section, played.bars())];
-    fields.extend(chords_field(view.state, chart, place));
-    fields.push(energy_field(&section, played.energy, is_own));
-    fields.extend(entry_field(view.state, chart, place));
-    fields.extend(fade_field(view.state, chart, place));
-    fields.extend(section_drums_field(view.state, chart, place));
-    fields.extend(verse_change_fields(view.state, chart, place));
     fields.extend(who_plays_fields(app, view, &section));
     let heading = section_name(&chart.sections, played).to_uppercase();
     Some(TabColumn::panel(&heading, fields))
@@ -345,7 +199,7 @@ pub(super) fn form_tab(app: &App, view: &FormTabInputs<'_>) -> FieldTab {
     let nodes = form_nodes(view.chart);
     let chosen = rows.chosen(nodes.len());
     let panel = match chosen {
-        SONG_NODE => Some(song_panel(view)),
+        SONG_NODE => Some(song_panel(app, view)),
         node => section_panel(app, view, node - 1),
     };
     let mut tab = rows.tab(labels::MSG_WIZARD_FORM_TAB, nodes, panel);

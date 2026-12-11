@@ -16,7 +16,6 @@ use llamatron_song_writing::choices::member::MemberChoices;
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{WizardChoices, KEY, SCALE};
 use llamatron_song_writing::genres::SUBGENRES;
-use llamatron_song_writing::subgenre::Subgenre;
 
 use super::composition_editing::TuneEdit;
 use crate::keys::stepping::StepWay;
@@ -122,15 +121,6 @@ impl WizardState {
         self.change(|choices| choices.player_mut(player).map_or(Ok(()), change));
     }
 
-    /// Starts again from a subgenre, leaving everything to it, under the same take's seed.
-    pub(super) fn set_subgenre(&mut self, subgenre: &'static Subgenre) {
-        let seed = self.choices.seed();
-        self.change(|choices| {
-            *choices = WizardChoices::new(subgenre, seed);
-            Ok(())
-        });
-    }
-
     pub(super) fn set_editing(&mut self, editing: Option<TuneEdit>) {
         self.editing = editing;
     }
@@ -226,7 +216,7 @@ impl WizardState {
         let Some(model) = form.get(like.min(last)) else {
             return 0;
         };
-        form.push(ChosenSection::of(model.section()));
+        form.push(ChosenSection::of_form(model.section()));
         let added = form.len() - 1;
         self.set_form(form);
         added

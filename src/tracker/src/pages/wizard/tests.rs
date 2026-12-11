@@ -192,6 +192,25 @@ fn a_stepped_key_is_given_back_to_the_subgenre_by_bksp_or_by_picking_the_marked_
 }
 
 #[test]
+fn bksp_on_the_genre_gives_the_first_genre_and_starts_every_choice_again() {
+    let mut tracker = Scenario::TWO_TRACKS.on_wizard();
+    let first = SUBGENRES[0];
+    go_to(&mut tracker, &[labels::MSG_WIZARD_KEY_LABEL]);
+    press(&mut tracker, &Keys::MORE);
+    go_to(&mut tracker, &[labels::MSG_GENRE_LABEL]);
+    assert!(Screen::of(&tracker).has_key_labeled(&Keys::CLEAR, legends::LegendWord::RESET));
+    press(&mut tracker, &Keys::MORE);
+    assert_ne!(shown(&tracker, labels::MSG_GENRE_LABEL), first.genre);
+    press(&mut tracker, &Keys::CLEAR);
+    assert_eq!(shown(&tracker, labels::MSG_GENRE_LABEL), first.genre);
+    go_to(&mut tracker, &[labels::MSG_SUBGENRE_LABEL]);
+    assert_eq!(shown(&tracker, labels::MSG_SUBGENRE_LABEL), first.name);
+    go_to(&mut tracker, &[labels::MSG_WIZARD_KEY_LABEL]);
+    let key = shown(&tracker, labels::MSG_WIZARD_KEY_LABEL);
+    assert!(key.ends_with(&mark_of(InheritedFrom::Subgenre)), "{key}");
+}
+
+#[test]
 fn a_chosen_scale_is_the_one_the_apply_tab_names() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
     let label = labels::MSG_SCALE_LABEL;
