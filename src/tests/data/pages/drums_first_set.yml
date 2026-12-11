@@ -3,7 +3,7 @@ patterns:
     steps: 4
   - name: beat
     steps: 4
-    drum: true
+    track_type: drum
 songs:
   - name: song
     tracks:

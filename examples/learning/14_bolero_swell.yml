@@ -47,7 +47,7 @@ scales:
 patterns:
   - name: snare
     steps: 24
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [D, ~, ~, D, D, D, D, ~, D, ~, D, D, D, ~, ~, D, D, D, D, ~, D, D, D, D]
@@ -75,7 +75,7 @@ patterns:
     tie: [false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true]
   - name: final_snare
     steps: 24
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/4
     degree: [D, ~, ~, D, ~, ~, D, ~, ~, D, ~, ~, D, D, D, D, D, D, D, D, D, D, D, D]

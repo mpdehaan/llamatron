@@ -7,13 +7,13 @@ scales:
 patterns:
   - name: beat
     steps: 4
-    kit: true
+    track_type: kit
     voices:
       - { sound: 38, velocity: [~, 112, ~, ~] }
       - { sound: 81, velocity: [90, ~, ~, ~] }
   - name: sampled beat
     steps: 4
-    kit: true
+    track_type: kit
 songs:
   - name: song
     tempo: 120

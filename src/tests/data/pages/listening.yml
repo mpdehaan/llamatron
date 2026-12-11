@@ -6,7 +6,7 @@ patterns:
   - { name: shared tune, steps: 4, degree: [1, 2, 3, 4] }
   - { name: bass line, steps: 4, degree: [1, 1, 1, 1] }
   - { name: unused tune, steps: 4, degree: [5, 5, 5, 5] }
-  - { name: unused beat, drum: true, steps: 4, degree: [C, C, C, C] }
+  - { name: unused beat, track_type: drum, steps: 4, degree: [C, C, C, C] }
 songs:
   - name: song
     scale: c_major

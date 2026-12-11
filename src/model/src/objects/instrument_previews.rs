@@ -19,7 +19,9 @@ use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
-use crate::file::constants::file_format::{ChordSymbol, PatternRowWords, PatternWords, ScaleWords};
+use crate::file::constants::file_format::{
+    ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
+};
 use crate::objects::named::NamedScale;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
@@ -132,7 +134,7 @@ fn drum_preview() -> Data {
     let degrees = (0..PREVIEW_STEPS)
         .map(|step| if step % QUARTER_STEPS == 0 { Data::text(PREVIEW_ROOT) } else { Data::Null })
         .collect();
-    data.set(PatternWords::DRUM, Data::Bool(true));
+    data.set(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::DRUM));
     data.set(PatternRowWords::DEGREE, Data::List(degrees));
     data
 }
@@ -165,7 +167,7 @@ impl BeatSound {
 
 fn kit_preview() -> Data {
     let mut data = sixteenths();
-    data.set(PatternWords::KIT, Data::Bool(true));
+    data.set(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::KIT));
     let voices = BEAT.iter().map(BeatSound::to_data).collect();
     data.set(PatternWords::VOICES, Data::List(voices));
     data

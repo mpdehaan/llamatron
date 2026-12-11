@@ -7,7 +7,7 @@ patterns:
     steps: 4
     degree: [1, 1, 1, 1]
   - name: beat
-    drum: true
+    track_type: drum
     steps: 4
     degree: [C, C, C, C]
 songs:

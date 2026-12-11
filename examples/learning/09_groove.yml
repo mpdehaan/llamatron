@@ -51,7 +51,7 @@ scales:
 patterns:
   - name: kick_snare
     steps: 8
-    drum: true
+    track_type: drum
     group: drums
     step_size: 1/8
     degree: [C, ~, D, ~, C, ~, D, ~]
@@ -59,7 +59,7 @@ patterns:
     velocity: [120, ~, 110, ~, 112, ~, 110, ~]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]

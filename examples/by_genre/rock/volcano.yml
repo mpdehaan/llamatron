@@ -57,7 +57,7 @@ scales:
 patterns:
   - name: hit kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -65,7 +65,7 @@ patterns:
     velocity: [118, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: hit crash
     steps: 16
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]

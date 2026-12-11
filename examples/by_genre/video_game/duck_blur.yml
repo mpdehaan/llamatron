@@ -123,14 +123,14 @@ patterns:
     velocity: [120, 96, 110, 96, 116, 96, 110, 100]
   - name: intro beat
     steps: 16
-    kit: true
+    track_type: kit
     group: drums
     step_size: 1/16
     voices:
       - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
   - name: verse beat
     steps: 16
-    kit: true
+    track_type: kit
     group: drums
     step_size: 1/16
     voices:
@@ -139,7 +139,7 @@ patterns:
       - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
   - name: lift beat
     steps: 16
-    kit: true
+    track_type: kit
     group: drums
     step_size: 1/16
     voices:
@@ -148,7 +148,7 @@ patterns:
       - { sound: 42, velocity: [92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~, 92, ~, 70, ~] }
   - name: busy beat
     steps: 16
-    kit: true
+    track_type: kit
     group: drums
     step_size: 1/16
     voices:
@@ -157,7 +157,7 @@ patterns:
       - { sound: 42, velocity: [96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60, 96, 60, 78, 60] }
   - name: chorus beat
     steps: 16
-    kit: true
+    track_type: kit
     group: drums
     step_size: 1/16
     voices:

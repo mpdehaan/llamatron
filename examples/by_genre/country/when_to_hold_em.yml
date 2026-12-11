@@ -60,7 +60,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -68,7 +68,7 @@ patterns:
     velocity: [82, ~, ~, ~, ~, ~, ~, ~, 82, ~, ~, ~, ~, ~, ~, ~]
   - name: brush
     steps: 16
-    drum: true
+    track_type: drum
     group: brush
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, D, ~, ~, ~, ~, ~, D, ~, D, ~]
@@ -76,7 +76,7 @@ patterns:
     velocity: [~, ~, ~, ~, 70, ~, 44, ~, ~, ~, ~, ~, 70, ~, 44, ~]
   - name: clap
     steps: 16
-    drum: true
+    track_type: drum
     group: clap
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]

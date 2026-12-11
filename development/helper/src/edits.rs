@@ -17,6 +17,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::objects::setlist::generator_sections;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
@@ -290,7 +291,6 @@ pub(super) fn song_edits(
 fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &str) -> Vec<Data> {
     use llamatron_model::objects::instrument::Instrument;
     use llamatron_model::objects::song::NewTrack;
-    use llamatron_model::objects::track_type::TrackType;
     let at_the_end = NewTrack {
         name: edits::ADDED,
         place: None,
@@ -706,17 +706,22 @@ fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEdit
         .map_err(RefusalWithNearest::without_nearest)
 }
 
-/// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
+/// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes;
+/// a kit pattern stays a kit pattern.
 fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
+    let other = match from.original.kind() {
+        TrackType::Normal => TrackType::Drum,
+        TrackType::Drum => TrackType::Normal,
+        TrackType::Kit => TrackType::Kit,
+    };
     let pitches = PITCH_ROWS
         .iter()
         .filter(|row| **row != PatternRowWords::OCTAVE);
     let mut rows: Vec<&str> = pitches.copied().collect();
     rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
     pattern.clear_rows(&rows);
-    let becomes_drum = !from.original.is_drum();
     pattern
-        .set_drum(Some(becomes_drum))
+        .set_track_type(Some(other))
         .map_err(RefusalWithNearest::without_nearest)
 }
 

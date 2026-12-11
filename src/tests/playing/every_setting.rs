@@ -40,10 +40,9 @@ const A_QUARTER: &str = "1/4";
 /// a loop on the scene's only clip leaves the scene no end, a drum pattern's steps are drum notes and a kit pattern's are
 /// hits, never degrees, and a morph's style is refused without the pattern it morphs into, which the morph's own tests
 /// write together.
-const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 4] = [
+const REFUSED_BY_THE_SMALL_SET: [(&str, &str); 3] = [
     ("Clip", file_format::ClipSlotWords::LOOP),
-    ("Pattern", file_format::PatternWords::DRUM),
-    ("Pattern", file_format::PatternWords::KIT),
+    ("Pattern", file_format::TrackWords::TRACK_TYPE),
     ("Clip", file_format::ClipSlotWords::MORPH_STYLE),
 ];
 

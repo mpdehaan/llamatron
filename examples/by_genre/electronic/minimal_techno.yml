@@ -10,13 +10,13 @@ scales:
 patterns:
   - name: kick
     steps: 4
-    drum: true
+    track_type: drum
     group: kick
     degree: [C, ~, ~, ~]
     octave: [3, ~, ~, ~]
   - name: hat
     steps: 2
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/8
     degree: [~, F]
@@ -45,7 +45,7 @@ patterns:
     octave: [5, ~, ~, 5, ~, ~, 5, ~, ~, ~, 5, ~, 5, ~, ~, ~]
   - name: clap
     steps: 16
-    drum: true
+    track_type: drum
     group: clap
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
     accidental: [~, ~, ~, ~, "#", ~, ~, ~, ~, ~, ~, ~, "#", ~, ~, ~]
@@ -74,7 +74,7 @@ patterns:
     octave: [5, ~, ~, 5, ~, ~, 5, ~, ~, ~, 6, ~, 5, ~, 5, ~]
   - name: hat_loose
     steps: 4
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/8
     degree: [~, F, ~, F]

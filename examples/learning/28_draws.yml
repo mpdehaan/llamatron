@@ -149,7 +149,7 @@ patterns:
     dd_note: [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, C, ~, ~, ~, ~]
@@ -157,7 +157,7 @@ patterns:
     velocity: [100, ~, ~, ~, ~, ~, 90, ~, 100, ~, ~, 90, ~, ~, ~, ~]
   - name: counting kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, C, ~, ~, ~, ~]

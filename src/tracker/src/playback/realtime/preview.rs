@@ -598,7 +598,7 @@ fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
     Data::map_of(vec![
         (PatternWords::STEPS, Data::Whole(1)),
         (PatternWords::STEP_SIZE, Data::text(HIT_STEP_SIZE)),
-        (PatternWords::KIT, Data::Bool(true)),
+        (file_format::TrackWords::TRACK_TYPE, Data::text(TrackType::Kit.word())),
         (PatternWords::VOICES, Data::List(vec![voice])),
     ])
 }
@@ -613,7 +613,7 @@ fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
     let mut data = Data::Map(Vec::new());
     data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
     data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
-    data.set(PatternWords::DRUM, Data::Bool(true));
+    data.set(file_format::TrackWords::TRACK_TYPE, Data::text(TrackType::Drum.word()));
     data.set(
         file_format::PatternRowWords::DEGREE,
         Data::List(names.iter().map(|name| Data::text(&name[..1])).collect()),

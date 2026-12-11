@@ -50,7 +50,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -58,7 +58,7 @@ patterns:
     velocity: [100, ~, ~, ~, 100, ~, ~, ~, 100, ~, ~, ~, 100, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -66,7 +66,7 @@ patterns:
     velocity: [~, ~, ~, ~, 92, ~, ~, ~, ~, ~, ~, ~, 92, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -75,7 +75,7 @@ patterns:
     velocity: [68, 39, 62, 39, 68, 39, 62, 39, 68, 39, 62, 39, 68, 39, 62, 39]
   - name: block
     steps: 16
-    drum: true
+    track_type: drum
     group: block
     step_size: 1/16
     degree: [E, ~, ~, E, ~, ~, E, ~, E, ~, ~, E, ~, ~, E, ~]

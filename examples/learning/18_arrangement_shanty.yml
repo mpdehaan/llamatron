@@ -85,14 +85,14 @@ patterns:
     grab: [true, false, true, true]
   - name: stomp
     steps: 2
-    drum: true
+    track_type: drum
     group: stomp
     step_size: 1/4
     degree: [C, ~]
     octave: [3, ~]
   - name: clap
     steps: 2
-    drum: true
+    track_type: drum
     group: clap
     step_size: 1/4
     degree: [~, D]

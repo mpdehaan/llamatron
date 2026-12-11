@@ -44,7 +44,7 @@ scales:
 patterns:
   - name: rim
     steps: 16
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -53,7 +53,7 @@ patterns:
     velocity: [~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~]
   - name: shaker
     steps: 16
-    drum: true
+    track_type: drum
     group: shaker
     step_size: 1/16
     degree: [A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~]
@@ -62,7 +62,7 @@ patterns:
     velocity: [58, ~, 34, ~, 52, ~, 34, ~, 55, ~, 34, ~, 52, ~, 34, ~]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]

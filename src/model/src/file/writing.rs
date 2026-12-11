@@ -11,8 +11,8 @@ use llamatron_strings::characters::NEWLINE;
 
 use crate::constants::characters;
 use crate::file::constants::file_format::{
-    FileLayout, PatternWords, SetSectionWords, SetlistWords, SongWords, OPEN_GENERATOR_TYPES,
-    PATTERN_ROWS,
+    FileLayout, PatternWords, SetSectionWords, SetlistWords, SongWords, TrackWords,
+    OPEN_GENERATOR_TYPES, PATTERN_ROWS,
 };
 use crate::file::constants::yaml_words;
 use crate::file::data::loading::load;
@@ -25,8 +25,6 @@ const EMPTY_MAP: &str = "{}";
 /// The comma between the items of a list or a map written on one line.
 const FLOW_JOIN: &str = ", ";
 const NULL: &str = "~";
-/// The settings that mark a pattern's kind, each written only where it is on.
-const KIND_SETTINGS: [&str; 2] = [PatternWords::DRUM, PatternWords::KIT];
 /// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
 const ITEM_DEPTH: usize = 2;
 const CLIP_DEPTH: usize = 3;
@@ -69,6 +67,7 @@ const SONG_SETTINGS: &[&str] = &[
 ];
 
 const PATTERN_SETTINGS: &[&str] = &[
+    TrackWords::TRACK_TYPE,
     PatternWords::GROUP,
     PatternWords::STEP_SIZE,
     PatternWords::TIME_SIGNATURE,
@@ -196,11 +195,6 @@ fn pattern_lines(pattern: &Data) -> Vec<String> {
     let steps = pattern.get(PatternWords::STEPS).cloned().unwrap_or(Data::Null);
     // The steps are written as plain text, not as YAML.
     let mut lines = vec![setting(PatternWords::STEPS, &as_written(&steps))];
-    for kind in KIND_SETTINGS {
-        if truthy(pattern.get(kind)) {
-            lines.push(setting(kind, yaml_words::TRUE));
-        }
-    }
     for key in PATTERN_SETTINGS {
         if truthy(pattern.get(key)) {
             lines.push(setting(key, &text(pattern.get(key).unwrap_or(&Data::Null))));

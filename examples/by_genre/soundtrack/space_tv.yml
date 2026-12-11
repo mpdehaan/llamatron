@@ -47,7 +47,7 @@ scales:
 patterns:
   - name: march
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [D, ~, ~, D, D, ~, D, ~, D, ~, ~, D, D, ~, D, D]
@@ -55,7 +55,7 @@ patterns:
     velocity: [70, ~, ~, 70, 70, ~, 70, ~, 70, ~, ~, 70, 70, ~, 70, 70]
   - name: cymbal
     steps: 16
-    drum: true
+    track_type: drum
     group: cymbal
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -64,7 +64,7 @@ patterns:
     velocity: [96, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: roll
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [D, D, D, D, D, D, D, D, D, D, D, D, D, D, D, D]

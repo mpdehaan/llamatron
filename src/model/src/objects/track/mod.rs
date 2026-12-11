@@ -20,7 +20,7 @@ use llamatron_strings::{errors, named};
 
 pub use self::settings::{
     TrackContext, ACCENT, BUILT_IN, CC, CHAINS, DEFAULT_VELOCITY, GROOVE, HIGHEST_OCTAVE,
-    LOWEST_OCTAVE, MUTE, SOLO, TRACK_TYPE, TRANSPOSE, VELOCITY,
+    LOWEST_OCTAVE, MUTE, SOLO, TRANSPOSE, VELOCITY,
 };
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
@@ -29,7 +29,7 @@ use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
-use crate::objects::track_type::TrackType;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
 
 /// A track's settings and its instrument.

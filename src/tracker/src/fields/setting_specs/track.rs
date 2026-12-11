@@ -11,7 +11,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE_NAMES};
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE, TRACK_TYPE_NAMES};
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages};
 
@@ -26,7 +26,7 @@ use crate::widgets::controls::from_above::{Above, InheritedLabel};
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(track::TRACK_TYPE.id(), labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(TRACK_TYPE.id(), labels::MSG_KIND_LABEL)
     },
     SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
     SettingSpec {

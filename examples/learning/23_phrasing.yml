@@ -86,14 +86,14 @@ patterns:
     tie: [false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false]
   - name: kick
     steps: 8
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/8
     degree: [C, ~, ~, C, C, ~, ~, ~]
     octave: [3, ~, ~, 3, 3, ~, ~, ~]
   - name: snare
     steps: 8
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/8
     degree: [~, ~, D, ~, ~, ~, D, ~]
@@ -101,7 +101,7 @@ patterns:
     velocity: [~, ~, 84, ~, ~, ~, 90, ~]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]

@@ -39,7 +39,7 @@ use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
 use crate::objects::track::{self, Track};
-use crate::objects::track_type::TrackType;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
@@ -689,7 +689,7 @@ impl Song {
 
     /// The type of a track by its name; Normal where the song holds no such track.
     pub fn track_type(&self, name: &str) -> TrackType {
-        self.track(name).map_or(TrackType::Normal, |track| track.get(&track::TRACK_TYPE))
+        self.track(name).map_or(TrackType::Normal, |track| track.get(&TRACK_TYPE))
     }
 
     pub fn track_names(&self) -> Vec<&str> {
@@ -786,7 +786,7 @@ impl Song {
         let engine = instrument.get(&SOUND_ENGINE);
         if engine != before {
             self.refuse_engine(track, engine)?;
-            instrument.start_engine(held.get(&track::TRACK_TYPE));
+            instrument.start_engine(held.get(&TRACK_TYPE));
         }
         if engine != before && engine == SoundEngine::OtherTrack {
             let usable = self.tracks_to_use(track);

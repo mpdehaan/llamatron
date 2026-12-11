@@ -36,7 +36,7 @@ scales:
 patterns:
   - name: hats plain
     steps: 16
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -44,7 +44,7 @@ patterns:
     octave: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
   - name: hats on the beat
     steps: 16
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -53,7 +53,7 @@ patterns:
     accent: [true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false]
   - name: hats off the beat
     steps: 16
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -62,7 +62,7 @@ patterns:
     accent: [false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false]
   - name: hats in threes
     steps: 16
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -71,14 +71,14 @@ patterns:
     accent: [true, false, false, true, false, false, true, false, false, true, false, false, true, false, true, false]
   - name: snare plain
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, D, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D]
     octave: [~, ~, 3, ~, 3, ~, ~, 3, ~, 3, ~, ~, 3, ~, ~, 3]
   - name: snare backbeat
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, D, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D]
@@ -86,7 +86,7 @@ patterns:
     accent: [false, false, false, false, true, false, false, false, false, false, false, false, true, false, false, false]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, ~, ~]

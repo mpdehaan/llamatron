@@ -48,7 +48,7 @@ scales:
 patterns:
   - name: kick
     steps: 32
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, ~, ~]
@@ -56,7 +56,7 @@ patterns:
     velocity: [127, ~, ~, ~, ~, ~, ~, ~, ~, ~, 127, ~, ~, ~, ~, ~, 127, ~, ~, ~, ~, ~, 127, ~, ~, ~, 127, ~, ~, ~, ~, ~]
   - name: four
     steps: 16
-    drum: true
+    track_type: drum
     group: kick 2
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -64,7 +64,7 @@ patterns:
     velocity: [118, ~, ~, ~, 118, ~, ~, ~, 118, ~, ~, ~, 118, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -72,7 +72,7 @@ patterns:
     velocity: [~, ~, ~, ~, 124, ~, ~, ~, ~, ~, ~, ~, 124, ~, ~, ~]
   - name: ghost
     steps: 16
-    drum: true
+    track_type: drum
     group: ghost
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, C]
@@ -80,7 +80,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, 56, ~, 56, ~, ~, ~, ~, ~, 56]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]
@@ -88,7 +88,7 @@ patterns:
     velocity: [88, 51, 82, 51, 88, 51, 82, 51, 88, 51, 82, 51, 88, 51, 82, 51]
   - name: open
     steps: 16
-    drum: true
+    track_type: drum
     group: open
     step_size: 1/16
     degree: [~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~]
@@ -96,7 +96,7 @@ patterns:
     velocity: [~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~, ~, ~, 86, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -104,7 +104,7 @@ patterns:
     velocity: [116, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: roll
     steps: 16
-    drum: true
+    track_type: drum
     group: roll
     step_size: 1/16
     degree: [C, C, C, C, C, C, C, C, C, C, C, C, C, C, C, C]

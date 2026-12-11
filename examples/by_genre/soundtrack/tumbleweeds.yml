@@ -53,7 +53,7 @@ scales:
 patterns:
   - name: gallop
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, A, A, ~, A, A, A, ~, A, A, A, ~, A, A]
@@ -61,7 +61,7 @@ patterns:
     velocity: [88, ~, 64, 64, 88, ~, 64, 64, 88, ~, 64, 64, 88, ~, 64, 64]
   - name: gallop soft
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, A, A, ~, A, A, A, ~, A, A, A, ~, A, A]
@@ -69,7 +69,7 @@ patterns:
     velocity: [50, ~, 50, 50, 50, ~, 50, 50, 50, ~, 50, 50, 50, ~, 50, 50]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -77,7 +77,7 @@ patterns:
     velocity: [84, ~, ~, ~, ~, ~, ~, ~, 84, ~, ~, ~, ~, ~, ~, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]

@@ -12,8 +12,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
-use llamatron_model::objects::track::TRACK_TYPE;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 
 use crate::document::Document;
 

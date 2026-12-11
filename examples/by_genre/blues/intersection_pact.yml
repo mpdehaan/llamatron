@@ -59,7 +59,7 @@ scales:
 patterns:
   - name: foot
     steps: 16
-    drum: true
+    track_type: drum
     group: foot
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]

@@ -11,7 +11,6 @@ use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
@@ -29,7 +28,7 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
-use crate::objects::track_type::{TrackType, TRACK_TYPE_NAMES};
+use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::tables::limits::{
     CC_LANES, MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
@@ -40,14 +39,6 @@ pub struct TrackContext<'a> {
     pub song: &'a Song,
 }
 
-/// Whether it plays notes, one drum or a kit; notes where it is left out.
-pub static TRACK_TYPE: SettingDeclaration<ChoiceKind<TrackType>> = SettingDeclaration::new(
-    TrackWords::TRACK_TYPE,
-    labels::MSG_KIND_LABEL,
-    ChoiceKind::named(TRACK_TYPE_NAMES),
-)
-.defaulting_to(TrackType::Normal)
-.refused_with(errors::ERR_BAD_TRACK_TYPE);
 pub static MUTE: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
         .defaulting_to(false)

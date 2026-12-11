@@ -11,6 +11,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -27,10 +28,10 @@ use crate::objects::generators::constants::generators;
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::pattern_settings::pattern_layout;
 pub use crate::objects::pattern_settings::{
-    DIRECTION, DRUM, ENTRY_SIZE, GROUP, KIT, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+    DIRECTION, ENTRY_SIZE, GROUP, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::step_checks::taken_step_at;
-use crate::objects::track_type::TrackType;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowStorage};
 use crate::schema::tables::settings::Plain;
@@ -43,10 +44,6 @@ pub struct Pattern {
     rows: Vec<Option<Vec<Data>>>,
     /// The hits of a kit pattern, none in a pattern of any other kind.
     hits: KitHits,
-}
-
-fn kind_in(settings: &Settings) -> TrackType {
-    TrackType::of(settings.own(&DRUM) == Some(true), settings.own(&KIT) == Some(true))
 }
 
 fn kind_of(row: &str) -> RowStorage {
@@ -148,7 +145,7 @@ impl Pattern {
             )));
         };
         let settings = pattern_layout().settings_of(data);
-        let kind = kind_in(&settings);
+        let kind = settings.get(&TRACK_TYPE);
         let drum = kind.is_drum();
         let hits = if kind == TrackType::Kit {
             KitHits::from_data(data.get(PatternWords::VOICES), steps as usize)?
@@ -207,7 +204,7 @@ impl Pattern {
 
     /// The kind of track the pattern is for.
     pub fn kind(&self) -> TrackType {
-        kind_in(&self.settings)
+        self.settings.get(&TRACK_TYPE)
     }
 
     /// Whether it plays drums: one drum, or a kit.
@@ -690,10 +687,8 @@ fn blank_data(steps: i64, group: Option<&str>, kind: TrackType, scale_length: Op
     if let Some(group) = group {
         pairs.push((Data::text(PatternWords::GROUP), Data::text(group)));
     }
-    match kind {
-        TrackType::Normal => {}
-        TrackType::Drum => pairs.push((Data::text(PatternWords::DRUM), Data::Bool(true))),
-        TrackType::Kit => pairs.push((Data::text(PatternWords::KIT), Data::Bool(true))),
+    if kind.is_drum() {
+        pairs.push((Data::text(TRACK_TYPE.name()), Data::text(kind.word())));
     }
     if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
         pairs.push((Data::text(PatternWords::SCALE_LENGTH), Data::whole(length)));
@@ -763,11 +758,10 @@ impl Pattern {
         Pattern::from_data(&data)
     }
 
-    /// Makes the pattern a drum pattern or a tuned one; a drum pattern plays no scale, so it loses its scale length.
-    pub fn set_drum(&mut self, drum: Option<bool>) -> Result<(), Refusal> {
-        let drum = drum.filter(|is_drum| *is_drum);
-        self.set(&DRUM, drum)?;
-        if drum.is_some() {
+    /// Sets the type of track the pattern is for; a drum or kit pattern plays no scale, so it loses its scale length.
+    pub fn set_track_type(&mut self, kind: Option<TrackType>) -> Result<(), Refusal> {
+        self.set(&TRACK_TYPE, kind)?;
+        if self.is_drum() {
             self.set(&SCALE_LENGTH, None)?;
         }
         Ok(())

@@ -152,7 +152,7 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
         data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
     }
     if *drum {
-        data.push((text(file_format::PatternWords::DRUM), Data::Bool(true)));
+        data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
     }
     for (row, values) in rows {
         let holds = if SWITCH_ROWS.contains(&row) {

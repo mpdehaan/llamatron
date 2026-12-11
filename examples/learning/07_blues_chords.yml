@@ -55,21 +55,21 @@ patterns:
     velocity: [100, 80, 90, 80, 95, 80, 85, ~]
   - name: kick
     steps: 4
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/4
     degree: [C, ~, C, ~]
     octave: [3, ~, 3, ~]
   - name: snare
     steps: 4
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/4
     degree: [~, D, ~, D]
     octave: [~, 3, ~, 3]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]

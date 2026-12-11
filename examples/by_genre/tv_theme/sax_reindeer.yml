@@ -49,7 +49,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -57,7 +57,7 @@ patterns:
     velocity: [96, ~, ~, ~, ~, ~, ~, ~, 96, ~, ~, ~, ~, ~, ~, ~]
   - name: train
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [D, ~, D, D, D, ~, D, D, D, ~, D, D, D, ~, D, D]
