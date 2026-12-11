@@ -16,7 +16,7 @@ use llamatron_strings::{marks, synths};
 
 use self::settings::WaveShape;
 pub use self::sound::*;
-use super::chip::{Duty, NoiseLength, SweepDirection};
+use super::chip::SweepDirection;
 use super::{text, ChipChannel};
 use crate::constants::spec;
 use crate::{declared, Layout, Part};
@@ -32,18 +32,12 @@ pub static CHIP_VOICE: SettingDeclaration<ChoiceKind<ChipChannel>> = SettingDecl
     ChoiceKind::named(text::MSG_POCKET_CHIP_VOICE_NAMES),
 )
 .defaulting_to(ChipChannel::Pulse);
-pub static DUTY: SettingDeclaration<ChoiceKind<Duty>> =
-    SettingDeclaration::new(spec::DUTY, text::MSG_DUTY, ChoiceKind::named(text::MSG_DUTY_NAMES))
-        .defaulting_to(Duty::Quarter);
 pub static WAVE_SHAPE: SettingDeclaration<ChoiceKind<WaveShape>> = SettingDeclaration::new(
     spec::WAVE_SHAPE,
     text::MSG_WAVE_SHAPE,
     ChoiceKind::named(text::MSG_POCKET_WAVE_SHAPE_NAMES),
 )
 .defaulting_to(WaveShape::Triangle);
-pub static NOISE: SettingDeclaration<ChoiceKind<NoiseLength>> =
-    SettingDeclaration::new(spec::NOISE, text::MSG_NOISE, ChoiceKind::named(text::MSG_NOISE_NAMES))
-        .defaulting_to(NoiseLength::Long);
 pub static SWEEP_PACE: SettingDeclaration<WholeKind> = declared::bounded(
     spec::SWEEP_PACE,
     text::MSG_SWEEP_PACE,

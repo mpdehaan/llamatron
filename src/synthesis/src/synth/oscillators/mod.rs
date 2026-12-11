@@ -56,7 +56,7 @@ use crate::dsp::{
 use crate::registry::{self, Registered};
 use crate::synth::text::MSG_PART_HEADINGS;
 use crate::values::word;
-use crate::{Control, MatrixOffers, Part, Preset, Setting, Unit};
+use crate::{MatrixOffers, Part, Preset};
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;
@@ -291,19 +291,6 @@ fn column<O>(heading: Option<&str>, rows: Vec<SettingRow<O, ()>>) -> Column<O, (
     Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
 }
 
-pub static DETUNE: Setting = Setting::new(
-    spec::DETUNE,
-    text::MSG_DETUNE,
-    Control::bounded(-100, 100, text::MSG_DETUNE_UNIT),
-    Preset::Whole(0),
-);
-pub static FINE: Setting = Setting::new(
-    spec::FINE,
-    text::MSG_FINE,
-    Control::gauge(-100, 100, Unit::TenthCents),
-    Preset::Whole(0),
-);
-
 /// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
 /// detune and fine to move.
 pub static ONE_OSCILLATOR: MatrixOffers = MatrixOffers {
@@ -502,7 +489,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         editor: Some(
             SavedObjectAccess::of::<glitch_computer::settings::GlitchComputerOscillators>(),
         ),
-        names: None,
+        names: Some(glitch_computer::settings::GlitchComputerOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -514,7 +501,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<glitch_drum::settings::GlitchDrumOscillators>,
         tuning: tuned::<glitch_drum::settings::GlitchDrumOscillators>,
         editor: Some(SavedObjectAccess::of::<glitch_drum::settings::GlitchDrumOscillators>()),
-        names: None,
+        names: Some(glitch_drum::settings::GlitchDrumOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
@@ -538,7 +525,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<power_cart::settings::PowerCartOscillators>,
         tuning: tuned::<power_cart::settings::PowerCartOscillators>,
         editor: Some(SavedObjectAccess::of::<power_cart::settings::PowerCartOscillators>()),
-        names: None,
+        names: Some(power_cart::settings::PowerCartOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,

@@ -5,15 +5,18 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 
+use llamatron_core::editing::described::HasSettings;
+
 use super::settings::{GlitchDrumMode, GlitchDrumOscillators};
 use super::waves::{SourceWaves, Span};
 use super::{
-    LONGEST_BEND_MS, LONGEST_DECAY_MS, LONGEST_HOLD_MS, MOST_BEND, SHORTEST_BEND_MS,
-    SHORTEST_DECAY_MS,
+    ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, LONGEST_BEND_MS,
+    LONGEST_DECAY_MS, LONGEST_HOLD_MS, MODE, MORPH, MOST_BEND, SHORTEST_BEND_MS, SHORTEST_DECAY_MS,
+    SOURCE, SPREAD,
 };
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND, PERCENT};
-use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
+use crate::synth::oscillators::grain::{self, moved_choice, GrainState, GRAIN};
 use crate::synth::oscillators::{
     frequency_of, type_move, CompiledOscillators, OscillatorModulation, OscillatorState, MOST_STEP,
 };
@@ -91,19 +94,19 @@ pub fn compiled(settings: &GlitchDrumOscillators, rate: f64) -> CompiledOscillat
     let share = |percent: i64| percent as f64 / PERCENT;
     let seconds = |milliseconds: i64| milliseconds as f64 / MILLISECONDS_A_SECOND;
     CompiledOscillators::GlitchDrum(Box::new(GlitchDrum {
-        mode: settings.mode(),
-        waves: SourceWaves::of(settings.source()),
-        harmonics: share(settings.harmonics()),
-        spread: share(settings.spread()),
-        morph: share(settings.morph()),
-        fold: share(settings.fold()),
-        attack: share(settings.attack()),
-        hold: seconds(settings.hold()),
-        decay: seconds(settings.decay()),
-        curve: share(settings.curve()),
-        bend: settings.bend() as f64,
-        bend_time: seconds(settings.bend_time()),
-        grain: grain::choice_of(settings.grain()),
+        mode: settings.get(&MODE),
+        waves: SourceWaves::of(settings.get(&SOURCE)),
+        harmonics: share(settings.get(&HARMONICS)),
+        spread: share(settings.get(&SPREAD)),
+        morph: share(settings.get(&MORPH)),
+        fold: share(settings.get(&FOLD)),
+        attack: share(settings.get(&ATTACK)),
+        hold: seconds(settings.get(&HOLD)),
+        decay: seconds(settings.get(&DECAY)),
+        curve: share(settings.get(&CURVE)),
+        bend: settings.get(&BEND) as f64,
+        bend_time: seconds(settings.get(&BEND_TIME)),
+        grain: grain::choice_of(settings.get(&GRAIN)),
         rate,
     }))
 }

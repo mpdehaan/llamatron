@@ -8,9 +8,9 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::settings::PocketOscillators;
-use super::{CHIP_VOICE, DUTY, NOISE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
+use super::{CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
+use crate::synth::oscillators::chip::{NoiseLength, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::{
     frequency_of, read, tables, wrapped, ChipChannel, CompiledOscillators, OscillatorState,
     SampledNote, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE,

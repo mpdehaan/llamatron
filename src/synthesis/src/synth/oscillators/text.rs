@@ -110,7 +110,6 @@ pub const MSG_CHIP_VOICE: &str = "Voice";
 pub static MSG_POCKET_CHIP_VOICE_NAMES: &[(&str, &str)] =
     &[(spec::PULSE, "Pulse"), (spec::WAVE, "Wave"), (spec::NOISE, "Noise")];
 pub const MSG_DUTY: &str = "Duty";
-pub const MSG_POCKET_DUTY_NAMES: [&str; 4] = ["12.5%", "25%", "50%", "75%"];
 /// The chips' duties, noises and sweep directions, beside the words the file writes.
 pub static MSG_DUTY_NAMES: &[(&str, &str)] = &[
     (DutyWords::EIGHTH, "12.5%"),
@@ -130,10 +129,8 @@ pub static MSG_POCKET_WAVE_SHAPE_NAMES: &[(&str, &str)] = &[
     (spec::ORGAN, "Organ"),
 ];
 pub const MSG_NOISE: &str = "Noise";
-pub const MSG_POCKET_NOISE_NAMES: [&str; 2] = ["Long", "Short"];
 pub const MSG_SWEEP_PACE: &str = "Sweep pace";
 pub const MSG_SWEEP_DIRECTION: &str = "Sweep goes";
-pub const MSG_POCKET_SWEEP_DIRECTION_NAMES: [&str; 2] = ["Down", "Up"];
 pub const MSG_SWEEP_STEP: &str = "Sweep step";
 pub const MSG_POCKET_NAME: &str = "Pocket";
 pub const MSG_ACID_WAVE: &str = "Wave";

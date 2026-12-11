@@ -3,13 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts of Glitch1.
 
+use crate::constants::spec;
+
 pub const MSG_GLITCH_DRUM_NAME: &str = "Glitch1 (Voice)";
 pub const MSG_TONE_HEADING: &str = "TONE";
 pub const MSG_HIT_HEADING: &str = "HIT";
 pub const MSG_MODE: &str = "Mode";
-pub const MSG_MODE_NAMES: [&str; 3] = ["Bent", "Metal", "Normal"];
+/// The Modes and the Sources, beside the words the file writes.
+pub static MSG_MODE_NAMES: &[(&str, &str)] =
+    &[(spec::BENT, "Bent"), (spec::METAL, "Metal"), (spec::NORMAL, "Normal")];
 pub const MSG_SOURCE: &str = "Source";
-pub const MSG_SOURCE_NAMES: [&str; 4] = ["Waves", "Pulses", "Bits", "Folds"];
+pub static MSG_SOURCE_NAMES: &[(&str, &str)] = &[
+    (spec::WAVES, "Waves"),
+    (spec::PULSES, "Pulses"),
+    (spec::BITS, "Bits"),
+    (spec::FOLDS, "Folds"),
+];
 pub const MSG_HARMONICS: &str = "Harmonics";
 pub const MSG_SPREAD: &str = "Spread";
 pub const MSG_MORPH: &str = "Morph";

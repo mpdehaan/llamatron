@@ -5,10 +5,13 @@
 
 use std::f64::consts::TAU;
 
+use llamatron_core::editing::described::HasSettings;
+
 use super::settings::{CartChannel, Channel, PowerCartOscillators};
+use super::{CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, PACE, STEP, VOICE};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
-use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
+use crate::synth::oscillators::chip::{NoiseLength, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
     free_phase, frequency_of, read, wrapped, CompiledOscillators, OscillatorState, SampledNote,
@@ -98,21 +101,21 @@ pub struct PowerCartState {
 
 /// PowerCart's voice from its settings.
 pub fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOscillators {
-    let voice = match settings.voice() {
+    let voice = match settings.get(&VOICE) {
         CartChannel::Triangle => CompiledCartChannel::Triangle { tables: triangle_tables(rate) },
         CartChannel::Noise => CompiledCartChannel::Noise {
-            tap: match settings.noise() {
+            tap: match settings.get(&NOISE) {
                 NoiseLength::Short => SHORT_TAP,
                 NoiseLength::Long => LONG_TAP,
             },
         },
-        CartChannel::Pulse => CompiledCartChannel::Pulse { width: settings.duty().share() },
+        CartChannel::Pulse => CompiledCartChannel::Pulse { width: settings.get(&DUTY).share() },
     };
     CompiledOscillators::PowerCart(Box::new(PowerCart {
         voice,
         sweep: compiled_sweep(settings),
-        tuning: if settings.is_chip_tuning() { PitchTable::Chip } else { PitchTable::Exact },
-        output: settings.has_console_tone().then(|| OutputFilter {
+        tuning: if settings.get(&CHIP_TUNING) { PitchTable::Chip } else { PitchTable::Exact },
+        output: settings.get(&CONSOLE_TONE).then(|| OutputFilter {
             high: (-TAU * OUTPUT_HIGH_PASS / rate).exp(),
             low: (-TAU * OUTPUT_LOW_PASS / rate).exp(),
         }),
@@ -122,10 +125,10 @@ pub fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOscillato
 
 fn compiled_sweep(settings: &PowerCartOscillators) -> ChipSweep {
     ChipSweep {
-        pace: settings.pace(),
-        direction: settings.direction(),
-        step: settings.step(),
-        channel: settings.channel(),
+        pace: settings.get(&PACE),
+        direction: settings.get(&DIRECTION),
+        step: settings.get(&STEP),
+        channel: settings.get(&CHANNEL),
     }
 }
 

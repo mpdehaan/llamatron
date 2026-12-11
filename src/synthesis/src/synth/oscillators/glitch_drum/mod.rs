@@ -9,16 +9,15 @@ pub mod text;
 pub mod waves;
 
 use llamatron_core::editing::format::Zone;
-use llamatron_core::editing::word::ClosedSet;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::settings::GlitchDrumMode;
 pub use self::sound::*;
 use self::waves::WaveSource;
-use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::{
-    Control, Disconnection, Layout, MatrixOffers, Part, Preset, Read, Setting, Unit, FULL_PERCENT,
-};
+use crate::{declared, Disconnection, Layout, MatrixOffers, Part, Preset, FULL_PERCENT};
 
 pub const MOST_BEND: i64 = 72;
 pub const LONGEST_HOLD_MS: i64 = 500;
@@ -27,94 +26,68 @@ pub const LONGEST_DECAY_MS: i64 = 8000;
 pub const SHORTEST_BEND_MS: i64 = 5;
 pub const LONGEST_BEND_MS: i64 = 1000;
 
-pub static MODE: Setting = Setting::new(
-    spec::MODE,
-    text::MSG_MODE,
-    Control::choice(GlitchDrumMode::WORDS, &text::MSG_MODE_NAMES),
-    Preset::Text(spec::BENT),
-);
-pub static SOURCE: Setting = Setting::new(
+/// Where each setting starts: its Harmonics, Fold and Curve in percent, its Attack in percent from noise to slow, its
+/// Hold, Decay and Bend time in milliseconds, and its Bend in half steps.
+const STARTING_HARMONICS: i64 = 10;
+const STARTING_FOLD: i64 = 10;
+const STARTING_CURVE: i64 = 60;
+const STARTING_ATTACK: i64 = 50;
+const STARTING_HOLD_MS: i64 = 12;
+const STARTING_DECAY_MS: i64 = 420;
+const STARTING_BEND: i64 = 36;
+const STARTING_BEND_MS: i64 = 40;
+
+/// Where the Attack's pop and its slow attack begin, in percent.
+const POP_FROM: i64 = 40;
+const SLOW_FROM: i64 = 70;
+static ATTACK_ZONES: [Zone; 3] = [
+    Zone::from(0, text::MSG_NOISE),
+    Zone::from(POP_FROM, text::MSG_POP),
+    Zone::from(SLOW_FROM, text::MSG_SLOW),
+];
+
+pub static MODE: SettingDeclaration<ChoiceKind<GlitchDrumMode>> =
+    SettingDeclaration::new(spec::MODE, text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
+        .defaulting_to(GlitchDrumMode::Bent);
+pub static SOURCE: SettingDeclaration<ChoiceKind<WaveSource>> = SettingDeclaration::new(
     spec::SOURCE,
     text::MSG_SOURCE,
-    Control::choice(WaveSource::WORDS, &text::MSG_SOURCE_NAMES),
-    Preset::Text(spec::WAVES),
-);
-pub static HARMONICS: Setting = Setting::percent(spec::HARMONICS, text::MSG_HARMONICS, 10);
-pub static SPREAD: Setting = Setting::percent(spec::SPREAD, text::MSG_SPREAD, 0);
-pub static MORPH: Setting = Setting::percent(spec::MORPH, text::MSG_MORPH, 0);
-pub static FOLD: Setting = Setting::percent(spec::FOLD, text::MSG_FOLD, 10);
-pub static ATTACK: Setting = Setting {
-    read: Read::Fraction,
-    ..Setting::new(
-        spec::ATTACK,
-        text::MSG_ATTACK,
-        Control::Zoned {
-            highest: FULL_PERCENT,
-            zones: &[
-                Zone::from(0, text::MSG_NOISE),
-                Zone::from(40, text::MSG_POP),
-                Zone::from(70, text::MSG_SLOW),
-            ],
-        },
-        Preset::Whole(50),
-    )
-};
-pub static HOLD: Setting = milliseconds(
-    spec::HOLD,
-    text::MSG_HOLD,
-    MillisecondLimits { lowest: 0, highest: LONGEST_HOLD_MS },
-    12,
-);
-pub static DECAY: Setting = milliseconds(
-    spec::DECAY,
-    text::MSG_DECAY,
-    MillisecondLimits { lowest: SHORTEST_DECAY_MS, highest: LONGEST_DECAY_MS },
-    420,
-);
-pub static CURVE: Setting = Setting::percent(spec::CURVE, text::MSG_CURVE, 60);
-pub static BEND: Setting = Setting::new(
-    spec::BEND,
-    text::MSG_BEND,
-    Control::bounded(0, MOST_BEND, text::MSG_SEMITONES),
-    Preset::Whole(36),
-);
-pub static BEND_TIME: Setting = milliseconds(
+    ChoiceKind::named(text::MSG_SOURCE_NAMES),
+)
+.defaulting_to(WaveSource::Waves);
+pub static HARMONICS: SettingDeclaration<WholeKind> =
+    declared::percent(spec::HARMONICS, text::MSG_HARMONICS, STARTING_HARMONICS);
+pub static SPREAD: SettingDeclaration<WholeKind> =
+    declared::percent(spec::SPREAD, text::MSG_SPREAD, 0);
+pub static MORPH: SettingDeclaration<WholeKind> =
+    declared::percent(spec::MORPH, text::MSG_MORPH, 0);
+pub static FOLD: SettingDeclaration<WholeKind> =
+    declared::percent(spec::FOLD, text::MSG_FOLD, STARTING_FOLD);
+pub static ATTACK: SettingDeclaration<WholeKind> =
+    declared::zoned(spec::ATTACK, text::MSG_ATTACK, FULL_PERCENT, &ATTACK_ZONES)
+        .defaulting_to(STARTING_ATTACK);
+pub static HOLD: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD_MS))
+        .defaulting_to(STARTING_HOLD_MS);
+pub static DECAY: SettingDeclaration<WholeKind> =
+    declared::milliseconds(spec::DECAY, text::MSG_DECAY, (SHORTEST_DECAY_MS, LONGEST_DECAY_MS))
+        .defaulting_to(STARTING_DECAY_MS);
+pub static CURVE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::CURVE, text::MSG_CURVE, STARTING_CURVE);
+pub static BEND: SettingDeclaration<WholeKind> =
+    declared::bounded(spec::BEND, text::MSG_BEND, (0, MOST_BEND), text::MSG_SEMITONES)
+        .defaulting_to(STARTING_BEND);
+pub static BEND_TIME: SettingDeclaration<WholeKind> = declared::milliseconds(
     spec::BEND_TIME,
     text::MSG_BEND_TIME,
-    MillisecondLimits { lowest: SHORTEST_BEND_MS, highest: LONGEST_BEND_MS },
-    40,
-);
-
-#[derive(Clone, Copy)]
-struct MillisecondLimits {
-    lowest: i64,
-    highest: i64,
-}
-
-const fn milliseconds(
-    key: &'static str,
-    label: &'static str,
-    range: MillisecondLimits,
-    default: i64,
-) -> Setting {
-    Setting {
-        read: Read::Seconds,
-        ..Setting::new(
-            key,
-            label,
-            Control::gauge(range.lowest, range.highest, Unit::Milliseconds),
-            Preset::Whole(default),
-        )
-    }
-}
+    (SHORTEST_BEND_MS, LONGEST_BEND_MS),
+)
+.defaulting_to(STARTING_BEND_MS);
 
 pub static GLITCH_DRUM: Part = Part {
     name: spec::GLITCH_DRUM,
     shown_name: text::MSG_GLITCH_DRUM_NAME,
-    settings: &[
-        &MODE, &SOURCE, &HARMONICS, &SPREAD, &MORPH, &FOLD, &GRAIN, &ATTACK, &HOLD, &DECAY, &CURVE,
-        &BEND, &BEND_TIME,
-    ],
+    settings: &[],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
     offers: MatrixOffers {

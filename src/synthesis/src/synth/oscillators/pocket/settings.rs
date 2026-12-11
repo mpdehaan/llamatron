@@ -9,9 +9,10 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::{CHIP_VOICE, DUTY, NOISE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
+use super::{CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::constants::spec;
 use crate::settings::part_heading;
+use crate::synth::oscillators::chip::{DUTY, NOISE};
 use crate::synth::oscillators::{
     detuning, oscillators_layout, ChipChannel, CompiledOscillators, OscillatorSettings,
 };

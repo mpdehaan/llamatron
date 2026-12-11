@@ -3,10 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Grain: holds a sound for a number of steps in each cycle of the note, so that what it adds is in tune.
 
+use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_strings::shown;
+
 use super::text;
 use crate::constants::spec;
+use crate::declared;
 use crate::dsp::blep::{next_sample, this_sample};
-use crate::{Control, Preset, Setting, StepFormat};
 
 pub const CHOICE_COUNT: usize = 7;
 
@@ -14,12 +18,9 @@ pub const CHOICE_COUNT: usize = 7;
 static CHOICES: [i64; CHOICE_COUNT] = [0, 256, 128, 64, 32, 16, 8];
 const FINEST: f64 = 256.0;
 
-pub static GRAIN: Setting = Setting::new(
-    spec::GRAIN,
-    text::MSG_GRAIN,
-    Control::Steps { values: &CHOICES, format: StepFormat::Count },
-    Preset::Whole(0),
-);
+/// The Grain of every type that offers it, starting on none.
+pub static GRAIN: SettingDeclaration<ListedNumber> =
+    declared::steps(spec::GRAIN, text::MSG_GRAIN, &CHOICES, shown::count);
 
 #[derive(Clone, Copy, Default)]
 pub struct GrainState {

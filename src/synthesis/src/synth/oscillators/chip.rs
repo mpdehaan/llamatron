@@ -2,11 +2,21 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choices the handheld chip's voice and the console chip's voice share: a pulse's duty, the noise's length, and
-//! which way the sweep moves the pitch.
+//! which way the sweep moves the pitch; and the Duty and the Noise both chips' voices hold.
 
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::word::ClosedSet;
 
+use super::text;
 use crate::constants::{file_format, spec};
+
+pub static DUTY: SettingDeclaration<ChoiceKind<Duty>> =
+    SettingDeclaration::new(spec::DUTY, text::MSG_DUTY, ChoiceKind::named(text::MSG_DUTY_NAMES))
+        .defaulting_to(Duty::Quarter);
+pub static NOISE: SettingDeclaration<ChoiceKind<NoiseLength>> =
+    SettingDeclaration::new(spec::NOISE, text::MSG_NOISE, ChoiceKind::named(text::MSG_NOISE_NAMES))
+        .defaulting_to(NoiseLength::Long);
 
 /// The share of each cycle a pulse is high.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

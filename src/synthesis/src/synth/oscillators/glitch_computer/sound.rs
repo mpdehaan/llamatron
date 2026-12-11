@@ -6,15 +6,17 @@
 
 use std::sync::{Arc, OnceLock};
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
 use super::settings::GlitchComputerOscillators;
 use super::tones::{patterns, LevelCycle, DRIVER_COUNT, TONE_COUNT};
+use super::{DRIVEN_BY, TONE};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA};
-use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
+use crate::synth::oscillators::grain::{self, moved_choice, GrainState, GRAIN};
 use crate::synth::oscillators::{
     frequency_of, type_move, CompiledOscillators, OscillatorModulation, OscillatorState, MOST_STEP,
 };
@@ -165,8 +167,11 @@ pub struct GlitchComputerState {
 pub fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> CompiledOscillators {
     CompiledOscillators::GlitchComputer(Box::new(GlitchComputer {
         bank: ToneBank::shared(),
-        choice: ToneChoice { tone: settings.tone().place(), driver: settings.driven_by().place() },
-        grain: grain::choice_of(settings.grain()),
+        choice: ToneChoice {
+            tone: settings.get(&TONE).place(),
+            driver: settings.get(&DRIVEN_BY).place(),
+        },
+        grain: grain::choice_of(settings.get(&GRAIN)),
         rate,
         seed: 1,
     }))
