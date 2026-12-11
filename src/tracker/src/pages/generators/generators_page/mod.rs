@@ -6,13 +6,13 @@
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::naming::name_order;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, legends, messages, names};
 
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, PickerDialog, PickerOption};
 use crate::document::history::Renames;
-use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};

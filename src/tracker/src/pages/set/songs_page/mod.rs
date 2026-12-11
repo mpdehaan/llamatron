@@ -123,11 +123,6 @@ impl ListPageContent for SongsPage {
         })
     }
 
-    fn delete_refusal(&self, app: &App) -> Option<&'static str> {
-        (app.document.names_of(file_format::SetSectionWords::SONGS).len() <= 1)
-            .then_some(errors::ERR_LAST_SONG_SHOWN)
-    }
-
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
         KEY_ENTRIES
     }

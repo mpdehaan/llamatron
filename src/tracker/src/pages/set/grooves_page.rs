@@ -6,17 +6,15 @@
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_strings::{legends, messages, names};
 
 use crate::document::named::is_factory_groove;
-use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{
-    ItemWords, ListKeyEntry, ListPageContent, ListRow, SharedKey, ALL_SHARED_KEYS,
-};
+use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::prelude::*;
@@ -129,14 +127,6 @@ impl ListPageContent for GroovesPage {
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         Some(add_groove(app))
-    }
-
-    fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
-        if is_factory_groove(row) {
-            &[SharedKey::Copy]
-        } else {
-            &ALL_SHARED_KEYS
-        }
     }
 }
 

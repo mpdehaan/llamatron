@@ -9,6 +9,7 @@ mod reconfiguring;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_strings::{errors, messages};
@@ -17,7 +18,6 @@ pub use self::munging::munge;
 pub use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{typed_integer, ConfirmDialog, DefaultAnswer, DialogAnswer, PromptDialog};
-use crate::document::uses::counted;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 

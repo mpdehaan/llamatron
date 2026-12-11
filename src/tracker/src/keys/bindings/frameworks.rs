@@ -60,11 +60,6 @@ pub mod ListPage {
     };
 }
 
-pub mod NamedListPage {
-
-    pub use crate::keys::bindings::ListPage::SEARCH;
-}
-
 pub mod FieldPage {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, Keys, LegendWord};
     pub static ACROSS: Binding = Binding {

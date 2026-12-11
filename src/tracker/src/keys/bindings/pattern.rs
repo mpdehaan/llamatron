@@ -9,7 +9,7 @@
 )]
 
 pub mod PatternsPage {
-    pub use crate::keys::bindings::ListPage::{ADD, COPY, DELETE, EDIT};
+    pub use crate::keys::bindings::ListPage::{ADD, CARRY, COPY, DELETE, DROP, EDIT, MOVE, SORT};
     pub use crate::keys::bindings::Page::BACK;
     pub use crate::keys::bindings::TabBar::{ALONG_TABS, TAB_PAGES};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
@@ -30,8 +30,10 @@ pub mod PatternsPage {
         name: "PatternsPage",
         keys: &[
             &BACK,
+            &DROP,
             &SEARCH_CANCEL,
             &SELECT,
+            &CARRY,
             &SEARCH_TYPE,
             &SEARCH_ERASE,
             &SEARCH_COMPLETE,
@@ -45,6 +47,8 @@ pub mod PatternsPage {
             &RENAME,
             &COPY,
             &DELETE,
+            &MOVE,
+            &SORT,
             &UNGROUP,
             &LISTEN,
             &STOP_LISTENING,

@@ -380,7 +380,7 @@ the place. The keys that work everywhere are listed once:
 
 ## PatternsPage
 
-- **pattern**: `ESC` back · `↑↓` move · `ENTER` edit · `G` group · `A` add · `N` rename · `C` copy · `Bksp` delete · `L` listen · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
+- **pattern**: `ESC` back · `↑↓` move · `ENTER` edit · `G` group · `A` add · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `L` listen · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
 - **tabs**: `ESC` back · `↑↓` move · `←→` move · `A` add · `N` rename · `C` copy · `Bksp` ungroup · `Tab` into tab · `PgUp/PgDn` next tab · `/` search
 - **new group**: `ESC` back · `↑↓` move · `ENTER` new group · `Tab` to tabs · `PgUp/PgDn` next tab · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep

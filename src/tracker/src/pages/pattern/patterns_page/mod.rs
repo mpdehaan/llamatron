@@ -14,6 +14,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -21,11 +22,10 @@ use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
 use crate::document::history::Renames;
-use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
 use crate::pages::list_page::{
-    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, SharedKey, TabbedListing,
+    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, TabbedListing,
 };
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -73,8 +73,6 @@ const COLUMNS: [TableColumn<'static>; 5] = [
 /// Empty, because no pattern has an empty name.
 const BUTTON_ROW: &str = "";
 
-const PATTERN_KEYS: [SharedKey; 3] = [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete];
-
 #[derive(Clone, Debug, PartialEq)]
 enum PatternTab {
     Group(String),
@@ -115,16 +113,13 @@ impl PatternsPage {
     }
 
     fn patterns_in(&self, app: &App, group: Option<&str>) -> Vec<String> {
-        let mut names: Vec<String> = app
-            .document
+        app.document
             .setlist()
             .items(SetSectionWords::PATTERNS)
             .iter()
             .filter(|(_, item)| group_of(item).as_deref() == group)
             .map(|(name, _)| name.clone())
-            .collect();
-        names.sort_by_key(|name| name_order(name));
-        names
+            .collect()
     }
 
     fn pattern_tabs(&self, app: &App) -> Vec<PatternTab> {
@@ -373,24 +368,12 @@ impl ListPageContent for PatternsPage {
         }
     }
 
-    fn can_add(&self) -> bool {
-        false
-    }
-
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
             section: SetSectionWords::PATTERNS,
             rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT,
             what: legends::MSG_PATTERN_WHAT,
         })
-    }
-
-    fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
-        if row == BUTTON_ROW {
-            &[]
-        } else {
-            &PATTERN_KEYS
-        }
     }
 
     fn row_style(&self, _app: &App, row: &str) -> String {

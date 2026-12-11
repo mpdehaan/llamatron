@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
@@ -22,9 +23,7 @@ use crate::page_core::page::{
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
-use crate::pages::list_page::{
-    anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, SharedKey,
-};
+use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, ListPageContent, ListRow};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -213,8 +212,8 @@ impl ListPageContent for ChainEditor {
         None
     }
 
-    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
-        &[SharedKey::Move]
+    fn shared_keys(&self, _app: &App, _row: &str) -> Vec<ListActionKind> {
+        vec![ListActionKind::Move]
     }
 }
 

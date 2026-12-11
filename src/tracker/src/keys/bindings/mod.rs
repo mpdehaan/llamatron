@@ -28,7 +28,7 @@ pub use dialogs::{
     KeyswitchDialog, KeyswitchMapDialog, MessageDialog, NewPatternDialog, NewRiffDialog,
     PdfExportPage, PickManyDialog, PromptDialog, QuitDialog, RowDialog, SoundDialog,
 };
-pub use frameworks::{FieldPage, ListPage, NamedListPage, OneRowEditor, WizardPage};
+pub use frameworks::{FieldPage, ListPage, OneRowEditor, WizardPage};
 pub use generators::{
     ChainEditor, ChordsEditor, GeneratorEditor, GeneratorListPage, GeneratorsPage, GuitarBarEditor,
     OffsetsEditor, StepRowEditor,

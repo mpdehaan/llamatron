@@ -11,6 +11,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_S
 use llamatron_model::objects::instrument::KEYSWITCHES;
 use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
+use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -18,7 +19,6 @@ use llamatron_strings::messages;
 
 use crate::document::listened_instrument::instrument_key;
 use crate::document::settings::shown_octave;
-use crate::document::uses::clip_slots_naming;
 use crate::prelude::*;
 
 pub const KEYSWITCH_NOTE_WIDTH: usize = 12;

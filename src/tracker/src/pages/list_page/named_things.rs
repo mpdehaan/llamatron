@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Renames, copies, deletes, sorts and moves the items of a list page.
 
+use llamatron_core::editing::listing::ListActionKind;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_strings::{errors, messages};
 
-use super::{ItemWords, ListPage, ListPageContent, SharedKey, MAX_LISTED_USES};
+use super::{binding_of, ItemWords, ListPage, ListPageContent, MAX_LISTED_USES};
 use crate::dialogs::rename::ask_rename;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, MessageDialog};
-use crate::document::uses::uses_of;
 use crate::keybindings::ListPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::StepWay;
@@ -16,7 +17,12 @@ use crate::page_core::move_mode::say_carried;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
-pub(super) fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
+fn delete_after_checks(app: &mut App, section: &'static str, what: &str, name: &str) {
+    let refusal = app.document.setlist().refusal(section, ListActionKind::Delete, Some(name));
+    if let Some(refusal) = refusal {
+        app.refuse(&refusal.into_message());
+        return;
+    }
     let what = named(what, &[(fill::NAME, name.into())]);
     let uses = uses_of(app.document.setlist(), section, name);
     if !uses.is_empty() {
@@ -52,27 +58,27 @@ impl<L: ListPageContent> ListPage<L> {
             return false;
         };
         let offered = self.listing.shared_keys(app, &name);
-        let Some(shared) = offered.iter().find(|shared| item.is(shared.binding())) else {
+        let Some(action) = offered.into_iter().find(|action| item.is(binding_of(*action))) else {
             return false;
         };
-        self.act_shared(app, *shared, &name);
+        self.act_shared(app, action, &name);
         true
     }
 
-    fn act_shared(&mut self, app: &mut App, shared: SharedKey, name: &str) {
-        if let SharedKey::Move = shared {
+    fn act_shared(&mut self, app: &mut App, action: ListActionKind, name: &str) {
+        if let ListActionKind::Move = action {
             self.pick_up(app);
             return;
         }
         let Some(words) = self.listing.named() else {
             return;
         };
-        match shared {
-            SharedKey::Rename => self.rename(app, &words, name),
-            SharedKey::Copy => self.copy(app, &words, name),
-            SharedKey::Delete => self.delete(app, &words, name),
-            SharedKey::Sort => self.sort(app, &words, name),
-            SharedKey::Move => {}
+        match action {
+            ListActionKind::Rename => self.rename(app, &words, name),
+            ListActionKind::Copy => self.copy(app, &words, name),
+            ListActionKind::Delete => delete_after_checks(app, words.section, words.what, name),
+            ListActionKind::Sort => self.sort(app, &words, name),
+            ListActionKind::Add | ListActionKind::Move => {}
         }
     }
 
@@ -110,23 +116,19 @@ impl<L: ListPageContent> ListPage<L> {
         ask_rename(app, words.section, name, words.rename_prompt);
     }
 
-    fn delete(&self, app: &mut App, words: &ItemWords, name: &str) {
-        if let Some(refusal) = self.listing.delete_refusal(app) {
-            app.refuse(refusal);
-            return;
-        }
-        delete_after_checks(app, words.section, words.what, name);
-    }
-
     fn carry(&mut self, app: &mut App, step: StepWay) {
         let place = self.list.row();
-        let name = self.current(app);
+        let rows = self.listed_rows(app);
+        let row_at = |place: i64| usize::try_from(place).ok().and_then(|place| rows.get(place));
+        let carried = (row_at(place as i64), row_at(place as i64 + step.offset()));
         let listing = &mut self.listing;
         let moved = self.move_mode.carry(app, |app| {
             if listing.carries_rows() {
-                listing.carry_row(app, place, step)
-            } else {
-                carry_named(listing, app, name.as_deref(), step)
+                return listing.carry_row(app, place, step);
+            }
+            match carried {
+                (Some(row), Some(neighbour)) => carry_named(listing, app, &row.key, &neighbour.key),
+                _ => false,
             }
         });
         if moved {
@@ -144,18 +146,22 @@ impl<L: ListPageContent> ListPage<L> {
     }
 }
 
+/// Carries an item to the place in its section of the row next to it, so that it passes that row alone where the page
+/// shows only some of the section's items, as a tab of a group does; refused where either row is not an item the set
+/// holds, as a factory groove is not.
 fn carry_named<L: ListPageContent>(
     listing: &L,
     app: &mut App,
-    name: Option<&str>,
-    step: StepWay,
+    name: &str,
+    neighbour: &str,
 ) -> bool {
-    let (Some(words), Some(name)) = (listing.named(), name) else {
+    let Some(words) = listing.named() else {
         return false;
     };
     let items = app.document.setlist().items(words.section);
-    let Some(own) = items.iter().position(|(each, _)| each == name) else {
+    let place_of = |wanted: &str| items.iter().position(|(each, _)| each == wanted);
+    let (Some(own), Some(target)) = (place_of(name), place_of(neighbour)) else {
         return false;
     };
-    app.document.move_named(words.section, own, step.offset())
+    app.document.move_named(words.section, own, target as i64 - own as i64)
 }

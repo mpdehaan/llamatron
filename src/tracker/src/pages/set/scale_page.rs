@@ -7,13 +7,13 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_model::objects::setlist::uses::{
+    clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
+};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::messages;
 
 use crate::document::history::Renames;
-use crate::document::uses::{
-    clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
-};
 use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};

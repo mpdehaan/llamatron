@@ -4,22 +4,22 @@
 //! Finds what uses an item of the set, and describes it.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::objects::song::{self, Song};
-use llamatron_model::objects::track::{self, Track};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_strings::{messages, names};
+use llamatron_strings::text::fill;
+use llamatron_strings::{messages, named, names};
 
-use crate::prelude::*;
+use super::{Item, Setlist};
+use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::clip::{self, ClipSlot};
+use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::rename::step_kind;
+use crate::objects::scene::{self, Scene};
+use crate::objects::song::{self, Song};
+use crate::objects::track::{self, Track};
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
+/// Whether a section's items are generators or chains, which chains name as their steps.
 fn is_generator_section(section: &str) -> bool {
-    section == SetSectionWords::CHAINS
-        || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
+    step_kind(section).is_some()
 }
 
 /// Whether a song names an item of a section: the scale it plays in, or the groove it plays with.
@@ -124,7 +124,7 @@ pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(Strin
     found
 }
 
-pub(crate) fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
+pub fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
     let mut tracks = Vec::new();
     for (track, clip) in scene.clip_slots() {
         if clip_mentions(clip, section, name) {

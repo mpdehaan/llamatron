@@ -6,9 +6,11 @@
 //! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
+mod list_actions;
 pub mod settings;
 #[cfg(test)]
 mod tests;
+pub mod uses;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};

@@ -9,7 +9,9 @@ mod tabs;
 #[cfg(test)]
 mod tests;
 
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::constants::problem_keys;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::messages;
 
@@ -46,8 +48,9 @@ pub trait ListPageContent: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
     fn rows(&self, app: &App) -> Vec<ListRow>;
 
+    /// Whether the list ends in a row that adds an item: where its rows are a section's items, as the set says.
     fn can_add(&self) -> bool {
-        true
+        self.named().is_none_or(|words| Setlist::offers(words.section, ListActionKind::Add))
     }
 
     fn is_current(&self, _app: &App, _row: &str) -> bool {
@@ -58,12 +61,9 @@ pub trait ListPageContent: Identity + 'static {
     where
         Self: Sized;
 
-    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
-        if self.named().is_some() {
-            &ALL_SHARED_KEYS
-        } else {
-            &[]
-        }
+    /// The actions the list offers on a row: where its rows are a section's items, those the set offers on the item.
+    fn shared_keys(&self, app: &App, row: &str) -> Vec<ListActionKind> {
+        self.named().map_or(Vec::new(), |words| app.document.actions_on(words.section, row))
     }
 
     /// Tells the key walk which rows to treat as different places.
@@ -106,10 +106,6 @@ pub trait ListPageContent: Identity + 'static {
         false
     }
 
-    fn delete_refusal(&self, _app: &App) -> Option<&'static str> {
-        None
-    }
-
     fn name_column_width(&self) -> Option<usize> {
         Some(MAX_NAME_LENGTH as usize)
     }
@@ -144,29 +140,17 @@ pub fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
     true
 }
 
-#[derive(Clone, Copy)]
-pub enum SharedKey {
-    Rename,
-    Copy,
-    Delete,
-    Move,
-    Sort,
-}
-
-impl SharedKey {
-    fn binding(self) -> &'static Binding {
-        match self {
-            SharedKey::Rename => &Keys::RENAME,
-            SharedKey::Copy => &Keys::COPY,
-            SharedKey::Delete => &Keys::DELETE,
-            SharedKey::Move => &Keys::MOVE,
-            SharedKey::Sort => &Keys::SORT,
-        }
+/// The key that asks a list for an action.
+fn binding_of(action: ListActionKind) -> &'static Binding {
+    match action {
+        ListActionKind::Add => &Keys::ADD,
+        ListActionKind::Rename => &Keys::RENAME,
+        ListActionKind::Copy => &Keys::COPY,
+        ListActionKind::Delete => &Keys::DELETE,
+        ListActionKind::Move => &Keys::MOVE,
+        ListActionKind::Sort => &Keys::SORT,
     }
 }
-
-pub const ALL_SHARED_KEYS: [SharedKey; 5] =
-    [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete, SharedKey::Move, SharedKey::Sort];
 
 pub struct ListPage<L: ListPageContent> {
     pub listing: L,
@@ -275,8 +259,8 @@ impl<L: ListPageContent> ListPage<L> {
             }
         }
         if let Some(row) = &current {
-            for shared in self.listing.shared_keys(app, row) {
-                keys.push(self.bind(shared.binding()));
+            for action in self.listing.shared_keys(app, row) {
+                keys.push(self.bind(binding_of(action)));
             }
         }
         keys

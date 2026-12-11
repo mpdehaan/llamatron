@@ -6,11 +6,11 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::{KIND, ROOT};
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_strings::{legends, messages, names, shown};
 
-use crate::document::uses::uses_of;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};

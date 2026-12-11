@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set's own behavior beyond one setting: the visualizers it hides are kept in the visualizers' order, and its
-//! Generators page's order keeps only the steps it can name.
+//! Generators page's order keeps only the steps it can name; the last song is never deleted.
 
 use super::*;
 use crate::objects::generators::constants::generators;
@@ -29,6 +29,23 @@ fn hidden_visualizers_keep_the_visualizers_order_and_leave_out_what_names_none()
     assert_eq!(set.own(&HIDDEN_VISUALIZERS), Some(kept));
     assert!(set.set_hidden_visualizers(Some(vec![UNKNOWN_VISUALIZER.to_string()])).is_ok());
     assert_eq!(set.own(&HIDDEN_VISUALIZERS), None);
+}
+
+#[test]
+fn the_last_song_is_never_deleted_and_any_other_is() {
+    use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
+    const TEMPO: i64 = 120;
+    let (first, second) = ("first", "second");
+    let mut set = Setlist::empty().expect("an empty set");
+    assert!(set.add_song(first, TEMPO).is_ok());
+    let delete = |name| ListActionRequest::Delete { name };
+    let songs = SetSectionWords::SONGS;
+    assert!(set.refusal(songs, ListActionKind::Delete, Some(first)).is_some());
+    assert!(set.perform(songs, delete(first)).is_err(), "the last song is refused");
+    assert_eq!(set.song_names(), [first]);
+    assert!(set.add_song(second, TEMPO).is_ok());
+    assert_eq!(set.perform(songs, delete(first)), Ok(true));
+    assert_eq!(set.song_names(), [second]);
 }
 
 #[test]

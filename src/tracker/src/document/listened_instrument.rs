@@ -9,11 +9,11 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_kind::TrackKind;
 
-use crate::document::uses::tracks_naming_in;
 use crate::document::Document;
 
 /// The instrument that Listen plays a pattern through.

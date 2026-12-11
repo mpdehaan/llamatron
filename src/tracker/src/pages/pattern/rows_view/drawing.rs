@@ -10,6 +10,7 @@ use llamatron_model::file::constants::file_format::{
     DRAW_VELOCITY_ROWS,
 };
 use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
@@ -20,7 +21,6 @@ use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
 use crate::document::settings::shown_octave;
-use crate::document::uses::clip_slots_naming;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::{self, value};
 use crate::music::scales::scale_notes;

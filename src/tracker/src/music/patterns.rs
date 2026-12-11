@@ -15,6 +15,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{instrument_previews, scene, track};
@@ -22,7 +23,6 @@ use llamatron_model::schema::tables::limits::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
 
-use crate::document::uses::clip_slots_naming;
 use crate::prelude::*;
 
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {

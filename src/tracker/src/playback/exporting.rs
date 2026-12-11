@@ -14,10 +14,10 @@ use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
 use llamatron_model::file::constants::file_format::{InstrumentKind, PatternRowWords};
 use llamatron_model::objects::clip;
+use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, ExportDialog, MessageDialog};
-use crate::document::uses::scene_label;
 use crate::document::Document;
 use crate::page_core::everywhere::save_as;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};

@@ -4,6 +4,7 @@
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
@@ -19,7 +20,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, SharedKey};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -172,8 +173,8 @@ impl ListPageContent for GeneratorListPage {
         None
     }
 
-    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
-        &[SharedKey::Move]
+    fn shared_keys(&self, _app: &App, _row: &str) -> Vec<ListActionKind> {
+        vec![ListActionKind::Move]
     }
 }
 
