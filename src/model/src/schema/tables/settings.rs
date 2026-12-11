@@ -4,7 +4,7 @@
 //! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
 //! and what is said of a wrong one.
 
-use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
+use llamatron_midi::MAX_VELOCITY;
 use llamatron_music_theory::constants::scales;
 use llamatron_strings::errors;
 
@@ -152,7 +152,6 @@ pub enum Check {
     WizardChoices,
     Glide,
     StepRow,
-    CcNumbers,
     ResetDraws,
     Mixer,
     Mixers,
@@ -395,48 +394,6 @@ pub static SONG: &[Setting] = &[
     Setting::checked(file_format::SongWords::WIZARD, Check::WizardChoices),
     Setting::checked(file_format::SongWords::MIXERS, Check::Mixers),
     Setting::checked(file_format::SongWords::MASTER, Check::Mixer),
-];
-
-pub static TRACK: &[Setting] = &[
-    Setting::flag(file_format::TrackWords::DRUM, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
-    Setting::flag(file_format::TrackWords::KIT, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
-    Setting::flag(file_format::TrackWords::MUTE, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
-    Setting::flag(file_format::TrackWords::SOLO, errors::ERR_TRACK_NOT_TRUE_OR_FALSE),
-    Setting::whole(
-        file_format::TrackWords::TRANSPOSE,
-        -limits::MAX_TRANSPOSE,
-        limits::MAX_TRANSPOSE,
-        errors::ERR_BAD_TRANSPOSE,
-    ),
-    Setting::whole(
-        file_format::TrackWords::LOWEST_OCTAVE,
-        limits::MIN_OCTAVE,
-        limits::MAX_OCTAVE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::TrackWords::HIGHEST_OCTAVE,
-        limits::MIN_OCTAVE,
-        limits::MAX_OCTAVE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(file_format::TrackWords::CC, Check::CcNumbers),
-    Setting::checked_in_song(file_format::TrackWords::GROOVE, Check::GrooveChoice),
-    Setting::whole(
-        file_format::TrackWords::DEFAULT_VELOCITY,
-        MIN_VELOCITY,
-        MAX_VELOCITY,
-        errors::ERR_BAD_DEFAULT_VELOCITY,
-    ),
-    Setting::whole(file_format::TrackWords::ACCENT, 0, MAX_VELOCITY, errors::ERR_BAD_ACCENT),
-    Setting::whole(
-        file_format::TrackWords::VELOCITY,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked_in_song(file_format::TrackWords::CHAINS, Check::ChainNames),
-    Setting::checked(file_format::TrackWords::BUILT_IN, Check::BuiltIns),
 ];
 
 pub static ARP_SETTINGS: &[Setting] = &[

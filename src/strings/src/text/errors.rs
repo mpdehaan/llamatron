@@ -161,7 +161,6 @@ pub const ERR_REAL_TIME_NOT_TRUE_OR_FALSE: &str = "real_time must be true or fal
 pub const ERR_TRACK_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {value!r}";
 pub const ERR_BAD_TRANSPOSE: &str = "transpose must be an integer from -{most} to {most}, got {value!r}";
 pub const ERR_OCTAVE_RANGE_BACKWARDS: &str = "lowest_octave must not be above highest_octave, got {lowest!r} and {highest!r}";
-pub const ERR_BAD_CC_NUMBERS: &str = "cc must be a list of {lanes} CC numbers from {lowest} to {highest}, with ~ for a lane that sends nothing, got {value!r}";
 pub const ERR_BAD_LENGTH: &str = "a length must be a positive fraction of a whole note, got {value!r}";
 pub const ERR_BAD_VELOCITY: &str = "velocity must be an integer from {lowest} to {highest}, got {value!r}";
 pub const ERR_BAD_NOTE_NAME: &str = "unknown note name ({value})";

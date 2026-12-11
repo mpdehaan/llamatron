@@ -13,7 +13,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
-use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, messages, named, reprs, TemplateValue};
@@ -21,7 +20,6 @@ use llamatron_strings::{errors, messages, named, reprs, TemplateValue};
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
-use crate::objects::generators::constants::generators;
 use crate::objects::instrument::kit_voices_filled;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::constants::genres;
@@ -434,7 +432,6 @@ pub(crate) fn checked(
         ),
         Check::Anything => Ok(()),
         Check::Version => refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value),
-        Check::CcNumbers => cc_numbers(value),
         Check::ResetDraws => reset_draws(value),
         Check::DriftRoot => drift_root(value),
         Check::DriftScaleName => refused_unless(
@@ -630,28 +627,6 @@ fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), I
         }
         _ => refused(errors::ERR_GROOVE_NOT_NAME_OR_FALSE, &as_value_of(value)),
     }
-}
-
-/// A track's CC numbers: one a lane, each blank or a CC's number.
-fn cc_numbers(value: &Data) -> Result<(), InvalidValue> {
-    let lanes = file_format::CC_ROWS.len();
-    let is_cc_number = |number: &Data| {
-        number.is_null()
-            || number.as_whole().is_some_and(|whole| {
-                (MIN_CC_NUMBER as i128..=MAX_CC_NUMBER as i128).contains(&whole)
-            })
-    };
-    let fits = value
-        .as_list()
-        .is_some_and(|numbers| numbers.len() == lanes && numbers.iter().all(is_cc_number));
-    refused_unless(fits, errors::ERR_BAD_CC_NUMBERS, || {
-        vec![
-            (generators::LANES, lanes.into()),
-            (fill::LOWEST, MIN_CC_NUMBER.into()),
-            (fill::HIGHEST, MAX_CC_NUMBER.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
 }
 
 /// The draws a pattern or clip resets: names of draws.

@@ -4,7 +4,8 @@
 //! Mutes and solos Arrange's tracks. Only one track is soloed at a time.
 
 use llamatron_core::data::Data;
-use llamatron_model::objects::track::Track;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 
 use super::ArrangePage;
@@ -24,12 +25,12 @@ impl ArrangePage {
 
     /// Whether a track is muted, by its name.
     pub(super) fn is_muted(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(Track::is_muted)
+        app.document.song().track(track).is_some_and(|held| held.get(&track::MUTE))
     }
 
     /// Whether a track is soloed, by its name.
     pub(super) fn is_soloed(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(Track::is_soloed)
+        app.document.song().track(track).is_some_and(|held| held.get(&track::SOLO))
     }
 
     pub(super) fn is_silenced(app: &App, track: &str) -> bool {
@@ -54,7 +55,7 @@ impl ArrangePage {
                 let solo = Some(on).filter(|soloed| *soloed);
                 if let Some(held) = song.track_mut(name) {
                     // Soloed or not, a track's solo switch takes either.
-                    let _ = held.set_solo(solo);
+                    let _ = held.set(&track::SOLO, solo);
                 }
             }
         });

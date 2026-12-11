@@ -20,6 +20,7 @@ use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::song::draw_settings::SLOTS;
 use crate::objects::song::Draw;
+use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
@@ -179,4 +180,11 @@ fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits(
     let rows = NamedKeyswitch::layout().rows();
     let filing = Filing { read: NamedKeyswitch::from_data, written: NamedKeyswitch::slot_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
+}
+
+#[test]
+fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
+    let read = |data: &Data| Track::from_data(data, &EveryName).expect("a track it wrote reads");
+    let new = read(&Data::map_of(Vec::new()));
+    walk_every_setting(&new, None, &Track::rows(), &Filing { read, written: Track::to_data });
 }

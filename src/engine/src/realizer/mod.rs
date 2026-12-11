@@ -30,7 +30,7 @@ use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD}
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
@@ -294,7 +294,7 @@ impl<'a> SongRealizer<'a> {
             });
         }
         // A soloed track plays alone: every other track is heard as muted, in real time and in every export.
-        let is_soloed = |name: &str| self.track(name).ok().is_some_and(Track::is_soloed);
+        let is_soloed = |name: &str| self.track(name).is_ok_and(|track| track.get(&track::SOLO));
         let soloing = tracks.iter().any(|name| is_soloed(name));
         let mut columns = Vec::new();
         for name in &tracks {
@@ -304,7 +304,7 @@ impl<'a> SongRealizer<'a> {
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(ExportedTrack {
                 name: name.clone(),
-                mute: track.is_muted() || (soloing && !is_soloed(name)),
+                mute: track.get(&track::MUTE) || (soloing && !is_soloed(name)),
                 drum: track.is_drum(),
                 gm_sound,
                 pan,
@@ -317,7 +317,7 @@ impl<'a> SongRealizer<'a> {
     /// The groove a track's clip plays with in a written-out scene: its track's choice, else its scene's, else its song's.
     fn groove_at(&self, scene: &SceneRepeat<'_>, track: &str) -> Rendered<Option<GrooveOffsets>> {
         let song_groove = Data::text(&self.song.groove());
-        let track_groove = self.track(track)?.groove().map(choice_data);
+        let track_groove = self.track(track)?.own(&track::GROOVE).map(choice_data);
         let scene_groove = scene.scene.own(&scene::GROOVE).map(choice_data);
         let choices = [track_groove.as_ref(), scene_groove.as_ref(), Some(&song_groove)];
         groove_for(self.setlist, &choices)

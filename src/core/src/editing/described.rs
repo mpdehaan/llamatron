@@ -5,6 +5,8 @@
 //! from data, writing it back and its page's rows all come from that one list, written here once for every such object. An object whose rows depend on where it stands, such as a scene in its song, names
 //! that context; a synth part names none.
 
+use std::ops::RangeInclusive;
+
 use crate::data::Data;
 use crate::editing::above::{InheritedFrom, InheritedValue};
 use crate::editing::allowed::{AllowedValues, KindValues, ShownChoice};
@@ -19,7 +21,7 @@ use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::row::{CellLine, Readout, SettingRow};
 use crate::editing::setting_declaration::{SettingDeclaration, SettingId};
 use crate::editing::settings::Settings;
-use crate::editing::shown::Visibility;
+use crate::editing::shown::{LockRule, Visibility};
 use crate::editing::tab::Tab;
 use crate::editing::value::ValueAccess;
 
@@ -92,6 +94,8 @@ pub struct ObjectSetting<O, C = ()> {
     measured: Option<fn(&O) -> f64>,
     prompt: Option<String>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
+    range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
+    locked: Option<LockRule<O>>,
     above: Option<InheritedValue<O, C>>,
 }
 
@@ -121,6 +125,8 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             measured: None,
             prompt: None,
             offering: None,
+            range: None,
+            locked: None,
             above: None,
         }
     }
@@ -174,6 +180,17 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { offering: Some(choices), ..self }
     }
 
+    /// The entry, its numbers between bounds that depend on the object, such as an octave that may not pass the other
+    /// end of its range.
+    pub fn ranged(self, range: fn(&O, &C) -> RangeInclusive<i64>) -> ObjectSetting<O, C> {
+        ObjectSetting { range: Some(range), ..self }
+    }
+
+    /// The entry, standing fixed under a text where the object says so, such as a transposition on a drum track.
+    pub fn locked(self, when: fn(&O) -> bool, text: &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { locked: Some(LockRule { when, text }), ..self }
+    }
+
     /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song.
     pub fn from_above(
         self,
@@ -185,8 +202,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 
     /// The entry's row, as a front end reads it.
     fn row(&self) -> SettingRow<O, C> {
-        let allowed =
-            self.offering.map_or_else(|| self.offered.clone().into(), AllowedValues::OneOf);
+        let allowed = match (self.offering, self.range) {
+            (Some(choices), _) => AllowedValues::OneOf(choices),
+            (None, Some(range)) => AllowedValues::Range(range),
+            (None, None) => self.offered.clone().into(),
+        };
         let shown = self.shows.map_or(Visibility::Always, Visibility::when);
         SettingRow {
             label: self.label,
@@ -201,7 +221,10 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             measured: self.measured.map(|measure| -> Readout<O> { Box::new(measure) }),
             prompt: self.prompt.clone(),
             shown,
-            locked: None,
+            locked: self
+                .locked
+                .as_ref()
+                .map(|locked| LockRule { when: locked.when, text: locked.text }),
             above: self
                 .above
                 .as_ref()

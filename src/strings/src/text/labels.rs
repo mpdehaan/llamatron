@@ -493,6 +493,9 @@ pub const MSG_PROGRESSION_TENSIONS_ROW_LABEL: &str = "Tens.";
 pub static MSG_PROGRESSION_GROUPS: &[&str] = &["Pop and rock", "Blues, jazz, folk and more"];
 pub const MSG_ACCENT_LABEL: &str = "Accent";
 pub const MSG_MUTE_LABEL: &str = "Mute";
+/// The settings of a track no page shows as one field: its solo and its built-in generators.
+pub const MSG_SOLO_LABEL: &str = "Solo";
+pub const MSG_BUILT_INS_LABEL: &str = "Built-in generators";
 pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";

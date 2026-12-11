@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's own behavior: the order its file writes, the names it is read against, renames and forgotten chains.
 
+use llamatron_core::editing::described::HasSettings as _;
+
 use super::*;
 use crate::file::constants::file_format::SceneWords;
 use crate::objects::track_kind::TrackKind;

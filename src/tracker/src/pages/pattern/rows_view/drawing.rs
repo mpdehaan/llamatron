@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track;
 use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::row_label;
 use llamatron_strings::spoken::{as_title, as_words};
@@ -179,8 +179,7 @@ impl<'a> RowsViewInputs<'a> {
                 .setlist
                 .song(&song)
                 .and_then(|song| song.track(&track))
-                .and_then(Track::cc_numbers)
-                .and_then(|lanes| lanes.get(lane).copied().flatten());
+                .and_then(|held| held.get(&track::CC).get(lane).copied().flatten());
             if !numbers.contains(&number) {
                 numbers.push(number);
             }

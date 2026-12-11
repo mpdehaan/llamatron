@@ -38,7 +38,7 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{NewTrack, Song};
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
@@ -310,7 +310,7 @@ impl SongWriter<'_> {
     fn add_tracks(&mut self) -> Result<(), String> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
         if let Some(guide) = self.track_mut(MSG_WIZARD_CHORDS_TRACK) {
-            guide.set_mute(Some(true)).map_err(Refusal::into_message)?;
+            guide.set(&track::MUTE, Some(true)).map_err(Refusal::into_message)?;
         }
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {

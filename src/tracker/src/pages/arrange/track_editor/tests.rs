@@ -4,6 +4,7 @@
 //! Tests the track page.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
@@ -11,7 +12,6 @@ use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
@@ -176,7 +176,7 @@ fn a_muted_track_past_the_last_fluidsynth_channel_stays_muted() {
     tracker.press(keys::SPACE);
     let refusal = fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL);
     assert!(Screen::of(&tracker).status().contains(&refusal));
-    let muted = track_written(&tracker.app, muted_track, TrackField::Mute);
+    let muted = track_written(&tracker.app, muted_track, track::MUTE.id());
     assert_eq!(muted, Some(Data::Bool(true)));
 }
 
@@ -191,7 +191,7 @@ fn a_muted_track_is_unmuted_once_fluidsynth_has_a_channel() {
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     tracker.press(keys::SPACE);
-    let muted = track_written(&tracker.app, muted_track, TrackField::Mute);
+    let muted = track_written(&tracker.app, muted_track, track::MUTE.id());
     assert_ne!(muted, Some(Data::Bool(true)));
 }
 
@@ -228,7 +228,7 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
     let mut tracker = on_the_bass_track();
     let label = labels::MSG_GROOVE_LABEL;
     let groove = |tracker: &Tracker| {
-        track_written(&tracker.app, file_format::PatternRowWords::BASS, TrackField::Groove)
+        track_written(&tracker.app, file_format::PatternRowWords::BASS, track::GROOVE.id())
     };
     let shows = |tracker: &Tracker, value: &str| {
         let shown = Screen::of(tracker).value_at_cursor(label);
@@ -305,7 +305,7 @@ fn enter_on_lowest_octave_asks_for_it_and_bksp_gives_back_the_lowest() {
 #[test]
 fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     let mut tracker = on_the_bass_track();
-    let end = |tracker: &Tracker, side: TrackField| {
+    let end = |tracker: &Tracker, side: SettingId| {
         let written = track_written(&tracker.app, file_format::PatternRowWords::BASS, side);
         written.and_then(|value| value.as_i64())
     };
@@ -313,17 +313,17 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
     go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     go_down_to(&mut tracker, labels::MSG_HIGHEST_OCTAVE_LABEL);
     press(&mut tracker, &FieldKeys::MORE);
-    assert_eq!(end(&tracker, TrackField::HighestOctave), None, "the top is its default");
+    assert_eq!(end(&tracker, track::HIGHEST_OCTAVE.id()), None, "the top is its default");
     press(&mut tracker, &FieldKeys::LESS);
     let highest = MAX_OCTAVE - 1;
-    assert_eq!(end(&tracker, TrackField::HighestOctave), Some(highest));
+    assert_eq!(end(&tracker, track::HIGHEST_OCTAVE.id()), Some(highest));
     // Lowest octave stands just above Highest octave, in the same column.
     tracker.press(keys::UP);
     assert!(Screen::of(&tracker).cursor_on(labels::MSG_LOWEST_OCTAVE_LABEL));
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
         press(&mut tracker, &FieldKeys::MORE);
     }
-    assert_eq!(end(&tracker, TrackField::LowestOctave), Some(highest));
+    assert_eq!(end(&tracker, track::LOWEST_OCTAVE.id()), Some(highest));
 }
 
 fn track_names(tracker: &Tracker) -> Vec<String> {
@@ -372,7 +372,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::LESS);
-    let own = |tracker: &Tracker| track_written(&tracker.app, bass, TrackField::DefaultVelocity);
+    let own = |tracker: &Tracker| track_written(&tracker.app, bass, track::DEFAULT_VELOCITY.id());
     assert_eq!(own(&tracker), Some(Data::whole(instruments - 1)));
     assert_eq!(shown(&tracker), Some((instruments - 1).to_string()));
     press(&mut tracker, &ValueKeys::CLEAR);
@@ -412,13 +412,13 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
     assert_eq!(shown(&tracker), Some(accent(DEFAULT_TRACK_ACCENT)));
     press(&mut tracker, &ValueKeys::MORE);
-    let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, TrackField::Accent);
+    let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, track::ACCENT.id());
     assert_eq!(own(&tracker), Some(Data::whole(DEFAULT_TRACK_ACCENT + 1)));
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);
 }
 
-fn track_written(app: &App, track: &str, setting: TrackField) -> Option<Data> {
+fn track_written(app: &App, track: &str, setting: SettingId) -> Option<Data> {
     TrackRef::named(track).stored_value(&app.document, setting)
 }

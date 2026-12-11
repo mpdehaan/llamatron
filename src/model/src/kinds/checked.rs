@@ -146,3 +146,16 @@ pub fn leave_out_unnamed<V>(
         let _ = settings.set(key, None);
     }
 }
+
+/// The settings with a name taken out of a checked list of names, the list left out where none is left, such as a
+/// generator taken out of a scene's chains.
+pub fn leave_out_listed(
+    settings: &mut Settings,
+    key: &SettingDeclaration<CheckedKind<Vec<String>>>,
+    name: &str,
+) {
+    let mut names = settings.get(key);
+    names.retain(|each| each != name);
+    // The names left are names the setting held, which it takes.
+    let _ = settings.set(key, Some(names).filter(|names| !names.is_empty()));
+}

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::scene;
+use llamatron_model::objects::{scene, track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
@@ -87,7 +87,7 @@ impl<'a> SongRealizer<'a> {
         }
         let mut names = clip_slot.own_chains().unwrap_or_default();
         names.extend(scene.scene.get(&scene::CHAINS));
-        names.extend(on_track.own_chains().unwrap_or_default());
+        names.extend(on_track.get(&track::CHAINS));
         for name in names {
             steps.extend(self.chain_run(&name)?);
         }

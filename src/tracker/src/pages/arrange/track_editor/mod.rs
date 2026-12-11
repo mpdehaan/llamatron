@@ -9,8 +9,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track::{Track, TrackField};
-use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
@@ -18,7 +17,7 @@ use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::fields::field_page::{FormKeyEntry, PageSides};
 use crate::fields::settings_target::{GeneratorOwner, TrackRef};
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
+use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::{editing_caption, follow_name, named_exists, HasKeyClass, Identity};
@@ -41,7 +40,7 @@ impl TrackEditor {
     }
 
     fn cc_tab(&self, track: &Track) -> FieldTab {
-        let lanes = track.cc_numbers().unwrap_or_default();
+        let lanes = track.get(&track::CC);
         let fields = (0..CC_ROWS.len())
             .map(|lane| {
                 let number = lanes.get(lane).copied().flatten();
@@ -162,11 +161,8 @@ impl SettingsPage for TrackEditor {
         let Some(track) = self.track(app) else {
             return PageLayout::default();
         };
-        let settings = layout::TabLayout::Columns {
-            label: labels::MSG_TRACK_SETTINGS_TAB,
-            columns: vec![routing_column(), notes_column()],
-        };
-        let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
+        let mut tabs: Vec<_> = Track::placed().into_iter().map(layout::TabLayout::placed).collect();
+        tabs.push(layout::TabLayout::Custom(self.cc_tab(track)));
         // The generators after a gap from the track's own settings.
         let generator_tabs = built_in_kinds(track.kind())
             .into_iter()
@@ -212,48 +208,16 @@ static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
     },
 }];
 
-fn routing_column() -> ColumnLayout<TrackField> {
-    let fields = vec![
-        layout::FieldLayout::new(TrackField::Drum),
-        layout::FieldLayout::new(TrackField::Mute),
-        layout::FieldLayout::new(TrackField::Groove),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_ROUTING_HEADING), fields }
-}
-
-fn notes_column() -> ColumnLayout<TrackField> {
-    let fields = vec![
-        layout::FieldLayout::new(TrackField::Transpose),
-        layout::FieldLayout::new(TrackField::LowestOctave),
-        layout::FieldLayout::new(TrackField::HighestOctave),
-        layout::FieldLayout::new(TrackField::DefaultVelocity),
-        layout::FieldLayout::new(TrackField::Accent),
-        layout::FieldLayout::new(TrackField::Velocity),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_NOTES_HEADING), fields }
-}
-
-/// A track's CC numbers with one lane's set or cleared; None where no lane sends a number.
-fn set_cc_lane(
-    written: Option<Vec<Option<i64>>>,
-    lane: usize,
-    number: Option<i64>,
-) -> Option<Vec<Option<i64>>> {
-    let mut lanes = written.unwrap_or_default();
-    lanes.resize(CC_LANES, None);
-    lanes[lane] = number;
-    lanes.iter().any(Option::is_some).then_some(lanes)
-}
-
+/// Sets or clears one of a track's CC lanes, the lanes left out where none sends a number.
 fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
-    let written = app.document.song().track(track).and_then(Track::cc_numbers);
-    let lanes = set_cc_lane(written, lane, number);
     let song_name = app.document.current_song_name().to_string();
     app.document.change_set(|setlist| {
         let held = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
         if let Some(held) = held {
+            let mut lanes = held.get(&track::CC);
+            lanes[lane] = number;
             // The lanes hold numbers the CC fields allow, so the track's check passes them.
-            let _ = held.set_cc_numbers(lanes);
+            let _ = held.set(&track::CC, lanes.iter().any(Option::is_some).then_some(lanes));
         }
     });
 }

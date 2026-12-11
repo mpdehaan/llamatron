@@ -9,7 +9,7 @@ use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::{Track, TrackField};
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_strings::{errors, messages};
 
@@ -24,19 +24,13 @@ use crate::widgets::controls::from_above::{Above, InheritedLabel};
 pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec {
         build_with: Some(kind_field),
-        ..SettingSpec::new(TrackField::Drum, labels::MSG_KIND_LABEL)
+        ..SettingSpec::new(track::DRUM.id(), labels::MSG_KIND_LABEL)
     },
-    SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(TrackField::Mute) },
+    SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
     SettingSpec {
         build_with: Some(groove_field),
-        ..SettingSpec::new(TrackField::Groove, labels::MSG_GROOVE_LABEL)
+        ..SettingSpec::new(track::GROOVE.id(), labels::MSG_GROOVE_LABEL)
     },
-    SettingSpec::hints(TrackField::Transpose),
-    SettingSpec::hints(TrackField::LowestOctave),
-    SettingSpec::hints(TrackField::HighestOctave),
-    SettingSpec::hints(TrackField::DefaultVelocity),
-    SettingSpec::hints(TrackField::Accent),
-    SettingSpec::hints(TrackField::Velocity),
 ];
 
 /// Mute or unmute a track. Unmuting is refused when FluidSynth has no channel for the track.
@@ -47,7 +41,7 @@ pub(crate) fn store_mute(app: &mut App, track: &TrackRef, value: Option<Data>) {
         app.refuse(&fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL));
         return;
     }
-    track.write(app, TrackField::Mute, value);
+    track.write(app, track::MUTE.id(), value);
 }
 
 /// A text about a track that FluidSynth has no channel for.
@@ -79,7 +73,7 @@ fn scenes_choose_grooves(song: &Song) -> bool {
 }
 
 fn groove_text(song: &Song, track: &Track) -> String {
-    match track.groove() {
+    match track.own(&track::GROOVE) {
         None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
         None => {
             let song_groove = song.groove();
@@ -92,7 +86,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
 }
 
 fn track_groove_question(app: &App, track: &TrackRef) -> Question {
-    let value = track.stored_value(&app.document, TrackField::Groove);
+    let value = track.stored_value(&app.document, track::GROOVE.id());
     let current = value.filter(|value| !value.is_null());
     groove_question(
         app,
@@ -104,7 +98,7 @@ fn track_groove_question(app: &App, track: &TrackRef) -> Question {
 
 fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
     if let Edit::Choice(chosen) = change {
-        track.write(app, TrackField::Groove, groove_answer(chosen));
+        track.write(app, track::GROOVE.id(), groove_answer(chosen));
     }
 }
 

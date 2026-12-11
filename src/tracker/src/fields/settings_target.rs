@@ -18,8 +18,7 @@ use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::rows::SongContext;
 use llamatron_model::objects::song::{Draw, Song, SongField};
-use llamatron_model::objects::track::rows::TrackContext;
-use llamatron_model::objects::track::{Track, TrackField};
+use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::settings::Described;
 
@@ -406,43 +405,40 @@ impl SettingsTarget for SongRef {
 }
 
 impl SettingsTarget for TrackRef {
-    type SettingId = TrackField;
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         setting_specs::track::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: TrackField) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let track = self.track_in(document.song())?;
-        setting.value().own(track).into_data()
+        Track::row(setting)?.value.own(track).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: TrackField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
         let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) else {
             return;
         };
+        let Some(row) = Track::row(setting) else { return };
         // A page's controls offer only values the setting holds, so the track's check passes them.
-        let _ = setting.value().store(track, &PlainValue::of(value.as_ref()));
+        let _ = row.value.store(track, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.track_in(document.song()).is_some()
     }
 
-    fn described(&self, setting: TrackField) -> Option<&'static Described> {
-        Some(setting.described())
+    /// The track's loudness level; a track has no loudness ramps.
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
+        ramp.is_none().then(|| track::VELOCITY.id())
     }
 
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<TrackField> {
-        TrackField::loudness(ramp)
-    }
-
-    fn row_facts(&self, document: &Document, setting: TrackField) -> Option<RowFacts> {
-        let row = setting.row()?;
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let row = Track::row(setting)?;
         let song = document.song();
         let track = self.track_in(song)?;
-        let around = TrackContext { song };
-        Some(RowFacts::of(&row, track, &around, track))
+        Some(RowFacts::of(&row, track, &TrackContext { song }, track))
     }
 }
 
@@ -567,7 +563,7 @@ impl GeneratorOwner {
     /// The chains the holder lists, as the settings library holds them.
     pub fn chains(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorOwner::Track(track) => track.stored_value(document, TrackField::Chains),
+            GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
             GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
             GeneratorOwner::Clip(clip) => clip.stored_value(document, ClipField::Chains),
         }
@@ -575,7 +571,7 @@ impl GeneratorOwner {
 
     pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
-            GeneratorOwner::Track(track) => track.write(app, TrackField::Chains, chains),
+            GeneratorOwner::Track(held) => held.write(app, track::CHAINS.id(), chains),
             GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
             GeneratorOwner::Clip(clip) => clip.write(app, ClipField::Chains, chains),
         }

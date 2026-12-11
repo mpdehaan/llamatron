@@ -21,7 +21,7 @@ use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::shown;
@@ -283,7 +283,7 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
 }
 
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(track.own_chains().unwrap_or_default());
+    let mut lines = chain_names_lines(track.get(&track::CHAINS));
     if let Some(other_track) = track.own_instrument().other_track() {
         let shown =
             named(marks::MSG_DETAILS_INSTRUMENT, &[(fill::NAME, other_track.as_str().into())]);
@@ -293,12 +293,12 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
             Some(Target { kind: TrackWords::INSTRUMENT, name: other_track, place: None }),
         ));
     }
-    let transpose = track.own_transpose().unwrap_or(0);
+    let transpose = track.get(&track::TRANSPOSE);
     if transpose != 0 {
         lines.push(plain(named(marks::MSG_DETAILS_TRANSPOSE, &[(fill::AMOUNT, transpose.into())])));
     }
-    lines.extend(choice_groove_lines(track.groove()));
-    if track.is_muted() {
+    lines.extend(choice_groove_lines(track.own(&track::GROOVE)));
+    if track.get(&track::MUTE) {
         lines.push(plain(marks::MSG_DETAILS_MUTED.to_string()));
     }
     lines

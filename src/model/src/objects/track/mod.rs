@@ -1,43 +1,52 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A track as a set stores it: its settings, each through a getter named for it, which gives its default where the
-//! file leaves it out, and a setter `set_` and its name, which runs the setting's own check and refuses a bad value
-//! with its text (rules OB2, OB3); and its instrument. Only this file knows the file's names for its settings (OB8).
+//! A track as a set stores it: its settings, each reached through its declaration (`track.get(&MUTE)`,
+//! `track.set(&ACCENT, value)`), which checks a value and refuses a bad one with its text; and its instrument.
 
-pub mod rows;
+pub mod settings;
+#[cfg(test)]
+mod tests;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::ValueAccess;
-use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
+pub use self::settings::{
+    TrackContext, ACCENT, BUILT_IN, CC, CHAINS, DEFAULT_VELOCITY, DRUM, GROOVE, HIGHEST_OCTAVE,
+    KIT, LOWEST_OCTAVE, MUTE, SOLO, TRANSPOSE, VELOCITY,
+};
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
+use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
-use crate::objects::groove_choice::GrooveChoice;
-use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
-use crate::objects::song::{
-    built_ins_passed_over, checked_octave_order, leave_out_crossed_octaves,
-};
+use crate::objects::song::built_ins_passed_over;
 use crate::objects::track_kind::TrackKind;
-use crate::schema::tables::defaults;
-use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use crate::schema::tables::settings::{Described, TEXT_DESCRIBED, TRACK};
 use crate::schema::validation::{InvalidValue, KnownNames};
 
 /// A track's settings and its instrument.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
-    settings: Holder,
+    settings: Settings,
     instrument: Instrument,
 }
 
+/// The track's layout, wherever it stands: its settings in the file's order.
+fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
+    <Track as HasLayout<TrackContext<'a>>>::layout()
+}
+
 impl Track {
+    /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
+    /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument.
     pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Track, InvalidValue> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
@@ -50,22 +59,56 @@ impl Track {
             None | Some(Data::Null) => Instrument::off(),
             Some(held) => Instrument::from_data(held)?,
         };
-        let data = passed_over(&data, &|name| in_table(TRACK, name));
-        let data = built_ins_passed_over(&data, TrackWords::BUILT_IN);
-        let mut settings = Holder::read(TRACK, &data, Some(names), &[]);
-        leave_out_crossed_octaves(&mut settings);
-        Ok(Track { settings, instrument })
+        let mut settings = layout().settings_of(&built_ins_passed_over(&data, BUILT_IN.name()));
+        leave_out_unnamed(&mut settings, &GROOVE, names);
+        leave_out_unnamed(&mut settings, &CHAINS, names);
+        let mut track = Track { settings, instrument };
+        if track.has_crossed_octaves() {
+            for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
+                // Taking a setting out is never refused.
+                let _ = track.set(end, None);
+            }
+        }
+        Ok(track)
     }
 
     /// A new track of a kind, with no settings of its own but what marks its kind, playing an instrument.
     pub fn new(kind: TrackKind, instrument: Instrument) -> Track {
-        let mut settings = Holder::empty(TRACK);
-        match kind {
-            TrackKind::Normal => {}
-            TrackKind::Drum => settings.put(TrackWords::DRUM, Some(Data::Bool(true))),
-            TrackKind::Kit => settings.put(TrackWords::KIT, Some(Data::Bool(true))),
+        let mut track = Track { settings: Settings::default(), instrument };
+        let marked = match kind {
+            TrackKind::Normal => None,
+            TrackKind::Drum => Some(&DRUM),
+            TrackKind::Kit => Some(&KIT),
+        };
+        if let Some(marked) = marked {
+            // A flag always takes true.
+            let _ = track.set(marked, Some(true));
         }
-        Track { settings, instrument }
+        track
+    }
+
+    /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
+    pub fn to_data(&self) -> Data {
+        let mut pairs = layout().written(&self.settings);
+        if self.instrument != Instrument::off() {
+            pairs.push((TrackWords::INSTRUMENT, self.instrument.to_data()));
+        }
+        Data::map_of(pairs)
+    }
+
+    /// The row of one of the track's settings, as its page draws it.
+    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Track, TrackContext<'a>>> {
+        layout().row(id)
+    }
+
+    /// Every one of the track's rows, in the file's order.
+    pub fn rows<'a>() -> Vec<SettingRow<Track, TrackContext<'a>>> {
+        layout().rows()
+    }
+
+    /// The tabs the track's page places its settings on.
+    pub fn placed() -> Vec<SettingsTab> {
+        layout().placed()
     }
 
     /// The track's instrument, which may play through another track's.
@@ -79,8 +122,7 @@ impl Track {
     }
 
     pub fn kind(&self) -> TrackKind {
-        let drum = self.settings.is_true(TrackWords::DRUM);
-        TrackKind::of(drum, self.settings.is_true(TrackWords::KIT))
+        TrackKind::of(self.get(&DRUM), self.get(&KIT))
     }
 
     /// Whether it plays drums: one drum, or a kit.
@@ -88,66 +130,39 @@ impl Track {
         self.kind().is_drum()
     }
 
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
-    /// The settings the file writes, and the instrument last, unless it is off with nothing else set.
-    pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written_without(&self.names_at_default());
-        if self.instrument != Instrument::off() {
-            let instrument = self.instrument.to_data();
-            pairs.push((Data::text(TrackWords::INSTRUMENT), instrument));
-        }
-        Data::Map(pairs)
-    }
-}
-
-impl Track {
+    /// How many notes of the scale its notes move: none on a drum track, whatever it holds.
     pub fn transpose(&self) -> i64 {
-        if self.is_drum() {
-            return defaults::DEFAULT_TRANSPOSE;
-        }
-        self.settings.whole_or(TrackWords::TRANSPOSE, defaults::DEFAULT_TRANSPOSE)
-    }
-
-    pub fn default_velocity(&self) -> Option<i64> {
-        self.whole(TrackWords::DEFAULT_VELOCITY)
-    }
-
-    pub fn accent(&self) -> i64 {
-        self.settings.whole_or(TrackWords::ACCENT, defaults::DEFAULT_TRACK_ACCENT)
-    }
-}
-
-impl Track {
-    fn whole(&self, name: &str) -> Option<i64> {
-        self.stored_value(name).and_then(Data::as_i64)
-    }
-
-    fn flag(&self, name: &str) -> Option<bool> {
-        match self.stored_value(name)? {
-            Data::Bool(flag) => Some(*flag),
-            _ => None,
+        match self.is_drum() {
+            true => TRANSPOSE.default_value(),
+            false => self.get(&TRANSPOSE),
         }
     }
 
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
+    /// Stores one end of the octaves the track's notes may reach; refused, and the track unchanged, where the Lowest
+    /// would stand above the Highest.
+    pub fn set_octave(
+        &mut self,
+        end: &SettingDeclaration<WholeKind>,
+        octave: Option<i64>,
+    ) -> Result<(), Refusal> {
+        let before = self.settings.clone();
+        self.set(end, octave)?;
+        let (lowest, highest) = (self.get(&LOWEST_OCTAVE), self.get(&HIGHEST_OCTAVE));
+        if lowest <= highest {
+            return Ok(());
+        }
+        self.settings = before;
+        let ends = [(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())];
+        Err(Refusal::new(named(errors::ERR_OCTAVE_RANGE_BACKWARDS, &ends)))
     }
 
-    /// What the track holds an accented step adds; None where the file leaves it out.
-    pub fn own_accent(&self) -> Option<i64> {
-        self.whole(TrackWords::ACCENT)
-    }
-
-    pub fn set_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::ACCENT, Data::optional_whole(accent))
+    fn has_crossed_octaves(&self) -> bool {
+        self.get(&LOWEST_OCTAVE) > self.get(&HIGHEST_OCTAVE)
     }
 
     /// The settings of the generator of a kind built into the track; None where the track builds in none.
     pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
-        built_in_of(self.stored_value(TrackWords::BUILT_IN), kind)
+        built_in_of(self.settings.held(BUILT_IN.name()), kind)
     }
 
     /// Stores the settings of the generator of a kind built into the track, or takes it out with None.
@@ -156,153 +171,13 @@ impl Track {
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) -> Result<(), Refusal> {
-        let built_ins = self.stored_value(TrackWords::BUILT_IN);
-        let changed = with_built_in(built_ins, kind, settings);
-        self.put(TrackWords::BUILT_IN, changed)
-    }
-
-    /// The CC number each of the pattern editor's CC rows sends on the track, blank where a row sends none; None
-    /// where the file leaves the setting out.
-    pub fn cc_numbers(&self) -> Option<Vec<Option<i64>>> {
-        let numbers = self.stored_value(TrackWords::CC)?.as_list()?;
-        Some(numbers.iter().map(Data::as_i64).collect())
-    }
-
-    pub fn set_cc_numbers(&mut self, numbers: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
-        let value = numbers.map(|numbers| {
-            Data::List(
-                numbers.into_iter().map(|number| number.map_or(Data::Null, Data::whole)).collect(),
-            )
-        });
-        self.put(TrackWords::CC, value)
-    }
-
-    /// The chains the track holds, by their names; None where it holds none.
-    pub fn own_chains(&self) -> Option<Vec<String>> {
-        let chains: Vec<String> = self
-            .stored_value(TrackWords::CHAINS)
-            .and_then(Data::as_list)
-            .unwrap_or(&[])
-            .iter()
-            .map(Data::as_written)
-            .collect();
-        Some(chains).filter(|chains| !chains.is_empty())
-    }
-
-    pub fn set_chains(&mut self, chains: Option<Vec<String>>) -> Result<(), Refusal> {
-        self.put(TrackWords::CHAINS, Data::listed(chains))
-    }
-
-    pub fn set_default_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::DEFAULT_VELOCITY, Data::optional_whole(velocity))
-    }
-
-    /// Whether the track holds that it plays one drum; None where the file leaves it out.
-    pub fn own_drum(&self) -> Option<bool> {
-        self.flag(TrackWords::DRUM)
-    }
-
-    pub fn set_drum(&mut self, drum: Option<bool>) -> Result<(), Refusal> {
-        self.put(TrackWords::DRUM, drum.map(Data::Bool))
-    }
-
-    /// Whether the track holds that it plays a kit; None where the file leaves it out.
-    pub fn own_kit(&self) -> Option<bool> {
-        self.flag(TrackWords::KIT)
-    }
-
-    pub fn set_kit(&mut self, kit: Option<bool>) -> Result<(), Refusal> {
-        self.put(TrackWords::KIT, kit.map(Data::Bool))
-    }
-
-    /// The groove the track plays with; None where it plays its scene's or its song's.
-    pub fn groove(&self) -> Option<GrooveChoice> {
-        GrooveChoice::from_data(self.stored_value(TrackWords::GROOVE)?)
-    }
-
-    pub fn set_groove(&mut self, groove: Option<GrooveChoice>) -> Result<(), Refusal> {
-        self.put(TrackWords::GROOVE, groove.map(|groove| groove.to_data()))
-    }
-
-    /// The lowest octave the track's notes may reach; None where the file leaves it out.
-    pub fn own_lowest_octave(&self) -> Option<i64> {
-        self.whole(TrackWords::LOWEST_OCTAVE)
-    }
-
-    /// The lowest octave the track's notes may reach, the lowest there is where the file leaves it out.
-    pub fn lowest_octave(&self) -> i64 {
-        self.own_lowest_octave().unwrap_or(MIN_OCTAVE)
-    }
-
-    /// Refuses a lowest octave above the highest, as the file reader does.
-    pub fn set_lowest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put_octave(TrackWords::LOWEST_OCTAVE, octave)
-    }
-
-    /// The highest octave the track's notes may reach; None where the file leaves it out.
-    pub fn own_highest_octave(&self) -> Option<i64> {
-        self.whole(TrackWords::HIGHEST_OCTAVE)
-    }
-
-    /// The highest octave the track's notes may reach, the highest there is where the file leaves it out.
-    pub fn highest_octave(&self) -> i64 {
-        self.own_highest_octave().unwrap_or(MAX_OCTAVE)
-    }
-
-    /// Refuses a highest octave below the lowest, as the file reader does.
-    pub fn set_highest_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put_octave(TrackWords::HIGHEST_OCTAVE, octave)
-    }
-
-    /// One end of the octaves stored, given back where the two ends no longer stand in order.
-    fn put_octave(&mut self, name: &str, octave: Option<i64>) -> Result<(), Refusal> {
-        let before = self.settings.clone();
-        self.put(name, Data::optional_whole(octave))?;
-        if let Err(problem) = checked_octave_order(&self.settings) {
-            self.settings = before;
-            return Err(Refusal::from(problem));
-        }
-        Ok(())
-    }
-
-    /// Whether the track is muted: not where the file leaves it out.
-    pub fn is_muted(&self) -> bool {
-        self.own_mute().unwrap_or_default()
-    }
-
-    pub fn own_mute(&self) -> Option<bool> {
-        self.flag(TrackWords::MUTE)
-    }
-
-    pub fn set_mute(&mut self, mute: Option<bool>) -> Result<(), Refusal> {
-        self.put(TrackWords::MUTE, mute.map(Data::Bool))
-    }
-
-    /// Whether the track is soloed: not where the file leaves it out.
-    pub fn is_soloed(&self) -> bool {
-        self.own_solo().unwrap_or_default()
-    }
-
-    pub fn own_solo(&self) -> Option<bool> {
-        self.flag(TrackWords::SOLO)
-    }
-
-    pub fn set_solo(&mut self, solo: Option<bool>) -> Result<(), Refusal> {
-        self.put(TrackWords::SOLO, solo.map(Data::Bool))
-    }
-
-    /// The transposition the track holds; None where the file leaves it out.
-    pub fn own_transpose(&self) -> Option<i64> {
-        self.whole(TrackWords::TRANSPOSE)
-    }
-
-    pub fn set_transpose(&mut self, transpose: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::TRANSPOSE, Data::optional_whole(transpose))
+        let changed = with_built_in(self.settings.held(BUILT_IN.name()), kind, settings);
+        self.set(&BUILT_IN, changed)
     }
 
     /// Takes a generator or a chain out of the track's chains.
     pub(crate) fn forget_generator(&mut self, name: &str) {
-        self.settings.forget_listed(TrackWords::CHAINS, name);
+        leave_out_listed(&mut self.settings, &CHAINS, name);
     }
 
     /// Gives the track an instrument of its own, as when the track it played through goes.
@@ -314,154 +189,14 @@ impl Track {
     /// the track its instrument plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(SetSectionWords::GROOVES) {
-            self.settings.follow_rename(TrackWords::GROOVE, rename);
+            self.settings.change(&GROOVE, |groove| rename.follow_in(groove));
         }
         if rename.is_of_generators() {
-            self.settings.follow_rename(TrackWords::CHAINS, rename);
+            self.settings.change(&CHAINS, |chains| rename.follow_in(chains));
         }
         if rename.is_in(SetSectionWords::TRACKS) {
-            if let Some(built_ins) = self.settings.value_mut(TrackWords::BUILT_IN) {
-                rename.follow_in_built_ins(built_ins);
-            }
+            self.settings.change(&BUILT_IN, |built_ins| rename.follow_in_built_ins(built_ins));
             self.instrument.follow_rename(rename);
         }
-    }
-
-    /// Whether the track plays with one of the set's grooves, by its name.
-    pub fn names_groove(&self, name: &str) -> bool {
-        matches!(self.groove(), Some(GrooveChoice::Named(groove)) if groove == name)
-    }
-
-    /// Whether the track's chains name a chain or a generator, by its name.
-    pub fn names_in_chains(&self, name: &str) -> bool {
-        self.own_chains().unwrap_or_default().iter().any(|chain| chain == name)
-    }
-
-    /// The track's loudness as a percentage of its clips'; None where it leaves them as they are.
-    pub fn own_velocity_percent(&self) -> Option<i64> {
-        self.whole(TrackWords::VELOCITY)
-    }
-
-    /// The track's loudness as a percentage of its clips', all of it where the file leaves it out.
-    pub fn velocity_percent(&self) -> i64 {
-        self.own_velocity_percent().unwrap_or(UNCHANGED_PERCENT)
-    }
-
-    pub fn set_velocity_percent(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.put(TrackWords::VELOCITY, Data::optional_whole(percent))
-    }
-}
-
-/// Every field of the track, in the order the enum lists them.
-const EVERY_FIELD: [TrackField; 12] = [
-    TrackField::Accent,
-    TrackField::Chains,
-    TrackField::DefaultVelocity,
-    TrackField::Drum,
-    TrackField::Groove,
-    TrackField::HighestOctave,
-    TrackField::Kit,
-    TrackField::LowestOctave,
-    TrackField::Mute,
-    TrackField::Solo,
-    TrackField::Transpose,
-    TrackField::Velocity,
-];
-
-/// Each of a track's settings a page names: a typed key, never the setting's name in the file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TrackField {
-    Accent,
-    Chains,
-    DefaultVelocity,
-    Drum,
-    Groove,
-    HighestOctave,
-    Kit,
-    LowestOctave,
-    Mute,
-    Solo,
-    Transpose,
-    Velocity,
-}
-
-impl TrackField {
-    /// The setting's value through the track's own getters and setter.
-    pub fn value(self) -> ValueAccess<Track> {
-        match self {
-            TrackField::Accent => {
-                ValueAccess::of(Track::own_accent, Track::set_accent, Track::accent)
-            }
-            TrackField::Chains => ValueAccess::held(Track::own_chains, Track::set_chains),
-            TrackField::DefaultVelocity => {
-                ValueAccess::held(Track::default_velocity, Track::set_default_velocity)
-            }
-            TrackField::Drum => ValueAccess::held(Track::own_drum, Track::set_drum),
-            TrackField::Groove => ValueAccess::held(Track::groove, Track::set_groove),
-            TrackField::HighestOctave => ValueAccess::of(
-                Track::own_highest_octave,
-                Track::set_highest_octave,
-                Track::highest_octave,
-            ),
-            TrackField::Kit => ValueAccess::held(Track::own_kit, Track::set_kit),
-            TrackField::LowestOctave => ValueAccess::of(
-                Track::own_lowest_octave,
-                Track::set_lowest_octave,
-                Track::lowest_octave,
-            ),
-            TrackField::Mute => ValueAccess::of(Track::own_mute, Track::set_mute, Track::is_muted),
-            TrackField::Solo => ValueAccess::of(Track::own_solo, Track::set_solo, Track::is_soloed),
-            TrackField::Transpose => {
-                ValueAccess::of(Track::own_transpose, Track::set_transpose, Track::transpose)
-            }
-            TrackField::Velocity => ValueAccess::of(
-                Track::own_velocity_percent,
-                Track::set_velocity_percent,
-                Track::velocity_percent,
-            ),
-        }
-    }
-
-    /// The track's loudness level; a track has no loudness ramps.
-    pub fn loudness(ramp: Option<(&str, &str)>) -> Option<TrackField> {
-        ramp.is_none().then_some(TrackField::Velocity)
-    }
-
-    /// What the schema says of the setting: its kind, its limits and its choices.
-    pub fn described(self) -> &'static Described {
-        let name = self.file_name();
-        let found = TRACK.iter().find(|setting| setting.name == name);
-        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
-    }
-
-    fn file_name(self) -> &'static str {
-        match self {
-            TrackField::Accent => TrackWords::ACCENT,
-            TrackField::Chains => TrackWords::CHAINS,
-            TrackField::DefaultVelocity => TrackWords::DEFAULT_VELOCITY,
-            TrackField::Drum => TrackWords::DRUM,
-            TrackField::Groove => TrackWords::GROOVE,
-            TrackField::HighestOctave => TrackWords::HIGHEST_OCTAVE,
-            TrackField::Kit => TrackWords::KIT,
-            TrackField::LowestOctave => TrackWords::LOWEST_OCTAVE,
-            TrackField::Mute => TrackWords::MUTE,
-            TrackField::Solo => TrackWords::SOLO,
-            TrackField::Transpose => TrackWords::TRANSPOSE,
-            TrackField::Velocity => TrackWords::VELOCITY,
-        }
-    }
-}
-
-impl Track {
-    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
-    /// its settings alone, whose defaults its children do not change.
-    fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only =
-            Track { settings: self.settings.clone(), instrument: Instrument::off() };
-        EVERY_FIELD
-            .iter()
-            .filter(|field| field.value().is_at_default(&settings_only))
-            .map(|field| field.file_name())
-            .collect()
     }
 }

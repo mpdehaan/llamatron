@@ -28,6 +28,7 @@ use llamatron_midi::{
 };
 use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::instrument::{Instrument, KIND};
+use llamatron_model::objects::track;
 use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
@@ -203,7 +204,7 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
     let song = document.song();
     song.track_names()
         .into_iter()
-        .filter(|track| song.track(track).is_some_and(|held| !held.is_muted()))
+        .filter(|name| song.track(name).is_some_and(|held| !held.get(&track::MUTE)))
         .filter(|track| passes(document, track))
         .map(str::to_string)
         .collect()

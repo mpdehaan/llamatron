@@ -14,6 +14,7 @@ use llamatron_model::objects::instrument::{KIND, SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit;
@@ -114,7 +115,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
 fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("track_octaves_backwards.yml");
     let lead = song_of(&setlist).track(test_names::LEAD).expect("the track");
-    assert_eq!((lead.own_lowest_octave(), lead.own_highest_octave()), (None, None));
+    assert_eq!((lead.own(&LOWEST_OCTAVE), lead.own(&HIGHEST_OCTAVE)), (None, None));
 }
 
 /// A Chords generator voicing from an octave above the one it voices up to opens with both at their defaults.

@@ -9,7 +9,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, SettingsTab};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -23,7 +23,7 @@ pub use self::settings::{
 };
 use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
-use crate::kinds::checked::leave_out_unnamed;
+use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::clip::ClipSlot;
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
@@ -188,10 +188,7 @@ impl Scene {
 
     /// Takes a generator or a chain out of the scene's chains and its clips', the chains left out where none is left.
     pub(crate) fn forget_generator(&mut self, name: &str) {
-        let mut chains = self.own(&CHAINS).unwrap_or_default();
-        chains.retain(|chain| chain != name);
-        // The chains left are names the scene held, which its chains take.
-        let _ = self.set(&CHAINS, Some(chains).filter(|chains| !chains.is_empty()));
+        leave_out_listed(&mut self.settings, &CHAINS, name);
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
             clip.forget_generator(name);
         }

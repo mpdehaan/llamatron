@@ -10,9 +10,7 @@ use std::collections::HashMap;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    GeneratorKind, GeneratorRestart, ShapeWords, CC_ROWS,
-};
+use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
@@ -20,7 +18,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
-use llamatron_model::objects::scene;
+use llamatron_model::objects::{scene, track};
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
@@ -194,7 +192,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         end: Rational,
     ) -> Rendered<Vec<ControlChange>> {
         let track = self.realizer.track(self.track_name)?;
-        let numbers = track.cc_numbers().unwrap_or_else(|| vec![None; CC_ROWS.len()]);
+        let numbers = track.get(&track::CC);
         Ok(controls
             .iter()
             .filter(|control| control.time < end)
@@ -469,10 +467,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track_name)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
         let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
-        let outer = [
-            instrument.map(percent),
-            track.own_velocity_percent().map(|velocity| Rational::whole(i128::from(velocity))),
-        ];
+        let outer = [instrument.map(percent), track.own(&track::VELOCITY).map(percent)];
         let velocity = ClipLoudness::of(
             &StoredLoudness::of_scene(self.scene.scene),
             &StoredLoudness::of_clip(self.clip_slot),

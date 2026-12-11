@@ -11,7 +11,7 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{messages, names};
 
@@ -49,8 +49,13 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
 /// Whether a track names an item of a section: a groove by its own setting, a chain or a generator in its chains.
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
     match section {
-        SetSectionWords::GROOVES => track.names_groove(name),
-        _ => is_generator_section(section) && track.names_in_chains(name),
+        SetSectionWords::GROOVES => {
+            track.own(&track::GROOVE) == Some(GrooveChoice::Named(name.to_string()))
+        }
+        _ => {
+            is_generator_section(section)
+                && track.get(&track::CHAINS).iter().any(|chain| chain == name)
+        }
     }
 }
 

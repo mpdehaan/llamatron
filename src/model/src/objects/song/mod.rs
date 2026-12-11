@@ -19,7 +19,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    InstrumentKind, SetSectionWords, SongWords, TrackWords, DRAW_NAMES, VISUALIZER_NAMES,
+    InstrumentKind, SetSectionWords, SongWords, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::PatternCopies;
@@ -30,7 +30,7 @@ use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
-use crate::objects::track::Track;
+use crate::objects::track::{self, Track};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
@@ -43,53 +43,6 @@ use crate::values::time_signature::TimeSignature;
 pub struct SongKnownNames<'a> {
     pub set: &'a dyn KnownNames,
     pub tracks: Vec<String>,
-}
-
-/// A pair of settings that must stand in order, as a track's Lowest and Highest octave: the lower then the upper, each
-/// with the default it plays where left out.
-type OrderedPair = [(&'static str, i64); ENDS_OF_A_PAIR];
-/// A pair has a lower end and an upper.
-const ENDS_OF_A_PAIR: usize = 2;
-
-/// The lower and upper ends of a pair of settings, each read with its default where left out.
-fn pair_ends(settings: &Holder, [lower, upper]: OrderedPair) -> (i64, i64) {
-    let end =
-        |(name, default): (&str, i64)| settings.get(name).and_then(Data::as_i64).unwrap_or(default);
-    (end(lower), end(upper))
-}
-
-/// A track's octaves, Lowest then Highest, with the defaults each plays where left out.
-const TRACK_OCTAVES: OrderedPair = [
-    (TrackWords::LOWEST_OCTAVE, limits::MIN_OCTAVE),
-    (TrackWords::HIGHEST_OCTAVE, limits::MAX_OCTAVE),
-];
-
-/// Refuse a track whose Lowest octave is above its Highest, once each is checked on its own.
-pub(crate) fn checked_octave_order(settings: &Holder) -> Result<(), InvalidValue> {
-    let (lowest, highest) = pair_ends(settings, TRACK_OCTAVES);
-    if lowest <= highest {
-        return Ok(());
-    }
-    Err(InvalidValue::new(named(
-        errors::ERR_OCTAVE_RANGE_BACKWARDS,
-        &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
-    )))
-}
-
-/// A track's settings read from a file, its Lowest and Highest octave both left out to play their defaults where the
-/// Lowest stands above the Highest.
-pub(crate) fn leave_out_crossed_octaves(settings: &mut Holder) {
-    leave_out_crossed(settings, TRACK_OCTAVES);
-}
-
-/// Both of a pair of settings left out, to play their defaults, where the lower stands above the upper.
-fn leave_out_crossed(settings: &mut Holder, pair: OrderedPair) {
-    let (lowest, highest) = pair_ends(settings, pair);
-    if lowest > highest {
-        for (name, _) in pair {
-            settings.put(name, None);
-        }
-    }
 }
 
 impl KnownNames for SongKnownNames<'_> {
@@ -885,7 +838,7 @@ impl Song {
 
     /// What a step with no velocity typed plays at on a track: the track's own, else its instrument's, else the loudest.
     pub fn default_velocity_of(&self, track: &Track) -> i64 {
-        if let Some(own) = track.default_velocity() {
+        if let Some(own) = track.own(&track::DEFAULT_VELOCITY) {
             return own;
         }
         self.instrument_of(track)
@@ -898,7 +851,7 @@ impl Song {
         let of_instrument = self
             .instrument_of(track)
             .map_or_else(|| ACCENT.default_value(), |instrument| instrument.get(&ACCENT));
-        track.accent() + of_instrument
+        track.get(&track::ACCENT) + of_instrument
     }
 
     /// The instrument a track plays through: its own, or another track's.

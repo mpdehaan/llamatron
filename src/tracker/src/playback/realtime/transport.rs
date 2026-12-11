@@ -22,7 +22,7 @@ use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND, 
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
 use llamatron_strings::{errors, messages};
 use llamatron_synthesis::dsp::{
@@ -698,7 +698,7 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
         }
     }
     let is_drum = |track: &str| song.track(track).is_some_and(|held| held.is_drum());
-    let is_muted = |track: &str| song.track(track).is_some_and(Track::is_muted);
+    let is_muted = |name: &str| song.track(name).is_some_and(|held| held.get(&track::MUTE));
     let mut melodic = 0;
     let mut channels: Vec<(String, i64)> = Vec::new();
     for (track, held) in &midi {
