@@ -25,7 +25,7 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::generator_setting_table;
 use crate::objects::holder::{in_table, passed_over, Holder};
-use crate::objects::instrument::Instrument;
+use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, KIND, TRACK};
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
@@ -576,12 +576,12 @@ fn tracks_from_data(
 /// Whether a track plays an instrument: its own, or one used from a track the song has that has one of its own.
 fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
     let instrument = track.own_instrument();
-    if instrument.kind() != InstrumentKind::OTHER_TRACK {
+    if instrument.get(&KIND) != InstrumentKind::OTHER_TRACK {
         return true;
     }
-    let other = instrument.other_track().unwrap_or_default();
-    lookup(tracks, other)
-        .is_some_and(|held| held.own_instrument().kind() != InstrumentKind::OTHER_TRACK)
+    let other = instrument.own(&TRACK).unwrap_or_default();
+    lookup(tracks, &other)
+        .is_some_and(|used| used.own_instrument().get(&KIND) != InstrumentKind::OTHER_TRACK)
 }
 
 impl Song {
@@ -722,7 +722,7 @@ impl Song {
         };
         let mut users = tracks
             .iter_mut()
-            .filter(|(_, track)| track.own_instrument().other_track() == Some(name));
+            .filter(|(_, track)| track.own_instrument().other_track().as_deref() == Some(name));
         let Some((heir, heirs_track)) = users.next() else {
             return;
         };
@@ -730,7 +730,7 @@ impl Song {
         let heir = heir.clone();
         for (_, track) in users {
             // The heir is a track of the song, which an instrument may play through.
-            let _ = track.instrument_mut().set_track(Some(heir.clone()));
+            let _ = track.instrument_mut().set(&TRACK, Some(heir.clone()));
         }
     }
 
@@ -877,7 +877,7 @@ impl Song {
     pub fn plays_in_real_time(&self) -> bool {
         self.track_names().iter().filter_map(|name| self.track(name)).any(|track| {
             self.instrument_of(track).is_some_and(|instrument| {
-                instrument.kind() == InstrumentKind::BUILT_IN
+                instrument.get(&KIND) == InstrumentKind::BUILT_IN
                     || instrument.played_device().is_some()
             })
         })
@@ -889,7 +889,7 @@ impl Song {
             return own;
         }
         self.instrument_of(track)
-            .and_then(Instrument::default_velocity)
+            .and_then(|instrument| instrument.own(&DEFAULT_VELOCITY))
             .unwrap_or(defaults::DEFAULT_VELOCITY)
     }
 
@@ -897,8 +897,7 @@ impl Song {
     pub fn accent_of(&self, track: &Track) -> i64 {
         let of_instrument = self
             .instrument_of(track)
-            .map(Instrument::accent)
-            .unwrap_or(defaults::DEFAULT_INSTRUMENT_ACCENT);
+            .map_or_else(|| ACCENT.default_value(), |instrument| instrument.get(&ACCENT));
         track.accent() + of_instrument
     }
 
@@ -906,7 +905,7 @@ impl Song {
     pub fn instrument_of<'a>(&'a self, track: &'a Track) -> Option<&'a Instrument> {
         let own = track.own_instrument();
         match own.other_track() {
-            Some(other) => self.track(other).map(Track::own_instrument),
+            Some(other) => self.track(&other).map(Track::own_instrument),
             None => Some(own),
         }
     }
@@ -916,7 +915,7 @@ impl Song {
         let mut found = Vec::new();
         for (name, track) in self.tracks() {
             let instrument = track.own_instrument();
-            if instrument.kind() != InstrumentKind::OTHER_TRACK {
+            if instrument.get(&KIND) != InstrumentKind::OTHER_TRACK {
                 found.push((name.as_str(), instrument));
             }
         }
@@ -939,9 +938,9 @@ impl Song {
     }
 
     /// The track whose instrument a track plays through, itself or another.
-    pub fn instrument_owner<'a>(&'a self, track: &'a str) -> Option<&'a str> {
+    pub fn instrument_owner(&self, track: &str) -> Option<String> {
         let own = self.track(track)?.own_instrument();
-        Some(own.other_track().unwrap_or(track))
+        Some(own.other_track().unwrap_or_else(|| track.to_string()))
     }
 
     /// The instrument that a track, by its name, plays through.

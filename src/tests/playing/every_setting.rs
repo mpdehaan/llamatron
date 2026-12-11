@@ -15,12 +15,13 @@ use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::settings::{
-    Described, Plain, Setting, CLIP_SLOT, INSTRUMENT, SONG, TRACK,
+    Described, Plain, Setting, CLIP_SLOT, SONG, TRACK,
 };
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
@@ -198,7 +199,6 @@ fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
         (SettingLevel::Song, SONG),
         (SettingLevel::Track, TRACK),
         (SettingLevel::Clip, CLIP_SLOT),
-        (SettingLevel::Instrument, INSTRUMENT),
     ];
     for entry in GENERATOR_REGISTRY {
         if let Some(table) =
@@ -238,8 +238,8 @@ fn rows_samples<O: HasLayout<C>, C>(
     rows.iter().filter_map(|row| Some((place, row.setting?, row_sample(row)?))).collect()
 }
 
-/// Every setting the test writes alone, by where it is written: each table's, and each of the scene's and the
-/// pattern's declared settings, with the value it is written at.
+/// Every setting the test writes alone, by where it is written: each table's, and each of the scene's, the pattern's
+/// and the instrument's declared settings, with the value it is written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
@@ -249,6 +249,7 @@ fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     }
     samples.extend(rows_samples(SettingLevel::Scene, &Scene::rows()));
     samples.extend(rows_samples(SettingLevel::Pattern, &Pattern::layout().rows()));
+    samples.extend(rows_samples(SettingLevel::Instrument, &Instrument::layout().rows()));
     samples
 }
 

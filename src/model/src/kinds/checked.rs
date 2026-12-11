@@ -79,6 +79,58 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
     }
 }
 
+/// A value kept as its data, held to one of the model's checks, such as a built-in synth's sound, which no page shows
+/// as one value: it has no plain value, and its object stores it whole.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CheckedDataKind {
+    check: Check,
+}
+
+impl CheckedDataKind {
+    pub const fn by(check: Check) -> CheckedDataKind {
+        CheckedDataKind { check }
+    }
+}
+
+impl ValueKind for CheckedDataKind {
+    type Value = Data;
+    type Default = ();
+
+    fn default_value(&self, _default: ()) -> Data {
+        Data::Null
+    }
+
+    fn kind_default(&self) -> Data {
+        Data::Null
+    }
+
+    /// The data, where the check takes it; otherwise the check's refusal, with the nearest value the check names.
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
+        checked(self.check, &[], data, None).map_err(refused_by)?;
+        Ok(data.clone())
+    }
+
+    fn written(&self, value: &Data) -> Data {
+        value.clone()
+    }
+
+    fn to_plain(&self, _value: &Data) -> PlainValue {
+        PlainValue::Nothing
+    }
+
+    fn value_of(&self, _plain: &PlainValue) -> Option<Data> {
+        None
+    }
+
+    fn offered(&self) -> KindValues {
+        KindValues::Text
+    }
+
+    fn control(&self) -> ControlKind {
+        ControlKind::Typed
+    }
+}
+
 /// The settings with a checked setting left out where a name it holds is none the set it is read in has, for a check
 /// that looks a name up there, such as a scene's scale.
 pub fn leave_out_unnamed<V>(

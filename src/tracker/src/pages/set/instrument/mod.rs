@@ -44,9 +44,10 @@ mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 mod writing;
 
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
+use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_strings::{messages, synths};
 
 use self::settings_tab::EngineFields;
@@ -56,6 +57,7 @@ use crate::constants::spec;
 use crate::dialogs::rename::ask_rename;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
+use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
@@ -82,6 +84,11 @@ impl InstrumentEditor {
         InstrumentRef { name: self.name.clone() }
     }
 
+    /// The field of one of the instrument's own settings, drawn from its row.
+    fn declared_field(&self, app: &App, setting: SettingId) -> Field {
+        setting_field(setting, &TargetContext { app, target: &self.target() })
+    }
+
     fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
         let Some(instrument) = self.instrument(app) else {
             return (Vec::new(), Wiring::of(self));
@@ -97,7 +104,7 @@ impl InstrumentEditor {
             field: self.engine_field(app, instrument, &mut wiring),
             column: self.engine_column(app, &view, &mut wiring),
         };
-        let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
+        let mut tabs = vec![self.settings_tab(app, instrument, engine)];
         if Self::engine_of(instrument)
             == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
         {

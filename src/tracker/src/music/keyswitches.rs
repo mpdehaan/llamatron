@@ -5,9 +5,12 @@
 //! Instrument page.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
-use llamatron_model::objects::instrument_settings::instrument_label;
+use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::instrument_owner::instrument_label;
+use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -46,21 +49,13 @@ pub fn slot_of_row(row: &str) -> Option<usize> {
 pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
     let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
     let Some(name) = instrument else { return empty };
-    let Some(held) = app.document.setlist().instrument(name) else {
+    let Some(found) = app.document.setlist().instrument(name) else {
         return empty;
     };
-    let Some(slots) = held.keyswitches().and_then(Data::as_list) else {
-        return empty;
-    };
-    let mut keyswitches: Vec<Keyswitch> = slots
+    let mut keyswitches: Vec<Keyswitch> = found
+        .get(&KEYSWITCHES)
         .iter()
-        .map(|slot| Keyswitch {
-            name: slot
-                .get(file_format::FileLayout::NAME)
-                .and_then(Data::as_str)
-                .map(str::to_string),
-            note: slot.get(file_format::KeyswitchWords::NOTE).and_then(Data::as_i64),
-        })
+        .map(|slot| Keyswitch { name: slot.own(&NAME), note: slot.own(&NOTE) })
         .collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
     keyswitches

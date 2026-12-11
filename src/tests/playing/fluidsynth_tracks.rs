@@ -4,12 +4,14 @@
 //! The tracks FluidSynth plays: an instrument whose Engine is Off plays nothing through the device it keeps, and an
 //! import gives FluidSynth as many melodic tracks as it has channels for.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::{ImportChoices, MidiImport};
 use llamatron_importers::writing::add_imported;
 use llamatron_midi::MELODIC_CHANNELS;
 use llamatron_model::file::constants::file_format::{InstrumentKind, SetSectionWords};
+use llamatron_model::objects::instrument::KIND;
 use llamatron_model::objects::track::Track;
 use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
@@ -33,8 +35,8 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
 fn copied_kind(document: &mut Document, track: &str) -> String {
     let copy = document.copy_named(SetSectionWords::TRACKS, track).expect("the copy");
     document.silence_past_fluidsynth(&copy);
-    let held = document.song().track(&copy).map(Track::own_instrument);
-    held.expect("an instrument").kind().to_string()
+    let instrument = document.song().track(&copy).map(Track::own_instrument);
+    instrument.expect("an instrument").get(&KIND).to_string()
 }
 
 #[test]

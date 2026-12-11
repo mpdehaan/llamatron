@@ -18,7 +18,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND, LATENCY, MIXER};
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
@@ -648,11 +648,11 @@ pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrume
 
 /// The device an instrument plays through, where it has one.
 pub fn device_of(instrument: &Instrument) -> Option<String> {
-    instrument.played_device().filter(|device| !device.is_empty()).map(str::to_string)
+    instrument.played_device().filter(|device| !device.is_empty())
 }
 
 pub fn is_built_in(instrument: &Instrument) -> bool {
-    instrument.kind() == TrackWords::BUILT_IN
+    instrument.get(&KIND) == TrackWords::BUILT_IN
 }
 
 /// Whether a track plays through an instrument that has a device or is built in.
@@ -688,11 +688,11 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
         let Some(owner) = song.instrument_owner(track) else {
             continue;
         };
-        let Some(held) = song.track(owner).map(Track::own_instrument) else {
+        let Some(held) = song.track(&owner).map(Track::own_instrument) else {
             continue;
         };
         if is_built_in(held) {
-            built_in.push((track.to_string(), owner.to_string()));
+            built_in.push((track.to_string(), owner));
         } else if device_of(held).is_some() {
             midi.push((track.to_string(), held));
         }
@@ -716,7 +716,7 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
     }
     let mut routes = Vec::new();
     for (track, held) in &midi {
-        let early = held.latency().map_or(0.0, |latency| latency as f64 / MILLISECONDS_A_SECOND);
+        let early = held.get(&LATENCY) as f64 / MILLISECONDS_A_SECOND;
         let device = device_of(held).unwrap_or_default();
         if device != FLUIDSYNTH_DEVICE {
             routes.push((track.clone(), device_route(held, device, early)));
@@ -749,7 +749,7 @@ pub fn fluid_channels(song: &Song, routes: &[(String, TrackOutput)]) -> FluidCha
         if route.port != port || place >= FLUID_CHANNELS {
             continue;
         }
-        channels.submixers[place] = instrument.mixer();
+        channels.submixers[place] = instrument.get(&MIXER);
         channels.effects[place] = fluid_channel_effects(instrument);
     }
     channels
@@ -757,7 +757,7 @@ pub fn fluid_channels(song: &Song, routes: &[(String, TrackOutput)]) -> FluidCha
 
 /// The route a track takes through a MIDI device: the instrument's channel, keyswitches sent, early by its latency.
 fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
-    let channel = held.channel().unwrap_or(1) - MIN_CHANNEL;
+    let channel = held.get(&CHANNEL) - MIN_CHANNEL;
     TrackOutput {
         port: device,
         channel,
@@ -772,7 +772,7 @@ fn device_route(held: &Instrument, device: String, early: f64) -> TrackOutput {
 /// The route a track takes through FluidSynth: the channel given it, its instrument's sound as the program unless it is
 /// a drum track, and its pan.
 fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> TrackOutput {
-    let sound = held.gm_sound();
+    let sound = held.own(&GM_SOUND);
     let program = if drum { None } else { sound.map(|sound| sound - MIN_GM_SOUND) };
     TrackOutput {
         port: fluidsynth_port(),
@@ -827,7 +827,7 @@ fn channels_in_use(document: &Document) -> Vec<(String, i64)> {
         if device == FLUIDSYNTH_DEVICE || !connected.contains(&device) {
             continue;
         }
-        let channel = instrument.channel().unwrap_or(1) - MIN_CHANNEL;
+        let channel = instrument.get(&CHANNEL) - MIN_CHANNEL;
         if !pairs.contains(&(device.clone(), channel)) {
             pairs.push((device, channel));
         }

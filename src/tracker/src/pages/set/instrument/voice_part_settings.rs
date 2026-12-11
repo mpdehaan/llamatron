@@ -6,6 +6,7 @@
 //! instrument's sound; and the columns of a voice part's tab drawn from them.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{
     RowIndex, SavedObject as _, SavedObjectAccess, ShownColumn, ShownRow,
 };
@@ -13,6 +14,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
+use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
@@ -252,7 +254,7 @@ impl SettingsTarget for VoicePartRef {
         match &self.owner {
             SoundOwner::Instrument(name) => {
                 if let Some(instrument) = edited.setlist.instrument_mut(name) {
-                    let _ = instrument.set_sound(Some(sound));
+                    let _ = instrument.set(&SOUND, Some(sound));
                 }
             }
             SoundOwner::Mixer(mixer) => {

@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     GeneratorKind, InstrumentKind, PatternRowWords,
 };
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{KIND, SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
@@ -97,7 +97,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
     let drums = "drums";
     let song = setlist.song(drums).expect("the song");
     let track = song.track(drums).expect("the track");
-    let sound = song.instrument_of(track).and_then(Instrument::sound).expect("the kit's sound");
+    let sound = song.instrument_of(track).and_then(|kit| kit.own(&SOUND)).expect("the kit's sound");
     let voices = sound
         .get(OSCILLATORS)
         .and_then(|oscillators| oscillators.get(KIT_VOICES))
@@ -171,7 +171,7 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
 fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
     let setlist = opened("instrument_used_from_a_user.yml");
     let answer = song_of(&setlist).track(BORROWER).expect("the track");
-    assert_eq!(answer.own_instrument().kind(), InstrumentKind::OFF);
+    assert_eq!(answer.own_instrument().get(&KIND), InstrumentKind::OFF);
 }
 
 /// A row shorter than its pattern opens blank on the steps it lacks, and a longer one with its first steps.

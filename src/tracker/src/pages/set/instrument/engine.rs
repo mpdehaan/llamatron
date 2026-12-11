@@ -3,17 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Engine tab, which chooses what plays the instrument.
 
-use llamatron_core::editing::control::Growth;
-use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
-use llamatron_model::objects::instrument::{Instrument, InstrumentField};
-use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
-use llamatron_model::schema::tables::limits::{
-    FIRST_SUBMIXER, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MIN_INSTRUMENT_LATENCY,
-    MIN_KEYSWITCH_LEAD, MIN_PAN, SUBMIXERS,
+use llamatron_model::objects::instrument::{
+    Instrument, CHANNEL, DEVICE, GLIDES, GM_SOUND, KEYSWITCH_LEAD, LATENCY, MIXER, PAN, TRACK,
 };
-use llamatron_strings::{messages, synths};
+use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
+use llamatron_strings::synths;
 
 use super::gm_sounds::gm_sound_text;
 use super::plays::ENGINES;
@@ -21,11 +18,9 @@ use super::values::{chosen, named_choice};
 use super::wiring::{Wiring, Write};
 use super::{InstrumentEditor, InstrumentView};
 use crate::constants::spec;
-use crate::fields::field::{ChoiceField, Clearing, Field, NumberField};
-use crate::fields::gauges::{bounded_gauge_text, gauge, BoundedNumber};
+use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
-use crate::widgets::controls::horizontal_gauge::{GaugeLayout, HorizontalGauge};
 
 /// What MIDI adds; what FluidSynth adds after its Mixer No.; and what FluidSynth's Voice tab holds: the General MIDI
 /// sound, for a melodic instrument alone, and the channel. Each in the order they stand.
@@ -87,28 +82,25 @@ impl InstrumentEditor {
     ) -> TabColumn {
         let InstrumentView { instrument, sound } = *shown;
         let engine = Self::engine_of(instrument);
-        let percussion = self.role(app, instrument) == spec::PERCUSSION;
         let fields = match engine {
             llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
-                let mut fields = vec![
-                    Self::mixer_field(instrument, wiring),
-                    Self::pan_field(instrument, wiring),
-                ];
+                let mut fields =
+                    vec![self.declared_field(app, MIXER.id()), self.declared_field(app, PAN.id())];
                 fields.extend(Self::filter_sharing_field(sound, wiring));
                 fields
             }
             InstrumentKind::OTHER_TRACK => instrument
                 .other_track()
-                .map(|other| vec![self.other_track_field(app, other, wiring)])
+                .map(|other| vec![self.other_track_field(app, &other, wiring)])
                 .unwrap_or_default(),
             llamatron_model::objects::choices::constants::pages::FLUIDSYNTH => {
-                let sending = self.sending_fields(instrument, percussion, wiring);
-                let mut fields = vec![Self::mixer_field(instrument, wiring)];
+                let sending = self.sending_fields(app, instrument, wiring);
+                let mut fields = vec![self.declared_field(app, MIXER.id())];
                 fields.extend(fields_labeled(&sending, &FLUIDSYNTH_PLACING_LABELS));
                 fields
             }
             InstrumentKind::MIDI => {
-                let sending = self.sending_fields(instrument, percussion, wiring);
+                let sending = self.sending_fields(app, instrument, wiring);
                 let mut fields = fields_labeled(&sending, &MIDI_LABELS);
                 fields.push(Self::glide_switch(instrument, wiring));
                 fields
@@ -138,7 +130,7 @@ impl InstrumentEditor {
         wiring: &mut Wiring,
     ) -> FieldTab {
         let percussion = self.role(app, instrument) == spec::PERCUSSION;
-        let sending = self.sending_fields(instrument, percussion, wiring);
+        let sending = self.sending_fields(app, instrument, wiring);
         let mut fields = fields_labeled(&sending, &FLUIDSYNTH_VOICE_LABELS);
         if percussion {
             fields.retain(|field| field.label != synths::MSG_GM_SOUND_LABEL);
@@ -149,7 +141,7 @@ impl InstrumentEditor {
     /// The Glide switch of a MIDI instrument, which plays the glides of its track's steps when it is on.
     fn glide_switch(instrument: &Instrument, wiring: &mut Wiring) -> Field {
         wiring.connected(
-            Write::Setting(InstrumentField::Glides),
+            Write::Setting(GLIDES.id()),
             Field::toggle(synths::MSG_GLIDE_LABEL, instrument.glides()),
         )
     }
@@ -159,160 +151,58 @@ impl InstrumentEditor {
         let tracks = self.tracks_to_use(app);
         let choices: Vec<&str> = tracks.iter().map(String::as_str).collect();
         wiring.connected(
-            Write::Setting(InstrumentField::Track),
+            Write::Setting(TRACK.id()),
             chosen(labels::MSG_TRACK_SIDE, &choices, &tracks, other),
         )
     }
 
-    pub(super) fn channel_field(
-        instrument: &Instrument,
-        through_fluidsynth: bool,
-        percussion: bool,
-        wiring: &mut Wiring,
-    ) -> Field {
-        if through_fluidsynth {
-            let shown = if percussion {
-                synths::MSG_DRUM_CHANNEL_SHOWN
-            } else {
-                synths::MSG_AUTO_CHANNEL_SHOWN
-            };
-            Field::fixed(synths::MSG_CHANNEL_LABEL, shown)
-        } else {
-            let channel = instrument.channel().unwrap_or(1);
-            wiring.connected(
-                Write::Setting(InstrumentField::Channel),
-                Field::number(NumberField {
-                    label: synths::MSG_CHANNEL_LABEL,
-                    number: Some(channel),
-                    lowest: Some(MIN_CHANNEL),
-                    highest: Some(MAX_CHANNEL),
-                    start: 1,
-                    prompt: Some(named(
-                        messages::MSG_CHANNEL_PROMPT,
-                        &[(fill::LOWEST, MIN_CHANNEL.into()), (fill::HIGHEST, MAX_CHANNEL.into())],
-                    )),
-                    ..NumberField::default()
-                }),
-            )
+    /// The channel it plays on, which FluidSynth chooses itself: the drum channel for drums, else the next free one.
+    fn channel_field(&self, app: &App, through_fluidsynth: bool, percussion: bool) -> Field {
+        if !through_fluidsynth {
+            return self.declared_field(app, CHANNEL.id());
         }
+        let shown = if percussion {
+            synths::MSG_DRUM_CHANNEL_SHOWN
+        } else {
+            synths::MSG_AUTO_CHANNEL_SHOWN
+        };
+        Field::fixed(synths::MSG_CHANNEL_LABEL, shown)
     }
 
+    /// What it sends and where: its device, channel, General MIDI sound, pan, keyswitch lead and latency.
     pub(super) fn sending_fields(
         &self,
+        app: &App,
         instrument: &Instrument,
-        percussion: bool,
         wiring: &mut Wiring,
     ) -> Vec<Field> {
-        let device = instrument.device();
+        let percussion = self.role(app, instrument) == spec::PERCUSSION;
+        let device = instrument.own(&DEVICE);
         let through_fluidsynth = device.as_deref() == Some(FLUIDSYNTH_DEVICE);
-        let channel = Self::channel_field(instrument, through_fluidsynth, percussion, wiring);
-        let sound = instrument.gm_sound();
+        let sound = instrument.own(&GM_SOUND);
         let sound_shown = sound.map_or(marks::MSG_NONE_SHOWN.to_string(), gm_sound_text);
-        let lead = instrument.own_keyswitch_lead().unwrap_or(0);
-        let latency = instrument.latency().unwrap_or(0);
-        let milliseconds = |number: i64| {
-            named(synths::MSG_KEYSWITCH_LEAD_SHOWN, &[(fill::MILLISECONDS, number.into())])
-        };
         let mut fields = vec![
             wiring.connected(
-                Write::Setting(InstrumentField::Device),
+                Write::Setting(DEVICE.id()),
                 Field::picker(
                     synths::MSG_DEVICE_LABEL,
                     device.as_deref().unwrap_or(marks::MSG_NONE_SHOWN),
                 )
                 .with_clear(Clearing::Clear),
             ),
-            channel,
+            self.channel_field(app, through_fluidsynth, percussion),
             wiring.connected(
                 Write::GmSound,
                 Field::stepped_picker(synths::MSG_GM_SOUND_LABEL, &sound_shown)
                     .with_clear(Clearing::Clear),
             ),
-            Self::pan_field(instrument, wiring),
-            wiring.connected(
-                Write::Setting(InstrumentField::KeyswitchLead),
-                Field::number(NumberField {
-                    label: synths::MSG_KEYSWITCH_LEAD_LABEL,
-                    number: Some(lead),
-                    lowest: Some(MIN_KEYSWITCH_LEAD),
-                    highest: Some(MAX_KEYSWITCH_LEAD),
-                    shown: Some(bounded_gauge_text(&BoundedNumber {
-                        number: lead,
-                        lowest: MIN_KEYSWITCH_LEAD,
-                        highest: MAX_KEYSWITCH_LEAD,
-                        value: &milliseconds(lead),
-                        layout: GaugeLayout::Field,
-                    })),
-                    prompt: Some(named(
-                        messages::MSG_KEYSWITCH_LEAD_PROMPT,
-                        &[
-                            (spec::LOWEST, MIN_KEYSWITCH_LEAD.into()),
-                            (spec::HIGHEST, MAX_KEYSWITCH_LEAD.into()),
-                        ],
-                    )),
-                    ..NumberField::default()
-                }),
-            ),
-            wiring.connected(
-                Write::Setting(InstrumentField::Latency),
-                Field::number(NumberField {
-                    label: synths::MSG_LATENCY_LABEL,
-                    number: Some(latency),
-                    lowest: Some(MIN_INSTRUMENT_LATENCY),
-                    highest: Some(MAX_INSTRUMENT_LATENCY),
-                    shown: Some(bounded_gauge_text(&BoundedNumber {
-                        number: latency,
-                        lowest: MIN_INSTRUMENT_LATENCY,
-                        highest: MAX_INSTRUMENT_LATENCY,
-                        value: &milliseconds(latency),
-                        layout: GaugeLayout::Field,
-                    })),
-                    prompt: Some(named(
-                        messages::MSG_LATENCY_PROMPT,
-                        &[
-                            (spec::LOWEST, MIN_INSTRUMENT_LATENCY.into()),
-                            (spec::HIGHEST, MAX_INSTRUMENT_LATENCY.into()),
-                        ],
-                    )),
-                    ..NumberField::default()
-                }),
-            ),
+            self.declared_field(app, PAN.id()),
+            self.declared_field(app, KEYSWITCH_LEAD.id()),
+            self.declared_field(app, LATENCY.id()),
         ];
         if !through_fluidsynth {
             fields.retain(|field| field.label != synths::MSG_PAN_LABEL);
         }
         fields
-    }
-
-    /// The Mixer field, a gauge that chooses the submixer the instrument plays into, by its number, so that every
-    /// submixer it may choose shows.
-    pub(super) fn mixer_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let measured = HorizontalGauge {
-            number: instrument.mixer(),
-            lowest: FIRST_SUBMIXER,
-            highest: SUBMIXERS,
-            unit: synths::MSG_NUMBER_SHOWN,
-            growth: Growth::Even,
-            divisor: 1,
-        };
-        wiring.connected(
-            Write::Setting(InstrumentField::Mixer),
-            gauge(synths::MSG_MIXER_LABEL, &measured),
-        )
-    }
-
-    pub(super) fn pan_field(instrument: &Instrument, wiring: &mut Wiring) -> Field {
-        let measured = HorizontalGauge {
-            number: instrument.pan(),
-            lowest: MIN_PAN,
-            highest: MAX_PAN,
-            unit: synths::MSG_SOUND_PERCENT_SHOWN,
-            growth: Growth::Even,
-            divisor: 1,
-        };
-        wiring.connected(
-            Write::Setting(InstrumentField::Pan),
-            gauge(synths::MSG_PAN_LABEL, &measured).with_clear(Clearing::Reset),
-        )
     }
 }

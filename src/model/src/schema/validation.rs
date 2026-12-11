@@ -250,10 +250,9 @@ fn nearest_whole(value: &Data, lowest: Option<i64>, highest: Option<i64>) -> Opt
     Some(value.clone())
 }
 
-fn nearest_of(kind: Nearest, value: &Data) -> Option<Data> {
+fn nearest_of(kind: Nearest, _value: &Data) -> Option<Data> {
     match kind {
         Nearest::ArpOffsets => None,
-        Nearest::KitVoices => kit_voices_filled(value).map(|filled| filled.sound),
     }
 }
 
@@ -462,7 +461,7 @@ pub(crate) fn checked(
             as_value,
         ),
         Check::Sound => sound(value),
-        Check::BuiltIns | Check::MusicianBySection | Check::InstrumentPreview | Check::Mixer => {
+        Check::BuiltIns | Check::MusicianBySection | Check::Mixer => {
             refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
         }
         Check::Keyswitches => keyswitches(value),
@@ -575,19 +574,20 @@ fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
 }
 
 /// A built-in synth's sound: settings by name, whose kit, where it has one, lists a voice for every slot. A shorter
-/// list is refused, with the list filled nearest it (`kit_voices_filled`).
+/// list is refused, with the list filled as its nearest (`kit_voices_filled`).
 fn sound(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))?;
     let Some(filled) = kit_voices_filled(value) else {
         return Ok(());
     };
-    refused(
+    let message = named(
         errors::ERR_KIT_VOICES_SHORT,
         &[
             (problem_keys::COUNT, (filled.slots as i64).into()),
             (file_format::StatementPart::VALUE, (filled.listed as i64).into()),
         ],
-    )
+    );
+    Err(InvalidValue { nearest: Some(filled.sound), ..InvalidValue::new(message) })
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.

@@ -9,6 +9,7 @@ use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::instrument::ACCENT;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::track::TrackField;
 use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
@@ -119,7 +120,7 @@ fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     assert!(shown.starts_with(engine), "{shown}");
     assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
     let song = tracker.app.document.song();
-    assert_eq!(song.instrument_owner(OWN_SYNTH_TRACK), Some(LEAD));
+    assert_eq!(song.instrument_owner(OWN_SYNTH_TRACK).as_deref(), Some(LEAD));
     press(&mut tracker, &FieldKeys::LESS);
     assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
 }
@@ -399,7 +400,7 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     tracker.app.document.change_set(|set| {
         let track = set.song_mut(&song_name).and_then(|song| song.track_mut(kit_track));
         if let Some(track) = track {
-            let accented = track.instrument_mut().set_accent(Some(instruments_accent));
+            let accented = track.instrument_mut().set(&ACCENT, Some(instruments_accent));
             assert!(accented.is_ok());
         }
     });

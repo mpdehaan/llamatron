@@ -4,7 +4,7 @@
 //! What every setting of the set file may hold: a table an object, a line a setting, with how its value is checked
 //! and what is said of a wrong one.
 
-use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
+use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_music_theory::constants::scales;
 use llamatron_strings::errors;
 
@@ -140,7 +140,6 @@ pub enum Check {
     GuitarAccents,
     GuitarBar,
     Keyswitches,
-    InstrumentPreview,
     MusicianBySection,
     ScaleKind,
     ScaleRoot,
@@ -163,7 +162,6 @@ pub enum Check {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Nearest {
     ArpOffsets,
-    KitVoices,
 }
 
 pub static CHAIN: &[Setting] = &[];
@@ -321,91 +319,6 @@ pub static CLIP_SLOT: &[Setting] = &[
     ),
     Setting::checked(file_format::ClipSlotWords::BUILT_IN, Check::BuiltIns),
     Setting::checked(file_format::ClipSlotWords::RESET_DRAWS, Check::ResetDraws),
-];
-
-pub static INSTRUMENT: &[Setting] = &[
-    Setting::text(file_format::InstrumentWords::DEVICE, errors::ERR_DEVICE_NOT_TEXT),
-    Setting::whole(
-        file_format::InstrumentWords::CHANNEL,
-        MIN_CHANNEL,
-        MAX_CHANNEL,
-        errors::ERR_BAD_CHANNEL,
-    ),
-    Setting::whole(
-        file_format::InstrumentWords::GM_SOUND,
-        limits::MIN_GM_SOUND,
-        limits::MAX_GM_SOUND,
-        errors::ERR_BAD_GM_SOUND,
-    ),
-    Setting::whole(
-        file_format::InstrumentWords::PAN,
-        limits::MIN_PAN,
-        limits::MAX_PAN,
-        errors::ERR_BAD_PAN,
-    ),
-    Setting::whole(
-        file_format::InstrumentWords::MIXER,
-        limits::FIRST_SUBMIXER,
-        limits::SUBMIXERS,
-        errors::ERR_BAD_MIXER,
-    ),
-    Setting::flag(file_format::InstrumentWords::GLIDES, errors::ERR_GLIDES_NOT_TRUE_OR_FALSE),
-    Setting::checked(file_format::InstrumentWords::KEYSWITCHES, Check::Keyswitches),
-    Setting::whole(
-        file_format::InstrumentWords::KEYSWITCH_LEAD,
-        limits::MIN_KEYSWITCH_LEAD,
-        limits::MAX_KEYSWITCH_LEAD,
-        errors::ERR_BAD_KEYSWITCH_LEAD,
-    ),
-    Setting::whole(
-        file_format::InstrumentWords::DEFAULT_VELOCITY,
-        MIN_VELOCITY,
-        MAX_VELOCITY,
-        errors::ERR_BAD_DEFAULT_VELOCITY,
-    ),
-    Setting::whole(file_format::InstrumentWords::ACCENT, 0, MAX_VELOCITY, errors::ERR_BAD_ACCENT),
-    Setting::whole(
-        file_format::InstrumentWords::VELOCITY,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::choice(
-        file_format::InstrumentWords::KIND,
-        &[
-            Plain::Text(file_format::InstrumentKind::OFF),
-            Plain::Text(file_format::InstrumentKind::MIDI),
-            Plain::Text(file_format::InstrumentKind::BUILT_IN),
-            Plain::Text(file_format::InstrumentKind::OTHER_TRACK),
-        ],
-        errors::ERR_BAD_INSTRUMENT_KIND,
-    ),
-    Setting::text(file_format::InstrumentWords::TRACK, errors::ERR_NOT_TEXT),
-    Setting::whole(
-        file_format::InstrumentWords::LATENCY,
-        limits::MIN_INSTRUMENT_LATENCY,
-        limits::MAX_INSTRUMENT_LATENCY,
-        errors::ERR_BAD_LATENCY,
-    ),
-    Setting {
-        name: file_format::InstrumentWords::SOUND,
-        described: Described::Checked {
-            check: Check::Sound,
-            arguments: &[],
-            needs_song: false,
-            nearest: Some(Nearest::KitVoices),
-        },
-    },
-    Setting::checked(file_format::InstrumentWords::PREVIEW, Check::InstrumentPreview),
-    Setting::checked(file_format::InstrumentWords::PREVIEW_SCALE, Check::InstrumentPreview),
-    Setting::choice(
-        file_format::InstrumentWords::ROLE,
-        &[
-            Plain::Text(file_format::InstrumentRole::NORMAL),
-            Plain::Text(file_format::InstrumentRole::PERCUSSION),
-        ],
-        errors::ERR_BAD_INSTRUMENT_ROLE,
-    ),
 ];
 
 /// The description of a plain text setting, for a key whose own description is not found.

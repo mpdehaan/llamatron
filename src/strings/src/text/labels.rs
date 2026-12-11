@@ -557,6 +557,10 @@ pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";
 pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
+/// The settings of an instrument no page shows as one field: its sound, its role and a keyswitch's note.
+pub const MSG_INSTRUMENT_SOUND_LABEL: &str = "Sound";
+pub const MSG_INSTRUMENT_ROLE_LABEL: &str = "Role";
+pub const MSG_KEYSWITCH_NOTE_LABEL: &str = "Note";
 pub const MSG_LISTED_GENERATOR: &str = "{kind} ({name})";
 pub const MSG_GENERATORS_FIELD_LABEL: &str = "Generators";
 pub const MSG_EVERY_CLIP_RESTART: &str = "every clip";

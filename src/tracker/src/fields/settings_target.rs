@@ -4,7 +4,7 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
@@ -12,7 +12,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::rows::ClipContext;
 use llamatron_model::objects::clip::{ClipField, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::{Instrument, InstrumentField};
+use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
@@ -336,36 +336,38 @@ impl InstrumentRef {
     pub fn write_sound(&self, app: &mut App, sound: Option<Data>) {
         self.change(app, |instrument| {
             // The sound is changed by its fields, which offer only what it holds.
-            let _ = instrument.set_sound(sound);
+            let _ = instrument.set(&SOUND, sound);
         });
     }
 }
 
 impl SettingsTarget for InstrumentRef {
-    type SettingId = InstrumentField;
-
-    fn described(&self, setting: InstrumentField) -> Option<&'static Described> {
-        Some(setting.described())
-    }
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
         &[]
     }
 
-    fn stored_value(&self, document: &Document, setting: InstrumentField) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let instrument = document.setlist().instrument(&self.name)?;
-        setting.value().own(instrument).into_data()
+        Instrument::layout().row(setting)?.value.own(instrument).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: InstrumentField, value: Option<Data>) {
-        if let Some(instrument) = edited.setlist.instrument_mut(&self.name) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let row = Instrument::layout().row(setting);
+        if let (Some(row), Some(instrument)) = (row, edited.setlist.instrument_mut(&self.name)) {
             // A page's controls offer only values the setting holds, so the instrument's check passes them.
-            let _ = setting.value().store(instrument, &PlainValue::of(value.as_ref()));
+            let _ = row.value.store(instrument, &PlainValue::of(value.as_ref()));
         }
     }
 
     fn exists(&self, document: &Document) -> bool {
         document.setlist().instrument(&self.name).is_some()
+    }
+
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let instrument = document.setlist().instrument(&self.name)?;
+        Some(RowFacts::of(&Instrument::layout().row(setting)?, instrument, &(), instrument))
     }
 }
 

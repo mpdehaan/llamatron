@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use llamatron_model::objects::instrument::InstrumentField;
+use llamatron_core::editing::setting_declaration::SettingId;
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// What a field writes. The number of an item or a kit's voice counts from 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
-    Setting(InstrumentField),
+    Setting(SettingId),
     Engine,
     GmSound,
     Sound(&'static str),

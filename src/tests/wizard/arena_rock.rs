@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
@@ -19,6 +20,7 @@ use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
@@ -253,12 +255,8 @@ fn the_organ_plays_through_the_rotating_speaker() {
         .song(SONG)
         .and_then(|song| song.track(MSG_WIZARD_ORGAN_TRACK))
         .expect("the organ's track");
-    let effects = organ
-        .own_instrument()
-        .sound()
-        .and_then(|sound| sound.get(spec::EFFECTS))
-        .and_then(|effects| effects.as_list())
-        .unwrap_or(&[]);
+    let sound = organ.own_instrument().own(&SOUND).unwrap_or(Data::Null);
+    let effects = sound.get(spec::EFFECTS).and_then(|effects| effects.as_list()).unwrap_or(&[]);
     let first = effects.first().and_then(|block| block.get(spec::EFFECT));
     assert_eq!(first.and_then(|effect| effect.as_str()), Some(ROTARY));
 }

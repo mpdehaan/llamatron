@@ -18,7 +18,7 @@ use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
@@ -468,7 +468,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Option<PlacedVelocity>> {
         let track = self.realizer.track(self.track_name)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
-        let instrument = self.instrument()?.and_then(Instrument::velocity);
+        let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
         let outer = [
             instrument.map(percent),
             track.own_velocity_percent().map(|velocity| Rational::whole(i128::from(velocity))),

@@ -5,9 +5,10 @@
 
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_model::file::constants::file_format::MixerWords;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, ROLE, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
@@ -55,12 +56,12 @@ pub struct Sound {
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        let is_percussion = instrument.role().as_deref() == Some(PERCUSSION);
+        let is_percussion = instrument.own(&ROLE) == Some(PERCUSSION);
         Sound {
             kind: if is_percussion { TrackKind::Drum } else { TrackKind::Normal },
-            written: instrument.sound().filter(|sound| !sound.is_null()).cloned(),
-            mixer: instrument.mixer(),
-            pan: instrument.pan(),
+            written: instrument.own(&SOUND),
+            mixer: instrument.get(&MIXER),
+            pan: instrument.get(&PAN),
         }
     }
 

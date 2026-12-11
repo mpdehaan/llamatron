@@ -26,7 +26,7 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::hocket::HocketSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
@@ -300,7 +300,7 @@ impl<'a> SongRealizer<'a> {
         for name in &tracks {
             let track = self.track(name)?;
             let instrument = self.song.instrument_of(track);
-            let gm_sound = instrument.and_then(Instrument::gm_sound);
+            let gm_sound = instrument.and_then(|instrument| instrument.own(&GM_SOUND));
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(ExportedTrack {
                 name: name.clone(),
@@ -482,7 +482,7 @@ impl<'a> SongRealizer<'a> {
     fn keyswitch_lead(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Option<Rational>> {
         let track = self.track(track)?;
         let milliseconds =
-            self.song.instrument_of(track).map_or(0, |instrument| instrument.keyswitch_lead());
+            self.song.instrument_of(track).map_or(0, |instrument| instrument.get(&KEYSWITCH_LEAD));
         if milliseconds == 0 {
             return Ok(None);
         }

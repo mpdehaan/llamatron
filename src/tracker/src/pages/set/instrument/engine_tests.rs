@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the engine's Settings tab and the choice of engine.
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, InstrumentWords, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{DEVICE, GM_SOUND};
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_synthesis::constants::spec;
 
@@ -119,15 +120,16 @@ fn choosing_an_engine_sets_kind_and_device() {
     edit_field(&editor, &mut app, engine, Edit::Choice(spec::OFF.to_string()));
     assert_eq!(InstrumentEditor::engine_of(&instrument_of(&app)), spec::OFF);
     edit_field(&editor, &mut app, engine, Edit::Choice(InstrumentKind::MIDI.to_string()));
-    let held = instrument_of(&app);
-    assert_eq!(InstrumentEditor::engine_of(&held), InstrumentKind::MIDI);
-    assert_eq!(held.device(), None);
+    let midi = instrument_of(&app);
+    assert_eq!(InstrumentEditor::engine_of(&midi), InstrumentKind::MIDI);
+    assert_eq!(midi.own(&DEVICE), None);
 }
 
 #[test]
 fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_nothing() {
-    let gm_sound_of =
-        |app: &App| app.document.setlist().instrument(&fish_key()).and_then(Instrument::gm_sound);
+    let gm_sound_of = |app: &App| {
+        app.document.setlist().instrument(&fish_key()).and_then(|fish| fish.own(&GM_SOUND))
+    };
     let fluidsynth =
         Edit::Choice(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH.to_string());
     let editor = InstrumentEditor { name: fish_key() };

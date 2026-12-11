@@ -322,6 +322,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             start: numbered(start.unwrap_or(0)),
             shown: held_number.map(|_| shown),
             typed_with: self.typed_with(),
+            prompt: self.number_prompt(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -363,6 +364,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             start: lowest,
             shown: Some(drawn.shown()),
             strides: Some(gauge.strides),
+            prompt: self.number_prompt(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -403,6 +405,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
     fn value_from_above(&self) -> Option<(Above, plain::PlainValue)> {
         self.facts.as_ref()?.above.clone()
+    }
+
+    /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
+    fn number_prompt(&self) -> Option<String> {
+        self.facts.as_ref()?.prompt.clone()
     }
 
     /// The key that types the number: none for a row only stepped.

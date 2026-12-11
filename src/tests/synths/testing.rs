@@ -7,7 +7,8 @@
 use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
@@ -77,7 +78,7 @@ pub(crate) fn route(source: &str, destination: &str, amount: i128) -> Data {
 /// The instrument with its sound replaced.
 pub(crate) fn with_sound(instrument: &Instrument, sound: Data) -> Instrument {
     let mut changed = instrument.clone();
-    changed.set_sound(Some(sound)).expect("a sound the synth plays");
+    changed.set(&SOUND, Some(sound)).expect("a sound the synth plays");
     changed
 }
 

@@ -9,7 +9,7 @@ use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, press, Screen};
 use llamatron_synthesis::constants::spec::DRUMS;
 
-use crate::keybindings::{FieldPage, KitGrid, ValueField};
+use crate::keybindings::{FieldPage, KitGrid, TrackEditor, ValueField};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
@@ -71,6 +71,13 @@ fn first_draw() -> Tracker {
     tracker
 }
 
+/// The instrument page's Settings tab, opened from its track's page.
+fn instrument_settings() -> Tracker {
+    let mut tracker = Scenario::ONE_CLIP.on_track(LEAD);
+    press(&mut tracker, &TrackEditor::INSTRUMENT_SIDE);
+    tracker
+}
+
 #[test]
 fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
     let pages = [
@@ -78,6 +85,7 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
         Scenario::ONE_CLIP.on_track(LEAD),
         kit_tab(),
         first_draw(),
+        instrument_settings(),
     ];
     for tracker in pages {
         let page = Screen::of(&tracker).header();

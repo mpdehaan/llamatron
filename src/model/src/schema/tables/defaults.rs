@@ -11,14 +11,12 @@ pub const DEFAULT_OCTAVE: i64 = 5;
 pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
 pub const DEFAULT_OCTAVE_LABELS: &str = file_format::OctaveLabelsWords::LIVE;
 pub const DEFAULT_FOLLOW_ACTION: &str = file_format::FollowActionWords::WITH_SCENE;
-pub const DEFAULT_KEYSWITCH_LEAD: i64 = 0;
 pub const KEYSWITCH_VELOCITY: i64 = 100;
 pub const DEFAULT_VELOCITY: i64 = 127;
 /// The General MIDI sound a melodic instrument starts on when FluidSynth is chosen, the Acoustic Grand Piano, so that it
 /// is heard at once.
 pub const STARTING_GM_SOUND: i64 = 1;
 pub const DEFAULT_TRACK_ACCENT: i64 = 15;
-pub const DEFAULT_INSTRUMENT_ACCENT: i64 = 0;
 pub const DEFAULT_PROBABILITY: i64 = 100;
 pub const DEFAULT_RATCHET: i64 = 1;
 pub const DEFAULT_REPEAT: i64 = 1;

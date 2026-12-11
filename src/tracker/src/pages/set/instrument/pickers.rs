@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The questions that ask for an instrument's General MIDI sound and device.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::FLUIDSYNTH_DEVICE;
-use llamatron_model::objects::instrument::{Instrument, InstrumentField};
+use llamatron_model::objects::instrument::{Instrument, DEVICE, GM_SOUND};
 use llamatron_strings::messages;
 
 use super::gm_sounds::sound_families;
@@ -16,7 +17,7 @@ use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
 pub(super) fn has_question(write: Write) -> bool {
-    matches!(write, Write::GmSound | Write::Setting(InstrumentField::Device))
+    write == Write::GmSound || write == Write::Setting(DEVICE.id())
 }
 
 pub(super) fn question_for(instrument: Option<&Instrument>, write: Write) -> Question {
@@ -27,7 +28,7 @@ pub(super) fn question_for(instrument: Option<&Instrument>, write: Write) -> Que
 }
 
 fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
-    let written = instrument.and_then(Instrument::gm_sound);
+    let written = instrument.and_then(|instrument| instrument.own(&GM_SOUND));
     let current = written.map_or(0, |whole| whole as usize);
     let top = vec![(marks::MSG_NONE_SHOWN.to_string(), 0)];
     Question::Sound {
@@ -39,7 +40,7 @@ fn gm_sound_question(instrument: Option<&Instrument>) -> Question {
 }
 
 fn device_question(instrument: Option<&Instrument>) -> Question {
-    let written = instrument.and_then(Instrument::device);
+    let written = instrument.and_then(|instrument| instrument.own(&DEVICE));
     let device = written.as_deref();
     let devices = sorted_names(&device_ports(device));
     name_or_above_question(messages::MSG_DEVICE_TITLE, marks::MSG_NONE_SHOWN, devices, device)

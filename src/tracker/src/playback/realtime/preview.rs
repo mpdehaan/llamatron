@@ -19,9 +19,9 @@ use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentWords, LiveResponsivenessWords, PatternWords, SetSectionWords,
     SongWords, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND};
+use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
-use llamatron_model::objects::instrument_settings::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
@@ -222,7 +222,7 @@ impl PatternPreview {
             return None;
         }
         let name = instrument_label(name);
-        let kind = held.kind();
+        let kind = held.get(&KIND);
         let Some(device) = device_of(held).filter(|_| kind == InstrumentKind::MIDI) else {
             return Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &[(fill::NAME, name.into())]));
         };
@@ -667,12 +667,12 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
         return fluid_route(i64::from(DRUM_CHANNEL), None);
     }
     if device == FLUIDSYNTH_DEVICE {
-        let sound = held.and_then(Instrument::gm_sound).map(|sound| sound - MIN_GM_SOUND);
+        let sound = held.and_then(|own| own.own(&GM_SOUND)).map(|sound| sound - MIN_GM_SOUND);
         // The preview's channel is shared by every preview, so the pan in effect is always sent, the middle included.
         let pan = held.map(Instrument::pan_control_in_effect);
         return TrackOutput { pan, ..fluid_route(PREVIEW_CHANNEL, sound) };
     }
-    device_route(device, held.and_then(Instrument::channel).map(i128::from))
+    device_route(device, held.and_then(|own| own.own(&CHANNEL)).map(i128::from))
 }
 
 /// The route a sound is tried through: FluidSynth's drum kit, or a General MIDI sound on the preview's channel.

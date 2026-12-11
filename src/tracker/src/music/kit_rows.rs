@@ -4,9 +4,10 @@
 //! The rows of a kit pattern's grid: the voices of the kit that plays it, and any other sound that it hits.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
 use llamatron_model::file::constants::file_format::InstrumentKind;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, KIND, SOUND};
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
@@ -40,8 +41,8 @@ fn gm_rows() -> Vec<KitRow> {
 
 /// A kit's voices by the names its object gives them: each its own, else its slot's.
 fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
-    let sound = instrument.and_then(Instrument::sound);
-    let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS)).cloned();
+    let sound = instrument.and_then(|instrument| instrument.own(&SOUND));
+    let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS).cloned());
     let voices = Kit::of(&oscillators.unwrap_or(Data::Null)).voices();
     let named = |(slot, sound): (usize, &i64)| {
         let name = voices.item(slot + 1).map(|voice| voice.name.clone());
@@ -58,9 +59,9 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
         ListenInstrument::Held(key) => setlist.instrument(&key),
         ListenInstrument::New(_) => None,
     };
-    let is_mechadrum = instrument.is_none_or(|held| held.kind() == InstrumentKind::BUILT_IN);
+    let is_mechadrum = instrument.is_none_or(|own| own.get(&KIND) == InstrumentKind::BUILT_IN);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
-    let hit = setlist.pattern(pattern).map(|held| held.hits().sounds());
+    let hit = setlist.pattern(pattern).map(|kit| kit.hits().sounds());
     for sound in hit.unwrap_or_default() {
         if rows.iter().all(|row| row.sound != sound) {
             let name = gm_name(sound);

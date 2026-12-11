@@ -149,6 +149,8 @@ pub fn route_lines(path: &Path, launch: &StartupOptions) -> Result<Vec<String>, 
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_model::objects::instrument::{CHANNEL, DEVICE};
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
@@ -194,7 +196,7 @@ mod tests {
         assert!(routed.is_ok(), "{routed:?}");
         for (track, channel) in [(BASS, BASS_CHANNEL), (LEAD, LEAD_CHANNEL)] {
             let instrument = song.track_instrument(track).expect("the track's instrument");
-            let played = (instrument.device(), instrument.channel());
+            let played = (instrument.own(&DEVICE), instrument.own(&CHANNEL));
             assert_eq!(played, (Some(PORT.to_string()), Some(channel)), "{track}");
         }
     }

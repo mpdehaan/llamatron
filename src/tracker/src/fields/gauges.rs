@@ -31,28 +31,6 @@ pub(crate) struct BoundedNumber<'a> {
     pub layout: GaugeLayout,
 }
 
-pub(crate) fn bounded_gauge(label: &str, bounded: &BoundedNumber<'_>) -> Field {
-    strided_bounded_gauge(label, bounded, Strides::ONES)
-}
-
-/// A bounded number's gauge that `[` and `]` step by a stride, such as five for a percentage.
-pub(crate) fn strided_bounded_gauge(
-    label: &str,
-    bounded: &BoundedNumber<'_>,
-    strides: Strides,
-) -> Field {
-    Field::number(NumberField {
-        label,
-        number: Some(bounded.number),
-        lowest: Some(bounded.lowest),
-        highest: Some(bounded.highest),
-        start: bounded.lowest,
-        shown: Some(bounded_gauge_text(bounded)),
-        strides: Some(strides),
-        ..NumberField::default()
-    })
-}
-
 /// A bounded number drawn as its gauge with its value beside it, for a field that builds the rest itself.
 pub(crate) fn bounded_gauge_text(bounded: &BoundedNumber<'_>) -> String {
     let BoundedNumber { number, lowest, highest, value, layout } = *bounded;

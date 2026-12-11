@@ -5,8 +5,8 @@
 //! the song's Default Preview Instrument, else a new track's.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::objects::instrument_settings::InstrumentOwner;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -26,7 +26,7 @@ pub enum ListenInstrument {
 /// The key of the instrument a track of a song plays through.
 pub fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
     let owner = setlist.song(song)?.instrument_owner(track)?;
-    Some(InstrumentOwner { song, track: owner }.key())
+    Some(InstrumentOwner { song, track: &owner }.key())
 }
 
 impl Document {
@@ -77,7 +77,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::instrument_settings::instrument_label;
+    use llamatron_model::objects::instrument_owner::instrument_label;
 
     use super::*;
     use crate::constants::spec;

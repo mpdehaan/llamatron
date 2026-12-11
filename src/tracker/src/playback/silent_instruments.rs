@@ -26,7 +26,7 @@ pub struct Outputs {
 pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
     let mut lines = Vec::new();
     let instruments = setlist.sounding_instruments();
-    let played: Vec<(&str, &str)> = instruments
+    let played: Vec<(&str, String)> = instruments
         .into_iter()
         .filter_map(|(name, held)| Some((name, held.played_device()?)))
         .collect();
@@ -40,7 +40,7 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
         if *device != FLUIDSYNTH_DEVICE && !is_connected {
             lines.push(named(
                 errors::ERR_DEVICE_WILL_NOT_SOUND,
-                &[(fill::INSTRUMENT, (*name).into()), (fill::DEVICE, (*device).into())],
+                &[(fill::INSTRUMENT, (*name).into()), (fill::DEVICE, device.as_str().into())],
             ));
         }
     }

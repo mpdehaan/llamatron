@@ -5,11 +5,10 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_midi::MAX_CC_NUMBER;
-use llamatron_model::file::constants::file_format::{
-    InstrumentKind, TrackWords, FLUIDSYNTH_DEVICE,
-};
-use llamatron_model::objects::instrument::{Instrument, InstrumentField};
+use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
+use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, KIND, SOUND, TRACK};
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
@@ -142,7 +141,7 @@ impl InstrumentEditor {
             self.choose_gm_sound(app, chosen);
             return;
         }
-        if write == Write::Setting(InstrumentField::Device) {
+        if write == Write::Setting(DEVICE.id()) {
             self.choose_device(app, edit.clone());
             return;
         }
@@ -153,33 +152,29 @@ impl InstrumentEditor {
             self.target().write_sound(app, Some(changed));
             return;
         }
-        let gm_sound = instrument.gm_sound().unwrap_or(0);
+        let gm_sound = instrument.own(&GM_SOUND).unwrap_or(0);
         let Some(value) = value_to_write(edit.clone(), write, gm_sound) else {
             return;
         };
         self.write_value(app, &sound, FieldWrite { write, value });
     }
 
-    fn write_setting(&self, app: &mut App, setting: InstrumentField, value: Option<Data>) {
+    fn write_setting(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
         self.target().write(app, setting, value);
     }
 
     fn write_value(&self, app: &mut App, sound: &Sound, written: FieldWrite) {
         let FieldWrite { write, value } = written;
         match write {
-            Write::Setting(InstrumentField::KeyswitchLead) => {
-                let value = value.filter(|value| value.as_whole() != Some(0));
-                self.write_setting(app, InstrumentField::KeyswitchLead, value);
-            }
             Write::Setting(setting) => self.write_setting(app, setting, value),
-            Write::GmSound => self.write_setting(app, InstrumentField::GmSound, value),
+            Write::GmSound => self.write_setting(app, GM_SOUND.id(), value),
             Write::Engine => {
                 let engine = value
                     .as_ref()
                     .and_then(Data::as_str)
                     .unwrap_or(InstrumentKind::MIDI)
                     .to_string();
-                let device = self.instrument(app).and_then(Instrument::device);
+                let device = self.instrument(app).and_then(|instrument| instrument.own(&DEVICE));
                 self.choose_engine(app, device, &engine);
             }
             Write::Item(list, number, name) => {
@@ -206,7 +201,7 @@ impl InstrumentEditor {
     fn choose_gm_sound(&self, app: &mut App, chosen: &str) {
         let number = chosen.parse::<i128>().ok();
         let sound = number.filter(|sound| *sound > 0).map(Data::Whole);
-        self.write_setting(app, InstrumentField::GmSound, sound);
+        self.write_setting(app, GM_SOUND.id(), sound);
     }
 
     /// Use the instrument of the first other track that has one of its own, unless a track uses this one.
@@ -226,8 +221,8 @@ impl InstrumentEditor {
         let first = first.clone();
         self.target().change(app, |instrument| {
             // The kind is one an instrument takes, and the track one of the song's.
-            let _ = instrument.set_kind(Some(InstrumentKind::OTHER_TRACK.to_string()));
-            let _ = instrument.set_track(Some(first));
+            let _ = instrument.set(&KIND, Some(InstrumentKind::OTHER_TRACK));
+            let _ = instrument.set(&TRACK, Some(first));
         });
     }
 
@@ -237,9 +232,9 @@ impl InstrumentEditor {
             return;
         }
         let kind = match engine {
-            OFF => Some(OFF.to_string()),
+            OFF => Some(InstrumentKind::OFF),
             llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH => {
-                Some(TrackWords::BUILT_IN.to_string())
+                Some(InstrumentKind::BUILT_IN)
             }
             _ => None,
         };
@@ -258,13 +253,13 @@ impl InstrumentEditor {
         .then_some(STARTING_GM_SOUND);
         self.target().change(app, |instrument| {
             // Each value is one the instrument's settings take: a kind, a device chosen, a kit, a General MIDI sound.
-            let _ = instrument.set_kind(kind);
-            let _ = instrument.set_device(device);
+            let _ = instrument.set(&KIND, kind);
+            let _ = instrument.set(&DEVICE, device);
             if kit.is_some() {
-                let _ = instrument.set_sound(kit);
+                let _ = instrument.set(&SOUND, kit);
             }
             if piano.is_some() {
-                let _ = instrument.set_gm_sound(piano);
+                let _ = instrument.set(&GM_SOUND, piano);
             }
         });
     }
@@ -273,7 +268,7 @@ impl InstrumentEditor {
     /// A drum instrument plays the drum channel and takes no sound.
     fn lacks_gm_sound(&self, app: &App) -> bool {
         self.instrument(app).is_some_and(|instrument| {
-            let has_sound = instrument.gm_sound().is_some();
+            let has_sound = instrument.own(&GM_SOUND).is_some();
             !has_sound && self.role(app, instrument) != spec::PERCUSSION
         })
     }
@@ -281,7 +276,7 @@ impl InstrumentEditor {
     /// Whether the instrument is a kit track's and has no sound, so that the built-in engine would not be a kit.
     fn lacks_kit(&self, app: &App) -> bool {
         self.instrument(app).is_some_and(|instrument| {
-            let has_sound = instrument.sound().is_some();
+            let has_sound = instrument.own(&SOUND).is_some();
             !has_sound && self.track_kind(app, instrument) == TrackKind::Kit
         })
     }
@@ -292,6 +287,6 @@ impl InstrumentEditor {
             Edit::Clear => None,
             _ => return,
         };
-        self.write_setting(app, InstrumentField::Device, value);
+        self.write_setting(app, DEVICE.id(), value);
     }
 }

@@ -1,12 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument of a set: its settings as the file holds them, its preview pattern, and what its settings come to
-//! for whoever plays it, its pan, its keyswitches and what it plays through.
+//! An instrument of a set: its settings, reached through their declarations (`instrument.get(&PAN)`,
+//! `instrument.set(&CHANNEL, value)`), its preview pattern, and what its settings come to for whoever plays it, its pan,
+//! its keyswitches and what it plays through.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::settings::Settings;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -16,29 +18,29 @@ use llamatron_synthesis::synth::oscillators::kit;
 use llamatron_synthesis::Preset;
 
 use crate::file::constants::file_format::{
-    InstrumentKind, InstrumentWords, KeyswitchWords, SetSectionWords, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
 };
-use crate::objects::holder::{in_table, passed_over, Holder};
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
+use crate::objects::instrument_settings::instrument_layout;
+pub use crate::objects::instrument_settings::{
+    ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES, KEYSWITCH_LEAD, KIND,
+    LATENCY, MIXER, PAN, ROLE, SOUND, TRACK, VELOCITY,
+};
 use crate::objects::named::NamedScale;
+use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
-use crate::schema::tables::defaults;
-use crate::schema::tables::limits::{FIRST_SUBMIXER, MAX_PAN};
-use crate::schema::tables::settings::{Described, INSTRUMENT, TEXT_DESCRIBED};
+use crate::schema::tables::limits::MAX_PAN;
 use crate::schema::validation::InvalidValue;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instrument {
-    settings: Holder,
+    settings: Settings,
     preview: Option<Pattern>,
     /// The scale that the preview plays in, if it is not the hidden chromatic one.
     preview_scale: Option<NamedScale>,
 }
-
-/// The settings that are objects of their own.
-const HELD_APART: [&str; 2] = [InstrumentWords::PREVIEW, InstrumentWords::PREVIEW_SCALE];
 
 impl Instrument {
     pub fn from_data(data: &Data) -> Result<Instrument, InvalidValue> {
@@ -48,8 +50,6 @@ impl Instrument {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let data = passed_over(data, &|name| in_table(INSTRUMENT, name));
-        let settings = Holder::read(INSTRUMENT, &data, None, &HELD_APART);
         let written = |name: &str| data.get(name).filter(|value| !value.is_null());
         let preview = match written(InstrumentWords::PREVIEW) {
             Some(preview) => Some(Pattern::from_data(preview)?),
@@ -59,68 +59,55 @@ impl Instrument {
             Some(scale) => Some(NamedScale::from_data(scale)?),
             None => None,
         };
+        let settings = instrument_layout().settings_of(data);
         Ok(Instrument { settings, preview, preview_scale })
+    }
+
+    /// An instrument set to settings given as its file writes them, each its declaration takes.
+    fn set_to(pairs: Vec<(&str, Data)>) -> Instrument {
+        Instrument::of(instrument_layout().settings_of(&Data::map_of(pairs)))
     }
 
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
     pub fn off() -> Instrument {
-        let mut settings = Holder::empty(INSTRUMENT);
-        settings.put(InstrumentWords::KIND, Some(Data::text(InstrumentKind::OFF)));
-        Instrument { settings, preview: None, preview_scale: None }
+        Instrument::set_to(vec![(KIND.name(), Data::text(InstrumentKind::OFF))])
     }
 
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.
     pub fn general_midi(sound: Option<i64>) -> Instrument {
-        let mut settings = Holder::empty(INSTRUMENT);
-        settings.put(InstrumentWords::DEVICE, Some(Data::text(FLUIDSYNTH_DEVICE)));
-        settings.put(InstrumentWords::GM_SOUND, sound.map(Data::whole));
-        Instrument { settings, preview: None, preview_scale: None }
+        let mut pairs = vec![(DEVICE.name(), Data::text(FLUIDSYNTH_DEVICE))];
+        pairs.extend(sound.map(|sound| (GM_SOUND.name(), Data::whole(sound))));
+        Instrument::set_to(pairs)
     }
 
     /// An instrument that plays a General MIDI sound through FluidSynth and then an effect in its first block, the
     /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
     pub fn general_midi_through(sound: i64, effect: &str, settings: &[(&str, Data)]) -> Instrument {
-        let mut instrument = Instrument::general_midi(Some(sound));
         let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
-        let effects = Data::Map(vec![(Data::text(spec::EFFECTS), Data::List(vec![block]))]);
-        instrument.settings.put(InstrumentWords::SOUND, Some(effects));
-        instrument
+        let effects = Data::map_of(vec![(spec::EFFECTS, Data::List(vec![block]))]);
+        Instrument::set_to(vec![
+            (DEVICE.name(), Data::text(FLUIDSYNTH_DEVICE)),
+            (GM_SOUND.name(), Data::whole(sound)),
+            (SOUND.name(), effects),
+        ])
     }
 
     /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
     /// for a channel MIDI does not have.
     pub fn through_port(port: &str, channel: i64) -> Result<Instrument, Refusal> {
-        let settings = Holder::empty(INSTRUMENT);
-        let mut instrument = Instrument { settings, preview: None, preview_scale: None };
-        instrument.set_device(Some(port.to_string()))?;
-        instrument.set_channel(Some(channel))?;
+        let mut instrument = Instrument::set_to(vec![(DEVICE.name(), Data::text(port))]);
+        instrument.set(&CHANNEL, Some(channel))?;
         Ok(instrument)
     }
 
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
-        let mut settings = Holder::empty(INSTRUMENT);
-        settings.put(InstrumentWords::KIND, Some(Data::text(InstrumentKind::OTHER_TRACK)));
-        settings.put(InstrumentWords::TRACK, Some(Data::text(track)));
-        Instrument { settings, preview: None, preview_scale: None }
-    }
-
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
-    }
-
-    fn text(&self, name: &str) -> Option<String> {
-        self.stored_value(name).and_then(Data::as_text)
-    }
-
-    fn whole(&self, name: &str) -> Option<i64> {
-        self.stored_value(name).and_then(Data::as_i64)
-    }
-
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
+        Instrument::set_to(vec![
+            (KIND.name(), Data::text(InstrumentKind::OTHER_TRACK)),
+            (TRACK.name(), Data::text(track)),
+        ])
     }
 
     pub fn preview(&self) -> Option<&Pattern> {
@@ -153,180 +140,30 @@ impl Instrument {
 
     /// The settings the file writes, and last the preview pattern and its scale, if it has them.
     pub fn to_data(&self) -> Data {
-        let mut pairs: Vec<(Data, Data)> = self.settings.written_without(&self.names_at_default());
-        pairs.retain(|(key, _)| !key.as_str().is_some_and(|key| HELD_APART.contains(&key)));
+        let mut pairs = instrument_layout().written(&self.settings);
         if let Some(preview) = &self.preview {
-            pairs.push((Data::text(InstrumentWords::PREVIEW), preview.to_data()));
+            pairs.push((InstrumentWords::PREVIEW, preview.to_data()));
         }
         if let Some(scale) = &self.preview_scale {
-            let key = Data::text(InstrumentWords::PREVIEW_SCALE);
-            pairs.push((key, scale.to_data()));
+            pairs.push((InstrumentWords::PREVIEW_SCALE, scale.to_data()));
         }
-        Data::Map(pairs)
-    }
-}
-
-/// The instrument's settings, each a getter of what it holds and a setter that runs the setting's own check.
-impl Instrument {
-    /// The MIDI device the instrument names, whatever it plays through; None where it names none.
-    pub fn device(&self) -> Option<String> {
-        self.text(InstrumentWords::DEVICE)
-    }
-
-    pub fn set_device(&mut self, device: Option<String>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::DEVICE, Data::optional_text(device))
-    }
-
-    pub fn channel(&self) -> Option<i64> {
-        self.whole(InstrumentWords::CHANNEL)
-    }
-
-    pub fn set_channel(&mut self, channel: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::CHANNEL, Data::optional_whole(channel))
-    }
-
-    /// The General MIDI sound, by its number from 1; None where it chooses none.
-    pub fn gm_sound(&self) -> Option<i64> {
-        self.whole(InstrumentWords::GM_SOUND)
-    }
-
-    pub fn set_gm_sound(&mut self, sound: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::GM_SOUND, Data::optional_whole(sound))
-    }
-
-    pub fn own_pan(&self) -> Option<i64> {
-        self.whole(InstrumentWords::PAN)
-    }
-
-    pub fn set_pan(&mut self, pan: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::PAN, Data::optional_whole(pan))
-    }
-
-    pub fn own_mixer(&self) -> Option<i64> {
-        self.whole(InstrumentWords::MIXER)
-    }
-
-    pub fn set_mixer(&mut self, mixer: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::MIXER, Data::optional_whole(mixer))
-    }
-
-    /// A MIDI instrument's own Glide; None where it is left out.
-    pub fn own_glides(&self) -> Option<bool> {
-        match self.stored_value(InstrumentWords::GLIDES)? {
-            Data::Bool(flag) => Some(*flag),
-            _ => None,
-        }
-    }
-
-    pub fn set_glides(&mut self, glides: Option<bool>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::GLIDES, glides.map(Data::Bool))
-    }
-
-    /// The keyswitch slots, handed over whole until a slot is an object of its own.
-    pub fn keyswitches(&self) -> Option<&Data> {
-        self.stored_value(InstrumentWords::KEYSWITCHES)
-    }
-
-    pub fn set_keyswitches(&mut self, slots: Option<Data>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::KEYSWITCHES, slots)
-    }
-
-    pub fn own_keyswitch_lead(&self) -> Option<i64> {
-        self.whole(InstrumentWords::KEYSWITCH_LEAD)
-    }
-
-    pub fn set_keyswitch_lead(&mut self, lead: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::KEYSWITCH_LEAD, Data::optional_whole(lead))
-    }
-
-    pub fn set_default_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::DEFAULT_VELOCITY, Data::optional_whole(velocity))
-    }
-
-    pub fn own_accent(&self) -> Option<i64> {
-        self.whole(InstrumentWords::ACCENT)
-    }
-
-    pub fn set_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::ACCENT, Data::optional_whole(accent))
-    }
-
-    /// The instrument's loudness, a percentage; None where it is left out.
-    pub fn velocity(&self) -> Option<i64> {
-        self.whole(InstrumentWords::VELOCITY)
-    }
-
-    pub fn set_velocity(&mut self, velocity: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::VELOCITY, Data::optional_whole(velocity))
-    }
-
-    pub fn set_kind(&mut self, kind: Option<String>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::KIND, Data::optional_text(kind))
-    }
-
-    /// The track the instrument names to play through, whatever it plays through; None where it names none.
-    pub fn track(&self) -> Option<String> {
-        self.text(InstrumentWords::TRACK)
-    }
-
-    pub fn set_track(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::TRACK, Data::optional_text(track))
-    }
-
-    /// How many milliseconds early the instrument's notes are sent; None where it is left out.
-    pub fn latency(&self) -> Option<i64> {
-        self.whole(InstrumentWords::LATENCY)
-    }
-
-    pub fn set_latency(&mut self, latency: Option<i64>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::LATENCY, Data::optional_whole(latency))
-    }
-
-    /// The built-in synth's sound, handed over whole until its parts are objects of their own.
-    pub fn sound(&self) -> Option<&Data> {
-        self.stored_value(InstrumentWords::SOUND)
-    }
-
-    pub fn set_sound(&mut self, sound: Option<Data>) -> Result<(), Refusal> {
-        self.put(InstrumentWords::SOUND, sound)
+        Data::map_of(pairs)
     }
 
     /// Follows a rename of a track through the track it plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(SetSectionWords::TRACKS) {
-            self.settings.follow_rename(InstrumentWords::TRACK, rename);
+            self.settings.change(&TRACK, |track| rename.follow_in(track));
         }
-    }
-
-    /// What the instrument plays in a band, such as percussion; None where it is left out.
-    pub fn role(&self) -> Option<String> {
-        self.text(InstrumentWords::ROLE)
     }
 }
 
+/// What the instrument's settings come to for whoever plays it.
 impl Instrument {
-    pub fn default_velocity(&self) -> Option<i64> {
-        self.stored_value(InstrumentWords::DEFAULT_VELOCITY).and_then(Data::as_i64)
-    }
-
-    pub fn accent(&self) -> i64 {
-        self.settings.whole_or(InstrumentWords::ACCENT, defaults::DEFAULT_INSTRUMENT_ACCENT)
-    }
-
-    /// Where the instrument stands in the stereo field, from 0, hard left, to 100, hard right, 50 unless its Pan says.
-    pub fn pan(&self) -> i64 {
-        self.settings.whole_or(InstrumentWords::PAN, defaults::DEFAULT_PAN)
-    }
-
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
     pub fn plays_into(&self, submixer: i64) -> bool {
-        let mixed = self.kind() == InstrumentKind::BUILT_IN || self.uses_fluidsynth();
-        mixed && self.mixer() == submixer
-    }
-
-    /// The submixer a built-in synth or FluidSynth plays into, counted from 1, the first unless its Mixer says.
-    pub fn mixer(&self) -> i64 {
-        self.settings.whole_or(InstrumentWords::MIXER, FIRST_SUBMIXER)
+        let mixed = self.get(&KIND) == InstrumentKind::BUILT_IN || self.uses_fluidsynth();
+        mixed && self.get(&MIXER) == submixer
     }
 
     /// Whether the glides of its track's steps play: a built-in synth's Glide, or a MIDI instrument's own, each off
@@ -335,42 +172,35 @@ impl Instrument {
         if self.uses_fluidsynth() {
             return true;
         }
-        if self.kind() != InstrumentKind::BUILT_IN {
-            return self.settings.is_true(InstrumentWords::GLIDES);
+        if self.get(&KIND) != InstrumentKind::BUILT_IN {
+            return self.get(&GLIDES);
         }
-        let sound = self.stored_value(InstrumentWords::SOUND);
-        sound.and_then(|sound| sound.get(spec::GLIDES)).is_some_and(Data::is_true)
+        let sound = self.own(&SOUND);
+        sound
+            .and_then(|sound| sound.get(spec::GLIDES).cloned())
+            .is_some_and(|glides| glides.is_true())
     }
 
     /// The value of the pan CC, 10, that places the instrument where its Pan says, 0 to 127 with 64 the middle; None where
     /// its Pan was never set, so that nothing is sent and the player's own middle stands.
     pub fn pan_control(&self) -> Option<i64> {
-        self.stored_value(InstrumentWords::PAN).and_then(Data::as_i64).map(pan_control_of)
+        self.own(&PAN).map(pan_control_of)
     }
 
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
-        let Some(slots) = self.stored_value(InstrumentWords::KEYSWITCHES).and_then(Data::as_list)
-        else {
-            return Vec::new();
-        };
-        slots.iter().map(|slot| slot.get(KeyswitchWords::NOTE).and_then(Data::as_i64)).collect()
-    }
-
-    /// How many milliseconds before its note a keyswitch is sent, 0 for at the same moment.
-    pub fn keyswitch_lead(&self) -> i64 {
-        self.settings.whole_or(InstrumentWords::KEYSWITCH_LEAD, defaults::DEFAULT_KEYSWITCH_LEAD)
+        self.get(&KEYSWITCHES).iter().map(|keyswitch| keyswitch.own(&NOTE)).collect()
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
-    /// A voice list shorter than the kit's slots is refused as the file is read and opens filled (`kit_voices_filled`).
+    /// A voice list shorter than the kit's slots is read filled (`kit_voices_filled`).
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
-        let sound = self.stored_value(InstrumentWords::SOUND);
-        let oscillators = sound.and_then(|sound| sound.get(spec::OSCILLATORS));
-        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
-        if self.kind() != InstrumentKind::BUILT_IN {
+        if self.get(&KIND) != InstrumentKind::BUILT_IN {
             return Vec::new();
         }
+        let sound = self.own(&SOUND).unwrap_or(Data::Null);
+        let oscillators = sound.get(spec::OSCILLATORS);
+        let voices = oscillators.and_then(|oscillators| oscillators.get(spec::KIT_VOICES));
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut notes = Vec::new();
         for (sound, voice) in MECHADRUM_SOUNDS.iter().zip(listed) {
@@ -381,36 +211,52 @@ impl Instrument {
         notes
     }
 
-    /// What it plays through: off, MIDI or a built-in synth, MIDI where its file does not say.
-    pub fn kind(&self) -> &str {
-        self.settings.text_or(InstrumentWords::KIND, InstrumentKind::MIDI)
-    }
-
     /// The track whose instrument it plays through, where it holds no sound of its own.
-    pub fn other_track(&self) -> Option<&str> {
-        if self.kind() != InstrumentKind::OTHER_TRACK {
+    pub fn other_track(&self) -> Option<String> {
+        if self.get(&KIND) != InstrumentKind::OTHER_TRACK {
             return None;
         }
-        self.stored_value(InstrumentWords::TRACK).and_then(Data::as_str)
+        self.own(&TRACK)
     }
 
     /// The MIDI device it plays through, where it is a MIDI instrument whose device is chosen: one switched off, or built
     /// in, keeps its device for when it is MIDI again, and plays nothing through it.
-    pub fn played_device(&self) -> Option<&str> {
-        if self.kind() != InstrumentKind::MIDI {
+    pub fn played_device(&self) -> Option<String> {
+        if self.get(&KIND) != InstrumentKind::MIDI {
             return None;
         }
-        self.stored_value(InstrumentWords::DEVICE).and_then(Data::as_str)
+        self.own(&DEVICE)
     }
 
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
-        self.played_device() == Some(FLUIDSYNTH_DEVICE)
+        self.played_device().as_deref() == Some(FLUIDSYNTH_DEVICE)
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.
     pub fn pan_control_in_effect(&self) -> i64 {
-        pan_control_of(self.pan())
+        pan_control_of(self.get(&PAN))
+    }
+}
+
+impl HasSettings for Instrument {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for Instrument {
+    /// An instrument set to the settings, with no preview pattern.
+    fn of(settings: Settings) -> Instrument {
+        Instrument { settings, preview: None, preview_scale: None }
+    }
+
+    fn layout() -> ObjectLayout<Instrument> {
+        instrument_layout()
     }
 }
 
@@ -453,150 +299,5 @@ fn pan_control_of(percent: i64) -> i64 {
 const PAN_HALF_STEP: i64 = MAX_PAN / 2;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::file::constants::file_format::FileLayout;
-
-    /// A piano on an outside device, its Pan set or left alone, built as the file's data.
-    fn piano(pan: Option<i64>) -> Instrument {
-        let (name, device) = ("piano", "FluidSynth");
-        let mut pairs = vec![
-            (Data::text(FileLayout::NAME), Data::text(name)),
-            (Data::text(InstrumentWords::DEVICE), Data::text(device)),
-        ];
-        if let Some(pan) = pan {
-            pairs.push((Data::text(InstrumentWords::PAN), Data::whole(pan)));
-        }
-        Instrument::from_data(&Data::Map(pairs)).expect("the scenario's instrument is valid")
-    }
-
-    /// Pan sends CC 10 only once set, its percent rounded to the nearest of the CC's values, the middle at 64; an
-    /// instrument that never set it stands at 50%.
-    #[test]
-    fn a_pan_sends_the_cc_value_nearest_its_percent() {
-        let control = |pan: i64| piano(Some(pan)).pan_control();
-        let (left, middle, right) = (0, 50, 100);
-        assert_eq!(control(left), Some(0));
-        let middle_value = 64;
-        assert_eq!(control(middle), Some(middle_value));
-        assert_eq!(control(right), Some(MAX_CC_VALUE));
-        let unset = piano(None);
-        assert_eq!(unset.pan_control(), None);
-        assert_eq!(unset.pan(), defaults::DEFAULT_PAN);
-    }
-}
-
-/// Every field of the instrument, in the order the enum lists them.
-const EVERY_FIELD: [InstrumentField; 12] = [
-    InstrumentField::Accent,
-    InstrumentField::Channel,
-    InstrumentField::DefaultVelocity,
-    InstrumentField::Device,
-    InstrumentField::Glides,
-    InstrumentField::GmSound,
-    InstrumentField::KeyswitchLead,
-    InstrumentField::Latency,
-    InstrumentField::Mixer,
-    InstrumentField::Pan,
-    InstrumentField::Track,
-    InstrumentField::Velocity,
-];
-
-/// A typed key for each of the instrument's settings that its page writes one at a time.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum InstrumentField {
-    Accent,
-    Channel,
-    DefaultVelocity,
-    Device,
-    Glides,
-    GmSound,
-    KeyswitchLead,
-    Latency,
-    Mixer,
-    Pan,
-    Track,
-    Velocity,
-}
-
-impl InstrumentField {
-    /// The setting's value through the instrument's own getters and setter.
-    pub fn value(self) -> ValueAccess<Instrument> {
-        match self {
-            InstrumentField::Accent => {
-                ValueAccess::of(Instrument::own_accent, Instrument::set_accent, Instrument::accent)
-            }
-            InstrumentField::Channel => {
-                ValueAccess::held(Instrument::channel, Instrument::set_channel)
-            }
-            InstrumentField::DefaultVelocity => {
-                ValueAccess::held(Instrument::default_velocity, Instrument::set_default_velocity)
-            }
-            InstrumentField::Device => {
-                ValueAccess::held(Instrument::device, Instrument::set_device)
-            }
-            InstrumentField::Glides => {
-                ValueAccess::held(Instrument::own_glides, Instrument::set_glides)
-            }
-            InstrumentField::GmSound => {
-                ValueAccess::held(Instrument::gm_sound, Instrument::set_gm_sound)
-            }
-            InstrumentField::KeyswitchLead => ValueAccess::of(
-                Instrument::own_keyswitch_lead,
-                Instrument::set_keyswitch_lead,
-                Instrument::keyswitch_lead,
-            ),
-            InstrumentField::Latency => {
-                ValueAccess::held(Instrument::latency, Instrument::set_latency)
-            }
-            InstrumentField::Mixer => {
-                ValueAccess::of(Instrument::own_mixer, Instrument::set_mixer, Instrument::mixer)
-            }
-            InstrumentField::Pan => {
-                ValueAccess::of(Instrument::own_pan, Instrument::set_pan, Instrument::pan)
-            }
-            InstrumentField::Track => ValueAccess::held(Instrument::track, Instrument::set_track),
-            InstrumentField::Velocity => {
-                ValueAccess::held(Instrument::velocity, Instrument::set_velocity)
-            }
-        }
-    }
-
-    /// What the schema says of the setting: its kind, its limits and its choices.
-    pub fn described(self) -> &'static Described {
-        let name = self.file_name();
-        let found = INSTRUMENT.iter().find(|setting| setting.name == name);
-        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
-    }
-
-    fn file_name(self) -> &'static str {
-        match self {
-            InstrumentField::Accent => InstrumentWords::ACCENT,
-            InstrumentField::Channel => InstrumentWords::CHANNEL,
-            InstrumentField::DefaultVelocity => InstrumentWords::DEFAULT_VELOCITY,
-            InstrumentField::Device => InstrumentWords::DEVICE,
-            InstrumentField::Glides => InstrumentWords::GLIDES,
-            InstrumentField::GmSound => InstrumentWords::GM_SOUND,
-            InstrumentField::KeyswitchLead => InstrumentWords::KEYSWITCH_LEAD,
-            InstrumentField::Latency => InstrumentWords::LATENCY,
-            InstrumentField::Mixer => InstrumentWords::MIXER,
-            InstrumentField::Pan => InstrumentWords::PAN,
-            InstrumentField::Track => InstrumentWords::TRACK,
-            InstrumentField::Velocity => InstrumentWords::VELOCITY,
-        }
-    }
-}
-
-impl Instrument {
-    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
-    /// its settings alone, whose defaults its children do not change.
-    fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only =
-            Instrument { settings: self.settings.clone(), preview: None, preview_scale: None };
-        EVERY_FIELD
-            .iter()
-            .filter(|field| field.value().is_at_default(&settings_only))
-            .map(|field| field.file_name())
-            .collect()
-    }
-}
+#[path = "instrument_tests.rs"]
+mod tests;

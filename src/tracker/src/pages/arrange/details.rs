@@ -285,15 +285,12 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
 pub fn track_lines(track: &Track) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(track.own_chains().unwrap_or_default());
     if let Some(other_track) = track.own_instrument().other_track() {
-        let shown = named(marks::MSG_DETAILS_INSTRUMENT, &[(fill::NAME, other_track.into())]);
+        let shown =
+            named(marks::MSG_DETAILS_INSTRUMENT, &[(fill::NAME, other_track.as_str().into())]);
         lines.push(detail(
             shown,
             TextKind::Plain,
-            Some(Target {
-                kind: TrackWords::INSTRUMENT,
-                name: other_track.to_string(),
-                place: None,
-            }),
+            Some(Target { kind: TrackWords::INSTRUMENT, name: other_track, place: None }),
         ));
     }
     let transpose = track.own_transpose().unwrap_or(0);

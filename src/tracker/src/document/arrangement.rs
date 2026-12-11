@@ -6,7 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::InstrumentKind;
 use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, KIND};
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::NewTrack;
@@ -89,7 +89,7 @@ impl Document {
             let instrument = held.and_then(|song| song.own_instrument_mut(track));
             if let Some(instrument) = instrument {
                 // Off is one of the kinds an instrument takes.
-                let _ = instrument.set_kind(Some(InstrumentKind::OFF.to_string()));
+                let _ = instrument.set(&KIND, Some(InstrumentKind::OFF));
             }
         });
         true

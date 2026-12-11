@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds an instrument's kind, its role and the engine that plays it.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, TrackWords, FLUIDSYNTH_DEVICE,
 };
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, DEVICE, KIND, ROLE};
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_synthesis::constants::spec;
@@ -50,19 +51,15 @@ impl InstrumentEditor {
     pub(super) fn using_track(&self, app: &App) -> Option<String> {
         let song = app.document.song();
         let uses_this = |name: &&str| {
-            *name != self.label() && song.instrument_owner(name) == Some(self.label())
+            *name != self.label() && song.instrument_owner(name).as_deref() == Some(self.label())
         };
         song.track_names().into_iter().find(uses_this).map(str::to_string)
     }
 
-    pub(super) fn kind(instrument: &Instrument) -> String {
-        instrument.kind().to_string()
-    }
-
     /// Whether the instrument plays drums or notes: as it says, or else as its track does.
     pub(super) fn role(&self, app: &App, instrument: &Instrument) -> String {
-        if let Some(role) = instrument.role() {
-            return role;
+        if let Some(role) = instrument.own(&ROLE) {
+            return role.to_string();
         }
         let track = app.document.song().track(self.label());
         let role =
@@ -84,9 +81,9 @@ impl InstrumentEditor {
     }
 
     pub(super) fn engine_of(instrument: &Instrument) -> &'static str {
-        let device = instrument.device();
+        let device = instrument.own(&DEVICE);
         let device = device.as_deref();
-        match Self::kind(instrument).as_str() {
+        match instrument.get(&KIND) {
             spec::OFF => spec::OFF,
             InstrumentKind::OTHER_TRACK => InstrumentKind::OTHER_TRACK,
             TrackWords::BUILT_IN => {

@@ -4,6 +4,8 @@
 //! Tests putting the part of a sound under the cursor back as it starts.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::SOUND;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::SoundWords;
@@ -52,7 +54,7 @@ fn changed(tracker: &Tracker, sound: Data) -> Sound {
     let song = tracker.app.document.song();
     let track = song.track(LEAD).expect("the track");
     let mut instrument = track.own_instrument().clone();
-    instrument.set_sound(Some(sound)).expect("a sound");
+    instrument.set(&SOUND, Some(sound)).expect("a sound");
     Sound::of(&instrument)
 }
 

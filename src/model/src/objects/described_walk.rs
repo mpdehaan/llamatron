@@ -8,11 +8,14 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
 use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 
 use crate::file::constants::file_format::ChordQualityWords;
+use crate::objects::instrument::Instrument;
 use crate::objects::named::{Groove, NamedScale};
+use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
 use crate::objects::song::draw_settings::SLOTS;
@@ -156,4 +159,24 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
     let new = Pattern::blank_for_scale(1, None, TrackKind::Normal, None).expect("one blank step");
     let rows = Pattern::layout().rows();
     walk_every_setting(&new, None, &rows, &Filing { read, written: Pattern::to_data });
+}
+
+#[test]
+fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits(
+) {
+    let read = |data: &Data| Instrument::from_data(data).expect("an instrument it wrote reads");
+    let rows = Instrument::layout().rows();
+    walk_every_setting(
+        &Instrument::off(),
+        None,
+        &rows,
+        &Filing { read, written: Instrument::to_data },
+    );
+}
+
+#[test]
+fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
+    let rows = NamedKeyswitch::layout().rows();
+    let filing = Filing { read: NamedKeyswitch::from_data, written: NamedKeyswitch::slot_data };
+    walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
 }

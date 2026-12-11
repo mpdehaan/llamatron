@@ -50,7 +50,7 @@ impl Song {
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
     pub fn can_play_fluidsynth(&self, owner: &str) -> bool {
         let gains_channel = |name: &str, track: &Track| {
-            (name == owner || self.instrument_owner(name) == Some(owner))
+            (name == owner || self.instrument_owner(name).as_deref() == Some(owner))
                 && is_heard_melody(track)
                 && !self.uses_fluidsynth(track)
         };

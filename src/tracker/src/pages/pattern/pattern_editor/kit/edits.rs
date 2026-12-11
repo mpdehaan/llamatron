@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes the hits of a kit pattern, plays a voice, and opens the kit's instrument.
 
+use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::is_preview;
-use llamatron_model::objects::instrument_settings::InstrumentOwner;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 

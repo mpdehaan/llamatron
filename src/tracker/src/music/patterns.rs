@@ -12,7 +12,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords, SetSectionWords};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_settings::instrument_label;
+use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
