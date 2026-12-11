@@ -17,6 +17,7 @@ pub mod declared;
 pub mod drums;
 pub mod dsp;
 pub mod effects;
+pub mod mixers;
 pub mod registry;
 pub mod synth;
 pub mod values;

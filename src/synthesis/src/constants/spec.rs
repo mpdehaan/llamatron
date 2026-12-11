@@ -262,6 +262,8 @@ pub const MIX: &str = "mix";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub const MONO: &str = "mono";
+/// Whether a submixer is silent.
+pub const MUTE: &str = "mute";
 pub const MORPH: &str = "morph";
 pub const MULTIMODE: &str = "multimode";
 pub const NARROW: &str = "narrow";

@@ -20,6 +20,7 @@ use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
+use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
@@ -28,7 +29,6 @@ use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
-use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
 use super::values::part_label;
 use super::wiring::Wiring;
@@ -150,7 +150,7 @@ impl VoicePlace {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::pages::set) enum SoundOwner {
     Instrument(String),
-    Mixer(MixerRef),
+    Mixer(MixerPlace),
 }
 
 impl SoundOwner {
@@ -158,11 +158,11 @@ impl SoundOwner {
     fn sound(&self, setlist: &Setlist, song: &str) -> Option<Sound> {
         match self {
             SoundOwner::Instrument(name) => Some(Sound::of(setlist.instrument(name)?)),
-            SoundOwner::Mixer(mixer) => Some(mixer.sound_in(setlist.song(song)?)),
+            SoundOwner::Mixer(place) => Some(Sound::of_mixer(&setlist.song(song)?.mixer(*place))),
         }
     }
 
-    fn sound_in(&self, document: &Document) -> Option<Sound> {
+    pub(in crate::pages::set) fn sound_in(&self, document: &Document) -> Option<Sound> {
         self.sound(document.setlist(), document.current_song_name())
     }
 
@@ -174,9 +174,10 @@ impl SoundOwner {
                     instrument.set(&SOUND, Some(SynthSound::from_data(sound)))
                 });
             }
-            SoundOwner::Mixer(mixer) => {
+            SoundOwner::Mixer(place) => {
                 if let Some(song) = edited.song() {
-                    mixer.store_sound_in(song, sound);
+                    let mixer = song.mixer(*place).with_sound(&SynthSound::from_data(sound));
+                    song.set_mixer(*place, &mixer);
                 }
             }
         }
@@ -341,7 +342,7 @@ impl SettingsTarget for VoicePartRef {
                 SoundOwner::Instrument(name) => {
                     InstrumentRef { name: name.clone() }.write_sound(app, &sound);
                 }
-                SoundOwner::Mixer(mixer) => mixer.store_sound(app, &sound),
+                SoundOwner::Mixer(_) => self.write_all(app, vec![(setting, value)]),
             },
             Some(Err(refusal)) => app.refuse(&refusal.into_message()),
             None => {}
@@ -412,10 +413,10 @@ impl InstrumentEditor {
 
     /// The fields of the Amp a mixer's Character holds open, as its type's object describes them: those of its settings
     /// that act on a mixer, as its type's registry entry lists them.
-    pub(in crate::pages::set) fn held_open_fields(app: &App, mixer: MixerRef) -> Vec<Field> {
+    pub(in crate::pages::set) fn held_open_fields(app: &App, mixer: MixerPlace) -> Vec<Field> {
         let target =
             VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
-        let kind = mixer.sound(app).part_type(spec::AMP);
+        let kind = app.document.song().mixer(mixer).sound().part_type(spec::AMP);
         let held_open = amp::held_open(&kind);
         let context = TargetContext { app, target: &target };
         let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);

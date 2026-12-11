@@ -14,16 +14,7 @@ pub fn field<'a>(value: &'a Data, name: &str) -> Option<&'a Data> {
 
 /// A number of a mapping by name, or the default where it is missing or not a number.
 pub fn number(value: &Data, name: &str, default: f64) -> f64 {
-    field(value, name).and_then(as_number).unwrap_or(default)
-}
-
-/// A value as a number, a whole number or a float. A whole number reads through an i64, as the backend has always
-/// read one.
-pub fn as_number(value: &Data) -> Option<f64> {
-    match value {
-        Data::Float(float) => Some(*float),
-        whole => whole.as_i64().map(|whole| whole as f64),
-    }
+    field(value, name).and_then(Data::as_f64).unwrap_or(default)
 }
 
 /// A word of a mapping by name, or the default.
@@ -43,5 +34,5 @@ pub fn list<'a>(value: &'a Data, name: &str) -> &'a [Data] {
 
 /// A list of numbers of a mapping by name.
 pub fn numbers(value: &Data, name: &str) -> Vec<f64> {
-    list(value, name).iter().filter_map(as_number).collect()
+    list(value, name).iter().filter_map(Data::as_f64).collect()
 }

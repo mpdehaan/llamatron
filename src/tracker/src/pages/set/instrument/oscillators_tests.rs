@@ -15,7 +15,7 @@ use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
 use super::tests::{
     built_in_fish, engine_app, engine_tabs, fish_key, instrument_of, labels_of, sound_of,
-    tab_named, track_app,
+    tab_named, track_app, with_part_type,
 };
 use super::*;
 use crate::prelude::*;
@@ -79,7 +79,7 @@ fn a_new_type_of_oscillators_plays_its_own_voices() {
         spec::BASIC,
         &[(spec::VOICES, raised.clone())],
     ))));
-    let asheville = sound.with_part_type(OSCILLATORS, spec::ASHEVILLE);
+    let asheville = with_part_type(&sound, OSCILLATORS, spec::ASHEVILLE);
     let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
     assert_eq!(mono.synth().get(&VOICES), 1);
     let raised_again =
@@ -92,10 +92,10 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let own_attack = 7;
     let attack = Data::Whole(own_attack);
     let chosen = Sound::of(&instrument_of(&built_in_fish(sound_of(spec::BASIC, &[]))));
-    let mut sound = chosen.with_part_type(SoundWords::FILTER, spec::LADDER);
+    let mut sound = with_part_type(&chosen, SoundWords::FILTER, spec::LADDER);
     for envelope in [spec::ENV1, spec::ENV2, spec::ENV3] {
         let typed =
-            Sound::of(&instrument_of(&built_in_fish(sound))).with_part_type(envelope, spec::ADSR);
+            with_part_type(&Sound::of(&instrument_of(&built_in_fish(sound))), envelope, spec::ADSR);
         sound = Sound::of(&instrument_of(&built_in_fish(typed))).with_part_value(
             envelope,
             spec::ATTACK,
@@ -105,7 +105,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let before = Sound::of(&instrument_of(&built_in_fish(sound)));
     for (kind, _) in oscillators::offered() {
         let after =
-            Sound::of(&instrument_of(&built_in_fish(before.with_part_type(OSCILLATORS, kind))));
+            Sound::of(&instrument_of(&built_in_fish(with_part_type(&before, OSCILLATORS, kind))));
         for part in [SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
             assert_eq!(after.part(part), before.part(part), "choosing {kind} keeps {part}");
         }

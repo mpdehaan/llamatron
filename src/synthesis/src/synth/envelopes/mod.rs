@@ -340,11 +340,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the envelope type of a name, where one is registered.
-pub fn envelope(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
 impl CompiledEnvelope {
     /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
     pub fn accents(&self) -> bool {

@@ -150,7 +150,7 @@ fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
 #[test]
 fn a_submixer_that_nothing_chose_plays_none() {
     let mut tracker = on_a_new_sets_mixers();
-    let last = llamatron_backend::mixers::SUBMIXERS;
+    let last = llamatron_synthesis::mixers::SUBMIXERS;
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(last));
     let plays = Screen::of(&tracker);
     let row = plays.row_with(synths::MSG_PLAYS_LABEL).unwrap_or_default();

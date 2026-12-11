@@ -17,6 +17,7 @@ use llamatron_synthesis::synth::sound::settings::VOLUME;
 use llamatron_synthesis::synth::sound::{block, offered_types, setting_names, SynthSound};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
+use super::tests::with_part_type;
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page};
@@ -113,7 +114,7 @@ fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
         if !setting_names(SoundWords::FILTER, kind).contains(&spec::CUTOFF) {
             continue;
         }
-        let chosen = sound(&tracker).with_part_type(SoundWords::FILTER, kind);
+        let chosen = with_part_type(&sound(&tracker), SoundWords::FILTER, kind);
         let chosen = changed(&tracker, &chosen);
         let moved = chosen.with_part_value(SoundWords::FILTER, spec::CUTOFF, Data::Whole(cutoff));
         let moved = changed(&tracker, &moved);

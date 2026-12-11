@@ -8,15 +8,13 @@ pub mod mixer;
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
-use llamatron_synthesis::values::{as_number, field, list};
+use llamatron_synthesis::mixers::SUBMIXERS;
+use llamatron_synthesis::values::{field, list};
 
 use self::mixer::Mixer;
 use crate::constants::spec::{FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS};
 use crate::fluid::FLUID_CHANNELS;
 
-/// How many submixers a song has, and how many effect blocks each mixer has.
-pub const SUBMIXERS: usize = 4;
-pub const MIXER_EFFECT_BLOCKS: usize = 4;
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.
 const BALANCE_REACH: f64 = 2.0;
@@ -160,7 +158,7 @@ fn fluid_chain(blocks: Option<&Data>, rate: f64) -> EffectChain {
 
 /// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.
 pub(crate) fn submixer_of(number: Option<&Data>) -> usize {
-    let counted_from_one = number.and_then(as_number).unwrap_or(1.0) as usize;
+    let counted_from_one = number.and_then(Data::as_f64).unwrap_or(1.0) as usize;
     counted_from_one.clamp(1, SUBMIXERS) - 1
 }
 

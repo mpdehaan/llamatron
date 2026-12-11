@@ -54,6 +54,13 @@ pub(super) fn edit_labeled(app: &mut App, label: &str, edit: Edit) {
     assert!(field.handle(app, edit).is_some(), "the field answers the edit");
 }
 
+/// A sound's data with a part swapped for a type, as choosing the type does.
+pub(super) fn with_part_type(sound: &Sound, part: &str, kind: &str) -> Data {
+    let mut synth = sound.synth().clone();
+    synth.set_part_type(part, kind);
+    synth.to_data()
+}
+
 pub(super) fn map(pairs: &[(&str, Data)]) -> Data {
     Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
 }

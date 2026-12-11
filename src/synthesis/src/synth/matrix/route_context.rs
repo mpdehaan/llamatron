@@ -19,7 +19,7 @@ use crate::synth::sound::block::{EffectBlock, EFFECT};
 use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use crate::synth::sound::{SynthSound, ENVELOPE_PARTS};
 use crate::synth::{envelopes, modulators, oscillators};
-use crate::MatrixOffers;
+use crate::{registry, MatrixOffers};
 
 /// The names that every type of a part gives the Mod Matrix, and those that the sound's current types give.
 #[derive(Default)]
@@ -83,7 +83,7 @@ impl RouteContext {
                 let names = modulators::in_slot(&every_static(part.offers), number);
                 around.slots.add(names, part.name == held);
             }
-            let shown = modulators::modulator(&held)
+            let shown = registry::part(modulators::REGISTRY, &held)
                 .map_or(held.clone(), |part| part.shown_name.to_string());
             around.slot_types.push(shown);
         }

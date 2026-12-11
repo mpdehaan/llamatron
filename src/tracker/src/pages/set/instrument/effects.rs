@@ -4,16 +4,15 @@
 //! The Effects tab, and the effect blocks of a mixer: a box for each block, its effect's choice above the columns its
 //! effect's object describes, whose owner's sound, an instrument's or a mixer's, holds the block.
 
-use llamatron_backend::mixers::MIXER_EFFECT_BLOCKS;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
+use llamatron_synthesis::mixers::{MixerPlace, MIXER_EFFECT_BLOCKS};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
 
-use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
 use super::voice_part_settings::{SoundItemRef, SoundOwner, VoicePartRef, VoicePlace};
 use super::wiring::Wiring;
@@ -41,7 +40,7 @@ impl InstrumentEditor {
     /// The boxes of a mixer's effect blocks, drawn as an instrument's are, written into the mixer.
     pub(in crate::pages::set) fn mixer_effect_columns(
         app: &App,
-        mixer: MixerRef,
+        mixer: MixerPlace,
         sound: &Sound,
         wiring: &mut Wiring,
     ) -> Vec<TabColumn> {

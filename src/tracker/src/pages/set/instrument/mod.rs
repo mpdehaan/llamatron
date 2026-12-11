@@ -38,10 +38,9 @@ mod reset_tests;
 mod sound_ref;
 #[cfg(test)]
 mod tests;
-pub(in crate::pages::set) mod values;
+mod values;
 mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
-mod writing;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting_declaration::SettingId;

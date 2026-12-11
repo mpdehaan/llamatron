@@ -3,14 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes fields that are drawn as gauges.
 
-use llamatron_core::editing::control::Strides;
 use llamatron_strings::{shown, synths};
 
-use crate::fields::field::{Field, NumberField};
 use crate::prelude::*;
-use crate::widgets::controls::horizontal_gauge::{
-    gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
-};
+use crate::widgets::controls::horizontal_gauge::{gauge_origin, GaugeLayout, TextGauge};
 
 pub(crate) fn hertz_text(hertz: f64) -> String {
     let (tens, thousand) = (10.0, 1000.0);
@@ -41,21 +37,4 @@ pub(crate) fn bounded_gauge_text(bounded: &BoundedNumber<'_>) -> String {
         layout,
     };
     gauge.shown()
-}
-
-pub(crate) fn gauge(label: &str, gauge: &HorizontalGauge<'_>) -> Field {
-    strided_gauge(label, gauge, Strides::ONES)
-}
-
-pub(crate) fn strided_gauge(label: &str, gauge: &HorizontalGauge<'_>, strides: Strides) -> Field {
-    Field::number(NumberField {
-        strides: Some(strides),
-        label,
-        number: Some(gauge.number),
-        lowest: Some(gauge.lowest),
-        highest: Some(gauge.highest),
-        start: gauge.lowest,
-        shown: Some(gauge.shown()),
-        ..NumberField::default()
-    })
 }

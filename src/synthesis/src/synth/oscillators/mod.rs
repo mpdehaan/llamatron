@@ -563,11 +563,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the oscillator type of a name, where one is registered.
-pub fn oscillator(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
 /// What mixes a note's random number and an oscillator's place into a seed of their own: the golden ratio as a
 /// 64-bit number, the usual odd constant of such hashes.
 const PHASE_MIX: u64 = crate::dsp::GOLDEN_GAMMA;

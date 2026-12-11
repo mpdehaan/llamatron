@@ -5,7 +5,6 @@
 //! master's Volume, and every mixer the song leaves out a plain one.
 
 use llamatron_backend::constants::spec::{MASTER, MIXERS};
-use llamatron_backend::mixers::SUBMIXERS;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::layout::as_file_layout;
@@ -15,6 +14,7 @@ use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, VOLUME};
+use llamatron_synthesis::mixers::SUBMIXERS;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec::SONG;
 use llamatron_tracker::document::Document;

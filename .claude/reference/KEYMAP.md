@@ -313,25 +313,25 @@ the place. The keys that work everywhere are listed once:
 ## MixersPage
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab
-- **Mixer 1: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 2: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 1: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 2: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 3: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 1: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 2: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 3: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 4: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 1: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 2: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 1: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 2: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 3: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 1: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 2: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 3: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 4: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 3: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 4: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Master: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 3: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 4: Mute**: `ESC` back · `↑↓` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Master: Volume**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: Amp Amount**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Mixer 4: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Master: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Mixer 4: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Master: Character**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 1: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 2: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Mixer 3: Plays**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs

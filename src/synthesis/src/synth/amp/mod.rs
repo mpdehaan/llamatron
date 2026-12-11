@@ -245,11 +245,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the Amp type of a name, where one is registered.
-pub fn amp_type(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
 /// An Amp from its part's data, as the set holds it, read by its type's object; Clean for no type or one no registry
 /// holds.
 pub fn compiled(spec: &Data) -> CompiledAmp {

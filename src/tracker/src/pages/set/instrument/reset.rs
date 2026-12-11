@@ -14,7 +14,6 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::kit::voice_name;
 use super::voice_part_settings::kit_of;
-use super::wiring::Write;
 use super::InstrumentEditor;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
 use crate::document::settings::named_in;
@@ -31,14 +30,6 @@ pub(super) enum ResetTarget {
 }
 
 impl ResetTarget {
-    /// What a field that writes to a kit's voice resets.
-    pub(super) fn of(write: Write) -> Option<ResetTarget> {
-        match write {
-            Write::VoiceName(number) => Some(ResetTarget::Voice(number)),
-            _ => None,
-        }
-    }
-
     /// The part a field of one of the sound's settings belongs to, its tab showing the setting beside it: a part's
     /// type, Volume the Amp's, Voices the oscillators', and each envelope's connection.
     pub(super) fn of_sound(setting: SettingId) -> Option<ResetTarget> {

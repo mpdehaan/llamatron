@@ -35,7 +35,7 @@ use crate::constants::spec::{self, KIT_VOICES, LFOS};
 use crate::synth::oscillators::kit::Kit;
 use crate::synth::oscillators::{Polyphony, Suitability};
 use crate::synth::{amp, envelopes, filters, modulators, oscillators};
-use crate::{effects, Part, Preset};
+use crate::{effects, registry, Part, Preset};
 
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
 pub const VOICE_PARTS: [&str; 6] =
@@ -275,7 +275,7 @@ impl SynthSound {
 
     /// Whether a part's type switches a connection off.
     pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
-        described(&self.part_type(part))
+        description(part, &self.part_type(part))
             .is_some_and(|described| described.unhooks.contains(&connection))
     }
 
@@ -325,12 +325,15 @@ impl HasLayout<SoundContext> for SynthSound {
     }
 }
 
-/// The description of a type of a voice's part, from its kind's registry.
-pub fn described(kind: &str) -> Option<&'static Part> {
-    oscillators::oscillator(kind)
-        .or_else(|| filters::filter(kind))
-        .or_else(|| amp::amp_type(kind))
-        .or_else(|| envelopes::envelope(kind))
+/// The description of the type a part of the voice holds, by its slot, from its kind's registry.
+fn description(part: &str, kind: &str) -> Option<&'static Part> {
+    match part {
+        spec::OSCILLATORS => registry::part(oscillators::REGISTRY, kind),
+        SoundWords::FILTER => registry::part(filters::REGISTRY, kind),
+        spec::AMP => registry::part(amp::REGISTRY, kind),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => registry::part(envelopes::REGISTRY, kind),
+        _ => None,
+    }
 }
 
 /// The words of the settings a type of a part holds, in its file's order, as its object lists them; none for a type no

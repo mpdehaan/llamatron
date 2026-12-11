@@ -81,11 +81,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the filter type of a name, where one is registered.
-pub fn filter(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
 /// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), and what
 /// it is.
 pub struct FilterEntry {

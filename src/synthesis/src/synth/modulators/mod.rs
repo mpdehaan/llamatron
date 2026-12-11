@@ -193,11 +193,6 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the slot type of a name, where one is registered.
-pub fn modulator(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
 /// The editor of the slot type of a name, for its page; None for a name no registry holds.
 pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.kind.editor())

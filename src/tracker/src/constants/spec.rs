@@ -9,7 +9,4 @@ pub const NAME: &str = "name";
 pub const NOTE: &str = "note";
 pub const SONG: &str = "song";
 pub const VALUE: &str = "value";
-
-/// Whether a mixer, read as a sound by the mixers page, is silent.
-pub const MUTE: &str = "mute";
 pub const WHAT: &str = "what";

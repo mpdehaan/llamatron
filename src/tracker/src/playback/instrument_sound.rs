@@ -6,24 +6,20 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS, VOLUME};
+use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
+use llamatron_synthesis::constants::spec::OSCILLATORS;
+use llamatron_synthesis::mixers::MixerChannel;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
-use crate::constants::spec::MUTE;
 use crate::playback::realtime::transport::is_built_in;
 
 /// An instrument's sound as it holds it.
 pub struct Sound {
     synth: SynthSound,
-    /// A mixer's Mute, which is no setting of a sound, read beside the sound its FX and Character settings make.
-    mute: Option<Data>,
     /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
     mixer: i64,
     pan: i64,
@@ -33,36 +29,19 @@ impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
         Sound {
             synth: instrument.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null)),
-            mute: None,
             mixer: instrument.get(&MIXER),
             pan: instrument.get(&PAN),
         }
     }
 
-    /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, whether it is muted,
-    /// its Character in the Amp's place, and its effects.
-    pub fn of_mixer(mixer: Option<&Data>) -> Sound {
-        let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
-        let volume = stored(MixerWords::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
-        let mut parts = vec![(VOLUME, volume)];
-        parts.extend(stored(MixerWords::CHARACTER).map(|character| (spec::AMP, character)));
-        parts.extend(stored(MixerWords::EFFECTS).map(|effects| (EFFECTS, effects)));
-        Sound {
-            synth: SynthSound::from_data(&Data::map_of(parts)),
-            mute: stored(MixerWords::MUTE),
-            mixer: FIRST_SUBMIXER,
-            pan: DEFAULT_PAN,
-        }
+    /// A song's mixer as the FX and Character settings read it: its Character in the Amp's place, and its effects.
+    pub fn of_mixer(mixer: &MixerChannel) -> Sound {
+        Sound { synth: mixer.sound(), mixer: FIRST_SUBMIXER, pan: DEFAULT_PAN }
     }
 
     /// The sound's own object.
     pub fn synth(&self) -> &SynthSound {
         &self.synth
-    }
-
-    /// Whether the mixer the sound is read from is muted.
-    pub fn is_muted(&self) -> bool {
-        self.mute.as_ref().is_some_and(Data::is_true)
     }
 
     /// The submixer the instrument plays into, counted from 1.
@@ -115,24 +94,16 @@ fn put(map: &mut Data, name: &str, value: Data) {
 }
 
 impl Sound {
-    /// A sound's data, with the mixer's Mute beside its settings where it is read from a mixer.
-    fn with_mute(&self, mut sound: Data) -> Data {
-        if let Some(mute) = &self.mute {
-            put(&mut sound, MUTE, mute.clone());
-        }
-        sound
-    }
-
     /// The sound's data as its own object changes it.
     fn changed(&self, change: impl FnOnce(&mut SynthSound)) -> Data {
         let mut sound = self.synth.clone();
         change(&mut sound);
-        self.with_mute(sound.to_data())
+        sound.to_data()
     }
 
     /// The sound with one of its own settings changed.
     pub fn with_value(&self, name: &str, value: Data) -> Data {
-        let mut sound = self.with_mute(self.synth.to_data());
+        let mut sound = self.synth.to_data();
         put(&mut sound, name, value);
         sound
     }
@@ -158,11 +129,6 @@ impl Sound {
             }
         }
         self.with_value(list, Data::List(items))
-    }
-
-    /// The sound with a part swapped for a type: its engine's preset's part where that is the type, else the type alone.
-    pub fn with_part_type(&self, part: &str, kind: &str) -> Data {
-        self.changed(|sound| sound.set_part_type(part, kind))
     }
 
     /// The sound with one setting of a part changed.

@@ -31,7 +31,7 @@ use llamatron_synthesis::synth::sound::settings::{
 };
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, oscillators};
-use llamatron_synthesis::values::{as_number, field, number};
+use llamatron_synthesis::values::{field, number};
 
 use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
@@ -173,7 +173,7 @@ impl Patch {
     /// drum is tuned from beside it.
     pub fn compiled(spec: &Data, rate: f64) -> Patch {
         let synth = SynthSound::from_data(spec);
-        let tuned_from = field(spec, spec::TUNED_FROM).and_then(as_number);
+        let tuned_from = field(spec, spec::TUNED_FROM).and_then(Data::as_f64);
         let oscillators = synth.part(OSCILLATORS);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(&oscillators);
@@ -207,7 +207,7 @@ impl Patch {
             voices_read.extend(knob.route().snail_outputs_read());
         }
         let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate);
-        let pan = field(spec, spec::PAN).and_then(as_number);
+        let pan = field(spec, spec::PAN).and_then(Data::as_f64);
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,

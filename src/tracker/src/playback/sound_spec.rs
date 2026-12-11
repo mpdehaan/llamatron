@@ -5,17 +5,13 @@
 //! its submixer, its pan and the note its drum is tuned from; and a song's mixers.
 
 use llamatron_backend::constants::spec;
-use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings;
-use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::song::{self, Song};
-use llamatron_model::schema::tables::limits::MAX_PERCENT;
-use llamatron_synthesis::constants::spec::{CHARACTER, EFFECTS, OSCILLATORS, TYPE, VOLUME};
-use llamatron_synthesis::dsp::PERCENT;
+use llamatron_model::objects::song::Song;
+use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
-use llamatron_synthesis::synth::{amp, oscillators};
+use llamatron_synthesis::mixers::{MixerPlace, SUBMIXERS};
+use llamatron_synthesis::synth::oscillators;
 
 use crate::playback::instrument_sound::Sound;
 
@@ -48,39 +44,13 @@ pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
 /// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
 /// them, the submixer and the effect blocks of each FluidSynth channel.
 pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
-    let mixers = song.own(&song::MIXERS);
-    let stored = mixers.as_ref().and_then(Data::as_list).unwrap_or_default();
-    let master = song.own(&song::MASTER);
-    let submixers = (0..SUBMIXERS).map(|place| mixer_spec(stored.get(place))).collect();
+    let played = |place: MixerPlace| song.mixer(place).played();
+    let submixers = (0..SUBMIXERS).map(|index| played(MixerPlace::Submixer(index))).collect();
     let fluid_submixers = fluid.submixers.iter().copied().map(Data::whole).collect();
     Data::map_of(vec![
         (spec::MIXERS, Data::List(submixers)),
-        (spec::MASTER, mixer_spec(master.as_ref())),
+        (spec::MASTER, played(MixerPlace::Master)),
         (spec::FLUID_SUBMIXERS, Data::List(fluid_submixers)),
         (spec::FLUID_EFFECTS, Data::List(fluid.effects.clone())),
-    ])
-}
-
-/// One mixer as the backend compiles it.
-fn mixer_spec(stored: Option<&Data>) -> Data {
-    let own = |name: &str| stored.and_then(|mixer| mixer.get(name));
-    // A muted submixer passes nothing, whatever its Volume says.
-    let muted = own(MixerWords::MUTE).is_some_and(Data::is_true);
-    let volume = if muted {
-        Data::whole(0)
-    } else {
-        own(MixerWords::VOLUME).cloned().unwrap_or_else(|| Data::whole(MAX_PERCENT))
-    };
-    // A Character with no type of its own, or one no registry holds, is the engine's default, a clean pass; one of a
-    // registered type goes as the set holds it, its Amp's object giving its defaults.
-    let character = own(MixerWords::CHARACTER);
-    let registered = character
-        .filter(|held| held.get(TYPE).and_then(Data::as_str).and_then(amp::amp_type).is_some());
-    let character_spec = registered.cloned().unwrap_or_else(|| Data::Map(Vec::new()));
-    let blocks = own(MixerWords::EFFECTS).and_then(Data::as_list).unwrap_or_default();
-    Data::map_of(vec![
-        (VOLUME, Data::Float(volume.as_f64().unwrap_or(0.0) / PERCENT)),
-        (CHARACTER, character_spec),
-        (EFFECTS, effects::playing_blocks(blocks, MIXER_EFFECT_BLOCKS)),
     ])
 }
