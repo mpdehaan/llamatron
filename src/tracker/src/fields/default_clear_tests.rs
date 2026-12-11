@@ -9,7 +9,7 @@ use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, press, Screen};
 use llamatron_synthesis::constants::spec::DRUMS;
 
-use crate::keybindings::{KitGrid, ValueField};
+use crate::keybindings::{FieldPage, KitGrid, ValueField};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
@@ -64,9 +64,21 @@ fn kit_tab() -> Tracker {
     tracker
 }
 
+/// The Draws page, its first draw opened.
+fn first_draw() -> Tracker {
+    let mut tracker = Scenario::ONE_DRAW_STEPPING.on_draws();
+    press(&mut tracker, &FieldPage::ENTER);
+    tracker
+}
+
 #[test]
 fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
-    let pages = [Scenario::FOUR_SCALES.on_scene(ONE), Scenario::ONE_CLIP.on_track(LEAD), kit_tab()];
+    let pages = [
+        Scenario::FOUR_SCALES.on_scene(ONE),
+        Scenario::ONE_CLIP.on_track(LEAD),
+        kit_tab(),
+        first_draw(),
+    ];
     for tracker in pages {
         let page = Screen::of(&tracker).header();
         assert!(checked_fields(tracker) > 0, "{page}: no field Bksp returns");

@@ -52,18 +52,7 @@ struct SceneLengthInputs<'s, 'a> {
 
 /// The song's eight draws, AD first, as the song holds them or blank.
 pub(super) fn song_draws(song: &Song) -> Vec<DrawSlots> {
-    DRAW_NAMES
-        .iter()
-        .map(|name| {
-            DrawSlots::of(
-                song.draws()
-                    .iter()
-                    .find(|(found, _)| found == name)
-                    .map(|(_, draw)| draw.to_data())
-                    .as_ref(),
-            )
-        })
-        .collect()
+    DRAW_NAMES.iter().map(|name| DrawSlots::of(&song.draw(name))).collect()
 }
 
 /// Whether playing any song of a set can take a draw: a pattern that uses a draw or holds a statement, which reads one, or a

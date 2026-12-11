@@ -5,12 +5,14 @@
 //! holds one, and opens with the nearest value its setting allows, or with the setting's default.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     GeneratorKind, InstrumentKind, PatternRowWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
@@ -161,7 +163,7 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
     let setlist = opened("draw_slot_out_of_range.yml");
     let (_, draw) = song_of(&setlist).draws().first().expect("the draw");
     let highest = 11;
-    assert_eq!(draw.slots(), Some(vec![Some(0), Some(1), Some(highest)]));
+    assert_eq!(draw.own(&SLOTS), Some(vec![Some(0), Some(1), Some(highest)]));
 }
 
 /// A track playing the instrument of a track that plays another's itself opens playing no instrument.

@@ -134,7 +134,6 @@ pub enum Check {
     PatternNames,
     ClipScaleName,
     Statements,
-    DrawSlots,
     DriftRoot,
     DriftScaleName,
     GrooveChoice,
@@ -322,42 +321,6 @@ pub static CLIP_SLOT: &[Setting] = &[
     ),
     Setting::checked(file_format::ClipSlotWords::BUILT_IN, Check::BuiltIns),
     Setting::checked(file_format::ClipSlotWords::RESET_DRAWS, Check::ResetDraws),
-];
-
-pub static DRAW: &[Setting] = &[
-    Setting::choice(
-        file_format::DrawWords::DIRECTION,
-        &[
-            Plain::Text(file_format::StepDirectionWords::FORWARD),
-            Plain::Text(file_format::StepDirectionWords::REVERSE_A),
-            Plain::Text(file_format::StepDirectionWords::REVERSE_B),
-            Plain::Text(file_format::StepDirectionWords::ALTERNATE),
-            Plain::Text(file_format::StepDirectionWords::PENDULUM),
-            Plain::Text(file_format::StepDirectionWords::RANDOM),
-            Plain::Text(file_format::StepDirectionWords::BROWNIAN),
-            Plain::Text(file_format::StepDirectionWords::EITHERWAY),
-            Plain::Text(file_format::DrawDirection::SERIAL),
-            Plain::Text(file_format::DrawDirection::ANY),
-        ],
-        errors::ERR_BAD_DRAW_DIRECTION,
-    ),
-    Setting::checked(file_format::DrawWords::SLOTS, Check::DrawSlots),
-    Setting::whole(
-        file_format::DrawWords::VALUE_MIN,
-        limits::MIN_DRAW_VALUE,
-        limits::MAX_DRAW_VALUE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::DrawWords::VALUE_MAX,
-        limits::MIN_DRAW_VALUE,
-        limits::MAX_DRAW_VALUE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::flag(
-        file_format::DrawWords::CONDITIONS_REDRAW,
-        errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE,
-    ),
 ];
 
 pub static INSTRUMENT: &[Setting] = &[

@@ -434,7 +434,6 @@ pub(crate) fn checked(
         Check::Version => refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value),
         Check::CcNumbers => cc_numbers(value),
         Check::ResetDraws => reset_draws(value),
-        Check::DrawSlots => draw_slots(value),
         Check::DriftRoot => drift_root(value),
         Check::DriftScaleName => refused_unless(
             value.as_str().is_some_and(|name| !name.is_empty()),
@@ -659,19 +658,6 @@ fn reset_draws(value: &Data) -> Result<(), InvalidValue> {
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
         vec![
             (problem_keys::NAMES, listed(file_format::DRAW_NAMES).into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
-
-/// A draw's slots: a list of a count within its bounds.
-fn draw_slots(value: &Data) -> Result<(), InvalidValue> {
-    let slot_counts = limits::MIN_DRAW_SLOTS as usize..=limits::MAX_DRAW_SLOTS as usize;
-    let fits = value.as_list().is_some_and(|slots| slot_counts.contains(&slots.len()));
-    refused_unless(fits, errors::ERR_BAD_DRAW_SLOTS, || {
-        vec![
-            (fill::LOWEST, limits::MIN_DRAW_SLOTS.into()),
-            (fill::HIGHEST, limits::MAX_DRAW_SLOTS.into()),
             (file_format::StatementPart::VALUE, TemplateValue::from(value)),
         ]
     })

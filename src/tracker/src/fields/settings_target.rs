@@ -4,7 +4,9 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::rows::ClipContext;
@@ -15,7 +17,7 @@ use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::{SetField, Setlist};
 use llamatron_model::objects::song::rows::SongContext;
-use llamatron_model::objects::song::{Song, SongField};
+use llamatron_model::objects::song::{Draw, Song, SongField};
 use llamatron_model::objects::track::rows::TrackContext;
 use llamatron_model::objects::track::{Track, TrackField};
 use llamatron_model::objects::track_kind::TrackKind;
@@ -119,6 +121,12 @@ pub struct SetRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScaleRef {
+    pub name: String,
+}
+
+/// One of the current song's draws, AD to HD, by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DrawRef {
     pub name: String,
 }
 
@@ -245,6 +253,72 @@ impl SettingsTarget for ScaleRef {
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
         let scale = document.setlist().named_scale(&self.name)?;
         Some(RowFacts::of(&NamedScale::row(setting)?, scale, &(), scale))
+    }
+}
+
+impl DrawRef {
+    /// Changes the draw through its song in one step that undo takes back whole, its slots then held within its values;
+    /// a change leaving its values out of order is refused in its text.
+    pub fn change(&self, app: &mut App, change: impl FnOnce(&mut Draw) -> Result<(), Refusal>) {
+        let song = app.document.current_song_name().to_string();
+        let mut refusal = None;
+        app.document.change_set(|setlist| {
+            let mut edited = EditScope { setlist, song: &song };
+            refusal = self.changed_in(&mut edited, change).err();
+        });
+        if let Some(refusal) = refusal {
+            app.refuse(&refusal);
+        }
+    }
+
+    fn changed_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        edited.song().map_or(Ok(()), |song| song.change_draw(&self.name, change))
+    }
+}
+
+/// A change to a draw storing a value through the row of one of its settings.
+fn stored_in_draw(
+    setting: SettingId,
+    value: Option<Data>,
+) -> impl FnOnce(&mut Draw) -> Result<(), Refusal> {
+    move |draw| match Draw::layout().row(setting) {
+        Some(row) => row.value.store(draw, &PlainValue::of(value.as_ref())),
+        None => Ok(()),
+    }
+}
+
+impl SettingsTarget for DrawRef {
+    type SettingId = SettingId;
+
+    fn setting_specs(&self) -> &'static [SettingSpec<DrawRef>] {
+        setting_specs::draw::SETTINGS
+    }
+
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        let draw = document.song().draw(&self.name);
+        Draw::layout().row(setting)?.value.own(&draw).into_data()
+    }
+
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        // Values out of order are refused on the page, which stores through write.
+        let _ = self.changed_in(edited, stored_in_draw(setting, value));
+    }
+
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        self.change(app, stored_in_draw(setting, value));
+    }
+
+    fn exists(&self, _document: &Document) -> bool {
+        true
+    }
+
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let draw = document.song().draw(&self.name);
+        Some(RowFacts::of(&Draw::layout().row(setting)?, &draw, &(), &draw))
     }
 }
 

@@ -14,6 +14,8 @@ use llamatron_core::editing::row::SettingRow;
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::scene::Scene;
+use crate::objects::song::draw_settings::SLOTS;
+use crate::objects::song::Draw;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
@@ -42,9 +44,9 @@ impl KnownNames for EveryName {
     }
 }
 
-/// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, the last
-/// choice, offered or worked out where the object stands, or the other side of a switch; None for a setting of text or
-/// of a list.
+/// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, or its
+/// lowest where it plays its highest, the last choice, offered or worked out where the object stands, or the other side
+/// of a switch; None for a setting of text or of a list.
 fn other_value<O, C>(
     row: &SettingRow<O, C>,
     object: &O,
@@ -53,8 +55,9 @@ fn other_value<O, C>(
 ) -> Option<PlainValue> {
     let last = |choices: &[ShownChoice]| choices.last().map(|choice| choice.value.clone());
     match (&row.allowed, played) {
-        (AllowedValues::Between(_, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
-            Some(PlainValue::Whole(*highest))
+        (AllowedValues::Between(lowest, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
+            let at_highest = *played == PlainValue::Whole(*highest);
+            Some(PlainValue::Whole(if at_highest { *lowest } else { *highest }))
         }
         (AllowedValues::Listed(choices), _) => last(choices),
         (AllowedValues::OneOf(offered), _) => last(&offered(object, around?)),
@@ -130,5 +133,17 @@ fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
         None,
         &rows,
         &Filing { read, written: Groove::to_data },
+    );
+}
+
+#[test]
+fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
+    let read = |data: &Data| Draw::from_data(data).expect("a draw it wrote reads");
+    let new = read(&Data::map_of(vec![(SLOTS.name(), Data::List(vec![Data::whole(0)]))]));
+    walk_every_setting(
+        &new,
+        None,
+        &Draw::layout().rows(),
+        &Filing { read, written: Draw::to_data },
     );
 }

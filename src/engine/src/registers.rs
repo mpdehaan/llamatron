@@ -10,10 +10,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
+use llamatron_model::objects::song::draw_settings::{CONDITIONS_REDRAW, DIRECTION, SLOTS};
+use llamatron_model::objects::song::Draw;
 
 use crate::order::{chosen_move, walk_order};
 use crate::statements::Statement;
@@ -67,19 +69,11 @@ pub struct DrawSlots {
 }
 
 impl DrawSlots {
-    pub fn of(data: Option<&Data>) -> DrawSlots {
-        let written =
-            |name: &str| data.and_then(|data| data.get(name)).filter(|value| !value.is_null());
+    pub fn of(draw: &Draw) -> DrawSlots {
         DrawSlots {
-            direction: written(file_format::ClipSlotWords::DIRECTION)
-                .map(Data::as_written)
-                .unwrap_or(file_format::StepDirectionWords::FORWARD.to_string()),
-            slots: written(file_format::DrawWords::SLOTS)
-                .and_then(Data::as_list)
-                .map(|slots| slots.iter().map(|slot| slot.as_i64()).collect())
-                .unwrap_or_default(),
-            redraws_in_conditions: written(file_format::DrawWords::CONDITIONS_REDRAW)
-                .is_some_and(Data::is_true),
+            direction: draw.get(&DIRECTION).to_string(),
+            slots: draw.own(&SLOTS).unwrap_or_default(),
+            redraws_in_conditions: draw.get(&CONDITIONS_REDRAW),
         }
     }
 

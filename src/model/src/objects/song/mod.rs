@@ -4,11 +4,13 @@
 //! A song and its parts as a set stores them: the song's settings, its draws and tracks by name, and its scenes in order
 //! (each scene in `scene.rs`), each scene's clips by track.
 
+pub mod draw_settings;
 pub mod rows;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
@@ -17,7 +19,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    DrawWords, InstrumentKind, SetSectionWords, SongWords, TrackWords, DRAW_NAMES, VISUALIZER_NAMES,
+    InstrumentKind, SetSectionWords, SongWords, TrackWords, DRAW_NAMES, VISUALIZER_NAMES,
 };
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::PatternCopies;
@@ -27,11 +29,12 @@ use crate::objects::instrument::Instrument;
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
+use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::settings::{Described, DRAW, SONG, TEXT_DESCRIBED};
+use crate::schema::tables::settings::{Described, SONG, TEXT_DESCRIBED};
 use crate::schema::tables::{defaults, limits};
 use crate::schema::validation::{number, time_signature, written_length, InvalidValue, KnownNames};
 use crate::values::time_signature::TimeSignature;
@@ -89,24 +92,6 @@ fn leave_out_crossed(settings: &mut Holder, pair: OrderedPair) {
     }
 }
 
-/// A draw's settings read from a file: its lowest and highest values both left out where they cross, then each slot
-/// past them taking the nearer, and one that is no number left blank.
-fn bring_draw_into_range(settings: &mut Holder) {
-    let values = [
-        (DrawWords::VALUE_MIN, limits::MIN_DRAW_VALUE),
-        (DrawWords::VALUE_MAX, limits::MAX_DRAW_VALUE),
-    ];
-    leave_out_crossed(settings, values);
-    let (lowest, highest) = pair_ends(settings, values);
-    let Some(slots) = settings.get(DrawWords::SLOTS).and_then(Data::as_list) else { return };
-    let nearest = |slot: &Data| match slot.as_whole() {
-        Some(slot) => Data::Whole(slot.clamp(lowest as i128, highest as i128)),
-        None => Data::Null,
-    };
-    let slots = slots.iter().map(nearest).collect();
-    settings.put(DrawWords::SLOTS, Some(Data::List(slots)));
-}
-
 impl KnownNames for SongKnownNames<'_> {
     fn has_scale(&self, name: &str) -> bool {
         self.set.has_scale(name)
@@ -157,131 +142,82 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
     data
 }
 
-/// A draw's settings.
-#[derive(Clone, Debug, PartialEq)]
+/// A draw: the order it takes its slots in, its slots, the lowest and highest value a slot may hold, and whether a
+/// step's condition draws again, each reached through its declaration (`draw.get(&SLOTS)`).
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Draw {
-    settings: Holder,
+    settings: Settings,
 }
 
 impl Draw {
+    /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
+    /// them taking the nearer; refused where its data holds no settings.
     pub fn from_data(data: &Data) -> Result<Draw, InvalidValue> {
-        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
-        if !matches!(data, Data::Map(_)) {
+        if !data.is_null() && !matches!(data, Data::Map(_)) {
             return Err(InvalidValue::new(named(
                 errors::ERR_DRAW_EXPECTED_SETTINGS,
-                &[(fill::DATA, (&data).into())],
+                &[(fill::DATA, data.into())],
             )));
         }
-        // A setting left at its default, written as nothing, is not checked.
-        let data = passed_over(&data, &|name| in_table(DRAW, name));
-        let without_blanks = Data::Map(
-            data.as_map()
-                .unwrap_or(&[])
-                .iter()
-                .filter(|(_, value)| !value.is_null())
-                .cloned()
-                .collect(),
-        );
-        let mut settings = Holder::read(DRAW, &without_blanks, None, &[]);
-        bring_draw_into_range(&mut settings);
-        Ok(Draw { settings })
-    }
-
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
+        let mut draw = Draw { settings: draw_layout().settings_of(data) };
+        if draw.get(&LOWEST) > draw.get(&HIGHEST) {
+            // Taking a setting out is never refused.
+            let _ = draw.set(&LOWEST, None);
+            let _ = draw.set(&HIGHEST, None);
+        }
+        // The values now stand in order, so holding the slots between them is never refused.
+        let _ = draw.hold_slots_within_values();
+        Ok(draw)
     }
 
     pub fn to_data(&self) -> Data {
-        self.settings.to_data()
-    }
-
-    /// The order the draw takes its slots in; None where it takes them forward.
-    pub fn direction(&self) -> Option<String> {
-        self.stored_value(DrawWords::DIRECTION).and_then(Data::as_str).map(str::to_string)
-    }
-
-    pub fn set_direction(&mut self, direction: Option<String>) -> Result<(), Refusal> {
-        self.put(DrawWords::DIRECTION, Data::optional_text(direction))
-    }
-
-    /// The draw's slots, each a value or empty; None where the file leaves them out.
-    pub fn slots(&self) -> Option<Vec<Option<i64>>> {
-        let slots = self.stored_value(DrawWords::SLOTS)?.as_list()?;
-        Some(slots.iter().map(Data::as_i64).collect())
-    }
-
-    /// Stores the slots; a value out of the draw's range is refused when the song stores the draw.
-    pub fn set_slots(&mut self, slots: Option<Vec<Option<i64>>>) -> Result<(), Refusal> {
-        let listed = slots.map(|slots| {
-            let values = slots.into_iter().map(|slot| slot.map_or(Data::Null, Data::whole));
-            Data::List(values.collect())
-        });
-        self.put(DrawWords::SLOTS, listed)
+        Data::map_of(draw_layout().written(&self.settings))
     }
 
     /// Whether any of the draw's slots holds a value.
     pub fn has_filled_slot(&self) -> bool {
-        self.slots().is_some_and(|slots| slots.iter().any(Option::is_some))
+        self.get(&SLOTS).iter().any(Option::is_some)
     }
 
-    pub fn own_lowest(&self) -> Option<i64> {
-        self.stored_value(DrawWords::VALUE_MIN).and_then(Data::as_i64)
-    }
-
-    /// The lowest value a slot may hold: the draw's own, else the lowest a draw takes.
-    pub fn lowest(&self) -> i64 {
-        self.own_lowest().unwrap_or(limits::MIN_DRAW_VALUE)
-    }
-
-    pub fn set_lowest(&mut self, lowest: Option<i64>) -> Result<(), Refusal> {
-        self.put(DrawWords::VALUE_MIN, Data::optional_whole(lowest))
-    }
-
-    pub fn own_highest(&self) -> Option<i64> {
-        self.stored_value(DrawWords::VALUE_MAX).and_then(Data::as_i64)
-    }
-
-    /// The highest value a slot may hold: the draw's own, else the highest a draw takes.
-    pub fn highest(&self) -> i64 {
-        self.own_highest().unwrap_or(limits::MAX_DRAW_VALUE)
-    }
-
-    pub fn set_highest(&mut self, highest: Option<i64>) -> Result<(), Refusal> {
-        self.put(DrawWords::VALUE_MAX, Data::optional_whole(highest))
-    }
-
-    /// Whether a step's condition draws again; false where the file leaves it out.
-    pub fn redraws_in_conditions(&self) -> bool {
-        matches!(self.stored_value(DrawWords::CONDITIONS_REDRAW), Some(Data::Bool(true)))
-    }
-
-    pub fn set_redraws_in_conditions(&mut self, redraws: Option<bool>) -> Result<(), Refusal> {
-        self.put(DrawWords::CONDITIONS_REDRAW, redraws.map(Data::Bool))
+    /// Whether the draw writes no setting, every one left at what it plays when left out.
+    pub fn is_empty(&self) -> bool {
+        draw_layout().written(&self.settings).is_empty()
     }
 
     /// Holds every slot's value within the draw's values, or refuses values out of order.
-    fn hold_slots_within_values(&mut self) -> Result<(), InvalidValue> {
-        let (lowest, highest) = (self.lowest(), self.highest());
+    fn hold_slots_within_values(&mut self) -> Result<(), Refusal> {
+        let (lowest, highest) = (self.get(&LOWEST), self.get(&HIGHEST));
         if lowest > highest {
-            return Err(InvalidValue::new(named(
+            return Err(Refusal::new(named(
                 errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
                 &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
             )));
         }
-        let Some(slots) = self.slots() else {
+        let Some(slots) = self.own(&SLOTS) else {
             return Ok(());
         };
-        let held =
-            slots.into_iter().map(|slot| slot.map(|value| value.clamp(lowest, highest))).collect();
-        self.set_slots(Some(held)).map_err(|refusal| InvalidValue::new(refusal.into_message()))
+        let held = slots.into_iter().map(|slot| slot.map(|value| value.clamp(lowest, highest)));
+        self.set(&SLOTS, Some(held.collect()))
+    }
+}
+
+impl HasSettings for Draw {
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for Draw {
+    fn of(settings: Settings) -> Draw {
+        Draw { settings }
     }
 
-    fn is_empty(&self) -> bool {
-        self.settings.written().is_empty()
+    fn layout() -> ObjectLayout<Draw> {
+        draw_layout()
     }
 }
 
@@ -340,11 +276,10 @@ impl Song {
         name: &str,
         change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
     ) -> Result<(), String> {
-        let draws = self.draws.get_or_insert_with(Vec::new);
-        let mut draw =
-            lookup(draws, name).cloned().unwrap_or_else(|| Draw { settings: Holder::empty(DRAW) });
+        let mut draw = self.draw(name);
         change(&mut draw).map_err(Refusal::into_message)?;
-        draw.hold_slots_within_values().map_err(|problem| problem.message)?;
+        draw.hold_slots_within_values().map_err(Refusal::into_message)?;
+        let draws = self.draws.get_or_insert_with(Vec::new);
         draws.retain(|(found, _)| found != name);
         if !draw.is_empty() {
             draws.push((name.to_string(), draw));
@@ -555,6 +490,11 @@ impl Song {
 
     pub fn draws(&self) -> &[(String, Draw)] {
         self.draws.as_deref().unwrap_or(&[])
+    }
+
+    /// The song's draw of a name, AD to HD, or a draw that sets nothing where the song sets none of that name.
+    pub fn draw(&self, name: &str) -> Draw {
+        lookup(self.draws(), name).cloned().unwrap_or_default()
     }
 
     pub fn scenes(&self) -> &[Scene] {
@@ -1105,3 +1045,6 @@ impl Song {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod draw_tests;
