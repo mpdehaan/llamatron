@@ -13,7 +13,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::file::constants::file_format::{Omission, PatternRowWords, StrokeWords};
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::generators::accompaniment::BAR;
@@ -35,7 +35,7 @@ use llamatron_strings::song_wizard::{
 };
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::ROTARY;
-use llamatron_tests::{built_ins_of, ClipPlace, RENDER_SEED};
+use llamatron_tests::{built_ins_of, ClipPlace};
 
 const SONG: &str = "arena rock song";
 /// The pitch classes of a power chord: its root and its fifth.
@@ -178,7 +178,7 @@ fn classes_by_bar(grid: &ExportedSong, scene: usize, track: &str) -> Vec<BTreeSe
 fn the_guitar_sounds_only_roots_and_fifths() {
     let (chart, set) = made(SEEDS[0]);
     let song = set.song(SONG).expect("the song");
-    let grid = SongRealizer::new(&set, song, Some(RENDER_SEED)).render().expect("the song plays");
+    let grid = SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the song plays");
     for (scene, section) in chart.sections.iter().enumerate() {
         if section.part == SectionKind::Ending {
             continue;

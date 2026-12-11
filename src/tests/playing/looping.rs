@@ -4,7 +4,8 @@
 //! Arrange's Loop on the song: the song plays from its first scene again each time it ends, until it is stopped or
 //! played as usual.
 
-use llamatron_tests::{read_set, RENDER_SEED};
+use llamatron_engine::realizer::TEST_SEED;
+use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::player::{Player, Sender};
 use llamatron_tracker::playback::realtime::score::PlayableSong;
@@ -43,12 +44,8 @@ impl Sender for LoopSceneRecorder {
 
 fn scenario_player() -> Player {
     let document = Document::new(read_set(SCENARIO), None);
-    let score = PlayableSong::new(
-        document.setlist(),
-        document.song(),
-        &routes(&document),
-        Some(RENDER_SEED),
-    );
+    let score =
+        PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
     let no_lead = 0.0;
     Player::new(score.expect("the song renders"), no_lead)
 }

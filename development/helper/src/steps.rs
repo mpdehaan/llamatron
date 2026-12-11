@@ -5,6 +5,7 @@
 
 use std::fmt::Write;
 
+use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_exporters::constants::export_kinds;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json;
@@ -15,7 +16,7 @@ use super::edits::{edits_of, pattern_edits_of};
 use super::import::imported;
 use super::players::players;
 use super::renders::{exported_live, exported_midi, rendered_songs, timelines};
-use super::{DOES_NOT_APPLY, MISUSED, RENDER_SEED};
+use super::{DOES_NOT_APPLY, MISUSED};
 use crate::constants::commands;
 use crate::digests::sha512_hex;
 
@@ -148,7 +149,7 @@ pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
     let grid = llamatron_engine::realizer::SongRealizer::new(
         document.setlist(),
         document.song(),
-        Some(RENDER_SEED),
+        Some(COMPARISON_SEED),
     )
     .render()
     .map_err(render_refusal)?;

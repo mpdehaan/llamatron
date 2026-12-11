@@ -6,6 +6,7 @@
 //! tab's summary and to the song Apply makes.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
 use llamatron_model::objects::generators::musician::ACTIVITY;
@@ -247,7 +248,7 @@ fn a_sections_bars_change_its_scene_length_in_the_made_song() {
     assert_eq!(shown(&tracker, labels::MSG_WIZARD_BARS_LABEL), longer.to_string());
     assert!(tree_row(&tracker, SectionKindWords::INTRO).contains(&longer.to_string()));
     applied(&mut tracker);
-    let grid = tracker.app.document.rendered(None).expect("the song plays");
+    let grid = tracker.app.document.rendered(Some(TEST_SEED)).expect("the song plays");
     let first = grid.rows[0].length().expect("a length");
     assert_eq!(first, llamatron_math::Rational::whole(i128::from(longer)));
 }

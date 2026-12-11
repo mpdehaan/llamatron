@@ -7,13 +7,13 @@
 //! time to a MIDI port, and left out of the General MIDI file.
 
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
-use llamatron_tests::{read_set, test_names, RENDER_SEED};
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::playback::realtime::timeline::{song_timeline, TrackOutput};
 
@@ -25,7 +25,7 @@ const STACCATO_NOTE: i64 = 25;
 fn keyswitched() -> ExportedSong {
     let setlist = read_set("playing/keyswitched.yml");
     let song = setlist.song(spec::SONG).expect("the song");
-    SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render().expect("the song renders")
+    SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders")
 }
 
 /// The keyswitch notes a track's clip sends: start, end and note.

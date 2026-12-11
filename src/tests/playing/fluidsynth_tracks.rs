@@ -5,7 +5,7 @@
 //! import gives FluidSynth as many melodic tracks as it has channels for.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::{ImportChoices, MidiImport};
 use llamatron_importers::writing::add_imported;
@@ -14,7 +14,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::track::Track;
-use llamatron_tests::{read_set, RENDER_SEED};
+use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::transport::routes;
@@ -52,7 +52,7 @@ fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it
     let setlist = read_set(FULL_SET);
     let song = setlist.song(spec::SONG).expect("the song");
     let grid =
-        SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render().expect("the song renders");
+        SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders");
     let (_, bytes) =
         song_file(&grid, spec::SONG, SongFileKind::GeneralMidi).expect("the file writes");
     let import = MidiImport::new(&bytes).expect("the file reads back");

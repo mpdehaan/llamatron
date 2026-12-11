@@ -11,7 +11,7 @@ use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
 use llamatron_model::objects::clip::ClipSlot;
@@ -25,7 +25,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::values::tables::note::NoteName;
-use llamatron_tests::{test_names, RENDER_SEED};
+use llamatron_tests::test_names;
 use llamatron_tracker::constants::spec;
 
 /// What the small set names its things.
@@ -243,7 +243,7 @@ fn unplayed(place: SettingLevel, name: &'static str, value: &Data) -> Option<Str
         }
     };
     let song = setlist.song(spec::SONG)?;
-    let rendered = SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render();
+    let rendered = SongRealizer::new(&setlist, song, Some(TEST_SEED)).render();
     rendered.err().map(|problem| format!("{place:?} {name}: {problem:?}"))
 }
 
@@ -278,7 +278,7 @@ fn every_accompaniment_style_plays_in_keys_band_mode() {
             }
         };
         let song = setlist.song(spec::SONG).expect("the small set's song");
-        if let Err(problem) = SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render() {
+        if let Err(problem) = SongRealizer::new(&setlist, song, Some(TEST_SEED)).render() {
             refused.push(format!("{style:?}: {problem:?}"));
         }
     }

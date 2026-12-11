@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_math::{MersenneTwister, Rational, Seed};
+use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
@@ -321,7 +321,7 @@ impl<'a> SongRealizer<'a> {
         let first = Guess::Solo {
             start,
             draws: draws.cloned().map(Box::new),
-            chooser: Rc::new(RefCell::new(MersenneTwister::new(Seed::Whole(0)))),
+            chooser: Rc::new(RefCell::new(self.draw_cache.chooser_snapshot())),
         };
         let deciding = SceneLengthInputs {
             scene,

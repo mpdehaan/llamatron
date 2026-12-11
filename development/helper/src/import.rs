@@ -4,6 +4,7 @@
 //! The import step: the choices a MIDI file is imported with, and what it becomes.
 
 use llamatron_core::data::Data;
+use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_exporters::midi;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
@@ -12,7 +13,7 @@ use llamatron_tracker::constants::spec;
 
 use super::edits::rational_text;
 use super::renders::NEW_SET;
-use super::{LONGEST_LONGEST_PATTERN, QUARTER, RENDER_SEED, SHORTEST_LONGEST_PATTERN, SIXTEENTH};
+use super::{LONGEST_LONGEST_PATTERN, QUARTER, SHORTEST_LONGEST_PATTERN, SIXTEENTH};
 
 /// What importing each MIDI file a path stands for into a new set makes, as JSON: the file itself, or each song of a set
 /// as its whole-song MIDI export.
@@ -136,10 +137,13 @@ pub(super) fn imported(path: &str, text: &str) -> Result<String, String> {
             let Some(song) = setlist.song(name) else {
                 continue;
             };
-            let grid =
-                llamatron_engine::realizer::SongRealizer::new(&setlist, song, Some(RENDER_SEED))
-                    .render()
-                    .map_err(|problem| format!("{problem:?}"))?;
+            let grid = llamatron_engine::realizer::SongRealizer::new(
+                &setlist,
+                song,
+                Some(COMPARISON_SEED),
+            )
+            .render()
+            .map_err(|problem| format!("{problem:?}"))?;
             let base = format!("{stem}_{name}");
             let (_, bytes) = midi::song_file(&grid, &base, midi::SongFileKind::Plain)
                 .map_err(|problem| format!("{problem:?}"))?;

@@ -4,8 +4,8 @@
 //! A pattern plays the same notes each time a render plays it: the first time, when its steps' values are worked out,
 //! and every time after, when the render reads the values it kept.
 
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_tests::{read_set, test_names, RENDER_SEED};
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 
 /// The scenario: a song whose one track plays the same eight-step pattern in its first scene and in its second.
@@ -16,7 +16,7 @@ const PATTERN_STEPS: usize = 8;
 fn a_pattern_plays_the_same_notes_the_first_time_and_every_time_after() {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
-    let realizer = SongRealizer::new(&setlist, song, Some(RENDER_SEED));
+    let realizer = SongRealizer::new(&setlist, song, Some(TEST_SEED));
     let grid = realizer.render().expect("the scenario renders");
     let track = test_names::LEAD;
     let first = grid.rows[0].clip_of(track).expect("the first scene's clip");

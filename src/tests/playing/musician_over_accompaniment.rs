@@ -5,7 +5,7 @@
 //! strums busier strikes them more often within their places, and the clip lasts as long as it is written.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY,
@@ -13,7 +13,6 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
-use llamatron_tests::RENDER_SEED;
 use llamatron_tracker::constants::spec;
 /// The octave the clip's chords are written in.
 const MIDDLE_OCTAVE: i64 = 4;
@@ -33,7 +32,7 @@ fn clip_length(accompaniment: &GeneratorSettings, musician: &GeneratorSettings) 
     let set = played_by_musician_c_then_f(accompaniment, musician, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
     let grid =
-        SongRealizer::new(&set, song, Some(RENDER_SEED)).render().expect("the scenario renders");
+        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     clip.total_length().expect("the clip's length")
 }

@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
@@ -320,10 +321,6 @@ pub(super) const EDITED_DIRECTION: StepDirection = StepDirection::Pendulum;
 pub(super) const EDITED_GROUP: &str = edits::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
 
-/// Each of a set's first patterns after each of the pattern_edits step's edits on a fresh copy, as JSON.
-/// The seed every scene's written view is rendered from, so that both programs draw the same random parts.
-pub(super) const SCENE_VIEW_SEED: i64 = 7;
-
 /// Every scene of the first song as Scene View shows it written: its notes, its length, the chord on each beat and the
 /// values it plays with.
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
@@ -348,7 +345,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             song_name: &song_name,
             index,
             written: true,
-            seed: Some(SCENE_VIEW_SEED),
+            seed: Some(TEST_SEED),
         };
         let shown = match scene_notes(setlist, request) {
             Err(_) => Data::List(vec![Data::text(problem_keys::REFUSED), values]),
@@ -503,6 +500,7 @@ type PatternEditResult = Result<(), RefusalWithNearest>;
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
 pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> PatternEditResult;
 
+/// Each of a set's first patterns after each of the pattern_edits step's edits on a fresh copy, as JSON.
 pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let mut results = Vec::new();
     results.extend(chord_text_results(setlist));

@@ -6,12 +6,11 @@
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
-use llamatron_tests::RENDER_SEED;
 use llamatron_tracker::constants::spec;
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
@@ -34,7 +33,7 @@ fn heard(
     let set = keys_band_over_c_then_f(style.word(), written, octave);
     let song = set.song(spec::SONG).expect("the scenario's song");
     let grid =
-        SongRealizer::new(&set, song, Some(RENDER_SEED)).render().expect("the scenario renders");
+        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let mut heard = Vec::new();

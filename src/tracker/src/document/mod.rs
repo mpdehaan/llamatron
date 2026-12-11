@@ -357,6 +357,8 @@ fn conversion_note(conversion: &Conversion) -> Option<String> {
 
 #[cfg(test)]
 mod conversion_tests {
+    use llamatron_engine::realizer::TEST_SEED;
+
     use super::*;
     use crate::testing::sets::set_path;
 
@@ -384,7 +386,7 @@ mod conversion_tests {
         let chain = opened.document.setlist().chain(chain);
         let steps = chain.expect("the chain stays").steps();
         assert_eq!(steps.len(), 1, "the chain's other step stays");
-        assert!(opened.document.rendered(None).is_ok());
+        assert!(opened.document.rendered(Some(TEST_SEED)).is_ok());
         let text = opened.document.file_text();
         assert!(Setlist::read_text(&text).is_ok());
     }

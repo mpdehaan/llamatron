@@ -11,7 +11,7 @@ use std::thread::{spawn, JoinHandle};
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, STYLE};
@@ -28,7 +28,7 @@ use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
-use llamatron_tests::{built_ins_of, ClipPlace, RENDER_SEED};
+use llamatron_tests::{built_ins_of, ClipPlace};
 
 const SONG: &str = "made with keys and band styles";
 const SEEDS: [i64; 2] = [1, 17];
@@ -147,7 +147,7 @@ fn scenes_playing(chart: &Chart, styles: &[AccompanimentStyle]) -> Vec<MemberSce
 /// A made song played into clips.
 fn rendered(set: &Setlist) -> ExportedSong {
     let song = set.song(SONG).expect("the made song");
-    SongRealizer::new(set, song, Some(RENDER_SEED)).render().expect("the made song plays")
+    SongRealizer::new(set, song, Some(TEST_SEED)).render().expect("the made song plays")
 }
 
 /// What a track sounds in a scene: each note or chord's start and its MIDI numbers, lowest first.

@@ -6,8 +6,8 @@
 
 use std::path::PathBuf;
 
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_tests::{read_set, RENDER_SEED};
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::wav::{export, fluidsynth_installed, read_wave};
@@ -24,7 +24,7 @@ fn exported(set: &str) -> Vec<f64> {
     let setlist = read_set(set);
     let song = setlist.song(spec::SONG).expect("the song");
     let grid =
-        SongRealizer::new(&setlist, song, Some(RENDER_SEED)).render().expect("the song renders");
+        SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders");
     let document = Document::new(setlist.clone(), None);
     let file_name = set.replace('/', "_").replace(".yml", ".wav");
     let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));

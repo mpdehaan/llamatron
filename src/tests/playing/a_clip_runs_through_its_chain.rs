@@ -4,8 +4,8 @@
 //! A clip's notes run through the chain its scene gives it, and through no other scene's: the render works a clip's
 //! chain out once and reads what it kept each time the clip asks again, a chain for each scene and track.
 
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_tests::{read_set, test_names, RENDER_SEED};
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 
 /// The scenario: a chord held for a bar, played plain in the first scene and through an Arp in eighth notes in the
@@ -17,7 +17,7 @@ const EIGHTHS_IN_THE_BAR: usize = 8;
 fn a_clip_runs_through_its_own_scenes_chain() {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
-    let realizer = SongRealizer::new(&setlist, song, Some(RENDER_SEED));
+    let realizer = SongRealizer::new(&setlist, song, Some(TEST_SEED));
     let grid = realizer.render().expect("the scenario renders");
     let track = test_names::LEAD;
     let clips = grid.rows.iter().map(|row| row.clip_of(track));

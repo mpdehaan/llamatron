@@ -8,7 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_tests::{from_top, test_names, RENDER_SEED};
+use llamatron_engine::realizer::TEST_SEED;
+use llamatron_tests::{from_top, test_names};
 use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.
@@ -66,7 +67,7 @@ fn problem_of(path: &Path) -> Option<String> {
     match Document::open_with_note(path) {
         Ok(opened) => opened
             .document
-            .rendered(Some(RENDER_SEED))
+            .rendered(Some(TEST_SEED))
             .err()
             .map(|problem| format!("{} does not play: {problem}", path.display())),
         Err(problem) => Some(format!("{} does not open: {problem}", path.display())),

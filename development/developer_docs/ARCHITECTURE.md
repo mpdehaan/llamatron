@@ -504,8 +504,9 @@ These are deliberate:
 - **Names can change.** Everything that refers to something by name is updated
   when it's renamed, and a test checks every kind of rename.
 - **Randomness is random.** Every play and every export is a new take. The
-  tests and tools repeat a take by giving the Realizer a seed of their own,
-  which no person or command-line option reaches.
+  tests and tools repeat a take by giving the Realizer one of the fixed seeds
+  declared beside it (`src/engine/src/realizer/mod.rs`), which no person or
+  command-line option reaches.
 - **Undo is a snapshot.** After every edit the tracker keeps the set's data as
   it was, and an undo reads the set from that through the code that loads a
   file, so undo can never disagree with loading. The history lives in memory

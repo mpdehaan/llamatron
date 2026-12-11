@@ -4,15 +4,13 @@
 //! The real-time player's step: what it hands its sender for every song, on made-up routes, and the live edits it hears.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::song;
 use llamatron_strings::characters;
 
-use super::{
-    CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, RENDER_SEED,
-    SYNTH_EVERY,
-};
+use super::{CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, SYNTH_EVERY};
 use crate::constants::commands;
 
 /// Every song of a set rendered from one seed, as the harness's rendered_text writes it: each scene, then each clip's length
@@ -134,7 +132,7 @@ pub(super) fn players(
             setlist,
             song,
             &routes,
-            Some(RENDER_SEED),
+            Some(COMPARISON_SEED),
         )?;
         let steps = (score.song_seconds() / PLAYER_STEP) as usize + PLAYER_STEPS_PAST_THE_END;
         let scenes = score.scene_count();
@@ -211,7 +209,7 @@ pub(super) fn live_edit_lines(
             document.setlist(),
             document.song(),
             &routes,
-            Some(RENDER_SEED),
+            Some(COMPARISON_SEED),
         )
     };
     let mut player = Player::new(score_now(&document)?, 0.0);

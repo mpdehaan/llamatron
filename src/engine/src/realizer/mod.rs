@@ -178,6 +178,13 @@ fn chords_in(clip: &Clip) -> i64 {
         .count() as i64
 }
 
+/// The fixed seeds a check plays a song from, so that its random parts make the same take on every run; playing or
+/// exporting for a person gives none, and every take differs. Every test, and the helper's view of a scene's notes, plays
+/// from the first; the helper's other comparisons play from the second, with which their recorded answers were made.
+pub const TEST_SEED: i64 = 7;
+
+pub const COMPARISON_SEED: i64 = 1;
+
 /// The factors a chain step's seed is made with, so that it differs for every song, scene, track and place in the chain.
 const SEED_SONG_FACTOR: i128 = 1_000_003;
 
