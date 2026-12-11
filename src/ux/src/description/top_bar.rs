@@ -6,10 +6,14 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The pages open, as breadcrumbs; the set's name over the song's; whether the set is saved; and the clock.
+use crate::description::sidebar::ButtonDescription;
+
+/// The program's name, above the sidebar, which goes home to Arrange; the pages open over Arrange, as breadcrumbs
+/// standing above the page; the set's name over the song's; whether the set is saved; and the clock.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TopBarDescription {
+    pub home: ButtonDescription,
     pub breadcrumbs: Vec<String>,
     pub set_text: String,
     pub song_text: String,

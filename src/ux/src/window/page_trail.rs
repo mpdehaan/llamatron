@@ -49,4 +49,9 @@ impl PageTrail {
     pub fn close(&mut self) {
         self.over.pop();
     }
+
+    /// Close every page over Arrange.
+    pub fn close_all(&mut self) {
+        self.over.clear();
+    }
 }

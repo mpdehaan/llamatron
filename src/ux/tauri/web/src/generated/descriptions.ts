@@ -8,7 +8,7 @@ export type WindowDescription = {
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
 revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, };
-export type TopBarDescription = { breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, };
+export type TopBarDescription = { home: ButtonDescription, breadcrumbs: Array<string>, set_text: string, song_text: string, saved_text: string, clock_text: string, };
 export type SidebarDescription = { modes: Array<SidebarMode>, group: ButtonDescription | null, list: ListDescription, buttons: Array<ButtonDescription>, };
 export type SidebarMode = { target: TargetId, letter: string, title: string, is_chosen: boolean, };
 export type ButtonDescription = { target: TargetId, title: string, };

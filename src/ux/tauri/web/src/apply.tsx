@@ -20,7 +20,7 @@ function Window({ regions }: { regions: Regions }) {
       <TopBar bar={regions.top_bar} />
       <div class="middle">
         <Sidebar />
-        <PageFrame page={regions.page} />
+        <PageFrame page={regions.page} breadcrumbs={regions.top_bar?.breadcrumbs ?? []} />
       </div>
       <InfoBar bar={regions.info_bar} />
     </>

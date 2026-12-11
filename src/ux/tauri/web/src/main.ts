@@ -5,6 +5,7 @@
 import '../styles/tokens.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
+import '../styles/widgets.css';
 import { apply } from './apply';
 import { connect } from './bridge';
 import { openDoor } from './end_to_end/door';

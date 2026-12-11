@@ -1,0 +1,46 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+// One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
+// with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
+// whose picker opens on it.
+import type { FieldControl, FieldDescription } from '../generated/descriptions';
+import { ICONS, Icon } from '../icons';
+import { Gauge } from './Gauge';
+import { Toggle } from './Toggle';
+
+function Value({ field }: { field: FieldDescription }) {
+  const control: FieldControl = field.control;
+  switch (control.kind) {
+    case 'Gauge':
+      return (
+        <>
+          <Gauge target={field.target} fraction={control.fraction} isCentered={control.is_centered} />
+          {field.value_text}
+        </>
+      );
+    case 'Toggle':
+      return <Toggle isOn={control.is_on} />;
+    default:
+      return <>{field.value_text}</>;
+  }
+}
+
+export function FieldRow({ field, isCursor }: { field: FieldDescription; isCursor: boolean }) {
+  const hasPicker = field.control.kind === 'Choice' && field.control.has_picker;
+  return (
+    <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
+      <span class="cursor-mark" />
+      <span class="label">{field.label}</span>
+      <span class="value">
+        <Value field={field} />
+        {field.source_text}
+      </span>
+      <span class="marks">
+        {field.source_text !== null && <Icon icon={ICONS.fromAbove} />}
+        {field.is_locked && <Icon icon={ICONS.locked} />}
+        {hasPicker && <span class="picker-mark" />}
+      </span>
+    </div>
+  );
+}

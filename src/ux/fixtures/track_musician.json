@@ -19,7 +19,7 @@
       "columns": [
         {
           "heading": null,
-          "measure": {"label_cells": 7, "value_cells": 0},
+          "measure": {"label_cells": 7, "value_cells": 1},
           "fields": [{"target": 258, "label": "Enabled", "value_text": "", "control": {"kind": "Toggle", "is_on": false}, "source_text": null, "is_locked": false}]
         }
       ]

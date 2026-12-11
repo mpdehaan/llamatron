@@ -41,7 +41,7 @@ test-window:  ## the window's tests through its test door, each opening the wind
 
 measure-window:  ## the window's speed: a key pressed 200 times through the test door, its numbers printed
 	npm --prefix src/ux/tauri/web run --silent build
-	$(WINDOW_TESTS) -- --nocapture painted_inside_the_budget
+	$(WINDOW_TESTS) -- --ignored --nocapture painted_inside_the_budget
 
 check:  ## the commit check: lints, tests and the comparisons of the exports
 	development/scripts/check_before_commit.sh

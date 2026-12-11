@@ -37,8 +37,16 @@ function targetId(element: HTMLElement): TargetId {
   return Number(element.dataset.target);
 }
 
-/** A drag in progress: the target it began on, where it began, and the latest step waiting for the last answer. */
-type Drag = { element: HTMLElement; startY: number; isMoving: boolean; isWaiting: boolean; waiting: PointerEvent | null };
+/** A drag in progress: the target it began on, where it began, whether a step was sent, whether a step's answer or a
+ * frame is awaited, and the pointer's latest move not yet sent. */
+type Drag = {
+  element: HTMLElement;
+  startY: number;
+  isMoving: boolean;
+  isWaiting: boolean;
+  isFrameAsked: boolean;
+  waiting: PointerEvent | null;
+};
 let drag: Drag | null = null;
 
 function dragStep(phase: DragPhase, event: PointerEvent): UserInput {
@@ -56,22 +64,28 @@ function dragStep(phase: DragPhase, event: PointerEvent): UserInput {
   };
 }
 
-/** A step of a drag, sent when the last one's answer has come, so that the steps never queue behind Rust. */
-function sendDragStep(phase: DragPhase, event: PointerEvent): void {
+/** The pointer's latest move, sent at most once a frame and only when the last step's answer has come, so that the
+ * steps never queue behind Rust. */
+function sendLatestMove(): void {
   if (!drag) return;
-  if (drag.isWaiting && phase === 'Move') {
-    drag.waiting = event;
-    return;
-  }
+  drag.isFrameAsked = false;
+  const event = drag.waiting;
+  if (!event || drag.isWaiting) return;
+  drag.waiting = null;
   drag.isWaiting = true;
-  send(dragStep(phase, event));
+  send(dragStep(drag.isMoving ? 'Move' : 'Start', event));
+  drag.isMoving = true;
   void lastAnswer.then(() => {
     if (!drag) return;
     drag.isWaiting = false;
-    const waiting = drag.waiting;
-    drag.waiting = null;
-    if (waiting) sendDragStep('Move', waiting);
+    if (drag.waiting) askFrame();
   });
+}
+
+function askFrame(): void {
+  if (!drag || drag.isFrameAsked) return;
+  drag.isFrameAsked = true;
+  requestAnimationFrame(sendLatestMove);
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -82,19 +96,20 @@ function onPointerDown(event: PointerEvent): void {
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
   send({ kind: 'Pointer', target: targetId(element), button, clicks, modifiers: modifiers(event) });
   if (event.button !== MAIN_BUTTON) return;
-  drag = { element, startY: event.clientY, isMoving: false, isWaiting: false, waiting: null };
+  drag = { element, startY: event.clientY, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
   element.setPointerCapture(event.pointerId);
 }
 
 function onPointerMove(event: PointerEvent): void {
   if (!drag) return;
-  const phase = drag.isMoving ? 'Move' : 'Start';
-  drag.isMoving = true;
-  sendDragStep(phase, event);
+  drag.waiting = event;
+  askFrame();
 }
 
 function onPointerEnd(event: PointerEvent): void {
-  if (drag?.isMoving) send(dragStep(event.type === 'pointercancel' ? 'Cancel' : 'End', event));
+  if (drag && (drag.isMoving || drag.waiting)) {
+    send(dragStep(event.type === 'pointercancel' ? 'Cancel' : 'End', event));
+  }
   drag = null;
 }
 

@@ -3,11 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window as a whole: it opens showing its regions, and a key's answer is painted inside the budget.
 
-use std::fmt;
-
 use serde::Deserialize;
 
-use crate::{DoorStep, WindowDoor};
+use crate::{DoorStep, PressTimes, WindowDoor};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
 const PRESSES: u32 = 200;
@@ -38,41 +36,6 @@ struct RegionBoxes {
     info_bar: Option<RegionBox>,
 }
 
-/// The median, the 95th of 100 and the slowest of a run's times, in milliseconds.
-#[derive(Deserialize)]
-struct TimeSpread {
-    median: f64,
-    p95: f64,
-    slowest: f64,
-}
-
-impl fmt::Display for TimeSpread {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(out, "median {} ms, 95th {} ms, slowest {} ms", self.median, self.p95, self.slowest)
-    }
-}
-
-/// A run of presses: llamatron's own work for each (the key to its description applied), the whole from the key to
-/// the frame painted, how many showed their change on the first frame after the key, and how many changed nothing.
-#[derive(Deserialize)]
-struct PressTimes {
-    count: u32,
-    own_work: TimeSpread,
-    whole: TimeSpread,
-    painted_first: u32,
-    unchanged: u32,
-}
-
-impl fmt::Display for PressTimes {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            out,
-            "{} presses; own work {}; key to frame painted {}; painted on the first frame {}; unchanged {}",
-            self.count, self.own_work, self.whole, self.painted_first, self.unchanged
-        )
-    }
-}
-
 #[test]
 fn the_window_opens_showing_its_four_regions() {
     let mut door = WindowDoor::open();
@@ -83,6 +46,7 @@ fn the_window_opens_showing_its_four_regions() {
 }
 
 #[test]
+#[ignore = "a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
     let mut door = WindowDoor::open();
     let _: PressTimes = door.ask(&DoorStep::Press { keys: vec!["ArrowRight".into()], count: 1 });

@@ -40,13 +40,26 @@ body {
   align-items: center;
   gap: calc(var(--gap) * 3);
   height: var(--top-bar-height);
-  padding: 0 calc(var(--gap) * 2);
+  padding-right: calc(var(--gap) * 2);
   flex-shrink: 0;
+}
+
+.home {
+  width: var(--sidebar-width);
+  padding-left: calc(var(--gap) * 2);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
+  color: var(--heading-ink);
+  cursor: pointer;
 }
 
 .breadcrumbs {
   display: flex;
   gap: var(--gap);
+  padding: var(--gap) calc(var(--gap) * 2) 0;
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);

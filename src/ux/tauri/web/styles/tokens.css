@@ -77,6 +77,23 @@
   --glass-scanline-pitch: 3px;
   --glass-corner: 6px;
   --glass-margin: 36px;
+  --glass-padding: 24px;
+  --glass-line: 24px;
+  /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. */
+  --glass-cell: 1ch;
+  --glass-cell-gap: 1ch;
+  --glass-column-gap: 4ch;
+  --cursor-mark-width: 1ch;
+  /* Beside a value: the marks of a value from above, a lock and a picker. */
+  --marks-width: 6ch;
+  --mark-size: 0.4em;
+  /* A toggle fills one character cell, as the program's own toggle marks do. */
+  --toggle-size: 1ch;
+  --gauge-cells: 10;
+  --gauge-segment-gap: 2px;
+  --gauge-height: 0.6em;
+  /* How long a page's glass takes to slide in or away: under a fifth of a second. */
+  --slide-time: 150ms;
 
   /* The shell's regions. */
   --gap: 8px;

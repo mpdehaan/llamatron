@@ -146,13 +146,15 @@ impl UxWindow {
         }
     }
 
-    /// A click with the main button: on the sidebar's list it moves the sidebar's cursor and sends keys there; on the
-    /// page it reaches the page, and sends keys there.
+    /// A click with the main button: on the program's name it goes home to Arrange; on the sidebar's list it moves the
+    /// sidebar's cursor and sends keys there; on the page it reaches the page, and sends keys there.
     fn point(&mut self, press: &PointerPress) {
         if press.button != PointerButton::Main {
             return;
         }
-        if let Some(place) = self.sidebar_place(press.target) {
+        if press.target == self.samples.top_bar().home.target {
+            self.trail.close_all();
+        } else if let Some(place) = self.sidebar_place(press.target) {
             self.is_in_sidebar = true;
             self.sidebar_cursor = Some(place);
         } else if let Some(place) = self.page_place(press.target) {

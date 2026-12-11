@@ -67,6 +67,23 @@ fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off()
 }
 
 #[test]
+fn a_click_on_the_programs_name_closes_every_page_over_arrange() {
+    let mut window = UxWindow::default();
+    let track = "chords";
+    let scene = "intro";
+    window.open_page(PageAddress::Track { track: track.to_string() });
+    window.open_page(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    let home = window.samples.top_bar().home.target;
+    window.perform(UserInput::Pointer(PointerPress {
+        target: home,
+        button: PointerButton::Main,
+        clicks: ClickCount::Single,
+        modifiers: Modifiers::default(),
+    }));
+    assert_eq!(window.trail.top().address, PageAddress::Arrange);
+}
+
+#[test]
 fn the_lights_report_gives_each_light_named_on_arrange_its_state() {
     let mut window = UxWindow::default();
     let Some(PageDescription::Arrange(arrange)) = window.description().page else {

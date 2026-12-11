@@ -1,0 +1,134 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The widgets drawn on the glass: tabs, the tab box, columns of fields, gauges, toggles and marks. A width in
+   character cells is a width in the glass's pixel type, whose every character is one cell. */
+
+.sides,
+.tabs {
+  display: flex;
+  align-items: stretch;
+}
+
+.sides {
+  margin-bottom: var(--glass-line);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--glass-cell);
+  padding: 0 var(--glass-cell);
+  border: var(--hairline) solid var(--glass-ink);
+  margin-right: calc(var(--hairline) * -1);
+  white-space: pre;
+}
+
+.tab.group-start:not(:first-child) {
+  margin-left: calc(var(--glass-cell) * 2);
+}
+
+.tab:hover:not(.chosen) {
+  background: var(--glass-unlit);
+}
+
+.tab.chosen {
+  background: var(--glass-ink);
+  color: var(--glass-backlight);
+}
+
+.tab.cursor {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+.tab-box {
+  min-height: calc(var(--tab-rows) * var(--glass-line));
+  padding-top: var(--glass-line);
+  border-top: var(--hairline) solid var(--glass-ink);
+}
+
+.column-group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--glass-column-gap);
+  margin-bottom: var(--glass-line);
+}
+
+.column {
+  display: grid;
+  grid-template-columns:
+    var(--cursor-mark-width) calc(var(--label-cells) * var(--glass-cell))
+    calc(var(--value-cells) * var(--glass-cell)) var(--marks-width);
+  column-gap: var(--glass-cell-gap);
+  align-content: start;
+}
+
+.column-heading {
+  grid-column: 2 / -1;
+  text-transform: uppercase;
+}
+
+.field {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  white-space: pre;
+}
+
+.field.cursor {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+.field .value,
+.field .marks {
+  display: flex;
+  align-items: center;
+  gap: var(--glass-cell);
+}
+
+.field.cursor .cursor-mark {
+  justify-self: center;
+  border-left: var(--mark-size) solid currentColor;
+  border-top: calc(var(--mark-size) * 0.6) solid transparent;
+  border-bottom: calc(var(--mark-size) * 0.6) solid transparent;
+}
+
+.picker-mark {
+  border-top: calc(var(--mark-size) * 0.7) solid currentColor;
+  border-left: calc(var(--mark-size) / 2) solid transparent;
+  border-right: calc(var(--mark-size) / 2) solid transparent;
+}
+
+.toggle {
+  display: inline-block;
+  width: var(--toggle-size);
+  height: var(--toggle-size);
+  box-sizing: border-box;
+  border: calc(var(--hairline) * 2) solid currentColor;
+}
+
+.toggle.on {
+  padding: calc(var(--toggle-size) / 5);
+  background: currentColor;
+  background-clip: content-box;
+}
+
+.gauge {
+  display: inline-flex;
+  gap: var(--gauge-segment-gap);
+  width: calc(var(--gauge-cells) * var(--glass-cell));
+  height: var(--gauge-height);
+  cursor: ew-resize;
+}
+
+.gauge .segment {
+  flex: 1;
+  background: var(--glass-unlit);
+}
+
+.gauge .segment.lit {
+  background: currentColor;
+}
