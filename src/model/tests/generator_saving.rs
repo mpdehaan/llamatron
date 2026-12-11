@@ -5,8 +5,9 @@
 //! kind's default is left out, and a setting another kind shares by name keeps its own kind's meaning.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetlistWords;
-use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
+use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators::{
     ARP, AS_WRITTEN, MUSICIAN, ORDER,
 };
@@ -21,10 +22,10 @@ fn writes(settings: &GeneratorSettings, name: &str) -> bool {
 #[test]
 fn an_arps_order_at_its_default_is_left_out_and_any_other_is_written() {
     let mut arp = GeneratorSettings::of_kind(ARP).expect("an Arp");
-    arp.set_order(Some(ArpOrder::Up)).expect("the order");
+    arp.set(&arp::ORDER, Some(ArpOrder::Up)).expect("the order");
     assert!(!writes(&arp, ORDER));
-    assert_eq!(arp.order(), ArpOrder::Up);
-    arp.set_order(Some(ArpOrder::Down)).expect("another order");
+    assert_eq!(arp.get(&arp::ORDER), ArpOrder::Up);
+    arp.set(&arp::ORDER, Some(ArpOrder::Down)).expect("another order");
     assert!(writes(&arp, ORDER));
 }
 

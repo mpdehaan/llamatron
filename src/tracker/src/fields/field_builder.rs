@@ -259,11 +259,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field.handlers.clear = Some(self.writer.on_event(None));
     }
 
-    /// `Bksp` returns the setting to what it plays when left out, its value from above or its default, wherever it has
-    /// one and its spec gives no reset of its own; the legend shows the source's word, else the plain word.
+    /// `Bksp` returns the setting to what it plays when left out, its value from above, its default or the choice that
+    /// stands for it left out, wherever it has one and its spec gives no reset of its own; the legend shows the source's
+    /// word, else the plain word.
     fn attach_default_clear(&self, field: &mut field::Field) {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
-        let returns = has_default || self.above_value().is_some();
+        let offers_left_out = self.spec().none_label.is_some();
+        let returns = has_default || offers_left_out || self.above_value().is_some();
         if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns {
             return;
         }
@@ -706,7 +708,7 @@ fn build_column<T: SettingsTarget>(
     TabColumn::new(column.heading, fields)
 }
 
-fn build_tab<T: SettingsTarget>(
+pub(crate) fn build_tab<T: SettingsTarget>(
     tab: TabLayout<T::SettingId>,
     context: &TargetContext<'_, T>,
 ) -> tab_box::FieldTab {

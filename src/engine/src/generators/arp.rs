@@ -7,10 +7,14 @@
 
 use std::cell::RefCell;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJump};
+use llamatron_model::objects::generators::arp::{
+    ArpOrder, OctaveJump, OCTAVE_JUMP, OCTAVE_RANGE, OFFSETS, ORDER, STEP,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::BarsOrLength;
+use llamatron_model::schema::validation::{time_length, BarsOrLength};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -52,18 +56,19 @@ impl Arp {
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
         let GeneratorContext { bar, seed, .. } = *place;
-        let step = match settings.step() {
+        let written_step = settings.own(&STEP).map(|step| time_length(&Data::text(&step)));
+        let step = match written_step.and_then(Result::ok) {
             None => pattern_step,
             Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
             Some(BarsOrLength::Length(length)) => length,
         };
         Ok(Arp {
             step,
-            order: settings.order(),
+            order: settings.get(&ORDER),
             seed,
-            octave_range: settings.octave_range(),
-            after_each_note: settings.octave_jump() == OctaveJump::AfterEachNote,
-            offsets: settings.offsets(),
+            octave_range: settings.get(&OCTAVE_RANGE),
+            after_each_note: settings.get(&OCTAVE_JUMP) == OctaveJump::AfterEachNote,
+            offsets: settings.own(&OFFSETS),
             start_state: match start_state {
                 Some(GeneratorState::Random(random)) => Some(*random),
                 _ => None,

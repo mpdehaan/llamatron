@@ -7,16 +7,15 @@
 use super::accompaniment::{
     AccompanimentMode, ApproachNote, ChordColoring, GuitarTuning, SingleNoteHandling, StrumOrder,
 };
-use super::arp::OctaveJump;
 use super::chords::{AutoChordKind, ChordsMode};
 use super::field::GeneratorField;
 use super::phrasing::LineLength;
 use crate::file::constants::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
 use crate::schema::tables::generator_choices::{
-    ACTIVITY_CHOICES, ARP_ORDER_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES,
-    GLIDE_AMOUNT_CHOICES, MUSICIAN_ACCENTS_CHOICES, MUSICIAN_NOTES_CHOICES, NOTE_JOIN_CHOICES,
-    PLAYER_CHOICES, RANGE_CHOICES, RISE_AND_FALL_CHOICES,
+    ACTIVITY_CHOICES, BREATH_CHOICES, DRIFT_PATH_CHOICES, GIVES_WAY_CHOICES, GLIDE_AMOUNT_CHOICES,
+    MUSICIAN_ACCENTS_CHOICES, MUSICIAN_NOTES_CHOICES, NOTE_JOIN_CHOICES, PLAYER_CHOICES,
+    RANGE_CHOICES, RISE_AND_FALL_CHOICES,
 };
 use crate::schema::tables::settings::Plain;
 
@@ -36,7 +35,6 @@ impl GeneratorField {
             GeneratorField::Color => words_of::<ChordColoring>(),
             GeneratorField::Approach => words_of::<ApproachNote>(),
             GeneratorField::AccompanimentMode => words_of::<AccompanimentMode>(),
-            GeneratorField::OctaveJump => words_of::<OctaveJump>(),
             GeneratorField::AutoChord => words_of::<AutoChordKind>(),
             GeneratorField::ChordsMode => words_of::<ChordsMode>(),
             GeneratorField::LineBars => {
@@ -57,7 +55,6 @@ impl GeneratorField {
                 | GeneratorField::Color
                 | GeneratorField::Approach
                 | GeneratorField::AccompanimentMode
-                | GeneratorField::OctaveJump
                 | GeneratorField::AutoChord
                 | GeneratorField::ChordsMode
                 | GeneratorField::LineBars
@@ -74,7 +71,6 @@ impl GeneratorField {
             GeneratorField::Color => shown_name_of::<ChordColoring>(word),
             GeneratorField::Approach => shown_name_of::<ApproachNote>(word),
             GeneratorField::AccompanimentMode => shown_name_of::<AccompanimentMode>(word),
-            GeneratorField::OctaveJump => shown_name_of::<OctaveJump>(word),
             GeneratorField::AutoChord => shown_name_of::<AutoChordKind>(word),
             GeneratorField::ChordsMode => shown_name_of::<ChordsMode>(word),
             GeneratorField::LineBars => {
@@ -88,7 +84,6 @@ impl GeneratorField {
     /// The plain choices of a field chosen from a list with no names of its own.
     fn listed_choices(self) -> &'static [Plain] {
         match self {
-            GeneratorField::ArpOrder => ARP_ORDER_CHOICES,
             GeneratorField::DriftPath => DRIFT_PATH_CHOICES,
             GeneratorField::Player => PLAYER_CHOICES,
             GeneratorField::Activity => ACTIVITY_CHOICES,

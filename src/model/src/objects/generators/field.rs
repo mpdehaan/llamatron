@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::generator_texts::{
-    accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
+    accompaniment, chords, drift, hocket, musician, phrasing, shapes, timing,
 };
 
 use crate::file::constants::file_format::{
@@ -14,7 +14,6 @@ use crate::file::constants::file_format::{
     ShapePartWords, ShapeWords, TrackWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
-use crate::objects::generators::arp::ArpSettings;
 use crate::objects::generators::chords::ChordsSettings;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::drift::DriftSettings;
@@ -50,10 +49,6 @@ pub enum GeneratorField {
     LooseTiming,
     Upstroke,
     Approach,
-    ArpStep,
-    ArpOrder,
-    OctaveRange,
-    OctaveJump,
     ChordsMode,
     ChordsEvery,
     AutoChord,
@@ -103,7 +98,7 @@ pub enum GeneratorField {
 }
 
 /// Every field, in the order the enum lists them.
-pub const EVERY_FIELD: [GeneratorField; 71] = [
+pub const EVERY_FIELD: [GeneratorField; 67] = [
     GeneratorField::SwitchedOn,
     GeneratorField::Restart,
     GeneratorField::ChordsFrom,
@@ -125,10 +120,6 @@ pub const EVERY_FIELD: [GeneratorField; 71] = [
     GeneratorField::LooseTiming,
     GeneratorField::Upstroke,
     GeneratorField::Approach,
-    GeneratorField::ArpStep,
-    GeneratorField::ArpOrder,
-    GeneratorField::OctaveRange,
-    GeneratorField::OctaveJump,
     GeneratorField::ChordsMode,
     GeneratorField::ChordsEvery,
     GeneratorField::AutoChord,
@@ -274,7 +265,6 @@ impl GeneratorField {
                 tables::ACCOMPANIMENT_SETTINGS
             }
             G::Approach => tables::ACCOMPANIMENT_SETTINGS,
-            G::ArpStep | G::ArpOrder | G::OctaveRange | G::OctaveJump => tables::ARP_SETTINGS,
             G::ChordsMode | G::ChordsEvery | G::AutoChord | G::NoteOnTop | G::VoiceLeading => {
                 tables::CHORDS_SETTINGS
             }
@@ -318,10 +308,6 @@ impl GeneratorField {
             GeneratorField::LetsRing => accompaniment::MSG_LET_RING_LABEL,
             GeneratorField::Approach => accompaniment::MSG_APPROACH_LABEL,
             GeneratorField::AccompanimentMode => accompaniment::MSG_MODE_LABEL,
-            GeneratorField::ArpStep => arp::MSG_STEP_LABEL,
-            GeneratorField::ArpOrder => arp::MSG_ORDER_LABEL,
-            GeneratorField::OctaveRange => arp::MSG_OCTAVE_RANGE_LABEL,
-            GeneratorField::OctaveJump => arp::MSG_OCTAVE_JUMP_LABEL,
             GeneratorField::ChordsEvery => chords::MSG_EVERY_LABEL,
             GeneratorField::AutoChord => chords::MSG_CHORD_LABEL,
             GeneratorField::NoteOnTop => chords::MSG_NOTE_ON_TOP_LABEL,
@@ -463,18 +449,10 @@ impl GeneratorField {
         })
     }
 
-    /// The value of one of the Arp's, the Chords', the Drift's, the Musician's or the Phrasing's fields.
+    /// The value of one of the Chords', the Drift's, the Musician's or the Phrasing's fields.
     fn other_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
-            GeneratorField::ArpStep => ValueAccess::held(S::own_step, S::set_step),
-            GeneratorField::ArpOrder => ValueAccess::of(S::own_order, S::set_order, S::order),
-            GeneratorField::OctaveRange => {
-                ValueAccess::of(S::own_octave_range, S::set_octave_range, S::octave_range)
-            }
-            GeneratorField::OctaveJump => {
-                ValueAccess::of(S::own_octave_jump, S::set_octave_jump, S::octave_jump)
-            }
             GeneratorField::ChordsMode => {
                 ValueAccess::of(S::own_mode_word, S::set_mode_word, S::mode_word)
             }
@@ -594,14 +572,10 @@ impl GeneratorField {
         }
     }
 
-    /// The name in the file of one of the Arp's, the Chords', the Drift's, the Hocket's, the Musician's, the
+    /// The name in the file of one of the Chords', the Drift's, the Hocket's, the Musician's, the
     /// Phrasing's or the Shapes' fields.
     fn other_file_name(self) -> &'static str {
         match self {
-            GeneratorField::ArpStep => generators::STEP,
-            GeneratorField::ArpOrder => generators::ORDER,
-            GeneratorField::OctaveRange => generators::OCTAVE_RANGE,
-            GeneratorField::OctaveJump => generators::OCTAVE_JUMP,
             GeneratorField::ChordsMode => generators::MODE,
             GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generators::EVERY,
             GeneratorField::AutoChord => PatternRowWords::CHORD,

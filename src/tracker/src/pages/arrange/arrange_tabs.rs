@@ -275,6 +275,9 @@ pub fn built_in_tab(
     generator_ref: &GeneratorRef,
     kind: &'static str,
 ) -> Option<FieldTab> {
+    if let Some(tab) = generator_ref.declared_tab(app) {
+        return Some(tab);
+    }
     let mut made = GeneratorFieldBuilder::of(app, kind, generator_ref)?;
     Some(made.tab(&tab_label_of(kind)))
 }

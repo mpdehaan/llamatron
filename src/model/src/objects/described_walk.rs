@@ -15,6 +15,7 @@ use llamatron_core::editing::row::SettingRow;
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::clip::constants::morph_styles;
 use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
+use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::named_keyswitch::NamedKeyswitch;
@@ -25,6 +26,7 @@ use crate::objects::song::draw_settings::SLOTS;
 use crate::objects::song::{Draw, Song};
 use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
 
@@ -60,9 +62,9 @@ impl KnownNames for EveryName {
 }
 
 /// A value a row takes other than the one a new object plays, as a front end stores it: a number's highest, or its
-/// lowest where it plays its highest, the last choice, offered or worked out where the object stands, or the other side
-/// of a switch; None for a setting of text or of a list.
-fn other_value<O, C>(
+/// lowest where it plays its highest, a list of numbers left out one place long at its highest, the last choice, offered
+/// or worked out where the object stands, or the other side of a switch; None for a setting of text or of a list set.
+fn other_value<O: Clone + 'static, C>(
     row: &SettingRow<O, C>,
     object: &O,
     around: Option<&C>,
@@ -72,7 +74,10 @@ fn other_value<O, C>(
     match (&row.allowed, played) {
         (AllowedValues::Between(lowest, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
             let at_highest = *played == PlainValue::Whole(*highest);
-            Some(PlainValue::Whole(if at_highest { *lowest } else { *highest }))
+            let number = PlainValue::Whole(if at_highest { *lowest } else { *highest });
+            let takes_number = row.value.store(&mut object.clone(), &number).is_ok();
+            let listed = PlainValue::Names(vec![highest.to_string()]);
+            Some(if takes_number { number } else { listed })
         }
         (AllowedValues::Listed(choices), _) => last(choices),
         (AllowedValues::OneOf(offered), _) => last(&offered(object, around?)),
@@ -83,9 +88,9 @@ fn other_value<O, C>(
 }
 
 /// An object as its file gives it back, and its file.
-struct Filing<O> {
-    read: fn(&Data) -> O,
-    written: fn(&O) -> Data,
+struct Filing<'f, O> {
+    read: &'f dyn Fn(&Data) -> O,
+    written: &'f dyn Fn(&O) -> Data,
 }
 
 /// Walks a new object's every row, where it stands where one is given: a value stored through the row comes back from
@@ -95,7 +100,7 @@ fn walk_every_setting<O: Clone + 'static, C>(
     new: &O,
     around: Option<&C>,
     rows: &[SettingRow<O, C>],
-    filing: &Filing<O>,
+    filing: &Filing<'_, O>,
 ) {
     for row in rows {
         let name = row.setting.unwrap_or_default();
@@ -128,7 +133,12 @@ fn walk_every_setting<O: Clone + 'static, C>(
 fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Scene::from_data(data, &EveryName).expect("a scene it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
-    walk_every_setting(&new, None, &Scene::rows(), &Filing { read, written: Scene::to_data });
+    walk_every_setting(
+        &new,
+        None,
+        &Scene::rows(),
+        &Filing { read: &read, written: &Scene::to_data },
+    );
 }
 
 #[test]
@@ -136,7 +146,12 @@ fn every_scale_setting_comes_back_from_its_file() {
     let read = |data: &Data| NamedScale::from_data(data).expect("a scale it wrote reads");
     let new = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
     let rows = NamedScale::layout().rows();
-    walk_every_setting(&new, Some(&()), &rows, &Filing { read, written: NamedScale::to_data });
+    walk_every_setting(
+        &new,
+        Some(&()),
+        &rows,
+        &Filing { read: &read, written: &NamedScale::to_data },
+    );
 }
 
 #[test]
@@ -147,7 +162,7 @@ fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
         &Groove::straight(1),
         None,
         &rows,
-        &Filing { read, written: Groove::to_data },
+        &Filing { read: &read, written: &Groove::to_data },
     );
 }
 
@@ -159,7 +174,7 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
         &new,
         None,
         &Draw::layout().rows(),
-        &Filing { read, written: Draw::to_data },
+        &Filing { read: &read, written: &Draw::to_data },
     );
 }
 
@@ -169,7 +184,7 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
     let new = Pattern::blank_for_scale(1, None, TrackKind::Normal, None).expect("one blank step");
     let rows = Pattern::layout().rows();
-    walk_every_setting(&new, None, &rows, &Filing { read, written: Pattern::to_data });
+    walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Pattern::to_data });
 }
 
 #[test]
@@ -181,14 +196,14 @@ fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_re
         &Instrument::off(),
         None,
         &rows,
-        &Filing { read, written: Instrument::to_data },
+        &Filing { read: &read, written: &Instrument::to_data },
     );
 }
 
 #[test]
 fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
     let rows = NamedKeyswitch::layout().rows();
-    let filing = Filing { read: NamedKeyswitch::from_data, written: NamedKeyswitch::slot_data };
+    let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::slot_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
 }
 
@@ -197,21 +212,26 @@ fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_p
     let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
     let new = Setlist::empty().expect("an empty set");
     let rows = Setlist::layout().rows();
-    walk_every_setting(&new, None, &rows, &Filing { read, written: Setlist::to_data });
+    walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Setlist::to_data });
 }
 
 #[test]
 fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Song::from_data(data, &EveryName).expect("a song it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
-    walk_every_setting(&new, None, &Song::rows(), &Filing { read, written: Song::to_data });
+    walk_every_setting(&new, None, &Song::rows(), &Filing { read: &read, written: &Song::to_data });
 }
 
 #[test]
 fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Track::from_data(data, &EveryName).expect("a track it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
-    walk_every_setting(&new, None, &Track::rows(), &Filing { read, written: Track::to_data });
+    walk_every_setting(
+        &new,
+        None,
+        &Track::rows(),
+        &Filing { read: &read, written: &Track::to_data },
+    );
 }
 
 #[test]
@@ -223,5 +243,24 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     assert!(new.set_repeat(Some(MIN_MORPH_REPEAT)).is_ok());
     assert!(new.set_morph_to(Some(WALKED_PATTERN.to_string())).is_ok());
     assert!(new.set_morph_style(Some(morph_styles::MIDDLE)).is_ok());
-    walk_every_setting(&new, None, &ClipSlot::rows(), &Filing { read, written: ClipSlot::to_data });
+    walk_every_setting(
+        &new,
+        None,
+        &ClipSlot::rows(),
+        &Filing { read: &read, written: &ClipSlot::to_data },
+    );
+}
+
+#[test]
+fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits(
+) {
+    for entry in GENERATOR_REGISTRY {
+        let Some(new) = GeneratorSettings::of_kind(entry.name) else { continue };
+        let Some(layout) = new.layout() else { continue };
+        let read = |data: &Data| {
+            GeneratorSettings::from_data(entry.name, data).expect("a generator it wrote reads")
+        };
+        let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
+        walk_every_setting(&new, Some(&()), &layout.rows(), &filing);
+    }
 }

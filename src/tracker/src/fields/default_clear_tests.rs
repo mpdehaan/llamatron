@@ -6,15 +6,15 @@
 
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::interface::LegendKey;
-use llamatron_screen_reader::reader::{go_down_to, press, Screen};
+use llamatron_screen_reader::reader::{go_down_to, go_to, press, Screen};
 use llamatron_synthesis::constants::spec::DRUMS;
 
-use crate::keybindings::{FieldPage, KitGrid, TrackEditor, ValueField};
+use crate::keybindings::{FieldPage, GeneratorsPage, KitGrid, TrackEditor, ValueField};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::testing::scenarios::Scenario;
-use crate::testing::test_names::{LEAD, ONE};
+use crate::testing::test_names::{LEAD, LIFT, ONE};
 
 /// Whether the footer shows `Bksp`, whatever word it gives beside it.
 fn shows_bksp(tracker: &Tracker) -> bool {
@@ -78,6 +78,14 @@ fn instrument_settings() -> Tracker {
     tracker
 }
 
+/// An Arp's page, opened from the Generators page.
+fn arp_page() -> Tracker {
+    let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_generators();
+    go_to(&mut tracker, &[LIFT]);
+    press(&mut tracker, &GeneratorsPage::EDIT);
+    tracker
+}
+
 #[test]
 fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_rows() {
     let pages = [
@@ -86,6 +94,7 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
         kit_tab(),
         first_draw(),
         instrument_settings(),
+        arp_page(),
     ];
     for tracker in pages {
         let page = Screen::of(&tracker).header();

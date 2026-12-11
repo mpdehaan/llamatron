@@ -6,6 +6,7 @@
 use crate::fields::field::Field;
 use crate::pages::generators::generator_editor::views::View;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::pages::generators::generator_ref::TabledGeneratorRef;
 use crate::tables::generator_views::ShapeView;
 
 impl View for ShapeView {
@@ -13,6 +14,6 @@ impl View for ShapeView {
         let Some(generator_ref) = builder.generator_ref.clone() else {
             return Vec::new();
         };
-        builder.shape_fields(self.shape, &generator_ref)
+        builder.shape_fields(self.shape, &TabledGeneratorRef(generator_ref))
     }
 }

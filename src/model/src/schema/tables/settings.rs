@@ -101,7 +101,6 @@ impl Setting {
 /// What a setting's value is checked for, each named for what it checks; Anything is never refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {
-    ArpOffsets,
     Sound,
     BuiltIns,
     ChainNames,
@@ -138,38 +137,6 @@ pub enum Check {
     Mixer,
     Mixers,
 }
-
-pub static ARP_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generators::STEP, Check::TimeLength),
-    Setting::choice(
-        generators::ORDER,
-        &[
-            Plain::Text(generators::DOWN),
-            Plain::Text(file_format::StrumDirection::DOWN_UP),
-            Plain::Text(file_format::StepDirectionWords::RANDOM),
-            Plain::Text(generators::UP),
-            Plain::Text(generators::UP_DOWN),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(generators::OCTAVE_RANGE, 1, limits::MAX_OCTAVE_RANGE, errors::ERR_BAD_VALUE),
-    Setting::choice(
-        generators::OCTAVE_JUMP,
-        &[Plain::Text(generators::AFTER_CHORD), Plain::Text(generators::AFTER_EACH_NOTE)],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::checked(generators::OFFSETS, Check::ArpOffsets),
-    Setting::choice(
-        file_format::GENERATOR_RESTART,
-        &[
-            Plain::Text(file_format::GeneratorRestart::EveryClip.word()),
-            Plain::Text(file_format::GeneratorRestart::OnNewScene.word()),
-            Plain::Text(file_format::GeneratorRestart::WholeSong.word()),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
 
 pub static CHORDS_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),

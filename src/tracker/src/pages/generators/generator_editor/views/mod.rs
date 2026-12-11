@@ -10,7 +10,6 @@ mod guitar_bar;
 mod inherited_choice;
 mod number;
 mod octave;
-mod offsets;
 mod progression;
 mod restart;
 mod section;
@@ -90,7 +89,6 @@ pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
         SettingView::Track(view) => view,
         SettingView::Progression(view) => view,
         SettingView::GuitarBar(view) => view,
-        SettingView::Offsets(view) => view,
         SettingView::DriftValues(view) => view,
         SettingView::When(view) => view,
         SettingView::InheritedChoice(view) => view,

@@ -8,7 +8,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::MORPH_STYLE_CHOICES;
 use llamatron_model::objects::choices::pattern_order::PatternOrder;
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{
@@ -339,7 +339,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     assert!(title.contains(&labels::MSG_CLIP_CAPTION_WORD.to_uppercase()), "{title}");
     let first = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
-        let offsets = clip.built_in(generators::ARP)?.offsets()?;
+        let offsets = clip.built_in(generators::ARP)?.own(&OFFSETS)?;
         offsets.first().copied().flatten()
     };
     let unmoved = 0;

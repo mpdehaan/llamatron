@@ -85,11 +85,14 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     /// By default, a built-in generator is off and a generator of the set is on.
-    pub fn is_enabled(&self) -> bool {
-        match self.settings.own_switched_on() {
-            Some(on) => on,
-            None => !self.generator_ref.as_ref().is_some_and(GeneratorRef::is_built_in),
-        }
+    fn is_enabled(&self) -> bool {
+        let generator_ref = self.generator_ref.as_ref();
+        generator_ref.is_none_or(|generator_ref| generator_ref.is_enabled(&self.app.document))
+    }
+
+    /// The field that switches the generator on and off; none for a scene's or a clip's shapes, in no generator.
+    pub(super) fn enabled_field(&self) -> Option<Field> {
+        Some(self.generator_ref.as_ref()?.enabled_field(self.app))
     }
 
     pub(super) fn column_fields(&mut self, column: &'static ColumnView) -> Vec<Field> {
@@ -102,7 +105,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
 
     /// The labels of the generator's Enabled field, its Mode and the fields of every column, whichever mode shows it.
     pub(super) fn every_label(&mut self) -> Vec<String> {
-        let mut fields = vec![self.enabled_field()];
+        let mut fields: Vec<Field> = self.enabled_field().into_iter().collect();
         fields.extend(self.mode_fields());
         for column in self.view.columns {
             fields.extend(self.column_fields(column));
@@ -139,7 +142,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     pub fn tab(&mut self, label: &str) -> FieldTab {
-        let mut top = vec![self.enabled_field()];
+        let mut top: Vec<Field> = self.enabled_field().into_iter().collect();
         top.extend(self.mode_fields());
         let chosen = self.mode();
         let mut columns = Vec::new();

@@ -66,7 +66,7 @@ pub trait HasLayout<C = ()>: HasSettings {
 
     /// Its settings' words in the file, in its file's order.
     fn names() -> Vec<&'static str> {
-        Self::layout().filed_entries().map(|entry| entry.name).collect()
+        Self::layout().names()
     }
 }
 
@@ -306,7 +306,7 @@ pub struct ObjectLayout<O, C = ()> {
     tabs: Vec<SettingsTab>,
 }
 
-impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
+impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// One tab of one column, its entries in the file's order.
     pub fn column(label: &'static str, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
         ObjectLayout::columns(label, vec![(None, entries)])
@@ -339,11 +339,6 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
     ) -> ObjectLayout<O, C> {
         self.tabs.push(SettingsTab { label, columns });
         self
-    }
-
-    /// The object read from its data.
-    pub(crate) fn read(&self, data: &Data) -> O {
-        O::of(self.settings_of(data))
     }
 
     /// The object's settings read from its data, each as the data writes it; a value its key does not take takes the
@@ -379,11 +374,9 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
         self.filed_entries().filter_map(written).collect()
     }
 
-    /// The object's data: its heading, then its settings in the file's order.
-    pub(crate) fn data_of(&self, object: &O) -> Data {
-        let mut pairs = O::heading();
-        pairs.extend(self.written(object.settings()));
-        Data::map_of(pairs)
+    /// Its settings' words in the file, in its file's order.
+    pub fn names(&self) -> Vec<&'static str> {
+        self.filed_entries().map(|entry| entry.name).collect()
     }
 
     /// Each tab's label, and its columns, each headed or not, of the keys it shows.
@@ -412,6 +405,20 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
             Tab { label: place.label, bands: vec![ColumnGroup { columns: columns.collect() }] }
         };
         self.tabs.iter().map(tab).collect()
+    }
+}
+
+impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
+    /// The object read from its data.
+    pub(crate) fn read(&self, data: &Data) -> O {
+        O::of(self.settings_of(data))
+    }
+
+    /// The object's data: its heading, then its settings in the file's order.
+    pub(crate) fn data_of(&self, object: &O) -> Data {
+        let mut pairs = O::heading();
+        pairs.extend(self.written(object.settings()));
+        Data::map_of(pairs)
     }
 }
 

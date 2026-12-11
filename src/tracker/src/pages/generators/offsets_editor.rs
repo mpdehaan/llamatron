@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits an arpeggiator's offsets. A step without an offset is silent.
 
-use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::generators::arp::{MOST_OFFSET, MOST_OFFSET_STEPS, OFFSETS};
 use llamatron_strings::generator_texts::arp;
 use llamatron_strings::messages;
 
@@ -20,8 +21,6 @@ use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
 use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 6;
-const MAX_OFFSET: i64 = 24;
-const MAX_STEPS: usize = 16;
 const LINES_AROUND_GAUGE: usize = 7;
 const MAX_GAUGE_LEVELS: usize = 7;
 
@@ -33,12 +32,12 @@ const NO_OFFSET: i64 = 0;
 
 impl OffsetsEditor {
     fn store(&self, app: &mut App, offsets: Option<Vec<Option<i64>>>) {
-        self.generator_ref.change(app, |settings| settings.set_offsets(offsets));
+        self.generator_ref.change(app, |settings| settings.set(&OFFSETS, offsets));
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
         let settings = self.generator_ref.settings(&app.document);
-        let offsets = settings.and_then(|settings| settings.offsets());
+        let offsets = settings.and_then(|settings| settings.own(&OFFSETS));
         offsets.unwrap_or_default()
     }
 }
@@ -112,11 +111,11 @@ impl OneRow for OffsetsEditor {
     }
 
     fn max_value(&self) -> i64 {
-        MAX_OFFSET
+        MOST_OFFSET
     }
 
     fn max_steps(&self) -> usize {
-        MAX_STEPS
+        MOST_OFFSET_STEPS
     }
 
     fn insert(&self) -> &'static Binding {

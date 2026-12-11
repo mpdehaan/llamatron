@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
@@ -193,7 +194,7 @@ fn the_clip(written: &PlacedSettings<'_>) -> Data {
     written.in_part(pairs, SettingLevel::Clip)
 }
 
-/// The tables of every generator, by where their settings are written.
+/// The tables of every generator a table still describes, by where their settings are written.
 fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
     let mut tables = Vec::new();
     for entry in GENERATOR_REGISTRY {
@@ -207,8 +208,9 @@ fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
 }
 
 /// A value a described object's row offers, as the test writes it: a number at its lowest (held to 1 where that fits),
-/// its first choice, on, or a quarter for a setting of text that takes it, such as a length; None for any other text.
-fn row_sample<O: HasLayout<C>, C>(row: &SettingRow<O, C>) -> Option<Data> {
+/// its first choice, on, or a quarter for a setting of text that takes it on an object with nothing set, such as a
+/// length; None for any other text.
+fn row_sample<O: Clone + 'static, C>(row: &SettingRow<O, C>, blank: &O) -> Option<Data> {
     match &row.allowed {
         AllowedValues::Between(lowest, highest) => {
             Some(Data::whole((*lowest).max((*highest).min(1))))
@@ -219,11 +221,21 @@ fn row_sample<O: HasLayout<C>, C>(row: &SettingRow<O, C>) -> Option<Data> {
         AllowedValues::YesOrNo => Some(Data::Bool(true)),
         AllowedValues::Text => {
             let quarter = PlainValue::Text(A_QUARTER.to_string());
-            let new = &mut O::of(Settings::default());
+            let new = &mut blank.clone();
             row.value.store(new, &quarter).is_ok().then(|| Data::text(A_QUARTER))
         }
         _ => None,
     }
+}
+
+/// Each of an object's rows the test writes alone, at its place, with the value it is written at, a value of text tried
+/// on the object with nothing set.
+fn samples_of<O: Clone + 'static, C>(
+    place: SettingLevel,
+    rows: &[SettingRow<O, C>],
+    blank: &O,
+) -> Vec<(SettingLevel, &'static str, Data)> {
+    rows.iter().filter_map(|row| Some((place, row.setting?, row_sample(row, blank)?))).collect()
 }
 
 /// Each of a described object's rows the test writes alone, at its place, with the value it is written at.
@@ -231,11 +243,24 @@ fn rows_samples<O: HasLayout<C>, C>(
     place: SettingLevel,
     rows: &[SettingRow<O, C>],
 ) -> Vec<(SettingLevel, &'static str, Data)> {
-    rows.iter().filter_map(|row| Some((place, row.setting?, row_sample(row)?))).collect()
+    samples_of(place, rows, &O::of(Settings::default()))
+}
+
+/// Each declared setting of every generator whose kind's settings are declared, with the value it is written at.
+fn generator_samples() -> Vec<(SettingLevel, &'static str, Data)> {
+    let mut samples = Vec::new();
+    for entry in GENERATOR_REGISTRY {
+        let Some(blank) = GeneratorSettings::of_kind(entry.name) else { continue };
+        if let Some(layout) = blank.layout() {
+            samples.extend(samples_of(SettingLevel::Generator(entry.name), &layout.rows(), &blank));
+        }
+    }
+    samples
 }
 
 /// Every setting the test writes alone, by where it is written: each table's, and each of the song's, the track's, the
-/// scene's, the clip's, the pattern's and the instrument's declared settings, with the value it is written at.
+/// scene's, the clip's, the pattern's, the instrument's and the declared generators' settings, with the value it is
+/// written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
@@ -249,6 +274,7 @@ fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     samples.extend(rows_samples(SettingLevel::Clip, &ClipSlot::rows()));
     samples.extend(rows_samples(SettingLevel::Pattern, &Pattern::layout().rows()));
     samples.extend(rows_samples(SettingLevel::Instrument, &Instrument::layout().rows()));
+    samples.extend(generator_samples());
     samples
 }
 

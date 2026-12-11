@@ -8,15 +8,6 @@ use crate::file::constants::file_format;
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::settings::Plain;
 
-/// The choices of the field ArpOrder.
-pub static ARP_ORDER_CHOICES: &[Plain] = &[
-    Plain::Text(generators::UP),
-    Plain::Text(generators::DOWN),
-    Plain::Text(generators::UP_DOWN),
-    Plain::Text(file_format::StrumDirection::DOWN_UP),
-    Plain::Text(file_format::StepDirectionWords::RANDOM),
-];
-
 /// The choices of the field DriftPath.
 pub static DRIFT_PATH_CHOICES: &[Plain] = &[
     Plain::Text(file_format::StepDirectionWords::FORWARD),

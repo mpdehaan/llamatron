@@ -70,7 +70,7 @@ pub fn version_limits(letter: &str, value: &str) -> Option<(i64, i64)> {
 
 /// A drift with every setting at its default, for a drift a clip hears that the set does not hold.
 pub fn drift_at_defaults() -> GeneratorSettings {
-    GeneratorSettings::of_checked(tables::DRIFT_SETTINGS, &Data::Map(Vec::new()))
+    GeneratorSettings::of_checked(generators::DRIFT, &Data::Map(Vec::new()))
 }
 
 /// The DriftPath as a page shows and edits it: its word in the file, and only a word one of its values has.

@@ -31,7 +31,7 @@ use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::fracturing::PatternCopies;
-use crate::objects::generators::{generator_setting_table, GeneratorSettings};
+use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
@@ -231,8 +231,8 @@ impl Setlist {
             SetSectionWords::GROOVES => Item::Groove(Groove::from_data(data)?),
             SetSectionWords::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
-                let table = kind_of_section(other).and_then(generator_setting_table).unwrap_or(&[]);
-                Item::Generator(GeneratorSettings::from_data(table, data)?)
+                let kind = kind_of_section(other).unwrap_or_default();
+                Item::Generator(GeneratorSettings::from_data(kind, data)?)
             }
         })
     }

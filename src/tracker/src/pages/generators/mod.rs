@@ -5,6 +5,7 @@
 
 pub mod chain_editor;
 pub mod chords_editor;
+pub(crate) mod editors;
 pub mod generator_editor;
 pub mod generator_list_page;
 pub mod generator_ref;

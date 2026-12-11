@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
@@ -15,11 +16,18 @@ use llamatron_model::schema::tables::settings::{Described, Setting};
 
 use crate::document::history::Renames;
 use crate::document::Document;
+use crate::fields::field::Field;
+use crate::fields::field_builder::{build_tab, TargetContext};
+use crate::fields::layout::TabLayout;
+use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, TrackRef};
+use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
+use crate::pages::generators::editors;
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
+use crate::pages::generators::view_edit::switch_enabled;
 use crate::prelude::*;
 
 #[derive(Clone)]
@@ -110,33 +118,71 @@ impl GeneratorRef {
 }
 
 impl SettingsTarget for GeneratorRef {
+    type SettingId = SettingId;
+
+    fn setting_specs(&self) -> &'static [SettingSpec<GeneratorRef>] {
+        editors::SETTINGS
+    }
+
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        let settings = self.settings(document)?;
+        settings.layout()?.row(setting)?.value.own(&settings).into_data()
+    }
+
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let plain = PlainValue::of(value.as_ref());
+        // A page's controls offer only values the setting holds, so the generator's check passes them.
+        self.change_in(edited, |settings| {
+            match settings.layout().and_then(|layout| layout.row(setting)) {
+                Some(row) => row.value.store(settings, &plain),
+                None => Err(Refusal::wrong_kind()),
+            }
+        });
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        self.exists_in(document)
+    }
+
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let settings = self.settings(document)?;
+        let row = settings.layout()?.row(setting)?;
+        Some(RowFacts::of(&row, &settings, &(), &settings))
+    }
+}
+
+/// A generator whose kind its table still describes, its settings reached by their fields.
+#[derive(Clone)]
+pub(crate) struct TabledGeneratorRef(pub(crate) GeneratorRef);
+
+impl SettingsTarget for TabledGeneratorRef {
     type SettingId = GeneratorField;
 
     fn described(&self, field: GeneratorField) -> Option<&'static Described> {
-        field.described_in(self.schema())
+        field.described_in(self.0.schema())
     }
 
     fn shape_key(&self, shape: &str, part: &str) -> Option<GeneratorField> {
         GeneratorField::shape(shape, part)
     }
 
-    fn setting_specs(&self) -> &'static [SettingSpec<GeneratorRef>] {
+    fn setting_specs(&self) -> &'static [SettingSpec<TabledGeneratorRef>] {
         &[]
     }
 
     fn stored_value(&self, document: &Document, field: GeneratorField) -> Option<Data> {
-        let settings = self.settings(document)?;
+        let settings = self.0.settings(document)?;
         field.value().own(&settings).into_data()
     }
 
     fn write_in(&self, edited: &mut EditScope<'_>, field: GeneratorField, value: Option<Data>) {
         let plain = PlainValue::of(value.as_ref());
         // A page's controls offer only values the setting holds, so the generator's check passes them.
-        self.change_in(edited, |settings| field.value().store(settings, &plain));
+        self.0.change_in(edited, |settings| field.value().store(settings, &plain));
     }
 
     fn exists(&self, document: &Document) -> bool {
-        self.exists_in(document)
+        self.0.exists_in(document)
     }
 }
 
@@ -144,6 +190,30 @@ impl GeneratorRef {
     /// The generator's table of settings; empty for a kind no table describes.
     fn schema(&self) -> &'static [Setting] {
         self.kind().and_then(generator_setting_table).unwrap_or(&[])
+    }
+
+    /// Whether the generator plays: as it is written, else a built-in generator off and a generator of the set on.
+    pub fn is_enabled(&self, document: &Document) -> bool {
+        let written = self.settings(document).and_then(|settings| settings.own_switched_on());
+        written.unwrap_or(!self.is_built_in())
+    }
+
+    /// The field that switches the generator on and off.
+    pub fn enabled_field(&self, app: &App) -> Field {
+        let on = self.is_enabled(&app.document);
+        let generator_ref = self.clone();
+        Field::toggle(labels::MSG_ENABLED_LABEL, on)
+            .on_press(move |app| switch_enabled(app, &generator_ref, on))
+    }
+
+    /// The tab of a generator whose kind's settings are declared, as its layout places them, its Enabled at its top and
+    /// standing in for the tab's mark; None for a kind its table still describes.
+    pub fn declared_tab(&self, app: &App) -> Option<FieldTab> {
+        let placed = self.settings(&app.document)?.layout()?.placed().into_iter().next()?;
+        let mut tab = build_tab(TabLayout::placed(placed), &TargetContext { app, target: self });
+        tab.top = vec![self.enabled_field(app)];
+        tab.on = Some(self.is_enabled(&app.document));
+        Some(tab)
     }
 
     /// Changes the generator's settings in the set being edited; a refused change leaves them as they were.

@@ -8,7 +8,7 @@ use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::instrument_engine::InstrumentEngine;
-use llamatron_model::objects::generators::arp::ArpSettings;
+use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
 use llamatron_model::objects::named_choice::NamedChoice;
@@ -252,7 +252,7 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
     let song = tracker.app.document.song();
     let track = song.track(file_format::PatternRowWords::BASS)?;
-    track.built_in(generators::ARP)?.offsets()
+    track.built_in(generators::ARP)?.own(&OFFSETS)
 }
 
 #[test]

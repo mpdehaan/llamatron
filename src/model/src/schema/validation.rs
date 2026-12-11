@@ -385,11 +385,6 @@ pub(crate) fn checked(
         Check::GuitarBar => guitar_bar(value),
         Check::GuitarAccents => guitar_accents(value),
         Check::StepRow => step_row(value),
-        Check::ArpOffsets => refused_unless(
-            matches!(value, Data::List(_)),
-            errors::ERR_GENERATOR_BAD_OFFSETS,
-            named_as(problem_keys::PROBLEM),
-        ),
         Check::Mixers => refused_unless(
             value
                 .as_list()

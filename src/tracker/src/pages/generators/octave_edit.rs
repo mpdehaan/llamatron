@@ -10,7 +10,7 @@ use crate::document::settings::shown_octave;
 use crate::fields::field::Edit;
 use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::generator_editor::{octave_limits, view_behavior};
-use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::pages::generators::generator_ref::{GeneratorRef, TabledGeneratorRef};
 use crate::prelude::*;
 use crate::tables::generator_views::view_of;
 
@@ -33,7 +33,7 @@ pub fn edit_octave(
     };
     let octave = shown - shown_octave(app.document.setlist(), 0);
     let value = (octave != end.default).then_some(Data::whole(octave));
-    generator_ref.write(app, end.setting, value);
+    TabledGeneratorRef(generator_ref.clone()).write(app, end.setting, value);
     true
 }
 

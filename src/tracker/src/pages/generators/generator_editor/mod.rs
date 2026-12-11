@@ -9,7 +9,6 @@ mod view_fields;
 mod views;
 mod writing;
 
-use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
@@ -39,8 +38,6 @@ const MOST_SHAPE_PERCENT: i64 = 200;
 
 const MOST_DENSITY_PERCENT: i64 = 100;
 const MOST_SWELL_PERCENT: i64 = 200;
-
-const NEW_OFFSET_STEPS: usize = 8;
 
 #[derive(Clone)]
 pub struct GeneratorEditor {
@@ -130,11 +127,17 @@ impl FieldPageContent for GeneratorEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
+        if let Some(fields) = self.declared_rows(app) {
+            return fields.into_iter().map(|field| Node::Field(Box::new(field))).collect();
+        }
         let nodes = self.built(app, |editor, builder| editor.nodes(builder));
         nodes.unwrap_or_default()
     }
 
     fn every_label(&self, app: &App) -> Vec<String> {
+        if let Some(fields) = self.declared_rows(app) {
+            return fields.iter().map(Field::display_label).collect();
+        }
         let labels = self.built(app, |editor, builder| editor.every_label_in_rows(builder));
         labels.unwrap_or_default()
     }
@@ -144,16 +147,6 @@ impl FieldPageContent for GeneratorEditor {
     }
 }
 
-/// Gives an Arp with no offsets a row of steps left where they are, for its offsets editor to open on.
-fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef) {
-    let settings = generator_ref.settings(&app.document);
-    if settings.is_some_and(|settings| settings.offsets().is_some()) {
-        return;
-    }
-    let row = vec![Some(0); NEW_OFFSET_STEPS];
-    generator_ref.change(app, |settings| settings.set_offsets(Some(row)));
-}
-
 impl GeneratorEditor {
     /// The name the Generators page lists the generator's kind by.
     fn kind_label(&self) -> &'static str {
@@ -161,6 +154,20 @@ impl GeneratorEditor {
             .into_iter()
             .find(|(kind, ..)| *kind == self.kind)
             .map_or("", |(_, _, label)| label)
+    }
+
+    /// The fields of a generator whose kind's settings are declared, one under another: its Name, its Enabled, then its
+    /// tab's columns; None for a kind its table still describes, or where the set holds no such generator.
+    fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
+        let generator_ref = self.generator_ref();
+        if !generator_ref.exists(&app.document) {
+            return None;
+        }
+        let tab = generator_ref.declared_tab(app)?;
+        let mut fields = vec![Field::name(&self.name)];
+        fields.extend(tab.top);
+        fields.extend(tab.columns.into_iter().flat_map(|column| column.fields));
+        Some(fields)
     }
 
     /// What a build makes from the generator's settings, or None where the set holds no such generator.
@@ -188,7 +195,8 @@ impl GeneratorEditor {
     }
 
     fn rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let mut fields = vec![Field::name(&self.name), builder.enabled_field()];
+        let mut fields = vec![Field::name(&self.name)];
+        fields.extend(builder.enabled_field());
         fields.extend(builder.mode_fields());
         let chosen = builder.mode();
         for column in builder.view.columns {

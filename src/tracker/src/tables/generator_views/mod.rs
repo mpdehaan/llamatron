@@ -5,7 +5,6 @@
 //! own, listed by the generator's name. Constants kept by hand, in the layout a generator first wrote them in.
 
 pub mod accompaniment;
-pub mod arp;
 pub mod chords;
 pub mod drift;
 pub mod hocket;
@@ -21,7 +20,6 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
-use self::arp::ARP;
 use self::chords::CHORDS;
 use self::drift::DRIFT;
 use self::hocket::HOCKET;
@@ -104,12 +102,6 @@ pub struct GuitarBarView {
     pub label: &'static str,
 }
 
-/// An Arp's row of offsets, edited in its own editor: its label.
-#[derive(Debug)]
-pub struct OffsetsView {
-    pub label: &'static str,
-}
-
 /// A drift's table of values.
 #[derive(Debug)]
 pub struct DriftValuesView;
@@ -176,7 +168,6 @@ pub enum SettingView {
     Track(TrackView),
     Progression(ProgressionView),
     GuitarBar(GuitarBarView),
-    Offsets(OffsetsView),
     DriftValues(DriftValuesView),
     When(WhenView),
     InheritedChoice(InheritedChoiceView),
@@ -246,7 +237,6 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 
 /// Each generator kind's view, by the kind's name.
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
-    (generators::ARP, &ARP),
     (generators::CHORDS, &CHORDS),
     (generators::DRIFT, &DRIFT),
     (generators::ACCOMPANIMENT, &ACCOMPANIMENT),

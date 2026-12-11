@@ -5,14 +5,11 @@
 
 use std::rc::Rc;
 
-use llamatron_core::data::Data;
-use llamatron_model::objects::generators::field::GeneratorField;
-
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::generator_editor::view_behavior;
-use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::pages::generators::generator_ref::{GeneratorRef, TabledGeneratorRef};
 use crate::pages::generators::octave_edit::edit_octave;
 use crate::prelude::*;
 use crate::tables::generator_views::SettingView;
@@ -48,7 +45,7 @@ impl ViewEdit {
         }
         let mode = self.generator_ref.mode(app, self.kind);
         if let Some((setting, value)) = view.written(edit, mode.as_deref()) {
-            self.generator_ref.write(app, setting, value);
+            TabledGeneratorRef(self.generator_ref.clone()).write(app, setting, value);
         }
     }
 }
@@ -57,11 +54,10 @@ pub(crate) fn with_view_handlers(field: Field, view_edit: ViewEdit) -> Field {
     with_edit_handlers(field, Rc::new(move |app: &mut App, edit: &Edit| view_edit.edit(app, edit)))
 }
 
+/// Switches a generator off where it is on and on where it is off, written only where it differs from what its kind of
+/// holder plays: a built-in generator off, a generator of the set on.
 pub(crate) fn switch_enabled(app: &mut App, generator_ref: &GeneratorRef, on: bool) {
-    let value = if generator_ref.is_built_in() {
-        (!on).then_some(Data::Bool(true))
-    } else {
-        on.then_some(Data::Bool(false))
-    };
-    generator_ref.write(app, GeneratorField::SwitchedOn, value);
+    let plays_left_out = !generator_ref.is_built_in();
+    let written = (on == plays_left_out).then_some(!on);
+    generator_ref.change(app, |settings| settings.set_switched_on(written));
 }

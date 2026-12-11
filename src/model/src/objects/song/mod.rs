@@ -30,7 +30,7 @@ use crate::file::constants::file_format::{InstrumentKind, SetSectionWords, DRAW_
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::clip::ClipSlot;
 use crate::objects::fracturing::PatternCopies;
-use crate::objects::generators::{generator_setting_table, known_settings};
+use crate::objects::generators::known_settings;
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, KIND, TRACK};
 use crate::objects::named_list::{move_named, sort_named};
 use crate::objects::rename::{rename_named, Rename};
@@ -82,8 +82,9 @@ pub(crate) fn built_ins_passed_over(data: &Data, name: &str) -> Data {
             let built_in = GENERATOR_REGISTRY
                 .iter()
                 .any(|entry| entry.built_in_place.is_some() && Some(entry.name) == kind.as_str());
-            match (built_in, kind.as_str().and_then(generator_setting_table), &settings) {
-                (true, Some(table), Data::Map(_)) => (kind, known_settings(table, &settings)),
+            let known = kind.as_str().and_then(|kind| known_settings(kind, &settings));
+            match (built_in, known, &settings) {
+                (true, Some(known), Data::Map(_)) => (kind, known),
                 _ => (kind, settings),
             }
         })

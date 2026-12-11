@@ -21,5 +21,6 @@ pub mod set_section;
 pub mod shape;
 pub mod step_direction;
 pub mod step_dot;
+pub mod time_lengths;
 pub mod visualizer;
 pub mod written_chord;

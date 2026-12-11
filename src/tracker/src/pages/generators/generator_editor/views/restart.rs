@@ -4,10 +4,11 @@
 //! A field that chooses when a generator restarts.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{GeneratorRestart, RESTARTS};
+use llamatron_model::file::constants::file_format::RESTARTS;
+use llamatron_model::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::named_choice::shown_name_of;
 
+use crate::document::settings::named_in;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::writing::data_text;
@@ -16,8 +17,7 @@ use crate::prelude::*;
 use crate::tables::generator_views::RestartView;
 
 fn restart_name(word: &str) -> String {
-    let name = shown_name_of::<GeneratorRestart>(word);
-    name.unwrap_or(word).to_string()
+    named_in(GENERATOR_RESTART_NAMES, word)
 }
 
 impl View for RestartView {
