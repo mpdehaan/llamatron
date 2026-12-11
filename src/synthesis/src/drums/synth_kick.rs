@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The synth kick: an oscillator swept down through its own envelope.
 
-use super::{clip, length, Phase, Strike, HIGHEST_SHARE, T60};
+use super::{clip, length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
 use crate::dsp::{Biquad, BUTTERWORTH_Q, HALF, OCTAVE, SQUARED};
 
 /// The synth kick's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; the
@@ -27,7 +27,7 @@ const SYNTH_KICK_VELOCITY_LEVEL: f64 = 0.2;
 const SYNTH_KICK_MOST_DRIVE: f64 = 9.0;
 
 /// The synth kick: a morphing wave whose pitch falls by octaves through a low pass that falls with it.
-pub(super) fn synth_kick(strike: &Strike) -> Vec<f64> {
+pub(super) fn synth_kick(strike: &DrumHitInputs) -> Vec<f64> {
     let rate = strike.rate;
     let f0 = SYNTH_KICK_LOWEST_HERTZ
         * (SYNTH_KICK_HIGHEST_HERTZ / SYNTH_KICK_LOWEST_HERTZ).powf(strike.pitch)
@@ -37,7 +37,7 @@ pub(super) fn synth_kick(strike: &Strike) -> Vec<f64> {
     let tau = SYNTH_KICK_QUICKEST_FALL + SYNTH_KICK_FALL_TIME_SPAN * strike.sweep.powi(SQUARED);
     let curve = 1.0 - SYNTH_KICK_MOST_BEND * (strike.shape / HALF).min(1.0);
     let lowest = (SYNTH_KICK_LOW_PASS_PITCHES * f0).max(SYNTH_KICK_LOW_PASS_LOWEST_HERTZ);
-    let mut phase = Phase::new(rate);
+    let mut phase = PhaseAccumulator::new(rate);
     let mut filter = Biquad::low_pass(SYNTH_KICK_LOW_PASS_TOP_HERTZ, BUTTERWORTH_Q, rate);
     let mut body = Vec::with_capacity(length(decay, rate));
     for place in 0..length(decay, rate) {

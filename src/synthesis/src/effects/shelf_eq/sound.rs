@@ -33,7 +33,7 @@ const CORNER_SPREAD: f64 = 0.02;
 const TURNED: [Knob; 4] = [Knob::LowFreq, Knob::LowGain, Knob::HighFreq, Knob::HighGain];
 
 /// One shelf as its place chooses it: its end, its keys, its steps and its knobs.
-struct ShelfSettings {
+struct CompiledShelf {
     end: End,
     band: ShelfBand,
     steps: FrequencySteps,
@@ -41,7 +41,7 @@ struct ShelfSettings {
     gain: Knob,
 }
 
-const LOW: ShelfSettings = ShelfSettings {
+const LOW: CompiledShelf = CompiledShelf {
     end: End::Under,
     band: LOW_BAND,
     steps: LOW_STEPS,
@@ -49,7 +49,7 @@ const LOW: ShelfSettings = ShelfSettings {
     gain: Knob::LowGain,
 };
 
-const HIGH: ShelfSettings = ShelfSettings {
+const HIGH: CompiledShelf = CompiledShelf {
     end: End::Over,
     band: HIGH_BAND,
     steps: HIGH_STEPS,
@@ -111,7 +111,7 @@ struct Shelf {
 }
 
 impl Shelf {
-    fn compiled(effect: &ShelfEqEffect, settings: &ShelfSettings, rate: f64) -> Shelf {
+    fn compiled(effect: &ShelfEqEffect, settings: &CompiledShelf, rate: f64) -> Shelf {
         let firm = effect.get(settings.band.slope) == FIRM_SLOPE;
         Shelf {
             end: settings.end,
@@ -218,7 +218,7 @@ impl ShelfEq {
         self.high.set(high, self.rate);
     }
 
-    fn level_of(&self, settings: &ShelfSettings) -> ShelfLevel {
+    fn level_of(&self, settings: &CompiledShelf) -> ShelfLevel {
         let hertz = settings.steps.hertz_at(self.knobs.place(settings.frequency));
         ShelfLevel {
             decibels: decibels_at(self.knobs.place(settings.gain)),

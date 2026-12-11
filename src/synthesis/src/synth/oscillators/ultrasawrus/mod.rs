@@ -10,10 +10,10 @@ pub mod text;
 
 use llamatron_core::editing::word::ClosedSet;
 
-use self::settings::{Chorus, Saws, Width};
+use self::settings::{ChorusAmount, Saws, Width};
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting};
 
 pub static SAWS: Setting = Setting::new(
     spec::SAWS,
@@ -36,7 +36,7 @@ pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 pub static CHORUS: Setting = Setting::new(
     spec::CHORUS,
     text::MSG_CHORUS,
-    Control::choice(Chorus::WORDS, &text::MSG_CHORUS_NAMES),
+    Control::choice(ChorusAmount::WORDS, &text::MSG_CHORUS_NAMES),
     Preset::Text(spec::OFF),
 );
 
@@ -46,7 +46,7 @@ pub static ULTRASAWRUS: Part = Part {
     settings: &[&SAWS, &SPREAD, &WIDTH, &LOW_CUT, &OCTAVE_UP, &OCTAVE_DOWN, &SUB, &DRIVE, &CHORUS],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(8))],
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[
             spec::PITCH,

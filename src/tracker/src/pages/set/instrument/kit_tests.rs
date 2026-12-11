@@ -8,7 +8,7 @@ use llamatron_model::file::constants::file_format::{InstrumentSetting, SectionKi
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
-use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceSetting};
+use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceWords};
 use llamatron_synthesis::constants::spec::{self, DRUMS};
 use llamatron_synthesis::synth::oscillators::text::{MSG_LEVEL, MSG_NOTE};
 
@@ -76,7 +76,7 @@ fn a_voices_settings_are_changed_in_the_columns_beside_it() {
     assert_eq!(model, Some(Data::text(spec::GATED)));
     go_right_to(&mut tracker, PAN);
     press(&mut tracker, &ValueField::LESS);
-    let pan = snare_setting(&tracker, KitVoiceSetting::PAN);
+    let pan = snare_setting(&tracker, KitVoiceWords::PAN);
     assert_eq!(pan, Some(Data::Whole(-1)));
 }
 
@@ -89,7 +89,7 @@ fn a_voices_level_steps_by_one_and_its_note_shows_its_name_with_its_number() {
     press(&mut tracker, &ValueField::MORE);
     let stepped = snare_setting(&tracker, spec::LEVEL).and_then(|level| level.as_i64());
     assert_eq!(stepped, level.map(|level| level + 1));
-    let note = snare_setting(&tracker, KitVoiceSetting::NOTE).and_then(|note| note.as_i64());
+    let note = snare_setting(&tracker, KitVoiceWords::NOTE).and_then(|note| note.as_i64());
     let shown = note.map(|note| note_text(tracker.app.document.setlist(), note));
     assert_eq!(Screen::of(&tracker).value_beside(MSG_NOTE), shown);
 }
@@ -106,7 +106,7 @@ fn a_voice_is_renamed_and_its_row_in_the_pattern_with_it() {
         tracker.press(&letter.to_string());
     }
     tracker.press(keys::ENTER);
-    let name = snare_setting(&tracker, KitVoiceSetting::NAME);
+    let name = snare_setting(&tracker, KitVoiceWords::NAME);
     assert_eq!(name, Some(Data::text(FOO)));
     press(&mut tracker, &ValueField::CLEAR);
     assert!(Screen::of(&tracker).shows(SNARE));

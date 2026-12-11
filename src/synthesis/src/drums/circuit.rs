@@ -4,7 +4,7 @@
 //! What the drums after the 1983 machine's circuits share: a strike rendered at four times the rate, a fall that speeds
 //! up until it stops, and a rounded triangle.
 
-use super::{Phase, Strike};
+use super::{DrumHitInputs, PhaseAccumulator};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::DECIBEL_BASE;
 
@@ -24,8 +24,8 @@ const DECIBELS_A_TENFOLD: f64 = 20.0;
 const SHUT: f64 = 0.23;
 
 /// A strike at the high rate.
-pub(super) fn faster(strike: &Strike) -> Strike {
-    Strike { rate: strike.rate * FASTER, ..*strike }
+pub(super) fn faster(strike: &DrumHitInputs) -> DrumHitInputs {
+    DrumHitInputs { rate: strike.rate * FASTER, ..*strike }
 }
 
 /// A hit brought down from the high rate.
@@ -64,7 +64,7 @@ impl HeldFall {
 }
 
 /// A triangle rounded by a pair of diodes, a little unlike on its two sides.
-pub(super) fn rounded_triangle(phase: &mut Phase, hertz: f64, push: f64) -> f64 {
+pub(super) fn rounded_triangle(phase: &mut PhaseAccumulator, hertz: f64, push: f64) -> f64 {
     let triangle = std::f64::consts::FRAC_2_PI * phase.next(hertz).sin().asin();
     ((triangle * push + LEAN).tanh() - LEAN.tanh()) / push.tanh()
 }

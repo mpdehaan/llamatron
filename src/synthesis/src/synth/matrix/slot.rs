@@ -7,7 +7,7 @@
 use super::text;
 use crate::constants::file_format::MATRIX_POLARITIES;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Read, Setting};
 
 /// How far a slot's Amount reaches either way, in percent.
 pub const MOST_AMOUNT: i64 = 100;
@@ -61,6 +61,6 @@ pub static SLOT: Part = Part {
     settings: &[&SOURCE, &VIA, &DESTINATION, &POLARITY, &AMOUNT],
     layout: Layout::InOrder,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

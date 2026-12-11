@@ -14,11 +14,11 @@ use super::{DRIVEN_BY, TONE};
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::oscillators::grain::GRAIN;
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::{column, oscillators_tab, CompiledOscillators, OscillatorSettings};
 
 /// The tones, from a square to noise, by their letters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tone {
+pub enum GlitchTone {
     A,
     B,
     C,
@@ -31,9 +31,19 @@ pub enum Tone {
     J,
 }
 
-impl ClosedSet for Tone {
-    const ALL: &'static [Tone] =
-        &[Tone::A, Tone::B, Tone::C, Tone::D, Tone::E, Tone::F, Tone::G, Tone::H, Tone::I, Tone::J];
+impl ClosedSet for GlitchTone {
+    const ALL: &'static [GlitchTone] = &[
+        GlitchTone::A,
+        GlitchTone::B,
+        GlitchTone::C,
+        GlitchTone::D,
+        GlitchTone::E,
+        GlitchTone::F,
+        GlitchTone::G,
+        GlitchTone::H,
+        GlitchTone::I,
+        GlitchTone::J,
+    ];
     const WORDS: &'static [&'static str] = &LETTERS;
 }
 
@@ -71,18 +81,18 @@ impl ClosedSet for Driver {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GlitchComputerSettings {
-    tone: Chosen<Tone>,
+pub struct GlitchComputerOscillators {
+    tone: Chosen<GlitchTone>,
     driven_by: Chosen<Driver>,
     grain: Whole,
 }
 
-impl GlitchComputerSettings {
-    pub fn tone(&self) -> Tone {
+impl GlitchComputerOscillators {
+    pub fn tone(&self) -> GlitchTone {
         self.tone.played()
     }
 
-    pub fn set_tone(&mut self, tone: Option<Tone>) -> Result<(), Refusal> {
+    pub fn set_tone(&mut self, tone: Option<GlitchTone>) -> Result<(), Refusal> {
         self.tone.set(tone)
     }
 
@@ -104,9 +114,9 @@ impl GlitchComputerSettings {
     }
 }
 
-impl SavedObject for GlitchComputerSettings {
-    fn from_data(data: &Data) -> GlitchComputerSettings {
-        GlitchComputerSettings {
+impl SavedObject for GlitchComputerOscillators {
+    fn from_data(data: &Data) -> GlitchComputerOscillators {
+        GlitchComputerOscillators {
             tone: Chosen::read(&TONE, data),
             driven_by: Chosen::read(&DRIVEN_BY, data),
             grain: Whole::read(&GRAIN, data),
@@ -121,8 +131,8 @@ impl SavedObject for GlitchComputerSettings {
         part_data(spec::GLITCH_COMPUTER, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<GlitchComputerSettings, ()>> {
-        type Computer = GlitchComputerSettings;
+    fn tabs(&self) -> Vec<Tab<GlitchComputerOscillators, ()>> {
+        type Computer = GlitchComputerOscillators;
         let rows = vec![
             self.tone.row(|computer: &Computer| &computer.tone, Computer::set_tone),
             self.driven_by.row(|computer: &Computer| &computer.driven_by, Computer::set_driven_by),
@@ -132,8 +142,8 @@ impl SavedObject for GlitchComputerSettings {
     }
 }
 
-impl OscillatorSettings for GlitchComputerSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for GlitchComputerOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 }
@@ -154,17 +164,18 @@ mod tests {
                 (spec::GRAIN, Data::whole(coarse)),
             ],
         );
-        a_round_trip_keeps_what_is_set::<GlitchComputerSettings>(&driven);
+        a_round_trip_keeps_what_is_set::<GlitchComputerOscillators>(&driven);
         let defaults = part_of(spec::GLITCH_COMPUTER, &[(spec::TONE, Data::text(spec::TONE_D))]);
         assert_eq!(
-            GlitchComputerSettings::from_data(&defaults).to_data(),
+            GlitchComputerOscillators::from_data(&defaults).to_data(),
             part_of(spec::GLITCH_COMPUTER, &[])
         );
     }
 
     #[test]
     fn glitch_computers_grain_refuses_a_number_it_does_not_offer() {
-        let mut computer = GlitchComputerSettings::from_data(&part_of(spec::GLITCH_COMPUTER, &[]));
+        let mut computer =
+            GlitchComputerOscillators::from_data(&part_of(spec::GLITCH_COMPUTER, &[]));
         let (offered, not_offered) = (64, 65);
         assert!(computer.set_grain(Some(offered)).is_ok());
         assert!(computer.set_grain(Some(not_offered)).is_err());

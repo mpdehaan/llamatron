@@ -16,7 +16,7 @@ use crate::synth::modulators::{slot_tab, ON};
 /// A Snail's settings as its sound reads them: its weightings, each a share from -1 to 1, and about how long a trip of
 /// each lane takes, in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SnailSettings {
+pub struct CompiledSnail {
     pub weightings: [f64; WEIGHTED_COUNT],
     pub trips: [Option<f64>; CIRCUIT_COUNT],
 }
@@ -76,9 +76,9 @@ impl SnailModulator {
     }
 
     /// Its settings as its sound reads them.
-    pub fn settings(&self) -> SnailSettings {
+    pub fn settings(&self) -> CompiledSnail {
         let weighting = |held: &Whole| held.as_read().clamp(-1.0, 1.0);
-        SnailSettings {
+        CompiledSnail {
             weightings: [weighting(&self.slow), weighting(&self.slower)],
             trips: std::array::from_fn(|lane| Some(self.speeds[lane].as_read() * LANES[lane].1)),
         }

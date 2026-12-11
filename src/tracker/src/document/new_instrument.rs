@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentRole, InstrumentSetting,
 };
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_synthesis::constants::file_format::{DrumMachine, PartSetting, SoundSetting};
+use llamatron_synthesis::constants::file_format::{DrumMachine, PartWords, SoundWords};
 
 use crate::tables::sounds::{first_engine, KIT_ENGINE};
 
@@ -20,9 +20,9 @@ pub fn new_instrument(kind: TrackKind) -> Data {
         TrackKind::Kit => KIT_ENGINE,
         TrackKind::Normal | TrackKind::Drum => first_engine(role),
     };
-    let mut sound = Data::map_of(vec![(SoundSetting::ENGINE, Data::text(engine))]);
+    let mut sound = Data::map_of(vec![(SoundWords::ENGINE, Data::text(engine))]);
     if kind == TrackKind::Drum {
-        sound.set(PartSetting::MACHINE, Data::text(DrumMachine::KICK));
+        sound.set(PartWords::MACHINE, Data::text(DrumMachine::KICK));
     }
     Data::map_of(vec![
         (InstrumentSetting::ROLE, Data::text(role)),

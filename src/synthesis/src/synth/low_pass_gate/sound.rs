@@ -28,7 +28,7 @@ use crate::dsp::{
 use crate::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::synth::photocell::{self, Cell, CellSettings, Lit};
+use crate::synth::photocell::{self, CellLighting, Photocell, PhotocellSettings};
 use crate::values::word;
 
 /// The cell's light as conductance: how sharply it opens with the lamp's brightness, its resistance lit and dark, and the
@@ -92,7 +92,7 @@ pub struct GateState {
 }
 
 /// A low-pass gate as a patch compiles it.
-pub struct GatePart {
+pub struct CompiledGate {
     pub mode: GateMode,
     pub trigger: GateTrigger,
     damping: f64,
@@ -103,7 +103,7 @@ pub struct GatePart {
     ping_samples: f64,
     rate: f64,
     /// The gate's own vactrol, answering a flash or a held lamp.
-    cell: Cell,
+    cell: Photocell,
     /// How far a sample moves the light toward a brighter or a dimmer envelope: the cell's rise and its fall.
     rise_share: f64,
     fall_share: f64,
@@ -131,10 +131,10 @@ impl GateLight {
     }
 
     /// How the gate's own cell is lit: held while the key is on Gate, else struck by a flash.
-    fn lit(self) -> Lit {
+    fn lit(self) -> CellLighting {
         match self {
-            GateLight::Key => Lit::WhileHeld,
-            _ => Lit::ByFlash,
+            GateLight::Key => CellLighting::WhileHeld,
+            _ => CellLighting::ByFlash,
         }
     }
 }
@@ -151,7 +151,7 @@ pub enum GateSignal {
 /// sound it is fed, its resonance, Response, Age, Stability and Memory as shares, its flash and ping in seconds, and
 /// its open cutoff in hertz with its key tracking as a share.
 #[derive(Clone, Copy, Debug)]
-pub struct GateSettings {
+pub struct GateValues {
     pub light: GateLight,
     pub mode: GateMode,
     pub signal: GateSignal,
@@ -166,9 +166,9 @@ pub struct GateSettings {
     pub key_track: f64,
 }
 
-impl GatePart {
+impl CompiledGate {
     /// A gate from its spec, as the place it stands in reads it, or None for a spec of another type.
-    pub fn compiled(spec: &Data, rate: f64) -> Option<GatePart> {
+    pub fn compiled(spec: &Data, rate: f64) -> Option<CompiledGate> {
         // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
         match word(spec, spec::TYPE, spec::NONE) {
             named if named == super::IN_FILTER.name => {
@@ -180,12 +180,12 @@ impl GatePart {
     }
 
     /// A gate from its settings as its sound reads them, at a sample rate.
-    pub fn of(settings: GateSettings, rate: f64) -> GatePart {
+    pub fn of(settings: GateValues, rate: f64) -> CompiledGate {
         let resonance = settings.resonance.clamp(0.0, 1.0);
         let (rise, fall) = photocell::cell_times(settings.response, settings.age);
         let (rested_rise, rested_fall) = photocell::rested_times(settings.response);
         // The gate's own cell is struck by a flash as long as its Trigger time, or held while the key is on Gate.
-        let cell = Cell::of(&CellSettings {
+        let cell = Photocell::of(&PhotocellSettings {
             rise: rested_rise,
             fall: rested_fall,
             age: settings.age,
@@ -194,7 +194,7 @@ impl GatePart {
             lit: settings.light.lit(),
             flash: settings.flash,
         });
-        GatePart {
+        CompiledGate {
             mode: settings.mode,
             trigger: settings.light.trigger(),
             damping: 1.0 / (LEAST_GATE_Q + resonance * (MOST_GATE_Q - LEAST_GATE_Q)),
@@ -319,10 +319,10 @@ mod tests {
     const OPENED: f64 = 0.5;
 
     /// A gate in the Amp's place, which offers every Mode, written as a set holds it.
-    fn gate(pairs: &[(&str, Data)]) -> GatePart {
+    fn gate(pairs: &[(&str, Data)]) -> CompiledGate {
         let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_AMP.name.into())];
         all.extend(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())));
-        GatePart::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
+        CompiledGate::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.

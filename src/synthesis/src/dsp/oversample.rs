@@ -42,12 +42,12 @@ const COEFFICIENTS: [f64; COEFFICIENT_COUNT] = [
 
 /// One direction's two all-pass chains: each stage's last input and output, in the coefficients' order.
 #[derive(Clone, Copy, Debug, Default)]
-struct Chains {
+struct AllpassPair {
     inputs: [f64; COEFFICIENT_COUNT],
     outputs: [f64; COEFFICIENT_COUNT],
 }
 
-impl Chains {
+impl AllpassPair {
     /// Two samples through the two chains, the first through the even coefficients and the second through the odd, each
     /// stage a first-order all-pass in the doubled rate's square.
     #[inline]
@@ -71,8 +71,8 @@ impl Chains {
 /// What one part's oversampling keeps: the interpolator's chains and the decimator's.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Halfband {
-    up_chains: Chains,
-    down_chains: Chains,
+    up_chains: AllpassPair,
+    down_chains: AllpassPair,
 }
 
 impl Halfband {
@@ -247,12 +247,12 @@ mod tests {
     use crate::dsp::testing::{decibels, sine, RATE, TENTH_SECOND};
 
     /// What both halfbands do: make a sample two at twice the rate, and two one again.
-    trait Doubling: Default {
+    trait RateDoubler: Default {
         fn up(&mut self, input: f64) -> (f64, f64);
         fn down(&mut self, first: f64, second: f64) -> f64;
     }
 
-    impl Doubling for Halfband {
+    impl RateDoubler for Halfband {
         fn up(&mut self, input: f64) -> (f64, f64) {
             Halfband::up(self, input)
         }
@@ -261,7 +261,7 @@ mod tests {
         }
     }
 
-    impl Doubling for LinearHalfband {
+    impl RateDoubler for LinearHalfband {
         fn up(&mut self, input: f64) -> (f64, f64) {
             LinearHalfband::up(self, input)
         }
@@ -272,7 +272,7 @@ mod tests {
 
     /// A sine's level through a halfband up and down, by the settled stretch's RMS, since a sine of few samples a cycle
     /// rarely lands one on its peak.
-    fn level_through<Doubler: Doubling>(frequency: f64) -> f64 {
+    fn level_through<Doubler: RateDoubler>(frequency: f64) -> f64 {
         let mut halfband = Doubler::default();
         let (samples, settled) = (TENTH_SECOND + TENTH_SECOND, TENTH_SECOND);
         let mut power = 0.0;

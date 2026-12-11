@@ -26,7 +26,7 @@ pub struct OnePoleSplit {
 
 /// What a one-pole gives: what lies under its corner and what lies over it, which add up to its input.
 #[derive(Clone, Copy, Debug)]
-pub struct Split {
+pub struct OnePoleOutputs {
     pub low: f64,
     pub high: f64,
 }
@@ -34,12 +34,12 @@ pub struct Split {
 impl OnePoleSplit {
     /// One sample split at the corner whose integrator gain is given.
     #[inline]
-    pub fn process(&mut self, input: f64, gain: f64) -> Split {
+    pub fn process(&mut self, input: f64, gain: f64) -> OnePoleOutputs {
         let share = gain / (1.0 + gain);
         let step = (input - self.state) * share;
         let low = step + self.state;
         self.state = flushed(low + step);
-        Split { low, high: input - low }
+        OnePoleOutputs { low, high: input - low }
     }
 
     pub fn reset(&mut self) {
@@ -106,13 +106,13 @@ mod tests {
 
     /// Which of the filter's outputs a test hears.
     #[derive(Clone, Copy, PartialEq, Eq)]
-    enum Output {
+    enum SvfOutput {
         Low,
         High,
     }
 
     /// The level in decibels of a steady sine through a low or high output, once settled.
-    fn level(hertz: f64, corner: f64, heard: Output) -> f64 {
+    fn level(hertz: f64, corner: f64, heard: SvfOutput) -> f64 {
         let coefficients = SvfCoefficients::new(integrator_gain(corner, RATE), 1.0 / BUTTERWORTH_Q);
         let mut filter = Svf::default();
         let (mut before, mut after) = (0.0, 0.0);
@@ -120,8 +120,8 @@ mod tests {
             let input = sine(hertz, 1.0, place);
             let outputs = filter.process(input, &coefficients);
             let out = match heard {
-                Output::Low => outputs.low,
-                Output::High => outputs.high,
+                SvfOutput::Low => outputs.low,
+                SvfOutput::High => outputs.high,
             };
             if place >= HALF_SECOND {
                 before += input * input;
@@ -138,9 +138,9 @@ mod tests {
         let corner = 1_000.0;
         let (under, over) = (100.0, 10_000.0);
         let (half_power, near) = (-3.01, 0.05);
-        assert!((level(corner, corner, Output::Low) - half_power).abs() < near);
-        assert!((level(corner, corner, Output::High) - half_power).abs() < near);
-        assert!(level(under, corner, Output::Low).abs() < near);
-        assert!(level(over, corner, Output::High).abs() < near);
+        assert!((level(corner, corner, SvfOutput::Low) - half_power).abs() < near);
+        assert!((level(corner, corner, SvfOutput::High) - half_power).abs() < near);
+        assert!(level(under, corner, SvfOutput::Low).abs() < near);
+        assert!(level(over, corner, SvfOutput::High).abs() < near);
     }
 }

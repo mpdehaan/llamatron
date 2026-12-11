@@ -158,7 +158,7 @@ fn effect_block(name: &str, bypass: Bypass) -> Data {
 
 /// A value written to a setting of an effect on the Effects tab, as the edit that writes it and the value it plays.
 struct Written {
-    entry: &'static effects::Entry,
+    entry: &'static effects::EffectEntry,
     setting: &'static str,
     /// The row of the effect's object that stores it.
     key: RowIndex,

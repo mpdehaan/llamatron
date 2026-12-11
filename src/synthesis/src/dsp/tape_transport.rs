@@ -6,11 +6,11 @@
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_4, PI, TAU};
 
 use crate::dsp::delay_line::DelayLine;
-use crate::dsp::resample::Sides;
+use crate::dsp::resample::StereoPair;
 use crate::dsp::{Biquad, Random};
 
 /// How many times a second each part turns.
-pub struct Machine {
+pub struct TransportRates {
     reel: f64,
     roller: f64,
     capstan: f64,
@@ -19,14 +19,14 @@ pub struct Machine {
     belt_share: f64,
 }
 
-pub static STUDIO_REEL: Machine =
-    Machine { reel: 0.67, roller: 2.43, capstan: 4.85, belt: 1.0, belt_share: 0.0 };
-pub static HOME_REEL: Machine =
-    Machine { reel: 0.6, roller: 2.0, capstan: 7.6, belt: 1.0, belt_share: 0.0 };
-pub static CASSETTE: Machine =
-    Machine { reel: 0.5, roller: 1.5, capstan: 6.3, belt: 0.9, belt_share: 0.1 };
-pub static PORTABLE: Machine =
-    Machine { reel: 0.45, roller: 1.9, capstan: 7.6, belt: 1.1, belt_share: 0.4 };
+pub static STUDIO_REEL: TransportRates =
+    TransportRates { reel: 0.67, roller: 2.43, capstan: 4.85, belt: 1.0, belt_share: 0.0 };
+pub static HOME_REEL: TransportRates =
+    TransportRates { reel: 0.6, roller: 2.0, capstan: 7.6, belt: 1.0, belt_share: 0.0 };
+pub static CASSETTE: TransportRates =
+    TransportRates { reel: 0.5, roller: 1.5, capstan: 6.3, belt: 0.9, belt_share: 0.1 };
+pub static PORTABLE: TransportRates =
+    TransportRates { reel: 0.45, roller: 1.9, capstan: 7.6, belt: 1.1, belt_share: 0.4 };
 
 /// The most the pitch moves, as a share of it.
 const MOST_WOW: f64 = 0.03;
@@ -82,15 +82,15 @@ const DRIFT_SAMPLES: usize = 32;
 const FULL_TURN: f64 = 1.0;
 
 /// A tape going past a head.
-struct Transport {
+struct TapePath {
     line: DelayLine,
     reel: Wheel,
     roller: Wheel,
     belt: Wheel,
     capstan: Wheel,
-    drift: Drift,
+    drift: SpeedWander,
     scrape: Scrape,
-    catches: Catches,
+    catches: StickSlip,
     /// The delay that everything moves around, in samples.
     middle: f64,
     random: Random,
@@ -108,7 +108,7 @@ struct Wheel {
     pace: f64,
 }
 
-struct Drift {
+struct SpeedWander {
     reach: f64,
     value: f64,
     smoothed: f64,
@@ -126,7 +126,7 @@ struct Scrape {
 }
 
 /// The tape sticking for a moment and slipping free.
-struct Catches {
+struct StickSlip {
     /// The share of samples one begins at.
     chance: f64,
     reach: f64,
@@ -136,7 +136,7 @@ struct Catches {
 
 /// How much of each kind of movement there is, from 0 to 1.
 #[derive(Clone, Copy, Default)]
-pub struct Movement {
+pub struct MotionAmounts {
     pub wow: f64,
     pub flutter: f64,
     pub uneven: f64,
@@ -147,8 +147,8 @@ pub struct Movement {
 
 /// Both sides of a tape going past its heads.
 pub struct Transports {
-    left: Transport,
-    right: Transport,
+    left: TapePath,
+    right: TapePath,
 }
 
 /// Whether the two sides of a tape move a little apart.
@@ -159,10 +159,10 @@ pub enum Sway {
 }
 
 impl Transports {
-    pub fn new(machine: &Machine, movement: &Movement, rate: f64) -> Transports {
+    pub fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> Transports {
         Transports {
-            left: Transport::new(machine, movement, rate),
-            right: Transport::new(machine, movement, rate),
+            left: TapePath::new(machine, movement, rate),
+            right: TapePath::new(machine, movement, rate),
         }
     }
 
@@ -189,13 +189,13 @@ impl Transports {
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: Sides) -> Sides {
-        Sides { left: self.left.process(input.left), right: self.right.process(input.right) }
+    pub fn process_sides(&mut self, input: StereoPair) -> StereoPair {
+        StereoPair { left: self.left.process(input.left), right: self.right.process(input.right) }
     }
 }
 
-impl Transport {
-    fn new(machine: &Machine, movement: &Movement, rate: f64) -> Transport {
+impl TapePath {
+    fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> TapePath {
         let wow = MOST_WOW * movement.wow.powf(WOW_CURVE);
         let flutter = MOST_FLUTTER * movement.flutter.powf(FLUTTER_CURVE);
         let wheel = |turns: f64, deviation: f64| Wheel {
@@ -212,7 +212,7 @@ impl Transport {
         let roller = wheel(machine.roller, wow * ROLLER_SHARE * steady);
         let belt = wheel(machine.belt, wow * machine.belt_share);
         let capstan = wheel(machine.capstan, flutter);
-        let drift = Drift {
+        let drift = SpeedWander {
             reach: movement.drift * MOST_DRIFT_SECONDS * rate,
             value: 0.0,
             smoothed: 0.0,
@@ -220,10 +220,10 @@ impl Transport {
             until_moved: 0,
         };
         let scrape = Scrape::new(MOST_SCRAPE * movement.scrape.powf(SCRAPE_CURVE), rate);
-        let catches = Catches::new(movement.catches, rate);
+        let catches = StickSlip::new(movement.catches, rate);
         let wheels = reel.reach + roller.reach + belt.reach + capstan.reach;
         let farthest = wheels + drift.reach + scrape.farthest();
-        let mut transport = Transport {
+        let mut transport = TapePath {
             line: DelayLine::new((LONGEST_SECONDS * rate) as usize),
             reel,
             roller,
@@ -335,9 +335,9 @@ impl Scrape {
     }
 }
 
-impl Catches {
-    fn new(amount: f64, rate: f64) -> Catches {
-        Catches {
+impl StickSlip {
+    fn new(amount: f64, rate: f64) -> StickSlip {
+        StickSlip {
             chance: amount * MOST_CATCHES_A_SECOND / rate,
             // A rise of half a cosine this high bends the pitch by the most at its middle.
             reach: amount * MOST_CATCH * STICK_SECONDS * FRAC_2_PI * rate,
@@ -367,7 +367,7 @@ impl Catches {
     }
 }
 
-impl Drift {
+impl SpeedWander {
     /// A wander that is always pulled back, smoothed so that the pitch never jumps.
     #[inline]
     fn next(&mut self, random: &mut Random, rate: f64) -> f64 {

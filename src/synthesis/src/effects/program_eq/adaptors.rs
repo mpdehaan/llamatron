@@ -55,7 +55,7 @@ impl Reactance {
 
 /// The waves a join sends down to its two children.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Down {
+pub(super) struct DownWaves {
     pub(super) first: f64,
     pub(super) second: f64,
 }
@@ -83,9 +83,9 @@ impl Series {
 
     /// The waves the join sends down to its children, from the wave that came down to it and theirs.
     #[inline]
-    pub(super) fn down(&self, wave: f64, first: f64, second: f64) -> Down {
+    pub(super) fn down(&self, wave: f64, first: f64, second: f64) -> DownWaves {
         let sum = first + second + wave;
-        Down {
+        DownWaves {
             first: first - self.first_share * sum,
             second: second - (1.0 - self.first_share) * sum,
         }
@@ -116,8 +116,8 @@ impl Parallel {
     /// The waves the join sends down to its children, from the wave that came down to it, the wave it sent up, and
     /// theirs.
     #[inline]
-    pub(super) fn down(wave: f64, sent_up: f64, first: f64, second: f64) -> Down {
+    pub(super) fn down(wave: f64, sent_up: f64, first: f64, second: f64) -> DownWaves {
         let doubled_voltage = wave + sent_up;
-        Down { first: doubled_voltage - first, second: doubled_voltage - second }
+        DownWaves { first: doubled_voltage - first, second: doubled_voltage - second }
     }
 }

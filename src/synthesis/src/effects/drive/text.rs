@@ -12,11 +12,11 @@ pub const MSG_EFFECT_AMOUNT_LABEL: &str = "FX {number} amount";
 pub const MSG_EFFECT_CURVE_SHOWN: &str = "Curve";
 pub const MSG_EFFECT_AMOUNT_SHOWN: &str = "Amount";
 pub static MSG_CURVE_NAMES: &[(&str, &str)] = &[
-    (file_format::Curve::SOFT, "Soft"),
-    (file_format::Curve::WARM, "Warm"),
-    (file_format::Curve::HARD, "Hard"),
-    (file_format::Curve::FOLD, "Fold"),
-    (file_format::Curve::WRAP, "Wrap"),
+    (file_format::DriveCurveWords::SOFT, "Soft"),
+    (file_format::DriveCurveWords::WARM, "Warm"),
+    (file_format::DriveCurveWords::HARD, "Hard"),
+    (file_format::DriveCurveWords::FOLD, "Fold"),
+    (file_format::DriveCurveWords::WRAP, "Wrap"),
 ];
 /// The effect's name as the effect picker shows it.
 pub const MSG_NAME_SHOWN: &str = "Drive";

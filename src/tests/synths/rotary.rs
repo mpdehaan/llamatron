@@ -7,7 +7,7 @@ use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_model::file::constants::file_format::TrackSetting;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS};
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::effects::rotary;
@@ -28,7 +28,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
     ]);
     let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
     instrument(sound(&[
-        (SoundSetting::ENGINE, text(spec::BASIC)),
+        (SoundWords::ENGINE, text(spec::BASIC)),
         (EFFECTS, list(vec![empty, rotary])),
         (LFOS, list(vec![quick_lfo])),
         (spec::MATRIX, list(vec![route(source, destination, whole_amount)])),

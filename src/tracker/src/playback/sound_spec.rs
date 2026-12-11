@@ -12,7 +12,7 @@ use llamatron_model::file::constants::file_format::MixerSetting;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_synthesis::constants::file_format::{FilterSharing, MatrixSetting, SoundSetting};
+use llamatron_synthesis::constants::file_format::{FilterSharing, MatrixWords, SoundWords};
 use llamatron_synthesis::constants::spec::{
     AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FILTER_SHARING, GLIDE, GLIDES,
     GLIDE_SHAPE, LFOS, MATRIX, ON, OSCILLATORS, TYPE, VOICES, VOLUME,
@@ -31,7 +31,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     let value = |name: &str| sound.value(name);
     let oscillators = part(sound, OSCILLATORS);
     let mut spec = vec![
-        (KIND, value(SoundSetting::ENGINE)),
+        (KIND, value(SoundWords::ENGINE)),
         (VOLUME, share(&value(VOLUME), PERCENT)),
         (spec::MIXER, Data::whole(sound.mixer())),
         (spec::PAN, share(&Data::whole(sound.pan()), PERCENT)),
@@ -50,7 +50,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
             spec::ENVELOPES,
             Data::List(ENVELOPE_PARTS.iter().map(|slot| part(sound, slot)).collect()),
         ),
-        (SoundSetting::FILTER, part(sound, SoundSetting::FILTER)),
+        (SoundWords::FILTER, part(sound, SoundWords::FILTER)),
         (AMP, part(sound, AMP)),
         (LFOS, lfos(sound)),
         (EFFECTS, effects(sound)),
@@ -58,7 +58,7 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
     ];
     // A drum plays at its own pitch, from the set's drum tuning note.
     let kind = oscillators.get(TYPE).and_then(Data::as_str).unwrap_or_default();
-    if synth::oscillators::range(kind) == synth::oscillators::Range::Drum {
+    if synth::oscillators::range(kind) == synth::oscillators::Suitability::Drum {
         spec.push((spec::TUNED_FROM, Data::whole(drums_from)));
     }
     Data::map_of(spec)
@@ -172,7 +172,7 @@ fn lfos_read(sound: &Sound) -> Vec<usize> {
     let mut read = Vec::new();
     for slot in 1..=count {
         let settings = matrix_slot(sound, slot);
-        for end in [MatrixSetting::SOURCE, MatrixSetting::VIA] {
+        for end in [MatrixWords::SOURCE, MatrixWords::VIA] {
             let number = settings.get(end).and_then(Data::as_str).and_then(modulators::slot_read);
             if let Some(number) = number {
                 read.push(number);

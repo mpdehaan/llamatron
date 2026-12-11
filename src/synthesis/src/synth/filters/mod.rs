@@ -31,8 +31,8 @@ use llamatron_strings::{marks, synths};
 
 use self::common::CompiledCommon;
 use self::diode::{AcidFilterState, DiodeFilter};
-use self::ladder::{LadderFilter, LadderSettings, LadderState};
-use self::multimode::{MultimodeFilter, MultimodeSettings, MultimodeState};
+use self::ladder::{CompiledLadder, LadderFilter, LadderState};
+use self::multimode::{CompiledMultimode, MultimodeFilter, MultimodeState};
 use crate::constants::spec;
 use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
@@ -49,8 +49,8 @@ pub const NO_FILTER: &str = spec::NONE;
 
 /// What a registered filter is: one of the filters this module runs, or the low-pass gate, a part of its own
 /// (`low_pass_gate/`) that is the voice's filter and amp together.
-pub enum Slot {
-    Filter(FilterKind),
+pub enum FilterChoice {
+    Filter(FilterType),
     Gate,
     /// The slot left empty: no filter.
     Empty,
@@ -88,13 +88,13 @@ pub fn filter(name: &str) -> Option<&'static Part> {
 
 /// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), and what
 /// it is.
-pub struct Entry {
+pub struct FilterEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub build: Slot,
+    pub build: FilterChoice,
 }
 
-impl Registered for Entry {
+impl Registered for FilterEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -109,62 +109,62 @@ impl Registered for Entry {
 }
 
 /// Every filter, the one list of them, the empty slot first.
-pub static REGISTRY: &[Entry] = &[
-    Entry { name: NO_FILTER, part: None, build: Slot::Empty },
-    Entry {
+pub static REGISTRY: &[FilterEntry] = &[
+    FilterEntry { name: NO_FILTER, part: None, build: FilterChoice::Empty },
+    FilterEntry {
         name: diode::DIODE.name,
         part: Some(&diode::DIODE),
-        build: Slot::Filter(FilterKind::Diode),
+        build: FilterChoice::Filter(FilterType::Diode),
     },
-    Entry {
+    FilterEntry {
         name: ladder::LADDER.name,
         part: Some(&ladder::LADDER),
-        build: Slot::Filter(FilterKind::Ladder),
+        build: FilterChoice::Filter(FilterType::Ladder),
     },
-    Entry {
+    FilterEntry {
         name: low_pass_gate::IN_FILTER.name,
         part: Some(&low_pass_gate::IN_FILTER),
-        build: Slot::Gate,
+        build: FilterChoice::Gate,
     },
-    Entry {
+    FilterEntry {
         name: multimode::MULTIMODE.name,
         part: Some(&multimode::MULTIMODE),
-        build: Slot::Filter(FilterKind::Multimode),
+        build: FilterChoice::Filter(FilterType::Multimode),
     },
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum FilterKind {
+pub enum FilterType {
     Ladder,
     Diode,
     Multimode,
 }
 
-impl FilterKind {
+impl FilterType {
     /// The filter of this type a part's data holds, as the voice plays it at a sample rate.
-    fn compiled(self, data: &Data, rate: f64) -> FilterPart {
+    fn compiled(self, data: &Data, rate: f64) -> CompiledFilter {
         match self {
-            FilterKind::Ladder => LadderFilter::from_data(data).compiled(rate),
-            FilterKind::Diode => DiodeFilter::from_data(data).compiled(rate),
-            FilterKind::Multimode => MultimodeFilter::from_data(data).compiled(rate),
+            FilterType::Ladder => LadderFilter::from_data(data).compiled(rate),
+            FilterType::Diode => DiodeFilter::from_data(data).compiled(rate),
+            FilterType::Multimode => MultimodeFilter::from_data(data).compiled(rate),
         }
     }
 
     /// The editor of this type's object, for its page.
     fn editor(self) -> SavedObjectAccess {
         match self {
-            FilterKind::Ladder => SavedObjectAccess::of::<LadderFilter>(),
-            FilterKind::Diode => SavedObjectAccess::of::<DiodeFilter>(),
-            FilterKind::Multimode => SavedObjectAccess::of::<MultimodeFilter>(),
+            FilterType::Ladder => SavedObjectAccess::of::<LadderFilter>(),
+            FilterType::Diode => SavedObjectAccess::of::<DiodeFilter>(),
+            FilterType::Multimode => SavedObjectAccess::of::<MultimodeFilter>(),
         }
     }
 
     /// The words of the settings this type's object holds, in its file's order.
     fn names(self) -> Vec<&'static str> {
         match self {
-            FilterKind::Ladder => LadderFilter::names(),
-            FilterKind::Diode => DiodeFilter::names(),
-            FilterKind::Multimode => MultimodeFilter::names(),
+            FilterType::Ladder => LadderFilter::names(),
+            FilterType::Diode => DiodeFilter::names(),
+            FilterType::Multimode => MultimodeFilter::names(),
         }
     }
 }
@@ -181,7 +181,7 @@ pub enum FilterMode {
 pub const EVEN_PUSH: f64 = 1.0;
 
 /// The settings a type of filter works out for itself as it is built, each starting from what every filter has.
-pub(crate) struct OwnSettings {
+pub(crate) struct TypeSettings {
     pub cutoff: f64,
     pub amount: f64,
     pub poles: usize,
@@ -189,11 +189,11 @@ pub(crate) struct OwnSettings {
     pub fm: f64,
 }
 
-impl OwnSettings {
+impl TypeSettings {
     /// What every filter has before its type works out its own: the shared cutoff and Env amount, all four poles, no
     /// bass given back and no Filter FM.
-    pub(crate) fn of(common: &CompiledCommon) -> OwnSettings {
-        OwnSettings {
+    pub(crate) fn of(common: &CompiledCommon) -> TypeSettings {
+        TypeSettings {
             cutoff: common.cutoff,
             amount: common.amount,
             poles: STAGES,
@@ -206,11 +206,11 @@ impl OwnSettings {
 /// What a type of filter builds its part from: its kind, its mode, how much harder Drive pushes it, its shared and its
 /// own settings, and the sample rate.
 pub(crate) struct FilterBuild {
-    pub kind: FilterKind,
+    pub kind: FilterType,
     pub mode: FilterMode,
     pub push: f64,
     pub common: CompiledCommon,
-    pub own: OwnSettings,
+    pub own: TypeSettings,
     pub rate: f64,
 }
 
@@ -225,9 +225,9 @@ pub(crate) fn filter_layout<O: HasLayout>(
 /// None for the empty slot or a name no registry holds.
 pub fn names(name: &str) -> Option<Vec<&'static str>> {
     match registry::entry(REGISTRY, name)?.build {
-        Slot::Filter(kind) => Some(kind.names()),
-        Slot::Gate => Some(low_pass_gate::GateInFilter::names()),
-        Slot::Empty => None,
+        FilterChoice::Filter(kind) => Some(kind.names()),
+        FilterChoice::Gate => Some(low_pass_gate::GateInFilter::names()),
+        FilterChoice::Empty => None,
     }
 }
 
@@ -235,16 +235,16 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 /// for the empty slot or a name no registry holds.
 pub fn editor(name: &str) -> Option<SavedObjectAccess> {
     match registry::entry(REGISTRY, name)?.build {
-        Slot::Filter(kind) => Some(kind.editor()),
-        Slot::Gate => Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
-        Slot::Empty => None,
+        FilterChoice::Filter(kind) => Some(kind.editor()),
+        FilterChoice::Gate => Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
+        FilterChoice::Empty => None,
     }
 }
 
 /// A filter's settings, shared by every note that has its own.
 #[derive(Clone, Copy, Debug)]
-pub struct FilterPart {
-    pub kind: FilterKind,
+pub struct CompiledFilter {
+    pub kind: FilterType,
     pub mode: FilterMode,
     pub cutoff: f64,
     pub resonance: f64,
@@ -252,7 +252,7 @@ pub struct FilterPart {
     pub key_track: f64,
     pub push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
-    pub ladder: LadderSettings,
+    pub ladder: CompiledLadder,
     pub poles: usize,
     /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
     pub fm: f64,
@@ -270,19 +270,19 @@ pub struct FilterState {
 
 /// How far a sample's cutoff is moved, in octaves, and its resonance, as a share.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct FilterMoves {
+pub struct FilterModulation {
     pub octaves: f64,
     pub resonance: f64,
 }
 
 /// The cutoff in hertz and the resonance from 0 to 1 that a sample is filtered at.
 #[derive(Clone, Copy, Debug)]
-pub struct Tuned {
+pub struct CutoffAndResonance {
     pub cutoff: f64,
     pub resonance: f64,
 }
 
-impl Tuned {
+impl CutoffAndResonance {
     /// The cutoff held within what a rate can take.
     #[inline]
     pub fn held(&self, rate: f64) -> f64 {
@@ -292,7 +292,7 @@ impl Tuned {
 
 /// A sample on its way in, and the rate it comes at.
 #[derive(Clone, Copy)]
-pub struct Sample {
+pub struct FilterInput {
     pub input: f64,
     pub rate: f64,
 }
@@ -328,7 +328,7 @@ impl FilterState {
     }
 }
 
-impl FilterPart {
+impl CompiledFilter {
     /// Seed what makes the instrument's filter a unit of its own by a number, such as the instrument's: the spread of
     /// its parts.
     pub fn seed_unit(&mut self, seed: u64) {
@@ -336,19 +336,19 @@ impl FilterPart {
     }
 
     /// The filter a part's data holds, or None for none or the low-pass gate.
-    pub fn compiled(data: &Data, rate: f64) -> Option<FilterPart> {
+    pub fn compiled(data: &Data, rate: f64) -> Option<CompiledFilter> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
         let named = word(data, spec::TYPE, NO_FILTER);
         match registry::entry(REGISTRY, named)?.build {
-            Slot::Filter(kind) => Some(kind.compiled(data, rate)),
-            Slot::Gate | Slot::Empty => None,
+            FilterChoice::Filter(kind) => Some(kind.compiled(data, rate)),
+            FilterChoice::Gate | FilterChoice::Empty => None,
         }
     }
 
     /// The part a type of filter builds from its settings.
-    pub(crate) fn of(build: FilterBuild) -> FilterPart {
+    pub(crate) fn of(build: FilterBuild) -> CompiledFilter {
         let FilterBuild { kind, mode, push, common, own, rate } = build;
-        FilterPart {
+        CompiledFilter {
             kind,
             mode,
             cutoff: own.cutoff,
@@ -356,7 +356,7 @@ impl FilterPart {
             amount: own.amount,
             key_track: common.key_track,
             push: (1.0 + common.drive * MOST_DRIVE) * push,
-            ladder: LadderSettings::new(common.drive, own.bass_compensation, own.poles),
+            ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
             poles: own.poles,
             fm: own.fm,
             rate,
@@ -365,25 +365,25 @@ impl FilterPart {
 
     /// One sample through the filter, its coefficients worked out for it.
     #[inline]
-    pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterMoves) -> f64 {
-        let tuned = Tuned {
+    pub fn process(&self, state: &mut FilterState, input: f64, moves: FilterModulation) -> f64 {
+        let tuned = CutoffAndResonance {
             cutoff: self.cutoff * octaves_ratio(moves.octaves + self.fm * input),
             resonance: (self.resonance + moves.resonance).clamp(0.0, 1.0),
         };
         let rate = self.rate;
-        let sample = Sample { input, rate };
+        let sample = FilterInput { input, rate };
         match self.kind {
-            FilterKind::Ladder => {
+            FilterType::Ladder => {
                 state.ladder.prepare(&self.ladder, tuned, rate);
                 state.ladder.process(&self.ladder, input, rate)
             }
-            FilterKind::Diode => {
+            FilterType::Diode => {
                 let acid = state.acid.get_or_insert_with(|| AcidFilterState::new(rate));
                 acid.prepare(tuned.cutoff, tuned.resonance, rate);
                 acid.process(input, self.push)
             }
-            FilterKind::Multimode => {
-                let settings = MultimodeSettings { mode: self.mode, push: self.push };
+            FilterType::Multimode => {
+                let settings = CompiledMultimode { mode: self.mode, push: self.push };
                 state.multimode.process(settings, tuned, sample)
             }
         }
@@ -406,12 +406,12 @@ mod tests {
     /// No filter self-oscillates at any setting: at full Resonance and full Drive an impulse's ringing dies away, and
     /// silence stays silent (`.claude/rules/SYNTHS.md`).
     /// The loudest an impulse rings in a filter from a number of samples after it, for a quarter of a second.
-    fn loudest_after_ringing(filter: &FilterPart, dies_within: usize) -> f64 {
+    fn loudest_after_ringing(filter: &CompiledFilter, dies_within: usize) -> f64 {
         let mut state = FilterState::default();
         let mut late: f64 = 0.0;
         for place in 0..dies_within + QUARTER_SECOND {
             let input = if place == 0 { 1.0 } else { 0.0 };
-            let out = filter.process(&mut state, input, FilterMoves::default());
+            let out = filter.process(&mut state, input, FilterModulation::default());
             if place > dies_within {
                 late = late.max(out.abs());
             }
@@ -425,7 +425,7 @@ mod tests {
         let (rung_out, low, high) = (1e-4, 80.0, 8000.0);
         for kind in REGISTRY
             .iter()
-            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
             .map(|entry| entry.name)
         {
             for cutoff in [low, TRIED_CUTOFF, high] {
@@ -434,7 +434,7 @@ mod tests {
                 assert!(late < rung_out, "{kind} at {cutoff} Hz still rings: {late}");
                 let mut quiet = FilterState::default();
                 let silent = (0..SECOND)
-                    .all(|_| filter.process(&mut quiet, 0.0, FilterMoves::default()) == 0.0);
+                    .all(|_| filter.process(&mut quiet, 0.0, FilterModulation::default()) == 0.0);
                 assert!(silent, "{kind} at {cutoff} Hz sounds from silence");
             }
         }
@@ -446,7 +446,7 @@ mod tests {
         let (swept_for, dies_within) = (HALF_SECOND, SECOND + SECOND);
         for kind in REGISTRY
             .iter()
-            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
             .map(|entry| entry.name)
         {
             let filter = part_at(kind, half, 1.0, TRIED_CUTOFF);
@@ -455,7 +455,7 @@ mod tests {
             for place in 0..swept_for + dies_within + QUARTER_SECOND {
                 let sounds = place < swept_for;
                 let input = if sounds { saw(MEASURED_NOTE, 1.0, place) } else { 0.0 };
-                let moves = FilterMoves { octaves: 0.0, resonance: sine(hertz, half, place) };
+                let moves = FilterModulation { octaves: 0.0, resonance: sine(hertz, half, place) };
                 let out = filter.process(&mut state, input, moves);
                 if place > swept_for + dies_within {
                     late = late.max(out.abs());
@@ -470,7 +470,7 @@ mod tests {
         let (sweep_octaves, sweep_samples, input_step, bound) = (8.0, 300.0, 0.37, 16.0);
         for kind in REGISTRY
             .iter()
-            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
             .map(|entry| entry.name)
         {
             let filter = part(kind, 1.0);
@@ -501,7 +501,7 @@ mod tests {
                     filter.process(
                         &mut state,
                         sine(hertz as f64, loud, place),
-                        FilterMoves::default(),
+                        FilterModulation::default(),
                     ) as f32
                 })
                 .collect();
@@ -511,14 +511,14 @@ mod tests {
     }
 
     /// How loud a saw comes out of a filter once it has settled, in decibels.
-    fn saw_level(filter: &FilterPart) -> f64 {
+    fn saw_level(filter: &CompiledFilter) -> f64 {
         use crate::dsp::testing::rms;
         let hertz = 55.0;
         let mut state = FilterState::default();
         let out: Vec<f32> = (0..SECOND)
             .map(|place| {
                 let input = saw(hertz, TONE_LEVEL, place);
-                filter.process(&mut state, input, FilterMoves::default()) as f32
+                filter.process(&mut state, input, FilterModulation::default()) as f32
             })
             .collect();
         decibels(rms(&out[HALF_SECOND..]))
@@ -527,7 +527,8 @@ mod tests {
     #[test]
     fn drive_makes_no_filter_quieter() {
         let (low, high, most_lost) = (0.5, 0.9, 0.5);
-        let filters = REGISTRY.iter().filter(|entry| matches!(entry.build, Slot::Filter(_)));
+        let filters =
+            REGISTRY.iter().filter(|entry| matches!(entry.build, FilterChoice::Filter(_)));
         for kind in filters.map(|entry| entry.name) {
             for resonance in [0.0, low, high] {
                 let level = |drive: f64| saw_level(&part_at(kind, resonance, drive, TRIED_CUTOFF));
@@ -545,7 +546,7 @@ mod tests {
         let unheard = -120.0;
         for kind in REGISTRY
             .iter()
-            .filter(|entry| matches!(entry.build, Slot::Filter(_)))
+            .filter(|entry| matches!(entry.build, FilterChoice::Filter(_)))
             .map(|entry| entry.name)
         {
             let largest =

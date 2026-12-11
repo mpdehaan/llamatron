@@ -11,7 +11,7 @@ use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::synth::oscillators;
@@ -96,11 +96,11 @@ impl Sound {
         }
         let kind = self.part_type(OSCILLATORS);
         match oscillators::range(&kind) {
-            oscillators::Range::Drum => PreviewKind::Drum,
-            oscillators::Range::Kit => PreviewKind::Kit,
-            oscillators::Range::Bass => PreviewKind::Bass,
-            oscillators::Range::Chords => PreviewKind::Chords,
-            oscillators::Range::Any => PreviewKind::Melody,
+            oscillators::Suitability::Drum => PreviewKind::Drum,
+            oscillators::Suitability::Kit => PreviewKind::Kit,
+            oscillators::Suitability::Bass => PreviewKind::Bass,
+            oscillators::Suitability::Chords => PreviewKind::Chords,
+            oscillators::Suitability::Any => PreviewKind::Melody,
         }
     }
 
@@ -113,11 +113,11 @@ impl Sound {
     /// Whether an instrument offers a type of oscillators: one for a kit, for one drum or for neither, as its track is.
     pub fn offers(&self, oscillators: &str) -> bool {
         let suited = match oscillators::range(oscillators) {
-            oscillators::Range::Kit => TrackKind::Kit,
-            oscillators::Range::Drum => TrackKind::Drum,
-            oscillators::Range::Any | oscillators::Range::Bass | oscillators::Range::Chords => {
-                TrackKind::Normal
-            }
+            oscillators::Suitability::Kit => TrackKind::Kit,
+            oscillators::Suitability::Drum => TrackKind::Drum,
+            oscillators::Suitability::Any
+            | oscillators::Suitability::Bass
+            | oscillators::Suitability::Chords => TrackKind::Normal,
         };
         suited == self.kind
     }
@@ -133,7 +133,7 @@ impl Sound {
     }
 
     fn engine_preset(&self) -> Option<Preset> {
-        let engine = self.value(SoundSetting::ENGINE);
+        let engine = self.value(SoundWords::ENGINE);
         oscillators::preset(engine.as_str().unwrap_or("")).copied()
     }
 

@@ -20,7 +20,7 @@
 use std::f64::consts::TAU;
 
 use super::oscillator::AshevilleOscillator;
-use super::settings::{AshevilleSettings, Model};
+use super::settings::{AshevilleModel, AshevilleOscillators};
 use super::LOW_RANGE;
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
@@ -197,12 +197,12 @@ fn oscillator(settings: &AshevilleOscillator) -> Oscillator {
 
 /// Asheville from its settings: its three oscillators, its Model and Character, and its panel's Noise, Ring, Snap,
 /// Drift and Feedback, the knobs as shares, Feedback none while it is off.
-pub fn compiled(settings: &AshevilleSettings) -> Asheville {
+pub fn compiled(settings: &AshevilleOscillators) -> Asheville {
     let oscillators = settings.oscillators().each_ref().map(oscillator);
     let feedback = if settings.is_feedback_on() { share(settings.feedback()) } else { 0.0 };
     let mut asheville = Asheville {
         oscillators,
-        continuous: settings.model() == Model::Continuous,
+        continuous: settings.model() == AshevilleModel::Continuous,
         character: settings.character(),
         drift: share(settings.drift()),
         feedback,
@@ -417,7 +417,7 @@ mod tests {
     fn panel(settings: &[(&str, Data)]) -> Asheville {
         let data =
             Data::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect());
-        compiled(&AshevilleSettings::from_data(&data))
+        compiled(&AshevilleOscillators::from_data(&data))
     }
 
     /// Every oscillator switched off, each at a footage.

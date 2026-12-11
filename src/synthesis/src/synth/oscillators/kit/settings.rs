@@ -15,7 +15,7 @@ use llamatron_core::editing::tab::Tab;
 use llamatron_strings::{labels, synths};
 
 use super::{LEVEL, NOTE, PAN, VOICES};
-use crate::constants::file_format::KitVoiceSetting;
+use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec::KIT_VOICES;
 use crate::settings::{Whole, Written};
 use crate::synth::oscillators::drum_voice::{
@@ -82,7 +82,7 @@ impl KitVoiceSettings {
 impl SavedObject for KitVoiceSettings {
     fn from_data(data: &Data) -> KitVoiceSettings {
         KitVoiceSettings {
-            name: data.get(KitVoiceSetting::NAME).and_then(Data::as_str).map(str::to_string),
+            name: data.get(KitVoiceWords::NAME).and_then(Data::as_str).map(str::to_string),
             voice: DrumVoiceSettings::read(data),
             level: Whole::read(&LEVEL, data),
             pan: Whole::read(&PAN, data),
@@ -94,7 +94,7 @@ impl SavedObject for KitVoiceSettings {
     /// since a voice that leaves it out answers its own sound's number.
     fn to_data(&self) -> Data {
         let mut written = Written::new();
-        written.extend(self.name.as_ref().map(|name| (KitVoiceSetting::NAME, Data::text(name))));
+        written.extend(self.name.as_ref().map(|name| (KitVoiceWords::NAME, Data::text(name))));
         self.voice.write(&mut written);
         self.level.write(&mut written);
         self.pan.write(&mut written);
@@ -198,10 +198,10 @@ mod tests {
     fn a_kit_voices_settings_come_back_from_their_data_with_defaults_left_out() {
         let (snare_note, left, made_up_name) = (38, -20, "snare");
         let set = Data::map_of(vec![
-            (KitVoiceSetting::NAME, Data::text(made_up_name)),
+            (KitVoiceWords::NAME, Data::text(made_up_name)),
             (spec::MACHINE, Data::text(spec::SNARE)),
-            (KitVoiceSetting::PAN, Data::whole(left)),
-            (KitVoiceSetting::NOTE, Data::whole(snare_note)),
+            (KitVoiceWords::PAN, Data::whole(left)),
+            (KitVoiceWords::NOTE, Data::whole(snare_note)),
         ]);
         assert_eq!(KitVoiceSettings::from_data(&set).to_data(), set);
     }

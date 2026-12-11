@@ -6,16 +6,16 @@
 
 use llamatron_core::editing::described::HasLayout;
 
-use super::chorus::Chorus;
+use super::chorus::Reverb1Chorus;
 use super::converter::{to_sample, to_word};
 use super::filters::{Elliptic, EMPHASIS};
-use super::machine_settings::MachineSettings;
-use super::programs::{Program, HALVES, PROGRAMS};
+use super::machine_settings::Reverb1Values;
+use super::programs::{Reverb1Structure, HALVES, PROGRAMS};
 use super::settings::Reverb1Effect;
-use super::tank::Tank;
+use super::tank::Reverb1Tank;
 use super::{constants, INNER_RATE, PROGRAM};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
-use crate::dsp::resample::{Resampler, Sides};
+use crate::dsp::resample::{Resampler, StereoPair};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 /// The sample the converter's top stands for.
@@ -23,9 +23,9 @@ const FULL_SCALE: f64 = 2.0;
 /// What the Chorus program's sound is turned by: nothing, since it is heard as loud as the sound it takes.
 const CHORUS_HEARD: f64 = 1.0;
 
-enum Machine {
-    Reverb(Box<Tank>),
-    Chorus(Box<Chorus>),
+enum Reverb1Mode {
+    Reverb(Box<Reverb1Tank>),
+    Chorus(Box<Reverb1Chorus>),
 }
 
 /// One side's filters, into the converters or out of them.
@@ -36,7 +36,7 @@ struct SideFilters {
 
 pub struct Reverb1 {
     resampler: Resampler,
-    machine: Machine,
+    machine: Reverb1Mode,
     input: [SideFilters; HALVES],
     output: [SideFilters; HALVES],
     tail_seconds: f64,
@@ -65,7 +65,7 @@ impl SideFilters {
 }
 
 /// The program a name stands for; the Chorus program is none of them.
-fn program_of(name: &str) -> Option<&'static Program> {
+fn program_of(name: &str) -> Option<&'static Reverb1Structure> {
     if name == constants::CHORUS {
         return None;
     }
@@ -75,17 +75,19 @@ fn program_of(name: &str) -> Option<&'static Program> {
 impl Reverb1 {
     /// Reverb 1 from its object, at a sample rate.
     pub fn compiled(effect: &Reverb1Effect, rate: f64) -> Reverb1 {
-        let settings = MachineSettings::of(effect);
+        let settings = Reverb1Values::of(effect);
         let program = program_of(effect.get(&PROGRAM));
         let heard = program.map_or(CHORUS_HEARD, |program| {
             DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE)
         });
         let (machine, tail_seconds) = match program {
             Some(program) => (
-                Machine::Reverb(Box::new(Tank::new(program, &settings))),
+                Reverb1Mode::Reverb(Box::new(Reverb1Tank::new(program, &settings))),
                 settings.longest_seconds(),
             ),
-            None => (Machine::Chorus(Box::new(Chorus::new(&settings))), CHORUS_TAIL_SECONDS),
+            None => {
+                (Reverb1Mode::Chorus(Box::new(Reverb1Chorus::new(&settings))), CHORUS_TAIL_SECONDS)
+            }
         };
         Reverb1 {
             resampler: Resampler::new(INNER_RATE, rate),
@@ -108,19 +110,20 @@ impl Reverb1 {
             filters.reset();
         }
         match &mut self.machine {
-            Machine::Reverb(tank) => tank.reset(),
-            Machine::Chorus(chorus) => chorus.reset(),
+            Reverb1Mode::Reverb(tank) => tank.reset(),
+            Reverb1Mode::Chorus(chorus) => chorus.reset(),
         }
     }
 
     #[inline]
-    pub fn process(&mut self, input: Sides) -> Sides {
+    pub fn process(&mut self, input: StereoPair) -> StereoPair {
         let [left, right] = &mut self.input;
-        let filtered = Sides { left: left.process(input.left), right: right.process(input.right) };
+        let filtered =
+            StereoPair { left: left.process(input.left), right: right.process(input.right) };
         let machine = &mut self.machine;
         let heard = self.resampler.process(filtered, |sides| machine.process(sides));
         let [left, right] = &mut self.output;
-        Sides {
+        StereoPair {
             left: left.process(heard.left) * self.heard,
             right: right.process(heard.right) * self.heard,
         }
@@ -129,15 +132,15 @@ impl Reverb1 {
 
 const CHORUS_TAIL_SECONDS: f64 = 0.2;
 
-impl Machine {
+impl Reverb1Mode {
     #[inline]
-    fn process(&mut self, sides: Sides) -> Sides {
+    fn process(&mut self, sides: StereoPair) -> StereoPair {
         let words = [to_word(sides.left / FULL_SCALE), to_word(sides.right / FULL_SCALE)];
         let [left, right] = match self {
-            Machine::Reverb(tank) => tank.process(words),
-            Machine::Chorus(chorus) => chorus.process(words),
+            Reverb1Mode::Reverb(tank) => tank.process(words),
+            Reverb1Mode::Chorus(chorus) => chorus.process(words),
         };
-        Sides { left: to_sample(left) * FULL_SCALE, right: to_sample(right) * FULL_SCALE }
+        StereoPair { left: to_sample(left) * FULL_SCALE, right: to_sample(right) * FULL_SCALE }
     }
 }
 
@@ -178,7 +181,7 @@ mod tests {
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..seconds * SECOND {
             let sample = if place < TENTH_SECOND { sine(TONE_HERTZ, 1.0, place) } else { 0.0 };
-            let out = reverb.process(Sides { left: sample, right: sample });
+            let out = reverb.process(StereoPair { left: sample, right: sample });
             left.push(out.left as f32);
             right.push(out.right as f32);
         }

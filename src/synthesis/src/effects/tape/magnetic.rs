@@ -17,22 +17,22 @@ const SHARE: f64 = (1.0 - REVERSIBLE) / ELEMENTS as f64;
 const LEAN: f64 = 0.07;
 
 /// One side's magnetism.
-pub(super) struct Magnetic {
+pub(super) struct Magnetization {
     /// Where each element is, as far behind the sound as its reach lets it fall.
     places: [f64; ELEMENTS],
     curve: SmoothTanh,
 }
 
-impl Magnetic {
+impl Magnetization {
     /// Already leaning, so that it starts without a thump.
-    pub(super) fn new() -> Magnetic {
+    pub(super) fn new() -> Magnetization {
         let mut curve = SmoothTanh::default();
         let _ = curve.process(LEAN);
-        Magnetic { places: [0.0; ELEMENTS], curve }
+        Magnetization { places: [0.0; ELEMENTS], curve }
     }
 
     pub(super) fn reset(&mut self) {
-        *self = Magnetic::new();
+        *self = Magnetization::new();
     }
 
     #[inline]
@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn the_way_up_and_the_way_down_differ() {
-        let mut magnetic = Magnetic::new();
+        let mut magnetic = Magnetization::new();
         let (steps, top) = (200, 0.8);
         let mut at_zero = Vec::new();
         for step in 0..=steps {

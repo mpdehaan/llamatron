@@ -32,10 +32,10 @@ pub const KNOB_COUNT: usize = 13;
 pub const BLOCK_COUNT: usize = 4;
 
 /// What every block's knobs are moved by, by block and knob, each a share of the knob's whole turn.
-pub type KnobMoves = [[f64; KNOB_COUNT]; BLOCK_COUNT];
+pub type KnobModulation = [[f64; KNOB_COUNT]; BLOCK_COUNT];
 
 /// No knob moved.
-pub const UNMOVED: KnobMoves = [[0.0; KNOB_COUNT]; BLOCK_COUNT];
+pub const UNMOVED: KnobModulation = [[0.0; KNOB_COUNT]; BLOCK_COUNT];
 
 impl Knob {
     /// Every knob, in the order of each block's destinations.

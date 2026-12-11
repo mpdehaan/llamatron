@@ -27,15 +27,16 @@ use crate::Setting;
 
 /// How fast an oscillator runs: at the note, or at one of an LFO's speeds whatever the note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Speed {
+pub enum AshevilleSpeed {
     Audio,
     Low,
     Medium,
     High,
 }
 
-impl ClosedSet for Speed {
-    const ALL: &'static [Speed] = &[Speed::Audio, Speed::Low, Speed::Medium, Speed::High];
+impl ClosedSet for AshevilleSpeed {
+    const ALL: &'static [AshevilleSpeed] =
+        &[AshevilleSpeed::Audio, AshevilleSpeed::Low, AshevilleSpeed::Medium, AshevilleSpeed::High];
     const WORDS: &'static [&'static str] =
         &[part_values::AUDIO, spec::LOW, spec::MEDIUM, spec::HIGH];
 }
@@ -117,7 +118,7 @@ static DESCRIPTIONS: [Descriptions; OSCILLATOR_COUNT] = [
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AshevilleOscillator {
-    speed: Chosen<Speed>,
+    speed: Chosen<AshevilleSpeed>,
     rate: Whole,
     range: Whole,
     wave: Chosen<Wave>,
@@ -147,11 +148,11 @@ impl AshevilleOscillator {
         }
     }
 
-    pub fn speed(&self) -> Speed {
+    pub fn speed(&self) -> AshevilleSpeed {
         self.speed.played()
     }
 
-    pub fn set_speed(&mut self, speed: Option<Speed>) -> Result<(), Refusal> {
+    pub fn set_speed(&mut self, speed: Option<AshevilleSpeed>) -> Result<(), Refusal> {
         self.speed.set(speed)
     }
 
@@ -241,7 +242,7 @@ impl AshevilleOscillator {
 
     /// Whether it runs at an LFO's speed, at its Rate, rather than at the note.
     pub fn runs_as_lfo(&self) -> bool {
-        self.speed() != Speed::Audio
+        self.speed() != AshevilleSpeed::Audio
     }
 
     pub fn write(&self, written: &mut Written) {

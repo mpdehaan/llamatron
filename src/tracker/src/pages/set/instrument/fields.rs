@@ -24,9 +24,9 @@ use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 fn plays_one_note(sound: &Sound) -> bool {
     let voices = sound.value(VOICES).as_i64().unwrap_or(0);
     match oscillator_types::plays(&sound.part_type(spec::OSCILLATORS)) {
-        oscillator_types::Plays::OneVoice => true,
-        oscillator_types::Plays::Voices => voices <= 1,
-        oscillator_types::Plays::Hits | oscillator_types::Plays::Kit => false,
+        oscillator_types::Polyphony::OneVoice => true,
+        oscillator_types::Polyphony::Voices => voices <= 1,
+        oscillator_types::Polyphony::Hits | oscillator_types::Polyphony::Kit => false,
     }
 }
 
@@ -102,7 +102,7 @@ impl InstrumentEditor {
 
     pub(super) fn voices_field(sound: &Sound, wiring: &mut Wiring) -> Option<Field> {
         let kind = sound.part_type(spec::OSCILLATORS);
-        if oscillator_types::plays(&kind) != oscillator_types::Plays::Voices {
+        if oscillator_types::plays(&kind) != oscillator_types::Polyphony::Voices {
             return None;
         }
         Some(wiring.connected(

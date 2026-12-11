@@ -8,10 +8,10 @@ use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting}
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, share};
 
-use super::{compiled, Shape, Stages, DECAY, HOLD, SNAP, SUSTAIN};
+use super::{compiled, EnvelopeStages, Stages, DECAY, HOLD, SNAP, SUSTAIN};
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart, ATTACK, ATTACK_CURVE, RELEASE};
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct AdsrEnvelope {
@@ -20,7 +20,7 @@ pub struct AdsrEnvelope {
 
 impl AdsrEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub fn compiled(&self) -> CompiledEnvelope {
         let stages = Stages {
             attack: seconds(self.get(&ATTACK)),
             curve: self.get(&ATTACK_CURVE) as f64,
@@ -30,7 +30,7 @@ impl AdsrEnvelope {
             sustain: share(self.get(&SUSTAIN)),
             release: seconds(self.get(&RELEASE)),
         };
-        compiled(stages, Shape::EveryStage)
+        compiled(stages, EnvelopeStages::EveryStage)
     }
 }
 

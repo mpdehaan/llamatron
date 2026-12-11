@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's preset: the whole sound an instrument starts with when it plays Basic.
 
-use crate::constants::file_format::{FilterSharing, SoundSetting};
+use crate::constants::file_format::{FilterSharing, SoundWords};
 use crate::constants::spec::{self, EFFECTS, FILTER_SHARING, OSCILLATORS};
 use crate::Preset;
 
 pub static PRESET: Preset = Preset::Map(&[
     (spec::VOICES, Preset::Whole(4)),
-    (SoundSetting::LEGATO, Preset::Flag(false)),
+    (SoundWords::LEGATO, Preset::Flag(false)),
     (spec::GLIDE, Preset::Whole(0)),
     (FILTER_SHARING, Preset::Text(FilterSharing::PER_NOTE)),
     (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::BASIC))])),
@@ -35,7 +35,7 @@ pub static PRESET: Preset = Preset::Map(&[
             (spec::RELEASE, Preset::Whole(10)),
         ]),
     ),
-    (SoundSetting::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))])),
+    (SoundWords::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::LADDER))])),
     (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
     (EFFECTS, Preset::List(&[])),
     (spec::MATRIX, Preset::List(&[])),

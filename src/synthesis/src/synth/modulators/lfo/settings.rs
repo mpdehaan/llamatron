@@ -16,12 +16,12 @@ use super::{DIVISION, FADE_IN, KEY, RATE, RATIO, RESTART, SHAPE, SPEED, SYNC};
 use crate::constants::spec;
 use crate::registry;
 use crate::settings::{part_data, Chosen, Flag, Listed, Whole, Written};
-use crate::synth::modulators::{slot_tab, LfoSettings, Restart, Shape, ON, SHAPES};
+use crate::synth::modulators::{slot_tab, CompiledLfo, LfoRestart, LfoShape, ON, SHAPES};
 use crate::synth::speeds as speed;
 
-impl ClosedSet for Restart {
-    const ALL: &'static [Restart] =
-        &[Restart::OnPlay, Restart::EachNote, Restart::EachScene, Restart::Never];
+impl ClosedSet for LfoRestart {
+    const ALL: &'static [LfoRestart] =
+        &[LfoRestart::OnPlay, LfoRestart::EachNote, LfoRestart::EachScene, LfoRestart::Never];
     const WORDS: &'static [&'static str] =
         &[spec::ON_PLAY, spec::EACH_NOTE, spec::EACH_SCENE, spec::NEVER];
 }
@@ -36,7 +36,7 @@ pub struct LfoModulator {
     ratio: Listed,
     key: Flag,
     fade_in: Whole,
-    restart: Chosen<Restart>,
+    restart: Chosen<LfoRestart>,
     on: Flag,
 }
 
@@ -113,11 +113,11 @@ impl LfoModulator {
         self.fade_in.set(milliseconds)
     }
 
-    pub fn restart(&self) -> Restart {
+    pub fn restart(&self) -> LfoRestart {
         self.restart.played()
     }
 
-    pub fn set_restart(&mut self, restart: Option<Restart>) -> Result<(), Refusal> {
+    pub fn set_restart(&mut self, restart: Option<LfoRestart>) -> Result<(), Refusal> {
         self.restart.set(restart)
     }
 
@@ -146,9 +146,9 @@ impl LfoModulator {
     }
 
     /// Its settings as its sound reads them.
-    pub fn settings(&self) -> LfoSettings {
-        LfoSettings {
-            shape: registry::named(SHAPES, self.shape()).unwrap_or(Shape::Sine),
+    pub fn settings(&self) -> CompiledLfo {
+        CompiledLfo {
+            shape: registry::named(SHAPES, self.shape()).unwrap_or(LfoShape::Sine),
             quarters: self.sync().then(|| speed::quarters_of(self.division())),
             hertz: self.hertz(),
             ratio: self.follows_the_key().then(|| speed::ratio_multiple(self.ratio())),

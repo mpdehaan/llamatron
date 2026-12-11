@@ -4,7 +4,7 @@
 //! The held kick: a rounded triangle swept down, held flat, then falling faster and faster until it stops.
 
 use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
-use super::{length, Phase, Strike};
+use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
 
 const LOWEST_HERTZ: f64 = 33.0;
@@ -28,7 +28,7 @@ const MOST_NOISE: f64 = 0.6;
 
 // The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
 // our own.
-pub(super) fn held_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn held_kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
     let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
@@ -42,7 +42,7 @@ pub(super) fn held_kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let hardness = HALF + HALF * strike.hardness;
     let click_level = MOST_CLICK * strike.color * hardness;
     let noise_level = MOST_NOISE * strike.color * hardness * NOISE_GAIN;
-    let mut phase = Phase::new(rate);
+    let mut phase = PhaseAccumulator::new(rate);
     let mut body = Vec::new();
     for place in 0..length(fall.ends(), rate) {
         let t = place as f64 / rate;

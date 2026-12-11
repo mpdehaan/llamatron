@@ -4,7 +4,7 @@
 //! A sounding note: the note struck that a voice is made for, and the voice's own memory of its oscillator, its
 //! envelopes, its filter and its low-pass gates.
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
@@ -27,7 +27,7 @@ pub struct Struck {
     pub pitch: f64,
     pub start: i64,
     pub level: f64,
-    pub hit: Option<Hit>,
+    pub hit: Option<HitSamples>,
 }
 
 /// A sounding note.
@@ -43,7 +43,7 @@ pub struct Voice {
     pub cut_at: Option<i64>,
     pub level: f64,
     pub silent: bool,
-    pub hit: Option<Hit>,
+    pub hit: Option<HitSamples>,
     pub(super) oscillator: OscillatorState,
     /// Where each Key LFO is in its cycles on this voice, since each follows the voice's own note.
     pub(super) lfo_cycles: [f64; LFO_COUNT],

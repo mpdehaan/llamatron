@@ -21,7 +21,7 @@ pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (file_format::SoundPart::ENV1, "Env 1"),
     (file_format::SoundPart::ENV2, "Env 2"),
     (file_format::SoundPart::ENV3, "Env 3"),
-    (file_format::SoundSetting::FILTER, "Filter"),
+    (file_format::SoundWords::FILTER, "Filter"),
     (file_format::MatrixDestination::AMP, "Amp"),
 ];
 pub static MSG_PART_HEADINGS: &[(&str, &str)] = &[
@@ -29,6 +29,6 @@ pub static MSG_PART_HEADINGS: &[(&str, &str)] = &[
     (file_format::SoundPart::ENV1, "Env 1 (amp)"),
     (file_format::SoundPart::ENV2, "Env 2 (filter)"),
     (file_format::SoundPart::ENV3, "Env 3"),
-    (file_format::SoundSetting::FILTER, "Filter"),
+    (file_format::SoundWords::FILTER, "Filter"),
     (file_format::MatrixDestination::AMP, "Amp"),
 ];

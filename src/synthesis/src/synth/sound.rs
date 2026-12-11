@@ -6,14 +6,14 @@
 
 use llamatron_core::editing::edited::SavedObjectAccess;
 
-use crate::constants::file_format::{GlideShape, SoundSetting};
+use crate::constants::file_format::{GlideShape, SoundWords};
 use crate::constants::spec::{self, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME};
 use crate::synth::{amp, envelopes, filters, matrix, modulators, oscillators};
 use crate::{effects, Part, Preset};
 
 /// The settings of a sound that no engine's preset gives, at the values a sound plays when it leaves them out.
 pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
-    (SoundSetting::ENGINE, Preset::Text(spec::BASIC)),
+    (SoundWords::ENGINE, Preset::Text(spec::BASIC)),
     (VOLUME, Preset::Whole(90)),
     (GLIDE_SHAPE, Preset::Text(GlideShape::FIXED_LOG)),
     (LFOS, Preset::List(&[])),
@@ -21,7 +21,7 @@ pub static SOUND_DEFAULTS: Preset = Preset::Map(&[
 
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
 pub const VOICE_PARTS: [&str; 6] =
-    [OSCILLATORS, spec::AMP, SoundSetting::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
+    [OSCILLATORS, spec::AMP, SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3];
 
 /// The description of a type of a voice's part, from its kind's registry.
 pub fn described(kind: &str) -> Option<&'static Part> {
@@ -36,7 +36,7 @@ pub fn described(kind: &str) -> Option<&'static Part> {
 /// keys, else its description's.
 pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
     let listed = match part {
-        SoundSetting::FILTER => filters::names(kind),
+        SoundWords::FILTER => filters::names(kind),
         spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::names(kind),
         spec::AMP => amp::names(kind),
         _ => None,
@@ -55,7 +55,7 @@ pub fn type_default(kind: &str, name: &str) -> Option<Preset> {
 pub fn editor(part: &str, kind: &str) -> Option<SavedObjectAccess> {
     match part {
         OSCILLATORS => oscillators::editor(kind),
-        SoundSetting::FILTER => filters::editor(kind),
+        SoundWords::FILTER => filters::editor(kind),
         spec::AMP => amp::editor(kind),
         LFOS => modulators::editor(kind),
         spec::MATRIX => Some(matrix::editor()),

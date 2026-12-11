@@ -14,11 +14,11 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::marks;
 use llamatron_strings::text::fill;
 
-pub use self::settings::{ChipStepsEnvelope, StepDirection};
+pub use self::settings::{ChipStepDirection, ChipStepsEnvelope};
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, Offers, Part};
+use crate::{declared, Layout, MatrixOffers, Part};
 
 /// The Chip steps' loudest level, where it starts, and its slowest pace, at whose zero it holds its level.
 const LOUDEST_LEVEL: i64 = 15;
@@ -38,13 +38,13 @@ pub static LEVEL_PACE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 )
 .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
 .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
-pub static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<StepDirection>> =
+pub static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
     SettingDeclaration::new(
         spec::LEVEL_DIRECTION,
         text::MSG_LEVEL_DIRECTION,
         ChoiceKind::named(text::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES),
     )
-    .defaulting_to(StepDirection::Down);
+    .defaulting_to(ChipStepDirection::Down);
 
 pub static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,
@@ -52,6 +52,6 @@ pub static CHIP_STEPS: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

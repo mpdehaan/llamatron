@@ -4,7 +4,7 @@
 //! Tests the Oscillators tab.
 use llamatron_core::data::Data;
 use llamatron_model::schema::tables::limits::MAX_VOICES;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
@@ -95,7 +95,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let own_attack = 7;
     let attack = Data::Whole(own_attack);
     let chosen = Sound::of(&instrument_of(&built_in_fish(oscillators_of(spec::BASIC, &[]))));
-    let mut sound = chosen.with_part_type(SoundSetting::FILTER, spec::LADDER);
+    let mut sound = chosen.with_part_type(SoundWords::FILTER, spec::LADDER);
     for envelope in [spec::ENV1, spec::ENV2, spec::ENV3] {
         let typed =
             Sound::of(&instrument_of(&built_in_fish(sound))).with_part_type(envelope, spec::ADSR);
@@ -109,7 +109,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     for (kind, _) in oscillators::offered() {
         let after =
             Sound::of(&instrument_of(&built_in_fish(before.with_part_type(OSCILLATORS, kind))));
-        for part in [SoundSetting::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
+        for part in [SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
             assert_eq!(after.part(part), before.part(part), "choosing {kind} keeps {part}");
         }
     }

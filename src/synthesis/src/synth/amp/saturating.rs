@@ -15,12 +15,12 @@ use llamatron_core::units::share;
 
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpKind, AmpPart};
+use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpCircuit, CompiledAmp};
 
 /// A saturating circuit: its type's name, its kind, and its Response and Drive, each starting where the circuit does.
 pub trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const KIND: AmpKind;
+    const KIND: AmpCircuit;
     const RESPONSE: &'static SettingDeclaration<WholeKind>;
     const DRIVE: &'static SettingDeclaration<WholeKind>;
 }
@@ -30,7 +30,7 @@ pub struct Transistor;
 
 impl SaturatingCircuit for Transistor {
     const NAME: &'static str = spec::TRANSISTOR;
-    const KIND: AmpKind = AmpKind::Transistor;
+    const KIND: AmpCircuit = AmpCircuit::Transistor;
     const RESPONSE: &'static SettingDeclaration<WholeKind> = &transistor::RESPONSE;
     const DRIVE: &'static SettingDeclaration<WholeKind> = &transistor::DRIVE;
 }
@@ -40,7 +40,7 @@ pub struct Ota;
 
 impl SaturatingCircuit for Ota {
     const NAME: &'static str = spec::OTA_VCA;
-    const KIND: AmpKind = AmpKind::Ota;
+    const KIND: AmpCircuit = AmpCircuit::Ota;
     const RESPONSE: &'static SettingDeclaration<WholeKind> = &ota_vca::RESPONSE;
     const DRIVE: &'static SettingDeclaration<WholeKind> = &ota_vca::DRIVE;
 }
@@ -56,8 +56,8 @@ pub type OtaAmp = SaturatingAmp<Ota>;
 
 impl<C: SaturatingCircuit> SaturatingAmp<C> {
     /// The Amp as the voice, or a mixer holding it open, plays it.
-    pub fn compiled(&self) -> AmpPart {
-        AmpPart::of(C::KIND, share(self.get(C::RESPONSE)), share(self.get(C::DRIVE)), 0.0)
+    pub fn compiled(&self) -> CompiledAmp {
+        CompiledAmp::of(C::KIND, share(self.get(C::RESPONSE)), share(self.get(C::DRIVE)), 0.0)
     }
 }
 

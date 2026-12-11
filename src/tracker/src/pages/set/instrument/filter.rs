@@ -5,7 +5,7 @@
 //! gate, its description.
 
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 
 use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
@@ -16,9 +16,9 @@ use crate::prelude::*;
 
 impl InstrumentEditor {
     pub(super) fn filter_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> Tab {
-        let top = vec![Self::type_field(sound, SoundSetting::FILTER, wiring)];
+        let top = vec![Self::type_field(sound, SoundWords::FILTER, wiring)];
         // An empty slot has no settings: its tab keeps one empty column under its type.
-        let place = VoicePlace::Part(SoundSetting::FILTER);
+        let place = VoicePlace::Part(SoundWords::FILTER);
         let columns = if Self::is_edited(sound, place) {
             self.edited_columns(app, wiring, place)
         } else {

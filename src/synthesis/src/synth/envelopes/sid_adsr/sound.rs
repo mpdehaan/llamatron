@@ -6,8 +6,8 @@
 use llamatron_math::constants::units::PAIR;
 
 use crate::synth::envelopes::{
-    EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS, SID_SUSTAIN_STEP,
-    SID_TOP,
+    CompiledEnvelope, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
+    SID_SUSTAIN_STEP, SID_TOP,
 };
 
 /// The shortest span divided by, so that two points at one time divide by nothing.
@@ -31,14 +31,14 @@ fn rate(step: f64) -> f64 {
     SID_PERIODS[(step as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
 }
 
-pub fn sid_adsr(steps: SidSteps) -> EnvelopePart {
+pub fn sid_adsr(steps: SidSteps) -> CompiledEnvelope {
     let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
     let rise = SID_TOP * rate(steps.attack);
     let mut held = vec![(0.0, 0.0)];
     for (time, level) in sid_fall(SID_TOP, sustain, rate(steps.decay)) {
         held.push((rise + time, level));
     }
-    EnvelopePart::SidAdsr { held, release_step: rate(steps.release) }
+    CompiledEnvelope::SidAdsr { held, release_step: rate(steps.release) }
 }
 
 /// The SID chip's fall from a counter level to a floor, as (seconds, level) points, one straight segment for each division

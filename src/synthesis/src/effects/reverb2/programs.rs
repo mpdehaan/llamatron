@@ -7,17 +7,17 @@ pub(super) const LINES: usize = 8;
 pub(super) const DIFFUSERS: usize = 4;
 pub(super) const EARLY_TAPS: usize = 8;
 
-pub(super) struct Tap {
+pub(super) struct EarlyTap {
     pub(super) delay: usize,
     pub(super) level: f64,
 }
 
-const fn tap(delay: usize, level: f64) -> Tap {
-    Tap { delay, level }
+const fn tap(delay: usize, level: f64) -> EarlyTap {
+    EarlyTap { delay, level }
 }
 
 /// One program's structure.
-pub(super) struct Program {
+pub(super) struct Reverb2Structure {
     /// The network's delays, all primes.
     pub(super) lines: [usize; LINES],
     /// An all-pass in each delay, for density, or none at zero.
@@ -25,8 +25,8 @@ pub(super) struct Program {
     pub(super) line_diffusion: f64,
     pub(super) diffusers_left: [usize; DIFFUSERS],
     pub(super) diffusers_right: [usize; DIFFUSERS],
-    pub(super) early_left: [Tap; EARLY_TAPS],
-    pub(super) early_right: [Tap; EARLY_TAPS],
+    pub(super) early_left: [EarlyTap; EARLY_TAPS],
+    pub(super) early_right: [EarlyTap; EARLY_TAPS],
     /// How much of each side's early reflections the other hears.
     pub(super) early_crossing: f64,
     pub(super) early_level: f64,
@@ -36,7 +36,7 @@ pub(super) struct Program {
     pub(super) heard_decibels: f64,
 }
 
-pub(super) static STEREO_ROOM: Program = Program {
+pub(super) static STEREO_ROOM: Reverb2Structure = Reverb2Structure {
     lines: [1499, 1753, 2011, 2311, 2591, 2903, 3229, 3571],
     line_diffusers: [0; LINES],
     line_diffusion: 0.0,
@@ -68,7 +68,7 @@ pub(super) static STEREO_ROOM: Program = Program {
     heard_decibels: -5.4,
 };
 
-pub(super) static ROOM: Program = Program {
+pub(super) static ROOM: Reverb2Structure = Reverb2Structure {
     lines: [887, 1063, 1237, 1409, 1597, 1789, 1993, 2207],
     line_diffusers: [0; LINES],
     line_diffusion: 0.0,
@@ -100,7 +100,7 @@ pub(super) static ROOM: Program = Program {
     heard_decibels: -6.7,
 };
 
-const NO_EARLY: [Tap; EARLY_TAPS] = [
+const NO_EARLY: [EarlyTap; EARLY_TAPS] = [
     tap(0, 0.0),
     tap(0, 0.0),
     tap(0, 0.0),
@@ -111,7 +111,7 @@ const NO_EARLY: [Tap; EARLY_TAPS] = [
     tap(0, 0.0),
 ];
 
-pub(super) static PLATE: Program = Program {
+pub(super) static PLATE: Reverb2Structure = Reverb2Structure {
     lines: [613, 733, 859, 967, 1091, 1217, 1361, 1511],
     line_diffusers: [149, 173, 199, 223, 251, 281, 307, 337],
     line_diffusion: 0.55,
@@ -125,7 +125,7 @@ pub(super) static PLATE: Program = Program {
     heard_decibels: -1.2,
 };
 
-pub(super) static DENSE_PLATE: Program = Program {
+pub(super) static DENSE_PLATE: Reverb2Structure = Reverb2Structure {
     lines: [1201, 1423, 1657, 1879, 2129, 2381, 2657, 2939],
     line_diffusers: [307, 353, 397, 443, 499, 557, 613, 673],
     line_diffusion: 0.62,

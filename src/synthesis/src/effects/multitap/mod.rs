@@ -20,11 +20,11 @@ use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
+pub use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, Unit};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, Unit};
 
 /// How much of the echoes a new MultiTap mixes in.
 const STARTING_MIX: i64 = 35;
@@ -94,9 +94,9 @@ pub static TIME_CHANGE: SettingDeclaration<ChoiceKind<TimeChange>> = SettingDecl
 const fn tap(
     (division, ms, level, on): (&'static str, &'static str, &'static str, &'static str),
     starts: (&'static str, i64, i64),
-) -> TapKeys {
+) -> TapSettings {
     let (division_start, ms_start, level_start) = starts;
-    TapKeys {
+    TapSettings {
         division: SettingDeclaration::new(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
@@ -115,7 +115,7 @@ const fn tap(
     }
 }
 
-pub static TAPS: [TapKeys; TAP_COUNT] = [
+pub static TAPS: [TapSettings; TAP_COUNT] = [
     tap(
         (constants::TAP1_DIVISION, constants::TAP1_MS, constants::TAP1_LEVEL, constants::TAP1_ON),
         ("1/8", 250, 70),
@@ -182,16 +182,16 @@ pub static FLUTTER: SettingDeclaration<WholeKind> =
         .short(text::MSG_EFFECT_FLUTTER_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(STARTING_MIX);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<MultiTapEffect>(),
     compiled,
     names: MultiTapEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::MultiTap(Box::new(MultiTap::compiled(&MultiTapEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::MultiTap(Box::new(MultiTap::compiled(&MultiTapEffect::from_data(data), rate)))
 }

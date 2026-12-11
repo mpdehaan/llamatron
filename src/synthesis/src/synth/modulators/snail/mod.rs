@@ -9,11 +9,11 @@ mod sound;
 
 use llamatron_strings::synths;
 
-pub use self::settings::{SnailModulator, SnailSettings};
+pub use self::settings::{CompiledSnail, SnailModulator};
 pub use self::sound::*;
 use super::{constants, text, ON};
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Read, Setting};
 
 /// How far either way a weighting reaches, in percent.
 const WEIGHTING_REACH: i64 = 100;
@@ -91,7 +91,7 @@ pub static SNAIL: Part = Part {
     layout: Layout::InOrder,
     starts_on: &[],
     // Each lane's three outputs to read, and the two weightings to move.
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[
             constants::SLOW_X,
             constants::SLOW_Y,

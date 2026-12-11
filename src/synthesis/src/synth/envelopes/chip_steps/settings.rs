@@ -12,17 +12,17 @@ use super::{ChipSteps, LEVEL_DIRECTION, LEVEL_PACE, START_LEVEL};
 use crate::constants::file_format::ChipDirection;
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart};
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 /// Which way the chip steps its level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StepDirection {
+pub enum ChipStepDirection {
     Down,
     Up,
 }
 
-impl ClosedSet for StepDirection {
-    const ALL: &'static [StepDirection] = &[StepDirection::Down, StepDirection::Up];
+impl ClosedSet for ChipStepDirection {
+    const ALL: &'static [ChipStepDirection] = &[ChipStepDirection::Down, ChipStepDirection::Up];
     const WORDS: &'static [&'static str] = &[ChipDirection::DOWN, ChipDirection::UP];
 }
 
@@ -33,11 +33,11 @@ pub struct ChipStepsEnvelope {
 
 impl ChipStepsEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
-        EnvelopePart::ChipSteps(ChipSteps {
+    pub fn compiled(&self) -> CompiledEnvelope {
+        CompiledEnvelope::ChipSteps(ChipSteps {
             start_level: self.get(&START_LEVEL) as f64,
             pace: self.get(&LEVEL_PACE) as f64,
-            up: self.get(&LEVEL_DIRECTION) == StepDirection::Up,
+            up: self.get(&LEVEL_DIRECTION) == ChipStepDirection::Up,
         })
     }
 }

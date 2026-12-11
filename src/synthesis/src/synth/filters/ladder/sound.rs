@@ -24,7 +24,7 @@
 
 use std::f64::consts::TAU;
 
-use super::super::{DriveGain, Tuned};
+use super::super::{CutoffAndResonance, DriveGain};
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::four_stages::{draw, fast_tanh, StageEquations, StageSpread, StageUnit, STAGES};
 use crate::dsp::oversample::StackedHalfbands;
@@ -68,7 +68,7 @@ const CONVERTER_CENTER_HERTZ: f64 = 500.0;
 /// A Ladder's own settings, shared by every note: its unit, Drive and Bass compensation from 0 to 1, the stage read,
 /// 1 to 4, and how many halfbands it runs behind, decided once so that its delay never changes mid-note.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct LadderSettings {
+pub struct CompiledLadder {
     pub unit: StageUnit,
     pub drive: f64,
     pub compensation: f64,
@@ -84,12 +84,12 @@ pub struct LadderSettings {
     most_passes: usize,
 }
 
-impl LadderSettings {
+impl CompiledLadder {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
-    pub fn new(drive: f64, compensation: f64, poles: usize) -> LadderSettings {
+    pub fn new(drive: f64, compensation: f64, poles: usize) -> CompiledLadder {
         let drive = drive.clamp(0.0, 1.0);
         let gain = DriveGain::new(drive, FULL_SCALE, MOST_DRIVEN_LEVEL);
-        LadderSettings {
+        CompiledLadder {
             unit: StageUnit::seeded(0, &SPREAD),
             drive,
             compensation: compensation.clamp(0.0, 1.0),
@@ -105,8 +105,8 @@ impl LadderSettings {
     /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
     /// tests that measure how far CLOSE_ENOUGH moves the sound.
     #[cfg(test)]
-    pub(crate) fn solved_closely(self, close_enough: f64, most_passes: usize) -> LadderSettings {
-        LadderSettings { close_enough, most_passes, ..self }
+    pub(crate) fn solved_closely(self, close_enough: f64, most_passes: usize) -> CompiledLadder {
+        CompiledLadder { close_enough, most_passes, ..self }
     }
 
     /// How many times the rate the stages run at.
@@ -140,8 +140,8 @@ impl LadderState {
     }
 
     /// Work the coefficients out for a sample's cutoff and Resonance at a rate, moving the thermal voltage's wander on.
-    pub fn prepare(&mut self, settings: &LadderSettings, tuned: Tuned, rate: f64) {
-        let Tuned { cutoff, resonance } = tuned;
+    pub fn prepare(&mut self, settings: &CompiledLadder, tuned: CutoffAndResonance, rate: f64) {
+        let CutoffAndResonance { cutoff, resonance } = tuned;
         let pull = TAU * DRIFT_HERTZ / rate;
         // Low-passed white noise, scaled so that it strays about DRIFT_DEPTH: its spread is the noise's times
         // sqrt(pull / 2), and a uniform draw's spread is 1/sqrt(3).
@@ -165,7 +165,7 @@ impl LadderState {
     /// One sample through the ladder at the rate, by its settings: four times
     /// the rate through two halfbands, then the coupling capacitor.
     #[inline]
-    pub fn process(&mut self, settings: &LadderSettings, input: f64, rate: f64) -> f64 {
+    pub fn process(&mut self, settings: &CompiledLadder, input: f64, rate: f64) -> f64 {
         // The tanh's scale moves with the thermal voltage, as the cutoff does.
         let thermal = 1.0 + self.drift;
         let fed = input * settings.input_gain / thermal;
@@ -195,7 +195,7 @@ impl LadderState {
     /// One step at the fast rate: the stages' voltages solved by Newton's method, the integrators moved on, and
     /// the voltage of the stage asked for.
     #[inline]
-    fn step(&mut self, settings: &LadderSettings, input: f64, tap: usize) -> f64 {
+    fn step(&mut self, settings: &CompiledLadder, input: f64, tap: usize) -> f64 {
         // The first guess runs on in a straight line from the last two steps, so that one or two passes meet.
         let mut voltages: [f64; STAGES] =
             std::array::from_fn(|stage| 2.0 * self.voltages[stage] - self.earlier[stage]);
@@ -261,7 +261,7 @@ mod tests {
         filter_data, largest_difference, loudness, part, part_at, swept_saw, TONE_LEVEL,
         TRIED_CUTOFF,
     };
-    use crate::synth::filters::{FilterMoves, FilterPart, FilterState};
+    use crate::synth::filters::{CompiledFilter, FilterModulation, FilterState};
 
     /// The second and third harmonics, by their numbers.
     const SECOND_HARMONIC: usize = 2;
@@ -289,7 +289,7 @@ mod tests {
                         .process(
                             &mut state,
                             sine(near_cutoff, amplitude, place),
-                            FilterMoves::default(),
+                            FilterModulation::default(),
                         )
                         .abs()
                 })
@@ -304,7 +304,7 @@ mod tests {
     fn ladder_level(frequency: f64, resonance: f64, compensation: f64) -> f64 {
         let shares = [(spec::RESONANCE, resonance), (spec::BASS_COMPENSATION, compensation)];
         let data = filter_data(spec::LADDER, TRIED_CUTOFF, &shares);
-        let filter = FilterPart::compiled(&data, RATE).expect("a ladder");
+        let filter = CompiledFilter::compiled(&data, RATE).expect("a ladder");
         decibels(loudness(&filter, frequency))
     }
 
@@ -334,7 +334,7 @@ mod tests {
                     filter.process(
                         &mut state,
                         sine(hertz as f64, TONE_LEVEL, place),
-                        FilterMoves::default(),
+                        FilterModulation::default(),
                     ) as f32
                 })
                 .collect();
@@ -356,7 +356,7 @@ mod tests {
                 filter.process(
                     &mut state,
                     sine(hertz as f64, TONE_LEVEL, place),
-                    FilterMoves::default(),
+                    FilterModulation::default(),
                 ) as f32
             })
             .collect();
@@ -383,7 +383,7 @@ mod tests {
             TONE_LEVEL * (OCTAVE * ((place as f64 * hertz as f64 / RATE).fract()) - 1.0)
         };
         let out: Vec<f32> = (0..TWO_SECONDS)
-            .map(|place| filter.process(&mut state, saw(place), FilterMoves::default()) as f32)
+            .map(|place| filter.process(&mut state, saw(place), FilterModulation::default()) as f32)
             .collect();
         let peak = harmonic_decibels(&out, SECOND, hertz, near_cutoff);
         assert!(peak > stands_out, "{peak:.1} dB over the note");
@@ -396,7 +396,7 @@ mod tests {
     fn a_ladder_solved_closely_sounds_the_same() {
         let (closest, most_passes, unheard) = (1e-13, 12, -120.0);
         let largest = largest_difference(spec::LADDER, |filter, level| {
-            let closely = FilterPart {
+            let closely = CompiledFilter {
                 ladder: filter.ladder.solved_closely(closest, most_passes),
                 ..*filter
             };

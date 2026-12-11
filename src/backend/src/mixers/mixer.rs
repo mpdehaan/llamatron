@@ -7,16 +7,16 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{CHARACTER, VOLUME};
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
-use llamatron_synthesis::synth::amp::{self, AmpPart, AmpState, Opening};
+use llamatron_synthesis::synth::amp::{self, AmpLevel, AmpState, CompiledAmp};
 use llamatron_synthesis::values::{field, list, number};
 
 use crate::constants::wav::STEREO;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
-const OPEN: Opening = Opening { level: 1.0, moved: 1.0 };
+const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0 };
 
 pub struct Mixer {
-    character: AmpPart,
+    character: CompiledAmp,
     sides: [AmpState; STEREO],
     effects: EffectChain,
     volume: f64,
@@ -79,7 +79,7 @@ impl Mixer {
     }
 }
 
-fn shape(character: &AmpPart, state: &mut AmpState, samples: &mut [f32]) {
+fn shape(character: &CompiledAmp, state: &mut AmpState, samples: &mut [f32]) {
     for sample in samples.iter_mut() {
         *sample = character.process(state, *sample as f64, OPEN) as f32;
     }

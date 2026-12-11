@@ -11,12 +11,14 @@ pub mod waves;
 use llamatron_core::editing::format::Zone;
 use llamatron_core::editing::word::ClosedSet;
 
-use self::settings::Mode;
+use self::settings::GlitchDrumMode;
 pub use self::sound::*;
-use self::waves::Source;
+use self::waves::WaveSource;
 use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Read, Setting, Unhook, Unit, FULL_PERCENT};
+use crate::{
+    Control, Disconnection, Layout, MatrixOffers, Part, Preset, Read, Setting, Unit, FULL_PERCENT,
+};
 
 pub const MOST_BEND: i64 = 72;
 pub const LONGEST_HOLD_MS: i64 = 500;
@@ -28,13 +30,13 @@ pub const LONGEST_BEND_MS: i64 = 1000;
 pub static MODE: Setting = Setting::new(
     spec::MODE,
     text::MSG_MODE,
-    Control::choice(Mode::WORDS, &text::MSG_MODE_NAMES),
+    Control::choice(GlitchDrumMode::WORDS, &text::MSG_MODE_NAMES),
     Preset::Text(spec::BENT),
 );
 pub static SOURCE: Setting = Setting::new(
     spec::SOURCE,
     text::MSG_SOURCE,
-    Control::choice(Source::WORDS, &text::MSG_SOURCE_NAMES),
+    Control::choice(WaveSource::WORDS, &text::MSG_SOURCE_NAMES),
     Preset::Text(spec::WAVES),
 );
 pub static HARMONICS: Setting = Setting::percent(spec::HARMONICS, text::MSG_HARMONICS, 10);
@@ -57,12 +59,16 @@ pub static ATTACK: Setting = Setting {
         Preset::Whole(50),
     )
 };
-pub static HOLD: Setting =
-    milliseconds(spec::HOLD, text::MSG_HOLD, Range { lowest: 0, highest: LONGEST_HOLD_MS }, 12);
+pub static HOLD: Setting = milliseconds(
+    spec::HOLD,
+    text::MSG_HOLD,
+    MillisecondLimits { lowest: 0, highest: LONGEST_HOLD_MS },
+    12,
+);
 pub static DECAY: Setting = milliseconds(
     spec::DECAY,
     text::MSG_DECAY,
-    Range { lowest: SHORTEST_DECAY_MS, highest: LONGEST_DECAY_MS },
+    MillisecondLimits { lowest: SHORTEST_DECAY_MS, highest: LONGEST_DECAY_MS },
     420,
 );
 pub static CURVE: Setting = Setting::percent(spec::CURVE, text::MSG_CURVE, 60);
@@ -75,12 +81,12 @@ pub static BEND: Setting = Setting::new(
 pub static BEND_TIME: Setting = milliseconds(
     spec::BEND_TIME,
     text::MSG_BEND_TIME,
-    Range { lowest: SHORTEST_BEND_MS, highest: LONGEST_BEND_MS },
+    MillisecondLimits { lowest: SHORTEST_BEND_MS, highest: LONGEST_BEND_MS },
     40,
 );
 
 #[derive(Clone, Copy)]
-struct Range {
+struct MillisecondLimits {
     lowest: i64,
     highest: i64,
 }
@@ -88,7 +94,7 @@ struct Range {
 const fn milliseconds(
     key: &'static str,
     label: &'static str,
-    range: Range,
+    range: MillisecondLimits,
     default: i64,
 ) -> Setting {
     Setting {
@@ -111,7 +117,7 @@ pub static GLITCH_DRUM: Part = Part {
     ],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[
             spec::PITCH,
@@ -128,5 +134,5 @@ pub static GLITCH_DRUM: Part = Part {
             spec::BEND_TIME,
         ],
     },
-    unhooks: &[Unhook::always(spec::DISCONNECT_AMP)],
+    unhooks: &[Disconnection::always(spec::DISCONNECT_AMP)],
 };

@@ -11,7 +11,7 @@ use super::sound::Repeat;
 use super::{ChipFall, LOOP, PACE};
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart};
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChipFallEnvelope {
@@ -20,9 +20,9 @@ pub struct ChipFallEnvelope {
 
 impl ChipFallEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub fn compiled(&self) -> CompiledEnvelope {
         let repeat = if self.get(&LOOP) { Repeat::Loop } else { Repeat::Once };
-        EnvelopePart::ChipFall(ChipFall { pace: self.get(&PACE) as f64, repeat })
+        CompiledEnvelope::ChipFall(ChipFall { pace: self.get(&PACE) as f64, repeat })
     }
 }
 

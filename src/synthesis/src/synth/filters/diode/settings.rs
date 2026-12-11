@@ -13,11 +13,11 @@ use super::{envelope_mapping, CIRCUIT, DIODE_PUSH, ENV_MOD_DIP, FILTER_FM, FM_OC
 use crate::constants::spec;
 use crate::dsp::OCTAVE;
 use crate::settings::part_heading;
-use crate::synth::circuit::Circuit;
+use crate::synth::circuit::CircuitRevision;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
-    ENVELOPE_OCTAVES, ENV_AMOUNT, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
+    DRIVE, ENVELOPE_OCTAVES, ENV_AMOUNT, KEY_TRACK, RESONANCE,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -29,9 +29,9 @@ impl DiodeFilter {
     /// The filter as the voice plays it, at a sample rate. The acid bass's measured mapping: the Env amount sets how
     /// far the envelope sweeps, and lowers where the sweep starts, by the cutoff's place in the circuit's range; an
     /// amount below zero closes the filter instead. Filter FM is heard only on the Modded circuit.
-    pub fn compiled(&self, rate: f64) -> FilterPart {
+    pub fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
-        let mut own = OwnSettings::of(&common);
+        let mut own = TypeSettings::of(&common);
         if own.amount >= 0.0 {
             let (scale, offset) = envelope_mapping(own.cutoff, own.amount);
             own.cutoff *= OCTAVE.powf(-scale * offset);
@@ -39,11 +39,11 @@ impl DiodeFilter {
         } else {
             own.cutoff *= OCTAVE.powf(-ENV_MOD_DIP * own.amount.abs());
         }
-        if self.get(&CIRCUIT) == Circuit::Modded {
+        if self.get(&CIRCUIT) == CircuitRevision::Modded {
             own.fm = share(self.get(&FILTER_FM)) * FM_OCTAVES;
         }
-        let (kind, mode, push) = (FilterKind::Diode, FilterMode::Low, DIODE_PUSH);
-        FilterPart::of(FilterBuild { kind, mode, push, common, own, rate })
+        let (kind, mode, push) = (FilterType::Diode, FilterMode::Low, DIODE_PUSH);
+        CompiledFilter::of(FilterBuild { kind, mode, push, common, own, rate })
     }
 }
 
@@ -68,7 +68,7 @@ impl HasLayout for DiodeFilter {
             ObjectSetting::of(&RESONANCE),
             ObjectSetting::of(&ENV_AMOUNT),
             ObjectSetting::of(&FILTER_FM)
-                .when(|diode: &DiodeFilter| diode.get(&CIRCUIT) == Circuit::Modded),
+                .when(|diode: &DiodeFilter| diode.get(&CIRCUIT) == CircuitRevision::Modded),
             ObjectSetting::of(&KEY_TRACK),
             ObjectSetting::of(&DRIVE),
         ])

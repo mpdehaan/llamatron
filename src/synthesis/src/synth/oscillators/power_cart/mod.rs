@@ -10,24 +10,24 @@ pub mod text;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{marks, synths};
 
-use self::settings::{CartVoice, Channel};
+use self::settings::{CartChannel, Channel};
 pub use self::sound::*;
 use super::chip::{Duty, NoiseLength, SweepDirection};
 use super::{text as shared, DETUNE, FINE};
 use crate::constants::{file_format, spec};
-use crate::{Condition, Control, Layout, Offers, Part, Preset, Setting, Unhook};
+use crate::{Condition, Control, Disconnection, Layout, MatrixOffers, Part, Preset, Setting};
 
 pub static VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
     text::MSG_VOICE,
-    Control::choice(CartVoice::WORDS, &text::MSG_VOICE_NAMES),
+    Control::choice(CartChannel::WORDS, &text::MSG_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
     spec::DUTY,
     shared::MSG_DUTY,
     Control::choice(Duty::WORDS, &shared::MSG_POCKET_DUTY_NAMES),
-    Preset::Text(file_format::Duty::QUARTER),
+    Preset::Text(file_format::DutyWords::QUARTER),
 );
 pub static NOISE: Setting = Setting::new(
     spec::NOISE,
@@ -82,9 +82,9 @@ pub static POWER_CART: Part = Part {
     ],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
     },
-    unhooks: &[Unhook::when(spec::DISCONNECT_AMP, ON_TRIANGLE)],
+    unhooks: &[Disconnection::when(spec::DISCONNECT_AMP, ON_TRIANGLE)],
 };

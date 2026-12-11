@@ -4,7 +4,7 @@
 //! Tests the Filter tab.
 use llamatron_core::data::Data;
 use llamatron_screen_reader::reader::Screen;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::filters::text::MSG_CUTOFF;
 
@@ -24,7 +24,7 @@ fn ladder_filter(cutoff: i64) -> Data {
 #[test]
 fn a_filter_cutoff_shows_in_hertz() {
     let cutoff = 1200;
-    let ladder = sound_of(spec::BASIC, &[(SoundSetting::FILTER, ladder_filter(cutoff))]);
+    let ladder = sound_of(spec::BASIC, &[(SoundWords::FILTER, ladder_filter(cutoff))]);
     let mut tracker = Tracker::new(engine_app(built_in_fish(ladder)).document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let page = FieldPage::new(InstrumentEditor { name: fish_key() });
@@ -99,12 +99,12 @@ fn to_filter_is_hidden_while_the_filter_tab_holds_the_low_pass_gate() {
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
     let to_filter = spec::DISCONNECT_FILTER;
-    let filter_type = Write::PartType(SoundSetting::FILTER);
+    let filter_type = Write::PartType(SoundWords::FILTER);
     let in_filter = low_pass_gate::IN_FILTER.name.to_string();
     edit_field(&editor, &mut app, filter_type, Edit::Choice(in_filter));
     assert!(!connection_drawn(&app, to_filter), "nothing for To Filter to reach");
     let ladder = filters::ladder::LADDER.name.to_string();
-    let filter_type = Write::PartType(SoundSetting::FILTER);
+    let filter_type = Write::PartType(SoundWords::FILTER);
     edit_field(&editor, &mut app, filter_type, Edit::Choice(ladder));
     assert!(is_connection_visible(&app, to_filter), "back with a filter, on again");
     let amp_type = Write::PartType(spec::AMP);

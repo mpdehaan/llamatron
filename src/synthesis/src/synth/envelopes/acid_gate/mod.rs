@@ -15,9 +15,9 @@ pub use self::settings::AcidGateEnvelope;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::synth::circuit::Circuit;
+use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
-use crate::{declared, Layout, Offers, Part, Unit};
+use crate::{declared, Layout, MatrixOffers, Part, Unit};
 
 /// Where the Acid gate's settings start, and the ranges of its accent's threshold, in velocity, and of its times.
 const STARTING_ACCENT: i64 = 60;
@@ -31,12 +31,12 @@ const STARTING_AMP_DECAY: i64 = 1_500;
 const SOFT_ATTACK_TENTHS: (i64, i64) = (3, 300);
 const STARTING_SOFT_ATTACK: i64 = 30;
 
-pub static CIRCUIT: SettingDeclaration<ChoiceKind<Circuit>> = SettingDeclaration::new(
+pub static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> = SettingDeclaration::new(
     part_values::CIRCUIT,
     text::MSG_CIRCUIT,
     ChoiceKind::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
 )
-.defaulting_to(Circuit::Stock);
+.defaulting_to(CircuitRevision::Stock);
 pub static ACCENT: SettingDeclaration<WholeKind> =
     declared::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
 pub static ACCENT_THRESHOLD: SettingDeclaration<WholeKind> = declared::bounded(
@@ -68,6 +68,6 @@ pub static ACID_GATE: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

@@ -5,10 +5,10 @@
 //! couples it into the Diode filter, after Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license,
 //! whose constants were measured from the circuit.
 
-use super::settings::{AcidWave, Oh3Settings};
+use super::settings::{AcidWave, Oh3Oscillators};
 use crate::synth::oscillators::{
-    frequency_of, read, tables, wrapped, OnePoleHighpass, OscillatorPart, OscillatorState, Tables,
-    TABLE_SIZE,
+    frequency_of, read, tables, wrapped, CompiledOscillators, OnePoleHighpass, OscillatorState,
+    Tables, TABLE_SIZE,
 };
 
 /// The square: the saw through a tanh this steep, offset so that it switches a little off the middle, shifted half a
@@ -56,12 +56,12 @@ pub fn square_cycle(length: usize) -> Vec<f64> {
 
 /// Oh3's oscillator from its settings: Open303's saw or its shaped square, as band-limited tables, and its tuning in half
 /// steps.
-pub fn compiled(settings: &Oh3Settings, rate: f64) -> OscillatorPart {
+pub fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillators {
     let cycle = match settings.wave() {
         AcidWave::Saw => saw_cycle(TABLE_SIZE),
         AcidWave::Square => square_cycle(TABLE_SIZE),
     };
-    OscillatorPart::Acid {
+    CompiledOscillators::Acid {
         tables: tables::cycle_tables(&cycle, rate),
         tuning: settings.tuning() as f64,
         rate,

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
-use super::settings::BasicSettings;
+use super::settings::BasicOscillators;
 use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
 use crate::synth::oscillators::{
-    blep, frequency_of, OscillatorPart, OscillatorState, Partial, SampledNote, Waveform,
+    blep, frequency_of, CompiledOscillators, DetunedWave, OscillatorState, SampledNote, Waveform,
     A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP, NARROWEST,
     PULSE_MIDDLE, WIDEST,
 };
@@ -15,7 +15,7 @@ const CENTS_AN_OCTAVE: f64 = 1200.0;
 
 /// Basic's oscillator from its settings: each oscillator it plays its Wave, Detune, Fine and Level, one off sounding
 /// nothing.
-pub fn compiled(settings: &BasicSettings) -> OscillatorPart {
+pub fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
     let mut partials = Vec::new();
     for oscillator in settings.played() {
         let Some(waveform) = oscillator.wave().waveform() else {
@@ -23,13 +23,13 @@ pub fn compiled(settings: &BasicSettings) -> OscillatorPart {
         };
         let cents = oscillator.detune() as f64 + oscillator.fine() as f64 / TENTHS_A_CENT;
         let level = oscillator.level() as f64 / PERCENT;
-        partials.push(Partial { waveform, cents, level });
+        partials.push(DetunedWave { waveform, cents, level });
     }
-    OscillatorPart::Basic { partials }
+    CompiledOscillators::Basic { partials }
 }
 
 pub(crate) fn basic_sample(
-    partials: &[Partial],
+    partials: &[DetunedWave],
     state: &mut OscillatorState,
     note: SampledNote,
 ) -> f64 {

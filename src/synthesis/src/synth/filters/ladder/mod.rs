@@ -15,7 +15,7 @@ pub use self::settings::LadderFilter;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, Offers, Part};
+use crate::{declared, Layout, MatrixOffers, Part};
 
 /// The slopes a Ladder may take, in decibels an octave, and the one it starts on.
 const SLOPES: [i64; 4] = [6, 12, 18, 24];
@@ -40,6 +40,6 @@ pub static LADDER: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

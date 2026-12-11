@@ -90,7 +90,7 @@ fn constant_of(line: &str) -> Option<(String, String)> {
 }
 
 /// Every constant of the parts' word files by the path a file names it through, such as `spec::LADDER` or
-/// `file_format::Duty::HALF`, and the text it holds.
+/// `file_format::DutyWords::HALF`, and the text it holds.
 fn part_words() -> BTreeMap<String, String> {
     let mut paths = BTreeMap::new();
     for file in WORD_FILES {

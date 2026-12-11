@@ -10,13 +10,13 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::tab::Tab;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::arpeggio::Arpeggio;
+use super::arpeggio::ChipArpeggio;
 use super::{INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Flag, Whole, Written};
-use crate::synth::oscillators::detuning::Detuning;
+use crate::synth::oscillators::detuning::DetuneAndFine;
 use crate::synth::oscillators::{
-    column, oscillators_tab, OscillatorPart, OscillatorSettings, SidWave,
+    column, oscillators_tab, CompiledOscillators, OscillatorSettings, SidWave,
 };
 
 impl ClosedSet for SidWave {
@@ -26,17 +26,17 @@ impl ClosedSet for SidWave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SidSettings {
+pub struct SidOscillators {
     wave: Chosen<SidWave>,
     pulse_width: Whole,
     ring: Flag,
     sync: Flag,
     interval: Whole,
-    arpeggio: Arpeggio,
-    detuning: Detuning,
+    arpeggio: ChipArpeggio,
+    detuning: DetuneAndFine,
 }
 
-impl SidSettings {
+impl SidOscillators {
     pub fn wave(&self) -> SidWave {
         self.wave.played()
     }
@@ -87,25 +87,25 @@ impl SidSettings {
         self.arpeggio.set(steps)
     }
 
-    pub fn detuning(&self) -> &Detuning {
+    pub fn detuning(&self) -> &DetuneAndFine {
         &self.detuning
     }
 
-    pub fn detuning_mut(&mut self) -> &mut Detuning {
+    pub fn detuning_mut(&mut self) -> &mut DetuneAndFine {
         &mut self.detuning
     }
 }
 
-impl SavedObject for SidSettings {
-    fn from_data(data: &Data) -> SidSettings {
-        SidSettings {
+impl SavedObject for SidOscillators {
+    fn from_data(data: &Data) -> SidOscillators {
+        SidOscillators {
             wave: Chosen::read(&WAVE, data),
             pulse_width: Whole::read(&PULSE_WIDTH, data),
             ring: Flag::read(&RING_ON, data),
             sync: Flag::read(&SYNC_ON, data),
             interval: Whole::read(&INTERVAL, data),
-            arpeggio: Arpeggio::read(data),
-            detuning: Detuning::read(data),
+            arpeggio: ChipArpeggio::read(data),
+            detuning: DetuneAndFine::read(data),
         }
     }
 
@@ -121,23 +121,23 @@ impl SavedObject for SidSettings {
         part_data(spec::SID, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<SidSettings, ()>> {
+    fn tabs(&self) -> Vec<Tab<SidOscillators, ()>> {
         let mut rows = vec![
-            self.wave.row(|sid: &SidSettings| &sid.wave, SidSettings::set_wave),
+            self.wave.row(|sid: &SidOscillators| &sid.wave, SidOscillators::set_wave),
             self.pulse_width
-                .row(|sid: &SidSettings| &sid.pulse_width, SidSettings::set_pulse_width),
-            self.ring.row(|sid: &SidSettings| &sid.ring, SidSettings::set_ring_on),
-            self.sync.row(|sid: &SidSettings| &sid.sync, SidSettings::set_sync_on),
-            self.interval.row(|sid: &SidSettings| &sid.interval, SidSettings::set_interval),
-            Arpeggio::row(|sid: &SidSettings| &sid.arpeggio, SidSettings::set_arpeggio),
+                .row(|sid: &SidOscillators| &sid.pulse_width, SidOscillators::set_pulse_width),
+            self.ring.row(|sid: &SidOscillators| &sid.ring, SidOscillators::set_ring_on),
+            self.sync.row(|sid: &SidOscillators| &sid.sync, SidOscillators::set_sync_on),
+            self.interval.row(|sid: &SidOscillators| &sid.interval, SidOscillators::set_interval),
+            ChipArpeggio::row(|sid: &SidOscillators| &sid.arpeggio, SidOscillators::set_arpeggio),
         ];
-        rows.extend(self.detuning.rows(SidSettings::detuning, SidSettings::detuning_mut));
+        rows.extend(self.detuning.rows(SidOscillators::detuning, SidOscillators::detuning_mut));
         oscillators_tab(vec![column(None, rows)])
     }
 }
 
-impl OscillatorSettings for SidSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for SidOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 
@@ -164,17 +164,17 @@ mod tests {
                 (spec::ARPEGGIO, steps),
             ],
         );
-        a_round_trip_keeps_what_is_set::<SidSettings>(&synced);
+        a_round_trip_keeps_what_is_set::<SidOscillators>(&synced);
         let defaults = part_of(
             spec::SID,
             &[(spec::INTERVAL, Data::whole(a_fifth)), (spec::RING_ON, Data::Bool(false))],
         );
-        assert_eq!(SidSettings::from_data(&defaults).to_data(), part_of(spec::SID, &[]));
+        assert_eq!(SidOscillators::from_data(&defaults).to_data(), part_of(spec::SID, &[]));
     }
 
     #[test]
     fn the_sids_interval_and_arpeggio_refuse_what_is_past_their_limits() {
-        let mut sid = SidSettings::from_data(&part_of(spec::SID, &[]));
+        let mut sid = SidOscillators::from_data(&part_of(spec::SID, &[]));
         let past_two_octaves = 25;
         assert!(sid.set_interval(Some(past_two_octaves)).is_err());
         assert!(sid.set_arpeggio(Some(vec![0, past_two_octaves])).is_err());

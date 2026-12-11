@@ -15,7 +15,7 @@ use std::f64::consts::PI;
 use llamatron_core::editing::described::HasLayout;
 
 use super::bucket_brigade::{BucketBrigade, Design};
-use super::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
+use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 use super::{
     DARKNESS, DELAY_DIVISIONS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC,
     TAPS, TIME_CHANGE, TONE, WOW,
@@ -134,7 +134,7 @@ fn feedback_tap(effect: &MultiTapEffect) -> usize {
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any
 /// other's in milliseconds.
-fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapKeys, synced: bool) {
+fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapSettings, synced: bool) {
     tap.time = if synced {
         let division = effect.get(&keys.division);
         let quarters = DELAY_DIVISIONS

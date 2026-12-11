@@ -14,11 +14,11 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::{GateInAmp, GateInFilter, GatePlace, InAmp, InFilter, LowPassGate};
+pub use self::settings::{GateInAmp, GateInFilter, GatePosition, InAmp, InFilter, LowPassGate};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::{declared, Layout, Offers, Part, Unhook, Unit};
+use crate::{declared, Disconnection, Layout, MatrixOffers, Part, Unit};
 
 /// A flash's and a ping's length, in tenths of a millisecond, and where each starts; the gate's Open cutoff, in hertz,
 /// and where it starts; where its cell's Response, Memory and Stability start, in percent.
@@ -81,9 +81,9 @@ pub static IN_FILTER: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
-    unhooks: &[Unhook::always(spec::DISCONNECT_FILTER)],
+    unhooks: &[Disconnection::always(spec::DISCONNECT_FILTER)],
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
@@ -108,8 +108,11 @@ pub static IN_AMP: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.
-    unhooks: &[Unhook::always(spec::DISCONNECT_AMP), Unhook::always(spec::DISCONNECT_FILTER)],
+    unhooks: &[
+        Disconnection::always(spec::DISCONNECT_AMP),
+        Disconnection::always(spec::DISCONNECT_FILTER),
+    ],
 };

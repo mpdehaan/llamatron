@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asheville's preset: the whole sound an instrument starts with when it plays Asheville.
 
-use crate::constants::file_format::{FilterSharing, SoundSetting};
+use crate::constants::file_format::{FilterSharing, SoundWords};
 use crate::constants::spec::{self, EFFECTS, FILTER_SHARING, OSCILLATORS};
 use crate::Preset;
 
@@ -38,7 +38,7 @@ pub static PRESET: Preset = Preset::Map(&[
     ),
     (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
     (
-        SoundSetting::FILTER,
+        SoundWords::FILTER,
         Preset::Map(&[
             (spec::TYPE, Preset::Text(spec::LADDER)),
             (spec::CUTOFF, Preset::Whole(900)),

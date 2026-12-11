@@ -8,9 +8,9 @@ use llamatron_midi::drums::GmDrum;
 
 use crate::constants::spec;
 
-pub struct SoundSetting;
+pub struct SoundWords;
 
-impl SoundSetting {
+impl SoundWords {
     pub const ENGINE: &'static str = "engine";
     pub const VOICES: &'static str = "voices";
     pub const LEGATO: &'static str = "legato";
@@ -25,9 +25,9 @@ impl SoundPart {
     pub const ENV3: &'static str = "env3";
 }
 
-pub struct PartSetting;
+pub struct PartWords;
 
-impl PartSetting {
+impl PartWords {
     pub const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
     pub const MACHINE: &'static str = "machine";
@@ -62,13 +62,13 @@ impl GlideShape {
 pub static GLIDE_SHAPES: &[&str] =
     &[GlideShape::FIXED_LOG, GlideShape::FIXED_LINEAR, GlideShape::LINEAR];
 
-pub struct GateMode;
+pub struct GateModeWords;
 
-impl GateMode {}
+impl GateModeWords {}
 
-pub struct MatrixSetting;
+pub struct MatrixWords;
 
-impl MatrixSetting {
+impl MatrixWords {
     pub const SOURCE: &'static str = "source";
     pub const VIA: &'static str = "via";
 }
@@ -97,21 +97,21 @@ impl SoundEngine {
     pub const OH3: &'static str = "oh3";
 }
 
-pub struct Waveform;
+pub struct WaveformWords;
 
-impl Waveform {}
+impl WaveformWords {}
 
-pub struct SidWave;
+pub struct SidWaveWords;
 
-impl SidWave {}
+impl SidWaveWords {}
 
-pub struct ChipVoice;
+pub struct ChipChannelWords;
 
-impl ChipVoice {}
+impl ChipChannelWords {}
 
-pub struct Duty;
+pub struct DutyWords;
 
-impl Duty {
+impl DutyWords {
     pub const EIGHTH: &'static str = "eighth";
     pub const QUARTER: &'static str = "quarter";
     pub const HALF: &'static str = "half";
@@ -131,23 +131,23 @@ impl Noise {
     pub const SHORT: &'static str = "short";
 }
 
-pub struct LfoSetting;
+pub struct LfoWords;
 
-impl LfoSetting {
+impl LfoWords {
     pub const ON: &'static str = "on";
     pub const RESTART: &'static str = "restart";
 }
 
-pub struct FilterMode;
+pub struct FilterModeWords;
 
-impl FilterMode {
+impl FilterModeWords {
     pub const LOW: &'static str = "low";
     pub const HIGH: &'static str = "high";
 }
 
-pub struct Curve;
+pub struct DriveCurveWords;
 
-impl Curve {
+impl DriveCurveWords {
     pub const SOFT: &'static str = "soft";
     pub const WARM: &'static str = "warm";
     pub const HARD: &'static str = "hard";
@@ -393,9 +393,9 @@ pub static MATRIX_DESTINATIONS: &[&str] = &[
     spec::FX4_PIVOT,
 ];
 
-pub struct KitVoiceSetting;
+pub struct KitVoiceWords;
 
-impl KitVoiceSetting {
+impl KitVoiceWords {
     pub const SOUND: &'static str = "sound";
     pub const NAME: &'static str = "name";
     pub const NOTE: &'static str = "note";

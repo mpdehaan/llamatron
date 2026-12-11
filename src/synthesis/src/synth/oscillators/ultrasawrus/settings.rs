@@ -13,7 +13,7 @@ use llamatron_core::editing::word::ClosedSet;
 use super::{text, CHORUS, DRIVE, LOW_CUT, OCTAVE_DOWN, OCTAVE_UP, SAWS, SPREAD, SUB, WIDTH};
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Flag, Whole, Written};
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::{column, oscillators_tab, CompiledOscillators, OscillatorSettings};
 
 /// How many saws the main stack holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,19 +47,20 @@ impl ClosedSet for Width {
 
 /// How deep a chorus the notes go through together, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Chorus {
+pub enum ChorusAmount {
     Off,
     Light,
     Deep,
 }
 
-impl ClosedSet for Chorus {
-    const ALL: &'static [Chorus] = &[Chorus::Off, Chorus::Light, Chorus::Deep];
+impl ClosedSet for ChorusAmount {
+    const ALL: &'static [ChorusAmount] =
+        &[ChorusAmount::Off, ChorusAmount::Light, ChorusAmount::Deep];
     const WORDS: &'static [&'static str] = &[spec::OFF, spec::LIGHT, spec::DEEP];
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct UltrasawrusSettings {
+pub struct UltrasawrusOscillators {
     saws: Chosen<Saws>,
     spread: Whole,
     width: Chosen<Width>,
@@ -68,10 +69,10 @@ pub struct UltrasawrusSettings {
     octave_down: Whole,
     sub: Whole,
     drive: Whole,
-    chorus: Chosen<Chorus>,
+    chorus: Chosen<ChorusAmount>,
 }
 
-impl UltrasawrusSettings {
+impl UltrasawrusOscillators {
     pub fn saws(&self) -> Saws {
         self.saws.played()
     }
@@ -141,18 +142,18 @@ impl UltrasawrusSettings {
         self.drive.set(percent)
     }
 
-    pub fn chorus(&self) -> Chorus {
+    pub fn chorus(&self) -> ChorusAmount {
         self.chorus.played()
     }
 
-    pub fn set_chorus(&mut self, chorus: Option<Chorus>) -> Result<(), Refusal> {
+    pub fn set_chorus(&mut self, chorus: Option<ChorusAmount>) -> Result<(), Refusal> {
         self.chorus.set(chorus)
     }
 }
 
-impl SavedObject for UltrasawrusSettings {
-    fn from_data(data: &Data) -> UltrasawrusSettings {
-        UltrasawrusSettings {
+impl SavedObject for UltrasawrusOscillators {
+    fn from_data(data: &Data) -> UltrasawrusOscillators {
+        UltrasawrusOscillators {
             saws: Chosen::read(&SAWS, data),
             spread: Whole::read(&SPREAD, data),
             width: Chosen::read(&WIDTH, data),
@@ -179,8 +180,8 @@ impl SavedObject for UltrasawrusSettings {
         part_data(spec::ULTRASAWRUS, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<UltrasawrusSettings, ()>> {
-        type Stack = UltrasawrusSettings;
+    fn tabs(&self) -> Vec<Tab<UltrasawrusOscillators, ()>> {
+        type Stack = UltrasawrusOscillators;
         let saws = vec![
             self.saws.row(|stack: &Stack| &stack.saws, Stack::set_saws),
             self.spread.row(|stack: &Stack| &stack.spread, Stack::set_spread),
@@ -201,8 +202,8 @@ impl SavedObject for UltrasawrusSettings {
     }
 }
 
-impl OscillatorSettings for UltrasawrusSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for UltrasawrusOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 }
@@ -225,17 +226,17 @@ mod tests {
                 (spec::CHORUS, Data::text(spec::DEEP)),
             ],
         );
-        a_round_trip_keeps_what_is_set::<UltrasawrusSettings>(&layered);
+        a_round_trip_keeps_what_is_set::<UltrasawrusOscillators>(&layered);
         let defaults = part_of(spec::ULTRASAWRUS, &[(spec::SAWS, Data::text(spec::SIXTY_FOUR))]);
         assert_eq!(
-            UltrasawrusSettings::from_data(&defaults).to_data(),
+            UltrasawrusOscillators::from_data(&defaults).to_data(),
             part_of(spec::ULTRASAWRUS, &[])
         );
     }
 
     #[test]
     fn ultrasawruss_drive_refuses_more_than_all() {
-        let mut stack = UltrasawrusSettings::from_data(&part_of(spec::ULTRASAWRUS, &[]));
+        let mut stack = UltrasawrusOscillators::from_data(&part_of(spec::ULTRASAWRUS, &[]));
         let (all, past_it) = (100, 101);
         assert!(stack.set_drive(Some(all)).is_ok());
         assert!(stack.set_drive(Some(past_it)).is_err());

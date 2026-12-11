@@ -11,13 +11,13 @@ mod sound;
 
 use llamatron_core::editing::word::ClosedSet;
 
-use self::oscillator::Speed;
-use self::settings::Model;
+use self::oscillator::AshevilleSpeed;
+use self::settings::AshevilleModel;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::{Control, Layout, Offers, Part, Preset, Setting, StepFormat, Unit};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting, StepFormat, Unit};
 
 /// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
 /// 0, first.
@@ -32,7 +32,7 @@ const NO_SUB: i64 = 0;
 pub static MODEL: Setting = Setting::new(
     spec::MODEL,
     text::MSG_MODEL,
-    Control::choice(Model::WORDS, &text::MSG_ASHEVILLE_MODEL_NAMES),
+    Control::choice(AshevilleModel::WORDS, &text::MSG_ASHEVILLE_MODEL_NAMES),
     Preset::Text(spec::CLASSIC),
 );
 pub static CHARACTER: Setting = Setting::new(
@@ -46,7 +46,7 @@ pub static OSC1_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC1_SPEED,
         text::MSG_OSC1_SPEED,
-        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC1_SPEED_NAMES),
+        Control::choice(AshevilleSpeed::WORDS, &text::MSG_ASHEVILLE_OSC1_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -122,7 +122,7 @@ pub static OSC2_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC2_SPEED,
         text::MSG_OSC2_SPEED,
-        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC2_SPEED_NAMES),
+        Control::choice(AshevilleSpeed::WORDS, &text::MSG_ASHEVILLE_OSC2_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -198,7 +198,7 @@ pub static OSC3_SPEED: Setting = Setting {
     ..Setting::new(
         spec::OSC3_SPEED,
         text::MSG_OSC3_SPEED,
-        Control::choice(Speed::WORDS, &text::MSG_ASHEVILLE_OSC3_SPEED_NAMES),
+        Control::choice(AshevilleSpeed::WORDS, &text::MSG_ASHEVILLE_OSC3_SPEED_NAMES),
         Preset::Text(part_values::AUDIO),
     )
 };
@@ -322,7 +322,7 @@ pub static ASHEVILLE: Part = Part {
     layout: Layout::Object,
     starts_on: &[],
     // Each of the three oscillators, to read and to move, in place of one oscillator's.
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[spec::OSC1, spec::OSC2, spec::OSC3],
         destinations: &[
             spec::OSC1_PITCH,

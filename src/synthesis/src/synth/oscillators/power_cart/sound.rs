@@ -5,14 +5,14 @@
 
 use std::f64::consts::TAU;
 
-use super::settings::{CartVoice, Channel, PowerCartSettings};
+use super::settings::{CartChannel, Channel, PowerCartOscillators};
 use crate::dsp::blep::pulse;
 use crate::dsp::flushed;
 use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
 use crate::synth::oscillators::tables::{self, Tables};
 use crate::synth::oscillators::{
-    free_phase, frequency_of, read, wrapped, OscillatorPart, OscillatorState, SampledNote, Sweep,
-    HIGHEST_PITCH, LOWEST_PITCH, MOST_STEP, TABLE_SIZE,
+    free_phase, frequency_of, read, wrapped, CompiledOscillators, OscillatorState, SampledNote,
+    Sweep, HIGHEST_PITCH, LOWEST_PITCH, MOST_STEP, TABLE_SIZE,
 };
 
 // After Mesen2 by Sour, GPL-3.0 (NesApu's channels, noise periods and mixer), as CHIP_TABLES.md records them.
@@ -48,14 +48,14 @@ const NOISE_LEVEL: f64 = 0.708;
 const OUTPUT_HIGH_PASS: f64 = 90.0;
 const OUTPUT_LOW_PASS: f64 = 14_000.0;
 
-enum ChipVoice {
+enum CompiledCartChannel {
     Pulse { width: f64 },
     Triangle { tables: Tables },
     Noise { tap: u16 },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Tuning {
+enum PitchTable {
     Chip,
     Exact,
 }
@@ -76,9 +76,9 @@ struct OutputFilter {
 }
 
 pub struct PowerCart {
-    voice: ChipVoice,
+    voice: CompiledCartChannel,
     sweep: ChipSweep,
-    tuning: Tuning,
+    tuning: PitchTable,
     output: Option<OutputFilter>,
     rate: f64,
 }
@@ -97,21 +97,21 @@ pub struct PowerCartState {
 }
 
 /// PowerCart's voice from its settings.
-pub fn compiled(settings: &PowerCartSettings, rate: f64) -> OscillatorPart {
+pub fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOscillators {
     let voice = match settings.voice() {
-        CartVoice::Triangle => ChipVoice::Triangle { tables: triangle_tables(rate) },
-        CartVoice::Noise => ChipVoice::Noise {
+        CartChannel::Triangle => CompiledCartChannel::Triangle { tables: triangle_tables(rate) },
+        CartChannel::Noise => CompiledCartChannel::Noise {
             tap: match settings.noise() {
                 NoiseLength::Short => SHORT_TAP,
                 NoiseLength::Long => LONG_TAP,
             },
         },
-        CartVoice::Pulse => ChipVoice::Pulse { width: settings.duty().share() },
+        CartChannel::Pulse => CompiledCartChannel::Pulse { width: settings.duty().share() },
     };
-    OscillatorPart::PowerCart(Box::new(PowerCart {
+    CompiledOscillators::PowerCart(Box::new(PowerCart {
         voice,
         sweep: compiled_sweep(settings),
-        tuning: if settings.is_chip_tuning() { Tuning::Chip } else { Tuning::Exact },
+        tuning: if settings.is_chip_tuning() { PitchTable::Chip } else { PitchTable::Exact },
         output: settings.has_console_tone().then(|| OutputFilter {
             high: (-TAU * OUTPUT_HIGH_PASS / rate).exp(),
             low: (-TAU * OUTPUT_LOW_PASS / rate).exp(),
@@ -120,7 +120,7 @@ pub fn compiled(settings: &PowerCartSettings, rate: f64) -> OscillatorPart {
     }))
 }
 
-fn compiled_sweep(settings: &PowerCartSettings) -> ChipSweep {
+fn compiled_sweep(settings: &PowerCartOscillators) -> ChipSweep {
     ChipSweep {
         pace: settings.pace(),
         direction: settings.direction(),
@@ -172,8 +172,8 @@ fn noise_chip_clock(wanted: f64) -> f64 {
 impl PowerCart {
     pub fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let cycle = match self.voice {
-            ChipVoice::Triangle { .. } => TABLE_SIZE as f64,
-            ChipVoice::Pulse { .. } | ChipVoice::Noise { .. } => 1.0,
+            CompiledCartChannel::Triangle { .. } => TABLE_SIZE as f64,
+            CompiledCartChannel::Pulse { .. } | CompiledCartChannel::Noise { .. } => 1.0,
         };
         state.power_cart.phase = free_phase(random, 0) * cycle;
     }
@@ -197,21 +197,23 @@ impl PowerCart {
         let state = &mut state.power_cart;
         let frequency = frequency_of(note.pitch + note.moves.pitch);
         let (level, is_over) = match &self.voice {
-            ChipVoice::Pulse { width } => {
+            CompiledCartChannel::Pulse { width } => {
                 let is_over = self.step_sweep(state, note.seconds);
                 let level = self.pulse_sample(state, frequency, *width);
                 (level, is_over)
             }
-            ChipVoice::Triangle { tables } => {
+            CompiledCartChannel::Triangle { tables } => {
                 let played = match self.tuning {
-                    Tuning::Chip => triangle_chip_frequency(frequency),
-                    Tuning::Exact => frequency,
+                    PitchTable::Chip => triangle_chip_frequency(frequency),
+                    PitchTable::Exact => frequency,
                 };
                 let position = state.phase;
                 state.phase = wrapped(position + played * TABLE_SIZE as f64 / self.rate);
                 (read(&tables[band], position), false)
             }
-            ChipVoice::Noise { tap } => (self.noise_sample(state, frequency, *tap), false),
+            CompiledCartChannel::Noise { tap } => {
+                (self.noise_sample(state, frequency, *tap), false)
+            }
         };
         (self.filtered(state, level), is_over)
     }
@@ -240,8 +242,10 @@ impl PowerCart {
         let swept = (state.start_period + 1) as f64 / (state.period + 1) as f64;
         let wanted = frequency * swept;
         let played = match self.tuning {
-            Tuning::Chip => pulse_frequency(pulse_period(wanted)),
-            Tuning::Exact => wanted.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH)),
+            PitchTable::Chip => pulse_frequency(pulse_period(wanted)),
+            PitchTable::Exact => {
+                wanted.clamp(frequency_of(LOWEST_PITCH), frequency_of(HIGHEST_PITCH))
+            }
         };
         let step = (played / self.rate).min(MOST_STEP);
         let phase = state.phase;
@@ -255,8 +259,8 @@ impl PowerCart {
     fn noise_sample(&self, state: &mut PowerCartState, frequency: f64, tap: u16) -> f64 {
         let wanted = frequency * NOISE_STEPS_A_CYCLE;
         let clock = match self.tuning {
-            Tuning::Chip => noise_chip_clock(wanted),
-            Tuning::Exact => wanted.min(CPU_CLOCK / NOISE_PERIODS[0]),
+            PitchTable::Chip => noise_chip_clock(wanted),
+            PitchTable::Exact => wanted.min(CPU_CLOCK / NOISE_PERIODS[0]),
         };
         let mut left = clock / self.rate;
         let whole = left;

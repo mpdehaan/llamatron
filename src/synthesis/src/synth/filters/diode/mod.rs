@@ -14,9 +14,9 @@ pub use self::settings::DiodeFilter;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::synth::circuit::Circuit;
+use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
-use crate::{declared, Layout, Offers, Part};
+use crate::{declared, Layout, MatrixOffers, Part};
 
 /// How much harder Drive pushes the Diode than the other filters.
 const DIODE_PUSH: f64 = 1.5;
@@ -25,12 +25,12 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-pub static CIRCUIT: SettingDeclaration<ChoiceKind<Circuit>> = SettingDeclaration::new(
+pub static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> = SettingDeclaration::new(
     part_values::CIRCUIT,
     text::MSG_CIRCUIT,
     ChoiceKind::named(text::MSG_CIRCUITS),
 )
-.defaulting_to(Circuit::Stock);
+.defaulting_to(CircuitRevision::Stock);
 pub static FILTER_FM: SettingDeclaration<WholeKind> =
     declared::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
 
@@ -40,6 +40,6 @@ pub static DIODE: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

@@ -8,7 +8,7 @@ use llamatron_backend::instrument::patch::voice::{Struck, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -153,8 +153,8 @@ pub(crate) fn envelope_heard(base: &Data, envelope: &str) -> bool {
 /// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
 pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
     let mut pairs = vec![
-        (SoundSetting::ENGINE, text(spec::BASIC)),
-        (SoundSetting::FILTER, typed(filter)),
+        (SoundWords::ENGINE, text(spec::BASIC)),
+        (SoundWords::FILTER, typed(filter)),
         (spec::AMP, typed(amp)),
     ];
     pairs.extend(connections.iter().cloned());

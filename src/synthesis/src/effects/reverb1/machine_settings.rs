@@ -22,7 +22,7 @@ const MOST_DIFFUSION: f64 = 63.0;
 const DIFFUSION_TOP: f64 = 0.75;
 const SHORTEST_SECONDS: f64 = 0.1;
 
-pub(super) struct MachineSettings {
+pub(super) struct Reverb1Values {
     pub(super) bass_seconds: f64,
     pub(super) mid_seconds: f64,
     pub(super) crossover: i32,
@@ -36,12 +36,12 @@ pub(super) struct MachineSettings {
     pub(super) follows_level: bool,
 }
 
-impl MachineSettings {
+impl Reverb1Values {
     /// What its object's settings come to in the machine's own numbers.
-    pub(super) fn of(effect: &Reverb1Effect) -> MachineSettings {
+    pub(super) fn of(effect: &Reverb1Effect) -> Reverb1Values {
         let seconds = |tenths: i64| (tenths as f64 / TENTHS).max(SHORTEST_SECONDS);
         let pre_delay = effect.get(&PRE_DELAY) as f64 / MILLISECONDS_A_SECOND * INNER_RATE;
-        MachineSettings {
+        Reverb1Values {
             bass_seconds: seconds(effect.get(&BASS)),
             mid_seconds: seconds(effect.get(&MID)),
             crossover: share_at(effect.get(&CROSSOVER) as f64),
@@ -63,8 +63,8 @@ impl MachineSettings {
 
     /// Every setting at its least, as a test of the machine alone takes them.
     #[cfg(test)]
-    pub(super) fn for_a_test() -> MachineSettings {
-        MachineSettings {
+    pub(super) fn for_a_test() -> Reverb1Values {
+        Reverb1Values {
             bass_seconds: SHORTEST_SECONDS,
             mid_seconds: SHORTEST_SECONDS,
             crossover: share_at(0.0),

@@ -18,7 +18,7 @@ use llamatron_core::units::{seconds_from_tenths, share};
 use llamatron_strings::synths;
 
 use super::{
-    GateLight, GateMode, GatePart, GateSettings, GateSignal, AGE, GATE_KEY_TRACK, GATE_MODE,
+    CompiledGate, GateLight, GateMode, GateSignal, GateValues, AGE, GATE_KEY_TRACK, GATE_MODE,
     GATE_MODE_IN_AMP, GATE_RESONANCE, IN_AMP, IN_FILTER, MEMORY, OPEN, PING_TIME, RESPONSE, SIGNAL,
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
@@ -45,7 +45,7 @@ impl ClosedSet for GateSignal {
 
 /// The place a gate stands in: its type's name there, its choices of what lights it and what it shuts, and the tab its
 /// settings are drawn on.
-pub trait GatePlace: Clone + std::fmt::Debug + PartialEq + 'static {
+pub trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>>;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>>;
@@ -56,7 +56,7 @@ pub trait GatePlace: Clone + std::fmt::Debug + PartialEq + 'static {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InFilter;
 
-impl GatePlace for InFilter {
+impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
     const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE;
@@ -67,7 +67,7 @@ impl GatePlace for InFilter {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InAmp;
 
-impl GatePlace for InAmp {
+impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
     const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateLight>> = &TRIGGER_IN_AMP;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE_IN_AMP;
@@ -75,7 +75,7 @@ impl GatePlace for InAmp {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LowPassGate<P: GatePlace> {
+pub struct LowPassGate<P: GatePosition> {
     settings: Settings,
     place: PhantomData<P>,
 }
@@ -84,15 +84,15 @@ pub struct LowPassGate<P: GatePlace> {
 pub type GateInFilter = LowPassGate<InFilter>;
 pub type GateInAmp = LowPassGate<InAmp>;
 
-impl<P: GatePlace> LowPassGate<P> {
+impl<P: GatePosition> LowPassGate<P> {
     /// Its cell's Response as a share, which the Clean amp beside a gate in the Amp's place opens along.
     pub fn response_share(&self) -> f64 {
         share(self.get(&RESPONSE))
     }
 
     /// The gate as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> GatePart {
-        let settings = GateSettings {
+    pub fn compiled(&self, rate: f64) -> CompiledGate {
+        let settings = GateValues {
             light: self.get(P::TRIGGER),
             mode: self.get(P::GATE_MODE),
             signal: self.get(&SIGNAL),
@@ -106,7 +106,7 @@ impl<P: GatePlace> LowPassGate<P> {
             open: self.get(&OPEN) as f64,
             key_track: share(self.get(&GATE_KEY_TRACK)),
         };
-        GatePart::of(settings, rate)
+        CompiledGate::of(settings, rate)
     }
 
     /// Whether a flash lights it, so that a flash's length acts.
@@ -120,7 +120,7 @@ impl<P: GatePlace> LowPassGate<P> {
     }
 }
 
-impl<P: GatePlace> HasLayout for LowPassGate<P> {
+impl<P: GatePosition> HasLayout for LowPassGate<P> {
     fn settings(&self) -> &Settings {
         &self.settings
     }

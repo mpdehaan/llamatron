@@ -9,7 +9,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, Offers, Part};
+use crate::{declared, Layout, MatrixOffers, Part};
 
 /// Where this circuit's Response, from linear to exponential, and its Drive start, in percent.
 const STARTING_RESPONSE: i64 = 30;
@@ -26,7 +26,7 @@ pub static TRANSISTOR: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 

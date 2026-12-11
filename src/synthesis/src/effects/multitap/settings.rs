@@ -52,14 +52,14 @@ impl ClosedSet for DelayMode {
 
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
-pub struct TapKeys {
+pub struct TapSettings {
     pub division: SettingDeclaration<WordListKind>,
     pub ms: SettingDeclaration<WholeKind>,
     pub level: SettingDeclaration<WholeKind>,
     pub on: SettingDeclaration<FlagKind>,
 }
 
-impl TapKeys {
+impl TapSettings {
     /// The tap's entries, drawn as one line of cells: its switch, its time as a division where synced and in
     /// milliseconds where not, and its level, each time taking its own width so that every tap's cells stand in line.
     fn entries(&'static self, place: usize) -> Vec<ObjectSetting<MultiTapEffect>> {

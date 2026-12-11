@@ -20,7 +20,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use llamatron_math::constants::units;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use crate::audio::clock;
@@ -55,7 +55,7 @@ pub enum Command {
         instrument: usize,
         pitch: f64,
         velocity: f64,
-        hit: Option<Hit>,
+        hit: Option<HitSamples>,
     },
     Forget {
         when: f64,

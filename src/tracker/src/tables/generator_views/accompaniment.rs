@@ -9,7 +9,7 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::generator_texts::accompaniment;
-use llamatron_synthesis::constants::file_format::PartSetting;
+use llamatron_synthesis::constants::file_format::PartWords;
 
 use crate::tables::generator_views::{
     ChoiceView, ColumnView, GeneratorView, GuitarBarView, NumberView, PageLayout, RestartView,
@@ -89,7 +89,7 @@ pub static ACCOMPANIMENT: GeneratorView = GeneratorView {
                     setting: GeneratorField::Position,
                     default: Some(Plain::Whole(0)),
                     shown: Some(accompaniment::MSG_FRET_NUMBER_SHOWN),
-                    zero_shown: Some(PartSetting::OPEN),
+                    zero_shown: Some(PartWords::OPEN),
                 }),
                 SettingView::Number(NumberView {
                     setting: GeneratorField::Capo,

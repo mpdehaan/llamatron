@@ -31,7 +31,7 @@ use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
-use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::document::listened_instrument::ListenedInstrument;
 use crate::document::new_instrument::new_instrument;
@@ -600,7 +600,7 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
 /// The data of a kit pattern that hits one sound on its only step.
 fn one_hit_pattern(sound: i64, velocity: i64) -> Data {
     let voice = Data::map_of(vec![
-        (KitVoiceSetting::SOUND, Data::whole(sound)),
+        (KitVoiceWords::SOUND, Data::whole(sound)),
         (file_format::Row::VELOCITY, Data::List(vec![Data::whole(velocity)])),
     ]);
     Data::map_of(vec![

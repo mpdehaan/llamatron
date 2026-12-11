@@ -26,8 +26,8 @@ pub use self::settings::ProgramEqEffect;
 pub use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::constants::spec;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, FULL_PERCENT};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The place the bandwidth starts on, its middle.
 const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
@@ -55,10 +55,10 @@ pub static SHELF: SettingDeclaration<ListedNumber> =
     SHELF_STEPS.key(constants::SHELF, text::MSG_SHELF_LABEL).short(text::MSG_SHELF_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[],
         destinations: &[
             spec::BLOCK_LOW_FREQ,
@@ -77,6 +77,9 @@ pub const ENTRY: Entry = Entry {
     names: ProgramEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::ProgramEq(Box::new(ProgramEq::compiled(&ProgramEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::ProgramEq(Box::new(ProgramEq::compiled(
+        &ProgramEqEffect::from_data(data),
+        rate,
+    )))
 }

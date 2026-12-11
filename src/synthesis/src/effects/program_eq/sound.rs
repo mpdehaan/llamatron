@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
+use super::network::{EqComponents, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
 use super::settings::ProgramEqEffect;
 use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use super::{BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ, SHELF};
@@ -235,7 +235,7 @@ impl ProgramEq {
     }
 
     /// The network's parts from where the knobs and frequencies stand, as this side's unit has them.
-    fn circuit(&self) -> Circuit {
+    fn circuit(&self) -> EqComponents {
         let boost_turn = high_taper(self.knob(Knob::HighBoost));
         let (boost_top, boost_bottom) = divided(boost_turn, self.part(HIGH_BOOST_OHMS));
         let cut_turn = high_taper(self.knob(Knob::HighAtten));
@@ -248,7 +248,7 @@ impl ProgramEq {
         let bandwidth = BANDWIDTH_FIXED_OHMS + self.knob(Knob::Bandwidth) * BANDWIDTH_OHMS;
         let low_cut = audio_taper(self.knob(Knob::LowAtten)) * self.part(LOW_CUT_OHMS);
         let low_boost = audio_taper(self.knob(Knob::LowBoost)) * self.part(LOW_BOOST_OHMS);
-        Circuit {
+        EqComponents {
             boost_top,
             boost_bottom,
             bandwidth: self.part(bandwidth),

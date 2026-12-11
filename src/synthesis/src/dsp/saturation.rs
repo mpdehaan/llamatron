@@ -32,7 +32,7 @@ pub fn soft_limit(x: f64) -> f64 {
 
 /// A curve that a sound is shaped through, and its antiderivative.
 #[derive(Clone, Copy)]
-pub struct Curve {
+pub struct SaturationCurve {
     pub value: fn(f64) -> f64,
     pub antiderivative: fn(f64) -> f64,
 }
@@ -51,18 +51,19 @@ fn soft_limit_area(x: f64) -> f64 {
     square / SOFT_LIMIT_SQUARE_DIVISOR + SOFT_LIMIT_LOG_SHARE * (square + SOFT_LIMIT_END).ln()
 }
 
-pub static SOFT_LIMIT: Curve = Curve { value: soft_limit, antiderivative: soft_limit_area };
+pub static SOFT_LIMIT: SaturationCurve =
+    SaturationCurve { value: soft_limit, antiderivative: soft_limit_area };
 
 /// A curve's output as its average over the span from the last input to this one, so that it folds less back down.
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); our own implementation.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Averaged {
+pub struct AntialiasedCurve {
     previous: f64,
 }
 
-impl Averaged {
+impl AntialiasedCurve {
     #[inline]
-    pub fn process(&mut self, curve: &Curve, input: f64) -> f64 {
+    pub fn process(&mut self, curve: &SaturationCurve, input: f64) -> f64 {
         let previous = std::mem::replace(&mut self.previous, input);
         let span = input - previous;
         if span.abs() < CLOSEST_SPAN {

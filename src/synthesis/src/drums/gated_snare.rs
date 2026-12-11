@@ -4,7 +4,7 @@
 //! The gated snare: two rounded triangles bent by a set number of hertz, and noise that stops as a gate does.
 
 use super::circuit::{brought_down, decibel_gain, faster, rounded_triangle, HeldFall, NOISE_GAIN};
-use super::{length, Phase, Strike};
+use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::{Biquad, Random, HALF};
 
@@ -34,7 +34,7 @@ const NOISE_LEVEL: f64 = 0.5;
 
 // The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
 // our own.
-pub(super) fn gated_snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn gated_snare(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
     let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
@@ -45,7 +45,7 @@ pub(super) fn gated_snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut bright = Biquad::low_pass(top, NOISE_Q, rate);
     let mut thin = OnePoleHighpass::new(NOISE_LOW_HERTZ, rate);
     let mut snap = Biquad::high_pass(SNAP_HERTZ, SNAP_Q, rate);
-    let (mut lower, mut upper) = (Phase::new(rate), Phase::new(rate));
+    let (mut lower, mut upper) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let noisy = NOISE_LEVEL * strike.shape * (HALF + HALF * strike.hardness) * NOISE_GAIN;
     let toned = TONES_LEVEL * (1.0 - strike.shape);
     let mut body = Vec::new();

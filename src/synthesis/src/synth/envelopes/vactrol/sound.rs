@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The vactrol: one photoresistor cell (`photocell.rs`), struck by a flash or lit while the key is held.
 
-use crate::synth::envelopes::EnvelopePart;
-use crate::synth::photocell::{self, Cell, CellSettings, Lit};
+use crate::synth::envelopes::CompiledEnvelope;
+use crate::synth::photocell::{self, CellLighting, Photocell, PhotocellSettings};
 
 /// The vactrol's cell as the sound reads it: its Response, Age, Stability and Memory as shares, how it is lit, and a
 /// flash's length in seconds.
@@ -14,15 +14,15 @@ pub struct VactrolCell {
     pub age: f64,
     pub stability: f64,
     pub memory: f64,
-    pub lit: Lit,
+    pub lit: CellLighting,
     pub flash: f64,
 }
 
 /// The vactrol: one photoresistor cell, its Response its rise and fall, struck by a flash as long as its Trigger time,
 /// or lit while the key is held on a Trigger of Gate.
-pub fn vactrol(cell: VactrolCell) -> EnvelopePart {
+pub fn vactrol(cell: VactrolCell) -> CompiledEnvelope {
     let (rise, fall) = photocell::rested_times(cell.response);
-    EnvelopePart::Photocell(Cell::of(&CellSettings {
+    CompiledEnvelope::Photocell(Photocell::of(&PhotocellSettings {
         rise,
         fall,
         age: cell.age,

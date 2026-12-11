@@ -26,8 +26,8 @@ use llamatron_strings::synths;
 
 pub use self::settings::Reverb1Effect;
 pub use self::sound::*;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, Unit};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, Unit};
 
 /// The machine's own rate.
 const INNER_RATE: f64 = 20_000.0;
@@ -92,16 +92,16 @@ pub static DECAY_OPTIMUM: SettingDeclaration<FlagKind> =
         .short(text::MSG_DECAY_OPTIMUM_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(START_MIX);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb1Effect>(),
     compiled,
     names: Reverb1Effect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::Reverb1(Box::new(Reverb1::compiled(&Reverb1Effect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Reverb1(Box::new(Reverb1::compiled(&Reverb1Effect::from_data(data), rate)))
 }

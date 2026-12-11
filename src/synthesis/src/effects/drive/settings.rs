@@ -9,13 +9,13 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
-use super::{Curve, AMOUNT, CURVE, MIX};
+use super::{DriveCurve, AMOUNT, CURVE, MIX};
 use crate::constants::spec;
 use crate::settings::part_heading;
 
-impl ClosedSet for Curve {
-    const ALL: &'static [Curve] =
-        &[Curve::Soft, Curve::Warm, Curve::Hard, Curve::Fold, Curve::Wrap];
+impl ClosedSet for DriveCurve {
+    const ALL: &'static [DriveCurve] =
+        &[DriveCurve::Soft, DriveCurve::Warm, DriveCurve::Hard, DriveCurve::Fold, DriveCurve::Wrap];
     const WORDS: &'static [&'static str] =
         &[spec::SOFT, spec::WARM, spec::HARD, spec::FOLD, spec::WRAP];
 }

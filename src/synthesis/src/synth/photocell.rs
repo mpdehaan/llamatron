@@ -63,33 +63,33 @@ const PAST_BOTH_ENDS: f64 = 2.0;
 
 /// How a cell is lit: while the key is held, or by a flash as long as its time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lit {
+pub enum CellLighting {
     WhileHeld,
     ByFlash,
 }
 
 /// A Trigger's choices: a flash, or the key held as a gate.
-impl ClosedSet for Lit {
-    const ALL: &'static [Lit] = &[Lit::ByFlash, Lit::WhileHeld];
+impl ClosedSet for CellLighting {
+    const ALL: &'static [CellLighting] = &[CellLighting::ByFlash, CellLighting::WhileHeld];
     const WORDS: &'static [&'static str] = &[spec::TRIGGER, spec::GATE];
 }
 
 /// What a cell is set to: its rise and fall in seconds as a rested, new cell's, its age and stability from 0 to 1, its
 /// memory's share, how it is lit, and a flash's length in seconds.
 #[derive(Clone, Copy, Debug)]
-pub struct CellSettings {
+pub struct PhotocellSettings {
     pub rise: f64,
     pub fall: f64,
     pub age: f64,
     pub stability: f64,
     pub memory: f64,
-    pub lit: Lit,
+    pub lit: CellLighting,
     pub flash: f64,
 }
 
 /// A cell as a note's light plays it.
 #[derive(Clone, Copy, Debug)]
-pub struct Cell {
+pub struct Photocell {
     rise: f64,
     fall: f64,
     gated: bool,
@@ -129,21 +129,21 @@ pub fn aged_times(rise: f64, fall: f64, age: f64) -> (f64, f64) {
     (rise, fall)
 }
 
-impl Cell {
+impl Photocell {
     /// A cell from its settings: its rise and fall slowed by its Age, its light dimmed by it, its memory, and how far
     /// from steady each strike and the room's warmth move it.
-    pub fn of(settings: &CellSettings) -> Cell {
+    pub fn of(settings: &PhotocellSettings) -> Photocell {
         let age = settings.age;
         let light = 1.0 - AGE_DIMMING * age;
         let (rise, fall) = aged_times(settings.rise, settings.fall, age);
         let unstable = 1.0 - settings.stability;
         let (gated, width) = match settings.lit {
-            Lit::WhileHeld => (true, settings.flash),
-            Lit::ByFlash => (false, settings.flash),
+            CellLighting::WhileHeld => (true, settings.flash),
+            CellLighting::ByFlash => (false, settings.flash),
         };
         let full =
             if gated { 1.0 } else { 1.0 - (-width / (rise * light.powf(-RISE_POWER))).exp() };
-        Cell {
+        Photocell {
             rise,
             fall,
             gated,

@@ -5,7 +5,7 @@
 
 use std::f64::consts::PI;
 
-use super::{clip, length, Phase, Strike, T60};
+use super::{clip, length, DrumHitInputs, PhaseAccumulator, T60};
 use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q};
 
 /// A triangle wave at a phase, from the arcsine of its sine, scaled to full.
@@ -35,7 +35,7 @@ const SNARE_RATTLE_VELOCITY: f64 = 0.4;
 const SNARE_DRIVE: f64 = 3.0;
 
 /// The snare: two detuned triangle tones and snapped, high-passed noise, Shape trading one for the other.
-pub(super) fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn snare(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let f1 = SNARE_LOWEST_HERTZ * SNARE_PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let f2 = f1 * SNARE_UPPER_RATIO * (1.0 + SNARE_UPPER_SPREAD * strike.color);
@@ -44,7 +44,7 @@ pub(super) fn snare(strike: &Strike, noise: &mut Random) -> Vec<f64> {
     let mut rattle: Vec<f64> = (0..count).map(|_| noise.normal()).collect();
     let rattle_hertz = SNARE_RATTLE_LOWEST_HERTZ + SNARE_RATTLE_COLOR_HERTZ * strike.color;
     dsp::filtered(&mut [Biquad::high_pass(rattle_hertz, BUTTERWORTH_Q, rate)], &mut rattle);
-    let (mut first, mut second) = (Phase::new(rate), Phase::new(rate));
+    let (mut first, mut second) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let mut body: Vec<f64> = rattle
         .iter()
         .enumerate()

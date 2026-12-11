@@ -107,14 +107,14 @@ mod tests {
     use crate::dsp::DECIBELS_A_POWER_DECADE;
 
     /// How a read is made between the samples.
-    enum Reading {
+    enum ReadInterpolation {
         Cubic,
         Fine,
     }
 
     /// How far a read strays from a tone read at a delay that swings as a fast horn's does, in decibels against the
     /// tone.
-    fn read_error(hertz: f64, reading: &Reading) -> f64 {
+    fn read_error(hertz: f64, reading: &ReadInterpolation) -> f64 {
         let (middle, swing, turns) = (12.0, 6.5, 7.0);
         let longest = 64;
         let mut line = DelayLine::new(longest);
@@ -125,8 +125,8 @@ mod tests {
             let delay = middle + swing * (TAU * turns * time).sin();
             let exact = (TAU * hertz * (time - delay / RATE)).sin();
             let read = match reading {
-                Reading::Cubic => line.read(delay),
-                Reading::Fine => line.read_fine(delay),
+                ReadInterpolation::Cubic => line.read(delay),
+                ReadInterpolation::Fine => line.read_fine(delay),
             };
             if place > TENTH_SECOND {
                 error += (read - exact) * (read - exact);
@@ -143,9 +143,9 @@ mod tests {
         let (high, higher) = (5_000.0, 9_000.0);
         let (high_most, higher_most) = (-90.0, -50.0);
         let (cubic_high_least, cubic_higher_least) = (-50.0, -35.0);
-        assert!(read_error(high, &Reading::Fine) < high_most);
-        assert!(read_error(higher, &Reading::Fine) < higher_most);
-        assert!(read_error(high, &Reading::Cubic) > cubic_high_least);
-        assert!(read_error(higher, &Reading::Cubic) > cubic_higher_least);
+        assert!(read_error(high, &ReadInterpolation::Fine) < high_most);
+        assert!(read_error(higher, &ReadInterpolation::Fine) < higher_most);
+        assert!(read_error(high, &ReadInterpolation::Cubic) > cubic_high_least);
+        assert!(read_error(higher, &ReadInterpolation::Cubic) > cubic_higher_least);
     }
 }

@@ -25,7 +25,7 @@ use self::clean::CleanAmp;
 use self::saturating::{OtaAmp, TransistorAmp};
 use crate::constants::spec;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::saturation::{Averaged, Curve, SOFT_LIMIT};
+use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate::{self, GateInAmp};
 use crate::values::word;
@@ -33,7 +33,7 @@ use crate::Part;
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AmpKind {
+pub enum AmpCircuit {
     Clean,
     Transistor,
     Ota,
@@ -41,8 +41,8 @@ pub enum AmpKind {
 
 /// An Amp as a patch compiles it.
 #[derive(Clone, Copy, Debug)]
-pub struct AmpPart {
-    pub kind: AmpKind,
+pub struct CompiledAmp {
+    pub kind: AmpCircuit,
     /// How Env 1 opens it, 0 linear to 1 exponential.
     response: f64,
     /// How hard the loudest notes saturate, 0 to 1.
@@ -72,11 +72,11 @@ fn rounded_area(x: f64) -> f64 {
     2.0 * root * (grown / ROUNDED_DIVISOR - 1.0)
 }
 
-static ROUNDED: Curve = Curve { value: rounded, antiderivative: rounded_area };
+static ROUNDED: SaturationCurve = SaturationCurve { value: rounded, antiderivative: rounded_area };
 
 /// How an amp shapes a sound: its curve, how hard the sound is pushed into it, and the share of the result heard.
-struct Shape {
-    curve: &'static Curve,
+struct AmpCurve {
+    curve: &'static SaturationCurve,
     push: f64,
     wet: f64,
 }
@@ -85,13 +85,13 @@ struct Shape {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AmpState {
     halfband: Halfband,
-    curve: Averaged,
+    curve: AntialiasedCurve,
 }
 
 impl AmpState {
     /// A sample shaped at twice the rate.
     #[inline]
-    fn shaped(&mut self, shape: &Shape, input: f64) -> f64 {
+    fn shaped(&mut self, shape: &AmpCurve, input: f64) -> f64 {
         let (first, second) = self.halfband.up(input);
         let first = self.step(shape, first);
         let second = self.step(shape, second);
@@ -99,7 +99,7 @@ impl AmpState {
     }
 
     #[inline]
-    fn step(&mut self, shape: &Shape, input: f64) -> f64 {
+    fn step(&mut self, shape: &AmpCurve, input: f64) -> f64 {
         let curved = self.curve.process(shape.curve, input * shape.push) / shape.push;
         input * (1.0 - shape.wet) + curved * shape.wet
     }
@@ -107,14 +107,14 @@ impl AmpState {
 
 /// How far an amp is open: its envelope's level, and the Mod Matrix's move as a factor.
 #[derive(Clone, Copy, Debug)]
-pub struct Opening {
+pub struct AmpLevel {
     pub level: f64,
     pub moved: f64,
 }
 
-impl Default for AmpPart {
+impl Default for CompiledAmp {
     fn default() -> Self {
-        AmpPart { kind: AmpKind::Clean, response: 0.0, drive: 0.0, character: 0.0 }
+        CompiledAmp { kind: AmpCircuit::Clean, response: 0.0, drive: 0.0, character: 0.0 }
     }
 }
 
@@ -131,14 +131,14 @@ pub enum AmpType {
 impl AmpType {
     /// The Amp of this type that the part's data holds, as the voice plays it. Beside a gate the Amp's own circuit
     /// stays clean, opening along the gate's Response.
-    fn compiled(self, data: &Data) -> AmpPart {
+    fn compiled(self, data: &Data) -> CompiledAmp {
         match self {
             AmpType::Clean => CleanAmp::from_data(data).compiled(),
             AmpType::Transistor => TransistorAmp::from_data(data).compiled(),
             AmpType::Ota => OtaAmp::from_data(data).compiled(),
             AmpType::Gate => {
                 let response = GateInAmp::from_data(data).response_share();
-                AmpPart::of(AmpKind::Clean, response, 0.0, 0.0)
+                CompiledAmp::of(AmpCircuit::Clean, response, 0.0, 0.0)
             }
         }
     }
@@ -165,7 +165,7 @@ impl AmpType {
 }
 
 /// One Amp type as the program knows it: its name, its description, which type it is, and whether a mixer offers it.
-pub struct Entry {
+pub struct AmpEntry {
     pub name: &'static str,
     pub part: &'static Part,
     pub amp_type: AmpType,
@@ -179,7 +179,7 @@ pub enum InMixers {
     Never,
 }
 
-impl Registered for Entry {
+impl Registered for AmpEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -194,20 +194,20 @@ impl Registered for Entry {
 }
 
 /// Every Amp type, the one list of them, in the order its picker offers them.
-pub static REGISTRY: &[Entry] = &[
-    Entry {
+pub static REGISTRY: &[AmpEntry] = &[
+    AmpEntry {
         name: clean::CLEAN.name,
         part: &clean::CLEAN,
         amp_type: AmpType::Clean,
         mixers: InMixers::Offered,
     },
-    Entry {
+    AmpEntry {
         name: transistor::TRANSISTOR.name,
         part: &transistor::TRANSISTOR,
         amp_type: AmpType::Transistor,
         mixers: InMixers::Offered,
     },
-    Entry {
+    AmpEntry {
         name: ota_vca::OTA.name,
         part: &ota_vca::OTA,
         amp_type: AmpType::Ota,
@@ -215,7 +215,7 @@ pub static REGISTRY: &[Entry] = &[
     },
     // The low-pass gate in the Amp's slot is the voice's amp itself (the filters' gate); the Amp's own circuit stays
     // clean beside it.
-    Entry {
+    AmpEntry {
         name: low_pass_gate::IN_AMP.name,
         part: &low_pass_gate::IN_AMP,
         amp_type: AmpType::Gate,
@@ -244,7 +244,7 @@ pub fn amp_type(name: &str) -> Option<&'static Part> {
 
 /// An Amp from its part's data, as the set holds it, read by its type's object; Clean for no type or one no registry
 /// holds.
-pub fn compiled(spec: &Data) -> AmpPart {
+pub fn compiled(spec: &Data) -> CompiledAmp {
     let named = word(spec, spec::TYPE, spec::CLEAN);
     let amp_type = registry::entry(REGISTRY, named).map_or(AmpType::Clean, |entry| entry.amp_type);
     amp_type.compiled(spec)
@@ -275,12 +275,12 @@ pub fn held_open_names(name: &str) -> Vec<&'static str> {
     names.into_iter().filter(|name| *name != spec::RESPONSE).collect()
 }
 
-impl AmpPart {
+impl CompiledAmp {
     /// An Amp of a circuit from its settings as its sound reads them: its Response, Drive and Character as shares,
     /// each held between none and full.
-    pub(crate) fn of(kind: AmpKind, response: f64, drive: f64, character: f64) -> AmpPart {
+    pub(crate) fn of(kind: AmpCircuit, response: f64, drive: f64, character: f64) -> CompiledAmp {
         let share = |value: f64| value.clamp(0.0, 1.0);
-        AmpPart {
+        CompiledAmp {
             kind,
             response: share(response),
             drive: share(drive),
@@ -289,10 +289,10 @@ impl AmpPart {
     }
 }
 
-impl AmpPart {
+impl CompiledAmp {
     /// Whether it passes a sound held open exactly as it came: a Clean amp with no Character.
     pub fn is_transparent(&self) -> bool {
-        self.kind == AmpKind::Clean && self.character == 0.0
+        self.kind == AmpCircuit::Clean && self.character == 0.0
     }
 
     /// The gain Env 1's level gives, along the Response's curve from linear to exponential.
@@ -308,24 +308,28 @@ impl AmpPart {
 
     /// One sample through the Amp. A saturating amp runs its curve at twice the rate, averaged over each sample's span.
     #[inline]
-    pub fn process(&self, state: &mut AmpState, signal: f64, opening: Opening) -> f64 {
+    pub fn process(&self, state: &mut AmpState, signal: f64, opening: AmpLevel) -> f64 {
         let gained = signal * self.gain(opening.level) * opening.moved;
         let drive = self.drive * MOST_DRIVE;
         match self.kind {
-            AmpKind::Clean if self.character == 0.0 => gained,
+            AmpCircuit::Clean if self.character == 0.0 => gained,
             // Warmth: the soft-limited signal faded in by Character, pushed a little harder as it rises, so that quiet
             // moments pass untouched and loud ones round off.
-            AmpKind::Clean => {
+            AmpCircuit::Clean => {
+                let shape = AmpCurve {
+                    curve: &SOFT_LIMIT,
+                    push: 1.0 + self.character,
+                    wet: self.character,
+                };
+                state.shaped(&shape, gained)
+            }
+            AmpCircuit::Transistor => {
                 let shape =
-                    Shape { curve: &SOFT_LIMIT, push: 1.0 + self.character, wet: self.character };
+                    AmpCurve { curve: &SOFT_LIMIT, push: TRANSISTOR_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
             }
-            AmpKind::Transistor => {
-                let shape = Shape { curve: &SOFT_LIMIT, push: TRANSISTOR_PUSH + drive, wet: 1.0 };
-                state.shaped(&shape, gained)
-            }
-            AmpKind::Ota => {
-                let shape = Shape { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
+            AmpCircuit::Ota => {
+                let shape = AmpCurve { curve: &ROUNDED, push: OTA_PUSH + drive, wet: 1.0 };
                 state.shaped(&shape, gained)
             }
         }

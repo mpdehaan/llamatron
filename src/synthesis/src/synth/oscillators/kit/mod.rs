@@ -11,10 +11,10 @@ use llamatron_strings::synths;
 
 pub use self::settings::{Kit, KitVoiceSettings};
 use super::text;
-use crate::constants::file_format::KitVoiceSetting;
+use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
 use crate::constants::spec::KIT_VOICES;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting};
 
 /// A voice's level where it has none of its own, in percent.
 pub const DEFAULT_LEVEL: i64 = 100;
@@ -28,20 +28,20 @@ const RIGHT_TOM_PAN: i64 = 20;
 
 pub static LEVEL: Setting = Setting::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL);
 pub static PAN: Setting = Setting::new(
-    KitVoiceSetting::PAN,
+    KitVoiceWords::PAN,
     text::MSG_PAN,
     Control::bounded(-MOST_PAN, MOST_PAN, text::MSG_PAN_UNIT),
     Preset::Whole(0),
 );
 pub static NOTE: Setting =
-    Setting::new(KitVoiceSetting::NOTE, text::MSG_NOTE, Control::Note, Preset::Whole(GmDrum::KICK));
+    Setting::new(KitVoiceWords::NOTE, text::MSG_NOTE, Control::Note, Preset::Whole(GmDrum::KICK));
 
 const fn machine(name: &'static str) -> (&'static str, Preset) {
     (spec::MACHINE, Preset::Text(name))
 }
 
 const fn note(number: i64) -> (&'static str, Preset) {
-    (KitVoiceSetting::NOTE, Preset::Whole(number))
+    (KitVoiceWords::NOTE, Preset::Whole(number))
 }
 
 const fn knobs(numbers: &'static [Preset]) -> (&'static str, Preset) {
@@ -49,7 +49,7 @@ const fn knobs(numbers: &'static [Preset]) -> (&'static str, Preset) {
 }
 
 const fn pan(amount: i64) -> (&'static str, Preset) {
-    (KitVoiceSetting::PAN, Preset::Whole(amount))
+    (KitVoiceWords::PAN, Preset::Whole(amount))
 }
 
 const CHOKED: (&str, Preset) = (spec::CHOKE, Preset::Whole(HATS_CHOKE));
@@ -159,7 +159,7 @@ pub static KIT: Part = Part {
     settings: &[&VOICES],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -174,7 +174,7 @@ mod tests {
     fn each_voice_has_a_name_and_starts_on_the_note_of_its_sound() {
         let mut notes = Vec::new();
         for voice in STARTING_VOICES {
-            let note = voice.get(KitVoiceSetting::NOTE).and_then(Preset::whole);
+            let note = voice.get(KitVoiceWords::NOTE).and_then(Preset::whole);
             notes.extend(note);
         }
         assert_eq!(notes, MECHADRUM_SOUNDS);

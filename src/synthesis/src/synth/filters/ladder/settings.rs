@@ -14,8 +14,8 @@ use crate::dsp::four_stages::STAGES;
 use crate::settings::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
-    ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
+    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
 };
 
 /// How steep a pole of the Ladder is, in decibels an octave.
@@ -28,16 +28,16 @@ pub struct LadderFilter {
 
 impl LadderFilter {
     /// The filter as the voice plays it, at a sample rate: as many poles as its slope runs, and the bass it gives back.
-    pub fn compiled(&self, rate: f64) -> FilterPart {
+    pub fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
         let poles = (self.get(&SLOPE) / DB_A_POLE).clamp(1, STAGES as i64) as usize;
-        let own = OwnSettings {
+        let own = TypeSettings {
             poles,
             bass_compensation: share(self.get(&BASS_COMPENSATION)),
-            ..OwnSettings::of(&common)
+            ..TypeSettings::of(&common)
         };
-        let (kind, mode, push) = (FilterKind::Ladder, FilterMode::Low, EVEN_PUSH);
-        FilterPart::of(FilterBuild { kind, mode, push, common, own, rate })
+        let (kind, mode, push) = (FilterType::Ladder, FilterMode::Low, EVEN_PUSH);
+        CompiledFilter::of(FilterBuild { kind, mode, push, common, own, rate })
     }
 }
 

@@ -16,8 +16,8 @@ use super::{
 };
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::circuit::Circuit;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart, SHORTEST_ATTACK, SHORTEST_TIME};
+use crate::synth::circuit::CircuitRevision;
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, SHORTEST_ATTACK, SHORTEST_TIME};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct AcidGateEnvelope {
@@ -29,19 +29,19 @@ impl AcidGateEnvelope {
     /// circuit's own value, its start, whatever is written.
     fn modification(&self, key: &'static SettingDeclaration<WholeKind>) -> i64 {
         match self.get(&CIRCUIT) {
-            Circuit::Modded => self.get(key),
-            Circuit::Stock => key.default_value(),
+            CircuitRevision::Modded => self.get(key),
+            CircuitRevision::Stock => key.default_value(),
         }
     }
 
     /// Whether the classic modifications show: only on the Modded circuit, since on Stock the circuit's own values play.
     fn is_modded(&self) -> bool {
-        self.get(&CIRCUIT) == Circuit::Modded
+        self.get(&CIRCUIT) == CircuitRevision::Modded
     }
 
     /// The envelope as the voice plays it, against the filter's resonance.
-    pub fn compiled(&self, resonance: f64) -> EnvelopePart {
-        EnvelopePart::AcidGate(AcidGate {
+    pub fn compiled(&self, resonance: f64) -> CompiledEnvelope {
+        CompiledEnvelope::AcidGate(AcidGate {
             accent: share(self.get(&ACCENT)),
             threshold: self.get(&ACCENT_THRESHOLD) as f64,
             sweep: share(self.modification(&ACCENT_SWEEP)),

@@ -6,26 +6,26 @@
 
 use llamatron_core::editing::word::ClosedSet;
 
-use super::settings::PocketSettings;
+use super::settings::PocketOscillators;
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
 use crate::synth::oscillators::{
-    frequency_of, read, tables, wrapped, ChipVoice, OscillatorPart, OscillatorState, SampledNote,
-    CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE, PERIODS,
-    SWEEP_TICKS, TABLE_SIZE,
+    frequency_of, read, tables, wrapped, ChipChannel, CompiledOscillators, OscillatorState,
+    SampledNote, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE,
+    PERIODS, SWEEP_TICKS, TABLE_SIZE,
 };
 
 /// The handheld chip's oscillator from its settings.
-pub fn compiled(settings: &PocketSettings, rate: f64) -> OscillatorPart {
+pub fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscillators {
     let (tables, noise) = match settings.chip_voice() {
-        ChipVoice::Pulse => (Some(tables::duty_tables(settings.duty().share(), rate)), None),
-        ChipVoice::Wave => (Some(tables::shape_tables(settings.wave_shape().word(), rate)), None),
-        ChipVoice::Noise => {
+        ChipChannel::Pulse => (Some(tables::duty_tables(settings.duty().share(), rate)), None),
+        ChipChannel::Wave => (Some(tables::shape_tables(settings.wave_shape().word(), rate)), None),
+        ChipChannel::Noise => {
             let is_short = settings.noise() == NoiseLength::Short;
             (None, Some(tables::shift_register_noise(is_short)))
         }
     };
-    OscillatorPart::Pocket {
+    CompiledOscillators::Pocket {
         tables,
         noise,
         sweep_pace: settings.sweep_pace(),
@@ -34,14 +34,15 @@ pub fn compiled(settings: &PocketSettings, rate: f64) -> OscillatorPart {
     }
 }
 
-impl OscillatorPart {
+impl CompiledOscillators {
     pub(crate) fn pocket_sample(
         &self,
         state: &mut OscillatorState,
         note: SampledNote,
     ) -> (f64, bool) {
         let SampledNote { seconds, moves, rate, .. } = note;
-        let OscillatorPart::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } = self
+        let CompiledOscillators::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } =
+            self
         else {
             return (0.0, false);
         };

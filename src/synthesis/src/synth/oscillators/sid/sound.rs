@@ -4,10 +4,10 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
-use super::settings::SidSettings;
+use super::settings::SidOscillators;
 use crate::dsp::PERCENT;
 use crate::synth::oscillators::{
-    blep, frequency_of, read, tables, wrapped, OscillatorPart, OscillatorState, SampledNote,
+    blep, frequency_of, read, tables, wrapped, CompiledOscillators, OscillatorState, SampledNote,
     SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST, SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE,
     WIDEST,
 };
@@ -17,9 +17,9 @@ const HALF_CYCLE: f64 = 0.5;
 const FULL_JUMP: f64 = 2.0;
 
 /// The SID's oscillator from its settings, its pulse width a share of a cycle.
-pub fn compiled(settings: &SidSettings, rate: f64) -> OscillatorPart {
+pub fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillators {
     let (chip_saw, triangle) = tables::sid_wave_tables(rate);
-    OscillatorPart::Sid {
+    CompiledOscillators::Sid {
         wave: settings.wave(),
         chip_saw,
         triangle,
@@ -32,10 +32,10 @@ pub fn compiled(settings: &SidSettings, rate: f64) -> OscillatorPart {
     }
 }
 
-impl OscillatorPart {
+impl CompiledOscillators {
     pub(crate) fn sid_sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
         let SampledNote { pitch, seconds, moves, rate } = note;
-        let OscillatorPart::Sid {
+        let CompiledOscillators::Sid {
             wave,
             chip_saw,
             triangle,

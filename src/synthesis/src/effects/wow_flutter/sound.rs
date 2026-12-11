@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasLayout;
 
 use super::settings::WowFlutterEffect;
 use super::{MACHINE, STEREO};
-use crate::dsp::resample::Sides;
+use crate::dsp::resample::StereoPair;
 use crate::dsp::tape_transport::{Sway, Transports};
 
 pub struct WowFlutter {
@@ -43,7 +43,7 @@ impl WowFlutter {
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: Sides) -> Sides {
+    pub fn process_sides(&mut self, input: StereoPair) -> StereoPair {
         self.transports.process_sides(input)
     }
 }
@@ -135,7 +135,7 @@ mod tests {
         for place in 0..HEARD_SECONDS * SECOND {
             // A ramp reads back as the moment the head is at.
             let ramp = place as f64;
-            let out = effect.process_sides(Sides { left: ramp, right: ramp });
+            let out = effect.process_sides(StereoPair { left: ramp, right: ramp });
             if place > SECOND / units::PAIR {
                 apart = apart.max((out.left - out.right).abs());
                 delays.push(ramp - out.left);

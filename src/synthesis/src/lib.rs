@@ -396,40 +396,40 @@ pub struct Part {
     pub layout: Layout,
     pub starts_on: &'static [(&'static str, Preset)],
     /// What the part gives the Mod Matrix to read and to move.
-    pub offers: Offers,
+    pub offers: MatrixOffers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
     /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
-    pub unhooks: &'static [Unhook],
+    pub unhooks: &'static [Disconnection],
 }
 
 /// A connection that a type switches off, always or while a condition holds of its own settings.
 #[derive(Clone, Copy, Debug)]
-pub struct Unhook {
+pub struct Disconnection {
     pub connection: &'static str,
     pub condition: Option<Condition>,
 }
 
-impl Unhook {
-    pub const fn always(connection: &'static str) -> Unhook {
-        Unhook { connection, condition: None }
+impl Disconnection {
+    pub const fn always(connection: &'static str) -> Disconnection {
+        Disconnection { connection, condition: None }
     }
 
-    pub const fn when(connection: &'static str, condition: Condition) -> Unhook {
-        Unhook { connection, condition: Some(condition) }
+    pub const fn when(connection: &'static str, condition: Condition) -> Disconnection {
+        Disconnection { connection, condition: Some(condition) }
     }
 }
 
 /// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's
 /// names whole, such as `osc1`, a Modulators slot type's each after its slot's name, such as `_rate` after `lfo1`.
 #[derive(Clone, Copy, Debug)]
-pub struct Offers {
+pub struct MatrixOffers {
     pub sources: &'static [&'static str],
     pub destinations: &'static [&'static str],
 }
 
-impl Offers {
+impl MatrixOffers {
     /// Nothing beyond what every instrument has.
-    pub const NOTHING: Offers = Offers { sources: &[], destinations: &[] };
+    pub const NOTHING: MatrixOffers = MatrixOffers { sources: &[], destinations: &[] };
 }
 
 impl Part {

@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use llamatron_core::data::Data;
-use llamatron_synthesis::drums::{self, DrumNote, Hit};
+use llamatron_synthesis::drums::{self, DrumNote, HitSamples};
 use llamatron_synthesis::dsp::{
     MILLISECONDS_A_SECOND, NANOSECONDS_A_MILLISECOND, NANOSECONDS_A_SECOND,
 };
@@ -63,7 +63,7 @@ pub struct Struck {
 #[derive(Default)]
 pub struct HitStore {
     drums: HashMap<usize, Drums>,
-    hits: HashMap<(usize, i64, i64), Hit>,
+    hits: HashMap<(usize, i64, i64), HitSamples>,
 }
 
 impl HitStore {
@@ -81,7 +81,7 @@ impl HitStore {
 
     /// A drum's hit for a note, its tone rendered at the middle of the velocity's eighth, or None for an instrument of no
     /// drums and a note that no voice of a kit answers.
-    pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<Hit> {
+    pub fn hit(&mut self, struck: &Struck, rate: f64) -> Option<HitSamples> {
         let Struck { instrument, pitch, velocity } = *struck;
         let drum = self.drums.get(&instrument)?.drum(pitch)?;
         let step = velocity as i64 / VELOCITY_STEP;

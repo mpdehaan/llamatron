@@ -7,7 +7,7 @@
 
 use std::ops::{Index, IndexMut};
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 
 use crate::instrument::patch::voice::{Struck, Voice};
 
@@ -50,7 +50,7 @@ impl VoiceList {
 
     /// Add a voice as the newest, in a spare box. A voice with no box left for it is not added, and the drum's hit it
     /// would play is handed back, to be thrown away off the audio thread.
-    pub fn push(&mut self, mut voice: Voice) -> Result<(), Option<Hit>> {
+    pub fn push(&mut self, mut voice: Voice) -> Result<(), Option<HitSamples>> {
         let Some(mut place) = self.spare.pop() else {
             return Err(voice.hit.take());
         };
@@ -72,7 +72,7 @@ impl VoiceList {
     }
 
     /// Take a voice out, its box back among the spares, and hand back the drum's hit it played, if it played one.
-    pub fn remove(&mut self, at: usize) -> Option<Hit> {
+    pub fn remove(&mut self, at: usize) -> Option<HitSamples> {
         let mut place = self.playing.remove(at);
         let hit = place.hit.take();
         self.spare.push(place);
@@ -80,7 +80,7 @@ impl VoiceList {
     }
 
     /// Take the newest voice out, as `remove` does, or None where no voice sounds.
-    pub fn remove_newest(&mut self) -> Option<Option<Hit>> {
+    pub fn remove_newest(&mut self) -> Option<Option<HitSamples>> {
         let at = self.playing.len().checked_sub(1)?;
         Some(self.remove(at))
     }

@@ -13,7 +13,9 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, MIX, SCRAPE, STEREO, UNEVEN, WOW};
-use crate::dsp::tape_transport::{Machine, Movement, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL};
+use crate::dsp::tape_transport::{
+    MotionAmounts, TransportRates, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
+};
 use crate::settings::part_heading;
 use crate::FULL_PERCENT;
 
@@ -39,7 +41,7 @@ impl ClosedSet for TapeMachine {
 
 impl TapeMachine {
     /// How the machine's transport moves its tape.
-    pub fn transport(self) -> &'static Machine {
+    pub fn transport(self) -> &'static TransportRates {
         match self {
             TapeMachine::StudioReel => &STUDIO_REEL,
             TapeMachine::HomeReel => &HOME_REEL,
@@ -56,11 +58,11 @@ pub struct WowFlutterEffect {
 
 impl WowFlutterEffect {
     /// How much each of its movements sways the tape, each a share from 0 to 1.
-    pub fn movement(&self) -> Movement {
+    pub fn movement(&self) -> MotionAmounts {
         let share = |key: &SettingDeclaration<WholeKind>| {
             (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0)
         };
-        Movement {
+        MotionAmounts {
             wow: share(&WOW),
             flutter: share(&FLUTTER),
             uneven: share(&UNEVEN),

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clap: noise bursts in a row, then a tail.
 
-use super::{length, Strike, HIGHEST_SHARE, T60};
+use super::{length, DrumHitInputs, HIGHEST_SHARE, T60};
 use crate::dsp::{self, band_pass_pair, Random, DECIBELS_A_DECADE, DECIBEL_BASE};
 
 /// The clap's voicing: its band's lowest center in hertz and Pitch's span; its shortest decay and Decay's span; its
@@ -28,7 +28,7 @@ const CLAP_SWEEP_LIFT: f64 = 0.3;
 const CLAP_BAND_Q: f64 = 2.0;
 
 /// The clap: a few noise bursts in quick succession, then a tail, through a band pass.
-pub(super) fn clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn clap(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let center = (CLAP_LOWEST_HERTZ * CLAP_PITCH_SPAN.powf(strike.pitch) * strike.tuning)
         .min(rate * HIGHEST_SHARE);

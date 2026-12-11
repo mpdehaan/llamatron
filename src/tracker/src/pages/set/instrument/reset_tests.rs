@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
@@ -109,17 +109,17 @@ fn reset_is_offered_on_the_parts_of_a_synth_alone() {
 fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
-    for (kind, _) in offered_types(SoundSetting::FILTER) {
+    for (kind, _) in offered_types(SoundWords::FILTER) {
         if !described(kind).is_some_and(|part| part.setting(spec::CUTOFF).is_some()) {
             continue;
         }
-        let chosen = sound(&tracker).with_part_type(SoundSetting::FILTER, kind);
+        let chosen = sound(&tracker).with_part_type(SoundWords::FILTER, kind);
         let chosen = changed(&tracker, chosen);
-        let moved = chosen.with_part_value(SoundSetting::FILTER, spec::CUTOFF, Data::Whole(cutoff));
+        let moved = chosen.with_part_value(SoundWords::FILTER, spec::CUTOFF, Data::Whole(cutoff));
         let moved = changed(&tracker, moved);
-        let reset = changed(&tracker, moved.with_part_reset(SoundSetting::FILTER));
-        assert_ne!(moved.part(SoundSetting::FILTER), chosen.part(SoundSetting::FILTER));
-        assert_eq!(reset.part(SoundSetting::FILTER), chosen.part(SoundSetting::FILTER));
+        let reset = changed(&tracker, moved.with_part_reset(SoundWords::FILTER));
+        assert_ne!(moved.part(SoundWords::FILTER), chosen.part(SoundWords::FILTER));
+        assert_eq!(reset.part(SoundWords::FILTER), chosen.part(SoundWords::FILTER));
         let oscillators = moved.part(OSCILLATORS);
         assert_eq!(reset.part(OSCILLATORS), oscillators);
     }

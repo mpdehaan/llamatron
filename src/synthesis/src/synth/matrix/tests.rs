@@ -19,7 +19,7 @@ fn a_unipolar_route_moves_from_nothing_to_its_amount() {
             (spec::POLARITY.into(), polarity.into()),
         ])])
     };
-    let mut sources = Sources::default();
+    let mut sources = SourceValues::default();
     sources.lfos[0] = -1.0;
     let tolerance = 1e-12;
     assert!(route(spec::UNIPOLAR).moved(&sources).pitch.abs() < tolerance);

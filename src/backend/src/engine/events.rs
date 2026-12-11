@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 
 use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;
@@ -14,7 +14,7 @@ use crate::mixers::Mixers;
 
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
 pub enum Trash {
-    Hit(Hit),
+    Hit(HitSamples),
     Patch(Box<Patch>),
     Fluid(Box<Fluid>),
     Mixers(Box<Mixers>),
@@ -61,7 +61,7 @@ pub struct Event {
     pub instrument: usize,
     pub pitch: f64,
     pub velocity: f64,
-    pub hit: Option<Hit>,
+    pub hit: Option<HitSamples>,
 }
 
 impl Event {

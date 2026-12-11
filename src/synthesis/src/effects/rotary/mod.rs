@@ -19,8 +19,8 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub use self::settings::RotaryEffect;
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, FULL_PERCENT};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The speeds the cabinet's switch stands at, each shown by its word.
 const SPEED_ZONES: [Zone; 3] = [
@@ -55,16 +55,16 @@ pub static BALANCE: SettingDeclaration<WholeKind> =
         .short(text::MSG_BALANCE_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: spec::ROTARY,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers { sources: &[], destinations: &[spec::BLOCK_SPEED] },
+    offers: MatrixOffers { sources: &[], destinations: &[spec::BLOCK_SPEED] },
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<RotaryEffect>(),
     compiled,
     names: RotaryEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::Rotary(Box::new(Rotary::compiled(&RotaryEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Rotary(Box::new(Rotary::compiled(&RotaryEffect::from_data(data), rate)))
 }

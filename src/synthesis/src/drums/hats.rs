@@ -5,7 +5,7 @@
 
 use std::f64::consts::TAU;
 
-use super::{length, Strike, HIGHEST_SHARE, T60};
+use super::{length, DrumHitInputs, HIGHEST_SHARE, T60};
 use crate::dsp::{self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q};
 
 /// The hats' voicing: their pitches' lowest scale and Pitch's span; their shortest decay and Decay's span; the noise's
@@ -34,7 +34,7 @@ const HATS_VELOCITY_LEVEL: f64 = 0.3;
 const HAT_PITCHES: [f64; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
 
 /// The hats: six clashing squares and noise, band-passed and high-passed, Shape opening a gap at their start.
-pub(super) fn hats(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn hats(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let scale = HATS_LOWEST_SCALE * HATS_PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let decay = HATS_SHORTEST_DECAY * HATS_DECAY_SPAN.powf(strike.decay);

@@ -13,8 +13,8 @@ use crate::constants::spec;
 use crate::settings::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
-    ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
+    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
 };
 
 impl ClosedSet for FilterMode {
@@ -30,11 +30,11 @@ pub struct MultimodeFilter {
 
 impl MultimodeFilter {
     /// The filter as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> FilterPart {
+    pub fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
-        let own = OwnSettings::of(&common);
-        let (kind, mode, push) = (FilterKind::Multimode, self.get(&MODE), EVEN_PUSH);
-        FilterPart::of(FilterBuild { kind, mode, push, common, own, rate })
+        let own = TypeSettings::of(&common);
+        let (kind, mode, push) = (FilterType::Multimode, self.get(&MODE), EVEN_PUSH);
+        CompiledFilter::of(FilterBuild { kind, mode, push, common, own, rate })
     }
 }
 

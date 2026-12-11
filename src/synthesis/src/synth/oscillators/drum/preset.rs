@@ -3,20 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum's preset: the whole sound an instrument starts with when it plays one drum.
 
-use crate::constants::file_format::{FilterSharing, SoundSetting};
+use crate::constants::file_format::{FilterSharing, SoundWords};
 use crate::constants::spec::{self, EFFECTS, FILTER_SHARING, OSCILLATORS};
 use crate::Preset;
 
 pub static PRESET: Preset = Preset::Map(&[
     (spec::VOICES, Preset::Whole(1)),
-    (SoundSetting::LEGATO, Preset::Flag(false)),
+    (SoundWords::LEGATO, Preset::Flag(false)),
     (spec::GLIDE, Preset::Whole(0)),
     (FILTER_SHARING, Preset::Text(FilterSharing::SHARED)),
     (OSCILLATORS, Preset::Map(&[(spec::TYPE, Preset::Text(spec::DRUM))])),
     (spec::ENV1, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
     (spec::ENV2, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
     (spec::ENV3, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
-    (SoundSetting::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
+    (SoundWords::FILTER, Preset::Map(&[(spec::TYPE, Preset::Text(spec::NONE))])),
     (spec::AMP, Preset::Map(&[(spec::TYPE, Preset::Text(spec::CLEAN))])),
     (EFFECTS, Preset::List(&[])),
     (spec::MATRIX, Preset::List(&[])),

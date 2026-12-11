@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     AMP, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, GLIDES, LFOS, MATRIX, OSCILLATORS, RESONANCE,
     VOICES, VOLUME,
@@ -16,15 +16,15 @@ use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
-    self, EnvelopeMemory, EnvelopePart, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
+    self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{FilterPart, FilterState};
-use llamatron_synthesis::synth::low_pass_gate::GatePart;
+use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
+use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{LfoBank, LFO_COUNT};
 use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
-use llamatron_synthesis::synth::oscillators::OscillatorPart;
+use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 use llamatron_synthesis::synth::{amp, oscillators};
 use llamatron_synthesis::values::{as_number, field, is_not_off, is_on, list, number};
 
@@ -47,7 +47,7 @@ const RANDOM_SEED: u64 = 101;
 const CENTS_A_SEMITONE: f64 = 100.0;
 
 /// How far a percussion instrument's notes are moved, so that its middle note plays the oscillator's own pitch.
-fn percussion_cents(spec: &Data, oscillator: &OscillatorPart) -> f64 {
+fn percussion_cents(spec: &Data, oscillator: &CompiledOscillators) -> f64 {
     let tuned_from = field(spec, spec::TUNED_FROM).and_then(as_number);
     match (tuned_from, oscillator.percussion_pitch()) {
         (Some(tuned_from), Some(pitch)) => (pitch - tuned_from) * CENTS_A_SEMITONE,
@@ -59,14 +59,14 @@ pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
     let empty = Data::Null;
     let oscillator = oscillators::compiled(oscillators, rate);
     let tuning_cents = oscillators::tuning_cents(oscillators) + percussion_cents(spec, &oscillator);
-    let filter_spec = field(spec, SoundSetting::FILTER).unwrap_or(&empty);
+    let filter_spec = field(spec, SoundWords::FILTER).unwrap_or(&empty);
     let resonance = number(filter_spec, RESONANCE, 0.0);
     let envelope_specs = list(spec, spec::ENVELOPES);
     let envelope =
         |place: usize| envelopes::compiled(envelope_specs.get(place).unwrap_or(&empty), resonance);
-    let filter = FilterPart::compiled(filter_spec, rate);
+    let filter = CompiledFilter::compiled(filter_spec, rate);
     let amp_spec = field(spec, AMP).unwrap_or(&empty);
-    let gates = [GatePart::compiled(filter_spec, rate), GatePart::compiled(amp_spec, rate)];
+    let gates = [CompiledGate::compiled(filter_spec, rate), CompiledGate::compiled(amp_spec, rate)];
     let gates_read = |place: usize| gates.iter().flatten().any(|gate| gate.reads_envelope(place));
     let matrix = ModMatrix::compiled(list(spec, MATRIX));
     let matrix_reads_env2 = matrix.uses(Source::Env2);
@@ -76,7 +76,7 @@ pub(super) fn modular(spec: &Data, oscillators: &Data, rate: f64) -> Modular {
     // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
     // its level is never worked out.
     let envelopes = [envelope(ENV1_PLACE), envelope(ENV2_PLACE), envelope(ENV3_PLACE)];
-    let can_accent = envelopes.iter().any(EnvelopePart::accents);
+    let can_accent = envelopes.iter().any(CompiledEnvelope::accents);
     let env2_sweeps =
         env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0 || can_accent);
     Modular {
@@ -125,12 +125,12 @@ enum DrumPath {
 fn drum_voice(spec: &Data, oscillators: &Data, rate: f64, path: DrumPath) -> Modular {
     let mut voice = modular(spec, oscillators, rate);
     if path == DrumPath::WholeKit {
-        voice.envelopes = std::array::from_fn(|_| EnvelopePart::Off);
+        voice.envelopes = std::array::from_fn(|_| CompiledEnvelope::Off);
         voice.own_filter = false;
         voice.amp_on_whole = true;
     }
     voice.env1_to_amp =
-        voice.env1_to_amp && !matches!(voice.envelopes[ENV1_PLACE], EnvelopePart::Off);
+        voice.env1_to_amp && !matches!(voice.envelopes[ENV1_PLACE], CompiledEnvelope::Off);
     voice
 }
 
@@ -162,7 +162,7 @@ impl Patch {
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(oscillators);
         let sound = match plays {
-            oscillators::Plays::Hits => {
+            oscillators::Polyphony::Hits => {
                 let tuned_from = number(spec, spec::TUNED_FROM, MIDDLE_C);
                 let drum = DrumOscillators::from_data(oscillators);
                 Sound::Drums(
@@ -170,16 +170,16 @@ impl Patch {
                     Box::new(drum_voice(spec, oscillators, rate, DrumPath::EachHit)),
                 )
             }
-            oscillators::Plays::Kit => Sound::Drums(
+            oscillators::Polyphony::Kit => Sound::Drums(
                 Drums::kit(oscillators),
                 Box::new(drum_voice(spec, oscillators, rate, DrumPath::WholeKit)),
             ),
-            oscillators::Plays::Voices | oscillators::Plays::OneVoice => {
+            oscillators::Polyphony::Voices | oscillators::Polyphony::OneVoice => {
                 Sound::Modular(Box::new(modular(spec, oscillators, rate)))
             }
         };
         let voices = match plays {
-            oscillators::Plays::OneVoice => 1,
+            oscillators::Polyphony::OneVoice => 1,
             _ => (number(spec, VOICES, 1.0) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.

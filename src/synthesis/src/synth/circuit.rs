@@ -10,12 +10,12 @@ use crate::constants::spec;
 use crate::synth::constants::part_values;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Circuit {
+pub enum CircuitRevision {
     Stock,
     Modded,
 }
 
-impl ClosedSet for Circuit {
-    const ALL: &'static [Circuit] = &[Circuit::Stock, Circuit::Modded];
+impl ClosedSet for CircuitRevision {
+    const ALL: &'static [CircuitRevision] = &[CircuitRevision::Stock, CircuitRevision::Modded];
     const WORDS: &'static [&'static str] = &[spec::STOCK, part_values::MODDED];
 }

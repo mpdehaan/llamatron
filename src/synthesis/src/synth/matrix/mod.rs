@@ -17,8 +17,8 @@ use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use self::settings::MatrixRoute;
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
-use crate::effects::knobs::{knob_destination, Knob, KnobMoves};
-use crate::registry::{self, Named};
+use crate::effects::knobs::{knob_destination, Knob, KnobModulation};
+use crate::registry::{self, RegisteredChoice};
 use crate::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::synth::modulators::LFO_COUNT;
@@ -326,56 +326,56 @@ fn control_named(name: &str) -> Option<u8> {
 }
 
 /// Every Mod Matrix source a spec may name, besides a CC by its number: what each is.
-pub static SOURCES: &[Named<Source>] = &[
-    Named { name: spec::ENV1, value: Source::Env1 },
-    Named { name: spec::ENV2, value: Source::Env2 },
-    Named { name: spec::ENV3, value: Source::Env3 },
-    Named { name: spec::LFO1, value: Source::Lfo(0) },
-    Named { name: spec::LFO2, value: Source::Lfo(1) },
-    Named { name: spec::LFO3, value: Source::Lfo(2) },
-    Named { name: spec::LFO4, value: Source::Lfo(3) },
-    Named { name: spec::LFO1_SLOW_X, value: Source::Snail(0, 0) },
-    Named { name: spec::LFO1_SLOW_Y, value: Source::Snail(0, 1) },
-    Named { name: spec::LFO1_SLOW_Z, value: Source::Snail(0, 2) },
-    Named { name: spec::LFO1_SLOWER_X, value: Source::Snail(0, 3) },
-    Named { name: spec::LFO1_SLOWER_Y, value: Source::Snail(0, 4) },
-    Named { name: spec::LFO1_SLOWER_Z, value: Source::Snail(0, 5) },
-    Named { name: spec::LFO1_SLOWEST_X, value: Source::Snail(0, 6) },
-    Named { name: spec::LFO1_SLOWEST_Y, value: Source::Snail(0, 7) },
-    Named { name: spec::LFO1_SLOWEST_Z, value: Source::Snail(0, 8) },
-    Named { name: spec::LFO2_SLOW_X, value: Source::Snail(1, 0) },
-    Named { name: spec::LFO2_SLOW_Y, value: Source::Snail(1, 1) },
-    Named { name: spec::LFO2_SLOW_Z, value: Source::Snail(1, 2) },
-    Named { name: spec::LFO2_SLOWER_X, value: Source::Snail(1, 3) },
-    Named { name: spec::LFO2_SLOWER_Y, value: Source::Snail(1, 4) },
-    Named { name: spec::LFO2_SLOWER_Z, value: Source::Snail(1, 5) },
-    Named { name: spec::LFO2_SLOWEST_X, value: Source::Snail(1, 6) },
-    Named { name: spec::LFO2_SLOWEST_Y, value: Source::Snail(1, 7) },
-    Named { name: spec::LFO2_SLOWEST_Z, value: Source::Snail(1, 8) },
-    Named { name: spec::LFO3_SLOW_X, value: Source::Snail(2, 0) },
-    Named { name: spec::LFO3_SLOW_Y, value: Source::Snail(2, 1) },
-    Named { name: spec::LFO3_SLOW_Z, value: Source::Snail(2, 2) },
-    Named { name: spec::LFO3_SLOWER_X, value: Source::Snail(2, 3) },
-    Named { name: spec::LFO3_SLOWER_Y, value: Source::Snail(2, 4) },
-    Named { name: spec::LFO3_SLOWER_Z, value: Source::Snail(2, 5) },
-    Named { name: spec::LFO3_SLOWEST_X, value: Source::Snail(2, 6) },
-    Named { name: spec::LFO3_SLOWEST_Y, value: Source::Snail(2, 7) },
-    Named { name: spec::LFO3_SLOWEST_Z, value: Source::Snail(2, 8) },
-    Named { name: spec::LFO4_SLOW_X, value: Source::Snail(3, 0) },
-    Named { name: spec::LFO4_SLOW_Y, value: Source::Snail(3, 1) },
-    Named { name: spec::LFO4_SLOW_Z, value: Source::Snail(3, 2) },
-    Named { name: spec::LFO4_SLOWER_X, value: Source::Snail(3, 3) },
-    Named { name: spec::LFO4_SLOWER_Y, value: Source::Snail(3, 4) },
-    Named { name: spec::LFO4_SLOWER_Z, value: Source::Snail(3, 5) },
-    Named { name: spec::LFO4_SLOWEST_X, value: Source::Snail(3, 6) },
-    Named { name: spec::LFO4_SLOWEST_Y, value: Source::Snail(3, 7) },
-    Named { name: spec::LFO4_SLOWEST_Z, value: Source::Snail(3, 8) },
-    Named { name: spec::VELOCITY, value: Source::Velocity },
-    Named { name: spec::RANDOM, value: Source::Random },
-    Named { name: spec::OSC, value: Source::Oscillator },
-    Named { name: spec::OSC1, value: Source::Osc(0) },
-    Named { name: spec::OSC2, value: Source::Osc(1) },
-    Named { name: spec::OSC3, value: Source::Osc(2) },
+pub static SOURCES: &[RegisteredChoice<Source>] = &[
+    RegisteredChoice { name: spec::ENV1, value: Source::Env1 },
+    RegisteredChoice { name: spec::ENV2, value: Source::Env2 },
+    RegisteredChoice { name: spec::ENV3, value: Source::Env3 },
+    RegisteredChoice { name: spec::LFO1, value: Source::Lfo(0) },
+    RegisteredChoice { name: spec::LFO2, value: Source::Lfo(1) },
+    RegisteredChoice { name: spec::LFO3, value: Source::Lfo(2) },
+    RegisteredChoice { name: spec::LFO4, value: Source::Lfo(3) },
+    RegisteredChoice { name: spec::LFO1_SLOW_X, value: Source::Snail(0, 0) },
+    RegisteredChoice { name: spec::LFO1_SLOW_Y, value: Source::Snail(0, 1) },
+    RegisteredChoice { name: spec::LFO1_SLOW_Z, value: Source::Snail(0, 2) },
+    RegisteredChoice { name: spec::LFO1_SLOWER_X, value: Source::Snail(0, 3) },
+    RegisteredChoice { name: spec::LFO1_SLOWER_Y, value: Source::Snail(0, 4) },
+    RegisteredChoice { name: spec::LFO1_SLOWER_Z, value: Source::Snail(0, 5) },
+    RegisteredChoice { name: spec::LFO1_SLOWEST_X, value: Source::Snail(0, 6) },
+    RegisteredChoice { name: spec::LFO1_SLOWEST_Y, value: Source::Snail(0, 7) },
+    RegisteredChoice { name: spec::LFO1_SLOWEST_Z, value: Source::Snail(0, 8) },
+    RegisteredChoice { name: spec::LFO2_SLOW_X, value: Source::Snail(1, 0) },
+    RegisteredChoice { name: spec::LFO2_SLOW_Y, value: Source::Snail(1, 1) },
+    RegisteredChoice { name: spec::LFO2_SLOW_Z, value: Source::Snail(1, 2) },
+    RegisteredChoice { name: spec::LFO2_SLOWER_X, value: Source::Snail(1, 3) },
+    RegisteredChoice { name: spec::LFO2_SLOWER_Y, value: Source::Snail(1, 4) },
+    RegisteredChoice { name: spec::LFO2_SLOWER_Z, value: Source::Snail(1, 5) },
+    RegisteredChoice { name: spec::LFO2_SLOWEST_X, value: Source::Snail(1, 6) },
+    RegisteredChoice { name: spec::LFO2_SLOWEST_Y, value: Source::Snail(1, 7) },
+    RegisteredChoice { name: spec::LFO2_SLOWEST_Z, value: Source::Snail(1, 8) },
+    RegisteredChoice { name: spec::LFO3_SLOW_X, value: Source::Snail(2, 0) },
+    RegisteredChoice { name: spec::LFO3_SLOW_Y, value: Source::Snail(2, 1) },
+    RegisteredChoice { name: spec::LFO3_SLOW_Z, value: Source::Snail(2, 2) },
+    RegisteredChoice { name: spec::LFO3_SLOWER_X, value: Source::Snail(2, 3) },
+    RegisteredChoice { name: spec::LFO3_SLOWER_Y, value: Source::Snail(2, 4) },
+    RegisteredChoice { name: spec::LFO3_SLOWER_Z, value: Source::Snail(2, 5) },
+    RegisteredChoice { name: spec::LFO3_SLOWEST_X, value: Source::Snail(2, 6) },
+    RegisteredChoice { name: spec::LFO3_SLOWEST_Y, value: Source::Snail(2, 7) },
+    RegisteredChoice { name: spec::LFO3_SLOWEST_Z, value: Source::Snail(2, 8) },
+    RegisteredChoice { name: spec::LFO4_SLOW_X, value: Source::Snail(3, 0) },
+    RegisteredChoice { name: spec::LFO4_SLOW_Y, value: Source::Snail(3, 1) },
+    RegisteredChoice { name: spec::LFO4_SLOW_Z, value: Source::Snail(3, 2) },
+    RegisteredChoice { name: spec::LFO4_SLOWER_X, value: Source::Snail(3, 3) },
+    RegisteredChoice { name: spec::LFO4_SLOWER_Y, value: Source::Snail(3, 4) },
+    RegisteredChoice { name: spec::LFO4_SLOWER_Z, value: Source::Snail(3, 5) },
+    RegisteredChoice { name: spec::LFO4_SLOWEST_X, value: Source::Snail(3, 6) },
+    RegisteredChoice { name: spec::LFO4_SLOWEST_Y, value: Source::Snail(3, 7) },
+    RegisteredChoice { name: spec::LFO4_SLOWEST_Z, value: Source::Snail(3, 8) },
+    RegisteredChoice { name: spec::VELOCITY, value: Source::Velocity },
+    RegisteredChoice { name: spec::RANDOM, value: Source::Random },
+    RegisteredChoice { name: spec::OSC, value: Source::Oscillator },
+    RegisteredChoice { name: spec::OSC1, value: Source::Osc(0) },
+    RegisteredChoice { name: spec::OSC2, value: Source::Osc(1) },
+    RegisteredChoice { name: spec::OSC3, value: Source::Osc(2) },
 ];
 
 /// How far Detune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a
@@ -389,57 +389,129 @@ const FULL_RANGE: f64 = 1.0;
 
 /// Every Mod Matrix destination a spec may name, besides an LFO's rate: what each is, and how far it moves at its
 /// source's full value.
-pub static DESTINATIONS: &[Named<(Destination, f64)>] = &[
-    Named { name: spec::PITCH, value: (Destination::Pitch, 24.0) },
-    Named { name: spec::PULSE_WIDTH, value: (Destination::PulseWidth, 0.4) },
-    Named { name: spec::DETUNE, value: (Destination::Detune, DETUNE_REACH_CENTS) },
-    Named { name: spec::FINE, value: (Destination::Fine, FINE_REACH_CENTS) },
-    Named { name: spec::INTERVAL, value: (Destination::Interval, 24.0) },
-    Named { name: spec::LEVEL, value: (Destination::Level, FULL_LEVEL) },
-    Named { name: spec::OSC1_PITCH, value: (Destination::OscPitch(0), 24.0) },
-    Named { name: spec::OSC1_PULSE_WIDTH, value: (Destination::OscWidth(0), 0.4) },
-    Named { name: spec::OSC1_DETUNE, value: (Destination::OscDetune(0), DETUNE_REACH_CENTS) },
-    Named { name: spec::OSC1_FINE, value: (Destination::OscFine(0), FINE_REACH_CENTS) },
-    Named { name: spec::OSC1_MIX, value: (Destination::OscMix(0), FULL_LEVEL) },
-    Named { name: spec::OSC2_PITCH, value: (Destination::OscPitch(1), 24.0) },
-    Named { name: spec::OSC2_PULSE_WIDTH, value: (Destination::OscWidth(1), 0.4) },
-    Named { name: spec::OSC2_DETUNE, value: (Destination::OscDetune(1), DETUNE_REACH_CENTS) },
-    Named { name: spec::OSC2_FINE, value: (Destination::OscFine(1), FINE_REACH_CENTS) },
-    Named { name: spec::OSC2_MIX, value: (Destination::OscMix(1), FULL_LEVEL) },
-    Named { name: spec::OSC3_PITCH, value: (Destination::OscPitch(2), 24.0) },
-    Named { name: spec::OSC3_PULSE_WIDTH, value: (Destination::OscWidth(2), 0.4) },
-    Named { name: spec::OSC3_DETUNE, value: (Destination::OscDetune(2), DETUNE_REACH_CENTS) },
-    Named { name: spec::OSC3_FINE, value: (Destination::OscFine(2), FINE_REACH_CENTS) },
-    Named { name: spec::OSC3_MIX, value: (Destination::OscMix(2), FULL_LEVEL) },
-    Named { name: spec::TONE, value: (Destination::OfType(type_move::TONE), FULL_RANGE) },
-    Named { name: spec::DRIVEN_BY, value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE) },
-    Named { name: spec::FOLD_OVER, value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE) },
-    Named { name: spec::BLUR, value: (Destination::OfType(type_move::BLUR), FULL_RANGE) },
-    Named { name: spec::SHRED, value: (Destination::OfType(type_move::SHRED), FULL_RANGE) },
-    Named { name: spec::LOW_PASS, value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE) },
-    Named { name: spec::ENVELOPE, value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE) },
-    Named { name: spec::ENV_MOD, value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE) },
-    Named { name: spec::OCTAVE_UP, value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE) },
-    Named {
+pub static DESTINATIONS: &[RegisteredChoice<(Destination, f64)>] = &[
+    RegisteredChoice { name: spec::PITCH, value: (Destination::Pitch, 24.0) },
+    RegisteredChoice { name: spec::PULSE_WIDTH, value: (Destination::PulseWidth, 0.4) },
+    RegisteredChoice { name: spec::DETUNE, value: (Destination::Detune, DETUNE_REACH_CENTS) },
+    RegisteredChoice { name: spec::FINE, value: (Destination::Fine, FINE_REACH_CENTS) },
+    RegisteredChoice { name: spec::INTERVAL, value: (Destination::Interval, 24.0) },
+    RegisteredChoice { name: spec::LEVEL, value: (Destination::Level, FULL_LEVEL) },
+    RegisteredChoice { name: spec::OSC1_PITCH, value: (Destination::OscPitch(0), 24.0) },
+    RegisteredChoice { name: spec::OSC1_PULSE_WIDTH, value: (Destination::OscWidth(0), 0.4) },
+    RegisteredChoice {
+        name: spec::OSC1_DETUNE,
+        value: (Destination::OscDetune(0), DETUNE_REACH_CENTS),
+    },
+    RegisteredChoice { name: spec::OSC1_FINE, value: (Destination::OscFine(0), FINE_REACH_CENTS) },
+    RegisteredChoice { name: spec::OSC1_MIX, value: (Destination::OscMix(0), FULL_LEVEL) },
+    RegisteredChoice { name: spec::OSC2_PITCH, value: (Destination::OscPitch(1), 24.0) },
+    RegisteredChoice { name: spec::OSC2_PULSE_WIDTH, value: (Destination::OscWidth(1), 0.4) },
+    RegisteredChoice {
+        name: spec::OSC2_DETUNE,
+        value: (Destination::OscDetune(1), DETUNE_REACH_CENTS),
+    },
+    RegisteredChoice { name: spec::OSC2_FINE, value: (Destination::OscFine(1), FINE_REACH_CENTS) },
+    RegisteredChoice { name: spec::OSC2_MIX, value: (Destination::OscMix(1), FULL_LEVEL) },
+    RegisteredChoice { name: spec::OSC3_PITCH, value: (Destination::OscPitch(2), 24.0) },
+    RegisteredChoice { name: spec::OSC3_PULSE_WIDTH, value: (Destination::OscWidth(2), 0.4) },
+    RegisteredChoice {
+        name: spec::OSC3_DETUNE,
+        value: (Destination::OscDetune(2), DETUNE_REACH_CENTS),
+    },
+    RegisteredChoice { name: spec::OSC3_FINE, value: (Destination::OscFine(2), FINE_REACH_CENTS) },
+    RegisteredChoice { name: spec::OSC3_MIX, value: (Destination::OscMix(2), FULL_LEVEL) },
+    RegisteredChoice {
+        name: spec::TONE,
+        value: (Destination::OfType(type_move::TONE), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::DRIVEN_BY,
+        value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::FOLD_OVER,
+        value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::BLUR,
+        value: (Destination::OfType(type_move::BLUR), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::SHRED,
+        value: (Destination::OfType(type_move::SHRED), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::LOW_PASS,
+        value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::ENVELOPE,
+        value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::ENV_MOD,
+        value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::OCTAVE_UP,
+        value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE),
+    },
+    RegisteredChoice {
         name: spec::OCTAVE_DOWN,
         value: (Destination::OfType(type_move::OCTAVE_DOWN), FULL_RANGE),
     },
-    Named { name: spec::SUB, value: (Destination::OfType(type_move::SUB), FULL_RANGE) },
-    Named { name: spec::DRIVE, value: (Destination::OfType(type_move::DRIVE), FULL_RANGE) },
-    Named { name: spec::HARMONICS, value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE) },
-    Named { name: spec::SPREAD, value: (Destination::OfType(type_move::SPREAD), FULL_RANGE) },
-    Named { name: spec::MORPH, value: (Destination::OfType(type_move::MORPH), FULL_RANGE) },
-    Named { name: spec::FOLD, value: (Destination::OfType(type_move::FOLD), FULL_RANGE) },
-    Named { name: spec::ATTACK, value: (Destination::OfType(type_move::ATTACK), FULL_RANGE) },
-    Named { name: spec::HOLD, value: (Destination::OfType(type_move::HOLD), FULL_RANGE) },
-    Named { name: spec::DECAY, value: (Destination::OfType(type_move::DECAY), FULL_RANGE) },
-    Named { name: spec::CURVE, value: (Destination::OfType(type_move::CURVE), FULL_RANGE) },
-    Named { name: spec::BEND, value: (Destination::OfType(type_move::BEND), FULL_RANGE) },
-    Named { name: spec::BEND_TIME, value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE) },
-    Named { name: spec::GRAIN, value: (Destination::OfType(type_move::GRAIN), FULL_RANGE) },
-    Named { name: spec::CUTOFF, value: (Destination::Cutoff, 6.0) },
-    Named { name: spec::RESONANCE, value: (Destination::Resonance, 1.0) },
-    Named { name: spec::AMP, value: (Destination::Amp, 1.0) },
+    RegisteredChoice { name: spec::SUB, value: (Destination::OfType(type_move::SUB), FULL_RANGE) },
+    RegisteredChoice {
+        name: spec::DRIVE,
+        value: (Destination::OfType(type_move::DRIVE), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::HARMONICS,
+        value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::SPREAD,
+        value: (Destination::OfType(type_move::SPREAD), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::MORPH,
+        value: (Destination::OfType(type_move::MORPH), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::FOLD,
+        value: (Destination::OfType(type_move::FOLD), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::ATTACK,
+        value: (Destination::OfType(type_move::ATTACK), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::HOLD,
+        value: (Destination::OfType(type_move::HOLD), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::DECAY,
+        value: (Destination::OfType(type_move::DECAY), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::CURVE,
+        value: (Destination::OfType(type_move::CURVE), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::BEND,
+        value: (Destination::OfType(type_move::BEND), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::BEND_TIME,
+        value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE),
+    },
+    RegisteredChoice {
+        name: spec::GRAIN,
+        value: (Destination::OfType(type_move::GRAIN), FULL_RANGE),
+    },
+    RegisteredChoice { name: spec::CUTOFF, value: (Destination::Cutoff, 6.0) },
+    RegisteredChoice { name: spec::RESONANCE, value: (Destination::Resonance, 1.0) },
+    RegisteredChoice { name: spec::AMP, value: (Destination::Amp, 1.0) },
 ];
 
 /// A source by name, from its registry.
@@ -466,7 +538,7 @@ pub struct Route {
 
 /// What the matrix's sources hold at one sample.
 #[derive(Clone, Copy, Default)]
-pub struct Sources {
+pub struct SourceValues {
     pub envelopes: [f64; ENVELOPE_COUNT],
     pub lfos: [f64; LFO_COUNT],
     /// Each Snail's outputs, by its slot, those the matrix reads.
@@ -481,7 +553,7 @@ pub struct Sources {
     pub controls: [f64; MOST_CONTROLS],
 }
 
-impl Sources {
+impl SourceValues {
     #[inline]
     fn read(&self, source: Source) -> f64 {
         match source {
@@ -501,7 +573,7 @@ impl Sources {
 
 /// What the matrix moves at one sample, each destination's sum.
 #[derive(Clone, Copy, Default)]
-pub struct Moved {
+pub struct DestinationSums {
     pub pitch: f64,
     pub pulse_width: f64,
     pub detune: f64,
@@ -518,7 +590,7 @@ pub struct Moved {
     pub of_type: [f64; type_move::COUNT],
     /// What each Snail's weightings are moved by, Slow's and Slower's.
     pub weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
-    pub knobs: KnobMoves,
+    pub knobs: KnobModulation,
     pub cutoff: f64,
     pub resonance: f64,
     pub amp: f64,
@@ -614,8 +686,8 @@ impl ModMatrix {
     }
 
     #[inline]
-    pub fn moved(&self, sources: &Sources) -> Moved {
-        let mut moved = Moved::default();
+    pub fn moved(&self, sources: &SourceValues) -> DestinationSums {
+        let mut moved = DestinationSums::default();
         for route in &self.routes {
             let mut value = sources.read(route.source) * route.reach + route.offset;
             if let Some(via) = route.via {

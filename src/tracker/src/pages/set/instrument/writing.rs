@@ -13,7 +13,7 @@ use llamatron_model::objects::track_kind::TrackKind;
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_strings::errors;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     EFFECTS, KIT_VOICES, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA,
 };
@@ -249,7 +249,7 @@ impl InstrumentEditor {
         };
         let kit = (engine == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
             && self.lacks_kit(app))
-        .then(|| Data::map_of(vec![(SoundSetting::ENGINE, Data::text(KIT_ENGINE))]));
+        .then(|| Data::map_of(vec![(SoundWords::ENGINE, Data::text(KIT_ENGINE))]));
         let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             && self.lacks_gm_sound(app))
         .then_some(STARTING_GM_SOUND);

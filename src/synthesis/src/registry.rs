@@ -10,7 +10,7 @@ use crate::constants::spec;
 use crate::Part;
 
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
-pub struct Entry<Build: 'static> {
+pub struct RegistryEntry<Build: 'static> {
     pub name: &'static str,
     pub file: &'static str,
     pub build: Build,
@@ -18,13 +18,16 @@ pub struct Entry<Build: 'static> {
 
 /// One registered choice of a setting that is no component of its own, such as an LFO's shape or a Mod Matrix source:
 /// the name a spec gives it and what it stands for.
-pub struct Named<Value: 'static> {
+pub struct RegisteredChoice<Value: 'static> {
     pub name: &'static str,
     pub value: Value,
 }
 
 /// What a registry of choices holds under a name, if any.
-pub fn named<Value: Copy>(choices: &'static [Named<Value>], name: &str) -> Option<Value> {
+pub fn named<Value: Copy>(
+    choices: &'static [RegisteredChoice<Value>],
+    name: &str,
+) -> Option<Value> {
     choices.iter().find(|choice| choice.name == name).map(|choice| choice.value)
 }
 
@@ -37,7 +40,7 @@ pub trait Registered {
     fn shown_name(&self) -> &'static str;
 }
 
-impl<Build> Registered for Entry<Build> {
+impl<Build> Registered for RegistryEntry<Build> {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -109,12 +112,12 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
 /// Every registered type's editor, by its name, for a type whose object draws its page.
 #[cfg(test)]
 fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::SavedObjectAccess)> {
-    use crate::constants::file_format::SoundSetting;
+    use crate::constants::file_format::SoundWords;
     use crate::constants::spec::{EFFECTS, ENV1, LFOS, OSCILLATORS};
     use crate::synth::{amp, envelopes, filters, modulators, oscillators, sound};
     let mut slots: Vec<(&str, &'static str)> = Vec::new();
     slots.extend(oscillators::REGISTRY.iter().map(|entry| (OSCILLATORS, entry.name())));
-    slots.extend(filters::REGISTRY.iter().map(|entry| (SoundSetting::FILTER, entry.name())));
+    slots.extend(filters::REGISTRY.iter().map(|entry| (SoundWords::FILTER, entry.name())));
     slots.extend(envelopes::REGISTRY.iter().map(|entry| (ENV1, entry.name())));
     slots.extend(amp::REGISTRY.iter().map(|entry| (spec::AMP, entry.name())));
     slots.extend(modulators::REGISTRY.iter().map(|entry| (LFOS, entry.name())));

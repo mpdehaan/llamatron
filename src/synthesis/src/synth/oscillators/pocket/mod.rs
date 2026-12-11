@@ -13,21 +13,21 @@ use llamatron_strings::{marks, synths};
 use self::settings::WaveShape;
 pub use self::sound::*;
 use super::chip::{Duty, NoiseLength, SweepDirection};
-use super::{text, ChipVoice, DETUNE, FINE};
+use super::{text, ChipChannel, DETUNE, FINE};
 use crate::constants::{file_format, spec};
 use crate::{Control, Layout, Part, Preset, Setting};
 
 pub static CHIP_VOICE: Setting = Setting::new(
     spec::CHIP_VOICE,
     text::MSG_CHIP_VOICE,
-    Control::choice(ChipVoice::WORDS, &text::MSG_POCKET_CHIP_VOICE_NAMES),
+    Control::choice(ChipChannel::WORDS, &text::MSG_POCKET_CHIP_VOICE_NAMES),
     Preset::Text(spec::PULSE),
 );
 pub static DUTY: Setting = Setting::new(
     spec::DUTY,
     text::MSG_DUTY,
     Control::choice(Duty::WORDS, &text::MSG_POCKET_DUTY_NAMES),
-    Preset::Text(file_format::Duty::QUARTER),
+    Preset::Text(file_format::DutyWords::QUARTER),
 );
 pub static WAVE_SHAPE: Setting = Setting::new(
     spec::WAVE_SHAPE,

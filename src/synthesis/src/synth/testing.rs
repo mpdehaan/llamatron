@@ -27,7 +27,7 @@ const NUDGES_ACROSS: i64 = 20;
 
 /// A setting of an effect, nudged as a test moves it: the row of its object that stores it, its word in the file, and
 /// the value it is nudged to.
-pub(crate) struct Nudged {
+pub(crate) struct NudgedSetting {
     pub key: RowIndex,
     pub name: &'static str,
     pub value: PlainValue,
@@ -35,7 +35,7 @@ pub(crate) struct Nudged {
 
 /// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along
 /// (back, where that passes its end), or the other side of a switch.
-pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<Nudged> {
+pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<NudgedSetting> {
     let rows = (editor.columns)(data).into_iter().flat_map(|column| column.rows);
     let nudged = rows.filter_map(|row| {
         let facts = row.facts;
@@ -51,7 +51,7 @@ pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<Nu
             (None, None, PlainValue::Flag(on)) => PlainValue::Flag(!on),
             _ => return None,
         };
-        Some(Nudged { key: row.key, name: facts.setting?, value })
+        Some(NudgedSetting { key: row.key, name: facts.setting?, value })
     });
     nudged.collect()
 }
@@ -65,7 +65,7 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
     let new = Data::map_of(Vec::new());
     let nudged = settings_nudged(editor, &new);
     assert!(!nudged.is_empty(), "{part} has settings");
-    for Nudged { key, name, value } in nudged {
+    for NudgedSetting { key, name, value } in nudged {
         let stored = (editor.store)(&new, key, &value).expect("a nudged value is taken");
         assert_eq!(stored.get(name), value.clone().into_data().as_ref(), "{part} {name}");
         let rows = (editor.columns)(&stored).into_iter().flat_map(|column| column.rows);

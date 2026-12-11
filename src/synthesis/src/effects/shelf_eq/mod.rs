@@ -25,8 +25,8 @@ pub use self::settings::{ShelfBand, ShelfEqEffect};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::effects::{Entry, Kind};
-use crate::{declared, Offers};
+use crate::effects::{CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 15;
@@ -73,10 +73,10 @@ const LOW_BAND: ShelfBand = ShelfBand { frequency: &LOW_FREQ, gain: &LOW_GAIN, s
 const HIGH_BAND: ShelfBand =
     ShelfBand { frequency: &HIGH_FREQ, gain: &HIGH_GAIN, slope: &HIGH_SLOPE };
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[],
         destinations: &[
             spec::BLOCK_LOW_FREQ,
@@ -91,6 +91,6 @@ pub const ENTRY: Entry = Entry {
     names: ShelfEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
 }

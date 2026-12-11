@@ -44,7 +44,7 @@ const SATURATING_STAGES: usize = 1;
 const DC_POLE: f64 = 0.9993;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Curve {
+pub enum DriveCurve {
     Soft,
     Warm,
     Hard,
@@ -55,7 +55,7 @@ pub enum Curve {
 /// Drive: its curve, how hard it pushes, the scale and offset that keep the curve at full scale and silence silent, the
 /// oversampling's halfband, and the last driven input at twice the rate.
 pub struct Drive {
-    curve: Curve,
+    curve: DriveCurve,
     gain: f64,
     scale: f64,
     offset: f64,
@@ -76,20 +76,23 @@ pub struct Drive {
 
 impl Drive {
     /// Drive by a curve at an amount from 0 to 1.
-    pub fn new(curve: Curve, amount: f64) -> Drive {
-        let most =
-            if matches!(curve, Curve::Fold | Curve::Wrap) { MOST_FOLDING_GAIN } else { MOST_GAIN };
+    pub fn new(curve: DriveCurve, amount: f64) -> Drive {
+        let most = if matches!(curve, DriveCurve::Fold | DriveCurve::Wrap) {
+            MOST_FOLDING_GAIN
+        } else {
+            MOST_GAIN
+        };
         let gain = 1.0 + amount * most;
         let mut offset = 0.0;
         let mut scale = 1.0 / gain.tanh();
-        if curve == Curve::Warm {
+        if curve == DriveCurve::Warm {
             // Leaning before the curve and taking the lean's own level away again leaves silence silent; the scale is the
             // larger of the two extremes, so that the curve reaches full scale on one side and stays under it on the other.
             offset = WARM_LEAN.tanh();
             scale =
                 1.0 / ((gain + WARM_LEAN).tanh() - offset).max(offset - (WARM_LEAN - gain).tanh());
         }
-        let stages = if matches!(curve, Curve::Fold | Curve::Wrap) {
+        let stages = if matches!(curve, DriveCurve::Fold | DriveCurve::Wrap) {
             FOLDING_STAGES
         } else {
             SATURATING_STAGES
@@ -131,11 +134,11 @@ impl Drive {
     #[inline]
     fn shaped(&self, driven: f64) -> f64 {
         match self.curve {
-            Curve::Soft => driven.tanh() * self.scale,
-            Curve::Warm => ((driven + WARM_LEAN).tanh() - self.offset) * self.scale,
-            Curve::Hard => driven.clamp(-1.0, 1.0),
-            Curve::Fold => (driven * PI / HALVING).sin(),
-            Curve::Wrap => (driven + 1.0).rem_euclid(WRAP_SPAN) - 1.0,
+            DriveCurve::Soft => driven.tanh() * self.scale,
+            DriveCurve::Warm => ((driven + WARM_LEAN).tanh() - self.offset) * self.scale,
+            DriveCurve::Hard => driven.clamp(-1.0, 1.0),
+            DriveCurve::Fold => (driven * PI / HALVING).sin(),
+            DriveCurve::Wrap => (driven + 1.0).rem_euclid(WRAP_SPAN) - 1.0,
         }
     }
 
@@ -144,13 +147,13 @@ impl Drive {
     #[inline]
     fn antiderivative(&self, driven: f64) -> f64 {
         match self.curve {
-            Curve::Soft => log_cosh(driven) * self.scale,
-            Curve::Warm => (log_cosh(driven + WARM_LEAN) - self.offset * driven) * self.scale,
-            Curve::Hard if driven.abs() <= 1.0 => driven * driven / HALVING,
-            Curve::Hard => driven.abs() - HARD_KNEE,
-            Curve::Fold => -(driven * PI / HALVING).cos() * HALVING / PI,
+            DriveCurve::Soft => log_cosh(driven) * self.scale,
+            DriveCurve::Warm => (log_cosh(driven + WARM_LEAN) - self.offset * driven) * self.scale,
+            DriveCurve::Hard if driven.abs() <= 1.0 => driven * driven / HALVING,
+            DriveCurve::Hard => driven.abs() - HARD_KNEE,
+            DriveCurve::Fold => -(driven * PI / HALVING).cos() * HALVING / PI,
             // Each cycle of the wrap adds nothing to the area, so only the place in the cycle counts.
-            Curve::Wrap => {
+            DriveCurve::Wrap => {
                 let place = (driven + 1.0).rem_euclid(WRAP_SPAN);
                 place * place / HALVING - place
             }
@@ -181,7 +184,7 @@ impl Drive {
             return dry;
         }
         let out = self.oversampled(0, dry, mix);
-        if self.curve == Curve::Warm {
+        if self.curve == DriveCurve::Warm {
             return self.without_dc(out);
         }
         out
@@ -240,7 +243,8 @@ mod tests {
     const NOTE: usize = 220;
     const LOUD: f64 = 0.9;
     const PUSHED: f64 = 0.8;
-    const CURVES: [Curve; 5] = [Curve::Soft, Curve::Warm, Curve::Hard, Curve::Fold, Curve::Wrap];
+    const CURVES: [DriveCurve; 5] =
+        [DriveCurve::Soft, DriveCurve::Warm, DriveCurve::Hard, DriveCurve::Fold, DriveCurve::Wrap];
 
     /// Two seconds of a loud sine at a whole number of hertz.
     fn sine(hertz: usize, amplitude: f64) -> Vec<f64> {
@@ -249,7 +253,7 @@ mod tests {
             .collect()
     }
 
-    fn driven(curve: Curve, input: &[f64]) -> Vec<f32> {
+    fn driven(curve: DriveCurve, input: &[f64]) -> Vec<f32> {
         let mut drive = Drive::new(curve, 1.0);
         input.iter().map(|sample| drive.process(*sample, 1.0) as f32).collect()
     }
@@ -317,7 +321,7 @@ mod tests {
             let silent = 1e-9;
             assert!(loudest_silence < silent, "curve {:?}: {loudest_silence}", curve as u8);
         }
-        let mut dry = Drive::new(Curve::Hard, 1.0);
+        let mut dry = Drive::new(DriveCurve::Hard, 1.0);
         let level = 0.5;
         let (other_note, near) = (200, 0.01);
         let out: Vec<f64> =
@@ -348,7 +352,7 @@ mod tests {
     #[test]
     fn warm_leaves_no_offset() {
         let input = sine(NOTE, LOUD);
-        let mut drive = Drive::new(Curve::Warm, 1.0);
+        let mut drive = Drive::new(DriveCurve::Warm, 1.0);
         let out: Vec<f64> = input.iter().map(|sample| drive.process(*sample, 1.0)).collect();
         let late = &out[SECOND..];
         let offset = late.iter().sum::<f64>() / late.len() as f64;

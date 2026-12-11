@@ -10,16 +10,16 @@ pub mod tones;
 
 use llamatron_core::editing::word::ClosedSet;
 
-use self::settings::{Driver, Tone};
+use self::settings::{Driver, GlitchTone};
 pub use self::sound::*;
 use super::grain::GRAIN;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting};
 
 pub static TONE: Setting = Setting::new(
     spec::TONE,
     text::MSG_TONE,
-    Control::choice(Tone::WORDS, &text::MSG_TONE_NAMES),
+    Control::choice(GlitchTone::WORDS, &text::MSG_TONE_NAMES),
     Preset::Text(spec::TONE_D),
 );
 pub static DRIVEN_BY: Setting = Setting::new(
@@ -35,7 +35,7 @@ pub static GLITCH_COMPUTER: Part = Part {
     settings: &[&TONE, &DRIVEN_BY, &GRAIN],
     layout: Layout::Object,
     starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[spec::OSC],
         destinations: &[spec::PITCH, spec::TONE, spec::DRIVEN_BY, spec::GRAIN],
     },

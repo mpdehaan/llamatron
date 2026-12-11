@@ -20,8 +20,8 @@ use llamatron_strings::{shown, synths};
 pub use self::settings::BitcrushEffect;
 pub use self::sound::*;
 use crate::constants::spec;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, FULL_PERCENT};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The fewest and the most bits Bitcrush keeps, and the bits it starts on.
 const MIN_BITS: i64 = 1;
@@ -59,16 +59,16 @@ fn rate_shown(hertz: i64) -> String {
     }
 }
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<BitcrushEffect>(),
     compiled,
     names: BitcrushEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::Bitcrush(Box::new(Bitcrush::compiled(&BitcrushEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Bitcrush(Box::new(Bitcrush::compiled(&BitcrushEffect::from_data(data), rate)))
 }

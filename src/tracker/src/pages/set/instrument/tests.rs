@@ -12,7 +12,7 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::constants::scales::ScaleKind;
 use llamatron_screen_reader::reader::{press, Screen};
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES};
 use llamatron_synthesis::effects::{self, REGISTRY};
@@ -60,7 +60,7 @@ pub(super) fn map(pairs: &[(&str, Data)]) -> Data {
 }
 
 pub(super) fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(SoundSetting::ENGINE, Data::text(engine))];
+    let mut pairs = vec![(SoundWords::ENGINE, Data::text(engine))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }

@@ -28,23 +28,23 @@ const BIT_PATTERNS: [&[u8]; WAVE_COUNT] = [
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Source {
+pub enum WaveSource {
     Waves,
     Pulses,
     Bits,
     Folds,
 }
 
-impl Source {
+impl WaveSource {
     fn value(self, wave: usize, phase: f64) -> f64 {
         match self {
-            Source::Waves => plain_wave(wave, phase),
-            Source::Pulses => sign(phase < PULSE_WIDTHS[wave]),
-            Source::Bits => {
+            WaveSource::Waves => plain_wave(wave, phase),
+            WaveSource::Pulses => sign(phase < PULSE_WIDTHS[wave]),
+            WaveSource::Bits => {
                 let bits = BIT_PATTERNS[wave];
                 sign(bits[(phase * bits.len() as f64) as usize] == 1)
             }
-            Source::Folds => (FRAC_PI_2 * FOLD_GAINS[wave] * (TAU * phase).sin()).sin(),
+            WaveSource::Folds => (FRAC_PI_2 * FOLD_GAINS[wave] * (TAU * phase).sin()).sin(),
         }
     }
 }
@@ -73,7 +73,7 @@ struct Integral {
 }
 
 impl Integral {
-    fn of(source: Source, wave: usize) -> Integral {
+    fn of(source: WaveSource, wave: usize) -> Integral {
         let phase_of = |point: usize| (point as f64 + HALF_CYCLE) / POINTS as f64;
         let values: Vec<f64> =
             (0..POINTS).map(|point| source.value(wave, phase_of(point))).collect();
@@ -104,14 +104,14 @@ pub struct SourceWaves {
 static SOURCES: OnceLock<Vec<SourceWaves>> = OnceLock::new();
 
 impl SourceWaves {
-    pub fn of(source: Source) -> &'static SourceWaves {
+    pub fn of(source: WaveSource) -> &'static SourceWaves {
         let sources = SOURCES.get_or_init(SourceWaves::build_all);
         &sources[source as usize]
     }
 
     fn build_all() -> Vec<SourceWaves> {
-        let sources: [Source; SOURCE_COUNT] =
-            [Source::Waves, Source::Pulses, Source::Bits, Source::Folds];
+        let sources: [WaveSource; SOURCE_COUNT] =
+            [WaveSource::Waves, WaveSource::Pulses, WaveSource::Bits, WaveSource::Folds];
         let built = sources.iter().map(|source| SourceWaves {
             integrals: (0..WAVE_COUNT).map(|wave| Integral::of(*source, wave)).collect(),
         });

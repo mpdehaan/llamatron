@@ -10,7 +10,7 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
-use llamatron_synthesis::constants::file_format::{KitVoiceSetting, MECHADRUM_SOUNDS};
+use llamatron_synthesis::constants::file_format::{KitVoiceWords, MECHADRUM_SOUNDS};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::kit;
 use llamatron_synthesis::Preset;
@@ -374,7 +374,7 @@ impl Instrument {
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut notes = Vec::new();
         for (sound, voice) in MECHADRUM_SOUNDS.iter().zip(listed) {
-            if let Some(note) = voice.get(KitVoiceSetting::NOTE).and_then(Data::as_i64) {
+            if let Some(note) = voice.get(KitVoiceWords::NOTE).and_then(Data::as_i64) {
                 notes.push((*sound, note));
             }
         }

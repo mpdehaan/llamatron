@@ -46,7 +46,7 @@ use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
-use crate::synth::photocell::Cell;
+use crate::synth::photocell::Photocell;
 use crate::values::word;
 use crate::{declared, Part};
 
@@ -107,7 +107,7 @@ pub struct EnvelopeState {
     pub done: bool,
 }
 
-pub enum EnvelopePart {
+pub enum CompiledEnvelope {
     Adsr {
         attack: f64,
         hold: f64,
@@ -124,7 +124,7 @@ pub enum EnvelopePart {
         release_step: f64,
     },
     /// A photoresistor cell, the vactrol's.
-    Photocell(Cell),
+    Photocell(Photocell),
     AcidGate(acid_gate::AcidGate),
     ChipSteps(chip_steps::ChipSteps),
     ChipFall(chip_fall::ChipFall),
@@ -166,17 +166,17 @@ pub const OFF: &str = spec::NONE;
 
 /// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
 /// capacitor is fed through. A type no entry holds is no envelope.
-pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
+pub fn compiled(spec: &Data, resonance: f64) -> CompiledEnvelope {
     let named = word(spec, spec::TYPE, spec::ADSR);
     match registry::entry(REGISTRY, named) {
         Some(entry) => entry.kind.compiled(spec, resonance),
-        None => EnvelopePart::Off,
+        None => CompiledEnvelope::Off,
     }
 }
 
 /// Which envelope type an entry is, each building its type's object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EnvelopeKind {
+pub enum EnvelopeType {
     AcidGate,
     Adsr,
     Ar,
@@ -188,50 +188,50 @@ pub enum EnvelopeKind {
     Off,
 }
 
-impl EnvelopeKind {
+impl EnvelopeType {
     /// The envelope of this type that the part's data holds, as the voice plays it; resonance is the filter's, which
     /// the acid gate's capacitor is fed through.
-    fn compiled(self, data: &Data, resonance: f64) -> EnvelopePart {
+    fn compiled(self, data: &Data, resonance: f64) -> CompiledEnvelope {
         match self {
-            EnvelopeKind::AcidGate => AcidGateEnvelope::from_data(data).compiled(resonance),
-            EnvelopeKind::Adsr => AdsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Ar => ArEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Asr => AsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
-            EnvelopeKind::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
-            EnvelopeKind::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Vactrol => VactrolEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Off => EnvelopePart::Off,
+            EnvelopeType::AcidGate => AcidGateEnvelope::from_data(data).compiled(resonance),
+            EnvelopeType::Adsr => AdsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::Ar => ArEnvelope::from_data(data).compiled(),
+            EnvelopeType::Asr => AsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
+            EnvelopeType::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
+            EnvelopeType::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::Vactrol => VactrolEnvelope::from_data(data).compiled(),
+            EnvelopeType::Off => CompiledEnvelope::Off,
         }
     }
 
     /// The words of the settings this type's object holds, in its file's order; none for Off.
     fn names(self) -> Vec<&'static str> {
         match self {
-            EnvelopeKind::AcidGate => AcidGateEnvelope::names(),
-            EnvelopeKind::Adsr => AdsrEnvelope::names(),
-            EnvelopeKind::Ar => ArEnvelope::names(),
-            EnvelopeKind::Asr => AsrEnvelope::names(),
-            EnvelopeKind::ChipFall => ChipFallEnvelope::names(),
-            EnvelopeKind::ChipSteps => ChipStepsEnvelope::names(),
-            EnvelopeKind::SidAdsr => SidAdsrEnvelope::names(),
-            EnvelopeKind::Vactrol => VactrolEnvelope::names(),
-            EnvelopeKind::Off => Vec::new(),
+            EnvelopeType::AcidGate => AcidGateEnvelope::names(),
+            EnvelopeType::Adsr => AdsrEnvelope::names(),
+            EnvelopeType::Ar => ArEnvelope::names(),
+            EnvelopeType::Asr => AsrEnvelope::names(),
+            EnvelopeType::ChipFall => ChipFallEnvelope::names(),
+            EnvelopeType::ChipSteps => ChipStepsEnvelope::names(),
+            EnvelopeType::SidAdsr => SidAdsrEnvelope::names(),
+            EnvelopeType::Vactrol => VactrolEnvelope::names(),
+            EnvelopeType::Off => Vec::new(),
         }
     }
 
     /// The editor of this type's object, for its page; None for Off, which has no settings.
     fn editor(self) -> Option<SavedObjectAccess> {
         match self {
-            EnvelopeKind::AcidGate => Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
-            EnvelopeKind::Adsr => Some(SavedObjectAccess::of::<AdsrEnvelope>()),
-            EnvelopeKind::Ar => Some(SavedObjectAccess::of::<ArEnvelope>()),
-            EnvelopeKind::Asr => Some(SavedObjectAccess::of::<AsrEnvelope>()),
-            EnvelopeKind::ChipFall => Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
-            EnvelopeKind::ChipSteps => Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
-            EnvelopeKind::SidAdsr => Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
-            EnvelopeKind::Vactrol => Some(SavedObjectAccess::of::<VactrolEnvelope>()),
-            EnvelopeKind::Off => None,
+            EnvelopeType::AcidGate => Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
+            EnvelopeType::Adsr => Some(SavedObjectAccess::of::<AdsrEnvelope>()),
+            EnvelopeType::Ar => Some(SavedObjectAccess::of::<ArEnvelope>()),
+            EnvelopeType::Asr => Some(SavedObjectAccess::of::<AsrEnvelope>()),
+            EnvelopeType::ChipFall => Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
+            EnvelopeType::ChipSteps => Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
+            EnvelopeType::SidAdsr => Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
+            EnvelopeType::Vactrol => Some(SavedObjectAccess::of::<VactrolEnvelope>()),
+            EnvelopeType::Off => None,
         }
     }
 }
@@ -281,13 +281,13 @@ pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
 /// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and which
 /// type it is.
-pub struct Entry {
+pub struct EnvelopeEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub kind: EnvelopeKind,
+    pub kind: EnvelopeType,
 }
 
-impl Registered for Entry {
+impl Registered for EnvelopeEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -302,35 +302,35 @@ impl Registered for Entry {
 }
 
 /// Every envelope type, the one list of them.
-pub static REGISTRY: &[Entry] = &[
-    Entry {
+pub static REGISTRY: &[EnvelopeEntry] = &[
+    EnvelopeEntry {
         name: acid_gate::ACID_GATE.name,
         part: Some(&acid_gate::ACID_GATE),
-        kind: EnvelopeKind::AcidGate,
+        kind: EnvelopeType::AcidGate,
     },
-    Entry { name: adsr::ADSR.name, part: Some(&adsr::ADSR), kind: EnvelopeKind::Adsr },
-    Entry { name: ar::AR.name, part: Some(&ar::AR), kind: EnvelopeKind::Ar },
-    Entry { name: asr::ASR.name, part: Some(&asr::ASR), kind: EnvelopeKind::Asr },
-    Entry {
+    EnvelopeEntry { name: adsr::ADSR.name, part: Some(&adsr::ADSR), kind: EnvelopeType::Adsr },
+    EnvelopeEntry { name: ar::AR.name, part: Some(&ar::AR), kind: EnvelopeType::Ar },
+    EnvelopeEntry { name: asr::ASR.name, part: Some(&asr::ASR), kind: EnvelopeType::Asr },
+    EnvelopeEntry {
         name: chip_fall::CHIP_FALL.name,
         part: Some(&chip_fall::CHIP_FALL),
-        kind: EnvelopeKind::ChipFall,
+        kind: EnvelopeType::ChipFall,
     },
-    Entry {
+    EnvelopeEntry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
-        kind: EnvelopeKind::ChipSteps,
+        kind: EnvelopeType::ChipSteps,
     },
-    Entry { name: OFF, part: None, kind: EnvelopeKind::Off },
-    Entry {
+    EnvelopeEntry { name: OFF, part: None, kind: EnvelopeType::Off },
+    EnvelopeEntry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
-        kind: EnvelopeKind::SidAdsr,
+        kind: EnvelopeType::SidAdsr,
     },
-    Entry {
+    EnvelopeEntry {
         name: vactrol::VACTROL.name,
         part: Some(&vactrol::VACTROL),
-        kind: EnvelopeKind::Vactrol,
+        kind: EnvelopeType::Vactrol,
     },
 ];
 
@@ -345,15 +345,15 @@ pub fn envelope(name: &str) -> Option<&'static Part> {
     registry::part(REGISTRY, name)
 }
 
-impl EnvelopePart {
+impl CompiledEnvelope {
     /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
     pub fn accents(&self) -> bool {
-        matches!(self, EnvelopePart::AcidGate(_))
+        matches!(self, CompiledEnvelope::AcidGate(_))
     }
 
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
     pub fn takes_velocity(&self) -> bool {
-        matches!(self, EnvelopePart::Photocell(_))
+        matches!(self, CompiledEnvelope::Photocell(_))
     }
 
     /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock; the
@@ -365,8 +365,8 @@ impl EnvelopePart {
         seconds: f64,
     ) -> (EnvelopeState, f64, Option<f64>) {
         match self {
-            EnvelopePart::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
-            EnvelopePart::AcidGate(gate) => gate.start(memory, velocity, seconds),
+            CompiledEnvelope::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
+            CompiledEnvelope::AcidGate(gate) => gate.start(memory, velocity, seconds),
             _ => (EnvelopeState::default(), 0.0, None),
         }
     }
@@ -382,15 +382,15 @@ impl EnvelopePart {
 
     fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
         match self {
-            EnvelopePart::Adsr { .. } => self.adsr_level(state, note, short),
-            EnvelopePart::SidAdsr { held, release_step } => {
+            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note, short),
+            CompiledEnvelope::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }
-            EnvelopePart::Photocell(cell) => cell.level(state, note),
-            EnvelopePart::AcidGate(gate) => gate.level(state, note),
-            EnvelopePart::ChipSteps(steps) => steps.level(state, note),
-            EnvelopePart::ChipFall(fall) => fall.level(state, note),
-            EnvelopePart::Off => 0.0,
+            CompiledEnvelope::Photocell(cell) => cell.level(state, note),
+            CompiledEnvelope::AcidGate(gate) => gate.level(state, note),
+            CompiledEnvelope::ChipSteps(steps) => steps.level(state, note),
+            CompiledEnvelope::ChipFall(fall) => fall.level(state, note),
+            CompiledEnvelope::Off => 0.0,
         }
     }
 }

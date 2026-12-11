@@ -20,8 +20,8 @@ use llamatron_strings::{marks, synths};
 
 pub use self::settings::{Reverb2Effect, Reverb2Program};
 pub use self::sound::*;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, Unit};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, Unit};
 
 const START_MIX: i64 = 30;
 /// The shortest decay of every program, in tenths of a second.
@@ -109,16 +109,16 @@ pub static HIGH_ROLLOFF: SettingDeclaration<WholeKind> = declared::gauge(
 .short(text::MSG_HIGH_ROLLOFF_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(START_MIX);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb2Effect>(),
     compiled,
     names: Reverb2Effect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::Reverb2(Box::new(Reverb2::compiled(&Reverb2Effect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Reverb2(Box::new(Reverb2::compiled(&Reverb2Effect::from_data(data), rate)))
 }

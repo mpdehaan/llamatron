@@ -24,8 +24,8 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub use self::settings::{TapeEffect, TapeSpeed};
 pub use self::side::TapeSample;
 pub use self::sound::*;
-use crate::effects::{mix, Entry, Kind};
-use crate::{declared, Offers, FULL_PERCENT};
+use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// How hard the tape is pushed, and how much its head bump lifts, as it starts, in percent.
 const HALF: i64 = FULL_PERCENT / 2;
@@ -64,16 +64,16 @@ pub static DROPOUTS: SettingDeclaration<WholeKind> =
         .short(text::MSG_DROPOUTS_SHOWN);
 pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<TapeEffect>(),
     compiled,
     names: TapeEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::Tape(Box::new(Tape::compiled(&TapeEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::Tape(Box::new(Tape::compiled(&TapeEffect::from_data(data), rate)))
 }

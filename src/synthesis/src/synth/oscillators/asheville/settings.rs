@@ -16,18 +16,18 @@ use super::{CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, RING, T
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Flag, Whole, Written};
 use crate::synth::oscillators::{
-    column, oscillators_tab, text, OscillatorPart, OscillatorSettings,
+    column, oscillators_tab, text, CompiledOscillators, OscillatorSettings,
 };
 
 /// Whether each oscillator switches among the panel's waves, or sweeps one Shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Model {
+pub enum AshevilleModel {
     Classic,
     Continuous,
 }
 
-impl ClosedSet for Model {
-    const ALL: &'static [Model] = &[Model::Classic, Model::Continuous];
+impl ClosedSet for AshevilleModel {
+    const ALL: &'static [AshevilleModel] = &[AshevilleModel::Classic, AshevilleModel::Continuous];
     const WORDS: &'static [&'static str] = &[spec::CLASSIC, spec::CONTINUOUS];
 }
 
@@ -41,9 +41,9 @@ const OSCILLATOR_HEADINGS: [&str; OSCILLATOR_COUNT] =
     [text::MSG_OSC1_HEADING, text::MSG_OSC2_HEADING, text::MSG_OSC3_HEADING];
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct AshevilleSettings {
+pub struct AshevilleOscillators {
     oscillators: [AshevilleOscillator; OSCILLATOR_COUNT],
-    model: Chosen<Model>,
+    model: Chosen<AshevilleModel>,
     character: Chosen<Character>,
     noise: Whole,
     ring: Whole,
@@ -53,16 +53,16 @@ pub struct AshevilleSettings {
     feedback: Whole,
 }
 
-impl AshevilleSettings {
+impl AshevilleOscillators {
     pub fn oscillators(&self) -> &[AshevilleOscillator; OSCILLATOR_COUNT] {
         &self.oscillators
     }
 
-    pub fn model(&self) -> Model {
+    pub fn model(&self) -> AshevilleModel {
         self.model.played()
     }
 
-    pub fn set_model(&mut self, model: Option<Model>) -> Result<(), Refusal> {
+    pub fn set_model(&mut self, model: Option<AshevilleModel>) -> Result<(), Refusal> {
         self.model.set(model)
     }
 
@@ -128,13 +128,13 @@ impl AshevilleSettings {
     }
 
     fn is_continuous(&self) -> bool {
-        self.model() == Model::Continuous
+        self.model() == AshevilleModel::Continuous
     }
 }
 
-impl SavedObject for AshevilleSettings {
-    fn from_data(data: &Data) -> AshevilleSettings {
-        AshevilleSettings {
+impl SavedObject for AshevilleOscillators {
+    fn from_data(data: &Data) -> AshevilleOscillators {
+        AshevilleOscillators {
             oscillators: std::array::from_fn(|place| AshevilleOscillator::read(place, data)),
             model: Chosen::read(&MODEL, data),
             character: Chosen::read(&CHARACTER, data),
@@ -163,8 +163,8 @@ impl SavedObject for AshevilleSettings {
         part_data(spec::ASHEVILLE, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<AshevilleSettings, ()>> {
-        type Panel = AshevilleSettings;
+    fn tabs(&self) -> Vec<Tab<AshevilleOscillators, ()>> {
+        type Panel = AshevilleOscillators;
         let mut columns = Vec::new();
         for (place, oscillator) in self.oscillators.iter().enumerate() {
             let rows = oscillator.rows(
@@ -189,9 +189,9 @@ impl SavedObject for AshevilleSettings {
     }
 }
 
-impl OscillatorSettings for AshevilleSettings {
-    fn compiled(&self, _rate: f64) -> OscillatorPart {
-        OscillatorPart::Asheville(Box::new(super::compiled(self)))
+impl OscillatorSettings for AshevilleOscillators {
+    fn compiled(&self, _rate: f64) -> CompiledOscillators {
+        CompiledOscillators::Asheville(Box::new(super::compiled(self)))
     }
 }
 
@@ -215,7 +215,7 @@ mod tests {
                 (spec::FEEDBACK_ON, Data::Bool(true)),
             ],
         );
-        a_round_trip_keeps_what_is_set::<AshevilleSettings>(&two_on);
+        a_round_trip_keeps_what_is_set::<AshevilleOscillators>(&two_on);
         let (sixteen_feet, eight_cents) = (16, 8);
         let defaults = part_of(
             spec::ASHEVILLE,
@@ -226,7 +226,7 @@ mod tests {
             ],
         );
         assert_eq!(
-            AshevilleSettings::from_data(&defaults).to_data(),
+            AshevilleOscillators::from_data(&defaults).to_data(),
             part_of(spec::ASHEVILLE, &[])
         );
     }

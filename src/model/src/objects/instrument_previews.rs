@@ -17,7 +17,7 @@ use llamatron_core::data::Data;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::file::constants::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
 use crate::objects::named::NamedScale;
@@ -157,7 +157,7 @@ impl BeatSound {
             velocities[step] = Data::Whole(BEAT_VELOCITY);
         }
         Data::map_of(vec![
-            (KitVoiceSetting::SOUND, Data::whole(self.sound)),
+            (KitVoiceWords::SOUND, Data::whole(self.sound)),
             (Row::VELOCITY, Data::List(velocities)),
         ])
     }

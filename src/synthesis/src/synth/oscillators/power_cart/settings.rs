@@ -15,19 +15,20 @@ use super::{text, CHANNEL, CHIP_TUNING, CONSOLE_TONE, DIRECTION, DUTY, NOISE, PA
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Flag, Whole, Written};
 use crate::synth::oscillators::chip::{Duty, NoiseLength, SweepDirection};
-use crate::synth::oscillators::detuning::Detuning;
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::detuning::DetuneAndFine;
+use crate::synth::oscillators::{column, oscillators_tab, CompiledOscillators, OscillatorSettings};
 
 /// The console chip's voices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CartVoice {
+pub enum CartChannel {
     Pulse,
     Triangle,
     Noise,
 }
 
-impl ClosedSet for CartVoice {
-    const ALL: &'static [CartVoice] = &[CartVoice::Pulse, CartVoice::Triangle, CartVoice::Noise];
+impl ClosedSet for CartChannel {
+    const ALL: &'static [CartChannel] =
+        &[CartChannel::Pulse, CartChannel::Triangle, CartChannel::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::TRIANGLE, spec::NOISE];
 }
 
@@ -44,8 +45,8 @@ impl ClosedSet for Channel {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PowerCartSettings {
-    voice: Chosen<CartVoice>,
+pub struct PowerCartOscillators {
+    voice: Chosen<CartChannel>,
     duty: Chosen<Duty>,
     noise: Chosen<NoiseLength>,
     pace: Whole,
@@ -54,15 +55,15 @@ pub struct PowerCartSettings {
     channel: Chosen<Channel>,
     chip_tuning: Flag,
     console_tone: Flag,
-    detuning: Detuning,
+    detuning: DetuneAndFine,
 }
 
-impl PowerCartSettings {
-    pub fn voice(&self) -> CartVoice {
+impl PowerCartOscillators {
+    pub fn voice(&self) -> CartChannel {
         self.voice.played()
     }
 
-    pub fn set_voice(&mut self, voice: Option<CartVoice>) -> Result<(), Refusal> {
+    pub fn set_voice(&mut self, voice: Option<CartChannel>) -> Result<(), Refusal> {
         self.voice.set(voice)
     }
 
@@ -134,26 +135,26 @@ impl PowerCartSettings {
         self.console_tone.set(on);
     }
 
-    pub fn detuning(&self) -> &Detuning {
+    pub fn detuning(&self) -> &DetuneAndFine {
         &self.detuning
     }
 
-    pub fn detuning_mut(&mut self) -> &mut Detuning {
+    pub fn detuning_mut(&mut self) -> &mut DetuneAndFine {
         &mut self.detuning
     }
 
     fn plays_pulse(&self) -> bool {
-        self.voice() == CartVoice::Pulse
+        self.voice() == CartChannel::Pulse
     }
 
     fn plays_noise(&self) -> bool {
-        self.voice() == CartVoice::Noise
+        self.voice() == CartChannel::Noise
     }
 }
 
-impl SavedObject for PowerCartSettings {
-    fn from_data(data: &Data) -> PowerCartSettings {
-        PowerCartSettings {
+impl SavedObject for PowerCartOscillators {
+    fn from_data(data: &Data) -> PowerCartOscillators {
+        PowerCartOscillators {
             voice: Chosen::read(&VOICE, data),
             duty: Chosen::read(&DUTY, data),
             noise: Chosen::read(&NOISE, data),
@@ -163,7 +164,7 @@ impl SavedObject for PowerCartSettings {
             channel: Chosen::read(&CHANNEL, data),
             chip_tuning: Flag::read(&CHIP_TUNING, data),
             console_tone: Flag::read(&CONSOLE_TONE, data),
-            detuning: Detuning::read(data),
+            detuning: DetuneAndFine::read(data),
         }
     }
 
@@ -182,8 +183,8 @@ impl SavedObject for PowerCartSettings {
         part_data(spec::POWER_CART, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<PowerCartSettings, ()>> {
-        type Cart = PowerCartSettings;
+    fn tabs(&self) -> Vec<Tab<PowerCartOscillators, ()>> {
+        type Cart = PowerCartOscillators;
         let mut duty = self.duty.row(|cart: &Cart| &cart.duty, Cart::set_duty);
         duty.shown = Visibility::when(Cart::plays_pulse);
         let mut noise = self.noise.row(|cart: &Cart| &cart.noise, Cart::set_noise);
@@ -212,8 +213,8 @@ impl SavedObject for PowerCartSettings {
     }
 }
 
-impl OscillatorSettings for PowerCartSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for PowerCartOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 
@@ -238,17 +239,17 @@ mod tests {
                 (spec::CONSOLE_TONE, Data::Bool(false)),
             ],
         );
-        a_round_trip_keeps_what_is_set::<PowerCartSettings>(&swept);
+        a_round_trip_keeps_what_is_set::<PowerCartOscillators>(&swept);
         let defaults = part_of(spec::POWER_CART, &[(spec::CHIP_TUNING, Data::Bool(true))]);
         assert_eq!(
-            PowerCartSettings::from_data(&defaults).to_data(),
+            PowerCartOscillators::from_data(&defaults).to_data(),
             part_of(spec::POWER_CART, &[])
         );
     }
 
     #[test]
     fn power_carts_sweep_refuses_a_step_past_its_largest() {
-        let mut cart = PowerCartSettings::from_data(&part_of(spec::POWER_CART, &[]));
+        let mut cart = PowerCartOscillators::from_data(&part_of(spec::POWER_CART, &[]));
         let (largest, past_it) = (7, 8);
         assert!(cart.set_step(Some(largest)).is_ok());
         assert!(cart.set_step(Some(past_it)).is_err());

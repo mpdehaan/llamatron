@@ -21,8 +21,8 @@ use llamatron_strings::shown;
 pub use self::settings::CutFilterEffect;
 pub use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
-use crate::effects::{Entry, Kind};
-use crate::{declared, Offers};
+use crate::effects::{CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
 const LOW_STEPS: FrequencySteps =
@@ -53,16 +53,19 @@ pub static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
         .defaulting_to(HIGH_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: None,
     editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,
     names: CutFilterEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::CutFilter(Box::new(CutFilter::compiled(&CutFilterEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::CutFilter(Box::new(CutFilter::compiled(
+        &CutFilterEffect::from_data(data),
+        rate,
+    )))
 }

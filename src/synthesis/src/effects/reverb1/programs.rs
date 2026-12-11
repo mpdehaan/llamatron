@@ -24,7 +24,7 @@ pub(super) struct HalfLengths {
     pub(super) second_delay: usize,
 }
 
-pub(super) struct Program {
+pub(super) struct Reverb1Structure {
     pub(super) name: &'static str,
     pub(super) input: Input,
     pub(super) diffusers: [[usize; DIFFUSERS]; HALVES],
@@ -49,8 +49,8 @@ const fn half(
     HalfLengths { first_all_pass, first_delay, second_all_pass, second_delay }
 }
 
-pub(super) static PROGRAMS: [Program; 8] = [
-    Program {
+pub(super) static PROGRAMS: [Reverb1Structure; 8] = [
+    Reverb1Structure {
         name: constants::SMALL_HALL,
         heard_decibels: -13.2,
         input: Input::Stereo,
@@ -61,7 +61,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.11, 0.37, 0.71],
         far: [0.23, 0.58, 0.93],
     },
-    Program {
+    Reverb1Structure {
         name: constants::VOCAL_PLATE,
         heard_decibels: -11.1,
         input: Input::Averaged,
@@ -72,7 +72,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.03, 0.21, 0.47],
         far: [0.09, 0.39, 0.82],
     },
-    Program {
+    Reverb1Structure {
         name: constants::LARGE_HALL,
         heard_decibels: -8.4,
         input: Input::Stereo,
@@ -83,7 +83,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.19, 0.46, 0.83],
         far: [0.31, 0.64, 0.97],
     },
-    Program {
+    Reverb1Structure {
         name: constants::CHAMBER,
         heard_decibels: -9.3,
         input: Input::Averaged,
@@ -94,7 +94,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.06, 0.27, 0.55],
         far: [0.17, 0.49, 0.88],
     },
-    Program {
+    Reverb1Structure {
         name: constants::PERCUSSION_PLATE,
         heard_decibels: -12.1,
         input: Input::Averaged,
@@ -105,7 +105,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.01, 0.07, 0.19],
         far: [0.05, 0.29, 0.61],
     },
-    Program {
+    Reverb1Structure {
         name: constants::SMALL_HALL_2,
         heard_decibels: -11.0,
         input: Input::Stereo,
@@ -116,7 +116,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.08, 0.31, 0.59],
         far: [0.15, 0.44, 0.79],
     },
-    Program {
+    Reverb1Structure {
         name: constants::ROOM,
         heard_decibels: -18.4,
         input: Input::Stereo,
@@ -127,7 +127,7 @@ pub(super) static PROGRAMS: [Program; 8] = [
         near: [0.02, 0.13, 0.28],
         far: [0.07, 0.22, 0.53],
     },
-    Program {
+    Reverb1Structure {
         name: constants::CONSTANT_PLATE,
         heard_decibels: -12.9,
         input: Input::Averaged,

@@ -33,7 +33,7 @@ use llamatron_core::editing::settings::Settings;
 use self::bitcrush::Bitcrush;
 use self::cut_filter::CutFilter;
 use self::drive::Drive;
-use self::knobs::{Knob, KnobMoves};
+use self::knobs::{Knob, KnobModulation};
 use self::multitap::MultiTap;
 use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
@@ -45,13 +45,13 @@ use self::tape::{Tape, TapeSample};
 use self::tilt_eq::TiltEq;
 use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
-use crate::dsp::resample::Sides;
+use crate::dsp::resample::StereoPair;
 use crate::registry::{self, Registered};
 use crate::values::{number, word};
-use crate::{declared, Offers, Part, FULL_PERCENT};
+use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
-pub enum Kind {
+pub enum CompiledEffect {
     Bitcrush(Box<Bitcrush>),
     CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
@@ -67,7 +67,7 @@ pub enum Kind {
 }
 
 pub struct Effect {
-    kind: Kind,
+    kind: CompiledEffect,
     mix: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
     block: usize,
@@ -98,18 +98,18 @@ pub const EMPTY: &str = spec::NONE;
 /// Mod Matrix, its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
 /// equalizer is, whose blend with the dry sound would only partly undo it), its object's editor, and the effect a
 /// block's data holds, as the block plays it at a sample rate.
-pub struct Entry {
+pub struct EffectEntry {
     pub name: &'static str,
     pub shown_name: &'static str,
-    pub offers: Offers,
+    pub offers: MatrixOffers,
     pub mix: Option<&'static SettingDeclaration<WholeKind>>,
     pub editor: SavedObjectAccess,
-    pub compiled: fn(&Data, f64) -> Kind,
+    pub compiled: fn(&Data, f64) -> CompiledEffect,
     /// Its settings' words in the file.
     pub names: fn() -> Vec<&'static str>,
 }
 
-impl Registered for Entry {
+impl Registered for EffectEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -124,7 +124,7 @@ impl Registered for Entry {
 }
 
 /// Every effect, the one list of them.
-pub static REGISTRY: &[Entry] = &[
+pub static REGISTRY: &[EffectEntry] = &[
     bitcrush::ENTRY,
     cut_filter::ENTRY,
     drive::ENTRY,
@@ -160,7 +160,7 @@ pub fn editor(name: &str) -> Option<SavedObjectAccess> {
 }
 
 /// The effect a spec names, where one is registered.
-pub fn entry(name: &str) -> Option<&'static Entry> {
+pub fn entry(name: &str) -> Option<&'static EffectEntry> {
     registry::entry(REGISTRY, name)
 }
 
@@ -200,11 +200,11 @@ impl Effect {
     /// How many samples the effect keeps sounding after its input falls silent.
     pub fn tail_samples(&self) -> usize {
         match &self.kind {
-            Kind::MultiTap(delay) => delay.tail_samples(),
-            Kind::Reverb1(reverb) => reverb.tail_samples(),
-            Kind::Reverb2(reverb) => reverb.tail_samples(),
-            Kind::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
-            Kind::Tape(tape) => tape.tail_samples().max(SHORT_TAIL_SAMPLES),
+            CompiledEffect::MultiTap(delay) => delay.tail_samples(),
+            CompiledEffect::Reverb1(reverb) => reverb.tail_samples(),
+            CompiledEffect::Reverb2(reverb) => reverb.tail_samples(),
+            CompiledEffect::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
+            CompiledEffect::Tape(tape) => tape.tail_samples().max(SHORT_TAIL_SAMPLES),
             _ => SHORT_TAIL_SAMPLES,
         }
     }
@@ -213,19 +213,19 @@ impl Effect {
     pub fn apply(&mut self, buffer: &mut [f32]) {
         let mix = self.mix;
         match &mut self.kind {
-            Kind::Bitcrush(crusher) => {
+            CompiledEffect::Bitcrush(crusher) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = crusher.process(dry);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::Drive(drive) => {
+            CompiledEffect::Drive(drive) => {
                 for sample in buffer.iter_mut() {
                     *sample = drive.process(*sample as f64, mix) as f32;
                 }
             }
-            Kind::MultiTap(delay) => {
+            CompiledEffect::MultiTap(delay) => {
                 // Echoes add to the sound rather than replace it: the sound stays whole and Mix sets how loud they come in.
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
@@ -233,30 +233,32 @@ impl Effect {
                     *sample = (dry + wet * mix) as f32;
                 }
             }
-            Kind::CutFilter(filter) => heard_whole(buffer, |sample| filter.process(sample)),
-            Kind::ShelfEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
-            Kind::TiltEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
-            Kind::ProgramEq(eq) => {
+            CompiledEffect::CutFilter(filter) => {
+                heard_whole(buffer, |sample| filter.process(sample));
+            }
+            CompiledEffect::ShelfEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
+            CompiledEffect::TiltEq(eq) => heard_whole(buffer, |sample| eq.process(sample)),
+            CompiledEffect::ProgramEq(eq) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = eq.process(dry);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::Tape(tape) => {
+            CompiledEffect::Tape(tape) => {
                 for sample in buffer.iter_mut() {
                     let TapeSample { wet, dry } = tape.process(*sample as f64);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::WowFlutter(tape) => {
+            CompiledEffect::WowFlutter(tape) => {
                 for sample in buffer.iter_mut() {
                     let dry = *sample as f64;
                     let wet = tape.process(dry);
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => {
+            CompiledEffect::Reverb1(_) | CompiledEffect::Reverb2(_) | CompiledEffect::Rotary(_) => {
                 let mut right = [0.0; MONO_PIECE];
                 for piece in buffer.chunks_mut(MONO_PIECE) {
                     let other = &mut right[..piece.len()];
@@ -270,9 +272,11 @@ impl Effect {
     /// Whether its left and right differ.
     pub fn is_stereo(&self) -> bool {
         match &self.kind {
-            Kind::Reverb1(_) | Kind::Reverb2(_) | Kind::Rotary(_) => true,
-            Kind::WowFlutter(tape) => tape.is_stereo(),
-            Kind::Tape(tape) => tape.is_stereo(),
+            CompiledEffect::Reverb1(_) | CompiledEffect::Reverb2(_) | CompiledEffect::Rotary(_) => {
+                true
+            }
+            CompiledEffect::WowFlutter(tape) => tape.is_stereo(),
+            CompiledEffect::Tape(tape) => tape.is_stereo(),
             _ => false,
         }
     }
@@ -281,13 +285,13 @@ impl Effect {
     pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
         let mix = self.mix;
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
-            let mut dry = Sides { left: *left as f64, right: *right as f64 };
+            let mut dry = StereoPair { left: *left as f64, right: *right as f64 };
             let wet = match &mut self.kind {
-                Kind::Reverb1(reverb) => reverb.process(dry),
-                Kind::Reverb2(reverb) => reverb.process(dry),
-                Kind::Rotary(rotary) => rotary.process(dry),
-                Kind::WowFlutter(tape) => tape.process_sides(dry),
-                Kind::Tape(tape) => {
+                CompiledEffect::Reverb1(reverb) => reverb.process(dry),
+                CompiledEffect::Reverb2(reverb) => reverb.process(dry),
+                CompiledEffect::Rotary(rotary) => rotary.process(dry),
+                CompiledEffect::WowFlutter(tape) => tape.process_sides(dry),
+                CompiledEffect::Tape(tape) => {
                     let played = tape.process_sides(dry);
                     dry = played.dry;
                     played.wet
@@ -300,15 +304,15 @@ impl Effect {
     }
 
     /// Move the knobs it offers the Mod Matrix, by what its block's knobs are moved by.
-    pub fn move_knobs(&mut self, moves: &KnobMoves) {
+    pub fn move_knobs(&mut self, moves: &KnobModulation) {
         let Some(moved) = moves.get(self.block) else {
             return;
         };
         match &mut self.kind {
-            Kind::Rotary(rotary) => rotary.move_speed(moved[Knob::Speed.index()]),
-            Kind::ProgramEq(eq) => eq.move_knobs(moved),
-            Kind::ShelfEq(eq) => eq.move_knobs(moved),
-            Kind::TiltEq(eq) => eq.move_knobs(moved),
+            CompiledEffect::Rotary(rotary) => rotary.move_speed(moved[Knob::Speed.index()]),
+            CompiledEffect::ProgramEq(eq) => eq.move_knobs(moved),
+            CompiledEffect::ShelfEq(eq) => eq.move_knobs(moved),
+            CompiledEffect::TiltEq(eq) => eq.move_knobs(moved),
             _ => {}
         }
     }
@@ -317,11 +321,13 @@ impl Effect {
     /// is thrown away after, so a kind may take its sound over whole.
     pub fn carry(&mut self, from: &mut Effect) {
         match (&mut self.kind, &mut from.kind) {
-            (Kind::Rotary(rotary), Kind::Rotary(old)) => rotary.carry(old),
-            (Kind::ProgramEq(eq), Kind::ProgramEq(old)) => eq.carry(old),
-            (Kind::ShelfEq(eq), Kind::ShelfEq(old)) => eq.carry(old),
-            (Kind::TiltEq(eq), Kind::TiltEq(old)) => eq.carry(old),
-            (Kind::CutFilter(filter), Kind::CutFilter(old)) => filter.carry(old),
+            (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
+            (CompiledEffect::ProgramEq(eq), CompiledEffect::ProgramEq(old)) => eq.carry(old),
+            (CompiledEffect::ShelfEq(eq), CompiledEffect::ShelfEq(old)) => eq.carry(old),
+            (CompiledEffect::TiltEq(eq), CompiledEffect::TiltEq(old)) => eq.carry(old),
+            (CompiledEffect::CutFilter(filter), CompiledEffect::CutFilter(old)) => {
+                filter.carry(old);
+            }
             _ => {}
         }
     }
@@ -330,11 +336,11 @@ impl Effect {
     /// an analog effect's parts and noises become that side's own.
     pub fn place_on(&mut self, side: Side) {
         match &mut self.kind {
-            Kind::Bitcrush(crusher) => crusher.place_on(side),
-            Kind::MultiTap(delay) => delay.place_on(side),
-            Kind::ProgramEq(eq) => eq.place_on(side),
-            Kind::ShelfEq(eq) => eq.place_on(side),
-            Kind::Tape(tape) => tape.place_on(side),
+            CompiledEffect::Bitcrush(crusher) => crusher.place_on(side),
+            CompiledEffect::MultiTap(delay) => delay.place_on(side),
+            CompiledEffect::ProgramEq(eq) => eq.place_on(side),
+            CompiledEffect::ShelfEq(eq) => eq.place_on(side),
+            CompiledEffect::Tape(tape) => tape.place_on(side),
             _ => {}
         }
     }
@@ -342,9 +348,9 @@ impl Effect {
     /// Seed what wanders in it by its instrument's number.
     pub fn seed(&mut self, number: u64) {
         match &mut self.kind {
-            Kind::WowFlutter(tape) => tape.seed(number),
-            Kind::Tape(tape) => tape.seed(number),
-            Kind::Rotary(rotary) => rotary.seed(number),
+            CompiledEffect::WowFlutter(tape) => tape.seed(number),
+            CompiledEffect::Tape(tape) => tape.seed(number),
+            CompiledEffect::Rotary(rotary) => rotary.seed(number),
             _ => {}
         }
     }
@@ -352,24 +358,24 @@ impl Effect {
     /// Back to rest.
     pub fn reset(&mut self) {
         match &mut self.kind {
-            Kind::Bitcrush(crusher) => crusher.reset(),
-            Kind::CutFilter(filter) => filter.reset(),
-            Kind::MultiTap(delay) => delay.reset(),
-            Kind::ProgramEq(eq) => eq.reset(),
-            Kind::ShelfEq(eq) => eq.reset(),
-            Kind::TiltEq(eq) => eq.reset(),
-            Kind::Drive(drive) => drive.reset(),
-            Kind::Reverb1(reverb) => reverb.reset(),
-            Kind::Reverb2(reverb) => reverb.reset(),
-            Kind::Rotary(rotary) => rotary.reset(),
-            Kind::Tape(tape) => tape.reset(),
-            Kind::WowFlutter(tape) => tape.reset(),
+            CompiledEffect::Bitcrush(crusher) => crusher.reset(),
+            CompiledEffect::CutFilter(filter) => filter.reset(),
+            CompiledEffect::MultiTap(delay) => delay.reset(),
+            CompiledEffect::ProgramEq(eq) => eq.reset(),
+            CompiledEffect::ShelfEq(eq) => eq.reset(),
+            CompiledEffect::TiltEq(eq) => eq.reset(),
+            CompiledEffect::Drive(drive) => drive.reset(),
+            CompiledEffect::Reverb1(reverb) => reverb.reset(),
+            CompiledEffect::Reverb2(reverb) => reverb.reset(),
+            CompiledEffect::Rotary(rotary) => rotary.reset(),
+            CompiledEffect::Tape(tape) => tape.reset(),
+            CompiledEffect::WowFlutter(tape) => tape.reset(),
         }
     }
 
     /// The song's tempo now, in quarter notes a minute, which a synced delay's taps follow.
     pub fn set_tempo(&mut self, tempo: f64) {
-        if let Kind::MultiTap(delay) = &mut self.kind {
+        if let CompiledEffect::MultiTap(delay) = &mut self.kind {
             delay.set_tempo(tempo);
         }
     }

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
@@ -106,7 +106,7 @@ fn swept_with(env_amount: f64, env2: Env2ToFilter, routes: Vec<Data>) -> Vec<f32
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
         (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
-        (SoundSetting::FILTER.into(), filter),
+        (SoundWords::FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
         (spec::MATRIX.into(), Data::List(routes)),
     ]);

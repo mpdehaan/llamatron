@@ -20,10 +20,10 @@ pub enum Duty {
 impl ClosedSet for Duty {
     const ALL: &'static [Duty] = &[Duty::Eighth, Duty::Quarter, Duty::Half, Duty::ThreeQuarters];
     const WORDS: &'static [&'static str] = &[
-        file_format::Duty::EIGHTH,
-        file_format::Duty::QUARTER,
-        file_format::Duty::HALF,
-        file_format::Duty::THREE_QUARTERS,
+        file_format::DutyWords::EIGHTH,
+        file_format::DutyWords::QUARTER,
+        file_format::DutyWords::HALF,
+        file_format::DutyWords::THREE_QUARTERS,
     ];
 }
 

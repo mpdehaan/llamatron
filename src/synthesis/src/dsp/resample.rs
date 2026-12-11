@@ -92,7 +92,7 @@ fn sinc(x: f64) -> f64 {
 
 /// A pair of sides.
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Sides {
+pub struct StereoPair {
     pub left: f64,
     pub right: f64,
 }
@@ -134,14 +134,18 @@ impl Resampler {
 
     /// One of the engine's samples through a process that runs at its own rate.
     #[inline]
-    pub fn process(&mut self, input: Sides, mut inner: impl FnMut(Sides) -> Sides) -> Sides {
+    pub fn process(
+        &mut self,
+        input: StereoPair,
+        mut inner: impl FnMut(StereoPair) -> StereoPair,
+    ) -> StereoPair {
         self.input_left.push(input.left);
         self.input_right.push(input.right);
         self.clock += self.ratio;
         if self.clock >= 1.0 {
             self.clock -= 1.0;
             let late = (self.clock / self.ratio).min(1.0);
-            let taken = Sides {
+            let taken = StereoPair {
                 left: self.input_left.read(&self.down, 1.0 - late),
                 right: self.input_right.read(&self.down, 1.0 - late),
             };
@@ -149,7 +153,7 @@ impl Resampler {
             self.output_left.push(made.left);
             self.output_right.push(made.right);
         }
-        Sides {
+        StereoPair {
             left: self.output_left.read(&self.up, self.clock.min(1.0)),
             right: self.output_right.read(&self.up, self.clock.min(1.0)),
         }
@@ -168,7 +172,7 @@ mod tests {
         let mut squares = 0.0;
         for place in 0..SECOND {
             let sample = sine(hertz, 1.0, place);
-            let sides = Sides { left: sample, right: sample };
+            let sides = StereoPair { left: sample, right: sample };
             let out = resampler.process(sides, |sides| sides);
             if place >= TENTH_SECOND {
                 squares += out.left * out.left;

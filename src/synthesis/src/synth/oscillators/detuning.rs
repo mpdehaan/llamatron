@@ -14,14 +14,14 @@ use crate::settings::{Whole, Written};
 
 /// A type's Detune in cents and its Fine in tenths of a cent.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Detuning {
+pub struct DetuneAndFine {
     detune: Whole,
     fine: Whole,
 }
 
-impl Detuning {
-    pub fn read(data: &Data) -> Detuning {
-        Detuning { detune: Whole::read(&DETUNE, data), fine: Whole::read(&FINE, data) }
+impl DetuneAndFine {
+    pub fn read(data: &Data) -> DetuneAndFine {
+        DetuneAndFine { detune: Whole::read(&DETUNE, data), fine: Whole::read(&FINE, data) }
     }
 
     pub fn detune(&self) -> i64 {
@@ -53,8 +53,8 @@ impl Detuning {
     /// The Detune's row and the Fine's, reaching them in the object through `get` and `get_mut`.
     pub fn rows<O: 'static>(
         &self,
-        get: fn(&O) -> &Detuning,
-        get_mut: fn(&mut O) -> &mut Detuning,
+        get: fn(&O) -> &DetuneAndFine,
+        get_mut: fn(&mut O) -> &mut DetuneAndFine,
     ) -> Vec<SettingRow<O, ()>> {
         vec![
             self.detune.row(

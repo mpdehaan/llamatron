@@ -12,8 +12,8 @@ use llamatron_core::units::{seconds_from_tenths, share};
 use super::{vactrol, VactrolCell, AGE, MEMORY, RESPONSE, STABILITY, TRIGGER, TRIGGER_TIME};
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart};
-use crate::synth::photocell::Lit;
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
+use crate::synth::photocell::CellLighting;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct VactrolEnvelope {
@@ -22,7 +22,7 @@ pub struct VactrolEnvelope {
 
 impl VactrolEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub fn compiled(&self) -> CompiledEnvelope {
         vactrol(VactrolCell {
             response: share(self.get(&RESPONSE)),
             age: share(self.get(&AGE)),
@@ -52,7 +52,7 @@ impl HasLayout for VactrolEnvelope {
             ObjectSetting::of(&TRIGGER),
             // A flash's length acts only while a flash lights the cell.
             ObjectSetting::of(&TRIGGER_TIME)
-                .when(|vactrol: &VactrolEnvelope| vactrol.get(&TRIGGER) == Lit::ByFlash),
+                .when(|vactrol: &VactrolEnvelope| vactrol.get(&TRIGGER) == CellLighting::ByFlash),
             ObjectSetting::of(&RESPONSE),
             ObjectSetting::of(&MEMORY),
             ObjectSetting::of(&AGE),

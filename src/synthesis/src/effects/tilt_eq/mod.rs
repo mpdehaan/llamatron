@@ -22,8 +22,8 @@ pub use self::settings::TiltEqEffect;
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::effects::{Entry, Kind};
-use crate::{declared, Offers};
+use crate::effects::{CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 6;
@@ -39,16 +39,16 @@ pub static TILT: SettingDeclaration<WholeKind> =
 pub static PIVOT: SettingDeclaration<ListedNumber> =
     PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
-pub const ENTRY: Entry = Entry {
+pub const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
+    offers: MatrixOffers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
     mix: None,
     editor: SavedObjectAccess::of::<TiltEqEffect>(),
     compiled,
     names: TiltEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
 }

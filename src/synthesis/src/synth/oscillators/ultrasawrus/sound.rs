@@ -5,7 +5,7 @@
 
 use std::f64::consts::{PI, SQRT_2};
 
-use super::settings::{Chorus, Saws, UltrasawrusSettings, Width};
+use super::settings::{ChorusAmount, Saws, UltrasawrusOscillators, Width};
 use super::stack::{
     classic_cents, even_cents, lanes, strayed_cents, LaneState, Lanes, StereoWidth, LANES,
 };
@@ -15,8 +15,8 @@ use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::stereo_chorus::ChorusDepth;
 use crate::dsp::{flushed, PERCENT};
 use crate::synth::oscillators::{
-    free_phase, frequency_of, type_move, Moves, OscillatorPart, OscillatorSample, OscillatorState,
-    MOST_STEP,
+    free_phase, frequency_of, type_move, CompiledOscillators, OscillatorModulation,
+    OscillatorSample, OscillatorState, MOST_STEP,
 };
 
 const NINE_SAWS: usize = 9;
@@ -77,7 +77,7 @@ enum Stereo {
 
 /// What the saws' shares of the note's frequency are worked out from.
 #[derive(Clone, Copy, PartialEq)]
-struct Detuning {
+struct SawDetuneInputs {
     saws: usize,
     scale: f64,
 }
@@ -86,14 +86,14 @@ struct Detuning {
 pub struct UltrasawrusState {
     groups: [LaneState; GROUPS],
     sub_phase: f64,
-    detuned_for: Option<Detuning>,
-    left: Side,
-    right: Side,
+    detuned_for: Option<SawDetuneInputs>,
+    left: SawSide,
+    right: SawSide,
 }
 
 /// What one side remembers.
 #[derive(Clone, Copy, Default)]
-struct Side {
+struct SawSide {
     low: f64,
     saturation: SmoothTanh,
     halfband: Halfband,
@@ -101,15 +101,15 @@ struct Side {
 
 /// The sum of a layer's saws.
 #[derive(Clone, Copy, Default)]
-struct Pair {
+struct StereoSum {
     left: f64,
     right: f64,
 }
 
-impl Pair {
+impl StereoSum {
     #[inline]
-    fn plus(self, other: Pair, level: f64) -> Pair {
-        Pair { left: self.left + other.left * level, right: self.right + other.right * level }
+    fn plus(self, other: StereoSum, level: f64) -> StereoSum {
+        StereoSum { left: self.left + other.left * level, right: self.right + other.right * level }
     }
 }
 
@@ -131,7 +131,7 @@ impl Layers {
 }
 
 /// Ultrasawrus from its settings, each layer's level a share of full.
-pub fn compiled(settings: &UltrasawrusSettings, rate: f64) -> OscillatorPart {
+pub fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> CompiledOscillators {
     let share = |percent: i64| percent as f64 / PERCENT;
     let (width, stereo) = match settings.width() {
         Width::Mono => (0.0, Stereo::Mono),
@@ -139,16 +139,16 @@ pub fn compiled(settings: &UltrasawrusSettings, rate: f64) -> OscillatorPart {
         Width::Wide => (1.0, Stereo::Stereo),
     };
     let chorus = match settings.chorus() {
-        Chorus::Light => Some(ChorusDepth::Light),
-        Chorus::Deep => Some(ChorusDepth::Deep),
-        Chorus::Off => None,
+        ChorusAmount::Light => Some(ChorusDepth::Light),
+        ChorusAmount::Deep => Some(ChorusDepth::Deep),
+        ChorusAmount::Off => None,
     };
     let low_cut = if settings.is_low_cut_on() { LowCut::On } else { LowCut::Off };
     let cents = main_cents(settings.saws());
     let set = if cents.len() < SIXTEEN_SAWS { cents.len() } else { LANES };
     let up = strayed_cents(SIXTEEN_SAWS, UP_CENTS);
     let down = strayed_cents(SIXTEEN_SAWS, DOWN_CENTS);
-    OscillatorPart::Ultrasawrus(Box::new(Ultrasawrus {
+    CompiledOscillators::Ultrasawrus(Box::new(Ultrasawrus {
         saws: cents.len(),
         main: lanes(&cents, set, StereoWidth(width)),
         up: lanes(&up, LANES, StereoWidth(width)),
@@ -199,7 +199,7 @@ impl Ultrasawrus {
         &self,
         state: &mut OscillatorState,
         pitch: f64,
-        moves: Moves,
+        moves: OscillatorModulation,
     ) -> OscillatorSample {
         let state = &mut state.ultrasawrus;
         let moved = |base: f64, index: usize| (base + moves.of_type[index]).clamp(0.0, 1.0);
@@ -223,11 +223,11 @@ impl Ultrasawrus {
 
     /// One of the samples at `RATE_FACTOR` times the rate.
     #[inline]
-    fn fast_sample(&self, state: &mut UltrasawrusState, layers: &Layers, drive: f64) -> Pair {
+    fn fast_sample(&self, state: &mut UltrasawrusState, layers: &Layers, drive: f64) -> StereoSum {
         let main = self.main_saws(state, layers.step);
         let whole = self.add_layers(state, main, layers);
         let makeup = layers.makeup();
-        Pair {
+        StereoSum {
             left: state.left.driven(whole.left * makeup, drive),
             right: state.right.driven(whole.right * makeup, drive),
         }
@@ -235,7 +235,7 @@ impl Ultrasawrus {
 
     #[inline]
     fn detune(&self, state: &mut UltrasawrusState, scale: f64) {
-        let wanted = Detuning { saws: self.saws, scale };
+        let wanted = SawDetuneInputs { saws: self.saws, scale };
         if state.detuned_for == Some(wanted) {
             return;
         }
@@ -246,20 +246,25 @@ impl Ultrasawrus {
     }
 
     #[inline]
-    fn main_saws(&self, state: &mut UltrasawrusState, step: f64) -> Pair {
+    fn main_saws(&self, state: &mut UltrasawrusState, step: f64) -> StereoSum {
         let saws = sum(&mut state.groups[..UP_START], &self.main, step);
         if self.low_cut == LowCut::Off {
             return saws;
         }
         let coefficient = (PI * step).tan();
-        Pair {
+        StereoSum {
             left: state.left.cut(saws.left, coefficient),
             right: state.right.cut(saws.right, coefficient),
         }
     }
 
     #[inline]
-    fn add_layers(&self, state: &mut UltrasawrusState, main: Pair, layers: &Layers) -> Pair {
+    fn add_layers(
+        &self,
+        state: &mut UltrasawrusState,
+        main: StereoSum,
+        layers: &Layers,
+    ) -> StereoSum {
         let step = layers.step;
         let mut whole = main;
         if layers.up > 0.0 {
@@ -272,12 +277,12 @@ impl Ultrasawrus {
         }
         // Each saw's power is shared between the sides, and the sub's is too.
         let sub = sub_wave(state, step / 2.0) / SQRT_2;
-        let sub_pair = Pair { left: sub, right: sub };
+        let sub_pair = StereoSum { left: sub, right: sub };
         whole.plus(sub_pair, layers.sub)
     }
 }
 
-impl Side {
+impl SawSide {
     /// A one-pole high-pass.
     #[inline]
     fn cut(&mut self, input: f64, coefficient: f64) -> f64 {
@@ -303,14 +308,14 @@ fn detune_stack(groups: &mut [LaneState], stack: &[Lanes], scale: f64) {
 }
 
 #[inline]
-fn sum(groups: &mut [LaneState], stack: &[Lanes], step: f64) -> Pair {
+fn sum(groups: &mut [LaneState], stack: &[Lanes], step: f64) -> StereoSum {
     let (mut left, mut right) = (0.0, 0.0);
     for (state, lanes) in groups.iter_mut().zip(stack) {
         let (group_left, group_right) = state.sample(lanes, step as f32, MOST_STEP as f32);
         left += group_left;
         right += group_right;
     }
-    Pair { left: left as f64, right: right as f64 }
+    StereoSum { left: left as f64, right: right as f64 }
 }
 
 #[inline]
@@ -334,12 +339,12 @@ mod tests {
 
     const MIDDLE_PITCH: f64 = 57.0;
 
-    struct Played {
+    struct SawStereoSamples {
         left: Vec<f32>,
         right: Vec<f32>,
     }
 
-    fn played(pairs: &[(&str, Data)], pitch: f64) -> Played {
+    fn played(pairs: &[(&str, Data)], pitch: f64) -> SawStereoSamples {
         let mut spec = vec![(Data::from(spec::TYPE), spec::ULTRASAWRUS.into())];
         for (key, value) in pairs {
             spec.push(((*key).into(), value.clone()));
@@ -355,11 +360,11 @@ mod tests {
             left.push(sampled.left as f32);
             right.push(sampled.right as f32);
         }
-        Played { left, right }
+        SawStereoSamples { left, right }
     }
 
     /// How far apart the two sides are, against how loud they are.
-    fn side_share(sound: &Played) -> f64 {
+    fn side_share(sound: &SawStereoSamples) -> f64 {
         let sides = sound.left.iter().zip(&sound.right);
         let apart: Vec<f32> = sides.map(|(left, right)| left - right).collect();
         rms(&apart) / rms(&sound.left)

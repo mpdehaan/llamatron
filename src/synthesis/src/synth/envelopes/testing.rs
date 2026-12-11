@@ -18,7 +18,11 @@ pub(crate) fn spec(pairs: &[(&str, Data)]) -> Data {
     Data::Map(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())).collect())
 }
 
-pub(crate) fn play(part: &EnvelopePart, released: Option<f64>, seconds: f64) -> (Vec<f64>, bool) {
+pub(crate) fn play(
+    part: &CompiledEnvelope,
+    released: Option<f64>,
+    seconds: f64,
+) -> (Vec<f64>, bool) {
     let mut state = EnvelopeState::default();
     let levels: Vec<f64> = (0..(seconds * MILLISECONDS_A_SECOND) as usize)
         .map(|ms| {

@@ -9,8 +9,8 @@ use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;
 use super::side::{TapeSample, TapeSide};
 use super::{FLUTTER, HISS, STEREO, WOW};
-use crate::dsp::resample::Sides;
-use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
+use crate::dsp::resample::StereoPair;
+use crate::dsp::tape_transport::{MotionAmounts, Sway, Transports, STUDIO_REEL};
 use crate::dsp::PERCENT;
 use crate::effects::sides::Side;
 
@@ -34,18 +34,18 @@ enum TapeSides {
 
 /// What came out on both sides, and what went in as late as it.
 pub struct TapeStereo {
-    pub wet: Sides,
-    pub dry: Sides,
+    pub wet: StereoPair,
+    pub dry: StereoPair,
 }
 
 impl Tape {
     /// Tape from its object, at a sample rate.
     pub fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
         let of = |percent: i64| percent as f64 / PERCENT;
-        let movement = Movement {
+        let movement = MotionAmounts {
             wow: of(effect.get(&WOW)).clamp(0.0, 1.0),
             flutter: of(effect.get(&FLUTTER)).clamp(0.0, 1.0),
-            ..Movement::default()
+            ..MotionAmounts::default()
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
         let hisses = of(effect.get(&HISS)) > 0.0;
@@ -110,14 +110,14 @@ impl Tape {
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: Sides) -> TapeStereo {
+    pub fn process_sides(&mut self, input: StereoPair) -> TapeStereo {
         let left = self.left.process(input.left);
         let right = self.right.process(input.right);
-        let mut wet = Sides { left: left.wet, right: right.wet };
+        let mut wet = StereoPair { left: left.wet, right: right.wet };
         if let Some(transports) = self.transports.as_mut() {
             wet = transports.process_sides(wet);
         }
-        let dry = Sides { left: left.dry, right: right.dry };
+        let dry = StereoPair { left: left.dry, right: right.dry };
         TapeStereo { wet, dry }
     }
 }
@@ -248,7 +248,7 @@ mod tests {
         let (mut apart, hertz, half): (f64, f64, f64) = (0.0, 300.0, 0.5);
         for place in 0..SECOND {
             let sample = sine(hertz, half, place);
-            let out = tape.process_sides(Sides { left: sample, right: sample });
+            let out = tape.process_sides(StereoPair { left: sample, right: sample });
             apart = apart.max((out.wet.left - out.wet.right).abs());
         }
         let least = 0.001;

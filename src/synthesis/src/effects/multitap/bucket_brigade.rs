@@ -202,13 +202,13 @@ impl Weights {
 
 /// An output filter's state, the stage's last value it holds, and what the ticks of this sample add to it.
 #[derive(Clone, Copy, Default)]
-struct Output {
+struct OutputFilterState {
     state: [Complex; POLES],
     added: [Complex; POLES],
     held: f64,
 }
 
-impl Output {
+impl OutputFilterState {
     /// A new value from the chain at a tick: the step from the last one, weighted.
     #[inline]
     fn take(&mut self, value: f64, weights: &[Complex; POLES]) {
@@ -287,8 +287,8 @@ pub struct BucketBrigade {
     input_now: f64,
     input_weights: Weights,
     output_weights: Weights,
-    wet: Output,
-    fed: Output,
+    wet: OutputFilterState,
+    fed: OutputFilterState,
     compressor: Level,
     wet_expander: Level,
     fed_expander: Level,
@@ -356,8 +356,8 @@ impl BucketBrigade {
             input_now: 0.0,
             input_weights: Weights::default(),
             output_weights: Weights::default(),
-            wet: Output::default(),
-            fed: Output::default(),
+            wet: OutputFilterState::default(),
+            fed: OutputFilterState::default(),
             compressor: level,
             wet_expander: level,
             fed_expander: level,
@@ -520,8 +520,8 @@ impl BucketBrigade {
     pub fn reset(&mut self) {
         self.stages.fill(0.0);
         self.input_state = [Complex::default(); POLES];
-        self.wet = Output::default();
-        self.fed = Output::default();
+        self.wet = OutputFilterState::default();
+        self.fed = OutputFilterState::default();
         for level in [&mut self.compressor, &mut self.wet_expander, &mut self.fed_expander] {
             level.level = QUIETEST_LEVEL;
         }

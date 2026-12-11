@@ -3,18 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ASR: an attack to full, held while the key is, then its release, played by the ADSR's sound.
 
-use super::adsr::Shape;
+use super::adsr::EnvelopeStages;
 use super::text;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use crate::constants::spec;
-use crate::{Layout, Offers, Part};
+use crate::{Layout, MatrixOffers, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Asr;
 
 impl TwoStageKind for Asr {
     const NAME: &'static str = spec::ASR;
-    const SHAPE: Shape = Shape::Held;
+    const SHAPE: EnvelopeStages = EnvelopeStages::Held;
 }
 
 pub type AsrEnvelope = TwoStageEnvelope<Asr>;
@@ -25,6 +25,6 @@ pub static ASR: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

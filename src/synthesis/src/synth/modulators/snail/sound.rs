@@ -38,7 +38,7 @@ const MOST_CHARGE: f64 = 30.0;
 
 /// One circuit's parts: its capacitors in farads, its resistors in ohms, its inverter's gain, the time a step of its
 /// clock lasts, the swing of each output to scale to -1 to 1, and points on its path, where a Snail starts.
-struct Parts {
+struct Components {
     cx: f64,
     cw: f64,
     cy: f64,
@@ -63,8 +63,8 @@ const START_POINTS: usize = 8;
 /// The three circuits' parts, from their schematic, with points on each one's path read from a long run of it at the
 /// center of its weighting: Slow, Slower (its resistors ten times Slow's) and Slowest (a
 /// hundred times, with no knob, a smaller RC capacitor and an inverter's gain of 1.5).
-const CIRCUITS: [Parts; CIRCUIT_COUNT] = [
-    Parts {
+const CIRCUITS: [Components; CIRCUIT_COUNT] = [
+    Components {
         cx: 2e-6,
         cw: 50e-6,
         cy: 1e-6,
@@ -89,7 +89,7 @@ const CIRCUITS: [Parts; CIRCUIT_COUNT] = [
             [1.242181, 0.228178, 2.882414],
         ],
     },
-    Parts {
+    Components {
         cx: 2e-6,
         cw: 50e-6,
         cy: 1e-6,
@@ -114,7 +114,7 @@ const CIRCUITS: [Parts; CIRCUIT_COUNT] = [
             [2.678240, -0.098530, 7.898496],
         ],
     },
-    Parts {
+    Components {
         cx: 2e-6,
         cw: 40e-6,
         cy: 1e-6,
@@ -164,7 +164,7 @@ const RK4_MIDDLE_WEIGHT: f64 = 2.0;
 const RK4_WEIGHTS: f64 = 6.0;
 
 /// What a state gives at its outputs, X, Y and Z, in volts, and the summing nodes' voltages where an op-amp is at a rail.
-struct Read {
+struct SnailOutputs {
     x: f64,
     y: f64,
     z: f64,
@@ -175,18 +175,18 @@ struct Read {
 /// A state's outputs: each integrator's output its charge held within the swing, its summing node off ground by the
 /// difference while it is held, and Z the inverted Y.
 #[inline]
-fn read(parts: &Parts, state: &State) -> Read {
+fn read(parts: &Components, state: &State) -> SnailOutputs {
     let x = swung(state[0]);
     let y = swung(state[Y_CHARGE]);
-    Read { x, y, z: swung(-parts.gain * y), at_x: x - state[0], at_y: y - state[Y_CHARGE] }
+    SnailOutputs { x, y, z: swung(-parts.gain * y), at_x: x - state[0], at_y: y - state[Y_CHARGE] }
 }
 
 /// How fast a state changes, by Kirchhoff's current law at the circuit's three nodes, with the knob's resistance and the
 /// bias on the comparator's rails.
 // Plain arithmetic only, never a fused multiply-add, so that the path is the same bits on every computer.
 #[inline]
-fn slopes(parts: &Parts, state: &State, resistance: f64, bias: f64) -> State {
-    let Read { x, z, at_x, at_y, .. } = read(parts, state);
+fn slopes(parts: &Components, state: &State, resistance: f64, bias: f64) -> State {
+    let SnailOutputs { x, z, at_x, at_y, .. } = read(parts, state);
     let w = state[1];
     let rail = if z < 0.0 { HIGH_RAIL } else { LOW_RAIL } + bias;
     let into_x = (z - at_x) / parts.rzi + (rail - at_x) / parts.rq + (w - at_x) / resistance;
@@ -196,8 +196,8 @@ fn slopes(parts: &Parts, state: &State, resistance: f64, bias: f64) -> State {
 
 /// One circuit of a Snail: its parts, its state, where it started, the outputs of its last two steps, how far its clock
 /// has gone into the step now, and its weighting from -1 to 1.
-struct Circuit {
-    parts: &'static Parts,
+struct SnailCircuit {
+    parts: &'static Components,
     state: State,
     start: State,
     before: [f64; OUTPUTS_A_CIRCUIT],
@@ -209,14 +209,14 @@ struct Circuit {
     heard: [bool; OUTPUTS_A_CIRCUIT],
 }
 
-impl Circuit {
+impl SnailCircuit {
     /// A circuit started on its path, at the point its seed chooses, its RC node moved a little by the seed.
-    fn seeded(parts: &'static Parts, seed: u64, trip_seconds: f64) -> Circuit {
+    fn seeded(parts: &'static Components, seed: u64, trip_seconds: f64) -> SnailCircuit {
         let mut random = Random::new(seed);
         let point = (random.next_u64() % START_POINTS as u64) as usize;
         let mut start = parts.on_path[point];
         start[1] += random.between(-START_SPREAD, START_SPREAD);
-        let mut circuit = Circuit {
+        let mut circuit = SnailCircuit {
             parts,
             state: start,
             start,
@@ -233,7 +233,7 @@ impl Circuit {
 
     /// Its outputs now, each from -1 to 1.
     fn outputs(&self) -> [f64; OUTPUTS_A_CIRCUIT] {
-        let Read { x, y, z, .. } = read(self.parts, &self.state);
+        let SnailOutputs { x, y, z, .. } = read(self.parts, &self.state);
         let swings = &self.parts.swings;
         [
             (x / swings[0]).clamp(-1.0, 1.0),
@@ -299,7 +299,7 @@ impl Circuit {
 
 /// A Snail: its three circuits and the weightings set for Slow and Slower, from -1 to 1.
 pub struct Snail {
-    circuits: Vec<Circuit>,
+    circuits: Vec<SnailCircuit>,
     pub weightings: [f64; WEIGHTED_COUNT],
     pub trips: [Option<f64>; CIRCUIT_COUNT],
 }
@@ -317,7 +317,7 @@ impl Snail {
             .enumerate()
             .map(|(place, parts)| {
                 let trip = trips[place].unwrap_or(parts.trip);
-                Circuit::seeded(
+                SnailCircuit::seeded(
                     parts,
                     seed.wrapping_mul(CIRCUIT_COUNT as u64).wrapping_add(place as u64),
                     trip,
@@ -379,7 +379,7 @@ mod tests {
 
     /// The lobe a circuit is on at each read, by the sign of its Y, over some seconds at a weighting.
     fn lobes(place: usize, seed: u64, weighting: f64, seconds: f64) -> Vec<bool> {
-        let mut circuit = Circuit::seeded(&CIRCUITS[place], seed, CIRCUITS[place].trip);
+        let mut circuit = SnailCircuit::seeded(&CIRCUITS[place], seed, CIRCUITS[place].trip);
         let reads = (seconds / READ_EVERY) as usize;
         (0..reads)
             .map(|_| {
@@ -511,7 +511,7 @@ mod tests {
     fn a_lanes_speed_sets_how_long_its_trips_take() {
         let (seconds, seed, fast) = (2000.0, 7, 7.0);
         let path = |trip: f64| {
-            let mut circuit = Circuit::seeded(&CIRCUITS[0], seed, trip);
+            let mut circuit = SnailCircuit::seeded(&CIRCUITS[0], seed, trip);
             let reads = (seconds / READ_EVERY) as usize;
             (0..reads)
                 .map(|_| {

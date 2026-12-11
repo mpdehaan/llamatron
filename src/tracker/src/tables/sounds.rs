@@ -5,7 +5,7 @@
 //! the types each part of a voice offers, and the SID envelope's attack times.
 
 use llamatron_model::file::constants::file_format::InstrumentRole;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 
@@ -37,7 +37,7 @@ pub fn offered_types(part: &str) -> Vec<(&'static str, &'static str)> {
     match part {
         OSCILLATORS => oscillators::offered(),
         spec::AMP => amp::offered(),
-        SoundSetting::FILTER => filters::offered(),
+        SoundWords::FILTER => filters::offered(),
         spec::ENV1 => {
             envelopes::offered().into_iter().filter(|(name, _)| *name != envelopes::OFF).collect()
         }

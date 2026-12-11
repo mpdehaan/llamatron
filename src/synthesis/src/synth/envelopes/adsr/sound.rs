@@ -5,7 +5,7 @@
 
 use crate::dsp::PERCENT;
 use crate::synth::envelopes::{
-    EnvelopePart, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME, SILENT,
+    CompiledEnvelope, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME, SILENT,
     SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
 };
 
@@ -15,7 +15,7 @@ const TIMER_TARGET_SHARE: f64 = 0.5;
 /// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AR), or an attack
 /// held at full while the key is (the ASR).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape {
+pub enum EnvelopeStages {
     EveryStage,
     Struck,
     Held,
@@ -43,15 +43,15 @@ impl Stages {
 }
 
 /// An envelope of the ADSR's sound from its stages, shaped as its type is.
-pub fn compiled(stages: Stages, shape: Shape) -> EnvelopePart {
-    let struck = shape == Shape::Struck;
+pub fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelope {
+    let struck = shape == EnvelopeStages::Struck;
     let release = stages.release.max(SHORTEST_TIME) / T60;
     let mut sustain = stages.sustain;
     let mut decay = stages.decay.max(SHORTEST_TIME) / T60;
     if struck {
         sustain = 0.0;
         decay = release;
-    } else if shape == Shape::Held {
+    } else if shape == EnvelopeStages::Held {
         // An ASR holds full while the key is held, and has no decay of its own: its release stands in.
         sustain = 1.0;
         decay = release;
@@ -60,7 +60,7 @@ pub fn compiled(stages: Stages, shape: Shape) -> EnvelopePart {
     let target = (curve > STRAIGHT)
         .then(|| 1.0 + TIMER_TARGET_SHARE * (TIMER_CURVE / curve).powf(CURVE_POWER));
     let bend = (curve < -STRAIGHT).then(|| SWELL_BEND * -curve / PERCENT);
-    EnvelopePart::Adsr {
+    CompiledEnvelope::Adsr {
         attack: stages.attack.max(SHORTEST_ATTACK),
         hold: stages.hold,
         decay,
@@ -73,14 +73,14 @@ pub fn compiled(stages: Stages, shape: Shape) -> EnvelopePart {
     }
 }
 
-impl EnvelopePart {
+impl CompiledEnvelope {
     pub(crate) fn adsr_level(
         &self,
         state: &mut EnvelopeState,
         note: NoteTime,
         short: Option<f64>,
     ) -> f64 {
-        let EnvelopePart::Adsr { release, struck, attack, .. } = self else {
+        let CompiledEnvelope::Adsr { release, struck, attack, .. } = self else {
             return 0.0;
         };
         if *struck {
@@ -110,7 +110,7 @@ impl EnvelopePart {
     /// The ADSR while its note is held: the attack from where it starts, the hold at the top, then the decay to the
     /// sustain.
     pub(crate) fn held(&self, age: f64, short: Option<f64>, from: f64) -> f64 {
-        let EnvelopePart::Adsr { attack, hold, decay, sustain, snap, target, bend, .. } = self
+        let CompiledEnvelope::Adsr { attack, hold, decay, sustain, snap, target, bend, .. } = self
         else {
             return 0.0;
         };

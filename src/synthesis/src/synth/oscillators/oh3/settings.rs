@@ -12,8 +12,8 @@ use llamatron_core::editing::word::ClosedSet;
 use super::{ACID_WAVE, TUNING};
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Whole, Written};
-use crate::synth::oscillators::detuning::Detuning;
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::detuning::DetuneAndFine;
+use crate::synth::oscillators::{column, oscillators_tab, CompiledOscillators, OscillatorSettings};
 
 /// Oh3's waves: the saw, or the square shaped from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,13 +28,13 @@ impl ClosedSet for AcidWave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Oh3Settings {
+pub struct Oh3Oscillators {
     wave: Chosen<AcidWave>,
     tuning: Whole,
-    detuning: Detuning,
+    detuning: DetuneAndFine,
 }
 
-impl Oh3Settings {
+impl Oh3Oscillators {
     pub fn wave(&self) -> AcidWave {
         self.wave.played()
     }
@@ -52,21 +52,21 @@ impl Oh3Settings {
         self.tuning.set(half_steps)
     }
 
-    pub fn detuning(&self) -> &Detuning {
+    pub fn detuning(&self) -> &DetuneAndFine {
         &self.detuning
     }
 
-    pub fn detuning_mut(&mut self) -> &mut Detuning {
+    pub fn detuning_mut(&mut self) -> &mut DetuneAndFine {
         &mut self.detuning
     }
 }
 
-impl SavedObject for Oh3Settings {
-    fn from_data(data: &Data) -> Oh3Settings {
-        Oh3Settings {
+impl SavedObject for Oh3Oscillators {
+    fn from_data(data: &Data) -> Oh3Oscillators {
+        Oh3Oscillators {
             wave: Chosen::read(&ACID_WAVE, data),
             tuning: Whole::read(&TUNING, data),
-            detuning: Detuning::read(data),
+            detuning: DetuneAndFine::read(data),
         }
     }
 
@@ -78,18 +78,18 @@ impl SavedObject for Oh3Settings {
         part_data(spec::OH3, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<Oh3Settings, ()>> {
+    fn tabs(&self) -> Vec<Tab<Oh3Oscillators, ()>> {
         let mut rows = vec![
-            self.wave.row(|oh3: &Oh3Settings| &oh3.wave, Oh3Settings::set_wave),
-            self.tuning.row(|oh3: &Oh3Settings| &oh3.tuning, Oh3Settings::set_tuning),
+            self.wave.row(|oh3: &Oh3Oscillators| &oh3.wave, Oh3Oscillators::set_wave),
+            self.tuning.row(|oh3: &Oh3Oscillators| &oh3.tuning, Oh3Oscillators::set_tuning),
         ];
-        rows.extend(self.detuning.rows(Oh3Settings::detuning, Oh3Settings::detuning_mut));
+        rows.extend(self.detuning.rows(Oh3Oscillators::detuning, Oh3Oscillators::detuning_mut));
         oscillators_tab(vec![column(None, rows)])
     }
 }
 
-impl OscillatorSettings for Oh3Settings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for Oh3Oscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 
@@ -110,14 +110,14 @@ mod tests {
             spec::OH3,
             &[(spec::ACID_WAVE, Data::text(spec::SQUARE)), (spec::TUNING, Data::whole(a_fifth))],
         );
-        a_round_trip_keeps_what_is_set::<Oh3Settings>(&square_a_fifth_up);
+        a_round_trip_keeps_what_is_set::<Oh3Oscillators>(&square_a_fifth_up);
         let defaults = part_of(spec::OH3, &[(spec::ACID_WAVE, Data::text(spec::SAW))]);
-        assert_eq!(Oh3Settings::from_data(&defaults).to_data(), part_of(spec::OH3, &[]));
+        assert_eq!(Oh3Oscillators::from_data(&defaults).to_data(), part_of(spec::OH3, &[]));
     }
 
     #[test]
     fn oh3s_tuning_refuses_more_than_an_octave() {
-        let mut oh3 = Oh3Settings::from_data(&part_of(spec::OH3, &[]));
+        let mut oh3 = Oh3Oscillators::from_data(&part_of(spec::OH3, &[]));
         let (an_octave, past_it) = (12, 13);
         assert!(oh3.set_tuning(Some(an_octave)).is_ok());
         assert!(oh3.set_tuning(Some(past_it)).is_err());

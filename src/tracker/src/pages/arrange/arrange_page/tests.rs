@@ -11,7 +11,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
-use llamatron_synthesis::constants::file_format::{DrumMachine, SoundSetting};
+use llamatron_synthesis::constants::file_format::{DrumMachine, SoundWords};
 use llamatron_synthesis::constants::spec;
 
 use super::*;
@@ -188,7 +188,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         Some(&Data::text(file_format::InstrumentRole::NORMAL))
     );
     assert_eq!(
-        instrument.get(InstrumentSetting::SOUND).and_then(|sound| sound.get(SoundSetting::ENGINE)),
+        instrument.get(InstrumentSetting::SOUND).and_then(|sound| sound.get(SoundWords::ENGINE)),
         Some(&Data::text(spec::BASIC))
     );
     assert!(ArrangePage::real_time_on(&tracker.app));

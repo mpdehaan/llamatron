@@ -17,7 +17,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_synthesis::synth::oscillators::{self, Plays};
+use llamatron_synthesis::synth::oscillators::{self, Polyphony};
 use llamatron_synthesis::synth::{amp, sound};
 
 use super::mixer_ref::MixerRef;
@@ -70,7 +70,7 @@ fn effect_block(sound: &Sound, number: usize, effect: &Data) -> Data {
 
 /// Whether the sound plays a kit in place of its oscillators.
 pub(super) fn plays_a_kit(sound: &Sound) -> bool {
-    oscillators::plays_of(&sound.part(OSCILLATORS)) == Plays::Kit
+    oscillators::plays_of(&sound.part(OSCILLATORS)) == Polyphony::Kit
 }
 
 impl VoicePlace {

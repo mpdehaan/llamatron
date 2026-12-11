@@ -11,37 +11,39 @@ use llamatron_core::editing::shown::Visibility;
 use llamatron_core::editing::tab::Tab;
 use llamatron_core::editing::word::ClosedSet;
 
-use super::waves::Source;
+use super::waves::WaveSource;
 use super::{
     text, ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, MODE, MORPH, SOURCE, SPREAD,
 };
 use crate::constants::spec;
 use crate::settings::{part_data, Chosen, Whole, Written};
 use crate::synth::oscillators::grain::GRAIN;
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::{column, oscillators_tab, CompiledOscillators, OscillatorSettings};
 
 /// How the hit plays: its pitch bent down, its tones pushed into metal, or plain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
+pub enum GlitchDrumMode {
     Bent,
     Metal,
     Normal,
 }
 
-impl ClosedSet for Mode {
-    const ALL: &'static [Mode] = &[Mode::Bent, Mode::Metal, Mode::Normal];
+impl ClosedSet for GlitchDrumMode {
+    const ALL: &'static [GlitchDrumMode] =
+        &[GlitchDrumMode::Bent, GlitchDrumMode::Metal, GlitchDrumMode::Normal];
     const WORDS: &'static [&'static str] = &[spec::BENT, spec::METAL, spec::NORMAL];
 }
 
-impl ClosedSet for Source {
-    const ALL: &'static [Source] = &[Source::Waves, Source::Pulses, Source::Bits, Source::Folds];
+impl ClosedSet for WaveSource {
+    const ALL: &'static [WaveSource] =
+        &[WaveSource::Waves, WaveSource::Pulses, WaveSource::Bits, WaveSource::Folds];
     const WORDS: &'static [&'static str] = &[spec::WAVES, spec::PULSES, spec::BITS, spec::FOLDS];
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GlitchDrumSettings {
-    mode: Chosen<Mode>,
-    source: Chosen<Source>,
+pub struct GlitchDrumOscillators {
+    mode: Chosen<GlitchDrumMode>,
+    source: Chosen<WaveSource>,
     harmonics: Whole,
     spread: Whole,
     morph: Whole,
@@ -55,20 +57,20 @@ pub struct GlitchDrumSettings {
     bend_time: Whole,
 }
 
-impl GlitchDrumSettings {
-    pub fn mode(&self) -> Mode {
+impl GlitchDrumOscillators {
+    pub fn mode(&self) -> GlitchDrumMode {
         self.mode.played()
     }
 
-    pub fn set_mode(&mut self, mode: Option<Mode>) -> Result<(), Refusal> {
+    pub fn set_mode(&mut self, mode: Option<GlitchDrumMode>) -> Result<(), Refusal> {
         self.mode.set(mode)
     }
 
-    pub fn source(&self) -> Source {
+    pub fn source(&self) -> WaveSource {
         self.source.played()
     }
 
-    pub fn set_source(&mut self, source: Option<Source>) -> Result<(), Refusal> {
+    pub fn set_source(&mut self, source: Option<WaveSource>) -> Result<(), Refusal> {
         self.source.set(source)
     }
 
@@ -172,13 +174,13 @@ impl GlitchDrumSettings {
     }
 
     fn is_bent(&self) -> bool {
-        self.mode() == Mode::Bent
+        self.mode() == GlitchDrumMode::Bent
     }
 }
 
-impl SavedObject for GlitchDrumSettings {
-    fn from_data(data: &Data) -> GlitchDrumSettings {
-        GlitchDrumSettings {
+impl SavedObject for GlitchDrumOscillators {
+    fn from_data(data: &Data) -> GlitchDrumOscillators {
+        GlitchDrumOscillators {
             mode: Chosen::read(&MODE, data),
             source: Chosen::read(&SOURCE, data),
             harmonics: Whole::read(&HARMONICS, data),
@@ -217,8 +219,8 @@ impl SavedObject for GlitchDrumSettings {
         part_data(spec::GLITCH_DRUM, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<GlitchDrumSettings, ()>> {
-        type Drum = GlitchDrumSettings;
+    fn tabs(&self) -> Vec<Tab<GlitchDrumOscillators, ()>> {
+        type Drum = GlitchDrumOscillators;
         let tone = vec![
             self.mode.row(|drum: &Drum| &drum.mode, Drum::set_mode),
             self.source.row(|drum: &Drum| &drum.source, Drum::set_source),
@@ -247,8 +249,8 @@ impl SavedObject for GlitchDrumSettings {
     }
 }
 
-impl OscillatorSettings for GlitchDrumSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for GlitchDrumOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 }
@@ -270,17 +272,17 @@ mod tests {
                 (spec::DECAY, Data::whole(decay)),
             ],
         );
-        a_round_trip_keeps_what_is_set::<GlitchDrumSettings>(&metal);
+        a_round_trip_keeps_what_is_set::<GlitchDrumOscillators>(&metal);
         let defaults = part_of(spec::GLITCH_DRUM, &[(spec::MODE, Data::text(spec::BENT))]);
         assert_eq!(
-            GlitchDrumSettings::from_data(&defaults).to_data(),
+            GlitchDrumOscillators::from_data(&defaults).to_data(),
             part_of(spec::GLITCH_DRUM, &[])
         );
     }
 
     #[test]
     fn glitch_drums_decay_refuses_a_time_past_its_longest() {
-        let mut drum = GlitchDrumSettings::from_data(&part_of(spec::GLITCH_DRUM, &[]));
+        let mut drum = GlitchDrumOscillators::from_data(&part_of(spec::GLITCH_DRUM, &[]));
         let longest = super::super::LONGEST_DECAY_MS;
         assert!(drum.set_decay(Some(longest)).is_ok());
         assert!(drum.set_decay(Some(longest + 1)).is_err());

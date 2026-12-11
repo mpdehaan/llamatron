@@ -14,16 +14,16 @@ use super::{OSCILLATORS, PLAYED};
 use crate::constants::spec;
 use crate::settings::part_data;
 use crate::synth::oscillators::{
-    column, oscillators_tab, text, OscillatorPart, OscillatorSettings,
+    column, oscillators_tab, text, CompiledOscillators, OscillatorSettings,
 };
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct BasicSettings {
+pub struct BasicOscillators {
     /// The oscillators the part plays, its own or those it starts with, at least as many as it plays.
     oscillators: Vec<BasicOscillator>,
 }
 
-impl BasicSettings {
+impl BasicOscillators {
     /// The oscillators it plays, its first alone.
     pub fn played(&self) -> &[BasicOscillator] {
         &self.oscillators[..PLAYED]
@@ -39,8 +39,8 @@ impl BasicSettings {
     }
 }
 
-impl SavedObject for BasicSettings {
-    fn from_data(data: &Data) -> BasicSettings {
+impl SavedObject for BasicOscillators {
+    fn from_data(data: &Data) -> BasicOscillators {
         let own = data.get(OSCILLATORS.key).and_then(Data::as_list);
         let starting = OSCILLATORS.default.to_data();
         let items = own.or(starting.as_list()).unwrap_or_default();
@@ -49,7 +49,7 @@ impl SavedObject for BasicSettings {
         while oscillators.len() < PLAYED {
             oscillators.push(BasicOscillator::unset());
         }
-        BasicSettings { oscillators }
+        BasicOscillators { oscillators }
     }
 
     fn to_data(&self) -> Data {
@@ -59,14 +59,14 @@ impl SavedObject for BasicSettings {
         part_data(spec::BASIC, written)
     }
 
-    fn tabs(&self) -> Vec<Tab<BasicSettings, ()>> {
+    fn tabs(&self) -> Vec<Tab<BasicOscillators, ()>> {
         let columns = self.played().iter().enumerate().map(|(place, oscillator)| {
             let number = place + 1;
             let heading = named(text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, number.into())]);
             let rows = oscillator.rows(
                 number,
-                move |basic: &BasicSettings| &basic.oscillators[place],
-                move |basic: &mut BasicSettings| &mut basic.oscillators[place],
+                move |basic: &BasicOscillators| &basic.oscillators[place],
+                move |basic: &mut BasicOscillators| &mut basic.oscillators[place],
             );
             column(Some(&heading), rows)
         });
@@ -74,8 +74,8 @@ impl SavedObject for BasicSettings {
     }
 }
 
-impl OscillatorSettings for BasicSettings {
-    fn compiled(&self, _rate: f64) -> OscillatorPart {
+impl OscillatorSettings for BasicOscillators {
+    fn compiled(&self, _rate: f64) -> CompiledOscillators {
         super::compiled(self)
     }
 }
@@ -97,13 +97,13 @@ mod tests {
             (spec::DETUNE, Data::whole(cents)),
             (spec::LEVEL, Data::whole(quieter)),
         ]);
-        a_round_trip_keeps_what_is_set::<BasicSettings>(&listed(vec![detuned_pulse]));
+        a_round_trip_keeps_what_is_set::<BasicOscillators>(&listed(vec![detuned_pulse]));
         let full = 100;
         let starting_saw = Data::map_of(vec![
             (spec::WAVEFORM, Data::text(spec::SAW)),
             (spec::LEVEL, Data::whole(full)),
         ]);
-        let starting = BasicSettings::from_data(&listed(vec![starting_saw]));
+        let starting = BasicOscillators::from_data(&listed(vec![starting_saw]));
         assert_eq!(starting.to_data(), part_of(spec::BASIC, &[]));
     }
 

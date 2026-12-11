@@ -13,7 +13,7 @@ use crate::constants::file_format::{LFO_RESTARTS, LFO_SHAPES};
 use crate::constants::spec;
 use crate::synth::constants::part_values;
 use crate::synth::speeds as speed;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
+use crate::{Condition, Control, Layout, LayoutItem, MatrixOffers, Part, Preset, Read, Setting};
 
 pub static SHAPE: Setting = Setting {
     shown: Some(text::MSG_SHORT_SHAPE),
@@ -121,6 +121,6 @@ pub static LFO: Part = Part {
     ]),
     starts_on: &[],
     // The LFO's value to read, and its rate to move.
-    offers: Offers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
+    offers: MatrixOffers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
     unhooks: &[],
 };

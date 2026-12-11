@@ -13,7 +13,7 @@ pub use self::settings::MultimodeFilter;
 pub use self::sound::*;
 use super::{text, FilterMode};
 use crate::constants::spec;
-use crate::{Layout, Offers, Part};
+use crate::{Layout, MatrixOffers, Part};
 
 pub static MODE: SettingDeclaration<ChoiceKind<FilterMode>> = SettingDeclaration::new(
     spec::MODE,
@@ -28,6 +28,6 @@ pub static MULTIMODE: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

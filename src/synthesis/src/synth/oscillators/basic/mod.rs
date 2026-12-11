@@ -14,7 +14,7 @@ use self::oscillator::OscillatorWave;
 pub use self::sound::*;
 use super::text;
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting, Unit};
+use crate::{Control, Layout, MatrixOffers, Part, Preset, Setting, Unit};
 
 pub static OSCILLATORS: Setting = Setting::new(
     spec::OSCILLATORS,
@@ -79,7 +79,7 @@ pub static BASIC: Part = Part {
     layout: Layout::Object,
     starts_on: &[],
     // One oscillator's sources and destinations, and its Level.
-    offers: Offers {
+    offers: MatrixOffers {
         sources: super::ONE_OSCILLATOR.sources,
         destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE, spec::LEVEL],
     },

@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_tests::sounds::{settings, DRUMS_FROM};
@@ -36,7 +36,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
-        (SoundSetting::ENGINE, Data::text(engine)),
+        (SoundWords::ENGINE, Data::text(engine)),
         (LFOS, Data::List(vec![snail_slot])),
         (spec::MATRIX, Data::List(routes.to_vec())),
     ]);
@@ -92,7 +92,7 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
 #[test]
 fn every_source_moves_a_snails_weighting() {
     let (control, full) = (74, 100);
-    let heard = route(spec::LFO1_SLOW_Y, file_format::PartSetting::CUTOFF, full);
+    let heard = route(spec::LFO1_SLOW_Y, file_format::PartWords::CUTOFF, full);
     let unmoved =
         slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
     for source in [

@@ -19,15 +19,15 @@ pub const MOST_STEPS: i64 = 8;
 pub const MOST_INTERVAL: i64 = 24;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Arpeggio {
+pub struct ChipArpeggio {
     own: Option<Vec<i64>>,
 }
 
-impl Arpeggio {
+impl ChipArpeggio {
     /// The arpeggio as the data holds it, each step a whole number; nothing where the data leaves it out.
-    pub fn read(data: &Data) -> Arpeggio {
+    pub fn read(data: &Data) -> ChipArpeggio {
         let steps = data.get(ARPEGGIO.key).and_then(Data::as_list);
-        Arpeggio { own: steps.map(|steps| steps.iter().filter_map(Data::as_i64).collect()) }
+        ChipArpeggio { own: steps.map(|steps| steps.iter().filter_map(Data::as_i64).collect()) }
     }
 
     /// The steps it holds, else none.
@@ -59,7 +59,7 @@ impl Arpeggio {
     /// The arpeggio's row, its steps typed in a prompt, reading it in the object through `get` and storing it through
     /// the object's setter.
     pub fn row<O: 'static>(
-        get: fn(&O) -> &Arpeggio,
+        get: fn(&O) -> &ChipArpeggio,
         set: fn(&mut O, Option<Vec<i64>>) -> Result<(), Refusal>,
     ) -> SettingRow<O, ()> {
         let value = ValueAccess::of(

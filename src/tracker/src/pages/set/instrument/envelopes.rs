@@ -4,7 +4,7 @@
 //! The Envelopes tab.
 
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
@@ -52,6 +52,6 @@ impl InstrumentEditor {
     }
 
     fn filter_unhooks_env2(sound: &Sound) -> bool {
-        sound.part_unhooks(SoundSetting::FILTER, spec::DISCONNECT_FILTER)
+        sound.part_unhooks(SoundWords::FILTER, spec::DISCONNECT_FILTER)
     }
 }

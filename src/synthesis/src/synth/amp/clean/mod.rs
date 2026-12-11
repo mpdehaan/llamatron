@@ -12,7 +12,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub use self::settings::CleanAmp;
 use super::text;
 use crate::constants::spec;
-use crate::{declared, Layout, Offers, Part};
+use crate::{declared, Layout, MatrixOffers, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
 pub static RESPONSE: SettingDeclaration<WholeKind> =
@@ -26,7 +26,7 @@ pub static CLEAN: Part = Part {
     settings: &[],
     layout: Layout::Object,
     starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -36,7 +36,7 @@ mod tests {
 
     use super::*;
     use crate::synth::amp::testing::{amp, loudest, FULL, LINEAR};
-    use crate::synth::amp::{compiled, AmpState, Opening};
+    use crate::synth::amp::{compiled, AmpLevel, AmpState};
 
     /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
     #[test]
@@ -55,7 +55,7 @@ mod tests {
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        let opening = Opening { level: half, moved: 1.0 };
+        let opening = AmpLevel { level: half, moved: 1.0 };
         let mut state = AmpState::default();
         let linear = amp(spec::CLEAN, LINEAR, 0);
         assert_eq!(linear.process(&mut state, signal, opening), signal * half);

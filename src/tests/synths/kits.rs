@@ -16,7 +16,7 @@ use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAcc
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
-use llamatron_synthesis::constants::file_format::{KitVoiceSetting, SoundSetting};
+use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
@@ -48,7 +48,7 @@ struct Heard {
 }
 
 fn a_kit() -> Data {
-    settings(&[(SoundSetting::ENGINE, Data::text(spec::KIT))])
+    settings(&[(SoundWords::ENGINE, Data::text(spec::KIT))])
 }
 
 /// The editor of a kit's voice, which stores a value through one of the voice's rows.
@@ -245,11 +245,11 @@ fn brightness(samples: &[f32]) -> f64 {
 /// A sound of an engine, with a low-pass filter far down its range in the Filter slot where asked.
 fn drums_of(engine: &str, filter: Option<&str>) -> Data {
     let dark_cutoff = 300;
-    let mut pairs = vec![(SoundSetting::ENGINE, Data::text(engine))];
+    let mut pairs = vec![(SoundWords::ENGINE, Data::text(engine))];
     if let Some(kind) = filter {
         let filtered =
             settings(&[(spec::TYPE, Data::text(kind)), (spec::CUTOFF, Data::Whole(dark_cutoff))]);
-        pairs.push((SoundSetting::FILTER, filtered));
+        pairs.push((SoundWords::FILTER, filtered));
     }
     settings(&pairs)
 }
@@ -283,7 +283,7 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
     let none = settings(&[(spec::TYPE, Data::text(spec::NONE))]);
     let plain = drums_of(spec::DRUM, None);
     let enveloped = [
-        (SoundSetting::ENGINE, Data::text(spec::DRUM)),
+        (SoundWords::ENGINE, Data::text(spec::DRUM)),
         (ENVELOPES, Data::List(vec![envelope, none.clone(), none])),
     ];
     let whole = heard(&plain, &[(FIRST, GmDrum::KICK)]);
@@ -299,8 +299,7 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
 #[test]
 fn a_kits_amp_colors_the_whole_kit_at_once() {
     let driven_amp = settings(&[(spec::TYPE, Data::text(spec::TRANSISTOR))]);
-    let driven =
-        settings(&[(SoundSetting::ENGINE, Data::text(spec::KIT)), (spec::AMP, driven_amp)]);
+    let driven = settings(&[(SoundWords::ENGINE, Data::text(spec::KIT)), (spec::AMP, driven_amp)]);
     let kick = [(FIRST, GmDrum::KICK)];
     let snare = [(FIRST, GmDrum::SNARE)];
     let both = [(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)];
@@ -323,7 +322,7 @@ fn a_kits_amp_colors_the_whole_kit_at_once() {
 #[test]
 fn a_voice_panned_to_a_side_is_heard_there_alone() {
     let hard_left = -50;
-    let panned = with_setting(&a_kit(), KICK, KitVoiceSetting::PAN, Data::Whole(hard_left));
+    let panned = with_setting(&a_kit(), KICK, KitVoiceWords::PAN, Data::Whole(hard_left));
     let kick = heard(&panned, &[(FIRST, GmDrum::KICK)]);
     assert!(loudest(&kick.right) < SILENT);
     assert!(loudest(&kick.left) > SILENT);

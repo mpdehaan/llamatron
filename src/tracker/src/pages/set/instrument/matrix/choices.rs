@@ -131,10 +131,10 @@ fn envelope_type(sound: &Sound, part: &str) -> Option<&'static str> {
     entry.part.map(|part| part.shown_name)
 }
 
-fn every_static(offers: llamatron_synthesis::Offers) -> Vec<&'static str> {
+fn every_static(offers: llamatron_synthesis::MatrixOffers) -> Vec<&'static str> {
     offers.sources.iter().chain(offers.destinations).copied().collect()
 }
 
-fn every_name(offers: llamatron_synthesis::Offers) -> Vec<String> {
+fn every_name(offers: llamatron_synthesis::MatrixOffers) -> Vec<String> {
     every_static(offers).into_iter().map(str::to_string).collect()
 }

@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
-use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::Row;
@@ -64,7 +64,7 @@ fn value_at(row: Option<&[Data]>, step: usize) -> Option<&Data> {
 }
 
 fn sound_of(voice: &Data) -> Result<i64, InvalidValue> {
-    let sound = voice.get(KitVoiceSetting::SOUND).and_then(Data::as_i64);
+    let sound = voice.get(KitVoiceWords::SOUND).and_then(Data::as_i64);
     let sound = sound.filter(|sound| (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(sound));
     sound.ok_or_else(|| {
         let words = [(fill::DATA, voice.into())];
@@ -105,7 +105,7 @@ impl SoundHits {
     fn to_data(&self) -> Data {
         let velocities = self.row(|hit| Data::whole(hit.velocity), &Data::Null);
         let mut pairs =
-            vec![(KitVoiceSetting::SOUND, Data::whole(self.sound)), (Row::VELOCITY, velocities)];
+            vec![(KitVoiceWords::SOUND, Data::whole(self.sound)), (Row::VELOCITY, velocities)];
         let hits = || self.steps.iter().flatten();
         if hits().any(|hit| hit.accent) {
             let accents = self.row(|hit| Data::Bool(hit.accent), &Data::Bool(false));

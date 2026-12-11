@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Oh3's preset: the whole sound an instrument starts with when it plays Oh3.
 
-use crate::constants::file_format::{FilterSharing, SoundSetting};
+use crate::constants::file_format::{FilterSharing, SoundWords};
 use crate::constants::spec::{self, EFFECT, EFFECTS, FILTER_SHARING, OSCILLATORS};
 use crate::Preset;
 
 pub static PRESET: Preset = Preset::Map(&[
     (spec::VOICES, Preset::Whole(1)),
-    (SoundSetting::LEGATO, Preset::Flag(true)),
+    (SoundWords::LEGATO, Preset::Flag(true)),
     (spec::GLIDE, Preset::Whole(60)),
     (FILTER_SHARING, Preset::Text(FilterSharing::PER_NOTE)),
     (
@@ -45,7 +45,7 @@ pub static PRESET: Preset = Preset::Map(&[
         ]),
     ),
     (
-        SoundSetting::FILTER,
+        SoundWords::FILTER,
         Preset::Map(&[
             (spec::TYPE, Preset::Text(spec::DIODE)),
             (spec::CUTOFF, Preset::Whole(400)),

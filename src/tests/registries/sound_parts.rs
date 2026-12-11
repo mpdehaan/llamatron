@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::{
-    SoundSetting, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
+    SoundWords, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
 };
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
@@ -57,7 +57,7 @@ fn written_type(spec: &Data, part: &str) -> String {
 fn registered(part: &str) -> BTreeSet<&'static str> {
     match part {
         OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
-        SoundSetting::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
+        SoundWords::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
         envelope if envelope.starts_with(test_names::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
@@ -69,7 +69,7 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
 /// The sound of the basic engine with a part set to a type, the other envelope slots ADSRs.
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
-    let engine = (SoundSetting::ENGINE, Data::text(spec::BASIC));
+    let engine = (SoundWords::ENGINE, Data::text(spec::BASIC));
     if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         let slots = (0..ENVELOPE_SLOTS)
@@ -129,7 +129,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     for name in offered.iter().filter(|name| **name != spec::NONE) {
         let effect = settings(&[(EFFECT, Data::text(name))]);
         let written_spec = spec_of(settings(&[
-            (SoundSetting::ENGINE, Data::text(spec::BASIC)),
+            (SoundWords::ENGINE, Data::text(spec::BASIC)),
             (EFFECTS, list(vec![effect])),
         ]));
         let written = written_spec

@@ -12,7 +12,7 @@ use llamatron_core::units::share;
 use super::{AMP_CHARACTER, RESPONSE};
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::amp::{amp_layout, AmpKind, AmpPart};
+use crate::synth::amp::{amp_layout, AmpCircuit, CompiledAmp};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CleanAmp {
@@ -21,9 +21,9 @@ pub struct CleanAmp {
 
 impl CleanAmp {
     /// The Amp as the voice, or a mixer holding it open, plays it.
-    pub fn compiled(&self) -> AmpPart {
-        AmpPart::of(
-            AmpKind::Clean,
+    pub fn compiled(&self) -> CompiledAmp {
+        CompiledAmp::of(
+            AmpCircuit::Clean,
             share(self.get(&RESPONSE)),
             0.0,
             share(self.get(&AMP_CHARACTER)),

@@ -23,7 +23,7 @@ use llamatron_model::schema::tables::limits::MIN_DEGREE;
 use llamatron_model::schema::tables::pattern_rows::{RowDescription, ROW_DESCRIPTIONS};
 use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::reprs;
-use llamatron_synthesis::constants::file_format::LfoSetting;
+use llamatron_synthesis::constants::file_format::LfoWords;
 
 pub use self::drawing::GridView;
 pub use self::edits::{RowEdit, RowQuestion};
@@ -137,7 +137,7 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
         }
         RowSection::UseDraws => draw_rows(),
         RowSection::StopWhen => statements(StepStatement::STOP),
-        RowSection::RestartWhen => statements(LfoSetting::RESTART),
+        RowSection::RestartWhen => statements(LfoWords::RESTART),
         RowSection::MuteWhen => statements(TrackSetting::MUTE),
     }
 }
@@ -337,7 +337,7 @@ impl<'a> Rows<'a> {
             return !self.is_note(step) || !chorded;
         }
         if let Some((kind, place)) = Self::statement_place(name) {
-            if kind == LfoSetting::RESTART && step == 0 {
+            if kind == LfoWords::RESTART && step == 0 {
                 return true;
             }
             if place == 0 {

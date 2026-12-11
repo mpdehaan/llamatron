@@ -25,20 +25,22 @@ pub(crate) mod right;
 pub mod voice;
 pub mod voice_list;
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::effects::chain::EffectChain;
 use llamatron_synthesis::effects::knobs::UNMOVED;
-use llamatron_synthesis::synth::amp::{AmpState, Opening};
+use llamatron_synthesis::synth::amp::{AmpLevel, AmpState};
 use llamatron_synthesis::synth::envelopes::{
     EnvelopeMemory, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{FilterMoves, ENVELOPE_OCTAVES};
+use llamatron_synthesis::synth::filters::{FilterModulation, ENVELOPE_OCTAVES};
 use llamatron_synthesis::synth::low_pass_gate::GateStart;
-use llamatron_synthesis::synth::matrix::{KnobRoute, Moved, Sources};
+use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
-use llamatron_synthesis::synth::oscillators::{self, Moves, SampledNote, OWN_OSCILLATORS};
+use llamatron_synthesis::synth::oscillators::{
+    self, OscillatorModulation, SampledNote, OWN_OSCILLATORS,
+};
 
 use crate::engine::safety::is_runaway;
 use crate::instrument::patch::glide::Glide;
@@ -104,7 +106,7 @@ pub struct Patch {
     pub playing: VoiceList,
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
-    pub spent: Vec<Hit>,
+    pub spent: Vec<HitSamples>,
     /// What the instrument's last block came to, and how long it took, in seconds.
     pub worked: Worked,
     pub work_seconds: f64,
@@ -422,7 +424,7 @@ impl Patch {
             std::array::from_fn(|place| levels[place] * velocity_of[place])
         };
         let mut sources =
-            Sources { velocity: voice.level, random: voice.random, ..Sources::default() };
+            SourceValues { velocity: voice.level, random: voice.random, ..SourceValues::default() };
         // The CCs the matrix reads, as their last messages left them, for the chunk ahead.
         for (place, number) in modular.matrix.controls.iter().enumerate() {
             sources.controls[place] = self.controls[*number as usize];
@@ -465,7 +467,7 @@ impl Patch {
                 }
             }
             let moved = if modular.matrix.routes.is_empty() {
-                Moved::default()
+                DestinationSums::default()
             } else {
                 modular.matrix.moved(&sources)
             };
@@ -486,7 +488,7 @@ impl Patch {
                 moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
             });
             reach = reach.max(bend + osc_pitch.iter().fold(0.0, |most: f64, each| most.max(*each)));
-            let moves = Moves {
+            let moves = OscillatorModulation {
                 pitch: bend,
                 width: moved.pulse_width,
                 interval: moved.interval,
@@ -548,14 +550,14 @@ impl Patch {
                     let gate_note = voice.gate_note(sample, moved.cutoff, light);
                     let gated = gate.process(&mut voice.gates[AMP_GATE], wave, gate_note);
                     if modular.env1_to_amp {
-                        let opening = Opening { level: env1_opening, moved: moved_amp };
+                        let opening = AmpLevel { level: env1_opening, moved: moved_amp };
                         modular.amp.process(&mut voice.amp, gated, opening)
                     } else {
                         gated * moved_amp
                     }
                 }
                 None => {
-                    let opening = Opening { level: opening, moved: moved_amp };
+                    let opening = AmpLevel { level: opening, moved: moved_amp };
                     modular.voice_amp(&mut voice.amp, wave, opening)
                 }
             };
@@ -568,7 +570,7 @@ impl Patch {
                     env2: sources.envelopes[ENV2_PLACE],
                     note,
                     sample,
-                    opening: Opening { level: opening, moved: moved_amp },
+                    opening: AmpLevel { level: opening, moved: moved_amp },
                 };
                 channel.buffer[offset + place] += right_stage(modular, voice, &side) as f32;
             }
@@ -790,7 +792,7 @@ struct EnvelopesRead {
 #[derive(Clone, Copy)]
 struct Unfiltered<'m> {
     wave: f64,
-    moved: &'m Moved,
+    moved: &'m DestinationSums,
     env2: f64,
     at: usize,
     is_newest: bool,
@@ -832,7 +834,7 @@ fn filter_stage(modular: &mut Modular, voice: &mut Voice, unfiltered: Unfiltered
     };
     let octaves = moved.cutoff + cutoff_octaves(modular, voice, env2);
     if modular.own_filter {
-        let moves = FilterMoves { octaves, resonance: moved.resonance };
+        let moves = FilterModulation { octaves, resonance: moved.resonance };
         return filter.process(&mut voice.filter, wave, moves);
     }
     if is_newest {
@@ -861,12 +863,12 @@ fn cutoff_octaves(modular: &Modular, voice: &Voice, env2: f64) -> f64 {
 /// A sample of a stereo instrument's right channel, and what the left one worked out that it shares.
 struct RightSide<'m> {
     wave: f64,
-    moved: &'m Moved,
+    moved: &'m DestinationSums,
     lit: [f64; ENVELOPE_COUNT],
     env2: f64,
     note: NoteTime,
     sample: i64,
-    opening: Opening,
+    opening: AmpLevel,
 }
 
 /// The right channel through a filter, a gate and an amp like the left's, with memories of their own.
@@ -878,7 +880,7 @@ fn right_stage(modular: &Modular, voice: &mut Voice, side: &RightSide<'_>) -> f6
         wave = gate.process(&mut voice.right_gates[FILTER_GATE], wave, gate_note);
     } else if let (Some(filter), true) = (&modular.filter, modular.own_filter) {
         let octaves = side.moved.cutoff + cutoff_octaves(modular, voice, side.env2);
-        let moves = FilterMoves { octaves, resonance: side.moved.resonance };
+        let moves = FilterModulation { octaves, resonance: side.moved.resonance };
         wave = filter.process(&mut voice.right_filter, wave, moves);
     }
     let Some(gate) = &modular.gates[AMP_GATE] else {
