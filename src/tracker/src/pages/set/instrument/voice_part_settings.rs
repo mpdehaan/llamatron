@@ -263,7 +263,7 @@ pub(in crate::pages::set) struct VoicePartRef {
 }
 
 /// A voice part as its type's editor edits it: the owner's sound, the editor, the part's data, and what the part stands
-/// on, its engine's preset's part of its type.
+/// on, its engine's part config's part of its type.
 struct EditedVoicePart {
     sound: Sound,
     editor: SavedObjectAccess,

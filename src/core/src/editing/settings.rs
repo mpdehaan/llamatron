@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An object's settings: the one store of the values an object is set to, a private field of its object, read and
 //! written only through each setting's key. A store may stand on values other than its keys' defaults, such as a synth
-//! part's in its engine's preset: a setting it leaves out then plays the value given.
+//! part's in its engine's part config: a setting it leaves out then plays the value given.
 
 use crate::data::Data;
 use crate::editing::kind::ValueKind;
@@ -44,7 +44,7 @@ impl Settings {
         Settings { values: pairs.iter().filter_map(named).collect(), starts: Vec::new() }
     }
 
-    /// The store standing on another's values, such as a part's in its engine's preset: a setting it leaves out plays
+    /// The store standing on another's values, such as a part's in its engine's part config: a setting it leaves out plays
     /// the value the other holds, and a value equal to that is the one its file leaves out.
     pub fn over(self, starts: Settings) -> Settings {
         Settings { starts: starts.values, ..self }
@@ -117,7 +117,7 @@ mod tests {
     use crate::editing::kinds::whole::WholeKind;
 
     const LEVEL_DEFAULT: i64 = 5;
-    const LEVEL_IN_PRESET: i64 = 2;
+    const LEVEL_IN_PART_CONFIG: i64 = 2;
     const LEVEL_HIGHEST: i64 = 10;
 
     /// The made-up settings' words in their data.
@@ -135,17 +135,18 @@ mod tests {
         [LEVEL_NAME, DEPTH_NAME].into_iter()
     }
 
-    /// A store standing on a preset plays the preset's value where it leaves the setting out, and keeps as its own a
-    /// value equal to its key's default where the preset's differs.
+    /// A store standing on a part config plays the part config's value where it leaves the setting out, and keeps as its own a
+    /// value equal to its key's default where the part config's differs.
     #[test]
-    fn a_store_over_a_preset_plays_the_preset_and_keeps_a_value_equal_to_the_default() {
-        let preset = Data::map_of(vec![(LEVEL_NAME, Data::whole(LEVEL_IN_PRESET))]);
+    fn a_store_over_a_part_config_plays_the_part_config_and_keeps_a_value_equal_to_the_default() {
+        let part_config = Data::map_of(vec![(LEVEL_NAME, Data::whole(LEVEL_IN_PART_CONFIG))]);
         let empty = Data::map_of(Vec::new());
-        let mut settings = Settings::read(&empty, names()).over(Settings::read(&preset, names()));
-        assert_eq!(settings.get(&LEVEL), LEVEL_IN_PRESET);
+        let mut settings =
+            Settings::read(&empty, names()).over(Settings::read(&part_config, names()));
+        assert_eq!(settings.get(&LEVEL), LEVEL_IN_PART_CONFIG);
         assert_eq!(settings.set(&LEVEL, Some(LEVEL_DEFAULT)), Ok(()));
         assert_eq!(settings.own(&LEVEL), Some(LEVEL_DEFAULT));
-        assert_eq!(settings.start(&LEVEL), LEVEL_IN_PRESET);
+        assert_eq!(settings.start(&LEVEL), LEVEL_IN_PART_CONFIG);
     }
 
     /// A store keeps the order its data wrote its values in, and a value set again stays in its place.

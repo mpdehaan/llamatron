@@ -69,7 +69,7 @@ impl Sound {
         }
     }
 
-    /// A part as the sound holds it: its own, or its engine's preset's.
+    /// A part as the sound holds it: its own, or its engine's part config's.
     pub fn part(&self, part: &str) -> Data {
         self.synth.part(part)
     }

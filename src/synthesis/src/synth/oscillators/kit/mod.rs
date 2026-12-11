@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
-pub mod preset;
+pub mod part_config;
 mod settings;
 
 use llamatron_core::data::Data;
@@ -21,7 +21,7 @@ pub use self::settings::{Kit, KitVoiceSettings};
 use super::text;
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
-use crate::{declared, MatrixOffers, Part, Preset};
+use crate::{declared, MatrixOffers, Part, PartConfig};
 
 /// A voice's level where it has none of its own, in percent.
 pub const DEFAULT_LEVEL: i64 = 100;
@@ -54,119 +54,135 @@ pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 )
 .defaulting_to(GmDrum::KICK);
 
-const fn machine(name: &'static str) -> (&'static str, Preset) {
-    (spec::MACHINE, Preset::Text(name))
+const fn machine(name: &'static str) -> (&'static str, PartConfig) {
+    (spec::MACHINE, PartConfig::Text(name))
 }
 
-const fn note(number: i64) -> (&'static str, Preset) {
-    (KitVoiceWords::NOTE, Preset::Whole(number))
+const fn note(number: i64) -> (&'static str, PartConfig) {
+    (KitVoiceWords::NOTE, PartConfig::Whole(number))
 }
 
-const fn knobs(numbers: &'static [Preset]) -> (&'static str, Preset) {
-    (spec::KNOBS, Preset::List(numbers))
+const fn knobs(numbers: &'static [PartConfig]) -> (&'static str, PartConfig) {
+    (spec::KNOBS, PartConfig::List(numbers))
 }
 
-const fn pan(amount: i64) -> (&'static str, Preset) {
-    (KitVoiceWords::PAN, Preset::Whole(amount))
+const fn pan(amount: i64) -> (&'static str, PartConfig) {
+    (KitVoiceWords::PAN, PartConfig::Whole(amount))
 }
 
-const CHOKED: (&str, Preset) = (spec::CHOKE, Preset::Whole(HATS_CHOKE));
+const CHOKED: (&str, PartConfig) = (spec::CHOKE, PartConfig::Whole(HATS_CHOKE));
 
 /// The Pitch, Decay, Color, Shape and Sweep of the voices that share a machine.
-const CLOSED_HAT: &[Preset] = &[
-    Preset::Whole(84),
-    Preset::Whole(14),
-    Preset::Whole(72),
-    Preset::Whole(64),
-    Preset::Whole(64),
+const CLOSED_HAT: &[PartConfig] = &[
+    PartConfig::Whole(84),
+    PartConfig::Whole(14),
+    PartConfig::Whole(72),
+    PartConfig::Whole(64),
+    PartConfig::Whole(64),
 ];
-const OPEN_HAT: &[Preset] = &[
-    Preset::Whole(80),
-    Preset::Whole(84),
-    Preset::Whole(72),
-    Preset::Whole(64),
-    Preset::Whole(64),
+const OPEN_HAT: &[PartConfig] = &[
+    PartConfig::Whole(80),
+    PartConfig::Whole(84),
+    PartConfig::Whole(72),
+    PartConfig::Whole(64),
+    PartConfig::Whole(64),
 ];
-const LOW_TOM: &[Preset] = &[
-    Preset::Whole(36),
-    Preset::Whole(64),
-    Preset::Whole(40),
-    Preset::Whole(64),
-    Preset::Whole(40),
+const LOW_TOM: &[PartConfig] = &[
+    PartConfig::Whole(36),
+    PartConfig::Whole(64),
+    PartConfig::Whole(40),
+    PartConfig::Whole(64),
+    PartConfig::Whole(40),
 ];
-const MID_TOM: &[Preset] = &[
-    Preset::Whole(60),
-    Preset::Whole(60),
-    Preset::Whole(40),
-    Preset::Whole(64),
-    Preset::Whole(40),
+const MID_TOM: &[PartConfig] = &[
+    PartConfig::Whole(60),
+    PartConfig::Whole(60),
+    PartConfig::Whole(40),
+    PartConfig::Whole(64),
+    PartConfig::Whole(40),
 ];
-const HIGH_TOM: &[Preset] = &[
-    Preset::Whole(84),
-    Preset::Whole(56),
-    Preset::Whole(40),
-    Preset::Whole(64),
-    Preset::Whole(40),
+const HIGH_TOM: &[PartConfig] = &[
+    PartConfig::Whole(84),
+    PartConfig::Whole(56),
+    PartConfig::Whole(40),
+    PartConfig::Whole(64),
+    PartConfig::Whole(40),
 ];
 
 /// What each voice starts as, in order. Every hit has one peak, so the levels are what balances the kit to the ear
 /// (.claude/notes/synthesis/QUALITY_RESEARCH.md, 9.8).
-static STARTING_VOICES: [Preset; VOICE_COUNT] = [
-    Preset::Map(&[machine(spec::KICK), note(GmDrum::KICK), (spec::LEVEL, Preset::Whole(100))]),
-    Preset::Map(&[
+static STARTING_VOICES: [PartConfig; VOICE_COUNT] = [
+    PartConfig::Map(&[
         machine(spec::KICK),
-        (spec::KICK_MODEL, Preset::Text(spec::HARD)),
-        note(GmDrum::KICK_2),
-        (spec::LEVEL, Preset::Whole(92)),
+        note(GmDrum::KICK),
+        (spec::LEVEL, PartConfig::Whole(100)),
     ]),
-    Preset::Map(&[machine(spec::SNARE), note(GmDrum::SNARE), (spec::LEVEL, Preset::Whole(68))]),
-    Preset::Map(&[
+    PartConfig::Map(&[
+        machine(spec::KICK),
+        (spec::KICK_MODEL, PartConfig::Text(spec::HARD)),
+        note(GmDrum::KICK_2),
+        (spec::LEVEL, PartConfig::Whole(92)),
+    ]),
+    PartConfig::Map(&[
+        machine(spec::SNARE),
+        note(GmDrum::SNARE),
+        (spec::LEVEL, PartConfig::Whole(68)),
+    ]),
+    PartConfig::Map(&[
         machine(spec::KARPLUS),
         note(GmDrum::HIGH_CONGA),
-        (spec::LEVEL, Preset::Whole(68)),
+        (spec::LEVEL, PartConfig::Whole(68)),
     ]),
-    Preset::Map(&[
+    PartConfig::Map(&[
         machine(spec::TOM),
         note(GmDrum::LOW_TOM),
         knobs(LOW_TOM),
         pan(LEFT_TOM_PAN),
-        (spec::LEVEL, Preset::Whole(88)),
+        (spec::LEVEL, PartConfig::Whole(88)),
     ]),
-    Preset::Map(&[
+    PartConfig::Map(&[
         machine(spec::TOM),
         note(GmDrum::MID_TOM),
         knobs(MID_TOM),
-        (spec::LEVEL, Preset::Whole(88)),
+        (spec::LEVEL, PartConfig::Whole(88)),
     ]),
-    Preset::Map(&[
+    PartConfig::Map(&[
         machine(spec::TOM),
         note(GmDrum::HIGH_TOM),
         knobs(HIGH_TOM),
         pan(RIGHT_TOM_PAN),
-        (spec::LEVEL, Preset::Whole(88)),
+        (spec::LEVEL, PartConfig::Whole(88)),
     ]),
-    Preset::Map(&[
+    PartConfig::Map(&[
         machine(spec::HATS),
         note(GmDrum::CLOSED_HAT),
         knobs(CLOSED_HAT),
         CHOKED,
-        (spec::LEVEL, Preset::Whole(60)),
+        (spec::LEVEL, PartConfig::Whole(60)),
     ]),
-    Preset::Map(&[
+    PartConfig::Map(&[
         machine(spec::HATS),
         note(GmDrum::OPEN_HAT),
         knobs(OPEN_HAT),
         CHOKED,
-        (spec::LEVEL, Preset::Whole(48)),
+        (spec::LEVEL, PartConfig::Whole(48)),
     ]),
-    Preset::Map(&[machine(spec::RIM), note(GmDrum::RIM), (spec::LEVEL, Preset::Whole(60))]),
-    Preset::Map(&[machine(spec::CLAP), note(GmDrum::CLAP), (spec::LEVEL, Preset::Whole(68))]),
-    Preset::Map(&[machine(spec::COWBELL), note(GmDrum::COWBELL), (spec::LEVEL, Preset::Whole(44))]),
+    PartConfig::Map(&[machine(spec::RIM), note(GmDrum::RIM), (spec::LEVEL, PartConfig::Whole(60))]),
+    PartConfig::Map(&[
+        machine(spec::CLAP),
+        note(GmDrum::CLAP),
+        (spec::LEVEL, PartConfig::Whole(68)),
+    ]),
+    PartConfig::Map(&[
+        machine(spec::COWBELL),
+        note(GmDrum::COWBELL),
+        (spec::LEVEL, PartConfig::Whole(44)),
+    ]),
 ];
 
 /// The voices a kit starts with, as its part's data lists them.
 pub fn starting_voices() -> Data {
-    Preset::List(&STARTING_VOICES).to_data()
+    PartConfig::List(&STARTING_VOICES).to_data()
 }
 
 pub static KIT: Part = Part {
@@ -187,7 +203,7 @@ mod tests {
     fn each_voice_has_a_name_and_starts_on_the_note_of_its_sound() {
         let mut notes = Vec::new();
         for voice in STARTING_VOICES {
-            let note = voice.get(KitVoiceWords::NOTE).and_then(Preset::whole);
+            let note = voice.get(KitVoiceWords::NOTE).and_then(PartConfig::whole);
             notes.extend(note);
         }
         assert_eq!(notes, MECHADRUM_SOUNDS);

@@ -82,8 +82,8 @@ fn listed(oscillators: &[BasicOscillator]) -> Data {
     Data::List(items)
 }
 
-/// The page's columns of a part's data: the shown oscillator's, headed by its number. No engine's preset lists Basic's
-/// oscillators, so the part stands on nothing its preset gives.
+/// The page's columns of a part's data: the shown oscillator's, headed by its number. No engine's part config lists Basic's
+/// oscillators, so the part stands on nothing its part config gives.
 fn shown_columns(part: &Data, _starts: &Data) -> Vec<ShownColumn> {
     let shown = BasicOscillators::from_data(part).shown_mut().to_data();
     let heading = named(text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, SHOWN_NUMBER.into())]);

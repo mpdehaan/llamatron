@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
-pub mod preset;
+pub mod part_config;
 mod settings;
 
 pub use self::settings::DrumOscillators;

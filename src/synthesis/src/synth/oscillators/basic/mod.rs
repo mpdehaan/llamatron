@@ -4,7 +4,7 @@
 //! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
 
 pub mod oscillator;
-pub mod preset;
+pub mod part_config;
 pub mod settings;
 mod sound;
 

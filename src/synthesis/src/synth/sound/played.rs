@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A whole sound as the engine plays it: each part of a voice whole, its own settings over its preset's; the
+//! A whole sound as the engine plays it: each part of a voice whole, its own settings over its part config's; the
 //! Modulators slots something hears; the effect blocks that play; and each Mod Matrix route as its object reads it.
 
 use llamatron_core::data::Data;
@@ -40,7 +40,7 @@ impl SynthSound {
         played
     }
 
-    /// A part of a voice as it plays: its type, then each of its type's settings, its own else its preset's, those
+    /// A part of a voice as it plays: its type, then each of its type's settings, its own else its part config's, those
     /// both leave out left for its type's object to play at their defaults.
     fn played_part(&self, part: &str) -> Data {
         let kind = self.part_type(part);

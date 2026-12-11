@@ -474,7 +474,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 }
 
 impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
-    /// The object read from its data, standing on the values other data gives, such as its engine's preset's; nothing
+    /// The object read from its data, standing on the values other data gives, such as its engine's part config's; nothing
     /// for none.
     pub(crate) fn read(&self, data: &Data, starts: &Data) -> O {
         O::of(self.settings_of(data).over(self.settings_of(starts)))

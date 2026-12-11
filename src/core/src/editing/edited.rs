@@ -20,7 +20,7 @@ pub trait SavedObject<C = ()>: Clone + 'static {
         Self::from_data_over(data, &Data::Null)
     }
 
-    /// The object the data holds, standing on the values other data gives, such as a part's in its engine's preset: a
+    /// The object the data holds, standing on the values other data gives, such as a part's in its engine's part config: a
     /// setting the data leaves out plays the value given, else its default.
     fn from_data_over(data: &Data, starts: &Data) -> Self;
 

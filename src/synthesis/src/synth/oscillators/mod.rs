@@ -52,7 +52,7 @@ use crate::dsp::{
 use crate::registry::{self, Registered};
 use crate::synth::text::MSG_PART_HEADINGS;
 use crate::values::word;
-use crate::{MatrixOffers, Part, Preset};
+use crate::{MatrixOffers, Part, PartConfig};
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;
@@ -319,7 +319,7 @@ impl Suitability {
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
 /// where it sounds best, whether it offers Glide, the whole sound an instrument starts with when it plays the type,
-/// where it has one, and the Voices it starts on, where that is its own and not its preset's.
+/// where it has one, and the Voices it starts on, where that is its own and not its part config's.
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -332,7 +332,7 @@ pub struct OscillatorEntry {
     pub plays: Polyphony,
     pub range: Suitability,
     pub glide: GlideSupport,
-    pub preset: Option<&'static Preset>,
+    pub part_config: Option<&'static PartConfig>,
     pub voices: Option<i64>,
 }
 
@@ -390,11 +390,11 @@ pub fn first_taken(takes: Suitability) -> &'static str {
 
 /// The whole sound an instrument starts with when its oscillators are of the family of the type of a name, where the
 /// type is the first of its family and so has one.
-pub fn preset(name: &str) -> Option<&'static Preset> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.preset)
+pub fn part_config(name: &str) -> Option<&'static PartConfig> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.part_config)
 }
 
-/// The Voices the type of a name starts on, where that is its own and not its preset's.
+/// The Voices the type of a name starts on, where that is its own and not its part config's.
 pub fn voices(name: &str) -> Option<i64> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.voices)
 }
@@ -421,7 +421,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
-        preset: Some(&basic::preset::PRESET),
+        part_config: Some(&basic::part_config::PART_CONFIG),
         voices: None,
     },
     OscillatorEntry {
@@ -434,7 +434,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::OneVoice,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -447,7 +447,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -460,7 +460,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -473,7 +473,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::OneVoice,
         range: Suitability::Bass,
         glide: GlideSupport::Offered,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -486,7 +486,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Hits,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
-        preset: Some(&drum::preset::PRESET),
+        part_config: Some(&drum::part_config::PART_CONFIG),
         voices: None,
     },
     OscillatorEntry {
@@ -499,7 +499,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Kit,
         range: Suitability::Kit,
         glide: GlideSupport::Never,
-        preset: Some(&kit::preset::PRESET),
+        part_config: Some(&kit::part_config::PART_CONFIG),
         voices: None,
     },
     OscillatorEntry {
@@ -514,7 +514,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -527,7 +527,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Drum,
         glide: GlideSupport::Never,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
     OscillatorEntry {
@@ -540,7 +540,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Chords,
         glide: GlideSupport::Offered,
-        preset: None,
+        part_config: None,
         voices: Some(8),
     },
     OscillatorEntry {
@@ -553,7 +553,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: None,
+        part_config: None,
         voices: Some(1),
     },
 ];

@@ -25,25 +25,27 @@ pub mod values;
 /// A value a setting starts on, as a table of a part's defaults holds it: nothing, a switch, a whole number, a text, a
 /// list or a mapping of names.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Preset {
+pub enum PartConfig {
     Null,
     Flag(bool),
     Whole(i64),
     Text(&'static str),
-    List(&'static [Preset]),
-    Map(&'static [(&'static str, Preset)]),
+    List(&'static [PartConfig]),
+    Map(&'static [(&'static str, PartConfig)]),
 }
 
-impl Preset {
+impl PartConfig {
     /// The default as the set's data: what a setting holds before anything is written to it.
     pub fn to_data(self) -> Data {
         match self {
-            Preset::Null => Data::Null,
-            Preset::Flag(flag) => Data::Bool(flag),
-            Preset::Whole(number) => Data::whole(number),
-            Preset::Text(text) => Data::text(text),
-            Preset::List(items) => Data::List(items.iter().copied().map(Preset::to_data).collect()),
-            Preset::Map(pairs) => Data::Map(
+            PartConfig::Null => Data::Null,
+            PartConfig::Flag(flag) => Data::Bool(flag),
+            PartConfig::Whole(number) => Data::whole(number),
+            PartConfig::Text(text) => Data::text(text),
+            PartConfig::List(items) => {
+                Data::List(items.iter().copied().map(PartConfig::to_data).collect())
+            }
+            PartConfig::Map(pairs) => Data::Map(
                 pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),
             ),
         }
@@ -52,15 +54,15 @@ impl Preset {
     /// The whole number it holds, where it is one.
     pub fn whole(self) -> Option<i64> {
         match self {
-            Preset::Whole(whole) => Some(whole),
+            PartConfig::Whole(whole) => Some(whole),
             _ => None,
         }
     }
 
     /// The value a mapping holds under a name, where it is a mapping that holds one.
-    pub fn get(self, name: &str) -> Option<Preset> {
+    pub fn get(self, name: &str) -> Option<PartConfig> {
         match self {
-            Preset::Map(pairs) => lookup(pairs, &name).copied(),
+            PartConfig::Map(pairs) => lookup(pairs, &name).copied(),
             _ => None,
         }
     }
