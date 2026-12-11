@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::constants::spec;
+use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
 /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
 /// lowest moves a Unipolar route's pitch not at all.
@@ -29,5 +30,13 @@ fn a_unipolar_route_moves_from_nothing_to_its_amount() {
         (route(spec::UNIPOLAR).moved(&sources).pitch - route(spec::BIPOLAR).moved(&sources).pitch)
             .abs()
             < tolerance
+    );
+}
+
+#[test]
+fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+    settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+        spec::MATRIX,
+        &editor(),
     );
 }

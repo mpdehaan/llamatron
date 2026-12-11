@@ -8,11 +8,13 @@
 use llamatron_backend::constants::spec;
 use llamatron_backend::mixers::{MIXER_EFFECT_BLOCKS, SUBMIXERS};
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::limits::{LFO_COUNT, MAX_PERCENT};
-use llamatron_synthesis::constants::file_format::{FilterSharing, MatrixWords, SoundWords};
+use llamatron_synthesis::constants::file_format::{FilterSharing, SoundWords};
 use llamatron_synthesis::constants::spec::{
     AMP, CHARACTER, DISCONNECT_AMP, DISCONNECT_FILTER, EFFECTS, FILTER_SHARING, GLIDE, GLIDES,
     GLIDE_SHAPE, LFOS, MATRIX, OSCILLATORS, TYPE, VOICES, VOLUME,
@@ -162,31 +164,25 @@ fn effects(sound: &Sound) -> Data {
 
 /// The Modulators slots a Mod Matrix route reads, by number, as its source or its via.
 fn lfos_read(sound: &Sound) -> Vec<usize> {
-    let count = sound.value(MATRIX).as_list().map_or(0, <[Data]>::len);
     let mut read = Vec::new();
-    for slot in 1..=count {
-        let settings = matrix_slot(sound, slot);
-        for end in [MatrixWords::SOURCE, MatrixWords::VIA] {
-            let number = settings.get(end).and_then(Data::as_str).and_then(modulators::slot_read);
-            if let Some(number) = number {
-                read.push(number);
-            }
+    for slot in 1..=matrix_slots(sound) {
+        let route = sound.matrix_route(slot);
+        for end in [&matrix::SOURCE, &matrix::VIA] {
+            read.extend(modulators::slot_read(&route.get(end)));
         }
     }
     read
 }
 
-/// The matrix's slots, each as the set holds it, its route's object converting its amount.
-fn matrix(sound: &Sound) -> Data {
-    let count = sound.value(MATRIX).as_list().map_or(0, <[Data]>::len);
-    Data::List((1..=count).map(|number| matrix_slot(sound, number)).collect())
+/// How many Mod Matrix slots the sound holds.
+fn matrix_slots(sound: &Sound) -> usize {
+    sound.value(MATRIX).as_list().map_or(0, <[Data]>::len)
 }
 
-/// One Mod Matrix slot as the backend reads it, by its number from 1.
-fn matrix_slot(sound: &Sound, number: usize) -> Data {
-    let slot = &matrix::slot::SLOT;
-    let names: Vec<&str> = slot.settings.iter().map(|setting| setting.key).collect();
-    written_settings(slot.name, &names, &|key| sound.matrix_setting(number, key))
+/// The matrix's slots, each as its route's object reads and writes it.
+fn matrix(sound: &Sound) -> Data {
+    let routes = (1..=matrix_slots(sound)).map(|number| sound.matrix_route(number).to_data());
+    Data::List(routes.collect())
 }
 
 /// A number as a fraction of a whole, such as a percentage of 100, always a float as the backend reads one.

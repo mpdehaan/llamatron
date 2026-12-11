@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Mod Matrix tab.
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_screen_reader::reader::{go_to, Screen};
 use llamatron_synthesis::constants::spec;
@@ -16,7 +17,6 @@ use super::matrix::{MatrixChoices, SourceCell};
 use super::tests::{
     built_in_fish, edit_field, engine_app, field_writing, fish_key, instrument_of, map, sound_of,
 };
-use super::values::text;
 use super::wiring::Write;
 use super::*;
 use crate::constants::pages;
@@ -46,7 +46,7 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     let source_read = |app: &App| {
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(app).expect(test_names::FISH));
-        text(&sound.matrix_setting(lane, spec::SOURCE))
+        sound.matrix_route(lane).get(&llamatron_synthesis::synth::matrix::SOURCE)
     };
     let cell_shown =
         |app: &App, write: Write| field_writing(app, write).map(|cell| cell.value().to_string());
@@ -182,7 +182,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
 
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
-    use llamatron_synthesis::synth::matrix::{slot, text};
+    use llamatron_synthesis::synth::matrix::{text, AMOUNT, DESTINATION, SOURCE, VIA};
     let amount = 30;
     let lane = map(&[
         (spec::SOURCE, Data::text(spec::LFO1)),
@@ -208,11 +208,11 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let screen = Screen::of(&tracker);
     let shown = screen.lines();
     let headings = [
-        slot::SOURCE.shown.unwrap_or(slot::SOURCE.label),
-        slot::VIA.shown.unwrap_or(slot::VIA.label),
-        slot::DESTINATION.shown.unwrap_or(slot::DESTINATION.label),
+        SOURCE.short_label().unwrap_or(SOURCE.label()),
+        VIA.short_label().unwrap_or(VIA.label()),
+        DESTINATION.short_label().unwrap_or(DESTINATION.label()),
         text::MSG_POLARITY_HEADING,
-        slot::AMOUNT.shown.unwrap_or(slot::AMOUNT.label),
+        AMOUNT.short_label().unwrap_or(AMOUNT.label()),
     ];
     assert!(
         shown.iter().any(|line| headings.iter().all(|heading| line.contains(heading))),

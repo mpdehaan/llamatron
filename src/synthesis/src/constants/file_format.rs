@@ -221,9 +221,6 @@ pub static MATRIX_SOURCES: &[&str] = &[
     "osc3",
 ];
 
-/// How a Mod Matrix route reads its source: from minus its amount to plus it, or from nothing to its amount.
-pub static MATRIX_POLARITIES: &[&str] = &["bipolar", "unipolar"];
-
 /// The sources that swing from -1 to 1 rather than rising from 0 to 1.
 pub static BIPOLAR_SOURCES: &[&str] = &[
     "lfo1",

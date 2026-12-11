@@ -14,7 +14,8 @@ pub const MSG_DESTINATION: &str = "Slot {number} moves";
 pub const MSG_SHORT_DESTINATION: &str = "Moves";
 pub const MSG_POLARITY: &str = "Slot {number} polarity";
 pub const MSG_SHORT_POLARITY: &str = "Polarity";
-pub const MSG_POLARITY_NAMES: [&str; 2] = ["Bipolar", "Unipolar"];
+pub static MSG_POLARITY_NAMES: &[(&str, &str)] =
+    &[(spec::BIPOLAR, "Bipolar"), (spec::UNIPOLAR, "Unipolar")];
 /// Each polarity as its one-mark cell in the Mod Matrix's table shows it, in the order of their names, and the heading
 /// of that column.
 pub const MSG_POLARITY_MARKS: [&str; 2] = ["±", "+"];

@@ -258,13 +258,6 @@ impl Whole {
         Ok(())
     }
 
-    /// The number as the sound reads it: what it plays, divided as its description's `Read` says, such as a time in
-    /// milliseconds read in seconds or a percentage read as a share.
-    pub fn as_read(&self) -> f64 {
-        let played = self.played() as f64;
-        self.setting.read.divisor().map_or(played, |divisor| played / divisor)
-    }
-
     /// Adds the setting to the data where the object holds anything but its default.
     pub fn write(&self, written: &mut Written) {
         let held = self.own.filter(|own| *own != self.setting.whole_default());

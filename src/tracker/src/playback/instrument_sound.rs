@@ -5,6 +5,7 @@
 
 use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -14,6 +15,7 @@ use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::{described, type_default, SOUND_DEFAULTS, VOICE_PARTS};
 use llamatron_synthesis::{Condition, Preset};
@@ -209,16 +211,9 @@ impl Sound {
         block_setting(self.value(EFFECTS).as_list(), number, name)
     }
 
-    /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
-    pub fn matrix_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_synthesis::synth::matrix::slot::SLOT;
-        let stored = self
-            .value(spec::MATRIX)
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .and_then(|item| item.get(name))
-            .cloned();
-        stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Preset::to_data))
+    /// The route of a Mod Matrix slot, by its number from 1.
+    pub fn matrix_route(&self, number: usize) -> MatrixRoute {
+        MatrixRoute::from_data(&self.item(spec::MATRIX, number))
     }
 
     /// One setting of a Modulators slot, by its number from 1, as the slot holds it, nothing where it leaves it out;

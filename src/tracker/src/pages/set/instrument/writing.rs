@@ -4,6 +4,7 @@
 //! Writes what a field of the instrument page changes.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::constants::file_format::{
     InstrumentKind, TrackWords, FLUIDSYNTH_DEVICE,
@@ -17,10 +18,11 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     EFFECTS, KIT_VOICES, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA,
 };
+use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::sound::described;
 
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
-use super::values::{flag, text};
+use super::values::flag;
 use super::voice_part_settings::{kit_of, VoicePlace};
 use super::wiring::Write;
 use super::InstrumentEditor;
@@ -48,7 +50,8 @@ fn find_cc_change(write: Write, edit: &Edit, sound: &Sound) -> Option<CcChange> 
         (Write::Item(MATRIX, number, name @ (SOURCE | VIA)), Edit::Choice(chosen))
             if chosen == pages::MIDI_CC =>
         {
-            let read = text(&sound.matrix_setting(number, name));
+            let end = if name == SOURCE { &matrix::SOURCE } else { &matrix::VIA };
+            let read = sound.matrix_route(number).get(end);
             (number, name, control_number(&read).unwrap_or(DEFAULT_CC))
         }
         (Write::Item(MATRIX, number, spec::SOURCE_CC), Edit::Number(control)) => {

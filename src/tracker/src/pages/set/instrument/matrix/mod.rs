@@ -7,6 +7,8 @@ mod choices;
 pub(super) mod sources;
 mod table;
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_strings::{messages, synths};
@@ -28,7 +30,7 @@ use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::pages::set::instrument::values::{named_choice, names_in, text};
+use crate::pages::set::instrument::values::{named_choice, names_in};
 use crate::pages::set::instrument::wiring::{Wiring, Write};
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
@@ -139,18 +141,15 @@ impl InstrumentEditor {
     }
 
     fn lane_remark(sound: &Sound, number: usize) -> String {
-        let slot_text = |name: &str| text(&sound.matrix_setting(number, name));
-        let source = slot_text(spec::SOURCE);
+        let route = sound.matrix_route(number);
+        let source = route.get(&matrix::SOURCE);
         let source_shown = match control_number(&source) {
             Some(control) => Self::cc_text(control),
             None => named_in(MSG_MATRIX_SOURCE_NAMES, &source),
         };
-        let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, &slot_text(spec::DESTINATION));
-        let range = Self::amount_range(
-            sound.matrix_setting(number, spec::AMOUNT).as_i64().unwrap_or(0),
-            &source,
-            &slot_text(spec::POLARITY),
-        );
+        let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, route.get(&matrix::DESTINATION));
+        let polarity = route.get(&matrix::POLARITY).word();
+        let range = Self::amount_range(route.get(&matrix::AMOUNT), &source, polarity);
         named(
             matrix::text::MSG_ROUTE_REMARK,
             &[
@@ -162,8 +161,9 @@ impl InstrumentEditor {
     }
 
     fn cc_cells(sound: &Sound, number: usize, wiring: &mut Wiring) -> Option<Vec<Field>> {
-        let read = |name: &str| control_number(&text(&sound.matrix_setting(number, name)));
-        let (source, via) = (read(spec::SOURCE), read(spec::VIA));
+        let route = sound.matrix_route(number);
+        let (source, via) =
+            (control_number(&route.get(&matrix::SOURCE)), control_number(&route.get(&matrix::VIA)));
         if source.is_none() && via.is_none() {
             return None;
         }
