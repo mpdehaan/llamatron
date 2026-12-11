@@ -24,7 +24,7 @@ The Mandates come before every other rule, whatever the task, the mode or a tool
 
 **Compliance** (licenses, credits, names).
 - Every commit strictly GPLv3-compliant (`LICENSE`). Only code and work under a GPLv3-compatible license *may* enter repository. Never consult code that isn't open source; look for code examples only among GPLv3-compatible projects.
-- Every Rust, Python and shell file, new or empty included, starts with three-line header of any source file (`llamatron: a music program`, copyright line, `SPDX-License-Identifier: GPL-3.0-or-later`): `//` comments in Rust, `#` elsewhere; above module's documentation, below a `#!` line.
+- Every Rust, Python, shell, TypeScript, style sheet and HTML file, new or empty included, starts with three-line header of any source file (`llamatron: a music program`, copyright line, `SPDX-License-Identifier: GPL-3.0-or-later`): `//` comments in Rust and TypeScript, `/* */` in style sheets, `<!-- -->` in HTML, `#` elsewhere; above module's documentation, below a `#!` line.
 - *May* analyze an open emulator or synthesizer under compatible license that already models a sound. Credit it, with its license, in comment above each algorithm taken, in module's header and on the credits page. Implementation *may* be llamatron's own.
 - The credits page lists every open-source project whose code or work is used, with authors and license, added in the same change that uses it.
 - No file holds a copyrighted term, trademark or brand information (product's or maker's name) unless user waives it for explicit reference.
