@@ -6,7 +6,7 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::RotaryEffect;
 use super::{constants, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, SPEED, WIDTH};

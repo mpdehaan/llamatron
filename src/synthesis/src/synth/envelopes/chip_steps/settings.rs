@@ -4,7 +4,7 @@
 //! The Chip steps' settings as an object: the level it starts at, its pace, and which way it steps.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -42,7 +42,7 @@ impl ChipStepsEnvelope {
     }
 }
 
-impl HasLayout for ChipStepsEnvelope {
+impl HasSettings for ChipStepsEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -50,7 +50,9 @@ impl HasLayout for ChipStepsEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for ChipStepsEnvelope {
     fn of(settings: Settings) -> ChipStepsEnvelope {
         ChipStepsEnvelope { settings }
     }

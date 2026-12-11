@@ -5,7 +5,7 @@
 //! diffusion and its low and high roll-offs, and its block's Mix. Each program shows only the settings it has.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
@@ -63,7 +63,7 @@ impl Reverb2Effect {
     }
 }
 
-impl HasLayout for Reverb2Effect {
+impl HasSettings for Reverb2Effect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -71,7 +71,9 @@ impl HasLayout for Reverb2Effect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for Reverb2Effect {
     fn of(settings: Settings) -> Reverb2Effect {
         Reverb2Effect { settings }
     }

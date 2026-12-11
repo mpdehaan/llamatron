@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Wow & Flutter: a tape transport moved by the settings.
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::WowFlutterEffect;
 use super::{MACHINE, STEREO};

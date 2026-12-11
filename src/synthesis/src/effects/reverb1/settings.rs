@@ -5,7 +5,7 @@
 //! switches, and its block's Mix. The chorus program does not reverberate, so it shows none of what only a reverb uses.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -27,7 +27,7 @@ impl Reverb1Effect {
     }
 }
 
-impl HasLayout for Reverb1Effect {
+impl HasSettings for Reverb1Effect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -35,7 +35,9 @@ impl HasLayout for Reverb1Effect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for Reverb1Effect {
     fn of(settings: Settings) -> Reverb1Effect {
         Reverb1Effect { settings }
     }

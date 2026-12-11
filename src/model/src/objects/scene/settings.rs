@@ -7,7 +7,7 @@
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -173,7 +173,7 @@ const fn shape(
     }
 }
 
-impl<'a> HasLayout<SceneContext<'a>> for Scene {
+impl HasSettings for Scene {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -181,7 +181,9 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<'a> HasLayout<SceneContext<'a>> for Scene {
     /// A scene of these settings and no clips, as a scene's settings alone are worked out on.
     fn of(settings: Settings) -> Scene {
         Scene { settings, clip_slots: None }

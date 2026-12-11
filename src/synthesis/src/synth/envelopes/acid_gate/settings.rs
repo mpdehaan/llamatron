@@ -5,7 +5,7 @@
 //! Modded circuit the classic modifications' sweep, decays and soft attack.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
@@ -53,7 +53,7 @@ impl AcidGateEnvelope {
     }
 }
 
-impl HasLayout for AcidGateEnvelope {
+impl HasSettings for AcidGateEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -61,7 +61,9 @@ impl HasLayout for AcidGateEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for AcidGateEnvelope {
     fn of(settings: Settings) -> AcidGateEnvelope {
         AcidGateEnvelope { settings }
     }

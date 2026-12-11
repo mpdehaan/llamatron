@@ -4,7 +4,7 @@
 //! The sound of Reverb 1 (.claude/notes/synthesis/EFFECTS_RESEARCH.md, 7.8): a small tank of sixteen-bit words at 20 kHz,
 //! behind steep filters and ranging converters.
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::chorus::Reverb1Chorus;
 use super::converter::{to_sample, to_word};

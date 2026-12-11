@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Describes what a settings page contains.
 
-use llamatron_core::editing::described::TabPlacing;
+use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::setting_declaration::SettingId;
 
 use crate::fields::name_list::NameList;
@@ -39,12 +39,15 @@ pub enum TabLayout<K = &'static str> {
 
 impl TabLayout<SettingId> {
     /// A tab as a described object places its keys on it.
-    pub fn placed((label, columns): TabPlacing) -> TabLayout<SettingId> {
+    pub fn placed(tab: SettingsTab) -> TabLayout<SettingId> {
         let column = |(heading, ids): (Option<&'static str>, Vec<SettingId>)| ColumnLayout {
             heading,
             fields: ids.into_iter().map(FieldLayout::new).collect(),
         };
-        TabLayout::Columns { label, columns: columns.into_iter().map(column).collect() }
+        TabLayout::Columns {
+            label: tab.label,
+            columns: tab.columns.into_iter().map(column).collect(),
+        }
     }
 }
 

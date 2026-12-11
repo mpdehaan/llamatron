@@ -220,7 +220,7 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
-    use llamatron_core::editing::described::HasLayout;
+    use llamatron_core::editing::described::HasSettings;
     use llamatron_core::editing::edited::SavedObject;
     use llamatron_screen_reader::reader::{go_down_to, press, turn_to_tab};
     use llamatron_synthesis::synth::envelopes::adsr::AdsrEnvelope;

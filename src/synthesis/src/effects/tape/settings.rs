@@ -5,7 +5,7 @@
 //! Hiss, Wear and Dropouts, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
@@ -34,7 +34,7 @@ pub struct TapeEffect {
     settings: Settings,
 }
 
-impl HasLayout for TapeEffect {
+impl HasSettings for TapeEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -42,7 +42,9 @@ impl HasLayout for TapeEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for TapeEffect {
     fn of(settings: Settings) -> TapeEffect {
         TapeEffect { settings }
     }

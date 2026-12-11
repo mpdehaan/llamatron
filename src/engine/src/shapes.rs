@@ -8,7 +8,7 @@
 //! note. How loud the clip plays, its velocity stacked on its scene's, track's and instrument's, with a ramp in and out,
 //! scales every note besides.
 
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;

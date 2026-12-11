@@ -9,7 +9,7 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
@@ -120,7 +120,7 @@ impl<P: GatePosition> LowPassGate<P> {
     }
 }
 
-impl<P: GatePosition> HasLayout for LowPassGate<P> {
+impl<P: GatePosition> HasSettings for LowPassGate<P> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -128,7 +128,9 @@ impl<P: GatePosition> HasLayout for LowPassGate<P> {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<P: GatePosition> HasLayout for LowPassGate<P> {
     fn of(settings: Settings) -> LowPassGate<P> {
         LowPassGate { settings, place: PhantomData }
     }

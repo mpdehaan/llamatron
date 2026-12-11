@@ -5,7 +5,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::arithmetic::{thirty_seconds, ONE};
 use super::settings::Reverb1Effect;

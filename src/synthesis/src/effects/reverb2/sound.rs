@@ -6,7 +6,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::programs::{
     EarlyTap, Reverb2Structure, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,

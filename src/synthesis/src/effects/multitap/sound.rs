@@ -12,7 +12,7 @@
 
 use std::f64::consts::PI;
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};

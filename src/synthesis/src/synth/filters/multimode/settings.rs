@@ -4,7 +4,7 @@
 //! The Multimode's settings as an object: the filters' shared settings and its Mode.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -38,7 +38,7 @@ impl MultimodeFilter {
     }
 }
 
-impl HasLayout for MultimodeFilter {
+impl HasSettings for MultimodeFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -46,7 +46,9 @@ impl HasLayout for MultimodeFilter {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for MultimodeFilter {
     fn of(settings: Settings) -> MultimodeFilter {
         MultimodeFilter { settings }
     }

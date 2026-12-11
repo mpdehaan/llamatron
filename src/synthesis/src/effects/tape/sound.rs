@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Tape: its machine for each side, and the tape's movement.
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;

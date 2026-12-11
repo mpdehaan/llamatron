@@ -5,7 +5,7 @@
 //! adds.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -47,7 +47,7 @@ impl DiodeFilter {
     }
 }
 
-impl HasLayout for DiodeFilter {
+impl HasSettings for DiodeFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -55,7 +55,9 @@ impl HasLayout for DiodeFilter {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for DiodeFilter {
     fn of(settings: Settings) -> DiodeFilter {
         DiodeFilter { settings }
     }

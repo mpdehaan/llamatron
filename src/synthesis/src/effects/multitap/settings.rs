@@ -6,7 +6,7 @@
 //! block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -132,7 +132,7 @@ impl MultiTapEffect {
     }
 }
 
-impl HasLayout for MultiTapEffect {
+impl HasSettings for MultiTapEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -140,7 +140,9 @@ impl HasLayout for MultiTapEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for MultiTapEffect {
     fn of(settings: Settings) -> MultiTapEffect {
         MultiTapEffect { settings }
     }

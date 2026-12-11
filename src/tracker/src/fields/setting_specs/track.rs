@@ -4,7 +4,7 @@
 //! Specs for the settings of a track.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;

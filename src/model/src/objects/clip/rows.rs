@@ -7,7 +7,7 @@
 use llamatron_core::editing::above::{InheritedFrom, InheritedValue};
 use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;

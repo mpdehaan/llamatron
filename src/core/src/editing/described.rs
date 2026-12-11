@@ -22,26 +22,11 @@ use crate::editing::shown::Visibility;
 use crate::editing::tab::Tab;
 use crate::editing::value::ValueAccess;
 
-pub trait HasLayout<C = ()>: Clone + 'static {
+/// An object holding its settings in a store, reached by declared setting.
+pub trait HasSettings: Clone + 'static {
     fn settings(&self) -> &Settings;
 
     fn settings_mut(&mut self) -> &mut Settings;
-
-    /// The object set to these settings.
-    fn of(settings: Settings) -> Self;
-
-    /// Its settings' keys in its file's order, and where its page places them.
-    fn layout() -> ObjectLayout<Self, C>;
-
-    /// What its data starts with that is no setting, such as a part's type.
-    fn heading() -> Vec<(&'static str, Data)> {
-        Vec::new()
-    }
-
-    /// Its settings' words in the file, in its file's order.
-    fn names() -> Vec<&'static str> {
-        Self::layout().entries.iter().map(|entry| entry.name).collect()
-    }
 
     /// What plays: its own value, else the key's start.
     fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
@@ -63,11 +48,28 @@ pub trait HasLayout<C = ()>: Clone + 'static {
     }
 }
 
+/// An object with settings that also lists them once, in its file's order, and places them on its page's tabs.
+pub trait HasLayout<C = ()>: HasSettings {
+    /// The object set to these settings.
+    fn of(settings: Settings) -> Self;
+
+    /// Its settings' keys in its file's order, and where its page places them.
+    fn layout() -> ObjectLayout<Self, C>;
+
+    /// What its data starts with that is no setting, such as a part's type.
+    fn heading() -> Vec<(&'static str, Data)> {
+        Vec::new()
+    }
+
+    /// Its settings' words in the file, in its file's order.
+    fn names() -> Vec<&'static str> {
+        Self::layout().entries.iter().map(|entry| entry.name).collect()
+    }
+}
+
 type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
-/// Where a setting's value comes from when the object leaves it out, and how it is read there.
-type FromAbove<O, C> = (InheritedFrom, fn(&O, &C) -> PlainValue);
 /// A column of entries, headed or not.
 pub type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
@@ -87,10 +89,10 @@ pub struct ObjectSetting<O, C = ()> {
     shows: Option<fn(&O) -> bool>,
     line: Option<CellLine>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
-    above: Option<FromAbove<O, C>>,
+    above: Option<InheritedValue<O, C>>,
 }
 
-impl<O: HasLayout<C>, C> ObjectSetting<O, C> {
+impl<O: HasSettings, C> ObjectSetting<O, C> {
     pub fn of<K: ValueKind>(setting: &'static SettingDeclaration<K>) -> ObjectSetting<O, C> {
         ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
     }
@@ -139,7 +141,7 @@ impl<O: HasLayout<C>, C> ObjectSetting<O, C> {
         source: InheritedFrom,
         value: fn(&O, &C) -> PlainValue,
     ) -> ObjectSetting<O, C> {
-        ObjectSetting { above: Some((source, value)), ..self }
+        ObjectSetting { above: Some(InheritedValue { source, value }), ..self }
     }
 
     /// The entry's row, as a front end reads it.
@@ -161,14 +163,17 @@ impl<O: HasLayout<C>, C> ObjectSetting<O, C> {
             prompt: None,
             shown,
             locked: None,
-            above: self.above.map(|(source, value)| InheritedValue { source, value }),
+            above: self
+                .above
+                .as_ref()
+                .map(|above| InheritedValue { source: above.source, value: above.value }),
         }
     }
 }
 
 /// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
 /// the key is optional.
-fn key_value<O: HasLayout<C>, C, K: ValueKind>(
+fn key_value<O: HasSettings, K: ValueKind>(
     setting: &'static SettingDeclaration<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
 ) -> ValueAccess<O> {
@@ -208,18 +213,16 @@ fn written_value<K: ValueKind>(
 }
 
 /// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
-pub type TabPlacing = (&'static str, Vec<(Option<&'static str>, Vec<SettingId>)>);
-
-/// A page's tab: its label, and its columns, each headed or not, of the keys it shows.
-struct TabPlace {
-    label: &'static str,
-    columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+#[derive(Clone)]
+pub struct SettingsTab {
+    pub label: &'static str,
+    pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
 }
 
 /// An object's entries in its file's order, and the tabs its page places them on.
 pub struct ObjectLayout<O, C = ()> {
     entries: Vec<ObjectSetting<O, C>>,
-    tabs: Vec<TabPlace>,
+    tabs: Vec<SettingsTab>,
 }
 
 impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
@@ -253,7 +256,7 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
         label: &'static str,
         columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
     ) -> ObjectLayout<O, C> {
-        self.tabs.push(TabPlace { label, columns });
+        self.tabs.push(SettingsTab { label, columns });
         self
     }
 
@@ -294,8 +297,8 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
     }
 
     /// Each tab's label, and its columns, each headed or not, of the keys it shows.
-    pub fn placed(&self) -> Vec<TabPlacing> {
-        self.tabs.iter().map(|tab| (tab.label, tab.columns.clone())).collect()
+    pub fn placed(&self) -> Vec<SettingsTab> {
+        self.tabs.clone()
     }
 
     /// Every entry's row, in the file's order.
@@ -311,7 +314,7 @@ impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
     /// The page's tabs, each column's rows in the order the tab places its keys.
     pub fn tabs(&self) -> Vec<Tab<O, C>> {
         let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
-        let tab = |place: &TabPlace| {
+        let tab = |place: &SettingsTab| {
             let columns = place.columns.iter().map(|(heading, ids)| Column {
                 heading: heading.map(str::to_string),
                 groups: vec![rows_of(ids)],
@@ -368,7 +371,7 @@ mod tests {
         }
     }
 
-    impl HasLayout for LevelAndDepthPanel {
+    impl HasSettings for LevelAndDepthPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -376,7 +379,9 @@ mod tests {
         fn settings_mut(&mut self) -> &mut Settings {
             &mut self.settings
         }
+    }
 
+    impl HasLayout for LevelAndDepthPanel {
         fn of(settings: Settings) -> LevelAndDepthPanel {
             LevelAndDepthPanel { settings }
         }
@@ -400,7 +405,7 @@ mod tests {
         settings: Settings,
     }
 
-    impl HasLayout<Around> for PlacedPanel {
+    impl HasSettings for PlacedPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -408,7 +413,9 @@ mod tests {
         fn settings_mut(&mut self) -> &mut Settings {
             &mut self.settings
         }
+    }
 
+    impl HasLayout<Around> for PlacedPanel {
         fn of(settings: Settings) -> PlacedPanel {
             PlacedPanel { settings }
         }

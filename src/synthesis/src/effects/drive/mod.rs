@@ -8,7 +8,7 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;

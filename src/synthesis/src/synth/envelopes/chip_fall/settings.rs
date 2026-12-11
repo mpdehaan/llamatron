@@ -4,7 +4,7 @@
 //! The Chip fall's settings as an object: its pace, and whether it loops.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 
 use super::sound::Repeat;
@@ -26,7 +26,7 @@ impl ChipFallEnvelope {
     }
 }
 
-impl HasLayout for ChipFallEnvelope {
+impl HasSettings for ChipFallEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -34,7 +34,9 @@ impl HasLayout for ChipFallEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for ChipFallEnvelope {
     fn of(settings: Settings) -> ChipFallEnvelope {
         ChipFallEnvelope { settings }
     }

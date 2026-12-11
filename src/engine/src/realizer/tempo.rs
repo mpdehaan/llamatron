@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tempo a scene plays at: its own or the song's, and the ramps into and out of it across its whole play.
 
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;

@@ -5,7 +5,7 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::CutFilterEffect;
 use super::{HIGH_FREQ, HIGH_SLOPE, HIGH_STEPS, LOW_FREQ, LOW_SLOPE, LOW_STEPS};

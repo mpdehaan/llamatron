@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ramps a clip's velocity and a scene's tempo take in and out, the parts each is set by, and a ramp's keys.
 
-use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
@@ -88,7 +88,7 @@ impl<K: ValueKind> RampSettings<K> {
     }
 
     /// The ramp's entries, in the file's order.
-    pub fn entries<O: HasLayout<C>, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+    pub fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
         vec![
             ObjectSetting::of(&self.start),
             ObjectSetting::of(&self.end),

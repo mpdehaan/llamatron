@@ -7,7 +7,7 @@
 //! With G the Tilt's gain and the split's corner at the pivot times G, the filter is G s / (s + w0 G) + (1 / G) w0 G /
 //! (s + w0 G) = (G s + w0) / (s + w0 G): 1 / G at the bottom, G at the top, and exactly 1 in size at the pivot w0.
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::TiltEqEffect;
 use super::{MOST_DECIBELS, PIVOT, PIVOT_STEPS, STEPS_A_DECIBEL, TILT};

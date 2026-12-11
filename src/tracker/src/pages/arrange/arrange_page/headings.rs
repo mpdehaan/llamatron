@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings of Arrange's tracks and scenes.
 
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_strings::shown;

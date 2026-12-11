@@ -5,7 +5,7 @@
 //! sides sway apart, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
@@ -73,7 +73,7 @@ impl WowFlutterEffect {
     }
 }
 
-impl HasLayout for WowFlutterEffect {
+impl HasSettings for WowFlutterEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -81,7 +81,9 @@ impl HasLayout for WowFlutterEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for WowFlutterEffect {
     fn of(settings: Settings) -> WowFlutterEffect {
         WowFlutterEffect { settings }
     }

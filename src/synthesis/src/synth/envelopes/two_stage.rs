@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::seconds;
 
@@ -36,7 +36,7 @@ impl<K: TwoStageKind> TwoStageEnvelope<K> {
     }
 }
 
-impl<K: TwoStageKind> HasLayout for TwoStageEnvelope<K> {
+impl<K: TwoStageKind> HasSettings for TwoStageEnvelope<K> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -44,7 +44,9 @@ impl<K: TwoStageKind> HasLayout for TwoStageEnvelope<K> {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<K: TwoStageKind> HasLayout for TwoStageEnvelope<K> {
     fn of(settings: Settings) -> TwoStageEnvelope<K> {
         TwoStageEnvelope { settings, kind: PhantomData }
     }

@@ -5,7 +5,7 @@
 //! rows of its own.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -31,7 +31,7 @@ impl CleanAmp {
     }
 }
 
-impl HasLayout for CleanAmp {
+impl HasSettings for CleanAmp {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -39,7 +39,9 @@ impl HasLayout for CleanAmp {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for CleanAmp {
     fn of(settings: Settings) -> CleanAmp {
         CleanAmp { settings }
     }

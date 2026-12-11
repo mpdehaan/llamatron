@@ -5,7 +5,7 @@
 //! whole, so it has no Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -40,7 +40,7 @@ pub struct ShelfEqEffect {
     settings: Settings,
 }
 
-impl HasLayout for ShelfEqEffect {
+impl HasSettings for ShelfEqEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -48,7 +48,9 @@ impl HasLayout for ShelfEqEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for ShelfEqEffect {
     fn of(settings: Settings) -> ShelfEqEffect {
         ShelfEqEffect { settings }
     }

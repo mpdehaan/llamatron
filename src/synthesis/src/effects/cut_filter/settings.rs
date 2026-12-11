@@ -5,7 +5,7 @@
 //! it has no Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -17,7 +17,7 @@ pub struct CutFilterEffect {
     settings: Settings,
 }
 
-impl HasLayout for CutFilterEffect {
+impl HasSettings for CutFilterEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -25,7 +25,9 @@ impl HasLayout for CutFilterEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for CutFilterEffect {
     fn of(settings: Settings) -> CutFilterEffect {
         CutFilterEffect { settings }
     }

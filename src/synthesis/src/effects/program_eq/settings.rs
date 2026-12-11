@@ -5,7 +5,7 @@
 //! boost, bandwidth and attenuation, its shelf, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -20,7 +20,7 @@ pub struct ProgramEqEffect {
     settings: Settings,
 }
 
-impl HasLayout for ProgramEqEffect {
+impl HasSettings for ProgramEqEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -28,7 +28,9 @@ impl HasLayout for ProgramEqEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for ProgramEqEffect {
     fn of(settings: Settings) -> ProgramEqEffect {
         ProgramEqEffect { settings }
     }

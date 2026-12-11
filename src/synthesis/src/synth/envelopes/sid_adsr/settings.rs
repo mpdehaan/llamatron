@@ -4,7 +4,7 @@
 //! The SID ADSR's settings as an object: the steps of the chip's tables its Attack, Decay, Sustain and Release take.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 
 use super::{sid_adsr, SidSteps, ATTACK, DECAY, RELEASE, SUSTAIN};
@@ -29,7 +29,7 @@ impl SidAdsrEnvelope {
     }
 }
 
-impl HasLayout for SidAdsrEnvelope {
+impl HasSettings for SidAdsrEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -37,7 +37,9 @@ impl HasLayout for SidAdsrEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for SidAdsrEnvelope {
     fn of(settings: Settings) -> SidAdsrEnvelope {
         SidAdsrEnvelope { settings }
     }

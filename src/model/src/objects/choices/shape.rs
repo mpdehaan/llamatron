@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
-use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
@@ -121,7 +121,7 @@ impl ShapeSettings {
     }
 
     /// The shape's entries, in the file's order.
-    pub fn entries<O: HasLayout<C>, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
+    pub fn entries<O: HasSettings, C>(&'static self) -> Vec<ObjectSetting<O, C>> {
         let start_and_end = [ObjectSetting::of(&self.start), ObjectSetting::of(&self.end)];
         let over_and_then = [ObjectSetting::of(&self.over), ObjectSetting::of(&self.then)];
         start_and_end.into_iter().chain(over_and_then).collect()

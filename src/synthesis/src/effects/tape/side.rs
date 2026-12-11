@@ -6,7 +6,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::HasSettings;
 
 use super::bump::Bump;
 use super::hiss::Hiss;

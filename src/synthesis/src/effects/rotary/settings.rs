@@ -5,7 +5,7 @@
 //! microphones' Distance and Width, the horn against the drum, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
@@ -27,7 +27,7 @@ pub struct RotaryEffect {
     settings: Settings,
 }
 
-impl HasLayout for RotaryEffect {
+impl HasSettings for RotaryEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -35,7 +35,9 @@ impl HasLayout for RotaryEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for RotaryEffect {
     fn of(settings: Settings) -> RotaryEffect {
         RotaryEffect { settings }
     }

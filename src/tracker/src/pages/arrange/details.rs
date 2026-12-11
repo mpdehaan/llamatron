@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::shapes::{ShapeParts, StoredLoudness, StoredRampParts};
 use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;

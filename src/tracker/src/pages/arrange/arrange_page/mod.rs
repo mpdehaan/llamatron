@@ -20,7 +20,7 @@ mod track_edits;
 mod visualizer;
 
 pub use edits::new_pattern_steps;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::ClipSlot;

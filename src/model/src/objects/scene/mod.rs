@@ -9,7 +9,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, TabPlacing};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -93,7 +93,7 @@ impl Scene {
     }
 
     /// The tabs the scene's page places its keys on.
-    pub fn placed() -> Vec<TabPlacing> {
+    pub fn placed() -> Vec<SettingsTab> {
         layout().placed()
     }
 

@@ -7,7 +7,7 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
@@ -61,7 +61,7 @@ impl<C: SaturatingCircuit> SaturatingAmp<C> {
     }
 }
 
-impl<C: SaturatingCircuit> HasLayout for SaturatingAmp<C> {
+impl<C: SaturatingCircuit> HasSettings for SaturatingAmp<C> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -69,7 +69,9 @@ impl<C: SaturatingCircuit> HasLayout for SaturatingAmp<C> {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<C: SaturatingCircuit> HasLayout for SaturatingAmp<C> {
     fn of(settings: Settings) -> SaturatingAmp<C> {
         SaturatingAmp { settings, circuit: PhantomData }
     }

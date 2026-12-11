@@ -10,7 +10,7 @@ use llamatron_backend::constants::wire::INSTRUMENTS_PER_PORT;
 use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_engine::registers::DrawPlaces;

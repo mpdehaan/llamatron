@@ -5,7 +5,7 @@
 //! Stability.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds_from_tenths, share};
 
@@ -34,7 +34,7 @@ impl VactrolEnvelope {
     }
 }
 
-impl HasLayout for VactrolEnvelope {
+impl HasSettings for VactrolEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -42,7 +42,9 @@ impl HasLayout for VactrolEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for VactrolEnvelope {
     fn of(settings: Settings) -> VactrolEnvelope {
         VactrolEnvelope { settings }
     }
