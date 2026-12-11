@@ -5,18 +5,20 @@
 //! effect's object describes, whose owner's sound, an instrument's or a mixer's, holds the block.
 
 use llamatron_backend::mixers::MIXER_EFFECT_BLOCKS;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec::{self, BYPASS};
+use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
-use llamatron_synthesis::synth::sound::sorted_by_name;
+use llamatron_synthesis::synth::sound::block::{BYPASS, EFFECT};
 
 use super::mixer_ref::MixerRef;
-use super::values::{flag, text, type_choice};
-use super::voice_part_settings::{SoundOwner, VoicePartRef, VoicePlace};
-use super::wiring::{Wiring, Write};
+use super::reset::ResetTarget;
+use super::voice_part_settings::{EffectBlockRef, SoundOwner, VoicePartRef, VoicePlace};
+use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::fields::field::Field;
+use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -60,18 +62,17 @@ impl InstrumentEditor {
     /// The columns of one effect block: its effect's choice, then its effect's settings with its Bypass under them in
     /// a box, and the effect's further columns joined beside it.
     fn effect_box(boxes: &EffectBoxes<'_>, number: usize, wiring: &mut Wiring) -> Vec<TabColumn> {
-        let effect = |name: &str| boxes.sound.effect_setting(number, name);
-        let chosen_effect = text(&effect(spec::EFFECT));
-        let label = named(effects::text::MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, number.into())]);
-        let effect_types = sorted_by_name(effects::offered());
-        let mut fields = vec![wiring.connected(
-            Write::Item(spec::EFFECTS, number, spec::EFFECT),
-            type_choice(&label, effect_types, &chosen_effect),
-        )];
+        let block = EffectBlockRef { owner: boxes.owner.clone(), number };
+        let context = TargetContext { app: boxes.app, target: &block };
+        let reset = Some(ResetTarget::Slot(EFFECTS, number));
+        let block_field = |setting: SettingId, wiring: &Wiring| {
+            wiring.with_reset(reset, setting_field(setting, &context))
+        };
+        let mut fields = vec![block_field(EFFECT.id(), wiring)];
         let mut further = Vec::new();
         let mut first_heading = None;
-        if effects::entry(&chosen_effect).is_some() {
-            let place = VoicePlace::Item { list: spec::EFFECTS, number };
+        if effects::entry(&boxes.sound.synth().effect_block(number).get(&EFFECT)).is_some() {
+            let place = VoicePlace::Item { list: EFFECTS, number };
             let target = VoicePartRef { owner: boxes.owner.clone(), place };
             let mut own = Self::object_columns(boxes.app, wiring, &target);
             let beside = own.split_off(own.len().min(1));
@@ -84,9 +85,7 @@ impl InstrumentEditor {
                 .into_iter()
                 .map(|column| lowered_by(joined(boxed(column)), lowered))
                 .collect();
-            let bypass = Field::toggle(synths::MSG_BYPASS_LABEL, flag(&effect(BYPASS)));
-            let write = Write::Item(spec::EFFECTS, number, BYPASS);
-            fields.push(wiring.connected(write, bypass).with_gap_above());
+            fields.push(block_field(BYPASS.id(), wiring).with_gap_above());
         }
         let mut first = boxed(TabColumn::new(first_heading.as_deref(), fields));
         // The effect's choice stands above the heading of its first column of settings.

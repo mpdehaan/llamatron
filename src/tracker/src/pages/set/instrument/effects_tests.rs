@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Effects tab.
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
@@ -18,13 +19,11 @@ use llamatron_synthesis::effects::multitap::text::{
     MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
     MSG_EFFECT_WOW_LABEL,
 };
-use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
+use llamatron_synthesis::effects::text::{MSG_EFFECT_BLOCK_LABEL, MSG_EFFECT_MIX_LABEL};
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
+use llamatron_synthesis::synth::sound::block;
 
-use super::tests::{
-    built_in_fish, edit_field, engine_app, fish, fish_key, labels_of, map, sound_of,
-};
-use super::wiring::Write;
+use super::tests::{built_in_fish, engine_app, fish, fish_key, labels_of, map, sound_of};
 use super::*;
 use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
@@ -37,26 +36,26 @@ use crate::testing::test_names;
 #[test]
 fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     let mut app = engine_app(fish(&[(InstrumentWords::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
-    let editor = InstrumentEditor { name: fish_key() };
-    let first_block = Write::Item(EFFECTS, 1, EFFECT);
     let tilt = tilt_eq::constants::NAME;
-    edit_field(&editor, &mut app, first_block, Edit::Choice(tilt.to_string()));
+    let first_block = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
+    edit_on_effects_tab(&mut app, &first_block, Edit::Choice(tilt.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    assert_eq!(Sound::of(&instrument).effect_setting(1, EFFECT), Data::text(tilt));
+    assert_eq!(first_effect(&Sound::of(&instrument)), tilt);
     let effects = fluid_channel_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
     assert_eq!(first.and_then(|block| block.get(EFFECT)), Some(&Data::text(tilt)));
     let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let saved = read.instrument(&fish_key()).expect("the saved instrument");
-    assert_eq!(
-        Sound::of(saved).effect_setting(1, EFFECT),
-        Data::text(tilt),
-        "a saved set keeps it"
-    );
+    assert_eq!(first_effect(&Sound::of(saved)), tilt, "a saved set keeps it");
+}
+
+/// The effect a sound's first block holds.
+fn first_effect(sound: &Sound) -> String {
+    sound.synth().effect_block(1).get(&block::EFFECT)
 }
 
 /// The values the Effects tab could write to a row other than the one it plays, each as the edit that writes it and
@@ -202,7 +201,7 @@ impl WrittenEffectSetting {
         let app = self.app_after(Bypass::Off);
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
-        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
+        assert_eq!(first_effect(&sound), name, "{}", self.context());
         let after = played_settings(&effect_editor, &sound.item(EFFECTS, 1));
         let played = |setting: &str| after.iter().find(|(each, _)| *each == setting);
         assert_eq!(
@@ -231,8 +230,9 @@ impl WrittenEffectSetting {
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
         let name = self.entry.name;
-        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
-        assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{}", self.context());
+        assert_eq!(first_effect(&sound), name, "{}", self.context());
+        let bypassed = sound.synth().effect_block(1).get(&block::BYPASS);
+        assert!(bypassed, "{}", self.context());
     }
 }
 
@@ -251,10 +251,11 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         _ => panic!("the instrument"),
     };
     let sound = Sound::of(&instrument);
-    assert_eq!(sound.effect_setting(1, spec::MODE), Data::text(spec::ANALOG));
+    let first_block = sound.item(EFFECTS, 1);
+    assert_eq!(first_block.get(spec::MODE), Some(&Data::text(spec::ANALOG)));
     assert_eq!(
-        sound.effect_setting(1, TAP2_ON),
-        Data::Bool(false),
+        first_block.get(TAP2_ON),
+        Some(&Data::Bool(false)),
         "the analog echo turns its second tap off"
     );
     let mut wiring = Wiring::of(&editor);

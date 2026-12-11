@@ -13,8 +13,8 @@ use llamatron_synthesis::constants::spec::DRUMS;
 
 use crate::document::Document;
 use crate::keybindings::{
-    ChoiceDialog, FieldPage, GeneratorsPage, InstrumentEditor, KitGrid, TrackEditor, TreeView,
-    ValueField,
+    ChoiceDialog, FieldPage, GeneratorsPage, InstrumentEditor, KitGrid, MainPage, TrackEditor,
+    TreeView, ValueField,
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
@@ -96,14 +96,16 @@ fn instrument_settings() -> Tracker {
     tracker
 }
 
-/// A built-in synth's instrument page on each tab that holds the sound's own settings or a part's type: the Settings
-/// tab's Engine column, the Oscillators tab's Voice column, the Envelopes and the Amp.
+/// A built-in synth's instrument page on each tab that holds the sound's own settings, a part's type or an effect
+/// block's: the Settings tab's Engine column, the Oscillators tab's Voice column, the Envelopes, the Amp and the
+/// Effects.
 fn synth_tabs() -> Vec<Tracker> {
     let tabs = [
         synths::MSG_INSTRUMENT_SETTINGS_TAB,
         synths::MSG_OSCILLATORS_TAB,
         synths::MSG_ENVELOPES_TAB,
         synths::MSG_AMP_TAB,
+        synths::MSG_FX_TAB,
     ];
     let page = |tab: &str| {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
@@ -116,6 +118,13 @@ fn synth_tabs() -> Vec<Tracker> {
         tracker
     };
     tabs.map(page).into()
+}
+
+/// The mixers page, on its first mixer's tab.
+fn mixers() -> Tracker {
+    let mut tracker = Scenario::ONE_CLIP.open();
+    press(&mut tracker, &MainPage::MIXERS);
+    tracker
 }
 
 /// A new generator's page of every kind whose settings are declared, each added on the Generators page.
@@ -139,6 +148,7 @@ fn bksp_returns_a_field_to_what_it_plays_when_left_out_on_every_page_drawn_from_
         kit_tab(),
         first_draw(),
         instrument_settings(),
+        mixers(),
     ];
     pages.extend(synth_tabs());
     pages.extend(declared_generator_pages());

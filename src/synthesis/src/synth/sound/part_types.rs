@@ -60,6 +60,11 @@ fn types_offered<const PLACE: usize>(
     if part == spec::OSCILLATORS {
         types.retain(|(kind, _)| *kind == current || around.takes(kind));
     }
+    named_choices(types)
+}
+
+/// Types offered as choices, each by its word, shown by its name.
+pub(super) fn named_choices(types: Vec<(&'static str, String)>) -> Vec<ShownChoice> {
     let choice = |(kind, shown): (&str, String)| ShownChoice {
         value: PlainValue::Text(kind.to_string()),
         shown,

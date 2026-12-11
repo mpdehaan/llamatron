@@ -5,6 +5,7 @@
 //! preset's else its default; its parts, each its own else the preset's; and the lookups of a part type's description,
 //! the words of its settings and the editor of its object.
 
+pub mod block;
 mod kind;
 mod part_types;
 mod played;
@@ -20,6 +21,7 @@ use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
 
+use self::block::EffectBlock;
 pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::part_types::{is_offered, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
@@ -273,6 +275,11 @@ impl SynthSound {
     pub fn item(&self, list: &str, number: usize) -> Data {
         let held = number.checked_sub(1).and_then(|place| self.items(list).get(place).cloned());
         held.unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// Its effect block of a number, counted from 1: an empty one where it holds none.
+    pub fn effect_block(&self, number: usize) -> EffectBlock {
+        EffectBlock::from_data(&self.item(spec::EFFECTS, number))
     }
 }
 

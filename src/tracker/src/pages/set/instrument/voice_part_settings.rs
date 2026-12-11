@@ -14,14 +14,14 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec::{
-    self, BYPASS, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS,
-};
+use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
@@ -58,21 +58,6 @@ pub(super) fn kit_of(sound: &Sound) -> Kit {
     Kit::of(&sound.part(OSCILLATORS))
 }
 
-/// An effect block with its effect's settings replaced by an effect's data: the block keeps its own Effect choice and
-/// Bypass, which are the block's and not the effect's, and takes every setting of the effect's data but its type.
-fn effect_block(sound: &Sound, number: usize, effect: &Data) -> Data {
-    let block = sound.item(EFFECTS, number);
-    let own =
-        [EFFECT, BYPASS].into_iter().filter_map(|name| Some((name, block.get(name)?.clone())));
-    let mut pairs: Vec<(&str, Data)> = own.collect();
-    if let Data::Map(settings) = effect {
-        let named =
-            settings.iter().filter_map(|(name, value)| Some((name.as_str()?, value.clone())));
-        pairs.extend(named.filter(|(name, _)| *name != spec::TYPE));
-    }
-    Data::map_of(pairs)
-}
-
 /// Whether the sound plays a kit in place of its oscillators.
 pub(super) fn plays_a_kit(sound: &Sound) -> bool {
     oscillators::plays_of(&sound.part(OSCILLATORS)) == Polyphony::Kit
@@ -86,7 +71,7 @@ impl VoicePlace {
             VoicePlace::Part(part) => sound.part_type(part),
             VoicePlace::Item { list: LFOS, number } => text(&sound.lfo_setting(number, spec::TYPE)),
             VoicePlace::Item { list: EFFECTS, number } => {
-                text(&sound.item(EFFECTS, number).get(EFFECT).cloned().unwrap_or(Data::Null))
+                sound.synth().effect_block(number).get(&EFFECT)
             }
             VoicePlace::Item { list, .. } => list.to_string(),
             VoicePlace::KitVoice { .. } => KIT_VOICES.to_string(),
@@ -121,7 +106,8 @@ impl VoicePlace {
         match self {
             VoicePlace::Part(slot) => sound.with_part(slot, part),
             VoicePlace::Item { list: EFFECTS, number } => {
-                sound.with_item(EFFECTS, number, effect_block(sound, number, &part))
+                let block = sound.synth().effect_block(number).with_effect_settings(&part);
+                sound.with_item(EFFECTS, number, block.to_data())
             }
             VoicePlace::Item { list, number } => sound.with_item(list, number, part),
             VoicePlace::KitVoice { number } => {
@@ -172,6 +158,77 @@ impl SoundOwner {
 
     fn sound_in(&self, document: &Document) -> Option<Sound> {
         self.sound(document.setlist(), document.current_song_name())
+    }
+
+    /// Stores a sound changed through its parts' setters, which checked each value, as the owner's.
+    fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) {
+        match self {
+            SoundOwner::Instrument(name) => {
+                if let Some(instrument) = edited.setlist.instrument_mut(name) {
+                    let _ = instrument.set(&SOUND, Some(SynthSound::from_data(sound)));
+                }
+            }
+            SoundOwner::Mixer(mixer) => {
+                if let Some(song) = edited.song() {
+                    mixer.store_sound_in(song, sound);
+                }
+            }
+        }
+    }
+}
+
+/// An effect block of an instrument's or a mixer's sound, by its number from 1, as its Effect and Bypass edit it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct EffectBlockRef {
+    pub owner: SoundOwner,
+    pub number: usize,
+}
+
+impl EffectBlockRef {
+    fn block(&self, document: &Document) -> Option<EffectBlock> {
+        Some(self.owner.sound_in(document)?.synth().effect_block(self.number))
+    }
+}
+
+impl SettingsTarget for EffectBlockRef {
+    type SettingId = SettingId;
+
+    fn setting_specs(&self) -> &'static [SettingSpec<EffectBlockRef>] {
+        &[]
+    }
+
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        EffectBlock::row(setting)?.value.own(&self.block(document)?).into_data()
+    }
+
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let (Some(row), Some(sound)) =
+            (EffectBlock::row(setting), self.owner.sound(edited.setlist, edited.song))
+        else {
+            return;
+        };
+        let held = sound.synth().effect_block(self.number);
+        let mut block = held.clone();
+        let stored = row.value.store(&mut block, &PlainValue::of(value.as_ref()));
+        // A block left as it was is not written, so that the sound gains no empty block before it.
+        if stored.is_ok() && block != held {
+            self.owner.store_in(edited, &sound.with_item(EFFECTS, self.number, block.to_data()));
+        }
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        self.owner.sound_in(document).is_some()
+    }
+
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let block = self.block(document)?;
+        Some(RowFacts::of(&EffectBlock::row(setting)?, &block, &(), &block))
+    }
+
+    /// A block's field is labeled with the block's number.
+    fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
+        let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
+        Some(FieldLabels { full: label.clone(), shown: label })
     }
 }
 
@@ -256,21 +313,8 @@ impl SettingsTarget for VoicePartRef {
 
     fn write_in(&self, edited: &mut EditScope<'_>, setting: RowIndex, value: Option<Data>) {
         let owned = self.owner.sound(edited.setlist, edited.song);
-        let Some(Ok(sound)) = self.stored(owned, setting, value.as_ref()) else {
-            return;
-        };
-        // The sound is the owner's own, changed through its part's setter, which checked the value.
-        match &self.owner {
-            SoundOwner::Instrument(name) => {
-                if let Some(instrument) = edited.setlist.instrument_mut(name) {
-                    let _ = instrument.set(&SOUND, Some(SynthSound::from_data(&sound)));
-                }
-            }
-            SoundOwner::Mixer(mixer) => {
-                if let Some(song) = edited.song() {
-                    mixer.store_sound_in(song, &sound);
-                }
-            }
+        if let Some(Ok(sound)) = self.stored(owned, setting, value.as_ref()) {
+            self.owner.store_in(edited, &sound);
         }
     }
 

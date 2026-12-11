@@ -101,17 +101,6 @@ impl Sound {
         self.synth.part_type(part)
     }
 
-    /// One setting of the effect block of a number, counted from 1, as the block holds it: the empty block's effect
-    /// where it names none, and nothing for any other setting it leaves out.
-    pub fn effect_setting(&self, number: usize, name: &str) -> Data {
-        let blocks = self.synth.items(EFFECTS);
-        match blocks.get(number - 1).and_then(|block| block.get(name)) {
-            Some(held) => held.clone(),
-            None if name == spec::EFFECT => Data::text(spec::NONE),
-            None => Data::Null,
-        }
-    }
-
     /// The route of a Mod Matrix slot, by its number from 1.
     pub fn matrix_route(&self, number: usize) -> MatrixRoute {
         MatrixRoute::from_data(&self.item(spec::MATRIX, number))

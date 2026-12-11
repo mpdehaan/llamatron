@@ -14,9 +14,7 @@ use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_strings::errors;
 use llamatron_synthesis::constants::file_format::SoundWords;
-use llamatron_synthesis::constants::spec::{
-    EFFECTS, KIT_VOICES, MATRIX, OFF, OSCILLATORS, RATE, SOURCE, VIA,
-};
+use llamatron_synthesis::constants::spec::{KIT_VOICES, MATRIX, OFF, OSCILLATORS, SOURCE, VIA};
 use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -95,21 +93,9 @@ pub(super) fn change_sound(sound: &Sound, write: Write, value: Option<Data>) -> 
             Some(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data()))
         }
         Write::Item(list, number, name) => {
-            let value = item_value(list, name, value);
             Some(sound.with_item_values(list, number, &[(name, sound_value(value))]))
         }
         Write::Setting(_) | Write::Engine | Write::GmSound => None,
-    }
-}
-
-/// A value written to an item's setting as the item holds it: an effect's Rate picked from its list comes as text, and
-/// is held as its number.
-fn item_value(list: &str, name: &str, value: Option<Data>) -> Option<Data> {
-    match (name, value) {
-        (RATE, Some(Data::Text(text))) if list == EFFECTS => {
-            text.parse::<i128>().ok().map(Data::Whole)
-        }
-        (_, value) => value,
     }
 }
 
@@ -169,7 +155,7 @@ impl InstrumentEditor {
                 let place = VoicePlace::Item { list, number };
                 let target = self.part_ref(place);
                 match target.row_key(&app.document, name) {
-                    Some(key) => target.write(app, key, item_value(list, name, value)),
+                    Some(key) => target.write(app, key, value),
                     None => self.write_changed(app, change_sound(sound, write, value)),
                 }
             }

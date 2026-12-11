@@ -15,10 +15,6 @@ pub(super) fn text(value: &Data) -> String {
     value.as_str().unwrap_or("").to_string()
 }
 
-pub(super) fn flag(value: &Data) -> bool {
-    value.is_true()
-}
-
 /// A field that chooses one of a list of types.
 pub(in crate::pages::set) fn type_choice(
     label: &str,

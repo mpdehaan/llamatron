@@ -95,3 +95,27 @@ fn every_engines_preset_is_played_with_each_part_whole() {
         }
     }
 }
+
+/// An effect block of every effect is written as it was read, its effect's settings in their order included; its
+/// Effect, chosen again, stays in its place, and taken out leaves the empty block's playing.
+#[test]
+fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
+    let settings_value = Data::whole(1);
+    for entry in effects::REGISTRY {
+        let mut pairs =
+            vec![(spec::BYPASS, Data::Bool(true)), (spec::EFFECT, Data::text(entry.name))];
+        pairs.extend((entry.names)().into_iter().map(|name| (name, settings_value.clone())));
+        let data = Data::map_of(pairs);
+        let mut block = EffectBlock::from_data(&data);
+        assert_eq!(block.to_data(), data, "{}", entry.name);
+        let effect = EffectBlock::row(block::EFFECT.id()).expect("the Effect's row");
+        let other = PlainValue::Text(effects::EMPTY.to_string());
+        assert_eq!(effect.value.store(&mut block, &other), Ok(()));
+        let keys = |data: &Data| {
+            data.as_map().unwrap_or_default().iter().map(|(key, _)| key.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(keys(&block.to_data()), keys(&data), "{}", entry.name);
+        assert_eq!(effect.value.store(&mut block, &PlainValue::Nothing), Ok(()));
+        assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
+    }
+}

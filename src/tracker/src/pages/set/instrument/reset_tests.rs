@@ -13,7 +13,7 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::sound::settings::VOLUME;
-use llamatron_synthesis::synth::sound::{offered_types, setting_names, SynthSound};
+use llamatron_synthesis::synth::sound::{block, offered_types, setting_names, SynthSound};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::document::settings::named_in;
@@ -140,8 +140,8 @@ fn an_effect_reset_keeps_its_effect_and_leaves_the_others() {
     let (first, second) = (1, 2);
     let reset = made.with_item_reset(EFFECTS, second, EFFECT);
     let reset = changed(&tracker, &reset);
-    let kept = reset.effect_setting(second, EFFECT);
-    assert_eq!(kept, Data::text(effect));
-    assert_ne!(reset.effect_setting(second, spec::MIX), quiet);
-    assert_eq!(reset.effect_setting(first, spec::MIX), quiet);
+    let mix = |number: usize| reset.item(EFFECTS, number).get(spec::MIX).cloned();
+    assert_eq!(reset.synth().effect_block(second).get(&block::EFFECT), effect);
+    assert_ne!(mix(second), Some(quiet.clone()));
+    assert_eq!(mix(first), Some(quiet));
 }
