@@ -28,7 +28,6 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
-use crate::schema::tables::defaults::{DEFAULT_TRACK_ACCENT, DEFAULT_TRANSPOSE};
 use crate::schema::tables::limits::{
     CC_LANES, MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
@@ -55,6 +54,7 @@ pub static SOLO: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(TrackWords::SOLO, labels::MSG_SOLO_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
+const DEFAULT_TRANSPOSE: i64 = 0;
 /// How many notes of the scale its notes move; a drum track's never move.
 pub static TRANSPOSE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     TrackWords::TRANSPOSE,
@@ -91,6 +91,7 @@ pub static DEFAULT_VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration:
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
 .refused_with(errors::ERR_BAD_DEFAULT_VELOCITY);
+const DEFAULT_TRACK_ACCENT: i64 = 15;
 /// What an accented step adds, on top of its instrument's.
 pub static ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     TrackWords::ACCENT,

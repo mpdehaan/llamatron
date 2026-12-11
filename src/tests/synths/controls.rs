@@ -376,7 +376,11 @@ fn unwired_control(part: &str, part_type: &str, setting: &str) -> Option<String>
     let playings: Vec<Vec<f32>> = moved(&row.facts)
         .into_iter()
         .filter_map(|value| (editor.store)(&held, &Data::Null, row.key, &value).ok())
-        .map(|changed| played(&with_sound(&base, &sound.with_part(part, changed))))
+        .map(|changed| {
+            let mut synth = sound.synth().clone();
+            synth.set_part(part, changed);
+            played(&with_sound(&base, &synth.to_data()))
+        })
         .collect();
     let any_differ = playings.iter().skip(1).any(|playing| differs(&playings[0], playing));
     (!any_differ).then(|| format!("{part} {part_type} {setting}"))

@@ -657,6 +657,16 @@ impl Setlist {
         pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
     }
 
+    /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern, else its
+    /// octave.
+    pub fn pattern_default_octave(&self, pattern: &Pattern) -> i64 {
+        if pattern.is_drum() {
+            self.get(&DEFAULT_DRUM_OCTAVE)
+        } else {
+            self.get(&DEFAULT_OCTAVE)
+        }
+    }
+
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
     pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
         Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)

@@ -12,9 +12,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_strings::{messages, synths};
-use llamatron_synthesis::constants::file_format::{
-    BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
-};
+use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::matrix::text::{
@@ -45,15 +43,14 @@ pub(super) struct SourceCell<'a> {
 impl InstrumentEditor {
     pub(super) fn source_field(cell: &SourceCell<'_>, matrix_choices: &MatrixChoices) -> Field {
         let SourceCell { label, current, via } = *cell;
-        let sources: Vec<&str> = MATRIX_SOURCES
+        let (mut choices, source_names): (Vec<&str>, Vec<&str>) = MSG_MATRIX_SOURCE_NAMES
             .iter()
             .copied()
-            .filter(|source| *source == current || matrix_choices.slots.allows(source))
-            .filter(|source| matrix_choices.oscillators.allows(source))
-            .filter(|source| !via || !SOURCES_ONLY.contains(source))
-            .collect();
-        let mut choices: Vec<&str> = sources.clone();
-        let mut names = names_in(MSG_MATRIX_SOURCE_NAMES, &sources);
+            .filter(|(source, _)| *source == current || matrix_choices.slots.allows(source))
+            .filter(|(source, _)| matrix_choices.oscillators.allows(source))
+            .filter(|(source, _)| !via || !SOURCES_ONLY.contains(source))
+            .unzip();
+        let mut names: Vec<String> = source_names.into_iter().map(String::from).collect();
         let cc_choice = if control_number(current).is_some() { current } else { pages::MIDI_CC };
         choices.push(cc_choice);
         names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
@@ -68,9 +65,9 @@ impl InstrumentEditor {
         current: &str,
         matrix_choices: &MatrixChoices,
     ) -> Field {
-        let destinations: Vec<&str> = MATRIX_DESTINATIONS
+        let destinations: Vec<&str> = MSG_MATRIX_DESTINATION_NAMES
             .iter()
-            .copied()
+            .map(|(word, _)| *word)
             .filter(|destination| {
                 *destination == current || matrix_choices.slots.allows(destination)
             })

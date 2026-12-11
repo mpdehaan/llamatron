@@ -117,15 +117,15 @@ impl PatternEditor {
         let accidental = value(roll.pattern, PatternRowWords::ACCIDENTAL, step)
             .and_then(Data::as_str)
             .unwrap_or("");
-        let octave = value(roll.pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_i64);
+        let octave = value(roll.pattern, PatternRowWords::OCTAVE, step)
+            .and_then(Data::as_i64)
+            .unwrap_or(roll.default_octave);
         let setlist = app.document.setlist();
         let offset = setlist.get(&setlist::OCTAVE_LABELS).octave_offset();
         if roll.pattern.is_drum() {
-            let octave = octave.unwrap_or(setlist.get(&setlist::DEFAULT_DRUM_OCTAVE));
             return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));
         }
         let scale = scale?;
-        let octave = octave.unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
         let half_steps = scale_half_steps(setlist, scale);
         let degree = degree.as_i64()?;
         let (octaves_up, place) = (

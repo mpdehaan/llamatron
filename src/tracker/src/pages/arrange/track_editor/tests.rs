@@ -12,7 +12,6 @@ use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::schema::tables::defaults::DEFAULT_TRACK_ACCENT;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
@@ -410,10 +409,11 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     go_down_to(&mut tracker, label);
     let accent = |accent: i64| named(marks::MSG_ACCENT_SHOWN, &[(fill::ACCENT, accent.into())]);
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
-    assert_eq!(shown(&tracker), Some(accent(DEFAULT_TRACK_ACCENT)));
+    let default = track::ACCENT.default_value();
+    assert_eq!(shown(&tracker), Some(accent(default)));
     press(&mut tracker, &ValueKeys::MORE);
     let own = |tracker: &Tracker| track_written(&tracker.app, kit_track, track::ACCENT.id());
-    assert_eq!(own(&tracker), Some(Data::whole(DEFAULT_TRACK_ACCENT + 1)));
+    assert_eq!(own(&tracker), Some(Data::whole(default + 1)));
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);

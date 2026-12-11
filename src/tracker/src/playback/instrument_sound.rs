@@ -187,7 +187,7 @@ impl Sound {
     }
 
     /// The sound with a part replaced whole.
-    pub fn with_part(&self, part: &str, value: Data) -> Data {
+    pub(crate) fn with_part(&self, part: &str, value: Data) -> Data {
         self.changed(|sound| sound.set_part(part, value))
     }
 

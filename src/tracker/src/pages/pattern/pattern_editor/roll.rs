@@ -6,12 +6,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_model::values::tables::note::ROOT_NAMES;
@@ -62,11 +61,6 @@ impl<'a> Roll<'a> {
             None => (0..size).collect(),
         };
         let step_size = setlist.pattern_step_size(pattern);
-        let default_octave = if pattern.is_drum() {
-            setlist.get(&setlist::DEFAULT_DRUM_OCTAVE)
-        } else {
-            setlist.get(&setlist::DEFAULT_OCTAVE)
-        };
         Roll {
             setlist,
             pattern,
@@ -76,7 +70,7 @@ impl<'a> Roll<'a> {
             scale_steps,
             step_size,
             covering: covering_notes(pattern, step_size),
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             octaves: pattern_octave_range(setlist, name),
         }
     }

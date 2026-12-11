@@ -20,14 +20,16 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks};
 
 use super::Song;
-use crate::file::constants::file_format::{SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES};
+use crate::file::constants::file_format::{
+    GrooveWords, SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
+};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
 use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::schema::tables::defaults::{DEFAULT_GROOVE, DEFAULT_TEMPO};
+use crate::schema::tables::defaults::DEFAULT_TEMPO;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
 use crate::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use crate::schema::tables::settings::Check;
@@ -59,7 +61,7 @@ pub static GROOVE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration:
     labels::MSG_GROOVE_LABEL,
     CheckedKind::by(Check::SongGrooveName),
 )
-.defaulting_to(|| DEFAULT_GROOVE.to_string())
+.defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
 .drawn(ControlKind::Chosen);
 /// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
 pub static GENRE: SettingDeclaration<TypedTextKind> =

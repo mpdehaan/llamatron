@@ -21,7 +21,7 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::objects::{instrument_previews, setlist, song};
+use llamatron_model::objects::{instrument_previews, song};
 use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
@@ -130,11 +130,6 @@ impl PatternEditor {
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
-        let default_octave = if pattern.is_drum() {
-            setlist.get(&setlist::DEFAULT_DRUM_OCTAVE)
-        } else {
-            setlist.get(&setlist::DEFAULT_OCTAVE)
-        };
         let (keyswitch_slots, keyswitch_hint) =
             slot_rows(app, &self.name, self.opened_track.as_deref());
         let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
@@ -148,7 +143,7 @@ impl PatternEditor {
             scale: pattern_scale(setlist, song, &self.name),
             open: &app.session.open_sections,
             gauge_rows: self.rows.gauge_rows,
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             keyswitch_slots,
             slot_names,
             keyswitch_hint,
@@ -183,11 +178,6 @@ impl PatternEditor {
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let kind = pattern.kind();
-        let default_octave = if kind.is_drum() {
-            setlist.get(&setlist::DEFAULT_DRUM_OCTAVE)
-        } else {
-            setlist.get(&setlist::DEFAULT_OCTAVE)
-        };
         let scale_size = (!kind.is_drum())
             .then(|| scales_of_pattern(setlist, app.document.song(), &self.name).first().cloned())
             .flatten()
@@ -197,7 +187,7 @@ impl PatternEditor {
             step,
             steps: pattern.step_count() as usize,
             kind,
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             scale_size,
             step_size: setlist.pattern_step_size(pattern),
         }
