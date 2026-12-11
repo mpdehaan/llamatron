@@ -22,8 +22,9 @@ import {
   faDice,
   faDrum,
   faEllipsis,
+  faDivide,
   faEye,
-  faFile,
+  faFileImport,
   faFilter,
   faFolderMinus,
   faFolderOpen,
@@ -35,6 +36,7 @@ import {
   faHand,
   faKey,
   faLayerGroup,
+  faLessThan,
   faLock,
   faMicrophone,
   faMountain,
@@ -42,6 +44,7 @@ import {
   faParagraph,
   faPeopleArrows,
   faPlay,
+  faPlus,
   faRulerHorizontal,
   faScrewdriverWrench,
   faShuffle,
@@ -51,8 +54,8 @@ import {
   faStairs,
   faStop,
   faTableCells,
-  faTableColumns,
   faTriangleExclamation,
+  faUpRightAndDownLeftFromCenter,
   faUser,
   faVolumeHigh,
   faWater,
@@ -90,6 +93,7 @@ export const ICONS = {
   stop: faStop,
   before: faChevronLeft,
   after: faChevronRight,
+  back: faLessThan,
 } as const;
 
 /** Each tab's icon, by the tab's title: the only identity a tab's description carries. */
@@ -118,7 +122,19 @@ export const TAB_ICONS: Readonly<Record<string, Drawing>> = {
   Modulators: faWater,
   'Mod Matrix': faDiagramProject,
   Voice: faMicrophone,
+  // A tab that shows one thing a sidebar's mode lists takes that mode's icon, which means the same thing there.
+  Patterns: faTableCells,
+  Song: faMusic,
+  File: faFolderOpen,
+  'Mixer 1': faSliders,
+  'Mixer 2': faSliders,
+  'Mixer 3': faSliders,
+  'Mixer 4': faSliders,
+  Master: faSliders,
 };
+
+/** The tabs whose icon waits for the user's choice, drawn with their names alone until it is made. */
+export const TABS_AWAITING_ICON: readonly string[] = ['Tempo Ramps'];
 
 /** Each of the sidebar's modes' icon, by the mode's title: the only identity a mode's description carries. */
 export const MODE_ICONS: Readonly<Record<string, Drawing>> = {
@@ -141,8 +157,6 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Stop: faStop,
   Silence: faXmark,
   InsertScene: faSquarePlus,
-  InsertTrack: faTableColumns,
-  BlankPattern: faFile,
   Fracture: faBurst,
   SceneView: faEye,
   KeyswitchMap: faKey,
@@ -150,12 +164,16 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   StepsOrPianoRoll: PIANO_KEYBOARD,
   InsertStep: faSquarePlus,
   RemoveStep: faSquareMinus,
+  Size: faUpRightAndDownLeftFromCenter,
   Munge: faShuffle,
   Reconfigure: faGear,
+  LoadOver: faFileImport,
   Chord: faLayerGroup,
   Keyswitch: faKey,
   Grab: faHand,
+  Split: faDivide,
   EntrySize: faRulerHorizontal,
+  New: faPlus,
   Group: faFolderPlus,
   Ungroup: faFolderMinus,
   Sort: faArrowDownAZ,

@@ -1,14 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sample pages' files, each one description in the text the bridge carries.
+//! The sample files of the window as a whole, each one description in the text the bridge carries; the pages' own
+//! samples are in `page_file`.
 
 use serde::de::DeserializeOwned;
 
 use crate::sample_pages::constants::{
-    ARRANGE, CLIP_SETTINGS, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS,
-    SIDEBAR_PATTERNS, TOP_BAR, TRACK_ACCOMPANIMENT, TRACK_ARP, TRACK_CHORDS, TRACK_MIDI_CCS,
-    TRACK_MORE_GENERATORS, TRACK_MUSICIAN, TRACK_PHRASING, TRACK_SETTINGS, TRACK_TIMING,
+    ARRANGE, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, SIDEBAR, TOP_BAR,
 };
 
 /// One sample file, which knows its file's name.
@@ -17,51 +16,18 @@ pub enum SampleFile {
     TopBar,
     InfoBarRefusal,
     Arrange,
-    TrackSettings,
-    TrackMidiCcs,
-    TrackChords,
-    TrackArp,
-    TrackAccompaniment,
-    TrackMusician,
-    TrackTiming,
-    TrackPhrasing,
-    TrackMoreGenerators,
-    ClipSettings,
-    SidebarPatterns,
+    Sidebar,
     Lights,
 }
 
 impl SampleFile {
     /// Every sample file.
-    pub const ALL: [SampleFile; 15] = [
+    pub const ALL: [SampleFile; 5] = [
         SampleFile::TopBar,
         SampleFile::InfoBarRefusal,
         SampleFile::Arrange,
-        SampleFile::TrackSettings,
-        SampleFile::TrackMidiCcs,
-        SampleFile::TrackChords,
-        SampleFile::TrackArp,
-        SampleFile::TrackAccompaniment,
-        SampleFile::TrackMusician,
-        SampleFile::TrackTiming,
-        SampleFile::TrackPhrasing,
-        SampleFile::TrackMoreGenerators,
-        SampleFile::ClipSettings,
-        SampleFile::SidebarPatterns,
+        SampleFile::Sidebar,
         SampleFile::Lights,
-    ];
-
-    /// The track's page, a file a tab, in the tabs' order.
-    pub const TRACK_TABS: [SampleFile; 9] = [
-        SampleFile::TrackSettings,
-        SampleFile::TrackMidiCcs,
-        SampleFile::TrackChords,
-        SampleFile::TrackArp,
-        SampleFile::TrackAccompaniment,
-        SampleFile::TrackMusician,
-        SampleFile::TrackTiming,
-        SampleFile::TrackPhrasing,
-        SampleFile::TrackMoreGenerators,
     ];
 
     /// The file's name in the fixtures folder.
@@ -70,17 +36,7 @@ impl SampleFile {
             SampleFile::TopBar => TOP_BAR,
             SampleFile::InfoBarRefusal => INFO_BAR_REFUSAL,
             SampleFile::Arrange => ARRANGE,
-            SampleFile::TrackSettings => TRACK_SETTINGS,
-            SampleFile::TrackMidiCcs => TRACK_MIDI_CCS,
-            SampleFile::TrackChords => TRACK_CHORDS,
-            SampleFile::TrackArp => TRACK_ARP,
-            SampleFile::TrackAccompaniment => TRACK_ACCOMPANIMENT,
-            SampleFile::TrackMusician => TRACK_MUSICIAN,
-            SampleFile::TrackTiming => TRACK_TIMING,
-            SampleFile::TrackPhrasing => TRACK_PHRASING,
-            SampleFile::TrackMoreGenerators => TRACK_MORE_GENERATORS,
-            SampleFile::ClipSettings => CLIP_SETTINGS,
-            SampleFile::SidebarPatterns => SIDEBAR_PATTERNS,
+            SampleFile::Sidebar => SIDEBAR,
             SampleFile::Lights => LIGHTS,
         }
     }

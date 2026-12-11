@@ -9,8 +9,8 @@
 use std::fs;
 
 use llamatron_ux::actions::edit::SystemItem;
-use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
+use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
 use serde::Deserialize;
 
 use crate::constants::{
@@ -84,7 +84,7 @@ struct Crumbs {
 }
 
 fn on_track_page() -> PageDoor {
-    PageDoor::headless_on(Some(SampleStart::File(SampleFile::TrackSettings)))
+    PageDoor::headless_on(Some(SampleStart::Page(SAMPLE_TRACK_PAGE.to_string())))
 }
 
 #[test]

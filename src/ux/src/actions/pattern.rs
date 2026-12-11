@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pattern editor's button bar, with the tracker's keys: Steps or piano roll alone first; then Insert step, Remove
 //! step, Size, Munge, Reconfigure, Load over, Chord, Keyswitch and Grab together; then Split, Sharp or flat and Entry
-//! size, the piano roll's alone. The window has no pattern page yet, so the bar is drawn on none.
+//! size, the piano roll's alone. The bar stands on a pattern's page; Steps or piano roll shows the page's other view,
+//! and the others are not built yet.
 
 use llamatron_strings::text::window::{
     MSG_WINDOW_CHORD, MSG_WINDOW_ENTRY_SIZE, MSG_WINDOW_GRAB, MSG_WINDOW_INSERT_STEP,
@@ -12,14 +13,16 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS_OR_PIANO_ROLL,
 };
 
-use crate::actions::{ActionId, ActionPlace, ActionStanding, BarGroup, ButtonBar, UserAction};
+use crate::actions::{
+    on_page, ActionId, ActionPlace, ActionStanding, BarGroup, ButtonBar, UserAction,
+};
 use crate::keys::chords::{
     KeyChord, KEY_D, KEY_E, KEY_G, KEY_H, KEY_I, KEY_K, KEY_M, KEY_O, KEY_PERIOD, KEY_R, KEY_S,
     KEY_TAB, KEY_X,
 };
 use crate::window::UxWindow;
 
-/// A button of the pattern bar, where no page of the window is a pattern's yet.
+/// A button of the pattern bar, standing on a pattern's page.
 const fn on_pattern_bar(
     id: ActionId,
     title: &'static str,
@@ -27,7 +30,7 @@ const fn on_pattern_bar(
     group: BarGroup,
 ) -> UserAction {
     UserAction::new(id, title, keys, ActionPlace::Bar(ButtonBar::Pattern, group))
-        .when(no_pattern_page)
+        .when(on_pattern_page)
 }
 
 pub static ACTIONS: [UserAction; 13] = [
@@ -36,7 +39,11 @@ pub static ACTIONS: [UserAction; 13] = [
         MSG_WINDOW_STEPS_OR_PIANO_ROLL,
         &[KEY_TAB],
         BarGroup::Starts,
-    ),
+    )
+    .doing(|window| {
+        window.show_next_view();
+        Vec::new()
+    }),
     on_pattern_bar(ActionId::InsertStep, MSG_WINDOW_INSERT_STEP, &[KEY_I], BarGroup::Starts),
     on_pattern_bar(ActionId::RemoveStep, MSG_WINDOW_REMOVE_STEP, &[KEY_D], BarGroup::Continues),
     on_pattern_bar(ActionId::Size, MSG_WINDOW_SIZE, &[KEY_S], BarGroup::Continues),
@@ -56,7 +63,7 @@ pub static ACTIONS: [UserAction; 13] = [
     on_pattern_bar(ActionId::EntrySize, MSG_WINDOW_ENTRY_SIZE, &[KEY_E], BarGroup::Continues),
 ];
 
-/// No page of the window is a pattern's until the pattern editor is drawn (stage 1).
-fn no_pattern_page(_: &UxWindow) -> ActionStanding {
-    ActionStanding::Absent
+/// Applying on a pattern's page, absent on any other.
+fn on_pattern_page(window: &UxWindow) -> ActionStanding {
+    on_page(window.page_address().is_pattern(), ActionStanding::Applies)
 }

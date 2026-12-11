@@ -6,17 +6,20 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::description::grid::CharacterGrid;
 use crate::description::list::ListDescription;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::targets::TargetId;
 
-/// One object's page: its stripe, its sides and tabs, the chosen tab's column groups stacked top to bottom, and a
-/// list the page shows above its tabs, such as a clip's patterns.
+/// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
+/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, or a drawing as the terminal
+/// draws it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DetailsDescription {
     pub stripe: PageStripe,
     pub list: Option<ListDescription>,
+    pub grid: Option<CharacterGrid>,
     pub sides: Vec<TabLabel>,
     pub tabs: Vec<TabLabel>,
     pub tab_box: TabBoxMeasure,
@@ -25,12 +28,13 @@ pub struct DetailsDescription {
 }
 
 impl DetailsDescription {
-    /// Every target with the place it stands for: the list's rows, the sides and tabs, then the fields, group by group
+    /// Every target with the place it stands for: the sides and tabs, the list's rows, then the fields, group by group
     /// and column by column.
     pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
-        let mut places = self.list.as_ref().map(ListDescription::places).unwrap_or_default();
         let labels = self.sides.iter().chain(&self.tabs);
-        places.extend(labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))));
+        let mut places: Vec<(TargetId, CursorPlace)> =
+            labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))).collect();
+        places.extend(self.list.as_ref().map(ListDescription::places).unwrap_or_default());
         places.extend(
             self.fields().map(|field| (field.target, CursorPlace::Field(field.label.clone()))),
         );
@@ -51,6 +55,19 @@ impl DetailsDescription {
     /// The tab shown.
     pub fn chosen_tab(&self) -> Option<&TabLabel> {
         self.tabs.iter().find(|tab| tab.is_chosen)
+    }
+
+    /// The label of the field a number of columns beside a field's in its column group, on the row nearest the
+    /// field's own; none past either end of the group.
+    pub fn field_beside(&self, label: &str, by: isize) -> Option<&str> {
+        self.groups.iter().find_map(|group| {
+            let (column, row) = group.columns.iter().enumerate().find_map(|(at, column)| {
+                column.fields.iter().position(|field| field.label == label).map(|row| (at, row))
+            })?;
+            let beside = group.columns.get(column.checked_add_signed(by)?)?;
+            let nearest = beside.fields.get(row).or_else(|| beside.fields.last())?;
+            Some(nearest.label.as_str())
+        })
     }
 }
 

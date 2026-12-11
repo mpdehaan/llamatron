@@ -39,10 +39,10 @@ fn pages() -> impl Iterator<Item = SampleStart> {
 }
 
 /// Each page opened in turn on the headless page, with what a check of it found wrong.
-fn walk_pages(check: impl Fn(&mut PageDoor, SampleStart) -> Vec<String>) -> Vec<String> {
+fn walk_pages(check: impl Fn(&mut PageDoor, &SampleStart) -> Vec<String>) -> Vec<String> {
     let problems = pages().flat_map(|sample| {
-        let mut door = PageDoor::headless_on(Some(sample));
-        check(&mut door, sample)
+        let mut door = PageDoor::headless_on(Some(sample.clone()));
+        check(&mut door, &sample)
             .into_iter()
             .map(move |problem| format!("{}: {problem}", sample.name()))
     });
@@ -52,8 +52,9 @@ fn walk_pages(check: impl Fn(&mut PageDoor, SampleStart) -> Vec<String>) -> Vec<
 #[test]
 fn every_page_shows_the_regions_and_the_glass_in_the_same_places() {
     let mut boxes = pages().map(|sample| {
-        let regions: RegionBoxes = PageDoor::headless_on(Some(sample)).ask(&DoorStep::Regions);
-        (sample.name(), regions)
+        let regions: RegionBoxes =
+            PageDoor::headless_on(Some(sample.clone())).ask(&DoorStep::Regions);
+        (sample.name().to_string(), regions)
     });
     let (first, shown) = boxes.next().expect("there are samples");
     let regions =
@@ -82,6 +83,12 @@ fn every_page_keeps_the_layout_rules() {
 fn every_tab_shows_its_icon_before_its_name() {
     let broken = walk_pages(|door, _| door.ask(&DoorStep::TabsWithoutIcon));
     assert!(broken.is_empty(), "tabs without an icon: {broken:#?}");
+}
+
+#[test]
+fn every_button_and_icon_outside_the_glass_says_what_it_does_under_the_pointer() {
+    let broken = walk_pages(|door, _| door.ask(&DoorStep::Untitled));
+    assert!(broken.is_empty(), "silent under the pointer: {broken:#?}");
 }
 
 /// Presses timed against the budget: the whole on the first frame in 95 of 100, llamatron's own work under 8 ms.

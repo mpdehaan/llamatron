@@ -1,14 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A details page on the glass: it covers the page area whole, with its stripe and breadcrumbs, when it opens and
-//! after it closes; a click on a tab shows it in the same tab box, a drag on a gauge changes its value, a stepped value
+//! A details page on the glass: it covers the page area whole, with its stripe, its breadcrumbs, its back icon and the
+//! caption naming what it edits first on the glass, when it opens and after it closes, and the back icon goes straight
+//! to Arrange; every track, scene and clip of Arrange opens its own page; every tab of both sides of a track's page
+//! shows its own rows; a tab's columns move in blocks, never cut at the glass's edge; a pattern opens in both its
+//! views; a click on another tab shows it in the same tab box, a drag on a gauge changes its value, a stepped value
 //! moves no field, and a key pressed while the page slides in acts at once.
 
 use std::collections::BTreeMap;
 
+use llamatron_ux::description::arrange::ArrangeDescription;
+use llamatron_ux::sample_pages::page_sample::PageFile;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
+use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
 use serde::Deserialize;
 
 use crate::{DoorStep, PageDoor};
@@ -19,6 +25,15 @@ const DRAGGED_VALUE: &str = "80%";
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
+/// The tab of a track's page whose fourth column runs past the glass at 1280 by 800, and that column's first label.
+const WIDE_TAB: &str = "Timing";
+const PAST_THE_EDGE: &str = "Shorten step";
+/// Clicks of a row's chevron, more than its columns, so that the row is moved to its end.
+const CHEVRON_CLICKS: i32 = 5;
+/// The wide tab's columns before its last, in the row its first field stands in.
+const COLUMNS_BEFORE_THE_LAST: usize = 3;
+/// The pages a clip's pattern stands over: the clip's, then the pattern's.
+const PAGES_OVER_ARRANGE: usize = 2;
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
@@ -50,6 +65,30 @@ struct DraggedValue {
     value: Option<String>,
 }
 
+/// Every word on the glass, the tab chosen, and the name of the view the page is in.
+#[derive(Deserialize, Debug)]
+struct Shown {
+    text: String,
+    chosen: Option<String>,
+    view: Option<String>,
+}
+
+/// A row of columns: whether columns lie past either end, and each column.
+#[derive(Deserialize, Debug)]
+struct ColumnRow {
+    more_before: bool,
+    more_after: bool,
+    columns: Vec<ShownColumn>,
+}
+
+/// A column by its heading or first label, whether it is shown, and whether it lies whole inside the glass.
+#[derive(Deserialize, Debug)]
+struct ShownColumn {
+    name: String,
+    is_shown: bool,
+    is_whole: bool,
+}
+
 /// The window opened on the first track's page, from Arrange's first scene: up to the corner, right to the track.
 fn on_tracks_page() -> PageDoor {
     let mut door = PageDoor::headless();
@@ -58,13 +97,15 @@ fn on_tracks_page() -> PageDoor {
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
-/// and cells show, the stripe's caption and the breadcrumbs.
+/// and cells show, the stripe's color, the caption first on the glass, the back icon's words and the breadcrumbs.
 #[derive(Deserialize, Debug)]
 struct Covering {
     is_inside: bool,
     scrolled: f64,
     arrange_shown: u32,
     stripe: String,
+    caption: String,
+    back: String,
     breadcrumbs: Vec<String>,
 }
 
@@ -75,6 +116,8 @@ fn details_page_problems(moment: &str, covering: &Covering) -> Vec<String> {
         (covering.scrolled.abs() > f64::EPSILON, "the page area or its glass is scrolled"),
         (covering.arrange_shown > 0, "part of Arrange shows on it"),
         (covering.stripe.is_empty(), "it shows no stripe"),
+        (covering.caption.is_empty(), "its glass does not first name what it edits"),
+        (covering.back.is_empty(), "it shows no back icon saying what it does"),
         (covering.breadcrumbs.is_empty(), "it shows no breadcrumbs"),
     ];
     let found = problems.into_iter().filter(|(is_wrong, _)| *is_wrong);
@@ -82,25 +125,157 @@ fn details_page_problems(moment: &str, covering: &Covering) -> Vec<String> {
 }
 
 #[test]
-fn every_details_page_covers_the_page_area_whole_with_its_stripe_and_breadcrumbs_when_opened_and_closed(
+fn every_details_page_covers_the_page_area_whole_with_its_stripe_caption_and_back_icon_when_opened_and_closed(
 ) {
     let mut broken = Vec::new();
-    for file in SampleFile::TRACK_TABS.into_iter().chain([SampleFile::ClipSettings]) {
-        let mut door = PageDoor::headless_on(Some(SampleStart::File(file)));
+    for name in PageFile::names() {
+        let mut door = PageDoor::headless_on(Some(SampleStart::Page(name.clone())));
         let opened: Covering = door.ask(&DoorStep::Covering);
-        broken.extend(details_page_problems(&format!("{file:?} opened"), &opened));
+        broken.extend(details_page_problems(&format!("{name} opened"), &opened));
         door.press(&["Escape"]);
         let closed: Covering = door.ask(&DoorStep::Covering);
         if !closed.is_inside || closed.scrolled.abs() > f64::EPSILON {
-            broken.push(format!(
-                "{file:?} closed: Arrange's glass is not whole in place: {closed:?}"
-            ));
+            broken
+                .push(format!("{name} closed: Arrange's glass is not whole in place: {closed:?}"));
         }
-        door.press(&["ArrowUp", "ArrowRight", "Enter"]);
-        let reopened: Covering = door.ask(&DoorStep::Covering);
-        broken.extend(details_page_problems(&format!("{file:?} opened from Arrange"), &reopened));
     }
     assert!(broken.is_empty(), "{broken:#?}");
+}
+
+/// The window on a clip's pattern, two pages over Arrange: right from the first scene to its first clip, ENTER on
+/// it, ENTER on its first pattern.
+fn on_a_clips_pattern() -> PageDoor {
+    let mut door = PageDoor::headless();
+    door.press(&["ArrowRight", "Enter", "Enter"]);
+    door
+}
+
+#[test]
+fn the_back_icon_goes_straight_to_arrange_from_a_page_opened_over_another() {
+    let mut door = on_a_clips_pattern();
+    let opened: Covering = door.ask(&DoorStep::Covering);
+    assert_eq!(opened.breadcrumbs.len(), PAGES_OVER_ARRANGE, "{opened:?}");
+    let home: Covering = door.ask(&DoorStep::Back);
+    assert!(home.breadcrumbs.is_empty(), "{home:?}");
+    assert!(home.caption.is_empty(), "Arrange is shown: {home:?}");
+}
+
+#[test]
+fn every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it() {
+    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let mut door = PageDoor::headless();
+    let mut problems = Vec::new();
+    let tracks = arrange.tracks().map(|track| track.name.clone());
+    let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
+    for name in tracks.chain(scenes) {
+        let opened: Shown = door.ask(&DoorStep::Open { text: name.clone() });
+        if !opened.text.contains(&name) {
+            problems.push(format!("{name}'s page does not name it"));
+        }
+        door.press(&["Escape"]);
+    }
+    let _: Shown = door.ask(&DoorStep::Open { text: arrange.scenes[0].header.name.clone() });
+    door.press(&["Escape"]);
+    for scene in &arrange.scenes {
+        for (column, track) in arrange.tracks().enumerate() {
+            if arrange.clip_at(&track.name, &scene.header.name).is_none() {
+                continue;
+            }
+            door.press(&vec!["ArrowRight"; column + 1]);
+            door.press(&["Enter"]);
+            let opened: Shown = door.ask(&DoorStep::Shown);
+            if ![&track.name, &scene.header.name]
+                .iter()
+                .all(|name| opened.text.contains(name.as_str()))
+            {
+                problems.push(format!(
+                    "the clip of {} in {} opens {opened:?}",
+                    track.name, scene.header.name
+                ));
+            }
+            door.press(&["Escape"]);
+            door.press(&vec!["ArrowLeft"; column + 1]);
+        }
+        door.press(&["ArrowDown"]);
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked() {
+    let file = PageFile::read(SAMPLE_TRACK_PAGE).expect("the track's page has its file");
+    let mut door = PageDoor::headless_on(Some(SampleStart::Page(SAMPLE_TRACK_PAGE.to_string())));
+    let mut problems = Vec::new();
+    for sample in &file.tabs {
+        let side = sample.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+        let tab = sample.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+        if let Some(side) = side {
+            let _: FieldBoxes = door.ask(&DoorStep::Click { text: side });
+        }
+        let _: FieldBoxes = door.ask(&DoorStep::Click { text: tab.clone() });
+        let shown: Shown = door.ask(&DoorStep::Shown);
+        let first_row = sample.fields().next().map(|field| field.label.clone());
+        let first_line =
+            sample.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
+        let expected = first_row.or_else(|| first_line.map(|line| line.trim().to_string()));
+        let shows_rows = expected.is_some_and(|words| shown.text.contains(&words));
+        if shown.chosen.as_deref() != Some(tab.as_str()) || !shows_rows {
+            problems.push(format!("{tab}: {shown:?}"));
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// What is wrong with a tab's rows of columns: a column cut at the glass's edge, or one shown out of the glass.
+fn cut_columns(rows: &[ColumnRow]) -> Vec<String> {
+    let columns = rows.iter().flat_map(|row| &row.columns);
+    columns
+        .filter(|column| column.is_shown && !column.is_whole)
+        .map(|column| column.name.clone())
+        .collect()
+}
+
+#[test]
+fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last() {
+    let mut door = on_tracks_page();
+    let _: FieldBoxes = door.ask(&DoorStep::Click { text: WIDE_TAB.to_string() });
+    let at_first: Vec<ColumnRow> = door.ask(&DoorStep::Columns { chevrons: 0 });
+    assert!(cut_columns(&at_first).is_empty(), "{at_first:#?}");
+    assert!(
+        at_first.iter().any(|row| row.more_after),
+        "a column lies past the glass: {at_first:#?}"
+    );
+    let to_the_last: Vec<ColumnRow> = door.ask(&DoorStep::Columns { chevrons: CHEVRON_CLICKS });
+    assert!(cut_columns(&to_the_last).is_empty(), "{to_the_last:#?}");
+    assert!(to_the_last.iter().all(|row| !row.more_after), "{to_the_last:#?}");
+    let back_again: Vec<ColumnRow> = door.ask(&DoorStep::Columns { chevrons: -CHEVRON_CLICKS });
+    assert!(cut_columns(&back_again).is_empty(), "{back_again:#?}");
+    assert!(back_again.iter().all(|row| !row.more_before), "{back_again:#?}");
+    let _: FieldBoxes = door.ask(&DoorStep::Click { text: "Restart".to_string() });
+    door.press(&["ArrowRight"; COLUMNS_BEFORE_THE_LAST]);
+    let cursor: CursorWords = door.ask(&DoorStep::Cursor);
+    assert_eq!(cursor.text.as_deref(), Some(PAST_THE_EDGE));
+    let reached: Vec<ColumnRow> = door.ask(&DoorStep::Columns { chevrons: 0 });
+    assert!(cut_columns(&reached).is_empty(), "{reached:#?}");
+    let columns = reached.iter().flat_map(|row| &row.columns);
+    let shorten = columns.into_iter().find(|column| column.name.starts_with("Shorten"));
+    assert!(shorten.is_some_and(|column| column.is_shown && column.is_whole), "{reached:#?}");
+    let broken: Vec<String> = door.ask(&DoorStep::Layout);
+    assert!(broken.is_empty(), "{broken:#?}");
+}
+
+#[test]
+fn a_pattern_opens_from_a_clips_patterns_in_both_its_views_switched_by_the_pattern_bars_first_button(
+) {
+    let mut door = on_a_clips_pattern();
+    let roll: Shown = door.ask(&DoorStep::Shown);
+    let hint = "Steps or piano roll (Tab)".to_string();
+    let _: serde_json::Value = door.ask(&DoorStep::Button { hint });
+    let steps: Shown = door.ask(&DoorStep::Shown);
+    assert!(roll.text.contains("Editing Pattern"), "{roll:?}");
+    assert_eq!(roll.view.as_deref(), Some("Piano roll"));
+    assert_eq!(steps.view.as_deref(), Some("Steps"));
+    assert_ne!(roll.text, steps.text);
 }
 
 #[test]

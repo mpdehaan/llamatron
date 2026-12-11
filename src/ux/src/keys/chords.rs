@@ -6,7 +6,7 @@
 use llamatron_strings::text::legends::KeyName;
 
 use crate::keys::constants::{
-    B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ESCAPE, F, F1, F3, G, H, I, K, L, M, O, P,
+    A, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ESCAPE, F, F1, F3, G, H, I, K, L, M, O, P,
     PERIOD, R, S, SPACE, TAB, W, X,
 };
 
@@ -31,7 +31,7 @@ pub const KEY_CTRL_S: KeyChord = chord(CTRL_S, KeyName::CTRL_S);
 pub const KEY_CTRL_T: KeyChord = chord(CTRL_T, KeyName::CTRL_T);
 pub const KEY_CTRL_Y: KeyChord = chord(CTRL_Y, KeyName::CTRL_Y);
 pub const KEY_CTRL_Z: KeyChord = chord(CTRL_Z, KeyName::CTRL_Z);
-pub const KEY_B: KeyChord = chord(B, KeyName::B);
+pub const KEY_A: KeyChord = chord(A, KeyName::A);
 pub const KEY_D: KeyChord = chord(D, KeyName::D);
 pub const KEY_E: KeyChord = chord(E, KeyName::E);
 pub const KEY_F: KeyChord = chord(F, KeyName::F);

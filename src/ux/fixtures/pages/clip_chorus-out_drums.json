@@ -1,0 +1,345 @@
+{
+  "address": {"Clip": {"track": "drums", "scene": "chorus out"}},
+  "tabs": [
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": {
+        "headings": [{"title": "Patterns", "cells": 11}],
+        "rows": [{"target": 9001, "cells": [{"text": "chorus beat"}], "light": null, "is_new_item": false}, {"target": 9002, "cells": [{"text": "+ (New)"}], "light": null, "is_new_item": true}],
+        "shown_rows": 4,
+        "cursor": null
+      },
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": true, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [],
+      "cursor": 9001
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 4, "value_cells": 26},
+              "fields": [{"target": 8, "label": "Name", "value_text": "chorus beat", "control": {"kind": "Typed"}, "source_text": "(from pattern)", "is_locked": false}]
+            }
+          ]
+        },
+        {
+          "columns": [
+            {
+              "heading": "Order",
+              "measure": {"label_cells": 14, "value_cells": 24},
+              "fields": [
+                {"target": 9, "label": "Pattern order", "value_text": "forward", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 10, "label": "Step direction", "value_text": "forward", "control": {"kind": "Choice", "has_picker": true}, "source_text": "(from pattern)", "is_locked": false},
+                {"target": 11, "label": "Repeat", "value_text": "1", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 12, "label": "Loop", "value_text": "", "control": {"kind": "Toggle", "is_on": true}, "source_text": null, "is_locked": false},
+                {"target": 13, "label": "Follow action", "value_text": "With Scene", "control": {"kind": "Choice", "has_picker": true}, "source_text": "(from set)", "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 1
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 8, "value_cells": 4},
+              "fields": [{"target": 8, "label": "Velocity", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false}]
+            }
+          ]
+        },
+        {
+          "columns": [
+            {
+              "heading": "Ramp In",
+              "measure": {"label_cells": 5, "value_cells": 6},
+              "fields": [
+                {"target": 9, "label": "Start", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 10, "label": "End", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 11, "label": "Over", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Ramp Out",
+              "measure": {"label_cells": 5, "value_cells": 6},
+              "fields": [
+                {"target": 12, "label": "Start", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 13, "label": "End", "value_text": "100%", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 14, "label": "Over", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 8
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": "Density",
+              "measure": {"label_cells": 5, "value_cells": 9},
+              "fields": [
+                {"target": 8, "label": "Start", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false},
+                {"target": 9, "label": "End", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false},
+                {"target": 10, "label": "Over", "value_text": "(whole)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 11, "label": "Then", "value_text": "hold", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Articulate",
+              "measure": {"label_cells": 5, "value_cells": 9},
+              "fields": [
+                {"target": 12, "label": "Start", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false},
+                {"target": 13, "label": "End", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false},
+                {"target": 14, "label": "Over", "value_text": "(whole)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 15, "label": "Then", "value_text": "hold", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 8
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": {"lines": [" No draws configured"]},
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [],
+      "cursor": 4
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": true, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 7, "value_cells": 1},
+              "fields": [{"target": 8, "label": "Enabled", "value_text": "", "control": {"kind": "Toggle", "is_on": false}, "source_text": null, "is_locked": false}]
+            }
+          ]
+        },
+        {
+          "columns": [
+            {
+              "heading": "Player",
+              "measure": {"label_cells": 11, "value_cells": 18},
+              "fields": [
+                {"target": 9, "label": "Instrument", "value_text": "rhythm guitarist", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 10, "label": "Chords from", "value_text": "(none)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 11, "label": "Tune from", "value_text": "(none)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 12, "label": "Activity", "value_text": "as written", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Touch",
+              "measure": {"label_cells": 9, "value_cells": 30},
+              "fields": [
+                {"target": 13, "label": "Loudness", "value_text": "0", "control": {"kind": "Gauge", "fraction": 0.5, "is_centered": true}, "source_text": null, "is_locked": false},
+                {"target": 14, "label": "Looseness", "value_text": "0", "control": {"kind": "Gauge", "fraction": 0.0, "is_centered": false}, "source_text": null, "is_locked": false},
+                {"target": 15, "label": "Accents", "value_text": "none", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 16, "label": "Notes", "value_text": "as written", "control": {"kind": "Choice", "has_picker": true}, "source_text": "(from instrument)", "is_locked": false},
+                {"target": 17, "label": "Range", "value_text": "as written", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 8
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": true, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 7, "value_cells": 1},
+              "fields": [{"target": 8, "label": "Enabled", "value_text": "", "control": {"kind": "Toggle", "is_on": false}, "source_text": null, "is_locked": false}]
+            }
+          ]
+        },
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 7, "value_cells": 12},
+              "fields": [{"target": 9, "label": "Restart", "value_text": "every clip", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}]
+            },
+            {
+              "heading": "Rush",
+              "measure": {"label_cells": 11, "value_cells": 16},
+              "fields": [
+                {"target": 10, "label": "Rush step", "value_text": "(from pattern)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 11, "label": "Rush amount", "value_text": "15", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 12, "label": "Rush steps", "value_text": "[configure]", "control": {"kind": "OwnEditor"}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Drag",
+              "measure": {"label_cells": 11, "value_cells": 16},
+              "fields": [
+                {"target": 13, "label": "Drag step", "value_text": "(from pattern)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 14, "label": "Drag amount", "value_text": "20", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 15, "label": "Drag steps", "value_text": "[configure]", "control": {"kind": "OwnEditor"}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Shorten",
+              "measure": {"label_cells": 14, "value_cells": 16},
+              "fields": [
+                {"target": 16, "label": "Shorten step", "value_text": "(from pattern)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 17, "label": "Shorten amount", "value_text": "70", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 18, "label": "Shorten steps", "value_text": "[configure]", "control": {"kind": "OwnEditor"}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": "Glide",
+              "measure": {"label_cells": 12, "value_cells": 16},
+              "fields": [
+                {"target": 19, "label": "Glide step", "value_text": "(from pattern)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 20, "label": "Glide amount", "value_text": "1/128", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 21, "label": "Glide steps", "value_text": "[configure]", "control": {"kind": "OwnEditor"}, "source_text": null, "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 8
+    },
+    {
+      "stripe": {"color": "Arrange", "caption": "Editing Clip: (chorus out, drums)"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [
+        {"target": 9000, "title": "Patterns", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 1, "title": "Settings", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 2, "title": "Velocity", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Shapes", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Reset Draws", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Musician", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 6, "title": "Timing", "is_chosen": false, "is_group_start": false, "is_on": false},
+        {"target": 7, "title": "More Generators", "is_chosen": true, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 9},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 10, "value_cells": 6},
+              "fields": [{"target": 8, "label": "Generators", "value_text": "(none)", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false}]
+            }
+          ]
+        }
+      ],
+      "cursor": 8
+    }
+  ],
+  "views": []
+}

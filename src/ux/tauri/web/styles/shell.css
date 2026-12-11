@@ -74,6 +74,31 @@ body {
   text-decoration: underline;
 }
 
+/* The back icon before the page's name, which goes home to Arrange. */
+.back {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.back .icon {
+  width: var(--back-icon-size);
+  height: var(--back-icon-size);
+}
+
+.back:hover {
+  color: var(--label-ink);
+}
+
+/* The name of the view a page is in, before its buttons. */
+.view-name {
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+  color: var(--label-ink);
+  white-space: pre;
+}
+
 .names {
   display: flex;
   flex-direction: column;

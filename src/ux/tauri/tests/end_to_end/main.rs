@@ -52,12 +52,22 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// say how the page area is covered; click the button that says a hint under the pointer; type into the sidebar's
 /// filter box; select the filter box's text and say it; raise a system's Edit item as the web engine does, by its
 /// clipboard event, in the filter box or on the page; say what the subwindow shows; click the tabs' after-chevron a
-/// number of times and say which ends have more; on the headless page alone, save a picture of the page at a path; and,
-/// in the real window alone, a step the door does itself: choose a system's Edit item, its action sent to the web view.
+/// number of times and say which ends have more; click the back icon; click a chevron of each row of columns a number of
+/// times (before, where the number is less than nothing) and say which columns show whole; list the buttons and icons
+/// outside the glass that say nothing under the pointer; double-click a named thing and say every word on the glass;
+/// say the sidebar's heading and rows; say every word on the glass, the tab chosen and the view's name; on the
+/// headless page alone, save a picture of the page at a path; and, in the real window alone, a step the door does
+/// itself: choose a system's Edit item, its action sent to the web view.
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
 pub enum DoorStep {
+    Back,
+    Columns { chevrons: i32 },
+    Untitled,
+    Open { text: String },
+    Sidebar,
+    Shown,
     Button { hint: String },
     TypeFilter { text: String },
     FilterBox,

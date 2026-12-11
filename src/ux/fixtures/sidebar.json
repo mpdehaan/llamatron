@@ -1,0 +1,31 @@
+{
+  "modes": [
+    {"target": 900, "letter": "F", "title": "Set", "is_chosen": false},
+    {"target": 901, "letter": "S", "title": "Song", "is_chosen": false},
+    {"target": 902, "letter": "Z", "title": "Scales", "is_chosen": false},
+    {"target": 903, "letter": "P", "title": "Patterns", "is_chosen": true},
+    {"target": 904, "letter": "V", "title": "Grooves", "is_chosen": false},
+    {"target": 905, "letter": "M", "title": "Mixers", "is_chosen": false},
+    {"target": 906, "letter": "G", "title": "Generators", "is_chosen": false},
+    {"target": 907, "letter": "D", "title": "Draws", "is_chosen": false}
+  ],
+  "filter": 929,
+  "lists": [
+    {
+      "mode": "Patterns",
+      "groups": [
+        {"group": "bass", "names": ["bounce", "drive"]},
+        {"group": "chords", "names": ["pushes", "stabs"]},
+        {"group": "drums", "names": ["busy beat", "chorus beat", "intro beat", "lift beat", "verse beat"]},
+        {"group": "lead", "names": ["bridge tune", "chorus tune", "ending tune", "lift tune", "verse tune"]}
+      ]
+    },
+    {"mode": "Song", "groups": [{"group": null, "names": ["duck_blur"]}]},
+    {"mode": "Scales", "groups": [{"group": null, "names": ["G Major"]}]},
+    {"mode": "Grooves", "groups": [{"group": null, "names": ["none", "swing 54", "swing 58", "swing 62", "swing 66", "8th swing 58", "8th swing 66", "push"]}]},
+    {"mode": "Mixers", "groups": [{"group": null, "names": ["Mixer 1", "Mixer 2", "Mixer 3", "Mixer 4", "Master"]}]},
+    {"mode": "Generators", "groups": [{"group": null, "names": []}]},
+    {"mode": "Draws", "groups": [{"group": null, "names": ["AD", "BD", "CD", "DD", "ED", "FD", "GD", "HD"]}]},
+    {"mode": "Set", "groups": [{"group": null, "names": ["File/Global"]}]}
+  ]
+}

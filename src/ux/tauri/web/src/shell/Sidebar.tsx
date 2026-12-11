@@ -37,7 +37,7 @@ export function Sidebar({ sidebar }: { sidebar: SidebarDescription | null }) {
           </div>
           <div class="sidebar-foot">
             {sidebar.group && (
-              <span class="group" data-target={sidebar.group.target}>
+              <span class="group" data-target={sidebar.group.target} title={sidebar.group.hint}>
                 {sidebar.group.title}
                 <span class="picker-mark" />
               </span>

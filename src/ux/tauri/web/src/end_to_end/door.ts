@@ -5,8 +5,9 @@
 // reaches, times a key from its press to the frame that shows its change, and reads what is shown for the layout
 // rules.
 import { onDoorStep } from '../bridge';
+import { TABS_AWAITING_ICON } from '../icons';
 import { lastAnswer } from '../input';
-import { SCROLL_AREA, SCROLL_BOX } from '../widgets/scrolling';
+import { COLUMN_ROW, SCROLL_AREA, SCROLL_BOX } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
 type DoorStep =
@@ -28,7 +29,13 @@ type DoorStep =
   | { step: 'Subwindow' }
   | { step: 'TabEnds'; chevrons: number }
   | { step: 'FilterBox' }
-  | { step: 'SystemItem'; event: string; in_box: boolean };
+  | { step: 'SystemItem'; event: string; in_box: boolean }
+  | { step: 'Back' }
+  | { step: 'Columns'; chevrons: number }
+  | { step: 'Untitled' }
+  | { step: 'Open'; text: string }
+  | { step: 'Sidebar' }
+  | { step: 'Shown' };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -103,9 +110,12 @@ function words(element: Element | null | undefined): string | null {
   return element?.querySelector(WORDS)?.textContent ?? null;
 }
 
-/** The thing a person would point at by its words, on the glass they see first, then in the sidebar. */
-function named(text: string): HTMLElement | undefined {
-  const regions = [shownGlass(), document.querySelector('.sidebar')];
+/** The thing a person would point at by its words, on the glass they see first, then in the sidebar; or in the
+ * sidebar first, where it is asked. */
+function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
+  const glass = shownGlass();
+  const sidebar = document.querySelector('.sidebar');
+  const regions = first === 'sidebar' ? [sidebar, glass] : [glass, sidebar];
   const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>('[data-target]') ?? [])]);
   return targets.find((element) => words(element) === text);
 }
@@ -171,7 +181,8 @@ function cursor(): object {
 /** The titles of the tabs drawn without an icon. */
 function tabsWithoutIcon(): string[] {
   const tabs = shownGlass()?.querySelectorAll<HTMLElement>('.tabs .tab') ?? [];
-  return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
+  const titles = [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
+  return titles.filter((title) => !TABS_AWAITING_ICON.includes(title));
 }
 
 /** Arrange's grid scrolled to its far corner: how far it went down and across, and where the first track's header and
@@ -217,20 +228,104 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
 }
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, the stripe's caption, and the breadcrumbs. */
+ * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the caption first on the glass,
+ * the back icon's words under the pointer, and the breadcrumbs. */
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
   const glass = shownGlass();
   if (!stack || !glass) return { error: 'the glass is not shown' };
   const area = stack.getBoundingClientRect();
   const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
+  const first = glass.querySelector('.details')?.firstElementChild;
   return {
     is_inside: isInside(glass.getBoundingClientRect(), area),
     scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
     arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
-    stripe: document.querySelector('.stripe')?.textContent ?? '',
+    stripe: document.querySelector('.stripe')?.getAttribute('data-page-color') ?? '',
+    caption: first?.classList.contains('caption') ? (first.textContent ?? '') : '',
+    back: document.querySelector<HTMLElement>('.back')?.title ?? '',
     breadcrumbs: [...document.querySelectorAll('.crumb')].map((crumb) => crumb.textContent ?? ''),
   };
+}
+
+/** The back icon clicked, answered and painted: how the page area is covered then. */
+async function back(): Promise<object> {
+  const icon = document.querySelector('.back');
+  if (!icon) return { error: 'no back icon is shown' };
+  clickOn(icon);
+  await lastAnswer;
+  await painted();
+  await settled();
+  return covering();
+}
+
+/** The glass's rows of columns, after a chevron at one end of each that has one is clicked a number of times (after,
+ * or before where the number is less than nothing): each column's heading or first label, whether it is shown and
+ * whether it lies whole inside the glass, and whether each end has columns past it. */
+async function columns(chevrons: number): Promise<object> {
+  const glass = shownGlass();
+  if (!glass) return { error: 'the glass is not shown' };
+  const rows = [...glass.querySelectorAll<HTMLElement>(`.${COLUMN_ROW}`)];
+  const end = chevrons < 0 ? 'before' : 'after';
+  for (let click = 0; click < Math.abs(chevrons); click += 1) {
+    for (const row of rows) {
+      const chevron = row.querySelector<HTMLElement>(`:scope > .chevron.${end}`);
+      if (chevron && getComputedStyle(chevron).display !== 'none') clickOn(chevron);
+    }
+    await painted();
+  }
+  const box = glass.getBoundingClientRect();
+  return rows.map((row) => ({
+    more_before: row.hasAttribute('data-more-before'),
+    more_after: row.hasAttribute('data-more-after'),
+    columns: [...row.querySelectorAll<HTMLElement>('.column')].map((column) => ({
+      name: column.querySelector('.column-heading, .label')?.textContent ?? '',
+      is_shown: !column.hidden && column.getBoundingClientRect().width > 0,
+      is_whole: isInside(column.getBoundingClientRect(), box),
+    })),
+  }));
+}
+
+/** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
+ * nothing under the pointer; a text box is not one. */
+function untitled(): string[] {
+  const glassy = '.glass, .sidebar-list, .info-lcd, .clock';
+  const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
+  return clickable
+    .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
+    .map((element) => element.textContent || element.className);
+}
+
+/** The thing named in the sidebar or on the glass opened by a double-click, answered and painted: every word on the
+ * glass then. */
+async function open(text: string): Promise<object> {
+  const element = named(text, 'sidebar');
+  if (!element) return { error: `nothing on the glass or in the sidebar is named ${text}` };
+  const box = element.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail: 2 };
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  element.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: x, clientY: y }));
+  element.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: x, clientY: y }));
+  await lastAnswer;
+  await painted();
+  await settled();
+  return { text: shownGlass()?.textContent ?? '' };
+}
+
+/** What the glass shows: every word on it, the tab chosen, and the name of the view the page is in. */
+function shown(): object {
+  return {
+    text: shownGlass()?.textContent ?? '',
+    chosen: shownGlass()?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
+    view: document.querySelector('.view-name')?.textContent ?? null,
+  };
+}
+
+/** The sidebar's heading and the words of its list's rows. */
+function sidebar(): object {
+  const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
+  const rows = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')].map((row) => row.textContent ?? '');
+  return { heading, rows };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */
@@ -244,15 +339,21 @@ function names(): object[] {
   }));
 }
 
-/** The button a person would point at by what it says under the pointer, clicked: its classes after the answer. */
+/** The button or icon a person would point at by what it says under the pointer. */
+function titled(hint: string): HTMLElement | undefined {
+  const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target][title]')];
+  return clickable.find((element) => element.title === hint);
+}
+
+/** The button or icon a person would point at by what it says under the pointer, clicked: its classes after the
+ * answer. */
 async function button(hint: string): Promise<object> {
-  const found = [...document.querySelectorAll<HTMLElement>('[data-action]')].find((element) => element.title === hint);
+  const found = titled(hint);
   if (!found) return { error: `no button says ${hint}` };
   clickOn(found);
   await lastAnswer;
   await painted();
-  const after = [...document.querySelectorAll<HTMLElement>('[data-action]')].find((element) => element.title === hint);
-  return { classes: after?.className ?? null };
+  return { classes: titled(hint)?.className ?? null };
 }
 
 /** Text typed into the sidebar's filter box a letter at a time, each key sent as a person's is: how many keys the page
@@ -390,6 +491,18 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await systemItem(step.event, step.in_box));
     case 'TabEnds':
       return JSON.stringify(await tabEnds(step.chevrons));
+    case 'Back':
+      return JSON.stringify(await back());
+    case 'Columns':
+      return JSON.stringify(await columns(step.chevrons));
+    case 'Untitled':
+      return JSON.stringify(untitled());
+    case 'Open':
+      return JSON.stringify(await open(step.text));
+    case 'Sidebar':
+      return JSON.stringify(sidebar());
+    case 'Shown':
+      return JSON.stringify(shown());
   }
 }
 

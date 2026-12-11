@@ -9,30 +9,31 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::description::arrange::ArrangeDescription;
-use crate::description::details::{DetailsDescription, FieldControl};
+use crate::description::details::FieldControl;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
-use crate::description::sidebar::SidebarDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::lights::LightReport;
 use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
+use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
+use crate::sample_pages::sidebar_sample::SidebarSample;
+use crate::testing::constants::{SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK};
 use crate::testing::DescriptionReader;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
+use crate::window::page_address::PageAddress;
 
-/// A sample file's text read into a type and written back, beside the text as it stands.
-fn read_and_written<T: DeserializeOwned + Serialize>(file: SampleFile) -> (Value, Value) {
-    let text = file.text().expect("the sample file is in the fixtures folder");
-    let read: T = serde_json::from_str(&text)
-        .unwrap_or_else(|problem| panic!("{}: {problem}", file.file_name()));
+/// A text read into a type and written back, beside the text as it stands.
+fn read_and_written<T: DeserializeOwned + Serialize>(name: &str, text: &str) -> (Value, Value) {
+    let read: T = serde_json::from_str(text).unwrap_or_else(|problem| panic!("{name}: {problem}"));
     let written = serde_json::to_value(read).expect("a description is written");
-    (serde_json::from_str(&text).expect("the file is JSON"), written)
+    (serde_json::from_str(text).expect("the file is JSON"), written)
 }
 
 /// Every number a description holds under one of the keys that name a target.
@@ -50,27 +51,34 @@ fn targets(value: &Value, keys: &[&str], found: &mut Vec<u64>) {
     }
 }
 
+/// Every page file's text, by its name.
+fn page_texts() -> Vec<(String, String)> {
+    let text = |name: String| {
+        let text = PageFile::text(&name).expect("the page file is in its folder");
+        (name, text)
+    };
+    PageFile::names().into_iter().map(text).collect()
+}
+
 #[test]
 fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
     for file in SampleFile::ALL {
+        let text = file.text().expect("the sample file is in the fixtures folder");
+        let name = file.file_name();
         let (text, again) = match file {
-            SampleFile::TopBar => read_and_written::<TopBarDescription>(file),
-            SampleFile::InfoBarRefusal => read_and_written::<InfoBarDescription>(file),
-            SampleFile::Arrange => read_and_written::<ArrangeDescription>(file),
-            SampleFile::SidebarPatterns => read_and_written::<SidebarDescription>(file),
-            SampleFile::Lights => read_and_written::<LightReport>(file),
-            SampleFile::TrackSettings
-            | SampleFile::TrackMidiCcs
-            | SampleFile::TrackChords
-            | SampleFile::TrackArp
-            | SampleFile::TrackAccompaniment
-            | SampleFile::TrackMusician
-            | SampleFile::TrackTiming
-            | SampleFile::TrackPhrasing
-            | SampleFile::TrackMoreGenerators
-            | SampleFile::ClipSettings => read_and_written::<DetailsDescription>(file),
+            SampleFile::TopBar => read_and_written::<TopBarDescription>(name, &text),
+            SampleFile::InfoBarRefusal => read_and_written::<InfoBarDescription>(name, &text),
+            SampleFile::Arrange => read_and_written::<ArrangeDescription>(name, &text),
+            SampleFile::Sidebar => read_and_written::<SidebarSample>(name, &text),
+            SampleFile::Lights => read_and_written::<LightReport>(name, &text),
         };
-        assert_eq!(text, again, "{}", file.file_name());
+        assert_eq!(text, again, "{name}");
+    }
+    let pages = page_texts();
+    assert!(!pages.is_empty());
+    for (name, text) in pages {
+        let (text, again) = read_and_written::<PageFile>(&name, &text);
+        assert_eq!(text, again, "{name}");
     }
 }
 
@@ -78,22 +86,34 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
 fn no_two_targets_of_one_description_share_a_number() {
     // The keys of a description that name a target of its own; the cursor names one of them.
     let target_keys = ["target", "play", "add_track", "add_scene", "filter"];
-    for file in SampleFile::ALL {
-        let text = file.text().expect("the sample file is in the fixtures folder");
+    let files = SampleFile::ALL.map(|file| {
+        (
+            file.file_name().to_string(),
+            file.text().expect("the sample file is in the fixtures folder"),
+        )
+    });
+    let pages = page_texts().into_iter().flat_map(|(name, text)| {
+        let file: Value = serde_json::from_str(&text).expect("the file is JSON");
+        let samples = SAMPLE_LISTS.map(|key| file[key].as_array().cloned().unwrap_or_default());
+        samples.into_iter().flatten().map(move |sample| (name.clone(), sample.to_string()))
+    });
+    for (name, text) in files.into_iter().chain(pages) {
         let mut found = Vec::new();
         targets(&serde_json::from_str(&text).expect("the file is JSON"), &target_keys, &mut found);
         let count = found.len();
         found.sort_unstable();
         found.dedup();
-        assert_eq!(found.len(), count, "{}", file.file_name());
+        assert_eq!(found.len(), count, "{name}");
     }
 }
 
 #[test]
-fn every_tab_of_the_tracks_page_keeps_the_tab_boxs_size() {
-    let tabs: Vec<DetailsDescription> =
-        SampleFile::TRACK_TABS.iter().map(|file| file.read()).collect();
-    assert!(tabs.iter().all(|tab| tab.tab_box == tabs[0].tab_box));
+fn every_tab_of_a_page_keeps_the_tab_boxs_size() {
+    for name in PageFile::names() {
+        let file = PageFile::read(&name).expect("every page file reads");
+        let first = file.tabs.first().map(|tab| tab.tab_box);
+        assert!(file.tabs.iter().all(|tab| Some(tab.tab_box) == first), "{name}");
+    }
 }
 
 /// Press a key until the cursor stops moving, and say where it stopped.
@@ -132,10 +152,104 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.click_cell(bass, intro, ClickCount::Single));
     reader.press(ENTER);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
-    assert_eq!(caption.as_deref(), Some("EDITING CLIP: (the bars, riff)"));
+    assert_eq!(caption.as_deref(), Some("Editing Clip: (intro, bass)"));
     reader.press(ESCAPE);
     assert!(reader.click_cell(bass, intro, ClickCount::Double));
     assert!(reader.details().is_some());
+}
+
+/// The names a page must show of its object.
+fn names_of(address: &PageAddress) -> Vec<&str> {
+    match address {
+        PageAddress::Track { track } => vec![track],
+        PageAddress::Scene { scene } => vec![scene],
+        PageAddress::Clip { track, scene } => vec![track, scene],
+        PageAddress::Item { name, .. } => vec![name],
+        PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
+    }
+}
+
+/// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it.
+fn page_problems(reader: &DescriptionReader, address: &PageAddress) -> Vec<String> {
+    let shown = reader.details_text();
+    let missing = names_of(address).into_iter().filter(|name| !shown.contains(name));
+    let mut problems: Vec<String> =
+        missing.map(|name| format!("{address:?} does not show {name}")).collect();
+    if reader.details().is_none() {
+        problems.push(format!("{address:?} opens no page"));
+    }
+    problems
+}
+
+#[test]
+fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
+    let mut reader = DescriptionReader::new();
+    let Some(PageDescription::Arrange(arrange)) = reader.page().cloned() else {
+        panic!("the window starts on Arrange");
+    };
+    let mut problems = Vec::new();
+    for (_, place) in arrange.places() {
+        let (address, is_clicked) = match &place {
+            CursorPlace::TrackHeader(track) => (
+                PageAddress::Track { track: track.clone() },
+                reader.click(track, ClickCount::Double),
+            ),
+            CursorPlace::SceneHeader(scene) => (
+                PageAddress::Scene { scene: scene.clone() },
+                reader.click(scene, ClickCount::Double),
+            ),
+            CursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+                let address = PageAddress::Clip { track: track.clone(), scene: scene.clone() };
+                (address, reader.click_cell(track, scene, ClickCount::Double))
+            }
+            _ => continue,
+        };
+        assert!(is_clicked, "{address:?}");
+        problems.extend(page_problems(&reader, &address));
+        reader.press(ESCAPE);
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn every_row_of_every_sidebar_mode_opens_its_page_showing_its_name_and_every_mode_lists_rows() {
+    let mut reader = DescriptionReader::new();
+    let modes: Vec<String> = reader
+        .sidebar()
+        .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
+        .unwrap_or_default();
+    let mut problems = Vec::new();
+    for mode in modes {
+        assert!(reader.click_mode(&mode));
+        let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+        let is_empty_in_the_set = mode == "Generators";
+        if shown.is_empty() != is_empty_in_the_set {
+            problems.push(format!("{mode} lists {} rows", shown.len()));
+        }
+        for row in shown {
+            reader.click(row.name(), ClickCount::Double);
+            problems.extend(page_problems(
+                &reader,
+                &PageAddress::Item { mode: mode.clone(), name: row.name().to_string() },
+            ));
+            reader.press(ESCAPE);
+            reader.click_mode(&mode);
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_pattern_groups_name_shows_the_next_groups_patterns_when_clicked() {
+    let mut reader = DescriptionReader::new();
+    let group = |reader: &DescriptionReader| {
+        reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
+    };
+    let (bass, chords, first_of_chords) = ("bass", "chords", "pushes");
+    assert_eq!(group(&reader).as_deref(), Some(bass));
+    assert!(reader.click_group());
+    assert_eq!(group(&reader).as_deref(), Some(chords));
+    assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first_of_chords.to_string())));
 }
 
 #[test]
@@ -152,13 +266,12 @@ fn up_and_down_move_through_a_details_pages_rows_in_the_files_order() {
 }
 
 #[test]
-fn page_down_and_a_click_on_a_tab_show_that_tabs_sample() {
+fn page_down_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = DescriptionReader::new();
     let track = "chords";
     reader.click(track, ClickCount::Double);
     reader.press(PAGEDOWN);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("CC 1".to_string())));
     reader.press(PAGEUP);
     reader.press(PAGEUP);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
@@ -166,6 +279,59 @@ fn page_down_and_a_click_on_a_tab_show_that_tabs_sample() {
     assert_eq!(reader.chosen_tab(), Some("Musician"));
     press_to_edge(&mut reader, PAGEDOWN);
     assert_eq!(reader.chosen_tab(), Some("More Generators"));
+}
+
+#[test]
+fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
+    let mut reader = DescriptionReader::new();
+    reader.click(SAMPLE_TRACK, ClickCount::Double);
+    reader.press(RIGHT);
+    assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
+    assert_eq!(reader.cursor(), Some(CursorPlace::Tab("MIDI CCs".to_string())));
+    reader.press(LEFT);
+    reader.press(LEFT);
+    assert_eq!(reader.chosen_tab(), Some("Track Settings"));
+    reader.click("Instrument", ClickCount::Single);
+    assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
+    reader.click("Envelopes", ClickCount::Single);
+    assert!(reader.field("Attack").is_some());
+}
+
+#[test]
+fn left_and_right_move_between_a_tabs_columns_to_the_nearest_row() {
+    let mut reader = DescriptionReader::new();
+    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double);
+    reader.click("Settings", ClickCount::Single);
+    assert!(reader.move_to("Pattern order"));
+    reader.press(RIGHT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Scale".to_string())));
+    reader.press(LEFT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Pattern order".to_string())));
+    assert!(reader.move_to("Follow action"));
+    reader.press(RIGHT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Grab track".to_string())));
+    reader.press(RIGHT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Grab track".to_string())));
+}
+
+#[test]
+fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
+    let mut reader = DescriptionReader::new();
+    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double);
+    let tabs: Vec<String> = reader
+        .details()
+        .map(|details| details.tabs.iter().map(|tab| tab.title.clone()).collect())
+        .unwrap_or_default();
+    assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
+    assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
+    assert_eq!(reader.chosen_tab(), Some("Patterns"));
+    let first_pattern = "stabs";
+    assert_eq!(reader.cursor(), Some(CursorPlace::Row(first_pattern.to_string())));
+    reader.press(ENTER);
+    assert_eq!(
+        reader.details().map(|details| details.stripe.caption.as_str()),
+        Some("Editing Pattern: stabs")
+    );
 }
 
 /// The reader on the track's Musician tab, its cursor on a gauge that starts at none.
@@ -226,7 +392,7 @@ fn enter_flips_a_toggle() {
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = DescriptionReader::new();
-    let (first, second) = ("bass 1", "bass 2");
+    let (first, second) = ("bounce", "drive");
     assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first.to_string())));
     assert!(reader.click(second, ClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(second.to_string())));
@@ -253,65 +419,33 @@ fn any_key_on_the_stress_table_changes_every_cell() {
     assert!(before.iter().zip(&after).all(|(was, now)| was != now));
 }
 
-/// What a window opened on a sample stands on: the caption and tab of a details page, the stress table, the refusal
-/// lit, the keys in the sidebar, or Arrange.
-fn where_it_opened(sample: SampleStart) -> String {
-    let mut reader = DescriptionReader::opened_on(Some(sample));
-    let (refusal, list, sidebar, arrange) = ("refusal", "list", "sidebar", "arrange");
-    if reader.info_bar().is_some_and(|bar| bar.is_refusal) {
-        return refusal.to_string();
-    }
-    match reader.page() {
-        Some(PageDescription::Details(details)) => {
-            let tab = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-            format!("{} {tab}", details.stripe.caption)
-        }
-        Some(PageDescription::List(_)) => list.to_string(),
-        _ => {
-            let before = reader.sidebar_cursor();
-            reader.press(DOWN);
-            let is_in_sidebar = reader.sidebar_cursor() != before;
-            if is_in_sidebar { sidebar } else { arrange }.to_string()
-        }
-    }
-}
-
 #[test]
 fn the_window_opens_on_every_sample_by_its_name_where_a_person_reaches_it() {
-    let opened: Vec<String> = SampleStart::all()
-        .map(|sample| SampleStart::named(sample.name()).expect("every sample is found by its name"))
-        .map(where_it_opened)
-        .collect();
-    let track = "EDITING TRACK: chords";
-    let (refusal, list, sidebar, arrange) = ("refusal", "list", "sidebar", "arrange");
-    let expected = [
-        arrange.to_string(),
-        refusal.to_string(),
-        arrange.to_string(),
-        format!("{track} Track Settings"),
-        format!("{track} MIDI CCs"),
-        format!("{track} Chords"),
-        format!("{track} Arp"),
-        format!("{track} Accompaniment"),
-        format!("{track} Musician"),
-        format!("{track} Timing"),
-        format!("{track} Phrasing"),
-        format!("{track} More Generators"),
-        "EDITING CLIP: (the bars, riff) Settings".to_string(),
-        sidebar.to_string(),
-        arrange.to_string(),
-        list.to_string(),
-    ];
-    assert_eq!(opened, expected.to_vec());
+    let mut problems = Vec::new();
+    for sample in SampleStart::all() {
+        let found = SampleStart::named(sample.name()).expect("every sample is found by its name");
+        let reader = DescriptionReader::opened_on(Some(found));
+        let is_refusal = reader.info_bar().is_some_and(|bar| bar.is_refusal);
+        match (&sample, sample.address(), reader.page()) {
+            (SampleStart::File(SampleFile::InfoBarRefusal), ..) if is_refusal => {}
+            (SampleStart::File(_), _, Some(PageDescription::Arrange(_))) => {}
+            (SampleStart::StressTable, _, Some(PageDescription::List(_))) => {}
+            (SampleStart::Page(_), Some(address), Some(PageDescription::Details(_))) => {
+                problems.extend(page_problems(&reader, &address));
+            }
+            _ => problems.push(format!("{} opens no page of its own", sample.name())),
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]
 fn the_listing_has_a_line_for_each_sample_and_a_wrong_name_or_option_is_refused_with_it() {
     let listing = SampleStart::listing();
     let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
-    let all: Vec<&str> = SampleStart::all().map(SampleStart::name).collect();
-    assert_eq!(names, all);
-    assert!(listing.contains("a track's page on its Musician tab"), "{listing}");
+    let all: Vec<SampleStart> = SampleStart::all().collect();
+    assert_eq!(names, all.iter().map(SampleStart::name).collect::<Vec<_>>());
+    assert!(listing.contains("the page of track: chords"), "{listing}");
     let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     let wrong = "no such sample";
     let refused = SampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));

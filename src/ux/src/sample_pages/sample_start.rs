@@ -9,21 +9,22 @@ use llamatron_strings::named;
 use llamatron_strings::text::cli::ERR_CLI_UNKNOWN_OPTION;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
-    ERR_WINDOW_UNKNOWN_SAMPLE, MSG_WINDOW_SAMPLE_ARRANGE, MSG_WINDOW_SAMPLE_CLIP,
-    MSG_WINDOW_SAMPLE_LIGHTS, MSG_WINDOW_SAMPLE_LINE, MSG_WINDOW_SAMPLE_REFUSAL,
+    ERR_WINDOW_UNKNOWN_SAMPLE, MSG_WINDOW_SAMPLE_ARRANGE, MSG_WINDOW_SAMPLE_LIGHTS,
+    MSG_WINDOW_SAMPLE_LINE, MSG_WINDOW_SAMPLE_PAGE, MSG_WINDOW_SAMPLE_REFUSAL,
     MSG_WINDOW_SAMPLE_SIDEBAR, MSG_WINDOW_SAMPLE_STRESS_TABLE, MSG_WINDOW_SAMPLE_TOP_BAR,
-    MSG_WINDOW_SAMPLE_TRACK_TAB,
 };
 
-use crate::description::details::DetailsDescription;
 use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
+use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_file::SampleFile;
 use crate::window::page_address::PageAddress;
 
-/// A sample the window can open on: one of the sample files, or the stress table.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A sample the window can open on: one of the window's sample files, an object's page by its file's name, or the
+/// stress table.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SampleStart {
     File(SampleFile),
+    Page(String),
     StressTable,
 }
 
@@ -38,25 +39,26 @@ pub enum SampleOpening {
 }
 
 /// What the window's command line asks for: the window, on a sample where one is named, or the list of the samples.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SampleRequest {
     Open(Option<SampleStart>),
     List,
 }
 
 impl SampleStart {
-    /// Every sample, the files' in their order, then the stress table.
+    /// Every sample: the window's files in their order, every object's page by its file's name, then the stress
+    /// table.
     pub fn all() -> impl Iterator<Item = SampleStart> {
-        SampleFile::ALL
-            .into_iter()
-            .map(SampleStart::File)
-            .chain(std::iter::once(SampleStart::StressTable))
+        let files = SampleFile::ALL.into_iter().map(SampleStart::File);
+        let pages = PageFile::names().into_iter().map(SampleStart::Page);
+        files.chain(pages).chain(std::iter::once(SampleStart::StressTable))
     }
 
     /// The sample's name on the command line: its file's name without its extension.
-    pub fn name(self) -> &'static str {
+    pub fn name(&self) -> &str {
         match self {
             SampleStart::File(file) => file.name(),
+            SampleStart::Page(name) => name,
             SampleStart::StressTable => STRESS_TABLE,
         }
     }
@@ -82,32 +84,29 @@ impl SampleStart {
     }
 
     /// What the window opened on the sample shows.
-    fn shows(self) -> String {
-        let SampleStart::File(file) = self else {
-            return MSG_WINDOW_SAMPLE_STRESS_TABLE.to_string();
-        };
-        let text = match file {
-            SampleFile::TopBar => MSG_WINDOW_SAMPLE_TOP_BAR,
-            SampleFile::InfoBarRefusal => MSG_WINDOW_SAMPLE_REFUSAL,
-            SampleFile::Arrange => MSG_WINDOW_SAMPLE_ARRANGE,
-            SampleFile::ClipSettings => MSG_WINDOW_SAMPLE_CLIP,
-            SampleFile::SidebarPatterns => MSG_WINDOW_SAMPLE_SIDEBAR,
-            SampleFile::Lights => MSG_WINDOW_SAMPLE_LIGHTS,
-            SampleFile::TrackSettings
-            | SampleFile::TrackMidiCcs
-            | SampleFile::TrackChords
-            | SampleFile::TrackArp
-            | SampleFile::TrackAccompaniment
-            | SampleFile::TrackMusician
-            | SampleFile::TrackTiming
-            | SampleFile::TrackPhrasing
-            | SampleFile::TrackMoreGenerators => {
-                let details: DetailsDescription = file.read();
-                let tab = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-                return named(MSG_WINDOW_SAMPLE_TRACK_TAB, &[(fill::TAB, tab.as_str().into())]);
+    fn shows(&self) -> String {
+        let text = match self {
+            SampleStart::File(SampleFile::TopBar) => MSG_WINDOW_SAMPLE_TOP_BAR,
+            SampleStart::File(SampleFile::InfoBarRefusal) => MSG_WINDOW_SAMPLE_REFUSAL,
+            SampleStart::File(SampleFile::Arrange) => MSG_WINDOW_SAMPLE_ARRANGE,
+            SampleStart::File(SampleFile::Sidebar) => MSG_WINDOW_SAMPLE_SIDEBAR,
+            SampleStart::File(SampleFile::Lights) => MSG_WINDOW_SAMPLE_LIGHTS,
+            SampleStart::StressTable => MSG_WINDOW_SAMPLE_STRESS_TABLE,
+            SampleStart::Page(name) => {
+                let crumb = self.address().and_then(|address| address.breadcrumb());
+                let shown = crumb.unwrap_or_else(|| name.clone());
+                return named(MSG_WINDOW_SAMPLE_PAGE, &[(fill::NAME, shown.as_str().into())]);
             }
         };
         text.to_string()
+    }
+
+    /// The page an object's page sample is; none for any other sample.
+    pub fn address(&self) -> Option<PageAddress> {
+        match self {
+            SampleStart::Page(name) => PageFile::read(name).map(|file| file.address),
+            SampleStart::File(_) | SampleStart::StressTable => None,
+        }
     }
 }
 

@@ -74,7 +74,7 @@ pub const CONTROL_LETTERS: [(&str, &str); 7] = [
 ];
 
 /// The letters and the mark the window's actions are pressed with, each its own name.
-pub const B: &str = "b";
+pub const A: &str = "a";
 pub const D: &str = "d";
 pub const E: &str = "e";
 pub const F: &str = "f";

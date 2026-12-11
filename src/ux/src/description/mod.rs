@@ -7,6 +7,7 @@
 pub mod arrange;
 pub mod button_bar;
 pub mod details;
+pub mod grid;
 pub mod info_bar;
 pub mod list;
 pub mod menu_bar;

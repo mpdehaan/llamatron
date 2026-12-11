@@ -5,21 +5,13 @@
 
 /// The folder of the sample pages, read where the program is started from its source.
 pub const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
+/// The folder of the objects' pages, a file an object, made from the tracker's own screens.
+pub const PAGES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/pages");
 
 pub const TOP_BAR: &str = "top_bar.json";
 pub const INFO_BAR_REFUSAL: &str = "info_bar_refusal.json";
 pub const ARRANGE: &str = "arrange.json";
-pub const TRACK_SETTINGS: &str = "track_settings.json";
-pub const TRACK_MIDI_CCS: &str = "track_midi_ccs.json";
-pub const TRACK_CHORDS: &str = "track_chords.json";
-pub const TRACK_ARP: &str = "track_arp.json";
-pub const TRACK_ACCOMPANIMENT: &str = "track_accompaniment.json";
-pub const TRACK_MUSICIAN: &str = "track_musician.json";
-pub const TRACK_TIMING: &str = "track_timing.json";
-pub const TRACK_PHRASING: &str = "track_phrasing.json";
-pub const TRACK_MORE_GENERATORS: &str = "track_more_generators.json";
-pub const CLIP_SETTINGS: &str = "clip_settings.json";
-pub const SIDEBAR_PATTERNS: &str = "sidebar_patterns.json";
+pub const SIDEBAR: &str = "sidebar.json";
 pub const LIGHTS: &str = "lights.json";
 /// What ends every sample file's name; a sample is named on the command line without it.
 pub const FIXTURE_EXTENSION: &str = ".json";
@@ -40,6 +32,8 @@ pub const STRESS_FIRST_TARGET: u32 = 5000;
 /// Each cell shows a number of three digits, counting on as keys are pressed.
 pub const STRESS_VALUES: u32 = 1000;
 pub const STRESS_CELL_CELLS: u32 = 3;
+/// The first of the sidebar's rows' targets, past every page's.
+pub const SIDEBAR_FIRST_ROW: u32 = 20000;
 
 /// A gauge on a sample moves by a twentieth of its track a step, and shows its value as a whole percent.
 pub const GAUGE_STEPS: f64 = 20.0;

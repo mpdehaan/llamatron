@@ -56,6 +56,13 @@
   --number-weight: 700;
   --number-ink: #e3e7ec;
   --glass-size: 20px;
+  /* Tabs on the glass, a little larger than its text and taller than its lines. */
+  --tab-size: 23px;
+  --tab-line: 32px;
+  /* A drawing as the terminal draws it: a type whose every character, box characters included, is one cell. */
+  --font-grid: var(--font-numbers);
+  --grid-size: 14px;
+  --grid-line: 17px;
 
   /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
   --amber-light: #ffd08a;
@@ -83,6 +90,8 @@
   --glass-cell: 1ch;
   --glass-cell-gap: 1ch;
   --glass-column-gap: 4ch;
+  /* The margin each side of a tab box where a row of columns' chevrons stand. */
+  --column-chevron-width: 2ch;
   --cursor-mark-width: 1ch;
   /* Beside a value: the marks of a value from above, a lock and a picker. */
   --marks-width: 6ch;
@@ -128,8 +137,9 @@
   --sidebar-width: 260px;
   --stripe-height: 24px;
   --breadcrumbs-height: 28px;
-  /* An icon as tall as the capitals of the text beside it. */
+  /* An icon as tall as the capitals of the text beside it; the back icon, larger, to be found at once. */
   --icon-size: 0.7em;
+  --back-icon-size: 18px;
 
   /* The bars of buttons: their height on the top bar and the info bar, the gap between buttons and the wider one
      before a group, and the ink of a button greyed. */

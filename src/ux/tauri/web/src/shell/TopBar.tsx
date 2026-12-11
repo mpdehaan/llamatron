@@ -12,7 +12,7 @@ export function TopBar({ bar }: { bar: TopBarDescription | null }) {
     <header class="top-bar">
       {bar && (
         <>
-          <a class="home" data-target={bar.home.target}>
+          <a class="home" data-target={bar.home.target} title={bar.home.hint}>
             {bar.home.title}
           </a>
           <div class="names">

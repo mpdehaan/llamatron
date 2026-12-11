@@ -41,7 +41,9 @@
 }
 
 .tab-row[data-more-before] .chevron.before,
-.tab-row[data-more-after] .chevron.after {
+.tab-row[data-more-after] .chevron.after,
+.column-row[data-more-before] > .chevron.before,
+.column-row[data-more-after] > .chevron.after {
   display: flex;
 }
 
@@ -51,6 +53,8 @@
   align-items: center;
   gap: var(--glass-cell);
   padding: 0 var(--glass-cell);
+  font-size: var(--tab-size);
+  line-height: var(--tab-line);
   border: var(--hairline) solid var(--glass-ink);
   margin-right: calc(var(--hairline) * -1);
   white-space: pre;
@@ -74,17 +78,73 @@
   color: var(--amber-light);
 }
 
+/* A details page fills its glass: the caption naming what is edited first, at the top, then its tabs and tab box. */
+.details {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.caption {
+  margin-bottom: var(--glass-line);
+  flex-shrink: 0;
+}
+
+/* The tab box is as tall as the object's tallest tab where the glass has the room, and else as tall as the room,
+   scrolling up and down inside the glass (answer 1126). */
 .tab-box {
-  min-height: calc(var(--tab-rows) * var(--glass-line));
-  padding-top: var(--glass-line);
+  flex: 0 1 calc(var(--tab-rows) * var(--glass-line));
+  min-height: 0;
+  padding: var(--glass-line) var(--column-chevron-width) 0;
   border-top: var(--hairline) solid var(--glass-ink);
 }
 
-.column-group {
+/* A tab holding a drawing gives it the rest of the glass, where it scrolls. */
+.tab-box.drawing {
+  display: flex;
+  flex: 1;
+}
+
+/* A drawing as the terminal draws it, one fixed cell a character. */
+.character-grid {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  font-family: var(--font-grid);
+  font-size: var(--grid-size);
+  line-height: var(--grid-line);
+}
+
+/* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at
+   each end that has more. */
+.column-row {
+  position: relative;
+  margin-bottom: var(--glass-line);
+}
+
+.column-row > .chevron {
+  justify-content: center;
+  width: var(--column-chevron-width);
+  padding: 0;
+}
+
+.column-row > .chevron.before {
+  left: calc(var(--column-chevron-width) * -1);
+}
+
+.column-row > .chevron.after {
+  right: calc(var(--column-chevron-width) * -1);
+}
+
+.column-row .columns {
   display: flex;
   align-items: flex-start;
   gap: var(--glass-column-gap);
-  margin-bottom: var(--glass-line);
+  overflow: hidden;
+}
+
+.column[hidden] {
+  display: none;
 }
 
 .column {

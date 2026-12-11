@@ -39,6 +39,10 @@ WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-t
 test-page:  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
 	npm --prefix src/ux/tauri/web run --silent build
 	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
+	# WebKit's app starts as an app of the Dock and only then hides, flickering in the Dock at each start: marked an
+	# app with no Dock icon from the first.
+	for plist in scratch/playwright-browsers/webkit-*/Playwright.app/Contents/Info.plist; do \
+		plutil -replace LSUIElement -bool YES "$$plist"; done
 	$(WINDOW_TESTS)
 
 test-window:  ## the tests that need the real window, each opening it; run only by a person

@@ -38,8 +38,9 @@ function isOneEdge(edges: number[]): boolean {
   return edges.every((edge) => Math.abs(edge - edges[0]) < SAME_EDGE);
 }
 
+/** Every element of a region a selector names that is drawn: one inside a column hidden whole is not. */
 function all(region: HTMLElement, selector: string): HTMLElement[] {
-  return [...region.querySelectorAll<HTMLElement>(selector)];
+  return [...region.querySelectorAll<HTMLElement>(selector)].filter((element) => !element.closest('[hidden]'));
 }
 
 function columns(glass: HTMLElement): HTMLElement[] {
@@ -159,8 +160,10 @@ function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
     .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
 }
 
-/** Rule 8: exactly one cursor shows in the region that has it. */
+/** Rule 8: exactly one cursor shows in the region that has it; a region with nothing a cursor stands on, such as a
+ * drawing as the terminal draws it, has none. */
 function oneCursor(region: HTMLElement): string[] {
+  if (region.querySelector('[data-target]') === null) return [];
   const count = region.querySelectorAll('.cursor').length;
   return count === 1 ? [] : [`8: ${count} cursors show`];
 }

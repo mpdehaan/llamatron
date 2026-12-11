@@ -1,13 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The details look on the glass: the list the page shows above its tabs, such as a clip's patterns; an object's sides
-// and tabs; then the tab box, as tall as the object's tallest tab, holding the chosen tab's column groups top to
-// bottom. A column is a grid whose tracks are its measures in character cells; the page measures nothing.
+// The details look on the glass: first, at the top, the caption naming the object edited; the object's sides and
+// tabs; then the tab box, as tall as the object's tallest tab where the glass has the room and scrolling up and down
+// inside it where it has not, holding what the chosen tab holds: its column groups top to bottom, a list such as a
+// clip's patterns, or a drawing as the terminal draws it. A column is a grid whose tracks are its measures in
+// character cells; the page measures nothing.
 import type { ColumnDescription, DetailsDescription, TargetId } from '../generated/descriptions';
+import { CharacterGrid } from '../widgets/CharacterGrid';
+import { ColumnRow } from '../widgets/ColumnRow';
 import { FieldRow } from '../widgets/FieldRow';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
+import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
@@ -22,18 +27,22 @@ function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetI
 }
 
 export function Details({ details }: { details: DetailsDescription }) {
+  const box = useCursorInView(details.cursor);
+  const kind = details.grid ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
     <div class="details">
-      {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
+      <div class="caption">{details.stripe.caption}</div>
       {details.sides.length > 0 && <GlassTabs labels={details.sides} kind="sides" cursor={details.cursor} />}
-      <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />
-      <div class="tab-box" style={{ '--tab-rows': details.tab_box.rows }}>
+      {details.tabs.length > 0 && <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />}
+      <div class={kind} ref={box} style={{ '--tab-rows': details.tab_box.rows }}>
+        {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
+        {details.grid && <CharacterGrid grid={details.grid} />}
         {details.groups.map((group) => (
-          <div class="column-group">
+          <ColumnRow>
             {group.columns.map((column) => (
               <Column column={column} cursor={details.cursor} />
             ))}
-          </div>
+          </ColumnRow>
         ))}
       </div>
     </div>

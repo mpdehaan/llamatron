@@ -9,12 +9,13 @@ use ts_rs::TS;
 
 use crate::description::button_bar::BarButton;
 
-/// The info bar's text, empty when there is nothing to tell, a refusal lit briefly, until the next input; and the
-/// buttons of the page shown.
+/// The info bar's text, empty when there is nothing to tell, a refusal lit briefly, until the next input; the name of
+/// the view the page is in, where it has more than one, written before its buttons; and the buttons of the page shown.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct InfoBarDescription {
     pub text: String,
     pub is_refusal: bool,
+    pub view: Option<String>,
     pub buttons: Vec<BarButton>,
 }

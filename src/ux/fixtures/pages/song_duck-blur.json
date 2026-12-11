@@ -1,0 +1,52 @@
+{
+  "address": {"Item": {"mode": "Song", "name": "duck_blur"}},
+  "tabs": [
+    {
+      "stripe": {"color": "Songs", "caption": "Editing Song: duck_blur"},
+      "list": null,
+      "grid": null,
+      "sides": [],
+      "tabs": [{"target": 1, "title": "Song", "is_chosen": true, "is_group_start": true, "is_on": null}],
+      "tab_box": {"rows": 11},
+      "groups": [
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 4, "value_cells": 9},
+              "fields": [{"target": 2, "label": "Name", "value_text": "duck_blur", "control": {"kind": "Typed"}, "source_text": null, "is_locked": false}]
+            }
+          ]
+        },
+        {
+          "columns": [
+            {
+              "heading": null,
+              "measure": {"label_cells": 26, "value_cells": 12},
+              "fields": [
+                {"target": 3, "label": "Tempo", "value_text": "156 BPM", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 4, "label": "Time signature", "value_text": "4/4", "control": {"kind": "Stepped"}, "source_text": null, "is_locked": false},
+                {"target": 5, "label": "Entry size", "value_text": "(one step)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 6, "label": "Scale", "value_text": "G Major", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 7, "label": "Groove", "value_text": "none", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 8, "label": "Live response", "value_text": "next bar", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 9, "label": "Default Preview Instrument", "value_text": "(Basic)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 10, "label": "Visualizer", "value_text": "from set", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            },
+            {
+              "heading": null,
+              "measure": {"label_cells": 8, "value_cells": 8},
+              "fields": [
+                {"target": 11, "label": "Genre", "value_text": "(none)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false},
+                {"target": 12, "label": "Subgenre", "value_text": "(none)", "control": {"kind": "Choice", "has_picker": true}, "source_text": null, "is_locked": false}
+              ]
+            }
+          ]
+        }
+      ],
+      "cursor": 1
+    }
+  ],
+  "views": []
+}

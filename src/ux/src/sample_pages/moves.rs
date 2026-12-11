@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The samples' few moves, and nothing beyond them: the cursor over Arrange's headers and cells, stopping at every
-//! edge, and opening a track's or a clip's page; the cursor up and down a page's rows; a gauge stepped or dragged; a
-//! toggle flipped.
+//! edge, and opening a track's, a scene's or a clip's page; the cursor up and down a page's rows; a gauge stepped or
+//! dragged; a toggle flipped.
 
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{DetailsDescription, FieldControl, FieldDescription};
@@ -48,11 +48,14 @@ pub fn arrange_step(arrange: &ArrangeDescription, current: &CursorPlace, key: &s
     reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
 }
 
-/// The page a track's header or a clip's cell opens; nothing for an empty cell or anything else.
+/// The page a track's header, a scene's header or a clip's cell opens; nothing for an empty cell or anything else.
 pub fn opened(arrange: &ArrangeDescription, place: &CursorPlace) -> SampleMove {
     match place {
         CursorPlace::TrackHeader(track) => {
             SampleMove::Open(PageAddress::Track { track: track.clone() })
+        }
+        CursorPlace::SceneHeader(scene) => {
+            SampleMove::Open(PageAddress::Scene { scene: scene.clone() })
         }
         CursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             SampleMove::Open(PageAddress::Clip { track: track.clone(), scene: scene.clone() })
@@ -79,7 +82,7 @@ pub fn sidebar_step(list: &ListDescription, key: &str) -> SampleMove {
     step_along(&rows, list.cursor_place().as_ref(), key)
 }
 
-/// A details sample's places Up and Down move over: its list's rows, the tab shown, then its fields.
+/// A details sample's places Up and Down move over: the tab shown, then its list's rows or its fields.
 pub fn details_stops(details: &DetailsDescription) -> Vec<CursorPlace> {
     let chosen = details.chosen_tab().map(|tab| CursorPlace::Tab(tab.title.clone()));
     let places = details.places().into_iter().map(|(_, place)| place);

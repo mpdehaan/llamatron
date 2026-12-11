@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
-// a chevron of tabs alone stay on the page, since how far an area is scrolled is the page's. The web engine's own
-// handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
+// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. The web
+// engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
 // acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
 // leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
 // text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
 // where Rust says that action applies. The system's Delete raises no event outside a text box.
 import { perform } from './bridge';
 import type { ActionId, DragPhase, Modifiers, TargetId, UserInput } from './generated/descriptions';
-import { scrollByArrow, scrollTabsByChevron } from './widgets/scrolling';
+import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
 export let lastAnswer: Promise<number> = Promise.resolve(0);
@@ -135,7 +135,9 @@ function onPointerDown(event: PointerEvent): void {
   if (isTextBox(event.target)) return;
   if (isTextBox(document.activeElement)) document.activeElement.blur();
   if (!(event.target instanceof Element)) return;
-  if (scrollByArrow(event.target) || scrollTabsByChevron(event.target) || pressButton(event.target)) {
+  const target = event.target;
+  const isScrolled = [scrollByArrow, scrollTabsByChevron, scrollColumnsByChevron].some((scroll) => scroll(target));
+  if (isScrolled || pressButton(target)) {
     event.preventDefault();
     return;
   }

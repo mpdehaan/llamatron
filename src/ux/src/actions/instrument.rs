@@ -1,8 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The button bar of a track's Instrument side: Keyswitch map and Reset part, with the tracker's keys. No sample shows
-//! the Instrument side yet, so the bar is drawn on none.
+//! The button bar of a track's Instrument side: Keyswitch map and Reset part, with the tracker's keys, not built yet.
 
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::text::window::{MSG_WINDOW_KEYSWITCH_MAP, MSG_WINDOW_RESET_PART};

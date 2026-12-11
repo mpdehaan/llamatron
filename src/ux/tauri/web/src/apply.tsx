@@ -24,6 +24,7 @@ function Window({ regions }: { regions: Regions }) {
         <PageFrame
           page={regions.page}
           breadcrumbs={regions.top_bar?.breadcrumbs ?? []}
+          home={regions.top_bar?.home ?? null}
           subwindow={regions.subwindow}
         />
       </div>

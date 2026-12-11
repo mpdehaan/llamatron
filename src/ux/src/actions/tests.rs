@@ -5,14 +5,16 @@
 
 use std::collections::HashSet;
 
+use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
+use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
     PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_MIDI_EXPORT_HEADING,
 };
 use llamatron_strings::text::window::{
     MSG_WINDOW_COPY, MSG_WINDOW_CUT, MSG_WINDOW_DELETE, MSG_WINDOW_FRACTURE,
-    MSG_WINDOW_INSERT_SCENE, MSG_WINDOW_INSERT_TRACK, MSG_WINDOW_KEYS_LIST, MSG_WINDOW_MENU_APP,
-    MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
+    MSG_WINDOW_INSERT_SCENE, MSG_WINDOW_KEYS_LIST, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
+    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
     MSG_WINDOW_OPEN, MSG_WINDOW_PASTE, MSG_WINDOW_PLAY, MSG_WINDOW_REDO, MSG_WINDOW_SILENCE,
     MSG_WINDOW_UNDO,
 };
@@ -22,13 +24,12 @@ use crate::actions::{ActionId, ActionPlace, ActionStanding, MenuPlace, UserActio
 use crate::description::menu_bar::{MenuBarDescription, MenuDescription, MenuEntry};
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
-use crate::keys::constants::F1;
+use crate::keys::constants::{ENTER, F1};
 use crate::keys::resolver::action_for;
-use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::SampleStart;
-use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK};
+use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK, SAMPLE_TRACK_PAGE};
 use crate::testing::DescriptionReader;
-use crate::window::input::ClickCount;
+use crate::window::input::{ChosenAction, ClickCount, UserInput};
 use crate::window::UxWindow;
 
 /// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
@@ -38,15 +39,15 @@ const WAV_CATEGORY: usize = 2;
 /// The window opened on every sample, then again with something playing and with the keys list open over it.
 fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
     SampleStart::all().flat_map(|sample| {
-        let mut playing = UxWindow::on_sample(Some(sample));
+        let mut playing = UxWindow::on_sample(Some(sample.clone()));
         playing.play();
-        let mut listing = UxWindow::on_sample(Some(sample));
+        let mut listing = UxWindow::on_sample(Some(sample.clone()));
         if let Some(keys_list) = action_for(&listing, F1) {
-            (keys_list.perform)(&mut listing);
+            keys_list.perform(&mut listing);
         }
-        let name = sample.name();
+        let name = sample.name().to_string();
         [
-            (name.to_string(), UxWindow::on_sample(Some(sample))),
+            (name.clone(), UxWindow::on_sample(Some(sample))),
             (format!("{name}, playing"), playing),
             (format!("{name}, keys list open"), listing),
         ]
@@ -112,13 +113,11 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         MSG_WINDOW_KEYS_LIST,
         MSG_WINDOW_PLAY,
         MSG_WINDOW_SILENCE,
-        MSG_WINDOW_INSERT_TRACK,
         MSG_WINDOW_FRACTURE,
     ];
     assert_eq!(on_track, expected);
     let on_scene = keys_listed(&mut on_arranges(SAMPLE_SCENE));
     assert!(on_scene.contains(&MSG_WINDOW_INSERT_SCENE.to_string()));
-    assert!(!on_scene.contains(&MSG_WINDOW_INSERT_TRACK.to_string()));
 }
 
 /// The standing of a button of the page's bar; none where the bar has no such button.
@@ -130,12 +129,64 @@ fn page_button(reader: &DescriptionReader, id: ActionId) -> Option<ActionStandin
 #[test]
 fn arranges_bar_greys_what_does_not_apply_where_the_cursor_is_and_no_other_page_shows_it() {
     let on_track = on_arranges(SAMPLE_TRACK);
-    assert_eq!(page_button(&on_track, ActionId::InsertTrack), Some(ActionStanding::Applies));
+    assert_eq!(page_button(&on_track, ActionId::Fracture), Some(ActionStanding::Applies));
     assert_eq!(page_button(&on_track, ActionId::InsertScene), Some(ActionStanding::Greyed));
     assert_eq!(page_button(&on_track, ActionId::SceneView), Some(ActionStanding::Greyed));
-    let track_page = Some(SampleStart::File(SampleFile::TrackArp));
+    let buttons: Vec<ActionId> = on_track
+        .info_bar()
+        .iter()
+        .flat_map(|bar| &bar.buttons)
+        .map(|button| button.action)
+        .collect();
+    assert_eq!(buttons, [ActionId::InsertScene, ActionId::Fracture, ActionId::SceneView]);
+    let track_page = Some(SampleStart::Page(SAMPLE_TRACK_PAGE.to_string()));
     let on_track_page = DescriptionReader::opened_on(track_page);
     assert_eq!(page_button(&on_track_page, ActionId::Fracture), None);
+}
+
+#[test]
+fn new_stands_first_at_the_sidebars_foot_in_the_patterns_mode() {
+    let reader = DescriptionReader::new();
+    let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
+    let actions: Vec<ActionId> = foot.iter().map(|button| button.action).collect();
+    assert_eq!(actions, [ActionId::New, ActionId::Group, ActionId::Ungroup, ActionId::Sort]);
+}
+
+#[test]
+fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_does_something() {
+    let not_built = |action: &UserAction| {
+        action.hint().ends_with(&named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, "".into())]))
+    };
+    for action in UserAction::all() {
+        assert_eq!(not_built(action), action.does.is_none(), "{:?}", action.id);
+    }
+    let fracture = UserAction::find(ActionId::Fracture).expect("Fracture is in the table");
+    assert!(not_built(fracture));
+}
+
+#[test]
+fn a_patterns_page_shows_the_pattern_bar_whose_first_button_switches_between_its_two_views() {
+    let mut reader = DescriptionReader::new();
+    assert!(reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double));
+    reader.press(ENTER);
+    let view = |reader: &DescriptionReader| reader.info_bar().and_then(|bar| bar.view.clone());
+    assert_eq!(view(&reader).as_deref(), Some("Piano roll"));
+    assert_eq!(page_button(&reader, ActionId::StepsOrPianoRoll), Some(ActionStanding::Applies));
+    let roll = reader.details_text();
+    reader.send(UserInput::Action(ChosenAction { action: ActionId::StepsOrPianoRoll }));
+    assert_eq!(view(&reader).as_deref(), Some("Steps"));
+    assert_ne!(reader.details_text(), roll);
+}
+
+#[test]
+fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
+    let mut reader = DescriptionReader::new();
+    assert!(reader.click_mode("Grooves"));
+    let sidebar = reader.sidebar().expect("the sidebar is described");
+    assert!(sidebar.modes.iter().any(|mode| mode.is_chosen && mode.title == "Grooves"));
+    assert!(sidebar.list.rows.iter().any(|row| row.name() == "swing 54"));
+    assert!(sidebar.group.is_none());
+    assert!(sidebar.buttons.is_empty(), "no mode but Patterns has its buttons yet");
 }
 
 /// A menu's entry by its title: an item's title and whether it is greyed, or a menu under it.

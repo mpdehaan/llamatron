@@ -32,10 +32,11 @@ pub struct SidebarMode {
     pub is_chosen: bool,
 }
 
-/// A button: what it says.
+/// A button: what it says, and what it says under the pointer.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ButtonDescription {
     pub target: TargetId,
     pub title: String,
+    pub hint: String,
 }

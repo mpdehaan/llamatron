@@ -126,6 +126,28 @@ impl DescriptionReader {
         true
     }
 
+    /// Click one of the sidebar's modes by its title; false where the sidebar has no such mode.
+    pub fn click_mode(&mut self, title: &str) -> bool {
+        let modes = self.sidebar.iter().flat_map(|sidebar| &sidebar.modes);
+        let target = modes.into_iter().find(|mode| mode.title == title).map(|mode| mode.target);
+        self.click_target(target, ClickCount::Single)
+    }
+
+    /// Click the name of the group the sidebar's list shows; false where it shows none.
+    pub fn click_group(&mut self) -> bool {
+        let target = self
+            .sidebar
+            .as_ref()
+            .and_then(|sidebar| sidebar.group.as_ref())
+            .map(|group| group.target);
+        self.click_target(target, ClickCount::Single)
+    }
+
+    /// The sidebar as last shown.
+    pub fn sidebar(&self) -> Option<&SidebarDescription> {
+        self.sidebar.as_ref()
+    }
+
     /// The page as last shown.
     pub fn page(&self) -> Option<&PageDescription> {
         self.page.as_ref()
@@ -137,6 +159,21 @@ impl DescriptionReader {
             PageDescription::Details(details) => Some(details),
             _ => None,
         }
+    }
+
+    /// Every word the details page shows, a line each: its caption, its sides' and tabs' titles, its list's rows, its
+    /// fields' labels and values, and its drawing's lines.
+    pub fn details_text(&self) -> String {
+        let Some(details) = self.details() else {
+            return String::new();
+        };
+        let mut lines = vec![details.stripe.caption.clone()];
+        lines.extend(details.sides.iter().chain(&details.tabs).map(|tab| tab.title.clone()));
+        let rows = details.list.iter().flat_map(|list| &list.rows);
+        lines.extend(rows.map(|row| row.name().to_string()));
+        lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
+        lines.extend(details.grid.iter().flat_map(|grid| grid.lines.iter().cloned()));
+        lines.join("\n")
     }
 
     /// The field with a label on the details page shown.

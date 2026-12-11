@@ -9,14 +9,17 @@ pub const ERR_WINDOW_UNKNOWN_SAMPLE: &str = "unknown sample ({name}); the sample
 pub const MSG_WINDOW_SAMPLE_TOP_BAR: &str = "Arrange under the top bar: the set's name over the song's, whether the set is saved, the clock";
 pub const MSG_WINDOW_SAMPLE_REFUSAL: &str = "Arrange with a refusal lit in the info bar until the first key";
 pub const MSG_WINDOW_SAMPLE_ARRANGE: &str = "Arrange: the grid of scenes and tracks, with the sidebar beside it";
-pub const MSG_WINDOW_SAMPLE_TRACK_TAB: &str = "a track's page on its {tab} tab";
-pub const MSG_WINDOW_SAMPLE_CLIP: &str = "a clip's page: its patterns in a box of four rows that scrolls, over its Settings tab";
-pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's long list of patterns";
+pub const MSG_WINDOW_SAMPLE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
+pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
 pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of their six states";
 pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
 
 /// What a button says under the pointer: the action, and the key it is pressed with.
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
+/// What a button says under the pointer where its action does nothing yet.
+pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
+/// What the sidebar's pattern group says under the pointer: a click shows the next group's patterns.
+pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group: click for the next";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 
@@ -43,8 +46,6 @@ pub const MSG_WINDOW_LISTEN: &str = "Listen";
 pub const MSG_WINDOW_STOP: &str = "Stop";
 pub const MSG_WINDOW_SILENCE: &str = "Silence everything";
 pub const MSG_WINDOW_INSERT_SCENE: &str = "Insert scene";
-pub const MSG_WINDOW_INSERT_TRACK: &str = "Insert track";
-pub const MSG_WINDOW_BLANK_PATTERN: &str = "Blank pattern";
 pub const MSG_WINDOW_FRACTURE: &str = "Fracture";
 pub const MSG_WINDOW_SCENE_VIEW: &str = "Scene view";
 pub const MSG_WINDOW_KEYSWITCH_MAP: &str = "Keyswitch map";
@@ -65,3 +66,4 @@ pub const MSG_WINDOW_ENTRY_SIZE: &str = "Entry size";
 pub const MSG_WINDOW_GROUP: &str = "Group";
 pub const MSG_WINDOW_UNGROUP: &str = "Ungroup";
 pub const MSG_WINDOW_SORT: &str = "Sort";
+pub const MSG_WINDOW_NEW: &str = "New";

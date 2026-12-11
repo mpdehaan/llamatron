@@ -22,7 +22,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
     MSG_WINDOW_ACTION_HINT, MSG_WINDOW_KEYS_JOINED, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
+    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -58,8 +58,6 @@ pub enum ActionId {
     Stop,
     Silence,
     InsertScene,
-    InsertTrack,
-    BlankPattern,
     Fracture,
     SceneView,
     KeyswitchMap,
@@ -77,6 +75,7 @@ pub enum ActionId {
     Split,
     SharpOrFlat,
     EntrySize,
+    New,
     Group,
     Ungroup,
     Sort,
@@ -235,14 +234,15 @@ pub enum ActionPlace {
 }
 
 /// Something a person can do: its name, its title, the keys it is pressed with, its place, whether it applies where
-/// the person is, and what it does there, asking the engine for what only the engine can do.
+/// the person is, and what it does there, asking the engine for what only the engine can do; none where it is not
+/// built yet.
 pub struct UserAction {
     pub id: ActionId,
     pub title: &'static str,
     pub keys: &'static [KeyChord],
     pub place: ActionPlace,
     pub applies: fn(&UxWindow) -> ActionStanding,
-    pub perform: fn(&mut UxWindow) -> Vec<EngineRequest>,
+    pub does: Option<fn(&mut UxWindow) -> Vec<EngineRequest>>,
 }
 
 /// The whole table, a file's part at a time, in the order a key is matched and a menu or bar lists its items.
@@ -257,14 +257,14 @@ static ACTIONS: [&[UserAction]; 7] = [
 ];
 
 impl UserAction {
-    /// An action that applies everywhere and does nothing yet; `when` and `doing` say otherwise.
+    /// An action that applies everywhere and is not built yet; `when` and `doing` say otherwise.
     pub const fn new(
         id: ActionId,
         title: &'static str,
         keys: &'static [KeyChord],
         place: ActionPlace,
     ) -> UserAction {
-        UserAction { id, title, keys, place, applies: applies_everywhere, perform: does_nothing }
+        UserAction { id, title, keys, place, applies: applies_everywhere, does: None }
     }
 
     /// The action, applying where `applies` says.
@@ -274,7 +274,12 @@ impl UserAction {
 
     /// The action, doing what `perform` does.
     pub const fn doing(self, perform: fn(&mut UxWindow) -> Vec<EngineRequest>) -> UserAction {
-        UserAction { perform, ..self }
+        UserAction { does: Some(perform), ..self }
+    }
+
+    /// Do the action, asking the engine for what only it can do; nothing where it is not built yet.
+    pub fn perform(&self, window: &mut UxWindow) -> Vec<EngineRequest> {
+        self.does.map(|does| does(window)).unwrap_or_default()
     }
 
     /// Every action, in the table's order.
@@ -328,14 +333,19 @@ impl UserAction {
         (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
     }
 
-    /// What the action's button says under the pointer: its title and its keys.
+    /// What the action's button says under the pointer: its title and its keys, and that it is not built yet where it
+    /// is not.
     pub fn hint(&self) -> String {
-        match self.shown_keys() {
+        let hint = match self.shown_keys() {
             Some(keys) => named(
                 MSG_WINDOW_ACTION_HINT,
                 &[(fill::ACTION, self.title.into()), (fill::KEY, keys.as_str().into())],
             ),
             None => self.title.to_string(),
+        };
+        match self.does {
+            Some(_) => hint,
+            None => named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, hint.as_str().into())]),
         }
     }
 }
@@ -348,11 +358,6 @@ pub fn applies_everywhere(_: &UxWindow) -> ActionStanding {
 /// Where an action is greyed everywhere, as long as the window holds no set for it to act on.
 pub fn greyed_everywhere(_: &UxWindow) -> ActionStanding {
     ActionStanding::Greyed
-}
-
-/// What an action does that the samples cannot show: nothing.
-pub fn does_nothing(_: &mut UxWindow) -> Vec<EngineRequest> {
-    Vec::new()
 }
 
 /// An action that applies where it can act, greyed where it cannot.

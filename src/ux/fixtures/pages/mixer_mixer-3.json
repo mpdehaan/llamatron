@@ -1,0 +1,160 @@
+{
+  "address": {"Item": {"mode": "Mixers", "name": "Mixer 3"}},
+  "tabs": [
+    {
+      "stripe": {"color": "Mixers", "caption": "Mixers"},
+      "list": null,
+      "grid": {
+        "lines": [
+          "   Volume      ▕████████████▏    100%",
+          "   Mute        □",
+          "   Character   Clean ▾",
+          "   Amount      ▕░░░░░░░░░░░░▏      0%",
+          "   Plays       (none)",
+          "",
+          " ┌─────────────────────────┐  ┌─────────────────────────┐  ┌─────────────────────────┐  ┌─────────────────────────┐",
+          " │   FX 1        (empty) ▾ │  │   FX 2        (empty) ▾ │  │   FX 3        (empty) ▾ │  │   FX 4        (empty) ▾ │",
+          " └─────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘"
+        ]
+      },
+      "sides": [],
+      "tabs": [
+        {"target": 1, "title": "Mixer 1", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 2, "title": "Mixer 2", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Mixer 3", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Mixer 4", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Master", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 16},
+      "groups": [],
+      "cursor": 3
+    },
+    {
+      "stripe": {"color": "Mixers", "caption": "Mixers"},
+      "list": null,
+      "grid": {
+        "lines": [
+          "   Volume      ▕████████████▏    100%",
+          "   Mute        □",
+          "   Character   Clean ▾",
+          "   Amount      ▕░░░░░░░░░░░░▏      0%",
+          "   Plays       (none)",
+          "",
+          " ┌─────────────────────────┐  ┌─────────────────────────┐  ┌─────────────────────────┐  ┌─────────────────────────┐",
+          " │   FX 1        (empty) ▾ │  │   FX 2        (empty) ▾ │  │   FX 3        (empty) ▾ │  │   FX 4        (empty) ▾ │",
+          " └─────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘"
+        ]
+      },
+      "sides": [],
+      "tabs": [
+        {"target": 1, "title": "Mixer 1", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 2, "title": "Mixer 2", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Mixer 3", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Mixer 4", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Master", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 16},
+      "groups": [],
+      "cursor": 4
+    },
+    {
+      "stripe": {"color": "Mixers", "caption": "Mixers"},
+      "list": null,
+      "grid": {
+        "lines": [
+          "   Volume      ▕████████████▏    100%",
+          "   Character   Clean ▾",
+          "   Amount      ▕░░░░░░░░░░░░▏      0%",
+          "",
+          " ┌────────────────────────────────────────────────────────┐  ┌────────────────────────────┐  ┌────────────────────────────┐  ┌────────────────────────────┐",
+          " │   FX 1        Cut Filter ▾                             │  │   FX 2        (empty) ▾    │  │   FX 3        (empty) ▾    │  │   FX 4        (empty) ▾    │",
+          " │   LOW CUT                     HIGH CUT                 │  │                            │  │                            │  │                            │",
+          " │   Freq        20 Hz ▾         Freq        20 kHz ▾     │  │                            │  │                            │  │                            │",
+          " │   Slope       24 dB ▾         Slope       12 dB ▾      │  │                            │  │                            │  │                            │",
+          " │                                                        │  │                            │  │                            │  │                            │",
+          " │   Bypass      □                                        │  │                            │  │                            │  │                            │",
+          " └────────────────────────────────────────────────────────┘  └────────────────────────────┘  └────────────────────────────┘  └────────────────────────────┘"
+        ]
+      },
+      "sides": [],
+      "tabs": [
+        {"target": 1, "title": "Mixer 1", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 2, "title": "Mixer 2", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Mixer 3", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Mixer 4", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Master", "is_chosen": true, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 16},
+      "groups": [],
+      "cursor": 5
+    },
+    {
+      "stripe": {"color": "Mixers", "caption": "Mixers"},
+      "list": null,
+      "grid": {
+        "lines": [
+          "   Volume      ▕████████████▏    100%",
+          "   Mute        □",
+          "   Character   Clean ▾",
+          "   Amount      ▕░░░░░░░░░░░░▏      0%",
+          "   Plays       chords, lead, bass",
+          "",
+          " ┌──────────────────────────────────────────────────────────────────────────────┐  ┌──────────────────────────────────────────────────────────────────────────────┐  ┌───────────────────────────────────────┐",
+          " │   FX 1        Shelf EQ ▾                                                     │  │   FX 2        Program EQ ▾                                                   │  │   FX 3        (empty) ▾               │",
+          " │   LOW SHELF                              HIGH SHELF                          │  │   LOW                                    HIGH                                │  │                                       │",
+          " │   Freq        100 Hz ▾                   Freq        10 kHz ▾                │  │   Freq        60 Hz ▾                    Freq        8 kHz ▾                 │  │                                       │",
+          " │   Gain        ▕░░░░░█▌░░░░░▏ -1.5 dB     Gain        ▕░░░░░▐█░░░░░▏  2.0 dB  │  │   Boost       ▕░░░░░░░░░░░░▏      0%     Boost       ▕░░░░░░░░░░░░▏      0%  │  │                                       │",
+          " │   Slope       6 dB ▾                     Slope       6 dB ▾                  │  │   Atten       ▕░░░░░░░░░░░░▏      0%     Bandwidth   ▕██████░░░░░░▏     50%  │  │                                       │",
+          " │                                                                              │  │   Mix         ▕████████████▏    100%     Atten       ▕██░░░░░░░░░░▏     14%  │  │                                       │",
+          " │   Bypass      □                                                              │  │                                          Shelf       5 kHz ▾                 │  │                                       │",
+          " │                                                                              │  │   Bypass      □                                                              │  │                                       │",
+          " └──────────────────────────────────────────────────────────────────────────────┘  └──────────────────────────────────────────────────────────────────────────────┘  └───────────────────────────────────────┘"
+        ]
+      },
+      "sides": [],
+      "tabs": [
+        {"target": 1, "title": "Mixer 1", "is_chosen": true, "is_group_start": true, "is_on": null},
+        {"target": 2, "title": "Mixer 2", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Mixer 3", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Mixer 4", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Master", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 16},
+      "groups": [],
+      "cursor": 1
+    },
+    {
+      "stripe": {"color": "Mixers", "caption": "Mixers"},
+      "list": null,
+      "grid": {
+        "lines": [
+          "   Volume      ▕████████████▏    100%",
+          "   Mute        □",
+          "   Character   Clean ▾",
+          "   Amount      ▕░░░░░░░░░░░░▏      0%",
+          "   Plays       drums",
+          "",
+          " ┌───────────────────────────────────────┐  ┌───────────────────────────────────────┐  ┌───────────────────────────────────────┐  ┌───────────────────────────────────────┐",
+          " │   FX 1        Tilt EQ ▾               │  │   FX 2        (empty) ▾               │  │   FX 3        (empty) ▾               │  │   FX 4        (empty) ▾               │",
+          " │   Tilt        ▕░░░░██▌░░░░░▏ -2.0 dB  │  │                                       │  │                                       │  │                                       │",
+          " │   Pivot       500 Hz ▾                │  │                                       │  │                                       │  │                                       │",
+          " │                                       │  │                                       │  │                                       │  │                                       │",
+          " │   Bypass      □                       │  │                                       │  │                                       │  │                                       │",
+          " └───────────────────────────────────────┘  └───────────────────────────────────────┘  └───────────────────────────────────────┘  └───────────────────────────────────────┘"
+        ]
+      },
+      "sides": [],
+      "tabs": [
+        {"target": 1, "title": "Mixer 1", "is_chosen": false, "is_group_start": true, "is_on": null},
+        {"target": 2, "title": "Mixer 2", "is_chosen": true, "is_group_start": false, "is_on": null},
+        {"target": 3, "title": "Mixer 3", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 4, "title": "Mixer 4", "is_chosen": false, "is_group_start": false, "is_on": null},
+        {"target": 5, "title": "Master", "is_chosen": false, "is_group_start": false, "is_on": null}
+      ],
+      "tab_box": {"rows": 16},
+      "groups": [],
+      "cursor": 2
+    }
+  ],
+  "views": []
+}

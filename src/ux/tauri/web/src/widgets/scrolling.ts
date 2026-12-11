@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // How an area that scrolls inside its own box is scrolled: how far is the page's own, never Rust's, and scrolling
 // never changes a value. The cursor's element is brought into view when the cursor moves, past what stays in place at
-// the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, and a chevron a
-// row of tabs by a tab.
+// the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, a chevron a row of
+// tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { TargetId } from '../generated/descriptions';
 
@@ -65,6 +65,51 @@ export function scrollTabsByChevron(element: Element): boolean {
       : tabs.reverse().find((tab) => tab.getBoundingClientRect().left < box.left - 1);
   if (past) keepInView(strip, past);
   markTabEnds(strip);
+  return true;
+}
+
+/** The class of a row of columns, whose columns move in blocks. */
+export const COLUMN_ROW = 'column-row';
+/** A little room for the engine's fractions of a pixel, in pixels. */
+const ROUNDING = 1;
+
+/** Show the run of whole columns of a row that fits its area: from a first column where one is given; else from the
+ * first shown before, where the cursor's column is in that run, or else the run that reaches the cursor's column
+ * from as far left as fits, as the tracker's does. Every other column is hidden whole, and each end of the row with
+ * columns past it is marked. */
+export function fitColumns(area: HTMLElement, first: number | null): void {
+  const columns = [...area.children] as HTMLElement[];
+  if (columns.length === 0) return;
+  for (const column of columns) column.hidden = false;
+  const gap = padding(getComputedStyle(area).columnGap);
+  const widths = columns.map((column) => column.getBoundingClientRect().width);
+  const fits = (start: number, end: number) =>
+    widths.slice(start, end + 1).reduce((sum, width) => sum + width, 0) + gap * (end - start) <=
+    area.clientWidth + ROUNDING;
+  const lastFrom = (start: number) => {
+    let end = start;
+    while (end + 1 < columns.length && fits(start, end + 1)) end += 1;
+    return end;
+  };
+  const cursor = columns.findIndex((column) => column.querySelector('.cursor'));
+  let start = Math.min(Math.max(first ?? Number(area.dataset.firstColumn ?? 0), 0), columns.length - 1);
+  if (first === null && cursor >= 0 && (cursor < start || cursor > lastFrom(start))) {
+    start = cursor;
+    while (start > 0 && fits(start - 1, cursor)) start -= 1;
+  }
+  const end = lastFrom(start);
+  columns.forEach((column, at) => (column.hidden = at < start || at > end));
+  area.dataset.firstColumn = String(start);
+  area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);
+  area.parentElement?.toggleAttribute(MORE_AFTER, end < columns.length - 1);
+}
+
+/** Move a row of columns by one column at its chevron's end; false where the element is no such chevron. */
+export function scrollColumnsByChevron(element: Element): boolean {
+  const chevron = element.closest<HTMLElement>('[data-scroll-columns]');
+  const area = chevron?.closest(`.${COLUMN_ROW}`)?.querySelector<HTMLElement>('.columns');
+  if (!chevron || !area) return false;
+  fitColumns(area, Number(area.dataset.firstColumn ?? 0) + Number(chevron.dataset.scrollColumns));
   return true;
 }
 
