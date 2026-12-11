@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a clip's cell on Arrange.
 
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_strings::shown;
 
@@ -29,20 +30,20 @@ pub(super) struct ClipCell<'a> {
 fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     let name = clip.display_name();
     let mut shown = String::new();
-    if clip.direction().is_some() {
+    if clip.own(&clip::DIRECTION).is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
     }
-    if clip.grab_track().is_some() {
+    if clip.own(&clip::GRAB_TRACK).is_some() {
         shown.push_str(marks::MSG_GRAB_MARK);
     }
-    if clip.morph_to().is_some() {
+    if clip.own(&clip::MORPH_TO).is_some() {
         shown.push_str(marks::MSG_MORPH_MARK);
     }
-    if clip.loops() {
+    if clip.get(&clip::LOOP) {
         shown.push_str(marks::MSG_LOOP_MARK);
     }
-    if clip.repeat() > DEFAULT_REPEAT {
-        let repeat = repeats_left.unwrap_or_else(|| clip.repeat());
+    if clip.get(&clip::REPEAT) > DEFAULT_REPEAT {
+        let repeat = repeats_left.unwrap_or_else(|| clip.get(&clip::REPEAT));
         shown.push_str(&shown::repeat_mark(repeat));
     }
     if shown.is_empty() {
@@ -86,7 +87,7 @@ impl ArrangePage {
         } else {
             (LengthBar { width: width - FRAME_SIDES, hatched: false }, column + 1)
         };
-        let text = if clip.loops() {
+        let text = if clip.get(&clip::LOOP) {
             match clip_played {
                 None => bar.full(),
                 Some(_) => bar.draw_played(total, total, clip_played),

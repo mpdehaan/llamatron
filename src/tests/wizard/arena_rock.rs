@@ -15,6 +15,7 @@ use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::{Omission, PatternRowWords, StrokeWords};
+use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::generators::accompaniment::AccompanimentSettings;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, TIMING,
@@ -63,7 +64,7 @@ fn made(seed: i64) -> (Chart, Setlist) {
 #[cfg(test)]
 fn pattern_in<'s>(set: &'s Setlist, scene: usize, track: &str) -> Option<&'s Pattern> {
     let song = set.song(SONG)?;
-    let names = song.scenes()[scene].clip_slot(track)?.pattern_names();
+    let names = song.scenes()[scene].clip_slot(track)?.get(&PATTERNS);
     set.pattern(names.first()?)
 }
 
@@ -236,7 +237,7 @@ fn no_clip_plays_an_empty_pattern() {
         let song = set.song(SONG).expect("the song");
         for scene in song.scenes() {
             for track in scene.track_names() {
-                let names = scene.clip_slot(track).map(|clip| clip.pattern_names());
+                let names = scene.clip_slot(track).map(|clip| clip.get(&PATTERNS));
                 let pattern = names
                     .and_then(|names| set.pattern(names.first()?))
                     .expect("the clip's pattern");

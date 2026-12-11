@@ -14,6 +14,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
@@ -21,7 +22,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::settings::{Described, Plain, Setting, CLIP_SLOT, SONG};
+use llamatron_model::schema::tables::settings::{Described, Plain, Setting, SONG};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tests::test_names;
 use llamatron_tracker::constants::spec;
@@ -194,7 +195,7 @@ fn the_clip(written: &PlacedSettings<'_>) -> Data {
 
 /// The tables of every object and generator, by where their settings are written.
 fn tables() -> Vec<(SettingLevel, &'static [Setting])> {
-    let mut tables = vec![(SettingLevel::Song, SONG), (SettingLevel::Clip, CLIP_SLOT)];
+    let mut tables = vec![(SettingLevel::Song, SONG)];
     for entry in GENERATOR_REGISTRY {
         if let Some(table) =
             llamatron_model::objects::generators::generator_setting_table(entry.name)
@@ -234,7 +235,7 @@ fn rows_samples<O: HasLayout<C>, C>(
 }
 
 /// Every setting the test writes alone, by where it is written: each table's, and each of the track's, the scene's, the
-/// pattern's and the instrument's declared settings, with the value it is written at.
+/// clip's, the pattern's and the instrument's declared settings, with the value it is written at.
 fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     let mut samples = Vec::new();
     for (place, table) in tables() {
@@ -244,6 +245,7 @@ fn samples() -> Vec<(SettingLevel, &'static str, Data)> {
     }
     samples.extend(rows_samples(SettingLevel::Track, &Track::rows()));
     samples.extend(rows_samples(SettingLevel::Scene, &Scene::rows()));
+    samples.extend(rows_samples(SettingLevel::Clip, &ClipSlot::rows()));
     samples.extend(rows_samples(SettingLevel::Pattern, &Pattern::layout().rows()));
     samples.extend(rows_samples(SettingLevel::Instrument, &Instrument::layout().rows()));
     samples

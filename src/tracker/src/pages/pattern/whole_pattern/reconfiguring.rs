@@ -5,8 +5,9 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{SetSectionWords, DIRECTIONS};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
@@ -207,12 +208,9 @@ fn ask_time_signature(app: &mut App, name: &str) {
 }
 
 fn direction_choices() -> Vec<String> {
-    let rows: Vec<(String, &str)> = DIRECTIONS
+    let rows: Vec<(String, &str)> = StepDirection::ALL
         .iter()
-        .map(|name| {
-            let said = StepDirection::description_of(name).unwrap_or_default();
-            (as_words(name), said)
-        })
+        .map(|direction| (as_words(direction.word()), direction.description()))
         .collect();
     let widest = rows.iter().map(|(name, _)| cell_width(name)).max().unwrap_or(0);
     rows.iter()
@@ -231,17 +229,17 @@ fn direction_choices() -> Vec<String> {
 fn pick_direction(app: &mut App, name: &str) {
     let pattern = app.document.setlist().pattern(name);
     let current = pattern.map_or(DIRECTION.default_value(), |pattern| pattern.get(&DIRECTION));
-    let index = DIRECTIONS.iter().position(|each| *each == current).unwrap_or(0);
+    let index = current.place();
     let name = name.to_string();
     let mut picks = Vec::new();
-    for (shown, direction) in direction_choices().iter().zip(DIRECTIONS) {
+    for (shown, direction) in direction_choices().iter().zip(StepDirection::ALL) {
         picks.push(PickerOption::of(shown, *direction));
     }
     let dialog = PickerDialog::running(
         messages::MSG_PLAY_DIRECTION_TITLE,
         picks,
         index,
-        move |app: &mut App, direction: &&'static str| {
+        move |app: &mut App, direction: &StepDirection| {
             // The direction a pattern plays when it leaves it out is left out, as a file never writes it.
             let chosen = Some(*direction).filter(|chosen| *chosen != DIRECTION.default_value());
             change_pattern(app, &name, |pattern| {

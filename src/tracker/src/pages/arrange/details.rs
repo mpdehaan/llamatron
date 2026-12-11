@@ -7,17 +7,18 @@ use std::collections::HashMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::shapes::{ShapeParts, StoredLoudness, StoredRampParts};
 use llamatron_engine::units::percent_of;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords, PLACED_SHAPES};
-use llamatron_model::objects::choices::follow_action::FollowAction;
+use llamatron_model::objects::choices::follow_action::FOLLOW_ACTION_NAMES;
 use llamatron_model::objects::choices::shape::Shape;
-use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::named_choice::{shown_name_of, NamedChoice};
+use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -26,6 +27,7 @@ use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::shown;
 use llamatron_strings::template::shortest_float;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::pages::arrange::arrange_page::shown_name;
 use crate::prelude::*;
@@ -203,36 +205,34 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
 }
 
 pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(clip.own_chains().unwrap_or_default());
-    lines.extend(scale_lines(song, clip.scale_name()));
-    if let Some(pattern) = clip.morph_to() {
+    let mut lines = chain_names_lines(clip.get(&clip::CHAINS));
+    lines.extend(scale_lines(song, clip.own(&clip::SCALE)));
+    if let Some(pattern) = clip.own(&clip::MORPH_TO) {
         lines.push(plain(named(
             marks::MSG_DETAILS_MORPH,
             &[(fill::PATTERN, pattern.as_str().into())],
         )));
     }
-    if let Some(direction) = clip.direction() {
-        let named_direction = StepDirection::named(&direction);
-        if let Some(shown) = named_direction.filter(|named| *named != StepDirection::Forward) {
-            lines.push(plain(named(
-                marks::MSG_DETAILS_DIRECTION,
-                &[(fill::DIRECTION, shown.shown_name().into())],
-            )));
-        }
+    let direction = clip.own(&clip::DIRECTION).filter(|own| *own != StepDirection::Forward);
+    if let Some(shown) = direction.and_then(|own| lookup(STEP_DIRECTION_NAMES, &own.word())) {
+        lines.push(plain(named(
+            marks::MSG_DETAILS_DIRECTION,
+            &[(fill::DIRECTION, (*shown).into())],
+        )));
     }
-    if let Some(track) = clip.grab_track() {
+    if let Some(track) = clip.own(&clip::GRAB_TRACK) {
         lines.push(plain(named(marks::MSG_DETAILS_GRAB, &[(fill::TRACK, track.as_str().into())])));
     }
-    if let Some(action) = clip.follow_action() {
+    if let Some(action) = clip.own(&clip::FOLLOW_ACTION).map(ClosedSet::word) {
         let default = setlist.default_follow_action();
         if action != default {
-            let shown = shown_name_of::<FollowAction>(&action).unwrap_or(&action);
+            let shown = lookup(FOLLOW_ACTION_NAMES, &action).copied().unwrap_or(action);
             lines.push(plain(named(marks::MSG_DETAILS_ADVANCE, &[(fill::ACTION, shown.into())])));
         }
     }
-    lines.extend(velocity_lines(&StoredLoudness::of_clip(clip)));
+    lines.extend(velocity_lines(&StoredLoudness::of(clip)));
     let shapes: Vec<(&str, ShapeParts)> =
-        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_clip(clip, shape))).collect();
+        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of(clip, shape))).collect();
     lines.extend(shape_lines(&shapes));
     lines
 }
@@ -261,9 +261,9 @@ fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
         lines.push(plain(named(marks::MSG_DETAILS_TEMPO, &[(fill::TEMPO, tempo.as_str().into())])));
     }
     lines.extend(choice_groove_lines(scene.own(&scene::GROOVE)));
-    lines.extend(velocity_lines(&StoredLoudness::of_scene(scene)));
+    lines.extend(velocity_lines(&StoredLoudness::of(scene)));
     let shapes: Vec<(&str, ShapeParts)> =
-        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of_scene(scene, shape))).collect();
+        PLACED_SHAPES.iter().map(|shape| (*shape, ShapeParts::of(scene, shape))).collect();
     lines.extend(shape_lines(&shapes));
     lines
 }
@@ -317,11 +317,11 @@ pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
 
 pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     let mut shown = Vec::new();
-    if clip.loops() {
+    if clip.get(&clip::LOOP) {
         shown.push(marks::MSG_LOOP_MARK.to_string());
     }
-    if clip.repeat() > DEFAULT_REPEAT {
-        shown.push(shown::repeat_mark(clip.repeat()));
+    if clip.get(&clip::REPEAT) > DEFAULT_REPEAT {
+        shown.push(shown::repeat_mark(clip.get(&clip::REPEAT)));
     }
     let name = shown_name(&clip.display_name());
     if shown.is_empty() {

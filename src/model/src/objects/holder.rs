@@ -124,21 +124,6 @@ impl Holder {
         }
     }
 
-    /// Takes a name out of a setting's list of names, the setting left out where the list is then empty, as an object
-    /// with no names writes none.
-    pub(crate) fn forget_listed(&mut self, name: &str, item: &str) {
-        let Some(place) = self.table.iter().position(|setting| setting.name == name) else {
-            return;
-        };
-        let Some(Data::List(items)) = self.values[place].as_mut() else {
-            return;
-        };
-        items.retain(|each| each.as_str() != Some(item));
-        if items.is_empty() {
-            self.values[place] = None;
-        }
-    }
-
     /// Takes a setting out where it holds a name.
     pub(crate) fn forget_name(&mut self, name: &str, held: &str) {
         if self.get(name).and_then(Data::as_str) == Some(held) {

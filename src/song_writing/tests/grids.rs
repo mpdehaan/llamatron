@@ -9,6 +9,7 @@
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
+use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::named::CELLS;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::schema::tables::constants::genres::{
@@ -44,7 +45,7 @@ fn patterns_by_track(made: &MadeSong) -> Vec<(String, Pattern)> {
     let mut found = Vec::new();
     for scene in made.song().scenes() {
         for (track, clip) in scene.clip_slots() {
-            let patterns = clip.pattern_names();
+            let patterns = clip.get(&PATTERNS);
             let played = patterns.iter().filter_map(|name| made.set().pattern(name));
             found.extend(played.map(|pattern| (track.clone(), pattern.clone())));
         }

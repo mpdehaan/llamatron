@@ -10,10 +10,11 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::shown::Visibility;
 use llamatron_strings::labels;
+use llamatron_strings::utils::pairs::lookup;
 
 use super::{SetField, Setlist};
 use crate::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
-use crate::objects::choices::follow_action::FollowAction;
+use crate::objects::choices::follow_action::FOLLOW_ACTION_NAMES;
 use crate::objects::choices::octave_labels::OctaveLabels;
 use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::named_choice::shown_name_of;
@@ -110,6 +111,6 @@ fn octave_labels(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
 }
 
 fn follow_actions(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    let names = ChoiceNaming::Named(shown_name_of::<FollowAction>);
+    let names = ChoiceNaming::Named(|word| lookup(FOLLOW_ACTION_NAMES, &word).copied());
     described_choices(SetField::DefaultFollowAction.described(), names)
 }

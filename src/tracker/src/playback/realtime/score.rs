@@ -11,12 +11,14 @@
 use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::error::Rendered;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowActionWords;
+use llamatron_model::objects::clip;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -140,9 +142,12 @@ impl PlayableSong {
                 self.repeats.insert(key, None);
                 continue;
             };
-            let action = clip_slot.follow_action().unwrap_or_else(|| self.default_action.clone());
+            let action =
+                clip_slot.own(&clip::FOLLOW_ACTION).map(|action| action.word().to_string());
+            let action = action.unwrap_or_else(|| self.default_action.clone());
             self.follow_actions.insert(key.clone(), action);
-            self.repeats.insert(key, (!clip_slot.loops()).then(|| clip_slot.repeat()));
+            let repeats = (!clip_slot.get(&clip::LOOP)).then(|| clip_slot.get(&clip::REPEAT));
+            self.repeats.insert(key, repeats);
         }
     }
 

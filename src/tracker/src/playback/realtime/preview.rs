@@ -12,6 +12,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
@@ -417,7 +418,7 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION));
+    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION).word());
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let setting = instrument_setting(instrument);

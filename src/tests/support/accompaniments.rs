@@ -6,11 +6,12 @@
 //! any chain of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{ClipSlot, CHAINS};
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
@@ -101,7 +102,7 @@ pub fn accompanied_c_then_f(
     song.add_scene(FIRST_SCENE, test_names::ONE);
     song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
     let mut played = played_once(PLAYER_TRACK);
-    played.set_chains(Some(vec![PLAYER_TRACK.to_string()])).expect("the player's chain");
+    played.set(&CHAINS, Some(vec![PLAYER_TRACK.to_string()])).expect("the player's chain");
     song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
     set.check_references().expect("the song reads");
     set

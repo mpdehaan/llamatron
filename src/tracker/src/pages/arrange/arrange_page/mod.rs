@@ -23,7 +23,7 @@ pub use edits::new_pattern_steps;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
@@ -199,7 +199,7 @@ impl ArrangePage {
             return;
         };
         let mut names = Vec::new();
-        for name in clip.pattern_names() {
+        for name in clip.get(&clip::PATTERNS) {
             if !names.contains(&name) {
                 names.push(name);
             }

@@ -5,9 +5,10 @@
 //! out, a setting whose value comes from above when it is left out stays written at any value, and an empty list is left
 //! out.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, SetSectionWords, TrackWords};
 use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::setlist::Setlist;
 
 const PATTERN: &str = test_names::HOOK;
@@ -23,7 +24,7 @@ fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
     let mut clip = ClipSlot::playing(PATTERN);
     clip.set_repeat(Some(PLAYED_ONCE)).expect("played once");
     assert!(clip.to_data().get(ClipSlotWords::REPEAT).is_none());
-    assert_eq!(clip.repeat(), PLAYED_ONCE);
+    assert_eq!(clip.get(&clip::REPEAT), PLAYED_ONCE);
     clip.set_repeat(Some(PLAYED_TWICE)).expect("played twice");
     assert!(clip.to_data().get(ClipSlotWords::REPEAT).is_some());
 }
@@ -31,7 +32,7 @@ fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
 #[test]
 fn a_clips_velocity_from_above_stays_written_at_any_value() {
     let mut clip = ClipSlot::playing(PATTERN);
-    clip.set_velocity_percent(Some(FULL_VELOCITY)).expect("full velocity");
+    clip.set(&clip::VELOCITY, Some(FULL_VELOCITY)).expect("full velocity");
     assert!(clip.to_data().get(TrackWords::VELOCITY).is_some());
 }
 

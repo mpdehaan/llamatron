@@ -9,8 +9,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::rows::ClipContext;
-use llamatron_model::objects::clip::{ClipField, ClipSlot};
+use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::named::NamedScale;
@@ -485,25 +484,26 @@ impl SettingsTarget for SceneRef {
 }
 
 impl SettingsTarget for ClipRef {
-    type SettingId = ClipField;
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         setting_specs::clip::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: ClipField) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let clip = self.clip_in(document.song())?;
-        setting.value().own(clip).into_data()
+        ClipSlot::row(setting)?.value.own(clip).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: ClipField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(&self.track));
+        let Some(row) = ClipSlot::row(setting) else { return };
         if let Some(clip) = clip {
             // A page's controls offer only values the setting holds, so the clip's check passes them.
-            let _ = setting.value().store(clip, &PlainValue::of(value.as_ref()));
+            let _ = row.value.store(clip, &PlainValue::of(value.as_ref()));
         }
     }
 
@@ -511,20 +511,18 @@ impl SettingsTarget for ClipRef {
         self.clip_in(document.song()).is_some()
     }
 
-    fn described(&self, setting: ClipField) -> Option<&'static Described> {
-        Some(setting.described())
+    /// A clip's loudness is the scene's settings, written under the same words.
+    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<SettingId> {
+        scene::loudness_key(ramp)
     }
 
-    fn loudness_key(&self, ramp: Option<(&str, &str)>) -> Option<ClipField> {
-        ClipField::loudness(ramp)
+    /// A clip's shapes are the scene's settings, written under the same words.
+    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
+        scene::shape_key(shape, part)
     }
 
-    fn shape_key(&self, shape: &str, part: &str) -> Option<ClipField> {
-        ClipField::shape(shape, part)
-    }
-
-    fn row_facts(&self, document: &Document, setting: ClipField) -> Option<RowFacts> {
-        let row = setting.row()?;
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
+        let row = ClipSlot::row(setting)?;
         let song = document.song();
         let clip = self.clip_in(song)?;
         let around =
@@ -565,7 +563,7 @@ impl GeneratorOwner {
         match self {
             GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
             GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
-            GeneratorOwner::Clip(clip) => clip.stored_value(document, ClipField::Chains),
+            GeneratorOwner::Clip(held) => held.stored_value(document, clip::CHAINS.id()),
         }
     }
 
@@ -573,7 +571,7 @@ impl GeneratorOwner {
         match self {
             GeneratorOwner::Track(held) => held.write(app, track::CHAINS.id(), chains),
             GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
-            GeneratorOwner::Clip(clip) => clip.write(app, ClipField::Chains, chains),
+            GeneratorOwner::Clip(held) => held.write(app, clip::CHAINS.id(), chains),
         }
     }
 
@@ -582,7 +580,7 @@ impl GeneratorOwner {
         match self {
             GeneratorOwner::Track(_) => None,
             GeneratorOwner::Scene(held) => held.stored_value(document, scene::RESET_DRAWS.id()),
-            GeneratorOwner::Clip(clip) => clip.stored_value(document, ClipField::ResetDraws),
+            GeneratorOwner::Clip(held) => held.stored_value(document, clip::RESET_DRAWS.id()),
         }
     }
 
@@ -595,7 +593,7 @@ impl GeneratorOwner {
         match self {
             GeneratorOwner::Track(_) => {}
             GeneratorOwner::Scene(held) => held.write(app, scene::RESET_DRAWS.id(), draws),
-            GeneratorOwner::Clip(clip) => clip.write(app, ClipField::ResetDraws, draws),
+            GeneratorOwner::Clip(held) => held.write(app, clip::RESET_DRAWS.id(), draws),
         }
     }
 

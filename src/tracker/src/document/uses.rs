@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
@@ -64,9 +64,11 @@ fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::PATTERNS => clip.plays_pattern(name),
-        SetSectionWords::TRACKS => clip.names_track(name),
-        SetSectionWords::SCALES => clip.names_scale(name),
-        _ => is_generator_section(section) && clip.names_in_chains(name),
+        SetSectionWords::TRACKS => clip.own(&clip::GRAB_TRACK).as_deref() == Some(name),
+        SetSectionWords::SCALES => clip.own(&clip::SCALE).as_deref() == Some(name),
+        _ => {
+            is_generator_section(section) && clip.get(&clip::CHAINS).iter().any(|each| each == name)
+        }
     }
 }
 

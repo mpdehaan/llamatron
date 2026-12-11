@@ -8,16 +8,16 @@
 //! note. How loud the clip plays, its velocity stacked on its scene's, track's and instrument's, with a ramp in and out,
 //! scales every note besides.
 
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::ShapeWords;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::choices::ramp::RampSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::BarsOrLength;
 
@@ -92,43 +92,18 @@ impl ShapeParts {
         }
     }
 
-    /// A clip's shape of a kind, through the clip's own getters; blank for a kind a clip does not shape.
-    pub fn of_clip(clip: &ClipSlot, shape: &str) -> ShapeParts {
-        match shape {
-            ShapeWords::DENSITY => ShapeParts {
-                start: clip.density_start(),
-                end: clip.density_end(),
-                over: clip.density_over(),
-                then: clip.density_then(),
-            },
-            ShapeWords::ARTICULATE => ShapeParts {
-                start: clip.articulate_start(),
-                end: clip.articulate_end(),
-                over: clip.articulate_over(),
-                then: clip.articulate_then(),
-            },
-            _ => ShapeParts::default(),
-        }
-    }
-
-    /// A scene's shape of a kind, through the scene's own getters; blank for a kind a scene does not shape.
-    pub fn of_scene(scene: &Scene, shape: &str) -> ShapeParts {
-        match shape {
-            ShapeWords::DENSITY => ShapeParts {
-                start: scene.own(&scene::DENSITY.start).map(|start| Rational::whole(start.into())),
-                end: scene.own(&scene::DENSITY.end).map(|end| Rational::whole(end.into())),
-                over: scene.own(&scene::DENSITY.over).and_then(|over| over.length()),
-                then: scene.own(&scene::DENSITY.then).map(str::to_string),
-            },
-            ShapeWords::ARTICULATE => ShapeParts {
-                start: scene
-                    .own(&scene::ARTICULATE.start)
-                    .map(|start| Rational::whole(start.into())),
-                end: scene.own(&scene::ARTICULATE.end).map(|end| Rational::whole(end.into())),
-                over: scene.own(&scene::ARTICULATE.over).and_then(|over| over.length()),
-                then: scene.own(&scene::ARTICULATE.then).map(str::to_string),
-            },
-            _ => ShapeParts::default(),
+    /// A scene's or a clip's shape of a kind, through the settings both declare; blank for a kind neither shapes.
+    pub fn of<O: HasSettings>(object: &O, shape: &str) -> ShapeParts {
+        let declared = match shape {
+            ShapeWords::DENSITY => &scene::DENSITY,
+            ShapeWords::ARTICULATE => &scene::ARTICULATE,
+            _ => return ShapeParts::default(),
+        };
+        ShapeParts {
+            start: object.own(&declared.start).map(|start| Rational::whole(start.into())),
+            end: object.own(&declared.end).map(|end| Rational::whole(end.into())),
+            over: object.own(&declared.over).and_then(|over| over.length()),
+            then: object.own(&declared.then).map(str::to_string),
         }
     }
 }
@@ -258,43 +233,19 @@ pub struct StoredLoudness {
 }
 
 impl StoredLoudness {
-    /// A scene's loudness, through its own getters.
-    pub fn of_scene(scene: &Scene) -> StoredLoudness {
+    /// A scene's or a clip's loudness, through the settings both declare.
+    pub fn of<O: HasSettings>(object: &O) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
+        let ramp = |declared: &RampSettings<WholeKind>| StoredRampParts {
+            start: percent(object.own(&declared.start)),
+            end: percent(object.own(&declared.end)),
+            over: percent(object.own(&declared.over)),
+            of_clip: false,
+        };
         StoredLoudness {
-            level: percent(scene.own(&scene::VELOCITY)),
-            ramp_in: StoredRampParts {
-                start: percent(scene.own(&scene::VELOCITY_IN.start)),
-                end: percent(scene.own(&scene::VELOCITY_IN.end)),
-                over: percent(scene.own(&scene::VELOCITY_IN.over)),
-                of_clip: false,
-            },
-            ramp_out: StoredRampParts {
-                start: percent(scene.own(&scene::VELOCITY_OUT.start)),
-                end: percent(scene.own(&scene::VELOCITY_OUT.end)),
-                over: percent(scene.own(&scene::VELOCITY_OUT.over)),
-                of_clip: false,
-            },
-        }
-    }
-
-    /// A clip's loudness, through its own getters.
-    pub fn of_clip(clip: &ClipSlot) -> StoredLoudness {
-        let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
-        StoredLoudness {
-            level: percent(clip.velocity_percent()),
-            ramp_in: StoredRampParts {
-                start: percent(clip.velocity_in_start()),
-                end: percent(clip.velocity_in_end()),
-                over: percent(clip.velocity_in_over()),
-                of_clip: false,
-            },
-            ramp_out: StoredRampParts {
-                start: percent(clip.velocity_out_start()),
-                end: percent(clip.velocity_out_end()),
-                over: percent(clip.velocity_out_over()),
-                of_clip: false,
-            },
+            level: percent(object.own(&scene::VELOCITY)),
+            ramp_in: ramp(&scene::VELOCITY_IN),
+            ramp_out: ramp(&scene::VELOCITY_OUT),
         }
     }
 }

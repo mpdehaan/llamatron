@@ -20,10 +20,7 @@ pub use chords::{
     BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS, DOUBLINGS,
     INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, PROGRESSION_CHORDS, SCALE_CHORDS, TENSIONS,
 };
-pub use clip::{
-    ClipSlotWords, FollowActionWords, PatternOrderWords, FOLLOW_ACTION_CHOICES,
-    MORPH_STYLE_CHOICES, PATTERN_ORDERS,
-};
+pub use clip::{ClipSlotWords, FollowActionWords, PatternOrderWords, MORPH_STYLE_CHOICES};
 pub use draws::{
     DrawDirection, DrawName, DrawUse, DrawWords, Operator, StatementPart, StepStatement,
     ARITHMETIC_OPERATORS, COMPARING_OPERATORS, DIVIDING_OPERATORS, DRAW_DIRECTIONS, DRAW_NAMES,
@@ -46,8 +43,7 @@ pub use instrument::{
 pub use named::{ChainWords, GrooveWords, ScaleWords, CHAIN_KIND};
 pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
-    CC_ROWS, CHORD_ROWS, DIRECTIONS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS,
-    PITCH_ROWS,
+    CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
 pub use scene::{
     RampPartWords, RampWayWords, SceneWords, SectionKindWords, VelocityWords, RAMP_PARTS,

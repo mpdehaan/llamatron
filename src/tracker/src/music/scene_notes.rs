@@ -13,12 +13,11 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
 };
-use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::named::KIND;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::{clip, scene};
 use llamatron_strings::template::shortest_float;
 
 use crate::music::chord_text::ChordScale;
@@ -279,7 +278,7 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
     };
     let mut clip_scales = Vec::new();
     for name in song.track_names() {
-        if let Some(clip_scale) = scene.clip_slot(name).and_then(ClipSlot::scale_name) {
+        if let Some(clip_scale) = scene.clip_slot(name).and_then(|clip| clip.own(&clip::SCALE)) {
             if scale.as_deref() != Some(clip_scale.as_str()) {
                 clip_scales.push((name.to_string(), clip_scale));
             }

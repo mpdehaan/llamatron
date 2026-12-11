@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
-//! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out.
+//! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
+//! clip holds the scene's loudness, shapes, chains and draws started again under the same words, through these.
 
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;

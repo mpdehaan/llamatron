@@ -11,6 +11,7 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::schema::validation::InvalidValue;
@@ -320,7 +321,7 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
 /// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;
 /// The direction the step gives each edited pattern.
-pub(super) const EDITED_DIRECTION: &str = file_format::StepDirectionWords::PENDULUM;
+pub(super) const EDITED_DIRECTION: StepDirection = StepDirection::Pendulum;
 /// The group the step gives each edited pattern.
 pub(super) const EDITED_GROUP: &str = edits::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";

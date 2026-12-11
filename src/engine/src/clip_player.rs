@@ -8,10 +8,11 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
 use llamatron_model::objects::generators::shapes::ShapesSettings;
@@ -114,13 +115,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let track = self.realizer.track(self.track_name)?;
         let scale = self.clip_scale()?;
         let counting = self.registers.is_counting();
-        let resets = draw_places(&self.clip_slot.draws_reset());
+        let resets = draw_places(&self.clip_slot.get(&clip::RESET_DRAWS));
         if !resets.is_empty() && self.scene.first_play {
             self.registers.as_clip_starts(&resets);
         }
         // A clip played to count its draws grabs nothing, hears no drift, and runs through no chain or shape, none of which
         // changes what its steps draw or how long it lasts.
-        let grab_track = self.clip_slot.grab_track().filter(|_| !counting);
+        let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
         let grab = match grab_track {
             Some(other) => self.realizer.grab_source(self.scene, self.track_name, &other)?,
             None => None,
@@ -428,12 +429,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     placed.insert(shape, PlacedShape { values, span, offset });
                 }
             } else if PLACED_SHAPES.contains(shape) {
-                if let Some(values) =
-                    shape_values(ShapeParts::of_clip(self.clip_slot, shape), 0, bar)
-                {
+                if let Some(values) = shape_values(ShapeParts::of(self.clip_slot, shape), 0, bar) {
                     placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
                 } else if let Some(values) =
-                    shape_values(ShapeParts::of_scene(self.scene.scene, shape), 0, bar)
+                    shape_values(ShapeParts::of(self.scene.scene, shape), 0, bar)
                 {
                     placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
                 }
@@ -469,8 +468,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
         let outer = [instrument.map(percent), track.own(&track::VELOCITY).map(percent)];
         let velocity = ClipLoudness::of(
-            &StoredLoudness::of_scene(self.scene.scene),
-            &StoredLoudness::of_clip(self.clip_slot),
+            &StoredLoudness::of(self.scene.scene),
+            &StoredLoudness::of(self.clip_slot),
             &outer,
         );
         if velocity.changes_nothing() {
@@ -492,7 +491,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                         Some(GeneratorRestart::OnNewScene),
                         clip_length,
                     )? - before
-                } else if self.clip_slot.loops() {
+                } else if self.clip_slot.get(&clip::LOOP) {
                     scene_length
                 } else {
                     clip_length
@@ -521,7 +520,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.
     fn scale_name(&self) -> Option<String> {
-        self.clip_slot.scale_name().or_else(|| self.scene.scale_name.clone())
+        self.clip_slot.own(&clip::SCALE).or_else(|| self.scene.scale_name.clone())
     }
 
     /// The clip's scale rooted at the octave of the first note its pattern plays, or None where nothing gives it one.
@@ -563,10 +562,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
         let mut target_order =
             StepOrder::new(SeededRandom::new(self.seed_for(MORPH_DIRECTION_SEED)));
-        let repeat = self.clip_slot.repeat();
+        let repeat = self.clip_slot.get(&clip::REPEAT);
         // A looping clip that a step of its pattern can stop plays until the step's statement holds, giving up after the
         // most passes a clip can repeat.
-        let most = if fill.is_none() && self.clip_slot.loops() { MAX_CLIP_REPEAT } else { repeat };
+        let most = if fill.is_none() && self.clip_slot.get(&clip::LOOP) {
+            MAX_CLIP_REPEAT
+        } else {
+            repeat
+        };
         let mut so_far = ClipSoFar::default();
         let mut place = 0;
         loop {
@@ -578,8 +581,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 break;
             }
             let names = ordered_patterns(
-                &self.clip_slot.pattern_names(),
-                self.clip_slot.pattern_order().as_deref(),
+                &self.clip_slot.get(&clip::PATTERNS),
+                self.clip_slot.own(&clip::PATTERN_ORDER).map(ClosedSet::word),
                 place,
                 &mut pattern_rolls,
             );
@@ -620,29 +623,26 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Pass> {
         let MorphPosition { place, repeat, scale, start } = *morph;
         let player = aiming.player;
-        let Some(target_name) = self.clip_slot.morph_to() else {
+        let Some(target_name) = self.clip_slot.own(&clip::MORPH_TO) else {
             return Ok(played);
         };
         let mut length = Rational::ZERO;
-        for name in self.clip_slot.pattern_names() {
+        for name in self.clip_slot.get(&clip::PATTERNS) {
             length = length + player.pattern_length(player.pattern(&name)?);
         }
         // A morph needs two repeats or more, which the file holds it to; one repeat has no pass to morph across.
-        if played.length != length
-            || played.sounds.is_empty()
-            || repeat < llamatron_model::objects::clip::MIN_MORPH_REPEAT
-        {
+        if played.length != length || played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
             return Ok(played);
         }
-        let Some(mode) = self.clip_slot.morph_style() else {
+        let Some(mode) = self.clip_slot.own(&clip::MORPH_STYLE).map(str::to_string) else {
             return Err(crate::error::RenderError::Refused(
                 errors::ERR_MORPH_NEEDS_STYLE.to_string(),
             ));
         };
-        let direction = self.clip_slot.direction();
+        let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
         let target_call = PassCall {
             pattern_name: &target_name,
-            direction: direction.as_deref(),
+            direction,
             start,
             registers: self.registers,
             pass_use: PassUse::Target,
@@ -668,11 +668,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         start: Rational,
     ) -> Rendered<Pass> {
         let player = passing.player;
-        let direction = self.clip_slot.direction();
+        let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],
-                direction: direction.as_deref(),
+                direction,
                 start,
                 registers: self.registers,
                 pass_use: PassUse::Played,
@@ -685,7 +685,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for (place, name) in names.iter().enumerate() {
             let call = PassCall {
                 pattern_name: name,
-                direction: direction.as_deref(),
+                direction,
                 start: start + so_far.length,
                 registers: self.registers,
                 pass_use: PassUse::Played,

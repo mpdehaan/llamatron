@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The order a clip plays its patterns in.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::PatternOrderWords;
 
 /// The order a clip plays its patterns in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,40 +20,34 @@ pub enum PatternOrder {
     FirstThenRandom,
 }
 
-impl NamedChoice for PatternOrder {
-    fn every() -> &'static [PatternOrder] {
-        &[
-            PatternOrder::Forward,
-            PatternOrder::ReverseA,
-            PatternOrder::ReverseB,
-            PatternOrder::Alternate,
-            PatternOrder::Pendulum,
-            PatternOrder::Random,
-            PatternOrder::FirstThenRandom,
-        ]
-    }
-
-    fn word(self) -> &'static str {
-        match self {
-            PatternOrder::Forward => file_format::PatternOrderWords::FORWARD,
-            PatternOrder::ReverseA => file_format::PatternOrderWords::REVERSE_A,
-            PatternOrder::ReverseB => file_format::PatternOrderWords::REVERSE_B,
-            PatternOrder::Alternate => file_format::PatternOrderWords::ALTERNATE,
-            PatternOrder::Pendulum => file_format::PatternOrderWords::PENDULUM,
-            PatternOrder::Random => file_format::PatternOrderWords::RANDOM,
-            PatternOrder::FirstThenRandom => file_format::PatternOrderWords::FIRST_THEN_RANDOM,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            PatternOrder::Forward => labels::MSG_FORWARD_ORDER,
-            PatternOrder::ReverseA => labels::MSG_REVERSE_A_ORDER,
-            PatternOrder::ReverseB => labels::MSG_REVERSE_B_ORDER,
-            PatternOrder::Alternate => labels::MSG_ALTERNATE_ORDER,
-            PatternOrder::Pendulum => labels::MSG_PENDULUM_ORDER,
-            PatternOrder::Random => labels::MSG_RANDOM_ORDER,
-            PatternOrder::FirstThenRandom => labels::MSG_FIRST_THEN_RANDOM_ORDER,
-        }
-    }
+impl ClosedSet for PatternOrder {
+    const ALL: &'static [PatternOrder] = &[
+        PatternOrder::Forward,
+        PatternOrder::ReverseA,
+        PatternOrder::ReverseB,
+        PatternOrder::Alternate,
+        PatternOrder::Pendulum,
+        PatternOrder::Random,
+        PatternOrder::FirstThenRandom,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        PatternOrderWords::FORWARD,
+        PatternOrderWords::REVERSE_A,
+        PatternOrderWords::REVERSE_B,
+        PatternOrderWords::ALTERNATE,
+        PatternOrderWords::PENDULUM,
+        PatternOrderWords::RANDOM,
+        PatternOrderWords::FIRST_THEN_RANDOM,
+    ];
 }
+
+/// Each order's word and the name a page shows it by.
+pub static PATTERN_ORDER_NAMES: &[(&str, &str)] = &[
+    (PatternOrderWords::FORWARD, labels::MSG_FORWARD_ORDER),
+    (PatternOrderWords::REVERSE_A, labels::MSG_REVERSE_A_ORDER),
+    (PatternOrderWords::REVERSE_B, labels::MSG_REVERSE_B_ORDER),
+    (PatternOrderWords::ALTERNATE, labels::MSG_ALTERNATE_ORDER),
+    (PatternOrderWords::PENDULUM, labels::MSG_PENDULUM_ORDER),
+    (PatternOrderWords::RANDOM, labels::MSG_RANDOM_ORDER),
+    (PatternOrderWords::FIRST_THEN_RANDOM, labels::MSG_FIRST_THEN_RANDOM_ORDER),
+];

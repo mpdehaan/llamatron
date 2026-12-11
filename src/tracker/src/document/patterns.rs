@@ -6,6 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
@@ -45,7 +46,7 @@ impl Document {
             let Some(clip) = self.clip(*index, track) else {
                 continue;
             };
-            for name in clip.pattern_names() {
+            for name in clip.get(&clip::PATTERNS) {
                 if !copies.iter().any(|(old, _)| *old == name) {
                     let new = self.copy_named(SetSectionWords::PATTERNS, &name)?;
                     copies.push((name, new));

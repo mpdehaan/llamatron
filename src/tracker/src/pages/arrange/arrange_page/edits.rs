@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track::Track;
@@ -221,12 +221,12 @@ impl ArrangePage {
             return;
         }
         let mut clip = copied.clone();
-        let grab = clip.grab_track();
+        let grab = clip.own(&clip::GRAB_TRACK);
         let dropped =
             grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
             // Taking a grab out is always allowed.
-            let _ = clip.set_grab_track(None);
+            let _ = clip.set(&clip::GRAB_TRACK, None);
         }
         if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
             if let Some(other) = dropped {

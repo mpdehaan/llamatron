@@ -13,9 +13,9 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::{clip, scene};
 use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
@@ -117,7 +117,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
     pub fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
-        scene.scene.clip_slot(track).is_some_and(|clip| clip.loops())
+        scene.scene.clip_slot(track).is_some_and(|clip| clip.get(&clip::LOOP))
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
@@ -125,7 +125,7 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
-        clip_slot.pattern_names().iter().filter_map(|name| self.setlist.pattern(name)).any(
+        clip_slot.get(&clip::PATTERNS).iter().filter_map(|name| self.setlist.pattern(name)).any(
             |pattern| {
                 rows.iter().any(|row| {
                     pattern.row(row).is_some_and(|values| {
@@ -281,7 +281,7 @@ impl<'a> SongRealizer<'a> {
         let mut fixed = Vec::new();
         for track in &every {
             let clip_slot = scene.scene.clip_slot(track);
-            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
+            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.get(&clip::LOOP)) {
                 fixed.push(self.played_once(scene, track)?);
             }
         }

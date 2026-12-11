@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
 };
+use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
@@ -616,7 +617,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
             let Some(clip) = scene.clip_slot(track) else {
                 continue;
             };
-            let mut names = clip.pattern_names();
+            let mut names = clip.get(&PATTERNS);
             names.retain(|name| is_ungrouped(setlist, name));
             for name in names {
                 put_first(&mut groups, name, track.to_string());

@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_strings::errors;
 
@@ -58,7 +58,7 @@ impl Document {
     pub fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
         let scene = self.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
-        clip.map(ClipSlot::pattern_names).unwrap_or_default()
+        clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
     }
 
     fn write_clip_patterns(&mut self, index: usize, track: &str, names: Vec<String>) {
@@ -115,7 +115,7 @@ impl Document {
 
     fn grabbed_track(&self, index: usize, track: &str) -> Option<String> {
         let scene = self.song().scenes().get(index)?;
-        scene.clip_slot(track)?.grab_track()
+        scene.clip_slot(track)?.own(&clip::GRAB_TRACK)
     }
 
     pub fn grab_circle(&self, index: usize, track: &str, other: &str) -> Option<Vec<String>> {

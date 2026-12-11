@@ -4,7 +4,9 @@
 //! Giving every clip of a song patterns of its own: the first clip to play a pattern keeps it, and every later clip that
 //! plays it plays a copy, named as a duplicate is. The set makes the copies once every clip has its names.
 
-use crate::objects::clip::ClipSlot;
+use llamatron_core::editing::described::HasSettings as _;
+
+use crate::objects::clip::{ClipSlot, PATTERNS};
 use crate::objects::naming::copy_name;
 
 /// The names taken so far, the patterns a clip has played, and the copies to make, each the pattern copied and the
@@ -25,7 +27,7 @@ impl PatternCopies {
     /// in its own list staying one.
     pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) {
         let mut own: Vec<(String, String)> = Vec::new();
-        for name in clip.pattern_names() {
+        for name in clip.get(&PATTERNS) {
             if own.iter().any(|(old, _)| *old == name) {
                 continue;
             }

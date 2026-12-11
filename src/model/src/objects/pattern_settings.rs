@@ -6,16 +6,17 @@
 //! length it is written for.
 
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{errors, labels, messages};
 
-use crate::file::constants::file_format::{PatternWords, DIRECTIONS};
+use crate::file::constants::file_format::PatternWords;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
+use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::Pattern;
 use crate::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use crate::schema::tables::settings::Check;
@@ -49,10 +50,10 @@ pub static KIT: SettingDeclaration<FlagKind> =
     SettingDeclaration::optional(PatternWords::KIT, labels::MSG_KIT_KIND, FlagKind)
         .refused_with(errors::ERR_KIT_NOT_TRUE_OR_FALSE);
 /// The order the steps play in, forward where it is left out.
-pub static DIRECTION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static DIRECTION: SettingDeclaration<ChoiceKind<StepDirection>> = SettingDeclaration::new(
     PatternWords::DIRECTION,
     labels::MSG_DIRECTION_LABEL,
-    WordListKind::as_written(DIRECTIONS),
+    ChoiceKind::named(STEP_DIRECTION_NAMES),
 )
 .refused_with(errors::ERR_BAD_DIRECTION);
 /// The group the Patterns page lists the pattern under; none where it is left out.

@@ -13,6 +13,8 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 
 use crate::file::constants::file_format::ChordQualityWords;
+use crate::objects::clip::constants::morph_styles;
+use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::named_keyswitch::NamedKeyswitch;
@@ -24,6 +26,13 @@ use crate::objects::track::Track;
 use crate::objects::track_kind::TrackKind;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
+
+/// The made-up clip's track and the pattern it plays and morphs into.
+mod test_names {
+    pub(super) const WALKED_TRACK: &str = "walked";
+    pub(super) const WALKED_PATTERN: &str = "steps";
+}
+use test_names::{WALKED_PATTERN, WALKED_TRACK};
 
 /// A made-up set that holds every name it is asked about.
 struct EveryName;
@@ -187,4 +196,16 @@ fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
     let read = |data: &Data| Track::from_data(data, &EveryName).expect("a track it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
     walk_every_setting(&new, None, &Track::rows(), &Filing { read, written: Track::to_data });
+}
+
+#[test]
+fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
+    let read = |data: &Data| {
+        ClipSlot::from_data(data, &EveryName, WALKED_TRACK).expect("a clip it wrote reads")
+    };
+    let mut new = ClipSlot::playing(WALKED_PATTERN);
+    assert!(new.set_repeat(Some(MIN_MORPH_REPEAT)).is_ok());
+    assert!(new.set_morph_to(Some(WALKED_PATTERN.to_string())).is_ok());
+    assert!(new.set_morph_style(Some(morph_styles::MIDDLE)).is_ok());
+    walk_every_setting(&new, None, &ClipSlot::rows(), &Filing { read, written: ClipSlot::to_data });
 }

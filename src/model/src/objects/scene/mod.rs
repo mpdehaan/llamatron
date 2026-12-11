@@ -9,7 +9,7 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, ObjectLayout, SettingsTab};
+use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
@@ -24,7 +24,7 @@ pub use self::settings::{
 use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
-use crate::objects::clip::ClipSlot;
+use crate::objects::clip::{self, ClipSlot};
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::schema::validation::{InvalidValue, KnownNames};
@@ -135,7 +135,8 @@ impl Scene {
     }
 
     pub fn every_clip_loops(&self) -> bool {
-        !self.clip_slots().is_empty() && self.clip_slots().iter().all(|(_, clip)| clip.loops())
+        !self.clip_slots().is_empty()
+            && self.clip_slots().iter().all(|(_, clip)| clip.get(&clip::LOOP))
     }
 
     /// Takes a clip out of the scene's cell on a track, and hands it back.

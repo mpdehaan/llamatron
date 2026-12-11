@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the clip page.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{MORPH_STYLE_CHOICES, PATTERN_ORDERS};
+use llamatron_model::file::constants::file_format::MORPH_STYLE_CHOICES;
+use llamatron_model::objects::choices::pattern_order::PatternOrder;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
@@ -27,7 +30,7 @@ use crate::widgets::controls::from_above::{Above, InheritedLabel};
 fn clip_name(tracker: &Tracker) -> Option<String> {
     let song = tracker.app.document.song();
     let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
-    clip.name()
+    clip.own(&clip::NAME)
 }
 
 #[test]
@@ -100,7 +103,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     assert!(screen.shows(&circle), "the circle shown: {:#?}", screen.lines());
     let song = tracker.app.document.song();
     let lead = song.scenes()[0].clip_slot(test_names::LEAD).expect("the lead's clip");
-    assert_eq!(lead.grab_track(), None);
+    assert_eq!(lead.own(&clip::GRAB_TRACK), None);
 }
 
 fn clip_of_two_patterns() -> Tracker {
@@ -111,7 +114,7 @@ fn clip_patterns(tracker: &Tracker) -> Vec<String> {
     tracker.app.document.song().scenes()[0]
         .clip_slot(test_names::LEAD)
         .expect("the clip")
-        .pattern_names()
+        .get(&clip::PATTERNS)
 }
 
 #[test]
@@ -219,21 +222,20 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     press(&mut tracker, &FieldKeys::MORE);
     let order = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
-        clip.pattern_order()
+        clip.own(&clip::PATTERN_ORDER)
     };
-    assert_eq!(order(&tracker).as_deref(), Some(PATTERN_ORDERS[1]));
+    assert_eq!(order(&tracker), Some(PatternOrder::ALL[1]));
     assert_eq!(clip_patterns(&tracker), before);
 }
 
 #[test]
 fn direction_steps_round_its_short_cycle() {
-    use llamatron_model::file::constants::file_format::DIRECTIONS;
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
         let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
-        clip.direction()
+        clip.own(&clip::DIRECTION)
     };
-    let last = DIRECTIONS.last().map(|last| last.to_string());
+    let last = StepDirection::ALL.last().copied();
     go_to(&mut tracker, &[labels::MSG_DIRECTION_LABEL]);
     assert_eq!(direction(&tracker), None, "the pattern's own way");
     press(&mut tracker, &FieldKeys::LESS);

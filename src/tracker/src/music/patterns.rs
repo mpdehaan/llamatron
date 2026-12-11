@@ -10,7 +10,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords, SetSectionWords};
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::named::{KIND, ROOT};
@@ -121,7 +121,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
             }
             let from_song = || song.scale_name();
             let from_above = || scene.own(&scene::SCALE).or_else(from_song);
-            names.extend(clip.scale_name().or_else(from_above));
+            names.extend(clip.own(&clip::SCALE).or_else(from_above));
         }
     }
     names

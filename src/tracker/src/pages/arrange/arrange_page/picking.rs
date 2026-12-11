@@ -4,8 +4,7 @@
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::{scene, track};
+use llamatron_model::objects::{clip, scene, track};
 
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
@@ -134,8 +133,8 @@ impl ArrangePage {
     /// Takes a chain out of a clip's chains, by its place, through the clip's own setter.
     fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
         let song_name = app.document.current_song_name().to_string();
-        let held = Self::clip(app, clip.scene, &clip.track).and_then(ClipSlot::own_chains);
-        let mut names = held.unwrap_or_default();
+        let held = Self::clip(app, clip.scene, &clip.track);
+        let mut names = held.map(|held| held.get(&clip::CHAINS)).unwrap_or_default();
         if place >= names.len() {
             return;
         }
@@ -148,7 +147,7 @@ impl ArrangePage {
                 .and_then(|scene| scene.clip_slot_mut(&clip.track));
             if let Some(held) = held {
                 // The chains kept are names the clip held, so the clip's check passes them.
-                let _ = held.set_chains(kept);
+                let _ = held.set(&clip::CHAINS, kept);
             }
         });
     }

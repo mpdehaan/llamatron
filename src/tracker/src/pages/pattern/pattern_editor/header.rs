@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
 use llamatron_model::objects::named::KIND;
@@ -77,7 +78,7 @@ fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
 }
 
 fn direction_cell(pattern: &Pattern) -> String {
-    let direction = as_words(pattern.get(&DIRECTION));
+    let direction = as_words(pattern.get(&DIRECTION).word());
     let words = [(fill::DIRECTION, direction.as_str().into())];
     named(marks::MSG_DIRECTION_HEADER, &words)
 }

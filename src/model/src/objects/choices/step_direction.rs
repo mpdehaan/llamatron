@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The order a pattern plays its steps in.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::StepDirectionWords;
 
 /// The order a pattern plays its steps in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,46 +21,40 @@ pub enum StepDirection {
     Eitherway,
 }
 
-impl NamedChoice for StepDirection {
-    fn every() -> &'static [StepDirection] {
-        &[
-            StepDirection::Forward,
-            StepDirection::ReverseA,
-            StepDirection::ReverseB,
-            StepDirection::Alternate,
-            StepDirection::Pendulum,
-            StepDirection::Random,
-            StepDirection::Brownian,
-            StepDirection::Eitherway,
-        ]
-    }
-
-    fn word(self) -> &'static str {
-        match self {
-            StepDirection::Forward => file_format::StepDirectionWords::FORWARD,
-            StepDirection::ReverseA => file_format::StepDirectionWords::REVERSE_A,
-            StepDirection::ReverseB => file_format::StepDirectionWords::REVERSE_B,
-            StepDirection::Alternate => file_format::StepDirectionWords::ALTERNATE,
-            StepDirection::Pendulum => file_format::StepDirectionWords::PENDULUM,
-            StepDirection::Random => file_format::StepDirectionWords::RANDOM,
-            StepDirection::Brownian => file_format::StepDirectionWords::BROWNIAN,
-            StepDirection::Eitherway => file_format::StepDirectionWords::EITHERWAY,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            StepDirection::Forward => labels::MSG_FORWARD_DIRECTION,
-            StepDirection::ReverseA => labels::MSG_REVERSE_A_DIRECTION,
-            StepDirection::ReverseB => labels::MSG_REVERSE_B_DIRECTION,
-            StepDirection::Alternate => labels::MSG_ALTERNATE_DIRECTION,
-            StepDirection::Pendulum => labels::MSG_PENDULUM_DIRECTION,
-            StepDirection::Random => labels::MSG_RANDOM_DIRECTION,
-            StepDirection::Brownian => labels::MSG_BROWNIAN_DIRECTION,
-            StepDirection::Eitherway => labels::MSG_EITHERWAY_DIRECTION,
-        }
-    }
+impl ClosedSet for StepDirection {
+    const ALL: &'static [StepDirection] = &[
+        StepDirection::Forward,
+        StepDirection::ReverseA,
+        StepDirection::ReverseB,
+        StepDirection::Alternate,
+        StepDirection::Pendulum,
+        StepDirection::Random,
+        StepDirection::Brownian,
+        StepDirection::Eitherway,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        StepDirectionWords::FORWARD,
+        StepDirectionWords::REVERSE_A,
+        StepDirectionWords::REVERSE_B,
+        StepDirectionWords::ALTERNATE,
+        StepDirectionWords::PENDULUM,
+        StepDirectionWords::RANDOM,
+        StepDirectionWords::BROWNIAN,
+        StepDirectionWords::EITHERWAY,
+    ];
 }
+
+/// Each direction's word and the name a page shows it by.
+pub static STEP_DIRECTION_NAMES: &[(&str, &str)] = &[
+    (StepDirectionWords::FORWARD, labels::MSG_FORWARD_DIRECTION),
+    (StepDirectionWords::REVERSE_A, labels::MSG_REVERSE_A_DIRECTION),
+    (StepDirectionWords::REVERSE_B, labels::MSG_REVERSE_B_DIRECTION),
+    (StepDirectionWords::ALTERNATE, labels::MSG_ALTERNATE_DIRECTION),
+    (StepDirectionWords::PENDULUM, labels::MSG_PENDULUM_DIRECTION),
+    (StepDirectionWords::RANDOM, labels::MSG_RANDOM_DIRECTION),
+    (StepDirectionWords::BROWNIAN, labels::MSG_BROWNIAN_DIRECTION),
+    (StepDirectionWords::EITHERWAY, labels::MSG_EITHERWAY_DIRECTION),
+];
 
 impl StepDirection {
     /// What the direction does, as a picker says beside its name.
@@ -79,6 +73,6 @@ impl StepDirection {
 
     /// What a direction's word in the file does; None for a word no direction has.
     pub fn description_of(word: &str) -> Option<&'static str> {
-        StepDirection::named(word).map(StepDirection::description)
+        StepDirection::from_word(word).map(StepDirection::description)
     }
 }

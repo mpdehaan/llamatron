@@ -7,11 +7,13 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::error::RenderError;
 use llamatron_exporters::constants::export_kinds;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
 use llamatron_model::file::constants::file_format::{InstrumentKind, PatternRowWords};
+use llamatron_model::objects::clip;
 use llamatron_strings::{errors, messages, names};
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, DialogAnswer, ExportDialog, MessageDialog};
@@ -341,9 +343,9 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
             continue;
         }
         let stops = scene.track_names().iter().any(|track| {
-            scene
-                .clip_slot(track)
-                .is_some_and(|clip| clip.pattern_names().iter().any(|pattern| can_stop(pattern)))
+            scene.clip_slot(track).is_some_and(|clip| {
+                clip.get(&clip::PATTERNS).iter().any(|pattern| can_stop(pattern))
+            })
         });
         if !stops {
             scenes.push(scene_label(place + 1, scene));

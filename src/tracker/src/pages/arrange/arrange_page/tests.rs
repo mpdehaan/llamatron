@@ -6,8 +6,8 @@
 use llamatron_core::data::Data;
 use llamatron_math::constants::units;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
+use llamatron_model::objects::{clip, scene};
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
@@ -496,7 +496,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         .clip_slot(test_names::LEAD)
         .expect("the clip")
         .clone();
-    let chains = clip.own_chains().unwrap_or_default();
+    let chains = clip.get(&clip::CHAINS);
     assert_eq!(chains, [test_names::LIFT]);
 }
 

@@ -10,6 +10,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     GeneratorKind, InstrumentKind, PatternRowWords,
 };
+use llamatron_model::objects::clip::MORPH_TO;
 use llamatron_model::objects::instrument::{KIND, SOUND};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::draw_settings::SLOTS;
@@ -151,7 +152,7 @@ fn a_morph_that_cannot_play_opens_at_its_defaults() {
         let setlist = opened(file);
         let scene = &song_of(&setlist).scenes()[0];
         let clip = scene.clip_slot(test_names::LEAD).expect("the clip");
-        assert_eq!(clip.morph_to(), None, "{file}");
+        assert_eq!(clip.own(&MORPH_TO), None, "{file}");
         let repeat_written =
             clip.to_data().get(file_format::ClipSlotWords::REPEAT).and_then(Data::as_i64);
         assert_eq!(repeat_written, repeat, "{file}");

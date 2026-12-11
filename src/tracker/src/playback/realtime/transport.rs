@@ -11,6 +11,7 @@ use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_engine::registers::DrawPlaces;
@@ -20,9 +21,9 @@ use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format::{TrackWords, FLUIDSYNTH_DEVICE};
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, KIND, LATENCY, MIXER};
 use llamatron_model::objects::pattern::DIRECTION;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::{self, Track};
+use llamatron_model::objects::{clip, scene};
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
 use llamatron_strings::{errors, messages};
 use llamatron_synthesis::dsp::{
@@ -455,8 +456,11 @@ impl Transport {
                 let tempo = tempo_in(scene, song).to_float();
                 let step_seconds =
                     whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
-                let direction =
-                    clip.direction().unwrap_or_else(|| held.get(&DIRECTION).to_string());
+                let direction = clip
+                    .own(&clip::DIRECTION)
+                    .unwrap_or_else(|| held.get(&DIRECTION))
+                    .word()
+                    .to_string();
                 return step_sounding(
                     elapsed,
                     step_seconds,

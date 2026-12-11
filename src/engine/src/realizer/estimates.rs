@@ -4,10 +4,11 @@
 //! What a song comes to without playing it: each written-out scene's length and seconds, the song's seconds, and
 //! the refusal of a scene that could not play.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::ClipSlotWords;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::scene::Scene;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
@@ -55,7 +56,7 @@ fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
         let mut path = vec![start.to_string()];
         loop {
             let last = path.last().cloned().unwrap_or_default();
-            let following = scene.clip_slot(&last).and_then(ClipSlot::grab_track);
+            let following = scene.clip_slot(&last).and_then(|clip| clip.own(&clip::GRAB_TRACK));
             let Some(following) = following else { break };
             if scene.clip_slot(&following).is_none() || path[1..].contains(&following) {
                 break;
@@ -74,7 +75,7 @@ impl<'a> SongRealizer<'a> {
     /// How long one pass through a clip's patterns lasts.
     fn one_pass_length(&self, clip_slot: &ClipSlot) -> Rendered<Rational> {
         let mut one_pass = Rational::ZERO;
-        for name in clip_slot.pattern_names() {
+        for name in clip_slot.get(&clip::PATTERNS) {
             let pattern = self.setlist.pattern(&name).ok_or_else(|| {
                 refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)])
             })?;
@@ -89,7 +90,7 @@ impl<'a> SongRealizer<'a> {
             return Ok(Rational::ZERO);
         };
         let one_pass = self.one_pass_length(clip_slot)?;
-        Ok(Rational::whole(clip_slot.repeat() as i128) * one_pass)
+        Ok(Rational::whole(clip_slot.get(&clip::REPEAT) as i128) * one_pass)
     }
 
     /// How long a track's clip lasts in a written-out scene, in whole notes, without playing: as long as its scene where it
@@ -104,7 +105,7 @@ impl<'a> SongRealizer<'a> {
                 return Ok(length);
             }
         }
-        if clip_slot.loops() {
+        if clip_slot.get(&clip::LOOP) {
             return self.scene_length(scene);
         }
         self.played_once(scene, track)
@@ -117,9 +118,9 @@ impl<'a> SongRealizer<'a> {
             let Some(clip) = scene.scene.clip_slot(track) else {
                 continue;
             };
-            let mut names = clip.pattern_names();
-            names.extend(clip.morph_to());
-            let has_scale = clip.scale_name().is_some() || scene.scale_name.is_some();
+            let mut names = clip.get(&clip::PATTERNS);
+            names.extend(clip.own(&clip::MORPH_TO));
+            let has_scale = clip.own(&clip::SCALE).is_some() || scene.scale_name.is_some();
             for name in names {
                 let Some(pattern) = self.setlist.pattern(&name) else {
                     continue;
@@ -235,9 +236,10 @@ impl<'a> SongRealizer<'a> {
         }
         let mut length = Rational::ZERO;
         for (_, clip_slot) in scene.scene.clip_slots() {
-            if !clip_slot.loops() {
+            if !clip_slot.get(&clip::LOOP) {
                 let one_pass = self.one_pass_length(clip_slot)?;
-                length = length.max(Rational::whole(clip_slot.repeat() as i128) * one_pass);
+                length =
+                    length.max(Rational::whole(clip_slot.get(&clip::REPEAT) as i128) * one_pass);
             }
         }
         self.clip_cache.cache_length(scene.number, length);

@@ -4,12 +4,15 @@
 //! Specs for the settings of a clip.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::{PatternOrderWords, SetSectionWords};
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::clip::{ClipField, ClipSlot};
+use llamatron_model::objects::clip;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::schema::tables::defaults::DEFAULT_MORPH_STYLE;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
+use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
@@ -30,9 +33,13 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             option: "",
             description: "",
         }),
-        ..SettingSpec::hints(ClipField::Name)
+        ..SettingSpec::hints(clip::NAME.id())
     },
-    SettingSpec::hints(ClipField::PatternOrder),
+    // The order and the morph's style are written whenever set, so the page names what each starts on itself.
+    SettingSpec {
+        omitted_default: Some(Plain::Text(PatternOrderWords::FORWARD)),
+        ..SettingSpec::hints(clip::PATTERN_ORDER.id())
+    },
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
         descriptions: Some(StepDirection::description_of),
@@ -43,10 +50,10 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             description: legends::MSG_PATTERN_DIRECTION_WHAT,
         }),
         at_ends: EndBehavior::Wrap,
-        ..SettingSpec::hints(ClipField::Direction)
+        ..SettingSpec::hints(clip::DIRECTION.id())
     },
-    SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(ClipField::Repeat) },
-    SettingSpec::hints(ClipField::Loop),
+    SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(clip::REPEAT.id()) },
+    SettingSpec::hints(clip::LOOP.id()),
     SettingSpec {
         reset: Some(TO_NONE),
         no_choices_explanation: Some(Explanation {
@@ -54,10 +61,13 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             line: errors::ERR_ADD_ANOTHER_PATTERN,
         }),
         store_with: Some(store_morph),
-        ..SettingSpec::hints(ClipField::MorphTo)
+        ..SettingSpec::hints(clip::MORPH_TO.id())
     },
-    SettingSpec::hints(ClipField::MorphStyle),
-    SettingSpec::hints(ClipField::FollowAction),
+    SettingSpec {
+        omitted_default: Some(Plain::Text(DEFAULT_MORPH_STYLE)),
+        ..SettingSpec::hints(clip::MORPH_STYLE.id())
+    },
+    SettingSpec::hints(clip::FOLLOW_ACTION.id()),
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
         reset: Some(ResetOption {
@@ -65,7 +75,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             option: labels::MSG_SCENE_OPTION,
             description: "",
         }),
-        ..SettingSpec::hints(ClipField::Scale)
+        ..SettingSpec::hints(clip::SCALE.id())
     },
     SettingSpec {
         reset: Some(TO_NONE),
@@ -74,13 +84,13 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
             line: errors::ERR_ADD_ANOTHER_TRACK,
         }),
         store_with: Some(store_grab_track),
-        ..SettingSpec::hints(ClipField::GrabTrack)
+        ..SettingSpec::hints(clip::GRAB_TRACK.id())
     },
 ];
 
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
     let slot = clip.clip_in(app.document.song());
-    slot.map(ClipSlot::pattern_names).unwrap_or_default()
+    slot.map(|slot| slot.get(&clip::PATTERNS)).unwrap_or_default()
 }
 
 fn first_pattern(app: &App, clip: &ClipRef) -> String {
@@ -134,6 +144,6 @@ fn store_grab_track(app: &mut App, clip: &ClipRef, chosen: Option<Data>) {
         name.as_deref().and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
     match (name, circle) {
         (Some(name), Some(circle)) => refuse_circle(app, &name, &circle),
-        _ => clip.write(app, ClipField::GrabTrack, chosen),
+        _ => clip.write(app, clip::GRAB_TRACK.id(), chosen),
     }
 }

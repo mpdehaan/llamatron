@@ -19,6 +19,7 @@ use std::rc::Rc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
@@ -344,7 +345,7 @@ impl<'a> PatternPlayer<'a> {
             step_length: self.setlist.pattern_step_size(pattern),
             pass_length: self.pattern_length(pattern),
             steps: self.pattern_steps(name, pattern)?,
-            direction: pattern.get(&DIRECTION).to_string(),
+            direction: pattern.get(&DIRECTION).word().to_string(),
             drum: pattern.is_drum(),
         });
         self.played.borrow_mut().push(Rc::clone(&played));

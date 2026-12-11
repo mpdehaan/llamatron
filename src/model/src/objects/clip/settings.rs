@@ -1,0 +1,230 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The clip's settings, each declared once, and where they stand: in the file's order, with the choices the set and the
+//! song offer, and the name, direction, follow action and scale a clip takes from above where it leaves them out. A
+//! clip's loudness, its shapes, its chains and the draws it starts again are the scene's settings, written under the
+//! same words.
+
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::{errors, labels, messages};
+
+use super::ClipSlot;
+use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords, MORPH_STYLE_CHOICES};
+use crate::kinds::checked::{CheckedDataKind, CheckedKind};
+use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
+use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
+use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
+use crate::objects::row_choices::plain_choices;
+use crate::objects::scene;
+pub use crate::objects::scene::{
+    ARTICULATE, CHAINS, DENSITY, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+};
+use crate::objects::setlist::Setlist;
+use crate::objects::song::Song;
+use crate::objects::track_kind::TrackKind;
+use crate::schema::tables::defaults::DEFAULT_REPEAT;
+use crate::schema::tables::limits::MAX_CLIP_REPEAT;
+use crate::schema::tables::settings::Check;
+
+/// Where a clip stands: its set, its song, its scene's place in the song and its track.
+pub struct ClipContext<'a> {
+    pub set: &'a Setlist,
+    pub song: &'a Song,
+    pub scene: usize,
+    pub track: &'a str,
+}
+
+/// Its own name; its first pattern's where it is left out.
+pub static NAME: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+    ClipSlotWords::NAME,
+    labels::MSG_NAME_LABEL,
+    CheckedKind::by(Check::Name),
+);
+/// The patterns it plays, in order, all of one kind; never none.
+pub static PATTERNS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
+    ClipSlotWords::PATTERNS,
+    labels::MSG_PATTERNS_LABEL,
+    CheckedKind::by(Check::PatternNames),
+);
+pub static LOOP: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
+        .defaulting_to(false)
+        .refused_with(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
+/// The order it plays its patterns in, the first of the orders, forward, where it is left out; written whenever set.
+pub static PATTERN_ORDER: SettingDeclaration<ChoiceKind<PatternOrder>> =
+    SettingDeclaration::optional(
+        ClipSlotWords::PATTERN_ORDER,
+        labels::MSG_PATTERN_ORDER_LABEL,
+        ChoiceKind::named(PATTERN_ORDER_NAMES),
+    )
+    .refused_with(errors::ERR_BAD_PATTERN_ORDER);
+pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+    ClipSlotWords::REPEAT,
+    labels::MSG_REPEAT_LABEL,
+    WholeKind::between(1, MAX_CLIP_REPEAT),
+)
+.defaulting_to(DEFAULT_REPEAT)
+.refused_with(errors::ERR_BAD_REPEAT);
+/// The order its patterns play their steps in; each pattern's own where it is left out.
+pub static DIRECTION: SettingDeclaration<ChoiceKind<StepDirection>> = SettingDeclaration::optional(
+    ClipSlotWords::DIRECTION,
+    labels::MSG_DIRECTION_LABEL,
+    ChoiceKind::named(STEP_DIRECTION_NAMES),
+)
+.refused_with(errors::ERR_BAD_DIRECTION);
+/// The pattern it morphs into across its repeats; none where it does not morph.
+pub static MORPH_TO: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+    ClipSlotWords::MORPH_TO,
+    labels::MSG_MORPH_TO_LABEL,
+    CheckedKind::by(Check::PatternName),
+)
+.drawn(ControlKind::Picked);
+/// Where its morph sweeps in from; set whenever it morphs, and only then.
+pub static MORPH_STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+    ClipSlotWords::MORPH_STYLE,
+    labels::MSG_MORPH_DIRECTION_LABEL,
+    WordListKind::as_written(MORPH_STYLE_CHOICES),
+)
+.refused_with(errors::ERR_BAD_MORPH_STYLE);
+/// The track whose last note its Grab steps play; none of its own.
+pub static GRAB_TRACK: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+    ClipSlotWords::GRAB_TRACK,
+    labels::MSG_GRAB_TRACK_LABEL,
+    CheckedKind::by(Check::GrabTrackName),
+)
+.drawn(ControlKind::Picked);
+/// What it does when it ends; the set's where it is left out.
+pub static FOLLOW_ACTION: SettingDeclaration<ChoiceKind<FollowAction>> =
+    SettingDeclaration::optional(
+        ClipSlotWords::FOLLOW_ACTION,
+        labels::MSG_FOLLOW_ACTION_LABEL,
+        ChoiceKind::named(FOLLOW_ACTION_NAMES),
+    )
+    .refused_with(errors::ERR_BAD_FOLLOW_ACTION);
+/// The scale it plays in; its scene's, else its song's, where it is left out.
+pub static SCALE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+    ClipSlotWords::SCALE,
+    labels::MSG_SCALE_LABEL,
+    CheckedKind::by(Check::ClipScaleName),
+)
+.drawn(ControlKind::Picked);
+/// The settings of the generators built into it, by kind, kept as their data.
+pub static BUILT_IN: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+    ClipSlotWords::BUILT_IN,
+    labels::MSG_BUILT_INS_LABEL,
+    CheckedDataKind::by(Check::BuiltIns),
+);
+
+impl HasSettings for ClipSlot {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
+    fn of(settings: Settings) -> ClipSlot {
+        ClipSlot { settings }
+    }
+
+    /// The clip's settings in the file's order; its page places them itself.
+    fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
+        let mut entries = vec![
+            ObjectSetting::of(&NAME).from_above(InheritedFrom::Pattern, first_pattern),
+            ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
+            ObjectSetting::of(&CHAINS),
+            ObjectSetting::of(&LOOP),
+            ObjectSetting::of(&PATTERN_ORDER),
+            ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
+            ObjectSetting::of(&DIRECTION).from_above(InheritedFrom::Pattern, pattern_direction),
+            ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to).offering(morph_targets),
+            ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
+            ObjectSetting::of(&GRAB_TRACK).offering(other_tracks),
+            ObjectSetting::of(&FOLLOW_ACTION).from_above(InheritedFrom::Set, set_follow_action),
+            ObjectSetting::of(&SCALE)
+                .offering(scales)
+                .from_above(InheritedFrom::Scene, scale_above),
+            ObjectSetting::of(&VELOCITY),
+        ];
+        entries.extend(VELOCITY_IN.entries());
+        entries.extend(VELOCITY_OUT.entries());
+        entries.extend(DENSITY.entries());
+        entries.extend(ARTICULATE.entries());
+        entries.push(ObjectSetting::of(&BUILT_IN));
+        entries.push(ObjectSetting::of(&RESET_DRAWS));
+        ObjectLayout::filed(entries)
+    }
+}
+
+/// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
+/// order.
+fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    let own = clip.get(&PATTERNS);
+    let first = own.first().and_then(|name| around.set.pattern(name));
+    let kind = first.map_or(TrackKind::Normal, |pattern| pattern.kind());
+    let mut names = Vec::new();
+    for (name, _) in around.set.items(SetSectionWords::PATTERNS) {
+        let is_kind = around.set.pattern(name).is_some_and(|pattern| pattern.kind() == kind);
+        if is_kind && !own.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    plain_choices(&names)
+}
+
+fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    let scales = around.set.items(SetSectionWords::SCALES);
+    plain_choices(&scales.iter().map(|(name, _)| name.clone()).collect::<Vec<String>>())
+}
+
+/// The song's tracks but the clip's own, in the song's order.
+fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+    let others: Vec<String> = around
+        .song
+        .track_names()
+        .into_iter()
+        .filter(|name| *name != around.track)
+        .map(str::to_string)
+        .collect();
+    plain_choices(&others)
+}
+
+fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
+    PlainValue::Text(clip.first_pattern_name())
+}
+
+/// The first pattern's direction, forward where it names none.
+fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    let pattern = around.set.pattern(&clip.first_pattern_name());
+    let direction = pattern
+        .map_or(PATTERN_DIRECTION.default_value(), |pattern| pattern.get(&PATTERN_DIRECTION));
+    PlainValue::Text(direction.word().into())
+}
+
+fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    PlainValue::Text(around.set.default_follow_action())
+}
+
+/// The scene's scale, else the song's, else no scale.
+fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
+    let scene = around.song.scenes().get(around.scene);
+    let scale =
+        scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.scale_name());
+    PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+}
