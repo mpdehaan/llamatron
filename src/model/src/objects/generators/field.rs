@@ -5,14 +5,13 @@
 //! getters and setters, and its description in the generator's table.
 
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::generator_texts::{accompaniment, chords, musician};
+use llamatron_strings::generator_texts::{accompaniment, chords};
 
 use crate::file::constants::file_format::{
-    AccompanimentWords, SetlistWords, TrackWords, GENERATOR_ENABLED, GENERATOR_RESTART,
+    AccompanimentWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::musician::MusicianSettings;
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described, Setting};
 
@@ -40,19 +39,10 @@ pub enum GeneratorField {
     LooseTiming,
     Upstroke,
     Approach,
-    Player,
-    TuneFrom,
-    Activity,
-    Loudness,
-    Looseness,
-    GivesWay,
-    MusicianAccents,
-    MusicianNotes,
-    Range,
 }
 
 /// Every field, in the order the enum lists them.
-pub const EVERY_FIELD: [GeneratorField; 30] = [
+pub const EVERY_FIELD: [GeneratorField; 21] = [
     GeneratorField::SwitchedOn,
     GeneratorField::Restart,
     GeneratorField::ChordsFrom,
@@ -74,15 +64,6 @@ pub const EVERY_FIELD: [GeneratorField; 30] = [
     GeneratorField::LooseTiming,
     GeneratorField::Upstroke,
     GeneratorField::Approach,
-    GeneratorField::Player,
-    GeneratorField::TuneFrom,
-    GeneratorField::Activity,
-    GeneratorField::Loudness,
-    GeneratorField::Looseness,
-    GeneratorField::GivesWay,
-    GeneratorField::MusicianAccents,
-    GeneratorField::MusicianNotes,
-    GeneratorField::Range,
 ];
 
 impl GeneratorField {
@@ -123,10 +104,6 @@ impl GeneratorField {
                 tables::ACCOMPANIMENT_SETTINGS
             }
             G::Approach => tables::ACCOMPANIMENT_SETTINGS,
-            G::Player | G::TuneFrom | G::Activity | G::Loudness | G::Looseness | G::GivesWay => {
-                tables::MUSICIAN_SETTINGS
-            }
-            G::MusicianAccents | G::MusicianNotes | G::Range => tables::MUSICIAN_SETTINGS,
         })
     }
 
@@ -151,15 +128,6 @@ impl GeneratorField {
             GeneratorField::LetsRing => accompaniment::MSG_LET_RING_LABEL,
             GeneratorField::Approach => accompaniment::MSG_APPROACH_LABEL,
             GeneratorField::AccompanimentMode => accompaniment::MSG_MODE_LABEL,
-            GeneratorField::Player => musician::MSG_INSTRUMENT_LABEL,
-            GeneratorField::TuneFrom => musician::MSG_TUNE_FROM_LABEL,
-            GeneratorField::Activity => musician::MSG_ACTIVITY_LABEL,
-            GeneratorField::Loudness => musician::MSG_LOUDNESS_LABEL,
-            GeneratorField::Looseness => musician::MSG_LOOSENESS_LABEL,
-            GeneratorField::GivesWay => musician::MSG_GIVES_WAY_LABEL,
-            GeneratorField::MusicianAccents => musician::MSG_ACCENTS_LABEL,
-            GeneratorField::MusicianNotes => musician::MSG_NOTES_LABEL,
-            GeneratorField::Range => musician::MSG_RANGE_LABEL,
             _ => return None,
         })
     }
@@ -171,14 +139,14 @@ impl GeneratorField {
             GeneratorField::SwitchedOn => ValueAccess::held(S::own_switched_on, S::set_switched_on),
             GeneratorField::Restart => ValueAccess::held(S::own_restart_word, S::set_restart_word),
             GeneratorField::ChordsFrom => ValueAccess::held(S::chords_from, S::set_chords_from),
-            _ => self.accompaniment_value().unwrap_or_else(|| self.player_value()),
+            _ => self.accompaniment_value(),
         }
     }
 
-    /// The value of one of the Accompaniment's fields; None for another kind's.
-    fn accompaniment_value(self) -> Option<ValueAccess<GeneratorSettings>> {
+    /// The value of one of the Accompaniment's fields.
+    fn accompaniment_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
-        Some(match self {
+        match self {
             GeneratorField::AccompanimentMode => {
                 ValueAccess::of(S::own_mode, AccompanimentSettings::set_mode, |settings: &S| {
                     AccompanimentSettings::mode(settings)
@@ -202,7 +170,6 @@ impl GeneratorField {
             }
             GeneratorField::Color => ValueAccess::of(S::own_color, S::set_color, S::color),
             GeneratorField::Strikes => ValueAccess::of(S::own_strikes, S::set_strikes, S::strikes),
-            GeneratorField::Cell => ValueAccess::held(S::own_cell, S::set_cell),
             GeneratorField::LetsRing => {
                 ValueAccess::of(S::own_lets_ring, S::set_lets_ring, S::lets_ring)
             }
@@ -217,35 +184,7 @@ impl GeneratorField {
             GeneratorField::Approach => {
                 ValueAccess::of(S::own_approach, S::set_approach, S::approach)
             }
-            _ => return None,
-        })
-    }
-
-    /// The value of one of the Musician's fields.
-    fn player_value(self) -> ValueAccess<GeneratorSettings> {
-        type S = GeneratorSettings;
-        match self {
-            GeneratorField::Player => {
-                ValueAccess::of(S::own_player_name, S::set_player_name, S::player_name)
-            }
-            GeneratorField::TuneFrom => ValueAccess::held(S::tune_from, S::set_tune_from),
-            GeneratorField::Activity => {
-                ValueAccess::of(S::own_activity, S::set_activity, S::activity)
-            }
-            GeneratorField::Loudness => {
-                ValueAccess::of(S::own_loudness, S::set_loudness, S::loudness)
-            }
-            GeneratorField::Looseness => {
-                ValueAccess::of(S::own_looseness, S::set_looseness, S::looseness)
-            }
-            GeneratorField::GivesWay => ValueAccess::held(S::own_gives_way, S::set_gives_way),
-            GeneratorField::MusicianAccents => ValueAccess::of(
-                MusicianSettings::own_accents,
-                MusicianSettings::set_accents,
-                MusicianSettings::accents,
-            ),
-            GeneratorField::Range => ValueAccess::of(S::own_range, S::set_range, S::range),
-            _ => ValueAccess::held(S::own_notes, S::set_notes),
+            _ => ValueAccess::held(S::own_cell, S::set_cell),
         }
     }
 
@@ -273,22 +212,6 @@ impl GeneratorField {
             GeneratorField::LooseTiming => AccompanimentWords::LOOSE_TIMING,
             GeneratorField::Upstroke => AccompanimentWords::UPSTROKE,
             GeneratorField::Approach => AccompanimentWords::APPROACH,
-            _ => self.other_file_name(),
-        }
-    }
-
-    /// The name in the file of one of the Musician's fields.
-    fn other_file_name(self) -> &'static str {
-        match self {
-            GeneratorField::Player => TrackWords::INSTRUMENT,
-            GeneratorField::TuneFrom => generators::TUNE_FROM,
-            GeneratorField::Activity => generators::ACTIVITY,
-            GeneratorField::Loudness => generators::LOUDNESS,
-            GeneratorField::Looseness => generators::LOOSENESS,
-            GeneratorField::GivesWay => generators::GIVES_WAY,
-            GeneratorField::MusicianAccents => AccompanimentWords::ACCENTS,
-            GeneratorField::MusicianNotes => SetlistWords::NOTES,
-            _ => generators::RANGE,
         }
     }
 }

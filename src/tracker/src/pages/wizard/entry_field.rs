@@ -9,9 +9,9 @@ use llamatron_song_writing::chart::{Chart, Fade, FADES};
 use llamatron_song_writing::writing::fills::{SectionEntry, ENTRIES};
 use llamatron_song_writing::writing::subgenre_entry;
 
-use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 

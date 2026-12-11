@@ -341,9 +341,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
         // A gauge standing in a line of cells is drawn narrow, so that the line fits.
         let in_a_line = facts.is_some_and(|facts| facts.line.is_some());
-        let cells =
-            if in_a_line { Some(GAUGE_CELLS_IN_A_LINE) } else { self.context.target.gauge_cells() };
-        let layout = cells.map_or(GaugeLayout::Field, GaugeLayout::InARow);
+        let layout = if in_a_line {
+            GaugeLayout::InARow(GAUGE_CELLS_IN_A_LINE)
+        } else {
+            let own = facts.and_then(|facts| self.context.target.gauge_layout(facts));
+            own.unwrap_or(GaugeLayout::Field)
+        };
         let drawn = TextGauge {
             origin: gauge_origin(lowest, highest),
             share: bar.share(),

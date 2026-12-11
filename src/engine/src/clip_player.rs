@@ -14,7 +14,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
@@ -365,7 +365,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// seed along the clip's chains.
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
         let chords_from = step.settings.chords_from();
-        let tune_from = step.settings.tune_from();
+        let tune_from = step.settings.own(&TUNE_FROM);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
             true => None,
             false => self.realizer.chords_followed(

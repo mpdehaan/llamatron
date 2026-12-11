@@ -18,7 +18,6 @@ mod drummer_fields;
 mod entry_field;
 mod form_tab;
 mod genre_tab;
-mod marked_choice;
 mod names;
 mod section_drums_field;
 mod song_fields;

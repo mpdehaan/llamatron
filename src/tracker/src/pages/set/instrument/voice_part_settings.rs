@@ -39,6 +39,7 @@ use crate::fields::settings_target::{EditScope, FieldLabels, InstrumentRef, Sett
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
+use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// A kit voice's gauges are narrow, so that its settings fit beside the list of voices at 80 columns.
 const KIT_GAUGE_CELLS: usize = 8;
@@ -355,8 +356,9 @@ impl SettingsTarget for VoicePartRef {
         Some(FieldLabels { full, shown })
     }
 
-    fn gauge_cells(&self) -> Option<usize> {
-        matches!(self.place, VoicePlace::KitVoice { .. }).then_some(KIT_GAUGE_CELLS)
+    fn gauge_layout(&self, _facts: &RowFacts) -> Option<GaugeLayout> {
+        let is_kit_voice = matches!(self.place, VoicePlace::KitVoice { .. });
+        is_kit_voice.then_some(GaugeLayout::InARow(KIT_GAUGE_CELLS))
     }
 }
 

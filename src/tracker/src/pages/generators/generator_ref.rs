@@ -27,10 +27,11 @@ use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, 
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::arrange::arrange_page::scene_name;
-use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS, TOP_SETTINGS};
+use crate::pages::generators::editors::{self, PAGES_OF_SECTIONS, TABLES, TOP_SETTINGS};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::view_edit::switch_enabled;
 use crate::prelude::*;
+use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 #[derive(Clone)]
 pub enum GeneratorRef {
@@ -126,6 +127,12 @@ impl SettingsTarget for GeneratorRef {
         editors::SETTINGS
     }
 
+    /// The kind's own spec of a setting, else the one every kind shares, so that two kinds' settings of one word, a
+    /// Musician's and a Phrasing's Notes, are drawn each as its kind draws it.
+    fn setting_spec(&self, setting: SettingId) -> SettingSpec<GeneratorRef> {
+        editors::spec_of(self.kind(), setting).unwrap_or(SettingSpec::hints(setting))
+    }
+
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let settings = self.settings(document)?;
         settings.layout()?.row(setting)?.value.own(&settings).into_data()
@@ -134,12 +141,7 @@ impl SettingsTarget for GeneratorRef {
     fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
         let plain = PlainValue::of(value.as_ref());
         // A page's controls offer only values the setting holds, so the generator's check passes them.
-        self.change_in(edited, |settings| {
-            match settings.layout().and_then(|layout| layout.row(setting)) {
-                Some(row) => row.value.store(settings, &plain),
-                None => Err(Refusal::wrong_kind()),
-            }
-        });
+        self.change_in(edited, |settings| settings.store(setting, &plain));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -155,6 +157,12 @@ impl SettingsTarget for GeneratorRef {
     /// A Shapes generator's shapes, by their declarations.
     fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
         shape_settings(shape)?.id_of(part)
+    }
+
+    /// A generator's gauges are small, drawn bare, a cell for each step.
+    fn gauge_layout(&self, facts: &RowFacts) -> Option<GaugeLayout> {
+        let (lowest, highest) = facts.range?;
+        Some(GaugeLayout::Bare((highest - lowest).max(0) as usize))
     }
 }
 
@@ -229,17 +237,36 @@ impl GeneratorRef {
         Some((top, placed))
     }
 
-    /// The tab of a generator whose kind's settings are declared, as its layout places the settings it shows, its
-    /// Enabled at its top, standing in for the tab's mark, above the settings drawn there; None for a kind its table
-    /// still describes.
+    /// The tab of a generator whose kind's settings are declared, as its layout places the settings it shows, a table
+    /// setting drawn as its table's rows and a column left with none left out, its Enabled at its top, standing in for
+    /// the tab's mark, above the settings drawn there; None for a kind its table still describes.
     pub fn declared_tab(&self, app: &App) -> Option<FieldTab> {
         let (top, placed) = self.shown_tab(&self.settings(&app.document)?)?;
         let context = TargetContext { app, target: self };
+        let placed_ids: Vec<Vec<SettingId>> =
+            placed.columns.iter().map(|(_, ids)| ids.clone()).collect();
         let mut tab = build_tab(TabLayout::placed(placed), &context);
+        for (column, ids) in tab.columns.iter_mut().zip(placed_ids) {
+            let fields = std::mem::take(&mut column.fields);
+            column.fields = self.with_tables(app, &ids, fields);
+        }
+        tab.columns.retain(|column| !column.fields.is_empty());
         tab.top = vec![self.enabled_field(app)];
         tab.top.extend(top.into_iter().map(|id| setting_field(id, &context)));
         tab.on = Some(self.is_enabled(&app.document));
         Some(tab)
+    }
+
+    /// A column's fields, each of a setting drawn as a table in place of its field the rows of its table.
+    fn with_tables(&self, app: &App, ids: &[SettingId], fields: Vec<Field>) -> Vec<Field> {
+        let mut drawn = Vec::new();
+        for (id, field) in ids.iter().zip(fields) {
+            match TABLES.iter().find(|(table, _)| table == id) {
+                Some((_, rows)) => drawn.extend(rows(app, self)),
+                None => drawn.push(field),
+            }
+        }
+        drawn
     }
 
     /// The fields of a generator whose kind's settings are declared, one under another as its page shows them: its

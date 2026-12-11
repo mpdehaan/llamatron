@@ -4,7 +4,6 @@
 //! The page that edits a generator's settings.
 
 mod generator_fields;
-mod tables;
 mod views;
 mod writing;
 

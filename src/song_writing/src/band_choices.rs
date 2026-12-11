@@ -6,10 +6,13 @@
 //! The band as played is the subgenre's players with these choices laid over them.
 
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::generators::constants::generators::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };
-use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_model::objects::generators::musician::{
+    ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, NOTES, RANGE,
+};
 
 use crate::band::{MemberStyle, MemberType};
 use crate::last_chorus::LeadDouble;
@@ -17,8 +20,8 @@ use crate::last_chorus::LeadDouble;
 /// How loose the player who shows off plays, on the Musician's Looseness.
 const SHOWING_OFF_LOOSENESS: i64 = 2;
 
-/// A Musician's setting, by its field, and the value it is set to.
-pub type TouchSetting = (GeneratorField, PlainValue);
+/// A Musician's setting, by its declaration's id, and the value it is set to.
+pub type TouchSetting = (SettingId, PlainValue);
 
 /// A person's choices about one player, each None until made.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -33,14 +36,14 @@ pub struct MemberChoices {
 }
 
 impl MemberChoices {
-    /// The touch setting a person set, by the setting's field.
-    pub fn touch_of(&self, setting: GeneratorField) -> Option<&PlainValue> {
-        self.touch.iter().find(|(field, _)| *field == setting).map(|(_, value)| value)
+    /// The touch setting a person set, by the setting's id.
+    pub fn touch_of(&self, setting: SettingId) -> Option<&PlainValue> {
+        self.touch.iter().find(|(each, _)| *each == setting).map(|(_, value)| value)
     }
 
     /// The choice with one touch setting set, or given back to the type with None.
-    pub fn set_touch(&mut self, setting: GeneratorField, value: Option<PlainValue>) {
-        self.touch.retain(|(field, _)| *field != setting);
+    pub fn set_touch(&mut self, setting: SettingId, value: Option<PlainValue>) {
+        self.touch.retain(|(each, _)| *each != setting);
         if let Some(value) = value {
             self.touch.push((setting, value));
         }
@@ -66,7 +69,7 @@ impl BandMember {
         let player_type = choice.player_type.unwrap_or(style.player_type);
         let mut touch = player_type.touch();
         for (setting, value) in &choice.touch {
-            touch.retain(|(field, _)| field != setting);
+            touch.retain(|(each, _)| each != setting);
             touch.push((*setting, value.clone()));
         }
         BandMember {
@@ -81,16 +84,16 @@ impl BandMember {
 }
 
 /// A Musician's setting that takes a word, set to a word.
-fn word_of(setting: GeneratorField, word: &str) -> TouchSetting {
+fn word_of(setting: SettingId, word: &str) -> TouchSetting {
     (setting, PlainValue::Text(word.to_string()))
 }
 
 fn activity(word: &str) -> TouchSetting {
-    word_of(GeneratorField::Activity, word)
+    word_of(ACTIVITY.id(), word)
 }
 
 fn accents(word: &str) -> TouchSetting {
-    word_of(GeneratorField::MusicianAccents, word)
+    word_of(ACCENTS.id(), word)
 }
 
 impl MemberType {
@@ -99,16 +102,13 @@ impl MemberType {
         match self {
             MemberType::Anchors => vec![activity(AS_WRITTEN), accents(DOWNBEAT)],
             MemberType::Busy => vec![activity(BUSY), accents(OFFBEATS)],
-            MemberType::Melodic => vec![
-                word_of(GeneratorField::Range, HIGH),
-                word_of(GeneratorField::MusicianNotes, AS_WRITTEN),
-            ],
+            MemberType::Melodic => vec![word_of(RANGE.id(), HIGH), word_of(NOTES.id(), AS_WRITTEN)],
             MemberType::LeavesMostOut => {
-                vec![activity(LIGHT), word_of(GeneratorField::GivesWay, OFTEN)]
+                vec![activity(LIGHT), word_of(GIVES_WAY.id(), OFTEN)]
             }
             MemberType::ShowsOff => vec![
                 activity(VERY_BUSY),
-                (GeneratorField::Looseness, PlainValue::Whole(SHOWING_OFF_LOOSENESS)),
+                (LOOSENESS.id(), PlainValue::Whole(SHOWING_OFF_LOOSENESS)),
             ],
         }
     }

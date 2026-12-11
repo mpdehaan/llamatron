@@ -12,14 +12,17 @@ use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, AccompanimentSettings,
 };
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::{
+    own_played_in_section, own_plays_in_section, NOTES,
+};
 use llamatron_model::objects::generators::{drift, GeneratorSettings};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_model::schema::tables::limits::MAX_LOUDNESS;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
-use llamatron_strings::generator_texts::{accompaniment, chords};
-use llamatron_strings::shown;
+use llamatron_strings::generator_texts::{accompaniment, chords, musician};
+use llamatron_strings::{shown, synths};
 
 use super::writing::plain_text;
 use super::*;
@@ -101,10 +104,43 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     assert!(cursor_row_shows(&tracker, generators::WHOLE));
     let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
     let is_unwritten = |kind: &&str| {
-        settings.own_plays_in_section(kind).is_none()
-            && settings.own_played_in_section(kind).is_none()
+        own_plays_in_section(&settings, kind).is_none()
+            && own_played_in_section(&settings, kind).is_none()
     };
     assert!(SECTION_KINDS.iter().all(is_unwritten), "nothing is left to write for the verse");
+}
+
+#[test]
+fn a_musicians_loudness_is_a_bare_gauge_of_a_cell_a_step() {
+    let mut tracker = page_of(generators::MUSICIAN);
+    go_to(&mut tracker, &[musician::MSG_LOUDNESS_LABEL]);
+    for _ in 0..MAX_LOUDNESS {
+        press(&mut tracker, &Keys::MORE);
+    }
+    let screen = Screen::of(&tracker);
+    let row = screen.cursor_row().expect("the Loudness row");
+    let full = row.matches(synths::MSG_SOUND_GAUGE_FULL).count();
+    assert_eq!(
+        full, MAX_LOUDNESS as usize,
+        "the loudest fills the gauge's upper half, a cell a step: {row}"
+    );
+}
+
+#[test]
+fn a_musicians_notes_open_on_its_players_way_and_step_through_it() {
+    let mut tracker = page_of(generators::MUSICIAN);
+    go_to(&mut tracker, &[musician::MSG_NOTES_LABEL]);
+    let players =
+        named(marks::MSG_FROM_INSTRUMENT_SHOWN, &[(fill::VALUE, generators::AS_WRITTEN.into())]);
+    assert!(cursor_row_shows(&tracker, &players));
+    press(&mut tracker, &Keys::MORE);
+    assert!(cursor_row_shows(&tracker, generators::HELD), "the player's way is not offered twice");
+    let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
+    assert_eq!(settings.own(&NOTES), Some(generators::HELD));
+    press(&mut tracker, &Keys::LESS);
+    assert!(cursor_row_shows(&tracker, &players));
+    let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
+    assert_eq!(settings.own(&NOTES), None);
 }
 
 #[test]
@@ -352,6 +388,21 @@ fn every_generators_mode_lists_its_choices_by_name() {
         checked.push(kind);
     }
     assert!(checked.contains(&generators::CHORDS), "{checked:?}");
+}
+
+#[test]
+fn every_field_of_a_declared_generators_tab_shows_a_label() {
+    let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
+    for entry in GENERATOR_REGISTRY.iter().filter(|entry| entry.layout.is_some()) {
+        let holder = GeneratorOwner::Track(TrackRef { name: test_names::LEAD.to_string() });
+        let kind = entry.name;
+        let generator_ref = GeneratorRef::BuiltIn { holder, kind, opener_crumbs: Vec::new() };
+        let tab = generator_ref.declared_tab(&tracker.app).expect("the kind's tab");
+        let fields = tab.top.iter().chain(tab.columns.iter().flat_map(|column| &column.fields));
+        for field in fields {
+            assert!(!field.display_label().is_empty(), "{kind}: a field shows no label");
+        }
+    }
 }
 
 #[test]

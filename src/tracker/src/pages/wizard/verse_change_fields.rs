@@ -8,9 +8,9 @@
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::returns::{ChosenChanges, SecondChange, VerseChange, PICKED_CHANGES};
 
-use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 

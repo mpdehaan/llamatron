@@ -11,10 +11,10 @@ use llamatron_music_theory::numeral::KeyScale;
 use llamatron_song_writing::chart::TempoAndKey;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 
-use super::marked_choice::MarkedChoice;
 use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;

@@ -29,7 +29,7 @@ use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
 };
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::NamedScale;
@@ -404,9 +404,9 @@ impl SongWriter<'_> {
             return;
         };
         let set_up = [
-            drummer.set_player_name(Some(DRUMMER.to_string())),
-            drummer.set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string())),
-            drummer.set_looseness(Some(DRUMMER_LOOSENESS)),
+            drummer.set(&PLAYER, Some(DRUMMER)),
+            drummer.set(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string())),
+            drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)),
         ];
         if set_up.iter().any(Result::is_err) {
             return;
@@ -1011,12 +1011,10 @@ impl Intensity {
 /// where the Musician refuses one of them.
 fn member_musician(member: &BandMember) -> Option<GeneratorSettings> {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
-    musician.set_player_name(Some(member.style.musician.to_string())).ok()?;
-    musician.set_tune_from(Some(MSG_WIZARD_TUNE_TRACK.to_string())).ok()?;
-    let touched = member
-        .touch
-        .iter()
-        .try_for_each(|(setting, value)| setting.value().store(&mut musician, value));
+    musician.set(&PLAYER, Some(member.style.musician)).ok()?;
+    musician.set(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string())).ok()?;
+    let touched =
+        member.touch.iter().try_for_each(|(setting, value)| musician.store(*setting, value));
     touched.ok()?;
     Some(musician)
 }

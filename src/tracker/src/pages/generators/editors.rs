@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
 //! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
-//! length chosen from the plain lengths, a Drift's row of a value's two versions, a Shapes generator's parts, and the
-//! settings drawn at the top of a generator's tab.
+//! length chosen from the plain lengths, a Drift's row of a value's two versions, a Shapes generator's parts, a word
+//! taken from above where the generator leaves it out, the settings drawn at the top of a generator's tab, and the
+//! settings drawn as a table of rows of their own.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -18,16 +19,18 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::generators::{
-    arp, chords, drift, hocket, timing, CHORDS_FROM, EVERY,
+    arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
 };
 use llamatron_model::objects::scene::{ARTICULATE, DENSITY};
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::SettingsTarget;
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_ref::GeneratorRef;
+use crate::pages::generators::musician_sections::section_rows;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
 use crate::pages::generators::progression_field::progression_field;
 use crate::pages::generators::shape_fields::shape_part_field;
@@ -45,6 +48,12 @@ pub(crate) const PAGES_OF_SECTIONS: &[&str] = &[generators::TIMING, generators::
 /// The settings a generator's tab draws at its top, under its Enabled, as a Chords' Mode.
 pub(crate) const TOP_SETTINGS: &[SettingId] = &[chords::MODE.id()];
 
+/// A setting a generator's tab draws as the rows of a table of its own, in place of one field.
+pub(crate) type TableRows = fn(&App, &GeneratorRef) -> Vec<Field>;
+
+/// The settings a generator's tab draws as a table, as a Musician's sections.
+pub(crate) const TABLES: &[(SettingId, TableRows)] = &[(musician::BY_SECTION.id(), section_rows)];
+
 /// A length of time whose first choice plays the pattern's step, the setting left out.
 const fn pattern_step(setting: SettingId) -> SettingSpec<GeneratorRef> {
     SettingSpec { none_label: Some(marks::MSG_PATTERN_STEP_SHOWN), ..SettingSpec::hints(setting) }
@@ -56,6 +65,30 @@ const fn built(
     field: fn(&App, &GeneratorRef) -> Field,
 ) -> SettingSpec<GeneratorRef> {
     SettingSpec { build_with: Some(field), ..SettingSpec::hints(setting) }
+}
+
+/// A Musician's settings drawn by fields of their own; its Notes shares its word with a Phrasing's.
+static MUSICIAN_SETTINGS: &[SettingSpec<GeneratorRef>] = &[
+    built(musician::TUNE_FROM.id(), |app, generator| {
+        track_setting_field(app, generator, &musician::TUNE_FROM)
+    }),
+    built(musician::GIVES_WAY.id(), |app, generator| {
+        from_above_field(app, generator, musician::GIVES_WAY.id())
+    }),
+    built(musician::NOTES.id(), |app, generator| {
+        from_above_field(app, generator, musician::NOTES.id())
+    }),
+];
+
+/// The settings a kind of generator draws its own way, by the kind, found before the settings every kind shares.
+const KIND_SETTINGS: &[(&str, &[SettingSpec<GeneratorRef>])] =
+    &[(generators::MUSICIAN, MUSICIAN_SETTINGS)];
+
+/// The spec a kind of generator draws a setting by: the kind's own, else the one every kind shares.
+pub(crate) fn spec_of(kind: Option<&str>, setting: SettingId) -> Option<SettingSpec<GeneratorRef>> {
+    let own = KIND_SETTINGS.iter().find(|(each, _)| Some(*each) == kind);
+    let own = own.map_or(&[][..], |(_, specs)| *specs);
+    own.iter().chain(SETTINGS).copied().find(|spec| spec.setting == setting)
 }
 
 pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
@@ -220,6 +253,14 @@ pub(crate) fn track_field(app: &App, label: &str, track: Option<String>) -> Fiel
         ..ChoiceField::default()
     });
     field.with_clear(Clearing::Clear)
+}
+
+/// A word the generator takes from above where it leaves it out, the first choice giving it back, shown with where it
+/// comes from.
+fn from_above_field(app: &App, generator_ref: &GeneratorRef, setting: SettingId) -> Field {
+    let facts = generator_ref.row_facts(&app.document, setting);
+    let marked = facts.as_ref().and_then(MarkedChoice::of_row);
+    marked.map_or_else(|| Field::fixed("", marks::MSG_NONE_SHOWN), MarkedChoice::field)
 }
 
 /// A Timing part's row of steps, ENTER opening its editor.

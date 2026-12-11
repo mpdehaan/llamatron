@@ -25,7 +25,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::generator_texts::chords as chords_texts;
 use llamatron_strings::text::fill;
@@ -85,7 +85,6 @@ pub struct GeneratorSettings {
 pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
     Some(match entry {
         generators::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
-        generators::MUSICIAN => tables::MUSICIAN_SETTINGS,
         _ => return None,
     })
 }
@@ -170,6 +169,13 @@ impl GeneratorSettings {
         registry_entry(self.kind)?.layout.map(|layout| layout())
     }
 
+    /// Stores a plain value in a setting of a kind whose settings are declared, by the setting's id, nothing taking it
+    /// out; refused for a setting the kind lacks and a value the setting does not take.
+    pub fn store(&mut self, setting: SettingId, value: &PlainValue) -> Result<(), Refusal> {
+        let row = self.layout().and_then(|layout| layout.row(setting));
+        row.ok_or_else(Refusal::wrong_kind)?.value.store(self, value)
+    }
+
     /// A setting as the file writes it, by its name, from whichever store the kind keeps.
     fn stored_value(&self, name: &str) -> Option<&Data> {
         self.settings.held(name).or_else(|| self.data.get(name))
@@ -179,6 +185,9 @@ impl GeneratorSettings {
     pub(crate) fn follow_track_rename(&mut self, kind: &str, rename: &Rename<'_>) {
         if kind == generators::HOCKET {
             self.settings.change(&hocket::SOURCE, |source| rename.follow_in(source));
+        }
+        if kind == generators::MUSICIAN {
+            self.settings.change(&musician::TUNE_FROM, |tune| rename.follow_in(tune));
         }
         self.settings.change(&CHORDS_FROM, |track| rename.follow_in(track));
         rename.follow_in_generator(kind, &mut self.data);

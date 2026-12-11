@@ -5,7 +5,6 @@
 //! own, listed by the generator's name. Constants kept by hand, in the layout a generator first wrote them in.
 
 pub mod accompaniment;
-pub mod musician;
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
@@ -13,7 +12,6 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
-use self::musician::MUSICIAN;
 
 /// A generator field's label on its page, as the field gives it.
 pub fn label_of(field: GeneratorField) -> &'static str {
@@ -44,25 +42,6 @@ pub struct ToggleView {
     pub default: bool,
 }
 
-/// A choice whose first entry takes the value from above: its setting and label, its choices, and the entry that
-/// takes from above, shown with what it takes.
-#[derive(Debug)]
-pub struct InheritedChoiceView {
-    pub setting: GeneratorField,
-    pub inherited_choice: &'static str,
-    pub inherited_shown: &'static str,
-    pub inherited_what: &'static str,
-}
-
-/// A number drawn as a gauge: its setting and label, its lowest and highest, and its default.
-#[derive(Debug)]
-pub struct GaugeView {
-    pub setting: GeneratorField,
-    pub lowest: i64,
-    pub highest: i64,
-    pub default: i64,
-}
-
 /// A track of the song chosen by name, or none: its setting and label.
 #[derive(Debug)]
 pub struct TrackView {
@@ -73,24 +52,6 @@ pub struct TrackView {
 #[derive(Debug)]
 pub struct GuitarBarView {
     pub label: &'static str,
-}
-
-/// A view shown only when a condition holds.
-#[derive(Debug)]
-pub struct WhenView {
-    pub view: &'static SettingView,
-    pub when: &'static str,
-}
-
-/// A musician's table of the song's kinds of section: whether it plays in each, and how much.
-#[derive(Debug)]
-pub struct SectionsView {
-    pub caption: &'static str,
-    pub plays_label: &'static str,
-    pub played_label: &'static str,
-    pub played_choices: &'static [Plain],
-    pub plays_default: bool,
-    pub played_default: &'static str,
 }
 
 /// When the generator starts again.
@@ -105,10 +66,6 @@ pub enum SettingView {
     Toggle(ToggleView),
     Track(TrackView),
     GuitarBar(GuitarBarView),
-    When(WhenView),
-    InheritedChoice(InheritedChoiceView),
-    Gauge(GaugeView),
-    Sections(SectionsView),
     Restart(RestartView),
 }
 
@@ -139,22 +96,10 @@ pub struct GeneratorView {
     pub page_layout: PageLayout,
 }
 
-impl GeneratorView {
-    /// Every setting the view shows, its mode's first, then each column's.
-    pub fn every_setting(&self) -> Vec<&'static SettingView> {
-        let mut every: Vec<&'static SettingView> = self.mode.into_iter().collect();
-        for column in self.columns {
-            every.extend(column.settings);
-        }
-        every
-    }
-}
-
 /// The view of a kind of generator, where one describes it.
 pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
     lookup(VIEWS, &kind).copied()
 }
 
 /// Each generator kind's view, by the kind's name.
-pub static VIEWS: &[(&str, &GeneratorView)] =
-    &[(generators::ACCOMPANIMENT, &ACCOMPANIMENT), (generators::MUSICIAN, &MUSICIAN)];
+pub static VIEWS: &[(&str, &GeneratorView)] = &[(generators::ACCOMPANIMENT, &ACCOMPANIMENT)];

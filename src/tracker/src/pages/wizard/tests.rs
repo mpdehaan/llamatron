@@ -8,8 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
-use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::ACTIVITY;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
@@ -39,7 +38,6 @@ use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::screen::drawing::BoxCharacters as Boxes;
 use crate::screen::text::cell_width;
-use crate::tables::generator_views::{label_of, view_of, SettingView};
 use crate::testing::scenarios::Scenario;
 use crate::widgets::controls::from_above::{Above, InheritedLabel};
 
@@ -113,16 +111,6 @@ fn into_panel_at(tracker: &mut Tracker, node: &str, label: &str) {
     go_to(tracker, &[node]);
     press(tracker, &Keys::ENTER);
     go_down_to(tracker, label);
-}
-
-/// The label the Musician's page gives a setting.
-fn musician_label(setting: GeneratorField) -> &'static str {
-    let view = view_of(MUSICIAN).expect("the Musician's page");
-    let label = view.every_setting().into_iter().find_map(|shown| match shown {
-        SettingView::Choice(choice) if choice.setting == setting => Some(label_of(choice.setting)),
-        _ => None,
-    });
-    label.expect("the setting's label")
 }
 
 /// Applies the song and gives the song it made.
@@ -373,7 +361,7 @@ fn turning_a_player_off_leaves_its_track_without_clips() {
 fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
     let mut tracker = wizard_on(labels::MSG_WIZARD_BAND_TAB);
     let player = SUBGENRES[0].players[0].track;
-    let activity = musician_label(GeneratorField::Activity);
+    let activity = ACTIVITY.label();
     into_panel_at(&mut tracker, player, activity);
     let mark = mark_of(Above::Type);
     let before = shown(&tracker, activity);
@@ -387,7 +375,7 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
         .track(player)
         .and_then(|track| track.built_in(MUSICIAN))
         .expect("the player's Musician tab");
-    assert_eq!(musician.activity(), chosen);
+    assert_eq!(musician.get(&ACTIVITY), chosen);
 }
 
 #[test]

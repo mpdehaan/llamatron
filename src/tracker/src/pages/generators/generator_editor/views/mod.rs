@@ -4,15 +4,11 @@
 //! What each kind of setting view does on a generator's page.
 
 pub(crate) mod choice;
-mod gauge;
 mod guitar_bar;
-mod inherited_choice;
 mod number;
 mod restart;
-mod sections;
 mod toggle;
 mod track;
-mod when;
 
 use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
@@ -74,10 +70,6 @@ pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
         SettingView::Toggle(view) => view,
         SettingView::Track(view) => view,
         SettingView::GuitarBar(view) => view,
-        SettingView::When(view) => view,
-        SettingView::InheritedChoice(view) => view,
-        SettingView::Gauge(view) => view,
-        SettingView::Sections(view) => view,
         SettingView::Restart(view) => view,
     }
 }

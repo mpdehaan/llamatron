@@ -28,6 +28,7 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::page::follow_name;
 use crate::prelude::*;
+use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
 pub struct FieldLabels {
@@ -75,8 +76,8 @@ pub trait SettingsTarget: Clone + 'static {
         None
     }
 
-    /// How many cells wide the target's gauges are drawn, where its columns must be narrow; None for a full field.
-    fn gauge_cells(&self) -> Option<usize> {
+    /// How the target draws a row's gauge, where its columns are narrow or its gauges small; None for a full field.
+    fn gauge_layout(&self, _facts: &RowFacts) -> Option<GaugeLayout> {
         None
     }
 

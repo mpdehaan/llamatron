@@ -7,8 +7,8 @@
 use std::rc::Rc;
 
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
-use llamatron_model::objects::generators::field::GeneratorField;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::Numeral;
@@ -188,7 +188,7 @@ impl WizardState {
     pub(super) fn set_touch(
         &mut self,
         player: usize,
-        setting: GeneratorField,
+        setting: SettingId,
         value: Option<PlainValue>,
     ) {
         self.change_player(player, |choice| choice.set_touch(setting, value));

@@ -4,12 +4,13 @@
 //! A Musician on a track's Musician tab plays after the Accompaniment built into a clip: playing a guitar's ringing
 //! strums busier strikes them more often within their places, and the clip lasts as long as it is written.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY,
 };
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
 use llamatron_tests::RENDER_SEED;
@@ -20,10 +21,10 @@ const MIDDLE_OCTAVE: i64 = 4;
 const WRITTEN_BARS: i128 = 2;
 
 /// A player's Musician playing very busily.
-fn very_busy(instrument: &str) -> GeneratorSettings {
+fn very_busy(instrument: &'static str) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician.set_player_name(Some(instrument.to_string())).expect("a player");
-    musician.set_activity(Some(VERY_BUSY.to_string())).expect("an activity");
+    musician.set(&PLAYER, Some(instrument)).expect("a player");
+    musician.set(&ACTIVITY, Some(VERY_BUSY)).expect("an activity");
     musician
 }
 

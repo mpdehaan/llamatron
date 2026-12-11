@@ -6,11 +6,14 @@
 //! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::{
+    self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYER, RANGE,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
@@ -30,21 +33,20 @@ const BASS_RANGE: (i64, i64) = (28, 55);
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
 
-/// Each player's range, lowest and highest note, how it gives way to the tune and how it plays its notes where its
-/// settings leave that out; and a player's range that none names.
-const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
-    (generators::BACKING_PIANO, (36, 96), generators::SOME, generators::AS_WRITTEN),
-    (generators::BACKING_ORGAN, (36, 84), generators::SOME, generators::HELD),
-    (generators::BACKING_SYNTH, (36, 96), generators::SOME, generators::HELD),
-    (generators::LEAD_GUITARIST, (52, 88), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::LEAD_ORGAN, (48, 91), generators::PLAYS_IN_THE_GAPS, generators::HELD),
-    (generators::LEAD_PIANO, (48, 100), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::LEAD_SYNTH, (48, 100), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::ANSWERING_PLAYER, (48, 88), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::BACKUP_SINGERS, (48, 79), generators::SOME, generators::HELD),
-    (generators::HORN_SECTION, (46, 82), generators::SOME, generators::SHORT),
-    (generators::STRING_SECTION, (36, 96), generators::SOME, generators::HELD),
-    (generators::RHYTHM_GUITARIST, (40, 76), generators::SOME, generators::AS_WRITTEN),
+/// Each pitched player's range, lowest and highest note; and a pitched player's range that none names.
+const PLAYERS: [(&str, (i64, i64)); 12] = [
+    (generators::BACKING_PIANO, (36, 96)),
+    (generators::BACKING_ORGAN, (36, 84)),
+    (generators::BACKING_SYNTH, (36, 96)),
+    (generators::LEAD_GUITARIST, (52, 88)),
+    (generators::LEAD_ORGAN, (48, 91)),
+    (generators::LEAD_PIANO, (48, 100)),
+    (generators::LEAD_SYNTH, (48, 100)),
+    (generators::ANSWERING_PLAYER, (48, 88)),
+    (generators::BACKUP_SINGERS, (48, 79)),
+    (generators::HORN_SECTION, (46, 82)),
+    (generators::STRING_SECTION, (36, 96)),
+    (generators::RHYTHM_GUITARIST, (40, 76)),
 ];
 const DEFAULT_RANGE: (i64, i64) = (40, 76);
 /// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
@@ -68,26 +70,17 @@ const EVERY_OTHER: i128 = 2;
 /// The stages a part is played through, in order.
 const STAGES: usize = 7;
 
-/// An instrument's player: the pitches it can play, None for a drum, and how it gives way and plays its notes when its
-/// settings leave that out.
-struct MusicianProfile {
-    range: Option<(i64, i64)>,
-    gives_way: &'static str,
-    notes: &'static str,
-}
-
-fn instrument(name: &str) -> MusicianProfile {
-    let (range, gives_way, notes) = match name {
-        generators::BASSIST => (Some(BASS_RANGE), generators::NONE, generators::AS_WRITTEN),
-        generators::DRUMMER | generators::PERCUSSIONIST => {
-            (None, generators::NONE, generators::AS_WRITTEN)
-        }
-        _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
-            Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
-            None => (Some(DEFAULT_RANGE), generators::SOME, generators::AS_WRITTEN),
-        },
-    };
-    MusicianProfile { range, gives_way, notes }
+/// The pitches a Musician's player can play, lowest and highest; None for a player of drums.
+fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
+    if !settings_of::plays_pitches(settings) {
+        return None;
+    }
+    let player = settings.get(&PLAYER);
+    if player == generators::BASSIST {
+        return Some(BASS_RANGE);
+    }
+    let named = PLAYERS.iter().find(|(each, _)| *each == player);
+    Some(named.map_or(DEFAULT_RANGE, |(_, range)| *range))
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
@@ -102,7 +95,7 @@ pub struct MusicianContext {
 type MusicianPass = fn(&Musician, &mut [ClipEvent], &[usize]);
 
 pub struct Musician {
-    instrument: MusicianProfile,
+    pitches: Option<(i64, i64)>,
     bar: Rational,
     beat: Rational,
     surroundings: MusicianContext,
@@ -125,25 +118,24 @@ impl Musician {
         surroundings: MusicianContext,
     ) -> Musician {
         let GeneratorContext { bar, beat, seed } = *place;
-        let player = instrument(&settings.player_name());
         let section = surroundings.section.as_deref();
-        let plays = section.is_none_or(|section| settings.plays_in_section(section));
+        let plays = section.is_none_or(|section| settings_of::plays_in_section(settings, section));
         let form = section.map_or_else(
             || generators::WHOLE.to_string(),
-            |section| settings.played_in_section(section),
+            |section| settings_of::played_in_section(settings, section),
         );
         Musician {
-            gives_way: settings.own_gives_way().unwrap_or_else(|| player.gives_way.to_string()),
-            notes: settings.own_notes().unwrap_or_else(|| player.notes.to_string()),
-            instrument: player,
+            gives_way: settings_of::gives_way(settings).to_string(),
+            notes: settings_of::note_length(settings).to_string(),
+            pitches: pitches_of(settings),
             bar,
             beat,
             surroundings,
-            activity: settings.activity(),
-            loudness: settings.loudness(),
-            looseness: settings.looseness(),
-            accents: settings.accents(),
-            range: settings.range(),
+            activity: settings.get(&ACTIVITY).to_string(),
+            loudness: settings.get(&LOUDNESS),
+            looseness: settings.get(&LOOSENESS),
+            accents: settings.get(&ACCENTS).to_string(),
+            range: settings.get(&RANGE).to_string(),
             plays,
             form,
             seed,
@@ -165,7 +157,7 @@ impl Musician {
             return Ok(finished(parts.iter().flat_map(ClipEvent::sounds).collect()));
         }
         let mut clip = clip.clone();
-        if let (Some(_), Some(chords)) = (self.instrument.range, &self.surroundings.chords) {
+        if let (Some(_), Some(chords)) = (self.pitches, &self.surroundings.chords) {
             clip = follow(&clip, Some(chords))?;
         }
         let mut settled = Vec::new();
@@ -332,7 +324,7 @@ impl Musician {
 
     /// The part moved an octave lower or higher, each note then brought by octaves inside what the instrument plays.
     fn play_in_range(&self, parts: &mut [ClipEvent], notes: &[usize]) {
-        let Some((lowest, highest)) = self.instrument.range else {
+        let Some((lowest, highest)) = self.pitches else {
             return;
         };
         let shift = match self.range.as_str() {

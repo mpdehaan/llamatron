@@ -12,6 +12,7 @@ pub mod generator_list_page;
 pub mod generator_ref;
 pub mod generators_page;
 pub mod guitar_bar_editor;
+mod musician_sections;
 pub mod offsets_editor;
 pub(crate) mod progression_field;
 pub mod shape_fields;

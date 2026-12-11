@@ -10,7 +10,6 @@ pub mod defaults;
 #[rustfmt::skip]
 pub mod genres;
 pub mod constants;
-pub mod generator_choices;
 pub mod generator_registry;
 pub mod pattern_rows;
 pub mod settings;

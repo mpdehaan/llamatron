@@ -9,9 +9,9 @@ use llamatron_song_writing::drums::{DrumFeel, FillStyle, FEELS, FILL_STYLES};
 use llamatron_song_writing::grid::{RhythmGrid, GRIDS};
 use llamatron_song_writing::swing::{Swing, SWINGS};
 
-use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 

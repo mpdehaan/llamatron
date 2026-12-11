@@ -27,10 +27,10 @@ use super::composition_names::{
     ending_name, operation_name, plan_name, pre_chorus_plan_name, role_name, thread_name,
     writer_name, THREADS, WRITERS,
 };
-use super::marked_choice::MarkedChoice;
 use super::names::tune_node_name;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::tab_box::TabColumn;
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::prelude::*;

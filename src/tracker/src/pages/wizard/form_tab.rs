@@ -14,7 +14,6 @@ use llamatron_song_writing::form::{FEWEST_BARS, MOST_BARS};
 
 use super::chords_row::chords_field;
 use super::entry_field::{entry_field, fade_field};
-use super::marked_choice::MarkedChoice;
 use super::names::{arc_name, from, section_name};
 use super::section_drums_field::section_drums_field;
 use super::song_fields::song_choice_fields;
@@ -24,6 +23,7 @@ use super::verse_change_fields::verse_change_fields;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::page::clock_from_rational;
 use crate::prelude::*;

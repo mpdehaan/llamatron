@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choices each of a generator's chosen fields offers, in the order its page lists them, and the name a page shows
-//! each by: a choice that is one of a closed set of values names itself, and a list of plain choices shows as written.
+//! each by: a choice that is one of a closed set of values names itself, and a field not chosen from a list offers none.
 
 use super::accompaniment::{
     AccompanimentMode, ApproachNote, ChordColoring, GuitarTuning, SingleNoteHandling, StrumOrder,
@@ -10,10 +10,6 @@ use super::accompaniment::{
 use super::field::GeneratorField;
 use crate::file::constants::file_format::AccompanimentStyle;
 use crate::objects::named_choice::{shown_name_of, NamedChoice};
-use crate::schema::tables::generator_choices::{
-    ACTIVITY_CHOICES, GIVES_WAY_CHOICES, MUSICIAN_ACCENTS_CHOICES, MUSICIAN_NOTES_CHOICES,
-    PLAYER_CHOICES, RANGE_CHOICES,
-};
 use crate::schema::tables::settings::Plain;
 
 /// The words of every value of a closed set, in its order.
@@ -32,7 +28,7 @@ impl GeneratorField {
             GeneratorField::Color => words_of::<ChordColoring>(),
             GeneratorField::Approach => words_of::<ApproachNote>(),
             GeneratorField::AccompanimentMode => words_of::<AccompanimentMode>(),
-            _ => self.listed_choices().to_vec(),
+            _ => Vec::new(),
         }
     }
 
@@ -61,19 +57,6 @@ impl GeneratorField {
             GeneratorField::Approach => shown_name_of::<ApproachNote>(word),
             GeneratorField::AccompanimentMode => shown_name_of::<AccompanimentMode>(word),
             _ => None,
-        }
-    }
-
-    /// The plain choices of a field chosen from a list with no names of its own.
-    fn listed_choices(self) -> &'static [Plain] {
-        match self {
-            GeneratorField::Player => PLAYER_CHOICES,
-            GeneratorField::Activity => ACTIVITY_CHOICES,
-            GeneratorField::GivesWay => GIVES_WAY_CHOICES,
-            GeneratorField::MusicianAccents => MUSICIAN_ACCENTS_CHOICES,
-            GeneratorField::MusicianNotes => MUSICIAN_NOTES_CHOICES,
-            GeneratorField::Range => RANGE_CHOICES,
-            _ => &[],
         }
     }
 }

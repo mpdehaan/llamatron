@@ -8,9 +8,9 @@
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::last_chorus::{LeadDouble, LEAD_DOUBLES};
 
-use super::marked_choice::MarkedChoice;
 use super::SharedState;
 use crate::fields::field::{Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::Above;
 

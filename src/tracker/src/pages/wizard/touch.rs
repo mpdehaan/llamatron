@@ -1,110 +1,91 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A player's Musician touch settings on the Band tab's player panel, walked from the Musician page's own table: each
-//! shows the value the player's type sets, marked as coming from the type, until a person sets it, and Bksp gives it
-//! back. The settings that say what plays and what it reads (the instrument, the tracks it follows, the sections
-//! table) are the wizard's own and are left out.
+//! A player's Musician touch settings on the Band tab's player panel, read from the Musician's own rows: each shows the
+//! value the player's type sets, marked as coming from the type, until a person sets it, and Bksp gives it back. The
+//! settings that say what plays and what it reads (the instrument, the tracks it follows, the sections table) are the
+//! wizard's own and are left out.
 
-use llamatron_core::editing::plain;
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::generators::constants::generators::MUSICIAN;
-use llamatron_model::objects::generators::field::GeneratorField;
-use llamatron_model::schema::tables::settings::Plain;
-use llamatron_model::schema::validation::plain_data;
+use llamatron_model::objects::generators::musician::TOUCH_SETTINGS;
+use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_song_writing::band_choices::{MemberChoices, TouchSetting};
+use llamatron_strings::generator_texts::musician;
 
-use super::marked_choice::MarkedChoice;
 use super::names::from;
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field, NumberField};
 use crate::fields::gauges::{bounded_gauge_text, BoundedNumber};
-use crate::tables::generator_views::{label_of, view_of, SettingView};
+use crate::fields::marked_choice::MarkedChoice;
+use crate::fields::row_facts::RowFacts;
 use crate::widgets::controls::from_above::Above;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
-/// One touch setting as the Musician's page shows it: its setting, and its choices or its range.
+/// One touch setting as a Musician's row describes it on a Musician with nothing set.
 struct TouchView {
-    setting: GeneratorField,
-    values: TouchValues,
+    setting: SettingId,
+    facts: RowFacts,
 }
 
-enum TouchValues {
-    Choices(ChoiceValues),
-    Gauge(GaugeValues),
-}
+impl TouchView {
+    /// The range of a setting drawn as a gauge; None for a setting chosen from a list.
+    fn gauge_range(&self) -> Option<(i64, i64)> {
+        let is_gauge = matches!(self.facts.control, ControlKind::Gauge(_));
+        self.facts.range.filter(|_| is_gauge)
+    }
 
-/// A choice's values and the one it has where nothing sets it.
-struct ChoiceValues {
-    choices: Vec<Plain>,
-    default: String,
-}
-
-/// A gauge's range and the value it has where nothing sets it.
-#[derive(Clone, Copy)]
-struct GaugeValues {
-    lowest: i64,
-    highest: i64,
-    default: i64,
-}
-
-/// The touch view of a setting of the Musician's page, or None for a setting the wizard sets itself.
-fn touch_view(view: &'static SettingView) -> Option<TouchView> {
-    match view {
-        SettingView::When(when) => touch_view(when.view),
-        SettingView::Choice(choice) if choice.setting != GeneratorField::Player => {
-            Some(TouchView {
-                setting: choice.setting,
-                values: TouchValues::Choices(ChoiceValues {
-                    choices: choice.setting.choices(),
-                    default: plain_data(&choice.default).as_written(),
-                }),
-            })
+    /// The choice a field shows where nothing sets it: the player's own, for a setting its player gives, else its
+    /// default.
+    fn unset_choice(&self) -> String {
+        match (&self.facts.above, &self.facts.default) {
+            (Some(_), _) => musician::MSG_INSTRUMENT_CHOICE.to_string(),
+            (None, Some(default)) => shown_value(default),
+            (None, None) => String::new(),
         }
-        SettingView::InheritedChoice(choice) => Some(TouchView {
-            setting: choice.setting,
-            values: TouchValues::Choices(ChoiceValues {
-                choices: choice.setting.choices(),
-                default: choice.inherited_choice.to_string(),
-            }),
-        }),
-        SettingView::Gauge(gauge) => Some(TouchView {
-            setting: gauge.setting,
-            values: TouchValues::Gauge(GaugeValues {
-                lowest: gauge.lowest,
-                highest: gauge.highest,
-                default: gauge.default,
-            }),
-        }),
-        _ => None,
+    }
+
+    /// The number a gauge shows where nothing sets it.
+    fn unset_number(&self) -> i64 {
+        self.facts.default.as_ref().and_then(whole_of).unwrap_or_default()
     }
 }
 
-/// Every touch setting of the Musician's page, in the page's order.
+/// Every touch setting of a Musician, in its page's order.
 fn touch_views() -> Vec<TouchView> {
-    let Some(view) = view_of(MUSICIAN) else {
+    let Some(musician) = GeneratorSettings::of_kind(MUSICIAN) else {
         return Vec::new();
     };
-    view.every_setting().into_iter().filter_map(touch_view).collect()
+    let Some(layout) = musician.layout() else {
+        return Vec::new();
+    };
+    let view = |setting: &SettingId| {
+        let row = layout.row(*setting)?;
+        Some(TouchView { setting: *setting, facts: RowFacts::of(&row, &musician, &(), &musician) })
+    };
+    TOUCH_SETTINGS.iter().filter_map(view).collect()
 }
 
 /// A setting's value in a list of settings.
-fn value_in(settings: &[TouchSetting], setting: GeneratorField) -> Option<plain::PlainValue> {
-    settings.iter().find(|(field, _)| *field == setting).map(|(_, value)| value.clone())
+fn value_in(settings: &[TouchSetting], setting: SettingId) -> Option<PlainValue> {
+    settings.iter().find(|(each, _)| *each == setting).map(|(_, value)| value.clone())
 }
 
 /// A plain value as a field shows it: a word as it is, a number in digits.
-fn shown_value(value: &plain::PlainValue) -> String {
+fn shown_value(value: &PlainValue) -> String {
     match value {
-        plain::PlainValue::Text(text) => text.clone(),
-        plain::PlainValue::Whole(whole) => whole.to_string(),
+        PlainValue::Text(text) => text.clone(),
+        PlainValue::Whole(whole) => whole.to_string(),
         _ => String::new(),
     }
 }
 
 /// A plain value's whole number; None for a value that is not one.
-fn whole_of(value: &plain::PlainValue) -> Option<i64> {
+fn whole_of(value: &PlainValue) -> Option<i64> {
     match value {
-        plain::PlainValue::Whole(whole) => Some(*whole),
+        PlainValue::Whole(whole) => Some(*whole),
         _ => None,
     }
 }
@@ -125,49 +106,36 @@ impl MemberTouch<'_> {
 
     fn field(&self, view: &TouchView) -> Field {
         let typed = value_in(self.from_type, view.setting);
-        let field = match &view.values {
-            TouchValues::Choices(values) => self.choice_field(view, values, typed.as_ref()),
-            TouchValues::Gauge(values) => self.gauge_field(view, *values, typed.as_ref()),
+        let field = match view.gauge_range() {
+            Some(range) => self.gauge_field(view, range, typed.as_ref()),
+            None => self.choice_field(view, typed.as_ref()),
         };
         let (state, player, setting) = (self.state.clone(), self.player, view.setting);
         let field = field.on_clear(move |_| set_touch(&state, player, setting, None));
         if self.choice.touch_of(view.setting).is_none() {
             return field;
         }
-        match typed {
-            Some(_) => field.with_clear(Clearing::Reset),
-            None => field.with_clear(Clearing::Reset),
-        }
+        field.with_clear(Clearing::Reset)
     }
 
-    fn choice_field(
-        &self,
-        view: &TouchView,
-        values: &ChoiceValues,
-        typed: Option<&plain::PlainValue>,
-    ) -> Field {
+    fn choice_field(&self, view: &TouchView, typed: Option<&PlainValue>) -> Field {
         let chosen = self.choice.touch_of(view.setting).map(shown_value);
-        let named: Vec<(String, String)> = values
-            .choices
-            .iter()
-            .map(|choice| (plain_data(choice).as_written(), plain_data(choice).as_written()))
-            .collect();
+        let words = view.facts.choice_values().unwrap_or_default();
         let field = match typed {
             Some(typed) => MarkedChoice {
-                label: label_of(view.setting),
+                label: view.facts.label,
                 above: Above::Type,
                 given: shown_value(typed),
                 given_name: shown_value(typed),
                 chosen,
-                values: named,
+                values: words.into_iter().map(|word| (word.clone(), word)).collect(),
             }
             .field(),
             None => {
-                let current = chosen.unwrap_or_else(|| values.default.clone());
-                let choices = named.into_iter().map(|(value, _)| value).collect();
+                let current = chosen.unwrap_or_else(|| view.unset_choice());
                 Field::choice(ChoiceField {
-                    label: label_of(view.setting),
-                    choices,
+                    label: view.facts.label,
+                    choices: words,
                     current: &current,
                     ..ChoiceField::default()
                 })
@@ -180,31 +148,31 @@ impl MemberTouch<'_> {
     fn gauge_field(
         &self,
         view: &TouchView,
-        values: GaugeValues,
-        typed: Option<&plain::PlainValue>,
+        (lowest, highest): (i64, i64),
+        typed: Option<&PlainValue>,
     ) -> Field {
         let chosen = self.choice.touch_of(view.setting).and_then(whole_of);
         let from_type = typed.and_then(whole_of);
-        let number = chosen.or(from_type).unwrap_or(values.default);
+        let number = chosen.or(from_type).unwrap_or_else(|| view.unset_number());
         let value = if chosen.is_none() && from_type.is_some() {
             from(Above::Type, &number.to_string())
         } else {
             number.to_string()
         };
-        let steps = (values.highest - values.lowest).max(1) as usize;
+        let steps = (highest - lowest).max(1) as usize;
         let shown = bounded_gauge_text(&BoundedNumber {
             number,
-            lowest: values.lowest,
-            highest: values.highest,
+            lowest,
+            highest,
             value: &value,
             layout: GaugeLayout::Bare(steps),
         });
         let (state, player, setting) = (self.state.clone(), self.player, view.setting);
         Field::number(NumberField {
-            label: label_of(view.setting),
+            label: view.facts.label,
             number: Some(number),
-            lowest: Some(values.lowest),
-            highest: Some(values.highest),
+            lowest: Some(lowest),
+            highest: Some(highest),
             start: number,
             shown: Some(shown),
             ..NumberField::default()
@@ -213,19 +181,14 @@ impl MemberTouch<'_> {
     }
 }
 
-fn set_touch(
-    state: &SharedState,
-    player: usize,
-    setting: GeneratorField,
-    value: Option<plain::PlainValue>,
-) {
+fn set_touch(state: &SharedState, player: usize, setting: SettingId, value: Option<PlainValue>) {
     state.borrow_mut().set_touch(player, setting, value);
 }
 
-fn choose_touch(state: &SharedState, player: usize, setting: GeneratorField, edit: &Edit) {
+fn choose_touch(state: &SharedState, player: usize, setting: SettingId, edit: &Edit) {
     let value = match edit {
-        Edit::Choice(chosen) => plain::PlainValue::Text(chosen.clone()),
-        Edit::Number(number) => plain::PlainValue::Whole(*number),
+        Edit::Choice(chosen) => PlainValue::Text(chosen.clone()),
+        Edit::Number(number) => PlainValue::Whole(*number),
         _ => return,
     };
     set_touch(state, player, setting, Some(value));

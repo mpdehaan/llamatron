@@ -17,13 +17,13 @@ use llamatron_strings::{messages, synths};
 
 use super::double_field::double_field;
 use super::drummer_fields::drummer_fields;
-use super::marked_choice::MarkedChoice;
 use super::names::{from, job_name, listed, type_name};
 use super::state::TreeTab;
 use super::touch::MemberTouch;
 use super::tree::{NodeEntry, TreeRows};
 use super::SharedState;
 use crate::fields::field::{Clearing, Edit, Field};
+use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::question::Question;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
