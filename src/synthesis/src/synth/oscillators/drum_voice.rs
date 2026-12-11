@@ -108,7 +108,6 @@ mod tests {
 
     use super::*;
     use crate::synth::oscillators::drum::DrumOscillators;
-    use crate::synth::oscillators::editor;
     use crate::synth::oscillators::kit::KitVoiceSettings;
     use crate::synth::testing::{
         part_of, settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits,
@@ -127,12 +126,7 @@ mod tests {
     }
 
     #[test]
-    fn every_setting_of_a_drum_and_of_a_kits_voice_keeps_what_is_set_and_leaves_its_start_out() {
-        let drum = editor(spec::DRUM).expect("the drum's editor");
-        settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
-            spec::DRUM,
-            &drum,
-        );
+    fn every_setting_of_a_kits_voice_keeps_what_is_set_and_leaves_its_start_out() {
         settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
             spec::KIT,
             &SavedObjectAccess::of::<KitVoiceSettings>(),

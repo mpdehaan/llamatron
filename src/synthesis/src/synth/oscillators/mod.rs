@@ -38,7 +38,7 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::band::ColumnGroup;
 use llamatron_core::editing::column::Column;
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::tab::Tab;
@@ -275,6 +275,12 @@ fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
     vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![ColumnGroup { columns }] }]
 }
 
+/// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
+fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
+    let heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied();
+    ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(heading, entries)])
+}
+
 /// A column of a type's page under a heading, the part's own where it has none.
 fn column<O>(heading: Option<&str>, rows: Vec<SettingRow<O, ()>>) -> Column<O, ()> {
     let part_heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied().unwrap_or_default();
@@ -430,7 +436,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<sid::settings::SidOscillators>,
         tuning: tuned::<sid::settings::SidOscillators>,
         editor: Some(SavedObjectAccess::of::<sid::settings::SidOscillators>()),
-        names: None,
+        names: Some(sid::settings::SidOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -442,7 +448,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<pocket::settings::PocketOscillators>,
         tuning: tuned::<pocket::settings::PocketOscillators>,
         editor: Some(SavedObjectAccess::of::<pocket::settings::PocketOscillators>()),
-        names: None,
+        names: Some(pocket::settings::PocketOscillators::names),
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
@@ -454,7 +460,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         build: built::<oh3::settings::Oh3Oscillators>,
         tuning: tuned::<oh3::settings::Oh3Oscillators>,
         editor: Some(SavedObjectAccess::of::<oh3::settings::Oh3Oscillators>()),
-        names: None,
+        names: Some(oh3::settings::Oh3Oscillators::names),
         plays: Polyphony::OneVoice,
         range: Suitability::Bass,
         glide: GlideSupport::Offered,
@@ -836,6 +842,7 @@ mod tests {
     use super::*;
     use crate::dsp::testing::{RATE, TENTH_SECOND};
     use crate::synth::oscillators::testing::{crossings, played};
+    use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
     /// The most a wave's crossings may stray from its pitch's frequency.
     const CROSSINGS_STRAY: f64 = 2.0;
@@ -923,6 +930,18 @@ mod tests {
             stray: CROSSINGS_STRAY,
         });
         basic.into_iter().chain(pocket).chain(oh3).collect()
+    }
+
+    #[test]
+    fn every_oscillator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits()
+    {
+        for entry in REGISTRY.iter().filter(|entry| entry.names.is_some()) {
+            let editor =
+                entry.editor.expect("an oscillator type on declared settings has an editor");
+            settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                entry.name, &editor,
+            );
+        }
     }
 
     /// Every type's plain waves play at their note's frequency and within their bounds.

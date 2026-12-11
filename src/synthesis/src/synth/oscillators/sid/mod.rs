@@ -8,37 +8,50 @@ pub mod preset;
 pub mod settings;
 mod sound;
 
-use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::marks;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_strings::{marks, synths};
 
-use self::arpeggio::MOST_INTERVAL;
+use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub use self::sound::*;
-use super::{text, SidWave, DETUNE, FINE};
+use super::{text, SidWave};
 use crate::constants::spec;
-use crate::{Control, Layout, Part, Preset, Setting};
+use crate::{declared, Layout, Part};
 
-pub static WAVE: Setting = Setting::new(
+/// The pulse's width it starts on, in percent of a cycle: a square; and the half steps its second oscillator starts
+/// from the first: a fifth.
+const STARTING_PULSE_WIDTH: i64 = 50;
+const STARTING_INTERVAL: i64 = 7;
+
+pub static WAVE: SettingDeclaration<ChoiceKind<SidWave>> = SettingDeclaration::new(
     spec::WAVE,
     text::MSG_WAVE,
-    Control::choice(SidWave::WORDS, &text::MSG_SID_WAVE_NAMES),
-    Preset::Text(spec::PULSE),
-);
-pub static PULSE_WIDTH: Setting = Setting::percent(spec::PULSE_WIDTH, text::MSG_PULSE_WIDTH, 50);
-pub static RING_ON: Setting = Setting::off(spec::RING_ON, text::MSG_RING_ON);
-pub static SYNC_ON: Setting = Setting::off(spec::SYNC_ON, text::MSG_SYNC_ON);
-pub static INTERVAL: Setting = Setting::new(
+    ChoiceKind::named(text::MSG_SID_WAVE_NAMES),
+)
+.defaulting_to(SidWave::Pulse);
+pub static PULSE_WIDTH: SettingDeclaration<WholeKind> =
+    declared::percent(spec::PULSE_WIDTH, text::MSG_PULSE_WIDTH, STARTING_PULSE_WIDTH);
+pub static RING_ON: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(spec::RING_ON, text::MSG_RING_ON, FlagKind);
+pub static SYNC_ON: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(spec::SYNC_ON, text::MSG_SYNC_ON, FlagKind);
+pub static INTERVAL: SettingDeclaration<WholeKind> = declared::bounded(
     spec::INTERVAL,
     text::MSG_INTERVAL,
-    Control::bounded(-MOST_INTERVAL, MOST_INTERVAL, marks::MSG_SEMITONES_SHOWN),
-    Preset::Whole(7),
-);
-pub static ARPEGGIO: Setting =
-    Setting::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, Control::Arpeggio, Preset::List(&[]));
+    (-MOST_INTERVAL, MOST_INTERVAL),
+    marks::MSG_SEMITONES_SHOWN,
+)
+.defaulting_to(STARTING_INTERVAL);
+pub static ARPEGGIO: SettingDeclaration<ArpeggioKind> =
+    SettingDeclaration::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, ArpeggioKind)
+        .short(synths::MSG_ARPEGGIO_LABEL);
 
 pub static SID: Part = Part {
     name: spec::SID,
     shown_name: text::MSG_SID_NAME,
-    settings: &[&WAVE, &PULSE_WIDTH, &RING_ON, &SYNC_ON, &INTERVAL, &ARPEGGIO, &DETUNE, &FINE],
+    settings: &[],
     layout: Layout::Object,
     starts_on: &[],
     offers: super::ONE_OSCILLATOR,

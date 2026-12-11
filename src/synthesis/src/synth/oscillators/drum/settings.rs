@@ -6,13 +6,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::synths;
-use llamatron_strings::utils::pairs::lookup;
 
 use crate::constants::spec;
 use crate::settings::part_heading;
-use crate::synth::oscillators::drum_voice;
-use crate::synth::text::MSG_PART_HEADINGS;
+use crate::synth::oscillators::{drum_voice, oscillators_layout};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrumOscillators {
@@ -37,8 +34,7 @@ impl HasLayout for DrumOscillators {
     /// One tab of its voice, in a column headed as the oscillators' part: its Machine and Model, its Choke and Overlap,
     /// then its knobs.
     fn layout() -> ObjectLayout<DrumOscillators> {
-        let heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied();
-        ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(heading, drum_voice::entries())])
+        oscillators_layout(drum_voice::entries())
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

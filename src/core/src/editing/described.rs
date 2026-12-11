@@ -90,6 +90,7 @@ pub struct ObjectSetting<O, C = ()> {
     shows: Option<fn(&O) -> bool>,
     line: Option<CellLine>,
     measured: Option<fn(&O) -> f64>,
+    prompt: Option<String>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     above: Option<InheritedValue<O, C>>,
 }
@@ -118,6 +119,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             shows: None,
             line: None,
             measured: None,
+            prompt: None,
             offering: None,
             above: None,
         }
@@ -162,6 +164,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { measured: Some(measure), ..self }
     }
 
+    /// The entry, typed in a prompt under a title of its own, such as an arpeggio's steps.
+    pub fn prompted(self, title: String) -> ObjectSetting<O, C> {
+        ObjectSetting { prompt: Some(title), ..self }
+    }
+
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
     pub fn offering(self, choices: fn(&O, &C) -> Vec<ShownChoice>) -> ObjectSetting<O, C> {
         ObjectSetting { offering: Some(choices), ..self }
@@ -192,7 +199,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             control: self.control,
             format: self.format,
             measured: self.measured.map(|measure| -> Readout<O> { Box::new(measure) }),
-            prompt: None,
+            prompt: self.prompt.clone(),
             shown,
             locked: None,
             above: self
@@ -575,6 +582,14 @@ mod tests {
         let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         let measure = entry.row().measured.map(|measure| measure(&panel));
         assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
+    }
+
+    #[test]
+    fn a_prompted_rows_prompt_carries_its_title_and_a_row_not_prompted_has_none() {
+        let level = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL);
+        assert_eq!(level.row().prompt, None);
+        let prompted = level.prompted(PANEL_LABEL.to_string()).row();
+        assert_eq!(prompted.prompt.as_deref(), Some(PANEL_LABEL));
     }
 
     #[test]

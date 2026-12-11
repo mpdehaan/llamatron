@@ -100,8 +100,6 @@ pub enum Control {
     SidTime { highest: i64, milliseconds: &'static [i64] },
     /// A Rate in percent at the Speed of the setting of this key, shown with the hertz it gives there.
     Rate { speed: &'static str },
-    /// The half steps an arpeggio steps through, typed as a list of numbers.
-    Arpeggio,
     /// A value its tab draws with fields of its own, such as Basic's oscillators or a kit's voices.
     ByTab,
     /// A whole number from none to its highest drawn as a gauge, shown as the zone that it is in says.

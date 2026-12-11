@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the oscillators show: each setting's name, the names of the choices, the units and each type's name.
 
+use crate::constants::file_format::{ChipDirection, DutyWords};
 use crate::constants::spec;
 
 pub const MSG_OSC1_HEADING: &str = "OSC 1";
@@ -77,7 +78,12 @@ pub const MSG_FEEDBACK_ON: &str = "Feedback";
 pub const MSG_FEEDBACK: &str = "Feedback amount";
 pub const MSG_ASHEVILLE_NAME: &str = "Asheville";
 pub const MSG_WAVE: &str = "Wave";
-pub const MSG_SID_WAVE_NAMES: [&str; 4] = ["Triangle", "Saw", "Pulse", "Noise"];
+pub static MSG_SID_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::TRIANGLE, "Triangle"),
+    (spec::SAW, "Saw"),
+    (spec::PULSE, "Pulse"),
+    (spec::NOISE, "Noise"),
+];
 pub const MSG_PULSE_WIDTH: &str = "Pulse width";
 pub const MSG_RING_ON: &str = "Ring";
 pub const MSG_SYNC_ON: &str = "Sync";
@@ -85,11 +91,28 @@ pub const MSG_INTERVAL: &str = "Interval";
 pub const MSG_ARPEGGIO: &str = "Arpeggio";
 pub const MSG_SID_NAME: &str = "SID";
 pub const MSG_CHIP_VOICE: &str = "Voice";
-pub const MSG_POCKET_CHIP_VOICE_NAMES: [&str; 3] = ["Pulse", "Wave", "Noise"];
+pub static MSG_POCKET_CHIP_VOICE_NAMES: &[(&str, &str)] =
+    &[(spec::PULSE, "Pulse"), (spec::WAVE, "Wave"), (spec::NOISE, "Noise")];
 pub const MSG_DUTY: &str = "Duty";
 pub const MSG_POCKET_DUTY_NAMES: [&str; 4] = ["12.5%", "25%", "50%", "75%"];
+/// The chips' duties, noises and sweep directions, beside the words the file writes.
+pub static MSG_DUTY_NAMES: &[(&str, &str)] = &[
+    (DutyWords::EIGHTH, "12.5%"),
+    (DutyWords::QUARTER, "25%"),
+    (DutyWords::HALF, "50%"),
+    (DutyWords::THREE_QUARTERS, "75%"),
+];
+pub static MSG_NOISE_NAMES: &[(&str, &str)] = &[(spec::LONG, "Long"), (spec::SHORT, "Short")];
+pub static MSG_SWEEP_DIRECTION_NAMES: &[(&str, &str)] =
+    &[(ChipDirection::DOWN, "Down"), (ChipDirection::UP, "Up")];
 pub const MSG_WAVE_SHAPE: &str = "Wave shape";
-pub const MSG_POCKET_WAVE_SHAPE_NAMES: [&str; 5] = ["Triangle", "Saw", "Square", "Sine", "Organ"];
+pub static MSG_POCKET_WAVE_SHAPE_NAMES: &[(&str, &str)] = &[
+    (spec::TRIANGLE, "Triangle"),
+    (spec::SAW, "Saw"),
+    (spec::SQUARE, "Square"),
+    (spec::SINE, "Sine"),
+    (spec::ORGAN, "Organ"),
+];
 pub const MSG_NOISE: &str = "Noise";
 pub const MSG_POCKET_NOISE_NAMES: [&str; 2] = ["Long", "Short"];
 pub const MSG_SWEEP_PACE: &str = "Sweep pace";
@@ -98,7 +121,8 @@ pub const MSG_POCKET_SWEEP_DIRECTION_NAMES: [&str; 2] = ["Down", "Up"];
 pub const MSG_SWEEP_STEP: &str = "Sweep step";
 pub const MSG_POCKET_NAME: &str = "Pocket";
 pub const MSG_ACID_WAVE: &str = "Wave";
-pub const MSG_ACID_ACID_WAVE_NAMES: [&str; 2] = ["Saw", "Square"];
+pub static MSG_ACID_ACID_WAVE_NAMES: &[(&str, &str)] =
+    &[(spec::SAW, "Saw"), (spec::SQUARE, "Square")];
 pub const MSG_TUNING: &str = "Tuning";
 pub const MSG_ACID_NAME: &str = "Oh3";
 pub const MSG_MACHINE: &str = "Machine";

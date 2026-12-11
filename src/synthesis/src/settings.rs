@@ -166,7 +166,6 @@ impl Setting {
             }
             Control::Choice { .. } | Control::Steps { .. } => Hint::Chosen,
             Control::Toggle => Hint::Toggle,
-            Control::Arpeggio => Hint::Prompted,
             _ => Hint::Stepped,
         }
     }

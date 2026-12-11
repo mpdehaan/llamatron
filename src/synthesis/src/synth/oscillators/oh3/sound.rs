@@ -5,7 +5,10 @@
 //! couples it into the Diode filter, after Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license,
 //! whose constants were measured from the circuit.
 
+use llamatron_core::editing::described::HasSettings;
+
 use super::settings::{AcidWave, Oh3Oscillators};
+use super::{ACID_WAVE, TUNING};
 use crate::synth::oscillators::{
     frequency_of, read, tables, wrapped, CompiledOscillators, OnePoleHighpass, OscillatorState,
     Tables, TABLE_SIZE,
@@ -57,13 +60,13 @@ pub fn square_cycle(length: usize) -> Vec<f64> {
 /// Oh3's oscillator from its settings: Open303's saw or its shaped square, as band-limited tables, and its tuning in half
 /// steps.
 pub fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillators {
-    let cycle = match settings.wave() {
+    let cycle = match settings.get(&ACID_WAVE) {
         AcidWave::Saw => saw_cycle(TABLE_SIZE),
         AcidWave::Square => square_cycle(TABLE_SIZE),
     };
     CompiledOscillators::Acid {
         tables: tables::cycle_tables(&cycle, rate),
-        tuning: settings.tuning() as f64,
+        tuning: settings.get(&TUNING) as f64,
         rate,
     }
 }

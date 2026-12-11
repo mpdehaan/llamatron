@@ -179,18 +179,9 @@ pub(crate) fn values_of(kind: Control) -> Vec<Data> {
         }
         Control::Rate { .. } => vec![Data::Whole(0), Data::whole(MAX_PERCENT)],
         Control::Zoned { highest, .. } => vec![Data::Whole(0), Data::whole(highest)],
-        Control::Arpeggio => {
-            let octave_and_fifth = [OCTAVE_UP, FIFTH_UP].map(Data::Whole).to_vec();
-            vec![Data::List(Vec::new()), Data::List(octave_and_fifth)]
-        }
         Control::Part | Control::ByTab => Vec::new(),
     }
 }
-
-/// The half steps an arpeggio the tests try steps through besides the note: an octave up, then a fifth.
-const OCTAVE_UP: i128 = 12;
-
-const FIFTH_UP: i128 = 7;
 
 /// The sound a type of part is tried in: a synth whose other parts let the part be heard, such as a held envelope's
 /// sustain or a filter at a cutoff Env2 moves.
