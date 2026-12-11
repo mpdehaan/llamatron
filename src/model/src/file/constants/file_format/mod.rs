@@ -51,10 +51,10 @@ pub use scene::{
 };
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
-    OCTAVE_LABEL_CHOICES, OPEN_GENERATOR_TYPES,
+    OPEN_GENERATOR_TYPES,
 };
 pub use song::{
     LiveResponsivenessWords, MixerWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
-    STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
+    STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES,
 };
 pub use track::TrackWords;

@@ -21,8 +21,9 @@ pub mod showing;
 pub mod spectrum;
 pub mod warp;
 
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units;
-use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::choices::visualizer::Visualizer;
 #[cfg(test)]
 use llamatron_synthesis::constants::spec;
 
@@ -124,7 +125,7 @@ const BUILT: [&str; 5] =
 /// The modes built so far, by their names in a set file, in the order the visualizer key steps through them, the mode of
 /// modes last.
 pub fn ported_modes() -> Vec<&'static str> {
-    file_format::VISUALIZER_NAMES.iter().copied().filter(|name| BUILT.contains(name)).collect()
+    Visualizer::WORDS.iter().copied().filter(|name| BUILT.contains(name)).collect()
 }
 
 /// A new mode by its name in a set file, hidden naming the modes the set leaves out, which only the mode of modes heeds;
@@ -143,6 +144,7 @@ pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn VisualizerDrawing
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::file::constants::file_format;
     use llamatron_screen_reader::reader::Screen;
 
     use super::*;

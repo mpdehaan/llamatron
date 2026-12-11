@@ -19,7 +19,7 @@ use llamatron_model::objects::generators::shapes::ShapesSettings;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
-use llamatron_model::objects::{scene, track};
+use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
@@ -533,7 +533,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })?;
         let pattern = self.first_pattern()?;
-        let octave = pattern.first_octave().unwrap_or(setlist.default_octave());
+        let octave = pattern.first_octave().unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
         named
             .scale_at(octave)
             .map(Some)

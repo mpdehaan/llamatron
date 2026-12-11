@@ -20,7 +20,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
@@ -224,8 +224,7 @@ pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<Detail
         lines.push(plain(named(marks::MSG_DETAILS_GRAB, &[(fill::TRACK, track.as_str().into())])));
     }
     if let Some(action) = clip.own(&clip::FOLLOW_ACTION).map(ClosedSet::word) {
-        let default = setlist.default_follow_action();
-        if action != default {
+        if action != setlist.get(&setlist::DEFAULT_FOLLOW_ACTION).word() {
             let shown = lookup(FOLLOW_ACTION_NAMES, &action).copied().unwrap_or(action);
             lines.push(plain(named(marks::MSG_DETAILS_ADVANCE, &[(fill::ACTION, shown.into())])));
         }

@@ -5,8 +5,8 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
+use llamatron_model::objects::scene::{self, Scene};
+use llamatron_model::objects::setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 
@@ -181,8 +181,14 @@ impl<'a> SongRealizer<'a> {
             length = length + own;
         }
         let bar = self.time_signature.bar_length();
-        let play =
-            RampedPlay { base, ramp_in, ramp_out, length, bar, step: self.setlist.step_size() };
+        let play = RampedPlay {
+            base,
+            ramp_in,
+            ramp_out,
+            length,
+            bar,
+            step: self.setlist.get(&setlist::STEP_SIZE),
+        };
         let tempos = play.tempos();
         let (start, end) = here;
         let before = tempos

@@ -45,8 +45,6 @@ impl OctaveLabelsWords {
     pub const LLAMATRON: &'static str = "llamatron";
 }
 
-pub static OCTAVE_LABEL_CHOICES: &[&str] = &["live", "llamatron"];
-
 pub const LIVE_OCTAVE_OFFSET: i64 = 2;
 
 pub struct FileLayout;

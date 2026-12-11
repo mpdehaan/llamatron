@@ -30,10 +30,11 @@ impl StepLengthKind {
 
 impl ValueKind for StepLengthKind {
     type Value = Rational;
-    type Default = ();
+    /// A length as a file writes it, such as a sixteenth.
+    type Default = &'static str;
 
-    fn default_value(&self, _default: ()) -> Rational {
-        self.kind_default()
+    fn default_value(&self, default: &'static str) -> Rational {
+        Rational::parse(default).unwrap_or_else(|_| self.kind_default())
     }
 
     fn kind_default(&self) -> Rational {
@@ -50,8 +51,9 @@ impl ValueKind for StepLengthKind {
         Data::text(&value.to_string())
     }
 
+    /// The length as a page types or picks it.
     fn to_plain(&self, value: &Rational) -> PlainValue {
-        value.to_plain()
+        PlainValue::Text(value.to_string())
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Rational> {

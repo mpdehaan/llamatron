@@ -7,10 +7,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{PatternRowWords, LIVE_OCTAVE_OFFSET};
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::objects::song;
+use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
@@ -119,17 +119,13 @@ impl PatternEditor {
             .unwrap_or("");
         let octave = value(roll.pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_i64);
         let setlist = app.document.setlist();
-        let offset = if setlist.octave_labels() == file_format::OctaveLabelsWords::LIVE {
-            LIVE_OCTAVE_OFFSET
-        } else {
-            0
-        };
+        let offset = setlist.get(&setlist::OCTAVE_LABELS).octave_offset();
         if roll.pattern.is_drum() {
-            let octave = octave.unwrap_or(setlist.default_drum_octave());
+            let octave = octave.unwrap_or(setlist.get(&setlist::DEFAULT_DRUM_OCTAVE));
             return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));
         }
         let scale = scale?;
-        let octave = octave.unwrap_or(setlist.default_octave());
+        let octave = octave.unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
         let half_steps = scale_half_steps(setlist, scale);
         let degree = degree.as_i64()?;
         let (octaves_up, place) = (

@@ -21,7 +21,7 @@ use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
 use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::{self, Item, Setlist};
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -412,7 +412,7 @@ impl ImportedSongBuilder<'_> {
 
     /// The patterns the song adds by name, how many it shares with the set instead, and every pattern's name.
     fn patterns(&self, track_names: &[String]) -> (Named, i64, Vec<(CutPattern, String)>) {
-        let set_step_size = self.setlist.step_size();
+        let set_step_size = self.setlist.get(&setlist::STEP_SIZE);
         let existing = self.existing_patterns();
         let mut shared = 0;
         let mut taken: Vec<String> = self

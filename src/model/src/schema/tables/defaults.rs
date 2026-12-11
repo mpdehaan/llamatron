@@ -9,8 +9,6 @@ pub const DEFAULT_STEP_SIZE: &str = "1/16";
 pub const DEFAULT_TIME_SIGNATURE: &str = "4/4";
 pub const DEFAULT_OCTAVE: i64 = 5;
 pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
-pub const DEFAULT_OCTAVE_LABELS: &str = file_format::OctaveLabelsWords::LIVE;
-pub const DEFAULT_FOLLOW_ACTION: &str = file_format::FollowActionWords::WITH_SCENE;
 pub const KEYSWITCH_VELOCITY: i64 = 100;
 pub const DEFAULT_VELOCITY: i64 = 127;
 /// The General MIDI sound a melodic instrument starts on when FluidSynth is chosen, the Acoustic Grand Piano, so that it
@@ -27,6 +25,5 @@ pub const DEFAULT_TRANSPOSE: i64 = 0;
 pub const DEFAULT_GROOVE: &str = GrooveWords::NO_GROOVE;
 /// The middle of the stereo field, where an instrument stands unless its Pan says.
 use crate::file::constants::file_format::GrooveWords;
-use crate::file::constants::file_format;
 use crate::objects::clip::constants::morph_styles;
 pub const DEFAULT_PAN: i64 = 50;

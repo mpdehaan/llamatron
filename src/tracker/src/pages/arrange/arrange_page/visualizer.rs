@@ -4,7 +4,8 @@
 //! Shows a visualizer over Arrange's clips, and steps through the visualizers.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::song;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::{setlist, song};
 use llamatron_strings::messages;
 
 use super::{ArrangePage, CLIP_AREA_LEFT};
@@ -20,7 +21,7 @@ use crate::widgets::Widget;
 
 impl ArrangePage {
     pub(super) fn visible_modes(app: &App) -> Vec<&'static str> {
-        let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
+        let hidden = app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -32,14 +33,14 @@ impl ArrangePage {
         let set = app.document.setlist();
         let chosen = song
             .own(&song::VISUALIZER)
-            .map(str::to_string)
-            .or_else(|| set.visualizer())
+            .or_else(|| set.own(&setlist::VISUALIZER))
+            .map(ClosedSet::word)
             .and_then(|name| shown.iter().find(|mode| **mode == name).copied());
         chosen.or_else(|| shown.first().copied())
     }
 
     pub fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = app.document.setlist().hidden_visualizers().unwrap_or_default();
+        let hidden = app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
         *self.visualizer.borrow_mut() = RunningVisualizer::of(mode, &hidden);
     }
 

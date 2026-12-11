@@ -12,7 +12,6 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
@@ -21,15 +20,12 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks};
 
 use super::Song;
-use crate::file::constants::file_format::{
-    SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES, VISUALIZER_NAMES,
-};
+use crate::file::constants::file_format::{SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
+use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
-use crate::objects::row_choices::{
-    groove_choices, plain_choices, scale_choices, visualizer_choices,
-};
+use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::schema::tables::defaults::{DEFAULT_GROOVE, DEFAULT_TEMPO};
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
@@ -83,10 +79,10 @@ pub static LIVE_RESPONSIVENESS: SettingDeclaration<ChoiceKind<LiveResponsiveness
     .defaulting_to(LiveResponsiveness::NextBar)
     .refused_with(errors::ERR_BAD_LIVE_RESPONSIVENESS);
 /// The visualizer Arrange shows for it; the set's where it is left out.
-pub static VISUALIZER: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+pub static VISUALIZER: SettingDeclaration<ChoiceKind<Visualizer>> = SettingDeclaration::optional(
     SongWords::VISUALIZER,
     labels::MSG_VISUALIZER_LABEL,
-    WordListKind::as_written(VISUALIZER_NAMES),
+    ChoiceKind::named(VISUALIZER_NAMES),
 );
 /// The track whose instrument plays the notes a page previews; the page chooses where it is left out.
 pub static PREVIEW_INSTRUMENT: SettingDeclaration<CheckedKind<String>> =
@@ -161,7 +157,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             })
             .offering(subgenres),
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
-            ObjectSetting::of(&VISUALIZER).offering(visualizers),
+            ObjectSetting::of(&VISUALIZER),
             ObjectSetting::of(&PREVIEW_INSTRUMENT).offering(tracks),
             ObjectSetting::of(&WIZARD),
             ObjectSetting::of(&MIXERS),
@@ -201,10 +197,6 @@ fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
     let genre = song.own(&GENRE);
     let found = SUBGENRES.iter().find(|(found, _)| Some(*found) == genre.as_deref());
     plain_choices(found.map_or(&[], |(_, subgenres)| subgenres))
-}
-
-fn visualizers(_song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
-    visualizer_choices()
 }
 
 /// The song's tracks, in the file's order.

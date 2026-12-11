@@ -32,7 +32,7 @@ use crate::objects::scene;
 pub use crate::objects::scene::{
     ARTICULATE, CHAINS, DENSITY, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
-use crate::objects::setlist::Setlist;
+use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_kind::TrackKind;
 use crate::schema::tables::defaults::DEFAULT_REPEAT;
@@ -217,7 +217,7 @@ fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 }
 
 fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
-    PlainValue::Text(around.set.default_follow_action())
+    PlainValue::Text(around.set.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string())
 }
 
 /// The scene's scale, else the song's, else no scale.

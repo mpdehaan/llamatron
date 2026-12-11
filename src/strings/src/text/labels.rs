@@ -500,6 +500,11 @@ pub const MSG_BUILT_INS_LABEL: &str = "Built-in generators";
 pub const MSG_WIZARD_CHOICES_LABEL: &str = "Wizard choices";
 pub const MSG_MIXERS_LABEL: &str = "Mixers";
 pub const MSG_MASTER_LABEL: &str = "Master";
+/// The settings of a set no page shows: the version that wrote it, whether it plays in real time, and the Generators
+/// page's order.
+pub const MSG_VERSION_LABEL: &str = "Version";
+pub const MSG_REAL_TIME_LABEL: &str = "Real time";
+pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";

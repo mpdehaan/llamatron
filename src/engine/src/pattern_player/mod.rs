@@ -25,7 +25,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
@@ -280,8 +280,8 @@ impl<'a> PatternPlayer<'a> {
             transpose: track.transpose(),
             default_velocity: song.default_velocity_of(track),
             accent: song.accent_of(track),
-            default_octave: setlist.default_octave(),
-            default_drum_octave: setlist.default_drum_octave(),
+            default_octave: setlist.get(&setlist::DEFAULT_OCTAVE),
+            default_drum_octave: setlist.get(&setlist::DEFAULT_DRUM_OCTAVE),
             kit_notes: KitNotes::of(song, track),
         }
     }

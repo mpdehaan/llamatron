@@ -157,55 +157,6 @@ pub enum Nearest {
 
 pub static CHAIN: &[Setting] = &[];
 
-/// The description of a plain text setting, for a key whose own description is not found.
-pub static TEXT_DESCRIBED: Described = Described::Text { error: errors::ERR_NOT_TEXT };
-
-pub static SETLIST: &[Setting] = &[
-    Setting::checked(file_format::SetlistWords::VERSION, Check::Version),
-    Setting::text(file_format::SetlistWords::TITLE, errors::ERR_NOT_TEXT),
-    Setting::text(file_format::SetlistWords::AUTHOR, errors::ERR_NOT_TEXT),
-    Setting::text(file_format::SetlistWords::DESCRIPTION, errors::ERR_NOT_TEXT),
-    Setting::text(file_format::SetlistWords::NOTES, errors::ERR_NOT_TEXT),
-    Setting {
-        name: file_format::SetlistWords::STEP_SIZE,
-        described: Described::TimeLength { most: (4, 1), blank_allowed: false },
-    },
-    Setting::whole(
-        file_format::SetlistWords::DEFAULT_OCTAVE,
-        limits::MIN_OCTAVE,
-        limits::MAX_OCTAVE,
-        errors::ERR_NOTE_BAD_OCTAVE,
-    ),
-    Setting::whole(
-        file_format::SetlistWords::DEFAULT_DRUM_OCTAVE,
-        limits::MIN_OCTAVE,
-        limits::MAX_OCTAVE,
-        errors::ERR_NOTE_BAD_OCTAVE,
-    ),
-    Setting::choice(
-        file_format::SetlistWords::OCTAVE_LABELS,
-        &[
-            Plain::Text(file_format::OctaveLabelsWords::LIVE),
-            Plain::Text(file_format::OctaveLabelsWords::LLAMATRON),
-        ],
-        errors::ERR_SONG_BAD_OCTAVE_LABELS,
-    ),
-    Setting::choice(
-        file_format::SetlistWords::DEFAULT_FOLLOW_ACTION,
-        &[
-            Plain::Text(file_format::FollowActionWords::WITH_SCENE),
-            Plain::Text(file_format::FollowActionWords::NEXT),
-            Plain::Text(file_format::FollowActionWords::OFF),
-        ],
-        errors::ERR_BAD_DEFAULT_FOLLOW_ACTION,
-    ),
-    Setting::flag(file_format::SetlistWords::REAL_TIME, errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE),
-    Setting::checked(file_format::SetlistWords::VISUALIZER, Check::Anything),
-    Setting::checked(file_format::SetlistWords::HIDDEN_VISUALIZERS, Check::Anything),
-    Setting::checked(file_format::SetlistWords::GENERATOR_ORDER, Check::Anything),
-    Setting::flag(file_format::SetlistWords::PROTECTED, errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE),
-];
-
 pub static ARP_SETTINGS: &[Setting] = &[
     Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
     Setting::checked(generators::STEP, Check::TimeLength),

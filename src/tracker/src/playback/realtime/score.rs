@@ -20,7 +20,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 
 #[cfg(test)]
@@ -109,7 +109,7 @@ impl PlayableSong {
             bar: song.get(&song::TIME_SIGNATURE).bar_length().to_float(),
             routes: routes.to_vec(),
             draw_lights: Vec::new(),
-            default_action: setlist.default_follow_action(),
+            default_action: setlist.get(&setlist::DEFAULT_FOLLOW_ACTION).word().to_string(),
         };
         let mut song_start = 0.0;
         for (index, scene) in song.scenes().iter().enumerate() {

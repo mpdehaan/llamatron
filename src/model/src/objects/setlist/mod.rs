@@ -6,40 +6,44 @@
 //! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
-pub mod rows;
+pub mod settings;
+#[cfg(test)]
+mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::constants::file_format::{
-    FileLayout, SetSectionWords, SetlistWords, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+pub use self::settings::{
+    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DESCRIPTION,
+    GENERATOR_ORDER, HIDDEN_VISUALIZERS, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME, STEP_SIZE,
+    TITLE, VERSION, VISUALIZER,
 };
-use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
+use crate::file::constants::file_format::{FileLayout, SetSectionWords};
+use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
+use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::{generator_setting_table, GeneratorSettings};
-use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
+use crate::objects::holder::SongFileError;
 use crate::objects::instrument::Instrument;
 use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{Chain, Groove, NamedScale};
 use crate::objects::named_list::{copy_named, move_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
-use crate::objects::pattern::{Pattern, GROUP, STEP_SIZE};
+use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::Song;
 use crate::objects::track_kind::TrackKind;
-use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::tables::limits::MAX_STEP_SIZE;
-use crate::schema::tables::settings::{Described, SETLIST, TEXT_DESCRIBED};
-use crate::schema::validation::{written_length, InvalidValue, KnownNames};
+use crate::schema::validation::{InvalidValue, KnownNames};
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -85,7 +89,7 @@ impl NamedItems {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Setlist {
-    settings: Holder,
+    settings: Settings,
     sections: Vec<NamedItems>,
 }
 
@@ -101,20 +105,15 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
-/// A visualizer as stored: the value where it names a visualizer, else nothing.
-fn sensible_visualizer(value: Option<Data>) -> Option<Data> {
-    value.filter(|value| value.as_str().is_some_and(|name| VISUALIZER_NAMES.contains(&name)))
-}
-
-/// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.
-fn sensible_hidden_visualizers(value: Option<&Data>) -> Option<Data> {
-    let names = value.and_then(Data::as_list).unwrap_or(&[]).to_vec();
-    let kept: Vec<Data> = VISUALIZER_NAMES
-        .iter()
-        .map(|name| Data::text(name))
-        .filter(|name| names.contains(name))
-        .collect();
-    (!kept.is_empty()).then_some(Data::List(kept))
+/// The set's settings read from a file's data, its hidden visualizers put in the visualizers' order and its Generators
+/// page's order keeping only the steps it can name.
+fn settings_read(data: &Data) -> Settings {
+    let mut set = Setlist::of(Setlist::layout().settings_of(data));
+    let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
+    // Each is a list its setting takes, made sensible.
+    let _ = set.set(&GENERATOR_ORDER, order);
+    let _ = set.set_hidden_visualizers(set.own(&HIDDEN_VISUALIZERS));
+    set.settings
 }
 
 /// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
@@ -174,27 +173,8 @@ impl Setlist {
             return Err(SongFileError::plain(errors::ERR_NOT_A_SETLIST.to_string()));
         }
         let sections = setlist_sections();
-        let data = passed_over(&data, &|name| {
-            in_table(SETLIST, name)
-                || sections.contains(&name)
-                || name == OPEN_GENERATOR_TYPES
-                || name == GENERATORS_OF_UNKNOWN_KIND
-        });
-        let mut settings = Holder::read(SETLIST, &data, None, &[]);
-        settings.put(
-            SetlistWords::VISUALIZER,
-            sensible_visualizer(settings.get(SetlistWords::VISUALIZER).cloned()),
-        );
-        settings.put(
-            SetlistWords::HIDDEN_VISUALIZERS,
-            sensible_hidden_visualizers(settings.get(SetlistWords::HIDDEN_VISUALIZERS)),
-        );
-        settings.put(
-            SetlistWords::GENERATOR_ORDER,
-            sensible_generator_order(settings.get(SetlistWords::GENERATOR_ORDER)),
-        );
         let mut setlist = Setlist {
-            settings,
+            settings: settings_read(&data),
             sections: sections.iter().map(|section| NamedItems { section, items: None }).collect(),
         };
         for place in 0..sections.len() {
@@ -240,10 +220,6 @@ impl Setlist {
 
     fn section(&self, section: &str) -> Option<&NamedItems> {
         self.sections.iter().find(|items| items.section == section)
-    }
-
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
     }
 
     /// A section's items by name, in order; none for a section the file left out.
@@ -420,13 +396,14 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistWords::GENERATOR_ORDER) {
+        self.settings.change(&GENERATOR_ORDER, |order| {
+            let Data::List(order) = order else { return };
             let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
             order.retain(|each| *each != step(new));
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
                 order.insert(place + 1, step(new));
             }
-        }
+        });
     }
 
     /// Takes an item out of a section; a generator or a chain goes out of every chain's steps and every song's lists of
@@ -491,11 +468,12 @@ impl Setlist {
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
     fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistWords::GENERATOR_ORDER) {
+        self.settings.change(&GENERATOR_ORDER, |order| {
+            let Data::List(order) = order else { return };
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
             }
-        }
+        });
         for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.follow_rename(kind, rename);
@@ -531,7 +509,9 @@ impl Setlist {
 
     /// The set's data as the objects write it: its settings, then each section the file had.
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written_without(&self.names_at_default());
+        let named = |(name, value): (&str, Data)| (Data::text(name), value);
+        let mut pairs: Vec<(Data, Data)> =
+            Setlist::layout().written(&self.settings).into_iter().map(named).collect();
         for section in &self.sections {
             if let Some(items) = section.items.as_ref().filter(|items| !items.is_empty()) {
                 pairs.push((
@@ -653,32 +633,9 @@ impl Setlist {
         Some(track.own_instrument())
     }
 
-    /// How long each step of a pattern is, as the set writes it; None where the file leaves it out.
-    pub fn own_step_size(&self) -> Option<String> {
-        self.text(SetlistWords::STEP_SIZE)
-    }
-
-    /// How long each step of a pattern is, as the File page shows it: the set's own, else the default.
-    pub fn step_size_name(&self) -> String {
-        self.own_step_size().unwrap_or_else(|| defaults::DEFAULT_STEP_SIZE.to_string())
-    }
-
-    pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::STEP_SIZE, Data::optional_text(size))
-    }
-
-    pub fn step_size(&self) -> Rational {
-        let written = self
-            .stored_value(SetlistWords::STEP_SIZE)
-            .cloned()
-            .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
-        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
-            .unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
-    }
-
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern.own(&STEP_SIZE).unwrap_or_else(|| self.step_size())
+        pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
@@ -686,268 +643,21 @@ impl Setlist {
         Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)
     }
 
-    /// The octave a melodic note is entered in; None where the file leaves it out.
-    pub fn own_default_octave(&self) -> Option<i64> {
-        self.whole(SetlistWords::DEFAULT_OCTAVE)
-    }
-
-    pub fn default_octave(&self) -> i64 {
-        self.own_default_octave().unwrap_or(defaults::DEFAULT_OCTAVE)
-    }
-
-    pub fn set_default_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistWords::DEFAULT_OCTAVE, Data::optional_whole(octave))
-    }
-
-    /// The octave a drum note is entered in; None where the file leaves it out.
-    pub fn own_default_drum_octave(&self) -> Option<i64> {
-        self.whole(SetlistWords::DEFAULT_DRUM_OCTAVE)
-    }
-
-    pub fn default_drum_octave(&self) -> i64 {
-        self.own_default_drum_octave().unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
-    }
-
-    pub fn set_default_drum_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistWords::DEFAULT_DRUM_OCTAVE, Data::optional_whole(octave))
-    }
-
-    pub fn title(&self) -> Option<String> {
-        self.text(SetlistWords::TITLE)
-    }
-
-    pub fn set_title(&mut self, title: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::TITLE, Data::optional_text(title))
-    }
-
-    pub fn author(&self) -> Option<String> {
-        self.text(SetlistWords::AUTHOR)
-    }
-
-    pub fn set_author(&mut self, author: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::AUTHOR, Data::optional_text(author))
-    }
-
-    pub fn description(&self) -> Option<String> {
-        self.text(SetlistWords::DESCRIPTION)
-    }
-
-    pub fn set_description(&mut self, description: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::DESCRIPTION, Data::optional_text(description))
-    }
-
-    /// The set's Notes, as one text of lines.
-    pub fn notes(&self) -> Option<String> {
-        self.text(SetlistWords::NOTES)
-    }
-
-    pub fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::NOTES, Data::optional_text(notes))
-    }
-
-    /// Whether a save under another name is kept from the set's own file; None where the file leaves it out.
-    pub fn own_protected(&self) -> Option<bool> {
-        match self.stored_value(SetlistWords::PROTECTED)? {
-            Data::Bool(flag) => Some(*flag),
-            _ => None,
-        }
-    }
-
-    pub fn is_protected(&self) -> bool {
-        self.own_protected() == Some(true)
-    }
-
-    pub fn set_protected(&mut self, protected: Option<bool>) -> Result<(), Refusal> {
-        self.put(SetlistWords::PROTECTED, protected.map(Data::Bool))
-    }
-
-    /// How octaves are numbered on the pages; None where the file leaves it out.
-    pub fn own_octave_labels(&self) -> Option<String> {
-        self.text(SetlistWords::OCTAVE_LABELS)
-    }
-
-    pub fn octave_labels(&self) -> String {
-        self.own_octave_labels().unwrap_or_else(|| defaults::DEFAULT_OCTAVE_LABELS.to_string())
-    }
-
-    pub fn set_octave_labels(&mut self, labels: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::OCTAVE_LABELS, Data::optional_text(labels))
-    }
-
-    /// The visualizer Arrange shows where a song chooses none.
-    pub fn visualizer(&self) -> Option<String> {
-        self.text(SetlistWords::VISUALIZER)
-    }
-
-    /// Stores a visualizer by its name, or nothing where the name is not a visualizer's.
-    pub fn set_visualizer(&mut self, visualizer: Option<String>) -> Result<(), Refusal> {
-        let known = sensible_visualizer(Data::optional_text(visualizer));
-        self.put(SetlistWords::VISUALIZER, known)
-    }
-
-    /// The visualizers Arrange leaves out, in the visualizers' own order; None where it leaves out none.
-    pub fn hidden_visualizers(&self) -> Option<Vec<String>> {
-        self.stored_value(SetlistWords::HIDDEN_VISUALIZERS)
-            .and_then(Data::as_list)
-            .map(|names| names.iter().filter_map(Data::as_text).collect())
-    }
-
-    /// Stores the visualizers to leave out, each a visualizer's name, in the visualizers' own order.
+    /// Stores the visualizers to leave out, each a visualizer's word, in the visualizers' own order; the setting left
+    /// out where they name none.
     pub fn set_hidden_visualizers(&mut self, names: Option<Vec<String>>) -> Result<(), Refusal> {
-        let listed = Data::listed(names);
-        self.put(SetlistWords::HIDDEN_VISUALIZERS, sensible_hidden_visualizers(listed.as_ref()))
+        let names = names.unwrap_or_default();
+        let kept: Vec<String> = Visualizer::ALL
+            .iter()
+            .map(|visualizer| visualizer.word().to_string())
+            .filter(|word| names.contains(word))
+            .collect();
+        self.set(&HIDDEN_VISUALIZERS, Some(kept).filter(|kept| !kept.is_empty()))
     }
 
-    /// What a clip does when it ends where it says nothing; None where the file leaves it out.
-    pub fn own_default_follow_action(&self) -> Option<String> {
-        self.text(SetlistWords::DEFAULT_FOLLOW_ACTION)
-    }
-
-    pub fn default_follow_action(&self) -> String {
-        self.own_default_follow_action()
-            .unwrap_or_else(|| defaults::DEFAULT_FOLLOW_ACTION.to_string())
-    }
-
-    pub fn set_default_follow_action(&mut self, action: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistWords::DEFAULT_FOLLOW_ACTION, Data::optional_text(action))
-    }
-
-    fn text(&self, name: &str) -> Option<String> {
-        self.stored_value(name).and_then(Data::as_text)
-    }
-
-    fn whole(&self, name: &str) -> Option<i64> {
-        self.stored_value(name).and_then(Data::as_i64)
-    }
-
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
-    }
-}
-
-/// The step size a set falls back on where its own cannot be read, a sixteenth.
-const FALLBACK_STEP_DENOMINATOR: i128 = 16;
-
-/// Every field of the setlist, in the order the enum lists them.
-const EVERY_FIELD: [SetField; 12] = [
-    SetField::Author,
-    SetField::DefaultDrumOctave,
-    SetField::DefaultFollowAction,
-    SetField::DefaultOctave,
-    SetField::Description,
-    SetField::HiddenVisualizers,
-    SetField::Notes,
-    SetField::OctaveLabels,
-    SetField::Protected,
-    SetField::StepSize,
-    SetField::Title,
-    SetField::Visualizer,
-];
-
-/// A typed key for each of the set's settings that the File page shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SetField {
-    Author,
-    DefaultDrumOctave,
-    DefaultFollowAction,
-    DefaultOctave,
-    Description,
-    HiddenVisualizers,
-    Notes,
-    OctaveLabels,
-    Protected,
-    StepSize,
-    Title,
-    Visualizer,
-}
-
-impl SetField {
-    /// The setting's value through the set's own getters and setter.
-    pub fn value(self) -> ValueAccess<Setlist> {
-        match self {
-            SetField::Author => ValueAccess::held(Setlist::author, Setlist::set_author),
-            SetField::DefaultDrumOctave => ValueAccess::of(
-                Setlist::own_default_drum_octave,
-                Setlist::set_default_drum_octave,
-                Setlist::default_drum_octave,
-            ),
-            SetField::DefaultFollowAction => ValueAccess::of(
-                Setlist::own_default_follow_action,
-                Setlist::set_default_follow_action,
-                Setlist::default_follow_action,
-            ),
-            SetField::DefaultOctave => ValueAccess::of(
-                Setlist::own_default_octave,
-                Setlist::set_default_octave,
-                Setlist::default_octave,
-            ),
-            SetField::Description => {
-                ValueAccess::held(Setlist::description, Setlist::set_description)
-            }
-            SetField::HiddenVisualizers => {
-                ValueAccess::held(Setlist::hidden_visualizers, Setlist::set_hidden_visualizers)
-            }
-            SetField::Notes => ValueAccess::held(Setlist::notes, Setlist::set_notes),
-            SetField::OctaveLabels => ValueAccess::of(
-                Setlist::own_octave_labels,
-                Setlist::set_octave_labels,
-                Setlist::octave_labels,
-            ),
-            SetField::Protected => ValueAccess::of(
-                Setlist::own_protected,
-                Setlist::set_protected,
-                Setlist::is_protected,
-            ),
-            SetField::StepSize => ValueAccess::of(
-                Setlist::own_step_size,
-                Setlist::set_step_size,
-                Setlist::step_size_name,
-            ),
-            SetField::Title => ValueAccess::held(Setlist::title, Setlist::set_title),
-            SetField::Visualizer => ValueAccess::held(Setlist::visualizer, Setlist::set_visualizer),
-        }
-    }
-
-    /// What the schema says of the setting: its kind, its limits and its choices.
-    pub fn described(self) -> &'static Described {
-        let name = self.file_name();
-        let found = SETLIST.iter().find(|setting| setting.name == name);
-        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
-    }
-
-    fn file_name(self) -> &'static str {
-        match self {
-            SetField::Author => SetlistWords::AUTHOR,
-            SetField::DefaultDrumOctave => SetlistWords::DEFAULT_DRUM_OCTAVE,
-            SetField::DefaultFollowAction => SetlistWords::DEFAULT_FOLLOW_ACTION,
-            SetField::DefaultOctave => SetlistWords::DEFAULT_OCTAVE,
-            SetField::Description => SetlistWords::DESCRIPTION,
-            SetField::HiddenVisualizers => SetlistWords::HIDDEN_VISUALIZERS,
-            SetField::Notes => SetlistWords::NOTES,
-            SetField::OctaveLabels => SetlistWords::OCTAVE_LABELS,
-            SetField::Protected => SetlistWords::PROTECTED,
-            SetField::StepSize => SetlistWords::STEP_SIZE,
-            SetField::Title => SetlistWords::TITLE,
-            SetField::Visualizer => SetlistWords::VISUALIZER,
-        }
-    }
-}
-
-impl Setlist {
     /// A copy holding only the set's own settings, none of what it holds under it, for working out what
     /// its settings play: no setting's default depends on what it holds.
     pub fn with_settings_only(&self) -> Setlist {
-        Setlist { settings: self.settings.clone(), sections: Vec::new() }
-    }
-
-    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
-    /// its settings alone, whose defaults its children do not change.
-    fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = self.with_settings_only();
-        EVERY_FIELD
-            .iter()
-            .filter(|field| field.value().is_at_default(&settings_only))
-            .map(|field| field.file_name())
-            .collect()
+        Setlist::of(self.settings.clone())
     }
 }

@@ -28,7 +28,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
-use llamatron_model::objects::setlist::{Item, Setlist};
+use llamatron_model::objects::setlist::{self, Item, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::values::time_signature::TimeSignature;
@@ -508,7 +508,7 @@ impl<'a> SongRealizer<'a> {
             );
             let pattern_step = pattern
                 .map(|pattern| self.setlist.pattern_step_size(pattern))
-                .unwrap_or(self.setlist.step_size());
+                .unwrap_or(self.setlist.get(&setlist::STEP_SIZE));
             let offset = self.run_offset(scene, step.restart())?;
             rows.extend(MovingRow::of(&step.settings, pattern_step, bar, offset)?);
         }

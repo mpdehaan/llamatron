@@ -20,6 +20,7 @@ use crate::objects::named::{Groove, NamedScale};
 use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::pattern::Pattern;
 use crate::objects::scene::Scene;
+use crate::objects::setlist::Setlist;
 use crate::objects::song::draw_settings::SLOTS;
 use crate::objects::song::{Draw, Song};
 use crate::objects::track::Track;
@@ -189,6 +190,14 @@ fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits(
     let rows = NamedKeyswitch::layout().rows();
     let filing = Filing { read: NamedKeyswitch::from_data, written: NamedKeyswitch::slot_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
+}
+
+#[test]
+fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
+    let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
+    let new = Setlist::empty().expect("an empty set");
+    let rows = Setlist::layout().rows();
+    walk_every_setting(&new, None, &rows, &Filing { read, written: Setlist::to_data });
 }
 
 #[test]

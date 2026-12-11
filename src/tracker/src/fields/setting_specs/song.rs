@@ -255,7 +255,7 @@ fn clear_visualizer(app: &mut App) {
 }
 
 fn visualizer_field(app: &App, _song: &SongRef) -> Field {
-    let visualizer = app.document.song().own(&song::VISUALIZER);
+    let visualizer = app.document.song().own(&song::VISUALIZER).map(|visualizer| visualizer.word());
     let first = labels::MSG_SETS_VISUALIZER_CHOICE;
     let mut choices = vec![first.to_string()];
     let mut names = vec![first.to_string()];

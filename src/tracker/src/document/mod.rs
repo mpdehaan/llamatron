@@ -18,6 +18,7 @@ pub mod uses;
 use std::path::{Path, PathBuf};
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
@@ -25,7 +26,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::{errors, messages};
 
@@ -111,16 +112,18 @@ impl Document {
     }
 
     pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
-        if self.setlist.is_protected() && self.path.as_deref().is_some_and(|own| own != path) {
+        if self.setlist.get(&setlist::PROTECTED)
+            && self.path.as_deref().is_some_and(|own| own != path)
+        {
             // Taking the protection out is always allowed.
-            let _ = self.setlist.set_protected(None);
+            let _ = self.setlist.set(&setlist::PROTECTED, None);
         }
         self.save(path)
     }
 
     pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
         let path = path.or(self.path.as_deref());
-        self.setlist.is_protected()
+        self.setlist.get(&setlist::PROTECTED)
             && path.is_some()
             && path == self.path.as_deref()
             && path.is_some_and(Path::exists)

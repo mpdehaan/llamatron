@@ -606,7 +606,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             }
             return self.number_field(Some(lowest), Some(highest));
         }
+        let is_typed = facts.is_some_and(|facts| facts.control == ControlKind::Typed);
         match self.schema {
+            None if is_typed => self.text_field(),
             Some(Described::Flag { .. }) => self.toggle_field(),
             Some(Described::Text { .. }) => self.text_field(),
             Some(Described::WholeNumber { lowest, highest, .. }) => {

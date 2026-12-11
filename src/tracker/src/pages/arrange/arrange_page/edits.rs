@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
-use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_kind::TrackKind;
@@ -58,7 +58,7 @@ pub(super) fn confirm_delete(
 
 pub fn new_pattern_steps(app: &App) -> i64 {
     let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
-        / app.document.setlist().step_size();
+        / app.document.setlist().get(&setlist::STEP_SIZE);
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {

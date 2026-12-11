@@ -14,7 +14,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
-use llamatron_model::objects::setlist::{SetField, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_kind::TrackKind;
@@ -195,32 +195,29 @@ impl ClipRef {
 }
 
 impl SettingsTarget for SetRef {
-    type SettingId = SetField;
-
-    fn described(&self, setting: SetField) -> Option<&'static Described> {
-        Some(setting.described())
-    }
+    type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<SetRef>] {
         setting_specs::set::SETTINGS
     }
 
-    fn stored_value(&self, document: &Document, setting: SetField) -> Option<Data> {
-        setting.value().own(document.setlist()).into_data()
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        Setlist::layout().row(setting)?.value.own(document.setlist()).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SetField, value: Option<Data>) {
+    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+        let Some(row) = Setlist::layout().row(setting) else { return };
         // A page's controls offer only values the setting holds, so the set's check passes them.
-        let _ = setting.value().store(edited.setlist, &PlainValue::of(value.as_ref()));
+        let _ = row.value.store(edited.setlist, &PlainValue::of(value.as_ref()));
     }
 
     fn exists(&self, _document: &Document) -> bool {
         true
     }
 
-    fn row_facts(&self, document: &Document, setting: SetField) -> Option<RowFacts> {
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
         let set = document.setlist();
-        Some(RowFacts::of(&setting.row(), set, &(), &set.with_settings_only()))
+        Some(RowFacts::of(&Setlist::layout().row(setting)?, set, &(), &set.with_settings_only()))
     }
 }
 

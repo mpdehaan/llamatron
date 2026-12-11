@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The File/Global page, which edits the set's settings.
 
-use llamatron_model::objects::setlist::SetField;
+use llamatron_core::editing::described::HasLayout as _;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::settings_target::SetRef;
-use crate::fields::{layout, ButtonLayout, ColumnLayout, PageLayout, SettingsPage};
+use crate::fields::{ButtonLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::page_core::everywhere::{save, save_as, shown_path};
 use crate::page_core::page::{HasKeyClass, Identity};
@@ -32,30 +33,6 @@ fn exports_note(document: &Document) -> String {
     let stem = path.file_stem().map(|stem| stem.to_string_lossy().to_string()).unwrap_or_default();
     let prefix = format!("{directory}/{stem}_{}", document.current_song_name());
     named(marks::MSG_EXPORTS_BESIDE, &[(fill::PREFIX, prefix.as_str().into())])
-}
-
-fn general_column() -> ColumnLayout<SetField> {
-    let fields = vec![
-        layout::FieldLayout::new(SetField::Title),
-        layout::FieldLayout::new(SetField::Author),
-        layout::FieldLayout::new(SetField::Description),
-        layout::FieldLayout::new(SetField::Notes),
-        layout::FieldLayout::new(SetField::Protected),
-        layout::FieldLayout::new(SetField::OctaveLabels),
-        layout::FieldLayout::new(SetField::Visualizer),
-        layout::FieldLayout::new(SetField::HiddenVisualizers),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_GENERAL_HEADING), fields }
-}
-
-fn defaults_column() -> ColumnLayout<SetField> {
-    let fields = vec![
-        layout::FieldLayout::new(SetField::DefaultFollowAction),
-        layout::FieldLayout::new(SetField::DefaultDrumOctave),
-        layout::FieldLayout::new(SetField::DefaultOctave),
-        layout::FieldLayout::new(SetField::StepSize),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_DEFAULTS_HEADING), fields }
 }
 
 fn buttons() -> Vec<ButtonLayout<SetRef>> {
@@ -106,11 +83,8 @@ impl SettingsPage for FilePage {
     }
 
     fn layout(&self, _app: &App) -> PageLayout<SetRef> {
-        let file = layout::TabLayout::Columns {
-            label: labels::MSG_FILE_TAB,
-            columns: vec![general_column(), defaults_column()],
-        };
-        PageLayout { tabs: vec![file], buttons: buttons(), ..PageLayout::default() }
+        let tabs = Setlist::layout().placed().into_iter().map(TabLayout::placed).collect();
+        PageLayout { tabs, buttons: buttons(), ..PageLayout::default() }
     }
 
     fn remarks(&self, app: &App, _width: usize) -> Vec<Text> {

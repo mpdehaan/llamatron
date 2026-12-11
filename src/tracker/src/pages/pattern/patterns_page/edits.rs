@@ -7,8 +7,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, is_taken, new_name};
 use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::song;
 use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::{errors, messages, names};
@@ -71,7 +71,7 @@ fn accept_unused_name(
 
 fn new_pattern_steps(app: &App) -> i64 {
     let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
-        / app.document.setlist().step_size();
+        / app.document.setlist().get(&setlist::STEP_SIZE);
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {

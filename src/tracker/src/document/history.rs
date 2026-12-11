@@ -6,11 +6,12 @@
 use std::collections::VecDeque;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
-use llamatron_model::objects::setlist::{SetField, Setlist};
+use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
@@ -51,16 +52,16 @@ const SETLIST_SECTIONS: [&str; 14] = [
     file_format::SetSectionWords::SONGS,
 ];
 /// The set's settings an undo names, each with what its message says changed.
-const SET_SETTINGS: [(SetField, &str); 9] = [
-    (SetField::Title, messages::MSG_TITLE_CHANGED),
-    (SetField::Author, messages::MSG_AUTHOR_CHANGED),
-    (SetField::Description, messages::MSG_DESCRIPTION_CHANGED),
-    (SetField::Notes, messages::MSG_NOTES_CHANGED),
-    (SetField::StepSize, messages::MSG_STEP_SIZE_CHANGED),
-    (SetField::DefaultOctave, messages::MSG_DEFAULT_OCTAVE_CHANGED),
-    (SetField::DefaultDrumOctave, messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
-    (SetField::OctaveLabels, messages::MSG_OCTAVE_LABELS_CHANGED),
-    (SetField::Protected, messages::MSG_PROTECTED_CHANGED),
+const SET_SETTINGS: [(SettingId, &str); 9] = [
+    (setlist::TITLE.id(), messages::MSG_TITLE_CHANGED),
+    (setlist::AUTHOR.id(), messages::MSG_AUTHOR_CHANGED),
+    (setlist::DESCRIPTION.id(), messages::MSG_DESCRIPTION_CHANGED),
+    (setlist::NOTES.id(), messages::MSG_NOTES_CHANGED),
+    (setlist::STEP_SIZE.id(), messages::MSG_STEP_SIZE_CHANGED),
+    (setlist::DEFAULT_OCTAVE.id(), messages::MSG_DEFAULT_OCTAVE_CHANGED),
+    (setlist::DEFAULT_DRUM_OCTAVE.id(), messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
+    (setlist::OCTAVE_LABELS.id(), messages::MSG_OCTAVE_LABELS_CHANGED),
+    (setlist::PROTECTED.id(), messages::MSG_PROTECTED_CHANGED),
 ];
 
 impl History {
@@ -198,9 +199,9 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
             &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
         );
     }
-    let changed = SET_SETTINGS
-        .iter()
-        .find(|(field, _)| field.value().own(before) != field.value().own(after));
+    let changed = SET_SETTINGS.iter().find(|(setting, _)| {
+        before.settings().held(setting.name()) != after.settings().held(setting.name())
+    });
     match changed {
         Some((_, said)) => said.to_string(),
         None => messages::MSG_CHANGED_THE_SET.to_string(),

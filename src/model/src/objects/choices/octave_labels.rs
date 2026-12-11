@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the set numbers its octaves.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::{OctaveLabelsWords, LIVE_OCTAVE_OFFSET};
 
 /// How the set numbers its octaves, by where middle C falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,28 +15,16 @@ pub enum OctaveLabels {
     Llamatron,
 }
 
-impl NamedChoice for OctaveLabels {
-    fn every() -> &'static [OctaveLabels] {
-        &[OctaveLabels::Live, OctaveLabels::Llamatron]
-    }
-
-    fn word(self) -> &'static str {
-        match self {
-            OctaveLabels::Live => file_format::OctaveLabelsWords::LIVE,
-            OctaveLabels::Llamatron => file_format::OctaveLabelsWords::LLAMATRON,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            OctaveLabels::Live => labels::MSG_LIVE_OCTAVES,
-            OctaveLabels::Llamatron => labels::MSG_LLAMATRON_OCTAVES,
-        }
-    }
+impl ClosedSet for OctaveLabels {
+    const ALL: &'static [OctaveLabels] = &[OctaveLabels::Live, OctaveLabels::Llamatron];
+    const WORDS: &'static [&'static str] = &[OctaveLabelsWords::LIVE, OctaveLabelsWords::LLAMATRON];
 }
 
-/// How many octaves lower the Live numbering names an octave than llamatron's own numbering does.
-const LIVE_OCTAVE_OFFSET: i64 = 2;
+/// Each numbering's word and the name a page shows it by.
+pub static OCTAVE_LABELS_NAMES: &[(&str, &str)] = &[
+    (OctaveLabelsWords::LIVE, labels::MSG_LIVE_OCTAVES),
+    (OctaveLabelsWords::LLAMATRON, labels::MSG_LLAMATRON_OCTAVES),
+];
 
 impl OctaveLabels {
     /// How many octaves lower this numbering names an octave than llamatron's own numbering does.
