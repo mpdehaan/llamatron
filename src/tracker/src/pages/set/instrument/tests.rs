@@ -16,44 +16,22 @@ use llamatron_screen_reader::reader::{press, Screen};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
+use llamatron_synthesis::synth::modulators;
 use llamatron_synthesis::synth::oscillators::{self, Suitability};
 use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
-use super::lfos::modulator_types;
-use super::wiring::Write;
 use super::*;
 use crate::constants::spec::SONG;
 use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
-use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::FieldTab;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
 use crate::testing::test_names::LEAD;
-
-pub(super) fn edit_field(
-    _editor: &InstrumentEditor,
-    app: &mut App,
-    write: Write,
-    edit: Edit,
-) -> EditOutcome {
-    let field = field_writing(app, write).expect("the field");
-    let handled = field.handle(app, edit);
-    let Some(handled) = handled else {
-        panic!("the field answers the edit");
-    };
-    handled
-}
-
-pub(super) fn field_writing(app: &App, write: Write) -> Option<Field> {
-    let editor = InstrumentEditor { name: fish_key() };
-    let (_, wiring) = editor.built(app);
-    wiring.connected.into_iter().find(|(found, _)| *found == write).map(|(_, field)| field)
-}
 
 /// The fish's field of a full label, on whichever tab draws it.
 pub(super) fn field_labeled(app: &App, label: &str) -> Option<Field> {
@@ -193,7 +171,7 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
         .iter()
         .map(|part| sorted_by_name(offered_types(part, Suitability::Any)))
         .collect();
-    lists.push(modulator_types());
+    lists.push(sorted_by_name(modulators::offered()));
     lists.push(sorted_by_name(effects::offered()));
     for types in lists {
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();

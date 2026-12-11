@@ -5,7 +5,6 @@
 //! name.
 
 use llamatron_core::editing::allowed::ShownChoice;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::spoken::as_words;
 
 use crate::file::constants::file_format::SetSectionWords;
@@ -30,7 +29,7 @@ impl ChoiceNaming {
 
 /// One choice of a word, shown by its name.
 pub(crate) fn choice_of(word: &str, names: ChoiceNaming) -> ShownChoice {
-    ShownChoice { value: PlainValue::Text(word.to_string()), shown: names.shown(word) }
+    ShownChoice::word(word, names.shown(word))
 }
 
 /// Choices of names shown as they are written.

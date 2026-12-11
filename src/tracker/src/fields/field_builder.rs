@@ -194,6 +194,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         named.unwrap_or_else(|| self.spec().choice_labels.label(value))
     }
 
+    /// The name a value of the setting shows by in its field's cell: its row's choice's shorter name, else its name.
+    fn cell_name(&self, value: &str) -> String {
+        let named = self.facts.as_ref().and_then(|facts| facts.cell_name(value));
+        named.unwrap_or_else(|| self.shown_name(value))
+    }
+
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
     fn above_value(&self) -> Option<(Above, String)> {
         if let Some((above, value)) = self.facts.as_ref().and_then(|facts| facts.above.clone()) {
@@ -422,7 +428,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         let own = self.current_text().filter(|text| !text.is_empty());
         let shown = match &own {
-            Some(own) => self.shown_name(own),
+            Some(own) => self.cell_name(own),
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
@@ -458,7 +464,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         match spec.none_label {
             Some(none) => none.to_string(),
-            None => self.shown_name(&self.fallback_text()),
+            None => self.cell_name(&self.fallback_text()),
         }
     }
 

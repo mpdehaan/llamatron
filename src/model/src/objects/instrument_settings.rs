@@ -227,8 +227,7 @@ fn engines_out_of_reach(
 
 /// The other tracks of the song whose instruments it may play through, in the song's order.
 fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Vec<ShownChoice> {
-    let choice =
-        |track: String| ShownChoice { value: PlainValue::Text(track.clone()), shown: track };
+    let choice = |track: String| ShownChoice::word(&track, track.clone());
     around.song.tracks_to_use(around.track).into_iter().map(choice).collect()
 }
 

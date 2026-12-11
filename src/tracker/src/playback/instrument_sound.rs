@@ -6,7 +6,6 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
@@ -14,7 +13,6 @@ use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
 use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS, VOLUME};
-use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -101,23 +99,6 @@ impl Sound {
         self.synth.part_type(part)
     }
 
-    /// The route of a Mod Matrix slot, by its number from 1.
-    pub fn matrix_route(&self, number: usize) -> MatrixRoute {
-        MatrixRoute::from_data(&self.item(spec::MATRIX, number))
-    }
-
-    /// One setting of a Modulators slot, by its number from 1, as the slot holds it, nothing where it leaves it out;
-    /// its type an LFO unless set.
-    pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_synthesis::synth::modulators;
-        let slot = self.item(spec::LFOS, number);
-        match slot.get(name) {
-            Some(stored) => stored.clone(),
-            None if name == spec::TYPE => Data::text(modulators::lfo::LFO.name),
-            None => Data::Null,
-        }
-    }
-
     /// An item of one of the sound's lists, by its number from 1, as the sound holds it: an empty mapping for one it
     /// does not hold.
     pub(crate) fn item(&self, list: &str, number: usize) -> Data {
@@ -200,19 +181,6 @@ impl Sound {
         }
         if let Some(place) = number.checked_sub(1) {
             items[place] = item;
-        }
-        self.with_value(list, Data::List(items))
-    }
-
-    /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made
-    /// empty.
-    pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
-        let mut items = self.synth.items(list);
-        while items.len() < number {
-            items.push(Data::Map(Vec::new()));
-        }
-        for (name, value) in values {
-            put(&mut items[number - 1], name, value.clone());
         }
         self.with_value(list, Data::List(items))
     }

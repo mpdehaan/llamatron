@@ -14,13 +14,12 @@ use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::prelude::*;
 
-/// What a field writes. The number of an item or a kit's voice counts from 1.
+/// What a field writes. The number of a kit's voice counts from 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::pages::set) enum Write {
     Sound(&'static str),
     PartType(&'static str),
     VoiceName(usize),
-    Item(&'static str, usize, &'static str),
 }
 
 /// What the fields write into: an instrument's settings, or one of the song's mixers.
@@ -33,8 +32,6 @@ enum WiringTarget {
 pub(in crate::pages::set) struct Wiring {
     owner: WiringTarget,
     pub(super) is_kit: bool,
-    #[cfg(test)]
-    pub(super) connected: Vec<(Write, Field)>,
 }
 
 impl Wiring {
@@ -48,24 +45,16 @@ impl Wiring {
     }
 
     fn owned_by(owner: WiringTarget) -> Wiring {
-        Wiring {
-            owner,
-            is_kit: false,
-            #[cfg(test)]
-            connected: Vec::new(),
-        }
+        Wiring { owner, is_kit: false }
     }
 
-    pub(in crate::pages::set) fn connected(&mut self, write: Write, field: Field) -> Field {
-        let field = match &self.owner {
+    pub(in crate::pages::set) fn connected(&self, write: Write, field: Field) -> Field {
+        match &self.owner {
             WiringTarget::Instrument(editor) => {
                 self.with_reset(ResetTarget::of(write), editor.handled(field, write))
             }
             WiringTarget::Mixer(mixer) => mixer.handled(field, write),
-        };
-        #[cfg(test)]
-        self.connected.push((write, field.clone()));
-        field
+        }
     }
 
     /// The field, the reset key putting back the part of an instrument's sound it belongs to, where it belongs to one; a

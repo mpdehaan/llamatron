@@ -5,6 +5,8 @@
 //! columns its rows show in, each row's facts, and a value stored through the object's setter back into the
 //! instrument's sound; and the columns of a voice part's tab drawn from them.
 
+use std::rc::Rc;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{
@@ -22,12 +24,14 @@ use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCI
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_synthesis::synth::oscillators::{self, Polyphony};
 use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
+use llamatron_synthesis::synth::sound::list_item::SoundListItem;
+use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
-use super::values::{part_label, text};
+use super::values::part_label;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::Document;
@@ -70,9 +74,11 @@ impl VoicePlace {
     fn kind(self, sound: &Sound) -> String {
         match self {
             VoicePlace::Part(part) => sound.part_type(part),
-            VoicePlace::Item { list: LFOS, number } => text(&sound.lfo_setting(number, spec::TYPE)),
+            VoicePlace::Item { list: LFOS, number } => {
+                sound.synth().list_item::<ModulatorSlot>(number).get(&MODULATOR)
+            }
             VoicePlace::Item { list: EFFECTS, number } => {
-                sound.synth().effect_block(number).get(&EFFECT)
+                sound.synth().list_item::<EffectBlock>(number).get(&EFFECT)
             }
             VoicePlace::Item { list, .. } => list.to_string(),
             VoicePlace::KitVoice { .. } => KIT_VOICES.to_string(),
@@ -107,8 +113,8 @@ impl VoicePlace {
         match self {
             VoicePlace::Part(slot) => sound.with_part(slot, part),
             VoicePlace::Item { list: EFFECTS, number } => {
-                let block = sound.synth().effect_block(number).with_effect_settings(&part);
-                sound.with_item(EFFECTS, number, block.to_data())
+                let block = sound.synth().list_item::<EffectBlock>(number);
+                sound.with_item(EFFECTS, number, block.with_effect_settings(&part).item_data())
             }
             VoicePlace::Item { list, number } => sound.with_item(list, number, part),
             VoicePlace::KitVoice { number } => {
@@ -178,42 +184,57 @@ impl SoundOwner {
     }
 }
 
-/// An effect block of an instrument's or a mixer's sound, by its number from 1, as its Effect and Bypass edit it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct EffectBlockRef {
-    pub owner: SoundOwner,
-    pub number: usize,
+/// An item of one of an instrument's or a mixer's sound's lists, such as an effect block or a Mod Matrix route, by its
+/// number from 1, as its object's rows edit it.
+pub(super) struct SoundItemRef<I: SoundListItem> {
+    owner: SoundOwner,
+    number: usize,
+    /// Where the item's rows stand in the sound the page draws, worked out once for all its fields.
+    context: Rc<I::Context>,
 }
 
-impl EffectBlockRef {
-    fn block(&self, document: &Document) -> Option<EffectBlock> {
-        Some(self.owner.sound_in(document)?.synth().effect_block(self.number))
+impl<I: SoundListItem> Clone for SoundItemRef<I> {
+    fn clone(&self) -> SoundItemRef<I> {
+        let context = Rc::clone(&self.context);
+        SoundItemRef { owner: self.owner.clone(), number: self.number, context }
     }
 }
 
-impl SettingsTarget for EffectBlockRef {
+impl<I: SoundListItem> SoundItemRef<I> {
+    /// An item of a sound its owner holds.
+    pub(super) fn new(owner: SoundOwner, number: usize, sound: &Sound) -> SoundItemRef<I> {
+        SoundItemRef { owner, number, context: Rc::new(I::context(sound.synth())) }
+    }
+
+    /// The item's object, as its owner's sound holds it.
+    fn item(&self, document: &Document) -> Option<I> {
+        Some(self.owner.sound_in(document)?.synth().list_item(self.number))
+    }
+}
+
+impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
     type SettingId = SettingId;
 
-    fn setting_specs(&self) -> &'static [SettingSpec<EffectBlockRef>] {
+    fn setting_specs(&self) -> &'static [SettingSpec<SoundItemRef<I>>] {
         &[]
     }
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        EffectBlock::row(setting)?.value.own(&self.block(document)?).into_data()
+        I::row(setting)?.value.own(&self.item(document)?).into_data()
     }
 
     fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
         let (Some(row), Some(sound)) =
-            (EffectBlock::row(setting), self.owner.sound(edited.setlist, edited.song))
+            (I::row(setting), self.owner.sound(edited.setlist, edited.song))
         else {
             return;
         };
-        let held = sound.synth().effect_block(self.number);
-        let mut block = held.clone();
-        let stored = row.value.store(&mut block, &PlainValue::of(value.as_ref()));
-        // A block left as it was is not written, so that the sound gains no empty block before it.
-        if stored.is_ok() && block != held {
-            self.owner.store_in(edited, &sound.with_item(EFFECTS, self.number, block.to_data()));
+        let held: I = sound.synth().list_item(self.number);
+        let mut item = held.clone();
+        let stored = row.value.store(&mut item, &PlainValue::of(value.as_ref()));
+        // An item left as it was is not written, so that the sound gains no empty item before it.
+        if stored.is_ok() && item != held {
+            self.owner.store_in(edited, &sound.with_item(I::LIST, self.number, item.item_data()));
         }
     }
 
@@ -222,14 +243,15 @@ impl SettingsTarget for EffectBlockRef {
     }
 
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<RowFacts> {
-        let block = self.block(document)?;
-        Some(RowFacts::of(&EffectBlock::row(setting)?, &block, &(), &block))
+        let item = self.item(document)?;
+        Some(RowFacts::of(&I::row(setting)?, &item, &self.context, &item))
     }
 
-    /// A block's field is labeled with the block's number.
+    /// An item's field is labeled with the item's number, and shows its short label where it has one.
     fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
         let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
-        Some(FieldLabels { full: label.clone(), shown: label })
+        let shown = facts.short_label.map_or_else(|| label.clone(), str::to_string);
+        Some(FieldLabels { full: label, shown })
     }
 }
 
@@ -266,12 +288,6 @@ impl VoicePartRef {
     pub(super) fn columns(&self, document: &Document) -> Vec<ShownColumn> {
         let edited = self.edited(self.owner.sound_in(document));
         edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
-    }
-
-    /// The key of the row that shows the part's setting of a file key, where its type's object shows one.
-    pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowIndex> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.facts.setting == Some(key)).map(|row| row.key)
     }
 
     /// A line of cells as one field: its label filled with the item's number and the line's place, and the shorter

@@ -63,7 +63,6 @@ pub const FIRST_SUBMIXER: i64 = 1;
 pub const SUBMIXERS: i64 = 4;
 pub const MAX_PERCENT: i64 = 100;
 pub const MATRIX_SLOTS: i64 = 6;
-pub const LFO_COUNT: i64 = 4;
 
 /// The most octaves an arpeggio climbs.
 pub const MAX_OCTAVE_RANGE: i64 = 4;

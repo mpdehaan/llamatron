@@ -9,11 +9,30 @@ use std::ops::RangeInclusive;
 
 use crate::editing::plain::PlainValue;
 
-/// One choice of a setting: the value stored, and the text a person sees for it.
+/// One choice of a setting: the value stored, the text a person sees for it, and the shorter text a narrow cell shows
+/// for it, where it has one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShownChoice {
     pub value: PlainValue,
     pub shown: String,
+    pub short: Option<String>,
+}
+
+impl ShownChoice {
+    /// A value, shown by its name.
+    pub fn of(value: PlainValue, shown: String) -> ShownChoice {
+        ShownChoice { value, shown, short: None }
+    }
+
+    /// A word, shown by its name.
+    pub fn word(word: &str, shown: String) -> ShownChoice {
+        ShownChoice::of(PlainValue::Text(word.to_string()), shown)
+    }
+
+    /// The choice, shown by a shorter name in a narrow cell, such as a mark.
+    pub fn with_short(self, short: String) -> ShownChoice {
+        ShownChoice { short: Some(short), ..self }
+    }
 }
 
 /// The values a setting allows, for an object standing in a context.

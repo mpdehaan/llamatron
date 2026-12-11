@@ -1,17 +1,32 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Mod Matrix route's settings as an object: what it reads, what scales it, what it moves, which way and how far.
+//! A Mod Matrix route's settings as an object: what it reads, what scales it, what it moves, which way and how far, each
+//! offering what the parts of the sound holding it give; and the number of the MIDI CC its Source or Via reads, on the
+//! row under its lane.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::synths;
+use llamatron_strings::{fill, messages, synths};
 
-use super::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
+use super::route_context::{destinations, sources, vias, RouteContext};
+use super::source_kind::RouteSourceKind;
+use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
+use super::{
+    control_named, control_word, AMOUNT, DEFAULT_CONTROL, DESTINATION, POLARITY, SOURCE, VIA,
+};
 use crate::constants::spec;
+use crate::dsp::HIGHEST_CONTROL;
 use crate::registry::part_heading;
+use crate::synth::sound::list_item::SoundListItem;
+use crate::synth::sound::SynthSound;
 
 /// Whether a route that reads a source swinging both ways moves its destination both ways, or one way alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +45,72 @@ pub struct MatrixRoute {
     settings: Settings,
 }
 
+impl MatrixRoute {
+    /// Whether its Source reads a MIDI CC.
+    fn reads_control(&self) -> bool {
+        control_named(&self.get(&SOURCE)).is_some()
+    }
+
+    /// Whether its Via reads a MIDI CC.
+    fn scales_by_control(&self) -> bool {
+        control_named(&self.get(&VIA)).is_some()
+    }
+}
+
+/// The polarities, each by its name, its cell showing its mark.
+fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<ShownChoice> {
+    let polarity = |((word, name), mark): (&(&str, &str), &str)| {
+        ShownChoice::word(word, name.to_string()).with_short(mark.to_string())
+    };
+    MSG_POLARITY_NAMES.iter().zip(MSG_POLARITY_MARKS).map(polarity).collect()
+}
+
+/// The number of the CC a Source or Via reads, stored as the source that reads it; nothing starts it on the CC it
+/// starts on.
+fn control_number(end: &'static SettingDeclaration<RouteSourceKind>) -> ValueAccess<MatrixRoute> {
+    let read = move |route: &MatrixRoute| control_named(&route.get(end)).map(i64::from);
+    let store = move |route: &mut MatrixRoute, number: Option<i64>| {
+        route.set(end, Some(control_word(number.unwrap_or(DEFAULT_CONTROL))))
+    };
+    ValueAccess::of(read, store, move |route| read(route).unwrap_or(DEFAULT_CONTROL))
+}
+
+/// The entry of the number of the CC a Source or Via reads, under a label of its own.
+fn control_entry(
+    end: &'static SettingDeclaration<RouteSourceKind>,
+    label: &'static str,
+) -> ObjectSetting<MatrixRoute, RouteContext> {
+    ObjectSetting::with_access(end, move || control_number(end))
+        .again()
+        .labeled(label)
+        .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
+        .shown_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
+        .prompted(messages::MSG_MIDI_CC_TITLE.to_string())
+}
+
+impl SoundListItem for MatrixRoute {
+    type Context = RouteContext;
+
+    const LIST: &'static str = spec::MATRIX;
+
+    fn of_item(item: &Data) -> MatrixRoute {
+        MatrixRoute { settings: Settings::read(item, MatrixRoute::names().into_iter()) }
+    }
+
+    fn row(setting: SettingId) -> Option<SettingRow<MatrixRoute, RouteContext>> {
+        MatrixRoute::layout().row(setting)
+    }
+
+    fn context(sound: &SynthSound) -> RouteContext {
+        RouteContext::of(sound)
+    }
+
+    /// The route as its lane writes it: its settings in their order, each held at its default left out.
+    fn item_data(&self) -> Data {
+        Data::map_of(MatrixRoute::layout().written(&self.settings))
+    }
+}
+
 impl HasSettings for MatrixRoute {
     fn settings(&self) -> &Settings {
         &self.settings
@@ -40,18 +121,21 @@ impl HasSettings for MatrixRoute {
     }
 }
 
-impl HasLayout for MatrixRoute {
+impl HasLayout<RouteContext> for MatrixRoute {
     fn of(settings: Settings) -> MatrixRoute {
         MatrixRoute { settings }
     }
 
-    fn layout() -> ObjectLayout<MatrixRoute> {
+    fn layout() -> ObjectLayout<MatrixRoute, RouteContext> {
         let entries = vec![
-            ObjectSetting::of(&SOURCE),
-            ObjectSetting::of(&VIA),
-            ObjectSetting::of(&DESTINATION),
-            ObjectSetting::of(&POLARITY),
+            ObjectSetting::of(&SOURCE).offering(sources),
+            ObjectSetting::of(&VIA).offering(vias),
+            ObjectSetting::of(&DESTINATION).offering(destinations),
+            ObjectSetting::of(&POLARITY).offering(polarities),
             ObjectSetting::of(&AMOUNT),
+            control_entry(&SOURCE, synths::MSG_SLOT_SOURCE_CC_LABEL)
+                .when(MatrixRoute::reads_control),
+            control_entry(&VIA, synths::MSG_SLOT_VIA_CC_LABEL).when(MatrixRoute::scales_by_control),
         ];
         ObjectLayout::column(synths::MSG_MATRIX_TAB, entries)
     }

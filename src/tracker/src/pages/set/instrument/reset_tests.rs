@@ -135,14 +135,14 @@ fn an_effect_reset_keeps_its_effect_and_leaves_the_others() {
     let values = [(EFFECT, Data::text(effect)), (spec::MIX, quiet.clone())];
     let mut made = sound(&tracker);
     for number in 1..=EFFECT_BLOCKS as usize {
-        let with_effect = made.with_item_values(EFFECTS, number, &values);
+        let with_effect = made.with_item(EFFECTS, number, Data::map_of(values.to_vec()));
         made = changed(&tracker, &with_effect);
     }
     let (first, second) = (1, 2);
     let reset = made.with_item_reset(EFFECTS, second, EFFECT);
     let reset = changed(&tracker, &reset);
     let mix = |number: usize| reset.item(EFFECTS, number).get(spec::MIX).cloned();
-    assert_eq!(reset.synth().effect_block(second).get(&block::EFFECT), effect);
+    assert_eq!(reset.synth().list_item::<block::EffectBlock>(second).get(&block::EFFECT), effect);
     assert_ne!(mix(second), Some(quiet.clone()));
     assert_eq!(mix(first), Some(quiet));
 }

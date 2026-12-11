@@ -31,11 +31,10 @@ pub(super) enum ResetTarget {
 }
 
 impl ResetTarget {
-    /// What a field that writes to an item of a sound's list or a kit's voice resets.
+    /// What a field that writes to a kit's voice resets.
     pub(super) fn of(write: Write) -> Option<ResetTarget> {
         match write {
             Write::VoiceName(number) => Some(ResetTarget::Voice(number)),
-            Write::Item(list, number, _) => Some(ResetTarget::Slot(list, number)),
             _ => None,
         }
     }

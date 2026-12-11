@@ -13,8 +13,8 @@ use crate::editing::plain::PlainValue;
 use crate::editing::refusal::Refusal;
 use crate::editing::tab::Tab;
 
-/// An object kept as data: read from it, written back to it, and described as tabs of rows.
-pub trait SavedObject: Clone + 'static {
+/// An object kept as data: read from it, written back to it, and described as tabs of rows standing in a context.
+pub trait SavedObject<C = ()>: Clone + 'static {
     /// The object the data holds; a setting the data leaves out, or holds as something unreadable, plays its default.
     fn from_data(data: &Data) -> Self {
         Self::from_data_over(data, &Data::Null)
@@ -27,11 +27,11 @@ pub trait SavedObject: Clone + 'static {
     /// The object as data, a setting held at what it plays when left out left out.
     fn to_data(&self) -> Data;
 
-    fn tabs(&self) -> Vec<Tab<Self, ()>>;
+    fn tabs(&self) -> Vec<Tab<Self, C>>;
 }
 
 /// An object that lists its keys is edited through that one list.
-impl<O: HasLayout> SavedObject for O {
+impl<O: HasLayout<C>, C> SavedObject<C> for O {
     fn from_data_over(data: &Data, starts: &Data) -> O {
         O::layout().read(data, starts)
     }
@@ -40,7 +40,7 @@ impl<O: HasLayout> SavedObject for O {
         O::layout().data_of(self)
     }
 
-    fn tabs(&self) -> Vec<Tab<O, ()>> {
+    fn tabs(&self) -> Vec<Tab<O, C>> {
         O::layout().tabs()
     }
 }

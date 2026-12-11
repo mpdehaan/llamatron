@@ -58,7 +58,7 @@ impl ValueKind for ListedNumber {
         let offered = self
             .values
             .iter()
-            .map(|number| ShownChoice { value: number.to_plain(), shown: (self.shown)(*number) });
+            .map(|number| ShownChoice::of(number.to_plain(), (self.shown)(*number)));
         KindValues::Listed(offered.collect())
     }
 

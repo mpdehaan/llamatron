@@ -13,7 +13,6 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels};
@@ -199,9 +198,6 @@ fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
 
 /// Every visualizer, each shown by its name.
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    let choice = |(word, name): &(&str, &str)| ShownChoice {
-        value: PlainValue::Text(word.to_string()),
-        shown: name.to_string(),
-    };
+    let choice = |(word, name): &(&str, &str)| ShownChoice::word(word, name.to_string());
     VISUALIZER_NAMES.iter().map(choice).collect()
 }

@@ -97,8 +97,8 @@ fn instrument_settings() -> Tracker {
 }
 
 /// A built-in synth's instrument page on each tab that holds the sound's own settings, a part's type or an effect
-/// block's: the Settings tab's Engine column, the Oscillators tab's Voice column, the Envelopes, the Amp and the
-/// Effects.
+/// block's, a Modulators slot's or a Mod Matrix route's: the Settings tab's Engine column, the Oscillators tab's Voice
+/// column, the Envelopes, the Amp, the Effects, the Modulators and the Mod Matrix.
 fn synth_tabs() -> Vec<Tracker> {
     let tabs = [
         synths::MSG_INSTRUMENT_SETTINGS_TAB,
@@ -106,6 +106,8 @@ fn synth_tabs() -> Vec<Tracker> {
         synths::MSG_ENVELOPES_TAB,
         synths::MSG_AMP_TAB,
         synths::MSG_FX_TAB,
+        synths::MSG_LFOS_TAB,
+        synths::MSG_MATRIX_TAB,
     ];
     let page = |tab: &str| {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");

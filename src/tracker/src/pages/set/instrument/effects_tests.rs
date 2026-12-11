@@ -56,7 +56,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
 
 /// The effect a sound's first block holds.
 fn first_effect(sound: &Sound) -> String {
-    sound.synth().effect_block(1).get(&block::EFFECT)
+    sound.synth().list_item::<block::EffectBlock>(1).get(&block::EFFECT)
 }
 
 /// The values the Effects tab could write to a row other than the one it plays, each as the edit that writes it and
@@ -232,7 +232,7 @@ impl WrittenEffectSetting {
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
         let name = self.entry.name;
         assert_eq!(first_effect(&sound), name, "{}", self.context());
-        let bypassed = sound.synth().effect_block(1).get(&block::BYPASS);
+        let bypassed = sound.synth().list_item::<block::EffectBlock>(1).get(&block::BYPASS);
         assert!(bypassed, "{}", self.context());
     }
 }

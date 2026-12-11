@@ -8,9 +8,7 @@ pub const LOWEST: &str = "lowest";
 pub const NAME: &str = "name";
 pub const NOTE: &str = "note";
 pub const SONG: &str = "song";
-pub const SOURCE_CC: &str = "source_cc";
 pub const VALUE: &str = "value";
-pub const VIA_CC: &str = "via_cc";
 
 /// Whether a mixer, read as a sound by the mixers page, is silent.
 pub const MUTE: &str = "mute";

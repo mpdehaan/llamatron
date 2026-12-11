@@ -108,7 +108,7 @@ impl InstrumentEditor {
                 self.amp_tab(app, &sound, &mut wiring),
                 self.effects_tab(app, &sound, &mut wiring),
                 self.lfos_tab(app, &sound, &mut wiring).after_gap(),
-                Self::matrix_tab(&sound, &mut wiring),
+                self.matrix_tab(app, &sound, &mut wiring),
             ]);
         }
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its

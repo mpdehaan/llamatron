@@ -11,11 +11,11 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
-use llamatron_synthesis::synth::sound::block::{BYPASS, EFFECT};
+use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
 
 use super::mixer_ref::MixerRef;
 use super::reset::ResetTarget;
-use super::voice_part_settings::{EffectBlockRef, SoundOwner, VoicePartRef, VoicePlace};
+use super::voice_part_settings::{SoundItemRef, SoundOwner, VoicePartRef, VoicePlace};
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -62,7 +62,7 @@ impl InstrumentEditor {
     /// The columns of one effect block: its effect's choice, then its effect's settings with its Bypass under them in
     /// a box, and the effect's further columns joined beside it.
     fn effect_box(boxes: &EffectBoxes<'_>, number: usize, wiring: &mut Wiring) -> Vec<TabColumn> {
-        let block = EffectBlockRef { owner: boxes.owner.clone(), number };
+        let block = SoundItemRef::<EffectBlock>::new(boxes.owner.clone(), number, boxes.sound);
         let context = TargetContext { app: boxes.app, target: &block };
         let reset = Some(ResetTarget::Slot(EFFECTS, number));
         let block_field = |setting: SettingId, wiring: &Wiring| {
@@ -71,7 +71,8 @@ impl InstrumentEditor {
         let mut fields = vec![block_field(EFFECT.id(), wiring)];
         let mut further = Vec::new();
         let mut first_heading = None;
-        if effects::entry(&boxes.sound.synth().effect_block(number).get(&EFFECT)).is_some() {
+        let held = boxes.sound.synth().list_item::<EffectBlock>(number).get(&EFFECT);
+        if effects::entry(&held).is_some() {
             let place = VoicePlace::Item { list: EFFECTS, number };
             let target = VoicePartRef { owner: boxes.owner.clone(), place };
             let mut own = Self::object_columns(boxes.app, wiring, &target);

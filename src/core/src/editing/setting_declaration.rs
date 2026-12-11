@@ -44,7 +44,15 @@ impl SettingId {
     pub const fn at(self, place: usize) -> SettingId {
         SettingId { name: self.name, place: Some(place) }
     }
+
+    /// The id of the setting's second entry, standing again elsewhere on its object's page.
+    pub const fn again(self) -> SettingId {
+        self.at(SECOND_ENTRY)
+    }
 }
+
+/// The place that names apart the second entry of a setting.
+const SECOND_ENTRY: usize = 1;
 
 /// Whether a setting plays a start of its own when left out, or nothing of its own, such as a scene's tempo, which
 /// plays its song's.

@@ -89,10 +89,8 @@ impl<W: ClosedSet> ValueKind for ChoiceKind<W> {
     }
 
     fn offered(&self) -> KindValues {
-        let offered = self.words().into_iter().map(|word| Offering {
-            value: PlainValue::Text(word.to_string()),
-            shown: self.shown(word).to_string(),
-        });
+        let offered =
+            self.words().into_iter().map(|word| Offering::word(word, self.shown(word).to_string()));
         KindValues::Listed(offered.collect())
     }
 

@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::plain::PlainValue;
 
+use super::block::EffectBlock;
 use super::settings::VOLUME;
 use super::*;
 
@@ -135,15 +136,15 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
             vec![(spec::BYPASS, Data::Bool(true)), (spec::EFFECT, Data::text(entry.name))];
         pairs.extend((entry.names)().into_iter().map(|name| (name, settings_value.clone())));
         let data = Data::map_of(pairs);
-        let mut block = EffectBlock::from_data(&data);
-        assert_eq!(block.to_data(), data, "{}", entry.name);
+        let mut block = EffectBlock::of_item(&data);
+        assert_eq!(block.item_data(), data, "{}", entry.name);
         let effect = EffectBlock::row(block::EFFECT.id()).expect("the Effect's row");
         let other = PlainValue::Text(effects::EMPTY.to_string());
         assert_eq!(effect.value.store(&mut block, &other), Ok(()));
         let keys = |data: &Data| {
             data.as_map().unwrap_or_default().iter().map(|(key, _)| key.clone()).collect::<Vec<_>>()
         };
-        assert_eq!(keys(&block.to_data()), keys(&data), "{}", entry.name);
+        assert_eq!(keys(&block.item_data()), keys(&data), "{}", entry.name);
         assert_eq!(effect.value.store(&mut block, &PlainValue::Nothing), Ok(()));
         assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
     }

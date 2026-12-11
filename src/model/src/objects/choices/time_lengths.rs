@@ -4,7 +4,6 @@
 //! The plain lengths of time a generator's step or span is chosen from, each shown by its name.
 
 use llamatron_core::editing::allowed::ShownChoice;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{TimeLengthWords, TIME_CHOICES};
@@ -25,9 +24,7 @@ pub fn time_name(length: &str) -> Option<&'static str> {
 pub fn time_choices(held: Option<&str>) -> Vec<ShownChoice> {
     let mut lengths: Vec<&str> = TIME_CHOICES.to_vec();
     lengths.extend(held.filter(|held| !TIME_CHOICES.contains(held)));
-    let choice = |length: &str| ShownChoice {
-        value: PlainValue::Text(length.to_string()),
-        shown: time_name(length).unwrap_or(length).to_string(),
-    };
+    let choice =
+        |length: &str| ShownChoice::word(length, time_name(length).unwrap_or(length).to_string());
     lengths.into_iter().map(choice).collect()
 }

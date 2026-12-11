@@ -5,6 +5,8 @@
 //! bypassed, each declared once; and the settings of its effect, held as its data writes them for the effect's own
 //! object to read.
 
+use std::sync::OnceLock;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -15,7 +17,9 @@ use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
+use super::list_item::SoundListItem;
 use super::part_types::{named_choices, sorted_by_name};
+use super::SynthSound;
 use crate::constants::spec;
 use crate::effects::{self, text::MSG_EFFECT_BLOCK_LABEL, EMPTY, REGISTRY};
 
@@ -34,21 +38,15 @@ pub struct EffectBlock {
 }
 
 impl EffectBlock {
-    /// The block some data holds, with every setting of any effect it holds.
-    pub fn from_data(data: &Data) -> EffectBlock {
-        EffectBlock { settings: Settings::read(data, EffectBlock::words().into_iter()) }
-    }
-
-    /// The words a block's data may hold: its own settings', then every effect's settings'.
-    fn words() -> Vec<&'static str> {
-        let mut words = <EffectBlock as HasLayout>::names();
-        words.extend(REGISTRY.iter().flat_map(|entry| (entry.names)()));
-        words
-    }
-
-    /// The block as its data writes it, in the order it was written.
-    pub fn to_data(&self) -> Data {
-        self.settings.to_data()
+    /// The words a block's data may hold: its own settings', then every effect's settings', listed once, since a page
+    /// reads its blocks for every field it draws.
+    fn words() -> &'static [&'static str] {
+        static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+        WORDS.get_or_init(|| {
+            let mut words = <EffectBlock as HasLayout>::names();
+            words.extend(REGISTRY.iter().flat_map(|entry| (entry.names)()));
+            words
+        })
     }
 
     /// The block with its effect's settings replaced by those of an effect's data: its own Effect and Bypass first, as
@@ -62,13 +60,25 @@ impl EffectBlock {
             (name != spec::TYPE).then(|| (name, value.clone()))
         });
         pairs.extend(named);
-        EffectBlock::from_data(&Data::map_of(pairs))
+        EffectBlock::of_item(&Data::map_of(pairs))
+    }
+}
+
+impl SoundListItem for EffectBlock {
+    type Context = ();
+
+    const LIST: &'static str = spec::EFFECTS;
+
+    /// The block an item holds, with every setting of any effect it holds.
+    fn of_item(item: &Data) -> EffectBlock {
+        EffectBlock { settings: Settings::read(item, EffectBlock::words().iter().copied()) }
     }
 
-    /// The row of its Effect or its Bypass, for its page.
-    pub fn row(setting: SettingId) -> Option<SettingRow<EffectBlock, ()>> {
+    fn row(setting: SettingId) -> Option<SettingRow<EffectBlock, ()>> {
         <EffectBlock as HasLayout>::layout().row(setting)
     }
+
+    fn context(_sound: &SynthSound) {}
 }
 
 /// The effects a block offers, by name, the empty block first.

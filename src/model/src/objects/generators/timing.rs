@@ -9,7 +9,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_math::Rational;
@@ -184,10 +183,7 @@ fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<ShownChoice
 
 /// The lengths a Glide is chosen from.
 fn glide_choices(_: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
-    let choice = |length: &&str| ShownChoice {
-        value: PlainValue::Text(length.to_string()),
-        shown: length.to_string(),
-    };
+    let choice = |length: &&str| ShownChoice::word(length, length.to_string());
     GLIDE_AMOUNTS.iter().map(choice).collect()
 }
 

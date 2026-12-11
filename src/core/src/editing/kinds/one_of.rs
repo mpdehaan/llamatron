@@ -88,10 +88,8 @@ impl ValueKind for WordListKind {
     }
 
     fn offered(&self) -> KindValues {
-        let choices = self.shown().into_iter().map(|(word, name)| ShownChoice {
-            value: PlainValue::Text(word.to_string()),
-            shown: name.to_string(),
-        });
+        let choices =
+            self.shown().into_iter().map(|(word, name)| ShownChoice::word(word, name.to_string()));
         KindValues::Listed(choices.collect())
     }
 

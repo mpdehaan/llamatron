@@ -12,7 +12,6 @@ pub const EMPTY: &str = "empty";
 pub const ENTER: &str = "enter";
 pub const EXAMPLES: &str = "examples";
 pub const KEYSWITCH_SECTION: &str = "keyswitch_section";
-pub const MIDI_CC: &str = "midi_cc";
 pub const MUTE_WHEN: &str = "mute_when";
 pub const NEW_ROW_PLACE: &str = "plus";
 pub const RESTART_WHEN: &str = "restart_when";

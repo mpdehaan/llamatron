@@ -1,0 +1,182 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Where a Mod Matrix route stands: what the parts of the sound holding it offer the matrix, and the types its
+//! Modulators slots and envelopes hold, which its pickers name; and so the sources and destinations a route offers, each
+//! by name, a slot's or an envelope's after its type on the picker.
+
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::{fill, named, synths};
+
+use super::settings::MatrixRoute;
+use super::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
+use super::{control_named, control_word, DEFAULT_CONTROL, DESTINATION, SOURCE, SOURCES_ONLY, VIA};
+use crate::constants::spec;
+use crate::effects::{self, EFFECT_BLOCKS};
+use crate::synth::sound::block::{EffectBlock, EFFECT};
+use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
+use crate::synth::sound::{SynthSound, ENVELOPE_PARTS};
+use crate::synth::{envelopes, modulators, oscillators};
+use crate::MatrixOffers;
+
+/// The names that every type of a part gives the Mod Matrix, and those that the sound's current types give.
+#[derive(Default)]
+struct PartNames {
+    of_all_types: Vec<String>,
+    of_current_types: Vec<String>,
+}
+
+impl PartNames {
+    /// Adds the names a type gives, the sound's current type's or another's.
+    fn add(&mut self, names: Vec<String>, is_current: bool) {
+        if is_current {
+            self.of_current_types.extend(names.clone());
+        }
+        self.of_all_types.extend(names);
+    }
+
+    /// Whether a name is one no type gives, or one the sound's current types give.
+    fn allows(&self, name: &str) -> bool {
+        let named = |names: &[String]| names.iter().any(|given| given == name);
+        !named(&self.of_all_types) || named(&self.of_current_types)
+    }
+}
+
+/// Where a route stands in its sound.
+pub struct RouteContext {
+    oscillators: PartNames,
+    slots: PartNames,
+    /// Each Modulators slot's type, by its name.
+    slot_types: Vec<String>,
+    /// Each envelope's type, by its name, where it has one.
+    envelope_types: Vec<(&'static str, Option<&'static str>)>,
+}
+
+/// A slot or an envelope a matrix name reads, and the name of the type it holds.
+struct SlotType<'a> {
+    slot: String,
+    kind: &'a str,
+}
+
+impl RouteContext {
+    /// Where a route of a sound stands.
+    pub fn of(sound: &SynthSound) -> RouteContext {
+        let mut around = RouteContext {
+            oscillators: PartNames::default(),
+            slots: PartNames::default(),
+            slot_types: Vec::new(),
+            envelope_types: ENVELOPE_PARTS
+                .iter()
+                .map(|part| (*part, envelope_type(sound, part)))
+                .collect(),
+        };
+        let held_oscillators = sound.part_type(spec::OSCILLATORS);
+        for entry in oscillators::REGISTRY {
+            around.oscillators.add(every_name(entry.part.offers), entry.name == held_oscillators);
+        }
+        for number in 1..=modulators::LFO_COUNT {
+            let held = sound.list_item::<ModulatorSlot>(number).get(&MODULATOR);
+            for entry in modulators::REGISTRY {
+                let part = entry.part;
+                let names = modulators::in_slot(&every_static(part.offers), number);
+                around.slots.add(names, part.name == held);
+            }
+            let shown = modulators::modulator(&held)
+                .map_or(held.clone(), |part| part.shown_name.to_string());
+            around.slot_types.push(shown);
+        }
+        for number in 1..=EFFECT_BLOCKS as usize {
+            let held = sound.list_item::<EffectBlock>(number).get(&EFFECT);
+            for entry in effects::REGISTRY {
+                let names = effects::in_block(&every_static(entry.offers), number);
+                around.slots.add(names, entry.name == held);
+            }
+        }
+        around
+    }
+
+    /// Whether a route offers a name: the one it holds, or one the sound's parts give.
+    fn offers(&self, name: &str, current: &str) -> bool {
+        name == current || (self.slots.allows(name) && self.oscillators.allows(name))
+    }
+
+    /// The sources a route offers where it holds one, but those it may not read there, each by name, and a MIDI CC
+    /// last: the one it reads, else the CC it starts on.
+    fn sources(&self, current: &str, unread: &[&str]) -> Vec<ShownChoice> {
+        let offered =
+            |(word, _): &&(&str, &str)| self.offers(word, current) && !unread.contains(word);
+        let listed = MSG_MATRIX_SOURCE_NAMES.iter().filter(offered);
+        let mut choices: Vec<ShownChoice> =
+            listed.map(|(word, name)| self.choice(word, name)).collect();
+        let control = match control_named(current) {
+            Some(_) => current.to_string(),
+            None => control_word(DEFAULT_CONTROL),
+        };
+        choices.push(ShownChoice::word(&control, synths::MSG_MIDI_CC_CHOICE.to_string()));
+        choices
+    }
+
+    /// A choice by its name, its picker naming the type of the slot or envelope it reads.
+    fn choice(&self, word: &str, name: &str) -> ShownChoice {
+        ShownChoice::word(word, self.picker_name(word, name)).with_short(name.to_string())
+    }
+
+    /// The slot or envelope a matrix name reads, and its type's name, where it reads one that holds a type.
+    fn type_read(&self, name: &str) -> Option<SlotType<'_>> {
+        if let Some(number) = modulators::slot_read(name) {
+            let held = self.slot_types.get(number.checked_sub(1)?)?;
+            let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, number.into())]);
+            return Some(SlotType { slot, kind: held.as_str() });
+        }
+        let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
+        let slot = lookup(MSG_MATRIX_SOURCE_NAMES, part)?.to_string();
+        Some(SlotType { slot, kind: (*held)? })
+    }
+
+    /// A name as the picker shows it: after its slot's or envelope's name, the type that holds.
+    fn picker_name(&self, word: &str, shown: &str) -> String {
+        let Some(read) = self.type_read(word) else {
+            return shown.to_string();
+        };
+        let Some(rest) = shown.strip_prefix(&read.slot) else {
+            return shown.to_string();
+        };
+        let fills = [(fill::NAME, read.slot.as_str().into()), (fill::KIND, read.kind.into())];
+        named(synths::MSG_MATRIX_CHOICE_WITH_TYPE, &fills) + rest
+    }
+}
+
+/// The sources a route's Source offers.
+pub(super) fn sources(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+    around.sources(&route.get(&SOURCE), &[])
+}
+
+/// The sources a route's Via offers: every source but those only a Source reads.
+pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+    around.sources(&route.get(&VIA), &SOURCES_ONLY)
+}
+
+/// The destinations a route offers.
+pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+    let current = route.get(&DESTINATION);
+    let offered = |(word, _): &&(&str, &str)| around.offers(word, current);
+    let listed = MSG_MATRIX_DESTINATION_NAMES.iter().filter(offered);
+    listed.map(|(word, name)| around.choice(word, name)).collect()
+}
+
+/// The name of the type of an envelope a sound holds, where it holds one that has a name.
+fn envelope_type(sound: &SynthSound, part: &str) -> Option<&'static str> {
+    let held = sound.part_type(part);
+    let entry = envelopes::REGISTRY.iter().find(|entry| entry.name == held)?;
+    entry.part.map(|part| part.shown_name)
+}
+
+fn every_static(offers: MatrixOffers) -> Vec<&'static str> {
+    offers.sources.iter().chain(offers.destinations).copied().collect()
+}
+
+fn every_name(offers: MatrixOffers) -> Vec<String> {
+    every_static(offers).into_iter().map(str::to_string).collect()
+}

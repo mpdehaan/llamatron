@@ -7,6 +7,8 @@
 
 pub mod block;
 mod kind;
+pub mod list_item;
+pub mod modulator_slot;
 mod part_types;
 mod played;
 pub mod settings;
@@ -21,8 +23,8 @@ use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
 
-use self::block::EffectBlock;
 pub use self::kind::{SoundPartKind, SynthSoundKind};
+use self::list_item::SoundListItem;
 use self::part_types::{is_offered, offered_in, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
 use self::settings::{
@@ -32,7 +34,7 @@ use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
 use crate::synth::oscillators::kit::Kit;
 use crate::synth::oscillators::{Polyphony, Suitability};
-use crate::synth::{amp, envelopes, filters, matrix, modulators, oscillators};
+use crate::synth::{amp, envelopes, filters, modulators, oscillators};
 use crate::{effects, Part, Preset};
 
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
@@ -290,9 +292,10 @@ impl SynthSound {
         held.unwrap_or_else(|| Data::Map(Vec::new()))
     }
 
-    /// Its effect block of a number, counted from 1: an empty one where it holds none.
-    pub fn effect_block(&self, number: usize) -> EffectBlock {
-        EffectBlock::from_data(&self.item(spec::EFFECTS, number))
+    /// The object of an item of one of its lists, such as its second effect block, by its number from 1: an empty one
+    /// where it holds none.
+    pub fn list_item<I: SoundListItem>(&self, number: usize) -> I {
+        I::of_item(&self.item(I::LIST, number))
     }
 }
 
@@ -351,7 +354,6 @@ pub fn editor(part: &str, kind: &str) -> Option<SavedObjectAccess> {
         SoundWords::FILTER => filters::editor(kind),
         spec::AMP => amp::editor(kind),
         LFOS => modulators::editor(kind),
-        spec::MATRIX => Some(matrix::editor()),
         spec::EFFECTS => effects::editor(kind),
         spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::editor(kind),
         _ => None,

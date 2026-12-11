@@ -71,6 +71,8 @@ pub trait HasLayout<C = ()>: HasSettings {
 }
 
 type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
+/// What a kind offers, worked out only for the row a page asks for, since a list of choices may be long.
+type OfferedValues = Box<dyn Fn() -> KindValues>;
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 /// A column of entries, headed or not.
@@ -83,7 +85,7 @@ pub struct ObjectSetting<O, C = ()> {
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
-    offered: KindValues,
+    offered: OfferedValues,
     control: ControlKind,
     format: Format,
     value: MakeValueAccess<O>,
@@ -103,9 +105,6 @@ pub struct ObjectSetting<O, C = ()> {
     default_by: Option<fn(&O) -> PlainValue>,
 }
 
-/// The place that names apart the second entry of a setting, standing again elsewhere on its object's page.
-const SECOND_ENTRY: usize = 1;
-
 impl<O: HasSettings, C> ObjectSetting<O, C> {
     pub fn of<K: ValueKind>(setting: &'static SettingDeclaration<K>) -> ObjectSetting<O, C> {
         ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
@@ -121,7 +120,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             name: setting.name(),
             label: setting.label(),
             short_label: setting.short_label(),
-            offered: setting.kind().offered(),
+            offered: Box::new(move || setting.kind().offered()),
             control: setting.control(),
             format: setting.format(),
             value: Box::new(move || key_value(setting, set.clone())),
@@ -188,7 +187,13 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry standing a second time on the object's page, apart from its first and shown and locked by rules of its
     /// own, such as a channel shown fixed on a tab of its own.
     pub fn again(self) -> ObjectSetting<O, C> {
-        ObjectSetting { id: self.id.at(SECOND_ENTRY), ..self }
+        ObjectSetting { id: self.id.again(), ..self }
+    }
+
+    /// The entry, its value shown in a format of its own in place of its setting's, such as a number standing for part
+    /// of a word.
+    pub fn shown_as(self, format: Format) -> ObjectSetting<O, C> {
+        ObjectSetting { format, ..self }
     }
 
     /// The entry, drawn as a cell of a line beside the other entries of its line.
@@ -266,7 +271,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         let allowed = match (self.offering, self.range) {
             (Some(choices), _) => AllowedValues::OneOf(choices),
             (None, Some(range)) => AllowedValues::Range(range),
-            (None, None) => self.offered.clone().into(),
+            (None, None) => (self.offered)().into(),
         };
         SettingRow {
             label: self.label,
@@ -581,10 +586,8 @@ mod tests {
 
         fn layout() -> ObjectLayout<PlacedPanel, Around> {
             let level = ObjectSetting::of(&LEVEL).offering(|_, around: &Around| {
-                let choice = |level: &i64| ShownChoice {
-                    value: PlainValue::Whole(*level),
-                    shown: level.to_string(),
-                };
+                let choice =
+                    |level: &i64| ShownChoice::of(PlainValue::Whole(*level), level.to_string());
                 around.levels.iter().map(choice).collect()
             });
             let depth = ObjectSetting::of(&DEPTH)

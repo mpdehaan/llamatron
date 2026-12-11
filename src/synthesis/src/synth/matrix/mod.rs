@@ -5,6 +5,7 @@
 //! routes live outside it (Env1 to the amp, Env2 to the cutoff through the Env amount, the key through Key track), so
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
+pub mod route_context;
 pub mod settings;
 pub mod source_kind;
 #[cfg(test)]
@@ -13,18 +14,18 @@ pub mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::format::{Format, Zone};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::units::share;
-use llamatron_strings::{errors, synths};
+use llamatron_strings::{errors, fill, synths};
 
 use self::settings::{MatrixRoute, Polarity};
 use self::source_kind::RouteSourceKind;
 use crate::constants::spec;
-use crate::declared;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
 use crate::effects::knobs::{knob_destination, Knob, KnobModulation};
 use crate::registry::{self, RegisteredChoice};
@@ -61,19 +62,26 @@ pub static POLARITY: SettingDeclaration<ChoiceKind<Polarity>> = SettingDeclarati
     ChoiceKind::named(text::MSG_POLARITY_NAMES),
 )
 .short(text::MSG_SHORT_POLARITY);
+/// How a route's Amount shows: in percent, with its sign but at none.
+static AMOUNT_ZONES: [Zone; 3] = [
+    Zone::from(-MOST_AMOUNT, synths::MSG_SIGNED_PERCENT_SHOWN),
+    Zone::from(0, synths::MSG_SOUND_PERCENT_SHOWN),
+    Zone::from(1, synths::MSG_SIGNED_PERCENT_SHOWN),
+];
 /// How far the route moves its destination, either way, in percent; the tab shows the range it moves it over.
-pub static AMOUNT: SettingDeclaration<WholeKind> = declared::bounded(
+pub static AMOUNT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     spec::AMOUNT,
     text::MSG_AMOUNT,
-    (-MOST_AMOUNT, MOST_AMOUNT),
-    synths::MSG_NUMBER_SHOWN,
+    WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT),
 )
+.shown_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
 .short(text::MSG_SHORT_AMOUNT);
 
-/// The editor of a Mod Matrix route's object, for its page.
-pub fn editor() -> SavedObjectAccess {
-    SavedObjectAccess::of::<MatrixRoute>()
-}
+/// The CC a route reads where a MIDI CC is first chosen: the one most often moving a filter's brightness.
+pub const DEFAULT_CONTROL: i64 = 74;
+
+/// The sources a Source reads that a Via cannot.
+const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 
 /// What a matrix slot reads.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -357,6 +365,11 @@ pub const MOST_CONTROLS: usize = 8;
 /// The CC number a source names, such as 74 for `cc74`, or None for any other source.
 fn control_named(name: &str) -> Option<u8> {
     name.strip_prefix(spec::CC)?.parse::<u8>().ok().filter(|number| *number <= HIGHEST_CONTROL)
+}
+
+/// The source that reads a CC of a number, such as `cc74` for 74.
+fn control_word(number: i64) -> String {
+    format!("{}{number}", spec::CC)
 }
 
 /// Every Mod Matrix source a spec may name, besides a CC by its number: what each is.

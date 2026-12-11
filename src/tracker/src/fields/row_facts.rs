@@ -67,10 +67,20 @@ impl RowFacts {
 
     /// The name a value shows by among the choices; None where no choice has the value.
     pub fn shown_name(&self, value: &str) -> Option<String> {
+        Some(self.choice(value)?.shown.clone())
+    }
+
+    /// The name a value shows by in a narrow cell: its choice's shorter name, else its name; None where no choice has
+    /// the value.
+    pub fn cell_name(&self, value: &str) -> Option<String> {
+        let choice = self.choice(value)?;
+        Some(choice.short.clone().unwrap_or_else(|| choice.shown.clone()))
+    }
+
+    /// The choice that has a value.
+    fn choice(&self, value: &str) -> Option<&ShownChoice> {
         let choices = self.choices.as_ref()?;
-        let found =
-            choices.iter().find(|choice| choice_text(&choice.value).as_deref() == Some(value))?;
-        Some(found.shown.clone())
+        choices.iter().find(|choice| choice_text(&choice.value).as_deref() == Some(value))
     }
 
     /// The values of the choices, as the file writes them, a number in its digits.
