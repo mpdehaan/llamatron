@@ -4,7 +4,6 @@
 //! What every setting of a generator may hold: a table a kind of generator, a line a setting, with how its value is
 //! checked and what is said of a wrong one.
 
-use llamatron_midi::MAX_VELOCITY;
 use llamatron_music_theory::constants::scales;
 use llamatron_strings::errors;
 
@@ -316,87 +315,6 @@ pub static CHORDS_SETTINGS: &[Setting] = &[
     ),
 ];
 
-pub static DRIFT_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::checked(generators::EVERY, Check::TimeLength),
-    Setting::whole(generators::STEPS_TO_B, 1, limits::MAX_DRIFT_STEPS, errors::ERR_BAD_VALUE),
-    Setting::choice(
-        file_format::ClipSlotWords::DIRECTION,
-        &[
-            Plain::Text(file_format::DriftDirection::FORWARD),
-            Plain::Text(file_format::DriftDirection::LOOP),
-            Plain::Text(file_format::DriftDirection::PENDULUM),
-            Plain::Text(file_format::DriftDirection::BROWNIAN),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(generators::A_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
-    Setting::whole(
-        generators::A_PROBABILITY,
-        -limits::MAX_PERCENT,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        generators::A_DEGREE,
-        -limits::MAX_DRIFT_DEGREE,
-        limits::MAX_DRIFT_DEGREE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(generators::A_DEGREE_RANDOM, 0, limits::MAX_DRIFT_DEGREE, errors::ERR_BAD_VALUE),
-    Setting::checked(generators::A_SCALE, Check::DriftScaleName),
-    Setting::whole(
-        generators::A_SCALE_PROBABILITY,
-        limits::MIN_PROBABILITY,
-        limits::MAX_PROBABILITY,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generators::A_ROOT, Check::DriftRoot),
-    Setting::whole(
-        generators::A_ROOT_PROBABILITY,
-        limits::MIN_PROBABILITY,
-        limits::MAX_PROBABILITY,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(generators::B_VELOCITY, -MAX_VELOCITY, MAX_VELOCITY, errors::ERR_BAD_VALUE),
-    Setting::whole(
-        generators::B_PROBABILITY,
-        -limits::MAX_PERCENT,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        generators::B_DEGREE,
-        -limits::MAX_DRIFT_DEGREE,
-        limits::MAX_DRIFT_DEGREE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(generators::B_DEGREE_RANDOM, 0, limits::MAX_DRIFT_DEGREE, errors::ERR_BAD_VALUE),
-    Setting::checked(generators::B_SCALE, Check::DriftScaleName),
-    Setting::whole(
-        generators::B_SCALE_PROBABILITY,
-        limits::MIN_PROBABILITY,
-        limits::MAX_PROBABILITY,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generators::B_ROOT, Check::DriftRoot),
-    Setting::whole(
-        generators::B_ROOT_PROBABILITY,
-        limits::MIN_PROBABILITY,
-        limits::MAX_PROBABILITY,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::choice(
-        file_format::GENERATOR_RESTART,
-        &[
-            Plain::Text(file_format::GeneratorRestart::EveryClip.word()),
-            Plain::Text(file_format::GeneratorRestart::OnNewScene.word()),
-            Plain::Text(file_format::GeneratorRestart::WholeSong.word()),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-];
-
 /// Every style an Accompaniment in keys/band mode plays, in the order of their words.
 pub static ACCOMPANIMENT_STYLES: [Plain; 17] = [
     Plain::Text(AccompanimentStyle::AlbertiBass.word()),
@@ -632,84 +550,4 @@ pub static MUSICIAN_SETTINGS: &[Setting] = &[
         errors::ERR_NOT_A_CHOICE,
     ),
     Setting::checked(generators::BY_SECTION, Check::MusicianBySection),
-];
-
-pub static SHAPES_SETTINGS: &[Setting] = &[
-    Setting::flag(file_format::GENERATOR_ENABLED, errors::ERR_GENERATOR_ENABLED_NOT_TRUE_OR_FALSE),
-    Setting::whole(
-        file_format::SceneWords::DENSITY_START,
-        0,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::SceneWords::DENSITY_END,
-        0,
-        limits::MAX_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(file_format::SceneWords::DENSITY_OVER, Check::TimeLength),
-    Setting::choice(
-        file_format::SceneWords::DENSITY_THEN,
-        &[
-            Plain::Text(file_format::ShapeThen::HOLD),
-            Plain::Text(file_format::ShapeThen::REPEAT),
-            Plain::Text(file_format::ShapeThen::BOUNCE),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(
-        generators::SWELL_START,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        generators::SWELL_END,
-        limits::MIN_VELOCITY_PERCENT,
-        limits::MAX_VELOCITY_PERCENT,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(generators::SWELL_OVER, Check::TimeLength),
-    Setting::choice(
-        generators::SWELL_THEN,
-        &[
-            Plain::Text(file_format::ShapeThen::HOLD),
-            Plain::Text(file_format::ShapeThen::REPEAT),
-            Plain::Text(file_format::ShapeThen::BOUNCE),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(
-        file_format::SceneWords::ARTICULATE_START,
-        limits::MIN_ARTICULATE,
-        limits::MAX_ARTICULATE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::whole(
-        file_format::SceneWords::ARTICULATE_END,
-        limits::MIN_ARTICULATE,
-        limits::MAX_ARTICULATE,
-        errors::ERR_BAD_VALUE,
-    ),
-    Setting::checked(file_format::SceneWords::ARTICULATE_OVER, Check::TimeLength),
-    Setting::choice(
-        file_format::SceneWords::ARTICULATE_THEN,
-        &[
-            Plain::Text(file_format::ShapeThen::HOLD),
-            Plain::Text(file_format::ShapeThen::REPEAT),
-            Plain::Text(file_format::ShapeThen::BOUNCE),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
-    Setting::whole(generators::SWELL_ACCENT, 0, limits::MAX_SWELL_ACCENT, errors::ERR_BAD_VALUE),
-    Setting::choice(
-        file_format::GENERATOR_RESTART,
-        &[
-            Plain::Text(file_format::GeneratorRestart::EveryClip.word()),
-            Plain::Text(file_format::GeneratorRestart::OnNewScene.word()),
-            Plain::Text(file_format::GeneratorRestart::WholeSong.word()),
-        ],
-        errors::ERR_NOT_A_CHOICE,
-    ),
 ];

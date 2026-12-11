@@ -8,14 +8,6 @@ use crate::file::constants::file_format;
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::settings::Plain;
 
-/// The choices of the field DriftPath.
-pub static DRIFT_PATH_CHOICES: &[Plain] = &[
-    Plain::Text(file_format::StepDirectionWords::FORWARD),
-    Plain::Text(file_format::ClipSlotWords::LOOP),
-    Plain::Text(file_format::StepDirectionWords::PENDULUM),
-    Plain::Text(file_format::StepDirectionWords::BROWNIAN),
-];
-
 /// The choices of the field Player.
 pub static PLAYER_CHOICES: &[Plain] = &[
     Plain::Text("rhythm guitarist"),

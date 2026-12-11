@@ -64,10 +64,8 @@ pub struct GeneratorSettings {
 pub fn generator_setting_table(entry: &str) -> Option<&'static [Setting]> {
     Some(match entry {
         generators::CHORDS => tables::CHORDS_SETTINGS,
-        generators::DRIFT => tables::DRIFT_SETTINGS,
         generators::ACCOMPANIMENT => tables::ACCOMPANIMENT_SETTINGS,
         generators::MUSICIAN => tables::MUSICIAN_SETTINGS,
-        generators::SHAPES => tables::SHAPES_SETTINGS,
         _ => return None,
     })
 }
@@ -273,15 +271,14 @@ impl GeneratorSettings {
         if let Some(layout) = self.layout() {
             return Data::map_of(layout.written(&self.settings));
         }
-        let left_out: Vec<String> = EVERY_FIELD
+        let left_out: Vec<&str> = EVERY_FIELD
             .iter()
             .filter(|field| field.is_at_default(self))
             .map(|field| field.file_name())
             .collect();
         let pairs = self.data.as_map().unwrap_or(&[]);
-        let is_written = |(name, _): &&(Data, Data)| {
-            name.as_str().is_none_or(|name| !left_out.iter().any(|out| out == name))
-        };
+        let is_written =
+            |(name, _): &&(Data, Data)| name.as_str().is_none_or(|name| !left_out.contains(&name));
         Data::Map(pairs.iter().filter(is_written).cloned().collect())
     }
 }

@@ -5,18 +5,16 @@
 //! getters and setters, and its description in the generator's table.
 
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::generator_texts::{accompaniment, chords, drift, musician, shapes};
+use llamatron_strings::generator_texts::{accompaniment, chords, musician};
 
 use crate::file::constants::file_format::{
-    AccompanimentWords, ClipSlotWords, PatternRowWords, RampPartWords, SetlistWords,
-    ShapePartWords, ShapeWords, TrackWords, GENERATOR_ENABLED, GENERATOR_RESTART,
+    AccompanimentWords, PatternRowWords, SetlistWords, TrackWords, GENERATOR_ENABLED,
+    GENERATOR_RESTART,
 };
 use crate::objects::generators::accompaniment::AccompanimentSettings;
 use crate::objects::generators::chords::ChordsSettings;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::drift::DriftSettings;
 use crate::objects::generators::musician::MusicianSettings;
-use crate::objects::generators::shapes::{part_name, ShapesSettings};
 use crate::objects::generators::GeneratorSettings;
 use crate::schema::tables::settings::{self as tables, Described, Setting};
 
@@ -52,9 +50,6 @@ pub enum GeneratorField {
     VoicingLowestOctave,
     VoicingHighestOctave,
     RootInBass,
-    DriftEvery,
-    StepsToB,
-    DriftPath,
     Player,
     TuneFrom,
     Activity,
@@ -64,23 +59,10 @@ pub enum GeneratorField {
     MusicianAccents,
     MusicianNotes,
     Range,
-    DensityStart,
-    DensityEnd,
-    DensityOver,
-    DensityThen,
-    SwellStart,
-    SwellEnd,
-    SwellOver,
-    SwellThen,
-    ArticulateStart,
-    ArticulateEnd,
-    ArticulateOver,
-    ArticulateThen,
-    SwellAccent,
 }
 
 /// Every field, in the order the enum lists them.
-pub const EVERY_FIELD: [GeneratorField; 54] = [
+pub const EVERY_FIELD: [GeneratorField; 38] = [
     GeneratorField::SwitchedOn,
     GeneratorField::Restart,
     GeneratorField::ChordsFrom,
@@ -110,9 +92,6 @@ pub const EVERY_FIELD: [GeneratorField; 54] = [
     GeneratorField::VoicingLowestOctave,
     GeneratorField::VoicingHighestOctave,
     GeneratorField::RootInBass,
-    GeneratorField::DriftEvery,
-    GeneratorField::StepsToB,
-    GeneratorField::DriftPath,
     GeneratorField::Player,
     GeneratorField::TuneFrom,
     GeneratorField::Activity,
@@ -122,81 +101,9 @@ pub const EVERY_FIELD: [GeneratorField; 54] = [
     GeneratorField::MusicianAccents,
     GeneratorField::MusicianNotes,
     GeneratorField::Range,
-    GeneratorField::DensityStart,
-    GeneratorField::DensityEnd,
-    GeneratorField::DensityOver,
-    GeneratorField::DensityThen,
-    GeneratorField::SwellStart,
-    GeneratorField::SwellEnd,
-    GeneratorField::SwellOver,
-    GeneratorField::SwellThen,
-    GeneratorField::ArticulateStart,
-    GeneratorField::ArticulateEnd,
-    GeneratorField::ArticulateOver,
-    GeneratorField::ArticulateThen,
-    GeneratorField::SwellAccent,
 ];
-
-/// The four parts of a shape, in the order a shape's fields run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ShapeEnd {
-    Start,
-    End,
-    Over,
-    Then,
-}
-
-impl ShapeEnd {
-    fn word(self) -> &'static str {
-        match self {
-            ShapeEnd::Start => RampPartWords::START,
-            ShapeEnd::End => RampPartWords::END,
-            ShapeEnd::Over => RampPartWords::OVER,
-            ShapeEnd::Then => ShapePartWords::THEN,
-        }
-    }
-}
-
-/// Each shape's fields, by shape, in the order of the shape's parts.
-const SHAPE_FIELDS: [(&str, [GeneratorField; 4]); 3] = [
-    (
-        ShapeWords::DENSITY,
-        [
-            GeneratorField::DensityStart,
-            GeneratorField::DensityEnd,
-            GeneratorField::DensityOver,
-            GeneratorField::DensityThen,
-        ],
-    ),
-    (
-        ShapeWords::SWELL,
-        [
-            GeneratorField::SwellStart,
-            GeneratorField::SwellEnd,
-            GeneratorField::SwellOver,
-            GeneratorField::SwellThen,
-        ],
-    ),
-    (
-        ShapeWords::ARTICULATE,
-        [
-            GeneratorField::ArticulateStart,
-            GeneratorField::ArticulateEnd,
-            GeneratorField::ArticulateOver,
-            GeneratorField::ArticulateThen,
-        ],
-    ),
-];
-const SHAPE_ENDS: [ShapeEnd; 4] = [ShapeEnd::Start, ShapeEnd::End, ShapeEnd::Over, ShapeEnd::Then];
 
 impl GeneratorField {
-    /// The field of one part of a shape, by the file's words for the shape and the part; None for words no shape has.
-    pub fn shape(shape: &str, part: &str) -> Option<GeneratorField> {
-        let (_, fields) = SHAPE_FIELDS.iter().find(|(named, _)| *named == shape)?;
-        let end = SHAPE_ENDS.iter().position(|end| end.word() == part)?;
-        Some(fields[end])
-    }
-
     /// What the generator's table says of the setting: its kind, its limits and its choices; None where the table
     /// holds no such setting.
     pub fn described_in(self, table: &'static [Setting]) -> Option<&'static Described> {
@@ -240,17 +147,14 @@ impl GeneratorField {
             G::VoicingLowestOctave | G::VoicingHighestOctave | G::RootInBass => {
                 tables::CHORDS_SETTINGS
             }
-            G::DriftEvery | G::StepsToB | G::DriftPath => tables::DRIFT_SETTINGS,
             G::Player | G::TuneFrom | G::Activity | G::Loudness | G::Looseness | G::GivesWay => {
                 tables::MUSICIAN_SETTINGS
             }
             G::MusicianAccents | G::MusicianNotes | G::Range => tables::MUSICIAN_SETTINGS,
-            _ => tables::SHAPES_SETTINGS,
         })
     }
 
-    /// The field's label on a generator's page; None for a field the page labels within a table of its own, a shape's
-    /// part or the switch that turns the generator on.
+    /// The field's label on a generator's page; None for the switch that turns the generator on.
     pub fn label(self) -> Option<&'static str> {
         Some(match self {
             GeneratorField::Style => accompaniment::MSG_STYLE_LABEL,
@@ -279,9 +183,6 @@ impl GeneratorField {
             GeneratorField::VoicingHighestOctave => chords::MSG_HIGHEST_OCTAVE_LABEL,
             GeneratorField::RootInBass => chords::MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
             GeneratorField::ChordsMode => chords::MSG_MODE_LABEL,
-            GeneratorField::DriftEvery => drift::MSG_EVERY_LABEL,
-            GeneratorField::StepsToB => drift::MSG_STEPS_TO_B_LABEL,
-            GeneratorField::DriftPath => drift::MSG_DIRECTION_LABEL,
             GeneratorField::Player => musician::MSG_INSTRUMENT_LABEL,
             GeneratorField::TuneFrom => musician::MSG_TUNE_FROM_LABEL,
             GeneratorField::Activity => musician::MSG_ACTIVITY_LABEL,
@@ -291,37 +192,17 @@ impl GeneratorField {
             GeneratorField::MusicianAccents => musician::MSG_ACCENTS_LABEL,
             GeneratorField::MusicianNotes => musician::MSG_NOTES_LABEL,
             GeneratorField::Range => musician::MSG_RANGE_LABEL,
-            GeneratorField::SwellAccent => shapes::MSG_SWELL_ACCENT_LABEL,
             _ => return None,
         })
     }
 
     /// The setting's value through the generator's own getters and setter.
     pub fn value(self) -> ValueAccess<GeneratorSettings> {
-        if let Some((shape, end)) = self.shape_part() {
-            return shape_value(shape, end);
-        }
-        self.plain_value()
-    }
-
-    /// The shape and the part of a shape's field; None for any other field.
-    fn shape_part(self) -> Option<(&'static str, ShapeEnd)> {
-        SHAPE_FIELDS.iter().find_map(|(shape, fields)| {
-            let end = fields.iter().position(|field| *field == self)?;
-            Some((*shape, SHAPE_ENDS[end]))
-        })
-    }
-
-    /// The value of a field that is neither a shape's part nor a Timing part's.
-    fn plain_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
             GeneratorField::SwitchedOn => ValueAccess::held(S::own_switched_on, S::set_switched_on),
             GeneratorField::Restart => ValueAccess::held(S::own_restart_word, S::set_restart_word),
             GeneratorField::ChordsFrom => ValueAccess::held(S::chords_from, S::set_chords_from),
-            GeneratorField::SwellAccent => {
-                ValueAccess::of(S::own_swell_accent, S::set_swell_accent, S::swell_accent)
-            }
             _ => self.accompaniment_value().unwrap_or_else(|| self.other_value()),
         }
     }
@@ -372,7 +253,7 @@ impl GeneratorField {
         })
     }
 
-    /// The value of one of the Chords', the Drift's or the Musician's fields.
+    /// The value of one of the Chords' or the Musician's fields.
     fn other_value(self) -> ValueAccess<GeneratorSettings> {
         type S = GeneratorSettings;
         match self {
@@ -404,11 +285,6 @@ impl GeneratorField {
             GeneratorField::RootInBass => {
                 ValueAccess::of(S::own_root_in_bass, S::set_root_in_bass, S::root_in_bass)
             }
-            GeneratorField::DriftEvery => {
-                ValueAccess::held(DriftSettings::own_every, DriftSettings::set_every)
-            }
-            GeneratorField::StepsToB => ValueAccess::held(S::own_steps_to_b, S::set_steps_to_b),
-            GeneratorField::DriftPath => ValueAccess::of(S::own_path, S::set_path, S::path),
             _ => self.player_value(),
         }
     }
@@ -442,15 +318,7 @@ impl GeneratorField {
     }
 
     /// The setting's name in the file.
-    pub(super) fn file_name(self) -> String {
-        if let Some((shape, end)) = self.shape_part() {
-            return part_name(shape, end.word());
-        }
-        self.plain_file_name().to_string()
-    }
-
-    /// The name in the file of a field that is neither a shape's part nor a Timing part's.
-    fn plain_file_name(self) -> &'static str {
+    pub(super) fn file_name(self) -> &'static str {
         match self {
             GeneratorField::SwitchedOn => GENERATOR_ENABLED,
             GeneratorField::Restart => GENERATOR_RESTART,
@@ -477,19 +345,17 @@ impl GeneratorField {
         }
     }
 
-    /// The name in the file of one of the Chords', the Drift's, the Musician's or the Shapes' fields.
+    /// The name in the file of one of the Chords' or the Musician's fields.
     fn other_file_name(self) -> &'static str {
         match self {
             GeneratorField::ChordsMode => generators::MODE,
-            GeneratorField::ChordsEvery | GeneratorField::DriftEvery => generators::EVERY,
+            GeneratorField::ChordsEvery => generators::EVERY,
             GeneratorField::AutoChord => PatternRowWords::CHORD,
             GeneratorField::NoteOnTop => generators::NOTE_ON_TOP,
             GeneratorField::VoiceLeading => generators::VOICE_LEADING,
             GeneratorField::VoicingLowestOctave => TrackWords::LOWEST_OCTAVE,
             GeneratorField::VoicingHighestOctave => TrackWords::HIGHEST_OCTAVE,
             GeneratorField::RootInBass => generators::ROOT_IN_BASS,
-            GeneratorField::StepsToB => generators::STEPS_TO_B,
-            GeneratorField::DriftPath => ClipSlotWords::DIRECTION,
             GeneratorField::Player => TrackWords::INSTRUMENT,
             GeneratorField::TuneFrom => generators::TUNE_FROM,
             GeneratorField::Activity => generators::ACTIVITY,
@@ -498,31 +364,7 @@ impl GeneratorField {
             GeneratorField::GivesWay => generators::GIVES_WAY,
             GeneratorField::MusicianAccents => AccompanimentWords::ACCENTS,
             GeneratorField::MusicianNotes => SetlistWords::NOTES,
-            GeneratorField::Range => generators::RANGE,
-            _ => generators::SWELL_ACCENT,
+            _ => generators::RANGE,
         }
-    }
-}
-
-/// The value of one part of a shape.
-fn shape_value(shape: &'static str, end: ShapeEnd) -> ValueAccess<GeneratorSettings> {
-    type S = GeneratorSettings;
-    match end {
-        ShapeEnd::Start => ValueAccess::held(
-            move |settings: &S| settings.own_shape_start(shape),
-            move |settings: &mut S, percent| settings.set_shape_start(shape, percent),
-        ),
-        ShapeEnd::End => ValueAccess::held(
-            move |settings: &S| settings.own_shape_end(shape),
-            move |settings: &mut S, percent| settings.set_shape_end(shape, percent),
-        ),
-        ShapeEnd::Over => ValueAccess::held(
-            move |settings: &S| settings.own_shape_over(shape),
-            move |settings: &mut S, length| settings.set_shape_over(shape, length),
-        ),
-        ShapeEnd::Then => ValueAccess::held(
-            move |settings: &S| settings.shape_then(shape),
-            move |settings: &mut S, then| settings.set_shape_then(shape, then),
-        ),
     }
 }

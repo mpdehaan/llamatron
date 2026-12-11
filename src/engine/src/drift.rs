@@ -10,9 +10,13 @@
 
 use std::collections::HashMap;
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
+use llamatron_model::kinds::checked::CheckedKind;
+use llamatron_model::objects::generators::drift::{
+    self as drift, drift_at_defaults, DriftPath, DriftVersions,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::BarsOrLength;
 
@@ -75,31 +79,22 @@ struct StoredDrift<'d> {
 impl StoredDrift<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
-        match self.settings.every() {
+        match drift::every(self.settings) {
             Some(BarsOrLength::Bars(count)) => self.bar * Rational::whole(count as i128),
             Some(BarsOrLength::Length(length)) => length,
             None => self.bar,
         }
     }
 
-    fn steps_to_b(&self) -> i128 {
-        self.settings.steps_to_b()
-    }
-
-    fn path(&self) -> DriftPath {
-        self.settings.path()
-    }
-
     /// A drifting number's two versions, nothing where one is not written.
-    fn versions(&self, value: &str) -> Versions {
-        let (a, b) = self.settings.version_numbers(value);
-        Versions { a, b }
+    fn versions(&self, versions: &DriftVersions<WholeKind>) -> Versions {
+        let number = |version| i128::from(self.settings.own(version).unwrap_or(0));
+        Versions { a: number(&versions.a), b: number(&versions.b) }
     }
 
     /// A scale's or a root's two versions.
-    fn overrides(&self, value: &str) -> Overrides {
-        let (a, b) = self.settings.version_texts(value);
-        Overrides { a, b }
+    fn overrides(&self, versions: &DriftVersions<CheckedKind<String>>) -> Overrides {
+        Overrides { a: self.settings.own(&versions.a), b: self.settings.own(&versions.b) }
     }
 }
 
@@ -134,16 +129,16 @@ impl Drift {
         };
         Drift {
             every: written.every(),
-            steps_to_b: written.steps_to_b(),
-            path: written.path(),
-            velocity: written.versions(file_format::DriftValue::VELOCITY),
-            probability: written.versions(file_format::DriftValue::PROBABILITY),
-            degree: written.versions(file_format::DriftValue::DEGREE),
-            degree_random: written.versions(file_format::DriftValue::DEGREE_RANDOM),
-            scale_chance: written.versions(file_format::DriftValue::SCALE_PROBABILITY),
-            root_chance: written.versions(file_format::DriftValue::ROOT_PROBABILITY),
-            scale: written.overrides(file_format::SongWords::SCALE),
-            root: written.overrides(file_format::ScaleWords::ROOT),
+            steps_to_b: i128::from(written.settings.get(&drift::STEPS_TO_B)),
+            path: written.settings.get(&drift::PATH),
+            velocity: written.versions(&drift::VELOCITY),
+            probability: written.versions(&drift::PROBABILITY),
+            degree: written.versions(&drift::DEGREE),
+            degree_random: written.versions(&drift::DEGREE_RANDOM),
+            scale_chance: written.versions(&drift::SCALE_PROBABILITY),
+            root_chance: written.versions(&drift::ROOT_PROBABILITY),
+            scale: written.overrides(&drift::SCALE),
+            root: written.overrides(&drift::ROOT),
             chooser,
             walk: vec![0],
             triggers: HashMap::new(),

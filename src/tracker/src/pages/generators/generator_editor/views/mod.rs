@@ -4,7 +4,6 @@
 //! What each kind of setting view does on a generator's page.
 
 pub(crate) mod choice;
-mod drift_values;
 mod gauge;
 mod guitar_bar;
 mod inherited_choice;
@@ -13,7 +12,6 @@ mod octave;
 mod progression;
 mod restart;
 mod sections;
-mod shape;
 mod time;
 mod toggle;
 mod track;
@@ -87,13 +85,11 @@ pub(crate) fn view_behavior(view: &'static SettingView) -> &'static dyn View {
         SettingView::Track(view) => view,
         SettingView::Progression(view) => view,
         SettingView::GuitarBar(view) => view,
-        SettingView::DriftValues(view) => view,
         SettingView::When(view) => view,
         SettingView::InheritedChoice(view) => view,
         SettingView::Gauge(view) => view,
         SettingView::Sections(view) => view,
         SettingView::Time(view) => view,
-        SettingView::Shape(view) => view,
         SettingView::Restart(view) => view,
     }
 }

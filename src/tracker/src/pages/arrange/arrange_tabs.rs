@@ -9,9 +9,10 @@ use llamatron_model::file::constants::file_format::{
     DRAW_NAMES, PLACED_SHAPES, RAMP_PARTS, RAMP_WAYS,
 };
 use llamatron_model::objects::choices::ramp::{RampPart, RampWay};
+use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::named_choice::shown_name_or_word;
+use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -32,6 +33,7 @@ use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::label_of;
+use crate::pages::generators::shape_fields::shape_fields;
 use crate::pages::list_page::ListPage;
 use crate::prelude::*;
 use crate::widgets::controls::from_above::{Above, InheritedLabel};
@@ -171,10 +173,8 @@ impl<T: SettingsTarget> VelocityTab<'_, T> {
 
 pub fn shapes_tab<T: SettingsTarget>(app: &App, target: &T) -> FieldTab {
     let mut fields = Vec::new();
-    if let Some(mut made) = GeneratorFieldBuilder::for_shapes(app) {
-        for shape in PLACED_SHAPES {
-            fields.extend(made.shape_fields(shape, target));
-        }
+    for shape in PLACED_SHAPES.iter().filter_map(|shape| Shape::named(shape)) {
+        fields.extend(shape_fields(app, shape, target));
     }
     FieldTab::new(labels::MSG_SHAPES_TAB, columns_of_sections(fields))
 }

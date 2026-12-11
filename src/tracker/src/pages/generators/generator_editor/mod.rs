@@ -5,7 +5,6 @@
 
 mod generator_fields;
 mod tables;
-mod view_fields;
 mod views;
 mod writing;
 
@@ -32,12 +31,6 @@ use crate::pages::generators::generators_page::listed_kinds;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::generator_views::PageLayout;
-
-const LEAST_SHAPE_PERCENT: i64 = 10;
-const MOST_SHAPE_PERCENT: i64 = 200;
-
-const MOST_DENSITY_PERCENT: i64 = 100;
-const MOST_SWELL_PERCENT: i64 = 200;
 
 #[derive(Clone)]
 pub struct GeneratorEditor {
@@ -194,7 +187,7 @@ impl GeneratorEditor {
 
     fn rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let mut fields = vec![Field::name(&self.name)];
-        fields.extend(builder.enabled_field());
+        fields.push(builder.enabled_field());
         fields.extend(builder.mode_fields());
         let chosen = builder.mode();
         for column in builder.view.columns {

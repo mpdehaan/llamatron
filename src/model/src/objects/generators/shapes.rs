@@ -1,121 +1,71 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Shapes generator's settings: three shapes, Density, Swell and Articulate, each a start and an end in percent, how
-//! long it takes and what it does after, and the Swell's accent. A shape is named by its word, such as density.
+//! The Shapes generator's settings, each declared once and reached through its declaration (`shapes.get(&SWELL_ACCENT)`):
+//! three shapes, Density, Swell and Articulate, each a start and an end in percent, how long it takes and what it does
+//! after, the Density and the Articulate under the scene's own declarations; and the Swell's accent. Its layout lists
+//! them in its file's order, its page showing each shape under its heading.
 
-use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_math::Rational;
+use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_strings::generator_texts::shapes;
+use llamatron_strings::{labels, marks};
 
-use crate::file::constants::file_format::{RampPartWords, ShapePartWords};
+use crate::file::constants::file_format::ShapeWords;
+use crate::objects::choices::shape::ShapeSettings;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::GeneratorSettings;
-use crate::schema::validation::{time_length, BarsOrLength};
+use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::scene::{ARTICULATE, DENSITY};
+use crate::schema::tables::limits::{MAX_SWELL_ACCENT, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
-/// The name of one part of a shape, its shape's word and the part's joined by an underscore.
-pub(crate) fn part_name(shape: &str, part: &str) -> String {
-    [shape, "_", part].concat()
-}
+/// The Swell: how loud the notes play, from its start to its end in percent of their velocity.
+pub static SWELL: ShapeSettings = ShapeSettings::of(
+    [
+        (generators::SWELL_START, labels::MSG_SWELL_START_LABEL),
+        (generators::SWELL_END, labels::MSG_SWELL_END_LABEL),
+        (generators::SWELL_OVER, labels::MSG_SWELL_OVER_LABEL),
+        (generators::SWELL_THEN, labels::MSG_SWELL_THEN_LABEL),
+    ],
+    WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
+);
+/// How much louder the Swell plays an accented step; none where left out, and none shown at zero.
+pub static SWELL_ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+    generators::SWELL_ACCENT,
+    shapes::MSG_SWELL_ACCENT_LABEL,
+    WholeKind::between(0, MAX_SWELL_ACCENT),
+)
+.shown_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
 
-/// A percentage as the file writes it, whole or not; None for anything else.
-fn percent(value: &Data) -> Option<Rational> {
-    match value {
-        Data::Whole(number) => Some(Rational::whole(*number)),
-        Data::Float(number) => Some(Rational::from_float(*number)),
+/// A shape's declarations by its word, the Density and the Articulate the scene's; None for a word no shape has.
+pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
+    match shape {
+        ShapeWords::DENSITY => Some(&DENSITY),
+        ShapeWords::SWELL => Some(&SWELL),
+        ShapeWords::ARTICULATE => Some(&ARTICULATE),
         _ => None,
     }
 }
 
-/// A Shapes generator's settings, through its generator's settings.
-pub trait ShapesSettings {
-    /// A shape's start as written, in whole percent; None where the generator leaves it out.
-    fn own_shape_start(&self, shape: &str) -> Option<i64>;
-    /// A shape's end as written, in whole percent; None where the generator leaves it out.
-    fn own_shape_end(&self, shape: &str) -> Option<i64>;
-    /// How long a shape takes, as written; None where it takes its run.
-    fn own_shape_over(&self, shape: &str) -> Option<String>;
-    /// Stores how long a shape takes, written as the file writes a length, such as 4.
-    fn set_shape_over(&mut self, shape: &str, length: Option<String>) -> Result<(), Refusal>;
-    fn set_shape_then(&mut self, shape: &str, then: Option<String>) -> Result<(), Refusal>;
-    fn own_swell_accent(&self) -> Option<i64>;
-    fn set_swell_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal>;
-    /// A shape's start, in percent; None where the generator leaves it out.
-    fn shape_start(&self, shape: &str) -> Option<Rational>;
-    /// A shape's end, in percent; None where the generator leaves it out.
-    fn shape_end(&self, shape: &str) -> Option<Rational>;
-    /// How long a shape takes; None where it takes its run.
-    fn shape_over(&self, shape: &str) -> Option<BarsOrLength>;
-    /// What a shape does after it has taken its length; None where the generator leaves it out.
-    fn shape_then(&self, shape: &str) -> Option<String>;
-    /// How much louder the Swell plays an accented step; nothing where the generator leaves it out.
-    fn swell_accent(&self) -> i64;
-    fn set_shape_start(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal>;
-    fn set_shape_end(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal>;
-}
-
-impl ShapesSettings for GeneratorSettings {
-    fn own_shape_start(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPartWords::START)).and_then(Data::as_i64)
+/// A Shapes generator's settings in its file's order, each shape's parts and then the Swell's accent; its page showing
+/// each shape under its heading, the accent after the Swell's parts, and its Restart after them all.
+pub fn layout() -> ObjectLayout<GeneratorSettings> {
+    let shown = [
+        (labels::MSG_DENSITY_SHAPE, &DENSITY, None),
+        (labels::MSG_SWELL_SHAPE, &SWELL, Some(SWELL_ACCENT.id())),
+        (labels::MSG_ARTICULATE_SHAPE, &ARTICULATE, None),
+    ];
+    let mut entries = vec![ObjectSetting::of(&ENABLED)];
+    let mut columns = Vec::new();
+    for (heading, shape, accent) in shown {
+        let parts = shape.entries();
+        let ids: Vec<SettingId> = parts.iter().map(ObjectSetting::id).collect();
+        columns.push((Some(heading), ids));
+        columns.extend(accent.map(|accent| (None, vec![accent])));
+        entries.extend(parts);
     }
-
-    fn own_shape_end(&self, shape: &str) -> Option<i64> {
-        self.stored_value(&part_name(shape, RampPartWords::END)).and_then(Data::as_i64)
-    }
-
-    fn own_shape_over(&self, shape: &str) -> Option<String> {
-        self.written_text(&part_name(shape, RampPartWords::OVER))
-    }
-
-    fn set_shape_over(&mut self, shape: &str, length: Option<String>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPartWords::OVER);
-        self.put(&name, Data::optional_text(length))
-    }
-
-    fn set_shape_then(&mut self, shape: &str, then: Option<String>) -> Result<(), Refusal> {
-        let name = part_name(shape, ShapePartWords::THEN);
-        self.put(&name, Data::optional_text(then))
-    }
-
-    fn own_swell_accent(&self) -> Option<i64> {
-        self.stored_value(generators::SWELL_ACCENT).and_then(Data::as_i64)
-    }
-
-    fn set_swell_accent(&mut self, accent: Option<i64>) -> Result<(), Refusal> {
-        self.put(generators::SWELL_ACCENT, Data::optional_whole(accent))
-    }
-
-    fn shape_start(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPartWords::START)).and_then(percent)
-    }
-
-    fn shape_end(&self, shape: &str) -> Option<Rational> {
-        self.stored_value(&part_name(shape, RampPartWords::END)).and_then(percent)
-    }
-
-    fn shape_over(&self, shape: &str) -> Option<BarsOrLength> {
-        let written = self.stored_value(&part_name(shape, RampPartWords::OVER))?;
-        if written.is_null() {
-            return None;
-        }
-        time_length(written).ok()
-    }
-
-    fn shape_then(&self, shape: &str) -> Option<String> {
-        self.written_text(&part_name(shape, ShapePartWords::THEN)).filter(|then| !then.is_empty())
-    }
-
-    fn swell_accent(&self) -> i64 {
-        self.stored_value(generators::SWELL_ACCENT).and_then(Data::as_i64).unwrap_or(0)
-    }
-
-    fn set_shape_start(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPartWords::START);
-        self.put(&name, Data::optional_whole(percent))
-    }
-
-    fn set_shape_end(&mut self, shape: &str, percent: Option<i64>) -> Result<(), Refusal> {
-        let name = part_name(shape, RampPartWords::END);
-        self.put(&name, Data::optional_whole(percent))
-    }
+    columns.push((None, vec![RESTART.id()]));
+    entries.extend([ObjectSetting::of(&SWELL_ACCENT), ObjectSetting::of(&RESTART)]);
+    ObjectLayout::filed(entries).tab(shapes::MSG_LABEL, columns)
 }

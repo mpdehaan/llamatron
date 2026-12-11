@@ -15,8 +15,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::ShapeWords;
 use llamatron_model::objects::choices::ramp::RampSettings;
-use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::BarsOrLength;
@@ -82,23 +81,10 @@ pub struct ShapeParts {
 }
 
 impl ShapeParts {
-    /// A Shapes generator's shape of a kind, through the generator's own getters.
-    pub fn of_shapes(settings: &GeneratorSettings, shape: &str) -> ShapeParts {
-        ShapeParts {
-            start: settings.shape_start(shape),
-            end: settings.shape_end(shape),
-            over: settings.shape_over(shape),
-            then: settings.shape_then(shape),
-        }
-    }
-
-    /// A scene's or a clip's shape of a kind, through the settings both declare; blank for a kind neither shapes.
+    /// A scene's, a clip's or a Shapes generator's shape of a kind, through the settings they declare; blank for a kind
+    /// it does not shape.
     pub fn of<O: HasSettings>(object: &O, shape: &str) -> ShapeParts {
-        let declared = match shape {
-            ShapeWords::DENSITY => &scene::DENSITY,
-            ShapeWords::ARTICULATE => &scene::ARTICULATE,
-            _ => return ShapeParts::default(),
-        };
+        let Some(declared) = shape_settings(shape) else { return ShapeParts::default() };
         ShapeParts {
             start: object.own(&declared.start).map(|start| Rational::whole(start.into())),
             end: object.own(&declared.end).map(|end| Rational::whole(end.into())),

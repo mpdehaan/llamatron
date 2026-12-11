@@ -9,6 +9,7 @@ use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::field::GeneratorField;
+use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::generators::{generator_setting_table, GeneratorSettings};
 use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -149,6 +150,11 @@ impl SettingsTarget for GeneratorRef {
         let row = settings.layout()?.row(setting)?;
         Some(RowFacts::of(&row, &settings, &(), &settings))
     }
+
+    /// A Shapes generator's shapes, by their declarations.
+    fn shape_key(&self, shape: &str, part: &str) -> Option<SettingId> {
+        shape_settings(shape)?.id_of(part)
+    }
 }
 
 /// A generator whose kind its table still describes, its settings reached by their fields.
@@ -160,10 +166,6 @@ impl SettingsTarget for TabledGeneratorRef {
 
     fn described(&self, field: GeneratorField) -> Option<&'static Described> {
         field.described_in(self.0.schema())
-    }
-
-    fn shape_key(&self, shape: &str, part: &str) -> Option<GeneratorField> {
-        GeneratorField::shape(shape, part)
     }
 
     fn setting_specs(&self) -> &'static [SettingSpec<TabledGeneratorRef>] {
@@ -218,7 +220,8 @@ impl GeneratorRef {
 
     /// The fields of a generator whose kind's settings are declared, one under another as its page shows them: its
     /// Enabled, then its tab's columns in turn, or on a page of sections each headed column under its heading, marked
-    /// where one of its settings is set, and its unheaded column after them; None for a kind its table still describes.
+    /// where one of its settings is set, an unheaded column after a heading going on under it, and an unheaded column
+    /// before the first heading after them all; None for a kind its table still describes.
     pub fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
         let settings = self.settings(&app.document)?;
         let layout = settings.layout()?;
@@ -229,18 +232,21 @@ impl GeneratorRef {
             return Some(rows);
         }
         let placed = layout.placed().into_iter().next()?;
-        let mut unheaded = Vec::new();
+        let mut before_headings = Vec::new();
+        let mut is_headed = false;
         for ((heading, ids), column) in placed.columns.into_iter().zip(tab.columns) {
-            let Some(heading) = heading else {
-                unheaded.extend(column.fields);
-                continue;
-            };
-            let own = |id: &SettingId| layout.row(*id).map(|row| row.value.own(&settings));
-            let is_set = ids.iter().filter_map(own).any(|own| own != PlainValue::Nothing);
-            rows.push(Field::heading(heading, is_set));
-            rows.extend(column.fields);
+            if let Some(heading) = heading {
+                let own = |id: &SettingId| layout.row(*id).map(|row| row.value.own(&settings));
+                let is_set = ids.iter().filter_map(own).any(|own| own != PlainValue::Nothing);
+                rows.push(Field::heading(heading, is_set));
+                is_headed = true;
+            }
+            match is_headed {
+                true => rows.extend(column.fields),
+                false => before_headings.extend(column.fields),
+            }
         }
-        rows.extend(unheaded);
+        rows.extend(before_headings);
         Some(rows)
     }
 

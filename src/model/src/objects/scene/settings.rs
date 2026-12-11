@@ -20,7 +20,7 @@ use llamatron_strings::{errors, labels, messages};
 
 use super::Scene;
 use crate::file::constants::file_format::{
-    RampWayWords, SceneWords, ShapeWords, TrackWords, VelocityWords, SECTION_KINDS, SHAPE_THENS,
+    RampWayWords, SceneWords, ShapeWords, TrackWords, VelocityWords, SECTION_KINDS,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -121,7 +121,7 @@ pub static VELOCITY_OUT: RampSettings<WholeKind> = RampSettings {
     end: velocity(VelocityWords::OUT_END, labels::MSG_VELOCITY_OUT_END_LABEL),
     over: bars(VelocityWords::OUT_OVER, labels::MSG_VELOCITY_OUT_OVER_LABEL),
 };
-pub static DENSITY: ShapeSettings = shape(
+pub static DENSITY: ShapeSettings = ShapeSettings::of(
     [
         (SceneWords::DENSITY_START, labels::MSG_DENSITY_START_LABEL),
         (SceneWords::DENSITY_END, labels::MSG_DENSITY_END_LABEL),
@@ -130,7 +130,7 @@ pub static DENSITY: ShapeSettings = shape(
     ],
     WholeKind::between(0, MAX_PERCENT),
 );
-pub static ARTICULATE: ShapeSettings = shape(
+pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
     [
         (SceneWords::ARTICULATE_START, labels::MSG_ARTICULATE_START_LABEL),
         (SceneWords::ARTICULATE_END, labels::MSG_ARTICULATE_END_LABEL),
@@ -154,22 +154,6 @@ const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<Who
 /// A part of a velocity ramp, as a percentage of the scene's loudness.
 const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
     SettingDeclaration::optional(name, label, VELOCITY_PERCENT)
-}
-
-/// How many parts a shape is set by: its start, end, length and what it does after.
-const PARTS_A_SHAPE: usize = 4;
-
-/// A shape's keys, by its four file words and labels, its start and end held within a range of its own.
-const fn shape(
-    [start, end, over, then]: [(&'static str, &'static str); PARTS_A_SHAPE],
-    percent: WholeKind,
-) -> ShapeSettings {
-    ShapeSettings {
-        start: SettingDeclaration::optional(start.0, start.1, percent),
-        end: SettingDeclaration::optional(end.0, end.1, percent),
-        over: SettingDeclaration::optional(over.0, over.1, CheckedKind::by(Check::TimeLength)),
-        then: SettingDeclaration::optional(then.0, then.1, WordListKind::as_written(SHAPE_THENS)),
-    }
 }
 
 impl HasSettings for Scene {

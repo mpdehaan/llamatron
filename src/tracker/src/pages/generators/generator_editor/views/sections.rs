@@ -83,11 +83,8 @@ impl SectionsView {
     fn cells(&'static self, builder: &GeneratorFieldBuilder<'_>, kind: &'static str) -> Vec<Field> {
         let plays = builder.settings().own_plays_in_section(kind);
         let on = plays.unwrap_or(self.plays_default);
-        let Some(generator_ref) = builder.generator_ref.clone() else {
-            return Vec::new();
-        };
         let section = SectionSettings {
-            generator_ref,
+            generator_ref: builder.generator_ref.clone(),
             kind,
             plays_default: self.plays_default,
             played_default: self.played_default,

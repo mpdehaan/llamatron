@@ -7,6 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::objects::generators::field::GeneratorField;
 
 use crate::fields::field::{Edit, Field};
+use crate::pages::generators::editors::time_field;
 use crate::pages::generators::generator_editor::views::{SettingWrite, View};
 use crate::pages::generators::generator_editor::GeneratorFieldBuilder;
 use crate::prelude::*;
@@ -20,7 +21,7 @@ impl View for TimeView {
     fn fields(&'static self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
         let first = self.first.unwrap_or(marks::MSG_PATTERN_STEP_SHOWN);
         let written = builder.own_value(self.setting);
-        vec![builder.time_field(label_of(self.setting), written, first)]
+        vec![time_field(label_of(self.setting), written, first)]
     }
 
     fn stored(&self, edit: &Edit, _mode: Option<&str>) -> Option<SettingWrite> {

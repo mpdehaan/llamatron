@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_KINDS};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
@@ -12,11 +13,10 @@ use llamatron_model::objects::generators::accompaniment::{
 };
 use llamatron_model::objects::generators::chords::ChordsMode;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::drift::DriftSettings;
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{drift, GeneratorSettings};
 use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_model::objects::scene::DENSITY;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::generator_texts::{accompaniment, chords};
 use llamatron_strings::shown;
@@ -72,7 +72,7 @@ fn a_shapes_start_can_be_nothing_at_all() {
     assert!(cursor_row_shows(&tracker, &shown::percent(0)));
     let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
     let nothing = 0;
-    assert_eq!(settings.own_shape_start(file_format::ShapeWords::DENSITY), Some(nothing));
+    assert_eq!(settings.own(&DENSITY.start), Some(nothing));
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));
     let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
-    assert_eq!(settings.own_shape_over(file_format::ShapeWords::DENSITY), None);
+    assert_eq!(settings.own(&DENSITY.over), None);
 }
 
 #[test]
@@ -111,14 +111,11 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
 fn a_drifts_cells_step_and_empty() {
     let mut tracker = page_of(test_names::CLIMB);
     let velocity = DriftedValue::Velocity.shown_name();
-    let first_version = file_format::DRIFT_VERSIONS[0];
-    let value = file_format::TrackWords::VELOCITY;
     go_to(&mut tracker, &[velocity]);
     press(&mut tracker, &Keys::MORE);
-    let drift = generators::DRIFT;
     let written = |tracker: &Tracker| {
-        let settings = settings_of(tracker, test_names::CLIMB, drift);
-        settings.own_version_number(first_version, value)
+        let settings = settings_of(tracker, test_names::CLIMB, generators::DRIFT);
+        settings.own(&drift::VELOCITY.a)
     };
     let one_up = 1;
     assert_eq!(written(&tracker), Some(one_up));

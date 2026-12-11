@@ -2,19 +2,31 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
-//! with the field that opens it, a choice that stands for a setting left out, and a track of the song chosen by name.
+//! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
+//! length chosen from the plain lengths, a Drift's row of a value's two versions and a Shapes generator's parts.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_model::file::constants::file_format::TIME_CHOICES;
+use llamatron_model::objects::choices::drifted_value::DriftedValue;
+use llamatron_model::objects::choices::shape::{Shape, ShapePart};
+use llamatron_model::objects::choices::time_lengths::time_name;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
-use llamatron_model::objects::generators::{arp, hocket, timing};
+use llamatron_model::objects::generators::{arp, drift, hocket, timing};
+use llamatron_model::objects::scene::{ARTICULATE, DENSITY};
+use llamatron_strings::generator_texts::drift as drift_texts;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
+use crate::fields::settings_target::SettingsTarget;
+use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::offsets_editor::OffsetsEditor;
+use crate::pages::generators::shape_fields::shape_part_field;
 use crate::pages::generators::step_row_editor::StepRowEditor;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::prelude::*;
@@ -23,8 +35,8 @@ use crate::prelude::*;
 const NEW_OFFSET_STEPS: usize = 8;
 
 /// The kinds whose page shows each headed column of its tab under its heading, marked where one of its settings is set,
-/// and its unheaded column after them, as a Timing's parts.
-pub(crate) const PAGES_OF_SECTIONS: &[&str] = &[generators::TIMING];
+/// as a Timing's parts and a Shapes generator's shapes.
+pub(crate) const PAGES_OF_SECTIONS: &[&str] = &[generators::TIMING, generators::SHAPES];
 
 /// A length of time whose first choice plays the pattern's step, the setting left out.
 const fn pattern_step(setting: SettingId) -> SettingSpec<GeneratorRef> {
@@ -51,7 +63,89 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     built(timing::DRAG_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Drag)),
     built(timing::SHORTEN_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Shorten)),
     built(timing::GLIDE_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Glide)),
+    built(drift::EVERY.id(), every_field),
+    built(drift::VELOCITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Velocity)),
+    built(drift::PROBABILITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Probability)),
+    built(drift::DEGREE.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Degree)),
+    built(drift::DEGREE_RANDOM.a.id(), |app, drift| {
+        drift_row(app, drift, DriftedValue::DegreeRandom)
+    }),
+    built(drift::SCALE.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Scale)),
+    built(drift::SCALE_PROBABILITY.a.id(), |app, drift| {
+        drift_row(app, drift, DriftedValue::ScaleProbability)
+    }),
+    built(drift::ROOT.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Root)),
+    built(drift::ROOT_PROBABILITY.a.id(), |app, drift| {
+        drift_row(app, drift, DriftedValue::RootProbability)
+    }),
+    built(DENSITY.start.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Density, ShapePart::Start)
+    }),
+    built(DENSITY.end.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Density, ShapePart::End)
+    }),
+    built(DENSITY.over.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Density, ShapePart::Over)
+    }),
+    built(DENSITY.then.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Density, ShapePart::Then)
+    }),
+    built(SWELL.start.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Swell, ShapePart::Start)
+    }),
+    built(SWELL.end.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Swell, ShapePart::End)
+    }),
+    built(SWELL.over.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Swell, ShapePart::Over)
+    }),
+    built(SWELL.then.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Swell, ShapePart::Then)
+    }),
+    built(ARTICULATE.start.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Start)
+    }),
+    built(ARTICULATE.end.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Articulate, ShapePart::End)
+    }),
+    built(ARTICULATE.over.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Over)
+    }),
+    built(ARTICULATE.then.id(), |app, shapes| {
+        shape_part_field(app, shapes, Shape::Articulate, ShapePart::Then)
+    }),
 ];
+
+/// A field that chooses a length from the plain lengths, showing the length written, else the first choice, which
+/// stands for none written.
+pub(crate) fn time_field(label: &str, written: Option<Data>, first: &str) -> Field {
+    let mut times: Vec<String> =
+        TIME_CHOICES.iter().filter(|time| **time != first).map(|time| time.to_string()).collect();
+    let current = written.map_or(first.to_string(), |value| value.as_written());
+    if current != first && !times.contains(&current) {
+        times.push(current.clone());
+    }
+    let mut choices = vec![first.to_string()];
+    choices.extend(times);
+    let name = |choice: &str| time_name(choice).unwrap_or(choice).to_string();
+    let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
+    Field::choice(ChoiceField {
+        label,
+        choices,
+        names: Some(names),
+        current: &current,
+        shown: Some(name(&current)),
+        ..ChoiceField::default()
+    })
+    .with_clear(Clearing::Reset)
+}
+
+/// How long each of a Drift's triggers lasts, a bar where it names none.
+fn every_field(app: &App, drift: &GeneratorRef) -> Field {
+    let every = drift.stored_value(&app.document, drift::EVERY.id());
+    time_field(drift::EVERY.label(), every, drift_texts::MSG_N_1_BAR_CHOICE)
+        .store_in_setting(drift, drift::EVERY.id())
+}
 
 fn offsets_text(offsets: &[Option<i64>]) -> String {
     let mut shown = Vec::new();

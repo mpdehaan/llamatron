@@ -15,7 +15,7 @@ use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRest
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
 use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::shapes::ShapesSettings;
+use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
@@ -406,7 +406,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 continue;
             }
             for shape in SHAPES {
-                if shape_values(ShapeParts::of_shapes(&step.settings, shape), 0, bar).is_some() {
+                if shape_values(ShapeParts::of(&step.settings, shape), 0, bar).is_some() {
                     named.insert(shape, step.settings.clone());
                 }
             }
@@ -417,15 +417,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    ShapeWords::SWELL => settings.swell_accent(),
+                    ShapeWords::SWELL => settings.get(&SWELL_ACCENT),
                     _ => 0,
                 };
                 let restart = settings.restart();
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) =
-                    shape_values(ShapeParts::of_shapes(settings, shape), accent, bar)
-                {
+                if let Some(values) = shape_values(ShapeParts::of(settings, shape), accent, bar) {
                     placed.insert(shape, PlacedShape { values, span, offset });
                 }
             } else if PLACED_SHAPES.contains(shape) {

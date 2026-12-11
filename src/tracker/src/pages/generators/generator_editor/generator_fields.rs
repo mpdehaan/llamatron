@@ -18,14 +18,12 @@ use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::view_edit::{with_view_handlers, ViewEdit};
 use crate::prelude::*;
-use crate::tables::generator_views::{
-    view_of, ChoiceView, ColumnView, GeneratorView, SettingView, VIEWS,
-};
+use crate::tables::generator_views::{view_of, ChoiceView, ColumnView, GeneratorView, SettingView};
 
 pub struct GeneratorFieldBuilder<'a> {
     settings: GeneratorSettings,
     table: &'static [Setting],
-    pub(super) generator_ref: Option<GeneratorRef>,
+    pub(super) generator_ref: GeneratorRef,
     pub(super) kind: &'static str,
     pub(super) view: &'static GeneratorView,
     pub(super) app: &'a App,
@@ -60,22 +58,9 @@ impl<'a> GeneratorFieldBuilder<'a> {
         Some(GeneratorFieldBuilder {
             settings,
             table,
-            generator_ref: Some(generator_ref.clone()),
+            generator_ref: generator_ref.clone(),
             kind,
             view,
-            app,
-        })
-    }
-
-    /// Builds a scene's or a clip's shapes. They are in no generator, so the first view stands in.
-    pub fn for_shapes(app: &'a App) -> Option<GeneratorFieldBuilder<'a>> {
-        let settings = GeneratorSettings::of_kind(VIEWS[0].0)?;
-        Some(GeneratorFieldBuilder {
-            settings,
-            table: &[],
-            generator_ref: None,
-            kind: VIEWS[0].0,
-            view: VIEWS[0].1,
             app,
         })
     }
@@ -84,15 +69,9 @@ impl<'a> GeneratorFieldBuilder<'a> {
         self.view.mode.map(|mode| self.chosen(mode))
     }
 
-    /// By default, a built-in generator is off and a generator of the set is on.
-    fn is_enabled(&self) -> bool {
-        let generator_ref = self.generator_ref.as_ref();
-        generator_ref.is_none_or(|generator_ref| generator_ref.is_enabled(&self.app.document))
-    }
-
-    /// The field that switches the generator on and off; none for a scene's or a clip's shapes, in no generator.
-    pub(super) fn enabled_field(&self) -> Option<Field> {
-        Some(self.generator_ref.as_ref()?.enabled_field(self.app))
+    /// The field that switches the generator on and off.
+    pub(super) fn enabled_field(&self) -> Field {
+        self.generator_ref.enabled_field(self.app)
     }
 
     pub(super) fn column_fields(&mut self, column: &'static ColumnView) -> Vec<Field> {
@@ -105,7 +84,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
 
     /// The labels of the generator's Enabled field, its Mode and the fields of every column, whichever mode shows it.
     pub(super) fn every_label(&mut self) -> Vec<String> {
-        let mut fields: Vec<Field> = self.enabled_field().into_iter().collect();
+        let mut fields = vec![self.enabled_field()];
         fields.extend(self.mode_fields());
         for column in self.view.columns {
             fields.extend(self.column_fields(column));
@@ -121,7 +100,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
     }
 
     pub fn tab(&mut self, label: &str) -> FieldTab {
-        let mut top: Vec<Field> = self.enabled_field().into_iter().collect();
+        let mut top = vec![self.enabled_field()];
         top.extend(self.mode_fields());
         let chosen = self.mode();
         let mut columns = Vec::new();
@@ -132,7 +111,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         }
         let mut tab = FieldTab::new(label, columns);
         tab.top = top;
-        tab.on = Some(self.is_enabled());
+        tab.on = Some(self.generator_ref.is_enabled(&self.app.document));
         tab
     }
 
@@ -178,9 +157,6 @@ impl<'a> GeneratorFieldBuilder<'a> {
     /// A setting's fields, the first answering keys through the generator it belongs to.
     fn handled(&self, setting: &'static SettingView, fields: Vec<Field>) -> Vec<Field> {
         let view = view_behavior(setting);
-        let Some(generator_ref) = self.generator_ref.clone() else {
-            return fields;
-        };
         if !view.has_own_field() {
             return fields;
         }
@@ -188,6 +164,7 @@ impl<'a> GeneratorFieldBuilder<'a> {
         if handled.is_empty() {
             return handled;
         }
+        let generator_ref = self.generator_ref.clone();
         let view_edit = ViewEdit { generator_ref, kind: self.kind, view: setting };
         let first = handled.remove(0);
         handled.insert(0, with_view_handlers(first, view_edit));

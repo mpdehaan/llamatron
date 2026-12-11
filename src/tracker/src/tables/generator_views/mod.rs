@@ -6,9 +6,7 @@
 
 pub mod accompaniment;
 pub mod chords;
-pub mod drift;
 pub mod musician;
-pub mod shapes;
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::field::GeneratorField;
@@ -17,9 +15,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use self::accompaniment::ACCOMPANIMENT;
 use self::chords::CHORDS;
-use self::drift::DRIFT;
 use self::musician::MUSICIAN;
-use self::shapes::SHAPES;
 
 /// A generator field's label on its page, as the field gives it.
 pub fn label_of(field: GeneratorField) -> &'static str {
@@ -95,10 +91,6 @@ pub struct GuitarBarView {
     pub label: &'static str,
 }
 
-/// A drift's table of values.
-#[derive(Debug)]
-pub struct DriftValuesView;
-
 /// A view shown only when a condition holds.
 #[derive(Debug)]
 pub struct WhenView {
@@ -125,12 +117,6 @@ pub struct TimeView {
     pub first: Option<&'static str>,
 }
 
-/// A shape's fields.
-#[derive(Debug)]
-pub struct ShapeView {
-    pub shape: &'static str,
-}
-
 /// When the generator starts again.
 #[derive(Debug)]
 pub struct RestartView;
@@ -145,13 +131,11 @@ pub enum SettingView {
     Track(TrackView),
     Progression(ProgressionView),
     GuitarBar(GuitarBarView),
-    DriftValues(DriftValuesView),
     When(WhenView),
     InheritedChoice(InheritedChoiceView),
     Gauge(GaugeView),
     Sections(SectionsView),
     Time(TimeView),
-    Shape(ShapeView),
     Restart(RestartView),
 }
 
@@ -201,8 +185,6 @@ pub fn view_of(kind: &str) -> Option<&'static GeneratorView> {
 /// Each generator kind's view, by the kind's name.
 pub static VIEWS: &[(&str, &GeneratorView)] = &[
     (generators::CHORDS, &CHORDS),
-    (generators::DRIFT, &DRIFT),
     (generators::ACCOMPANIMENT, &ACCOMPANIMENT),
     (generators::MUSICIAN, &MUSICIAN),
-    (generators::SHAPES, &SHAPES),
 ];

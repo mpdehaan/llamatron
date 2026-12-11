@@ -10,9 +10,11 @@ use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
+use crate::file::constants::file_format::SHAPE_THENS;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::named_choice::NamedChoice;
+use crate::schema::tables::settings::Check;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +110,27 @@ pub struct ShapeSettings {
     pub then: SettingDeclaration<WordListKind>,
 }
 
+/// How many parts a shape is set by: its start, end, length and what it does after.
+const PARTS_A_SHAPE: usize = 4;
+
 impl ShapeSettings {
+    /// A shape's keys, by its four file words and labels, its start and end held within a range of its own.
+    pub(crate) const fn of(
+        [start, end, over, then]: [(&'static str, &'static str); PARTS_A_SHAPE],
+        percent: WholeKind,
+    ) -> ShapeSettings {
+        ShapeSettings {
+            start: SettingDeclaration::optional(start.0, start.1, percent),
+            end: SettingDeclaration::optional(end.0, end.1, percent),
+            over: SettingDeclaration::optional(over.0, over.1, CheckedKind::by(Check::TimeLength)),
+            then: SettingDeclaration::optional(
+                then.0,
+                then.1,
+                WordListKind::as_written(SHAPE_THENS),
+            ),
+        }
+    }
+
     /// The key of a part, by the file's word for it.
     pub fn id_of(&self, part: &str) -> Option<SettingId> {
         let parts = [
