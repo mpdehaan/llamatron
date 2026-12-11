@@ -10,12 +10,13 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
-use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
+use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
@@ -30,7 +31,6 @@ use crate::fields::handlers::EditOutcome;
 use crate::fields::tab_box::FieldTab;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
-use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
 use crate::testing::test_names::LEAD;
@@ -80,8 +80,9 @@ pub(super) fn map(pairs: &[(&str, Data)]) -> Data {
     Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
 }
 
-pub(super) fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(SoundWords::ENGINE, Data::text(engine))];
+/// A sound of a type of oscillators and more settings.
+pub(super) fn sound_of(oscillators: &str, more: &[(&str, Data)]) -> Data {
+    let mut pairs = vec![(OSCILLATORS, map(&[(spec::TYPE, Data::text(oscillators))]))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
@@ -105,13 +106,20 @@ pub(super) fn fish_key() -> String {
 }
 
 pub(super) fn engine_app(instrument: Data) -> App {
+    track_app(instrument, &[])
+}
+
+/// The fish's set, its track holding an instrument and more of the track's settings.
+pub(super) fn track_app(instrument: Data, more: &[(&str, Data)]) -> App {
     let (scale, root) = ("C Major", "C");
     let named_map = |name: &str, more: &[(&str, Data)]| {
         let mut pairs = vec![(FileLayout::NAME, Data::text(name))];
         pairs.extend(more.iter().cloned());
         map(&pairs)
     };
-    let track = named_map(test_names::FISH, &[(TrackWords::INSTRUMENT, instrument)]);
+    let mut settings = vec![(TrackWords::INSTRUMENT, instrument)];
+    settings.extend(more.iter().cloned());
+    let track = named_map(test_names::FISH, &settings);
     let set = map(&[
         (
             SetSectionWords::SCALES,
@@ -196,7 +204,8 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
 #[test]
 fn no_field_shows_an_unfilled_placeholder() {
     let unfilled = '{';
-    let engines = ENGINES_OF_ROLE.iter().flat_map(|(_, engines)| engines.iter().copied());
+    let taken = |name: &&str| oscillators::is_taken(name, TrackType::Normal.takes());
+    let engines = oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken);
     let pairs = engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.name)));
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(EFFECT, Data::text(effect))])]);

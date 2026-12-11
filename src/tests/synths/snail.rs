@@ -11,7 +11,6 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentRole, InstrumentWords, ScaleWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_tests::sounds::{settings, DRUMS_FROM};
@@ -29,14 +28,13 @@ fn snail_instrument(weighting: i64, routes: &[Data]) -> Instrument {
 
 /// The same instrument, its Snail's Slow lane's trips lasting about some seconds.
 fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
-    let (engine, snail) = ("basic", "snail");
+    let snail = "snail";
     let snail_slot = settings(&[
         (ScaleWords::TYPE, Data::text(snail)),
         (spec::SLOW, Data::Whole(weighting.into())),
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
-        (SoundWords::ENGINE, Data::text(engine)),
         (LFOS, Data::List(vec![snail_slot])),
         (spec::MATRIX, Data::List(routes.to_vec())),
     ]);

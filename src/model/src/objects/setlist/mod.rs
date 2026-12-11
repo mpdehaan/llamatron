@@ -46,7 +46,7 @@ use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::Song;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -587,7 +587,7 @@ impl KnownNames for Setlist {
     fn has_pattern(&self, name: &str) -> bool {
         self.section(SetSectionWords::PATTERNS).is_some_and(|items| items.has(name))
     }
-    fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
+    fn pattern_kind(&self, name: &str) -> Option<TrackType> {
         match self.item(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern.kind()),
             _ => None,

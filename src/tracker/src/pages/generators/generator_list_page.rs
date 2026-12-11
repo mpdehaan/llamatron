@@ -8,7 +8,7 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, messages};
 
@@ -90,7 +90,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
 
 const FIRST_CHOICE: usize = 0;
 
-fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
+fn generators_to_add(setlist: &Setlist, track: TrackType) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
     for entry in GENERATOR_REGISTRY.iter() {
         if !suits(entry.name, track) {

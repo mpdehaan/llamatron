@@ -9,7 +9,6 @@ use llamatron_midi::drums::GmDrum;
 pub struct SoundWords;
 
 impl SoundWords {
-    pub const ENGINE: &'static str = "engine";
     pub const VOICES: &'static str = "voices";
     pub const LEGATO: &'static str = "legato";
     pub const FILTER: &'static str = "filter";
@@ -86,12 +85,6 @@ impl MatrixDestination {
     pub const AMP: &'static str = "amp";
 }
 
-pub struct SoundEngine;
-
-impl SoundEngine {
-    pub const OH3: &'static str = "oh3";
-}
-
 pub struct WaveformWords;
 
 impl WaveformWords {}
@@ -155,9 +148,6 @@ pub struct DrumMachine;
 impl DrumMachine {
     pub const KICK: &'static str = "kick";
 }
-
-pub static ENGINES_OF_ROLE: &[(&str, &[&str])] =
-    &[("normal", &["basic", "asheville", "sid", "pocket", "oh3"]), ("percussion", &["drum"])];
 
 pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
 

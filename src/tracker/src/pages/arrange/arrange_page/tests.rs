@@ -11,8 +11,9 @@ use llamatron_model::objects::{clip, scene};
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
-use llamatron_synthesis::constants::file_format::{DrumMachine, SoundWords};
+use llamatron_synthesis::constants::file_format::DrumMachine;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::*;
 use crate::document::Document;
@@ -195,10 +196,12 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         instrument.get(InstrumentWords::ROLE),
         Some(&Data::text(file_format::InstrumentRole::NORMAL))
     );
-    assert_eq!(
-        instrument.get(InstrumentWords::SOUND).and_then(|sound| sound.get(SoundWords::ENGINE)),
-        Some(&Data::text(spec::BASIC))
-    );
+    let oscillators = |instrument: &Data| {
+        let sound =
+            SynthSound::from_data(instrument.get(InstrumentWords::SOUND).unwrap_or(&Data::Null));
+        sound.part_type(spec::OSCILLATORS)
+    };
+    assert_eq!(oscillators(&instrument), spec::BASIC);
     assert!(ArrangePage::real_time_on(&tracker.app));
     at_drum_plus(&mut tracker);
     press(&mut tracker, &Keys::ADD_TRACK);
@@ -209,6 +212,7 @@ fn a_new_track_holds_an_instrument_of_its_own() {
         instrument.get(InstrumentWords::ROLE),
         Some(&Data::text(file_format::InstrumentRole::PERCUSSION))
     );
+    assert_eq!(oscillators(&instrument), spec::DRUM);
 }
 
 #[test]

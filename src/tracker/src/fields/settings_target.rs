@@ -17,7 +17,7 @@ use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::settings::Described;
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -635,12 +635,12 @@ impl GeneratorOwner {
     }
 
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
-    pub fn track_kind(&self, song: &Song) -> TrackKind {
+    pub fn track_kind(&self, song: &Song) -> TrackType {
         let track = match self {
             GeneratorOwner::Track(track) => track.track_in(song),
             GeneratorOwner::Clip(clip) => song.track(&clip.track),
             GeneratorOwner::Scene(_) => None,
         };
-        track.map_or(TrackKind::Normal, Track::kind)
+        track.map_or(TrackType::Normal, Track::kind)
     }
 }

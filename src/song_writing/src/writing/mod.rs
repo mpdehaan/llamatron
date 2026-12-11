@@ -39,7 +39,7 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::named;
@@ -119,7 +119,7 @@ struct SceneSpot<'s> {
 /// and the player's state where the clip plays one, which chooses the player's Accompaniment.
 struct ClipPlan<'p> {
     track: &'p str,
-    kind: TrackKind,
+    kind: TrackType,
     wanted: String,
     figure: StepFigure,
     repeat: i64,
@@ -318,7 +318,7 @@ impl SongWriter<'_> {
         }
         for track in self.drum_tracks.clone() {
             let new_track =
-                NewTrack { name: track.track_name(), place: None, kind: TrackKind::Drum };
+                NewTrack { name: track.track_name(), place: None, kind: TrackType::Drum };
             self.add_track(&new_track, &track.instrument());
         }
         Ok(())
@@ -331,7 +331,7 @@ impl SongWriter<'_> {
 
     /// A track of pitched notes playing an instrument.
     fn add_normal_track(&mut self, name: &str, instrument: &Instrument) -> Result<(), String> {
-        let track = NewTrack { name, place: None, kind: TrackKind::Normal };
+        let track = NewTrack { name, place: None, kind: TrackType::Normal };
         self.add_track(&track, instrument);
         Ok(())
     }
@@ -586,7 +586,7 @@ impl SongWriter<'_> {
         }
         let plan = ClipPlan {
             track: track.track_name(),
-            kind: TrackKind::Drum,
+            kind: TrackType::Drum,
             wanted: state_pattern_name(track.track_name(), played.state),
             figure: played.groove,
             repeat: played.bars.len() as i64,
@@ -619,7 +619,7 @@ impl SongWriter<'_> {
         if figure.is_silent() {
             return Ok(());
         }
-        let pattern = figure.to_pattern(track.track_name(), TrackKind::Drum)?;
+        let pattern = figure.to_pattern(track.track_name(), TrackType::Drum)?;
         let own = SectionClip { track: track.track_name(), pattern };
         self.put_own_pattern(spot, own)
     }
@@ -780,7 +780,7 @@ fn member_plan(
     let state = style.state_at(section.energy).unwrap_or(Intensity::Light);
     Some(ClipPlan {
         track: style.track,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
         wanted: state_pattern_name(style.track, state),
         figure: way_figure(style.way_in(state)?, style.octave, grid),
         repeat: section.bars() as i64,
@@ -798,7 +798,7 @@ fn riff_plan(
 ) -> ClipPlan<'static> {
     ClipPlan {
         track: style.track,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_RIFF_PATTERN, &[(fill::NAME, style.track.into())]),
         figure: hits_figure(&riff.hits, style.octave, grid),
         repeat: section.bars() as i64,
@@ -811,7 +811,7 @@ fn last_chord_plan(style: &MemberStyle, grid: RhythmGrid) -> ClipPlan<'static> {
     let fills = [(fill::NAME, style.track.into())];
     ClipPlan {
         track: style.track,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_LAST_CHORD_PATTERN, &fills),
         figure: last_chord(style, grid),
         repeat: 1,
@@ -829,7 +829,7 @@ fn own_line_plan(
     let fills = [(fill::NAME, style.track.into()), (fill::SCENE, spot.scene.into())];
     ClipPlan {
         track: style.track,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
         wanted: named(MSG_WIZARD_SECTION_PATTERN, &fills),
         figure: line_figure(line.notes, line.bars, line.loudness, grid),
         repeat: 1,

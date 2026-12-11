@@ -154,11 +154,7 @@ pub(crate) fn envelope_heard(base: &Data, envelope: &str) -> bool {
 
 /// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
 pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![
-        (SoundWords::ENGINE, text(spec::BASIC)),
-        (SoundWords::FILTER, typed(filter)),
-        (spec::AMP, typed(amp)),
-    ];
+    let mut pairs = vec![(SoundWords::FILTER, typed(filter)), (spec::AMP, typed(amp))];
     pairs.extend(connections.iter().cloned());
     sound(&pairs)
 }

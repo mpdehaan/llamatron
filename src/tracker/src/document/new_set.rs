@@ -9,12 +9,12 @@ use llamatron_model::file::constants::file_format::{
     ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
     SetlistWords, SongWords, TrackWords,
 };
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
 use llamatron_strings::names;
 
-use crate::document::new_instrument::new_instrument;
 use crate::prelude::*;
 
 const DEFAULT_DRUM_OCTAVE: i128 =
@@ -46,7 +46,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
             SetSectionWords::TRACKS,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(main)),
-                (TrackWords::INSTRUMENT, new_instrument(TrackKind::Normal)),
+                (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Normal).to_data()),
             ])]),
         ),
         (

@@ -6,55 +6,62 @@
 
 use llamatron_core::editing::plain::PlainValue;
 
-use super::settings::{GLIDE, VOLUME};
+use super::settings::VOLUME;
 use super::*;
 
-/// A sound of an engine and nothing else, as a new instrument's starts.
-fn sound_of(engine: &str) -> SynthSound {
-    SynthSound::from_data(&Data::map_of(vec![(SoundWords::ENGINE, Data::text(engine))]))
+/// A sound of a type of oscillators and nothing else.
+fn sound_of(oscillators: &str) -> SynthSound {
+    let part = Data::map_of(vec![(spec::TYPE, Data::text(oscillators))]);
+    SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, part)]))
 }
 
-/// What an engine's preset holds under a word.
-fn in_preset(engine: &str, word: &str) -> Data {
-    oscillators::preset(engine)
+/// What the preset of a type holds under a word.
+fn in_preset(kind: &str, word: &str) -> Data {
+    oscillators::preset(kind)
         .map(|preset| preset.to_data())
         .and_then(|preset| preset.get(word).cloned())
         .unwrap_or(Data::Null)
 }
 
-/// A sound that sets nothing plays its engine's preset: its parts, and its own settings the preset gives; a setting no
-/// preset gives plays its default.
+/// A sound that sets nothing but its oscillators' type plays the preset of the first type of their family, a drum's
+/// MechaDrum's, a kit's the kit's and any other Basic's: its other parts, and its own settings the preset gives; a
+/// setting no preset gives plays its default.
 #[test]
-fn a_sound_with_no_settings_plays_its_engines_preset() {
-    let sound = sound_of(spec::OH3);
-    assert_eq!(sound.part(SoundWords::FILTER), in_preset(spec::OH3, SoundWords::FILTER));
-    assert_eq!(Data::whole(sound.get(&GLIDE)), in_preset(spec::OH3, spec::GLIDE));
-    assert_eq!(sound.get(&VOLUME), VOLUME.default_value());
-    assert_eq!(sound.to_data(), Data::map_of(vec![(SoundWords::ENGINE, Data::text(spec::OH3))]));
+fn a_sound_of_only_its_oscillators_plays_its_familys_preset() {
+    for entry in oscillators::REGISTRY {
+        let sound = sound_of(entry.name);
+        let first = oscillators::first_taken(entry.range);
+        for part in VOICE_PARTS.into_iter().filter(|part| *part != spec::OSCILLATORS) {
+            assert_eq!(sound.part(part), in_preset(first, part), "{} {part}", entry.name);
+        }
+        assert_eq!(sound.get(&VOLUME), VOLUME.default_value());
+        let written = Data::map_of(vec![(spec::TYPE, Data::text(entry.name))]);
+        assert_eq!(sound.to_data(), Data::map_of(vec![(spec::OSCILLATORS, written)]));
+    }
 }
 
-/// A part's value set equal to its own default, where its engine's preset gives another, is kept and played as set,
-/// as Oh3's Cutoff set to the diode's own default plays that and not the preset's.
+/// A part's value set equal to its own default, where its preset gives another, is kept and played as set, as Env 2's
+/// Decay set to the ADSR's own default plays that and not Basic's preset's.
 #[test]
 fn a_value_equal_to_its_default_over_a_preset_that_differs_stays_written() {
-    let mut sound = sound_of(spec::OH3);
-    let filter = SoundWords::FILTER;
-    let part = sound.part(filter);
-    let starts = sound.part_starts(filter);
-    let editor = editor(filter, spec::DIODE).expect("the diode is an object");
-    let cutoff = |starts: &Data| {
+    let mut sound = SynthSound::from_data(&Data::Null);
+    let envelope = spec::ENV2;
+    let part = sound.part(envelope);
+    let starts = sound.part_starts(envelope);
+    let editor = editor(envelope, spec::ADSR).expect("the ADSR is an object");
+    let decay = |starts: &Data| {
         let rows = (editor.columns)(&part, starts).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.facts.setting == Some(spec::CUTOFF)).expect("a Cutoff")
+        rows.into_iter().find(|row| row.facts.setting == Some(spec::DECAY)).expect("a Decay")
     };
-    let own_default = cutoff(&Data::Null).facts.default.expect("a default");
-    let preset_cutoff = cutoff(&starts).facts.played;
-    assert_ne!(own_default, preset_cutoff);
-    let stored = (editor.store)(&part, &starts, cutoff(&starts).key, &own_default)
-        .expect("the diode takes its own default");
-    sound.set_part(filter, stored);
-    let played = sound.part_value(filter, spec::CUTOFF);
+    let own_default = decay(&Data::Null).facts.default.expect("a default");
+    let preset_decay = decay(&starts).facts.played;
+    assert_ne!(own_default, preset_decay);
+    let stored = (editor.store)(&part, &starts, decay(&starts).key, &own_default)
+        .expect("the ADSR takes its own default");
+    sound.set_part(envelope, stored);
+    let played = sound.part_value(envelope, spec::DECAY);
     assert_eq!(PlainValue::of(Some(&played)), own_default);
-    let written = SynthSound::from_data(&sound.to_data()).part_value(filter, spec::CUTOFF);
+    let written = SynthSound::from_data(&sound.to_data()).part_value(envelope, spec::DECAY);
     assert_eq!(written, played);
 }
 
@@ -63,34 +70,31 @@ fn a_value_equal_to_its_default_over_a_preset_that_differs_stays_written() {
 #[test]
 fn changing_a_parts_type_starts_the_part_again_and_leaves_the_others() {
     let mut sound = sound_of(spec::OH3);
-    let filter = SoundWords::FILTER;
-    sound.set_part(filter, Data::map_of(vec![(spec::TYPE, Data::text(spec::DIODE))]));
+    let envelope = spec::ENV2;
+    sound.set_part(envelope, Data::map_of(vec![(spec::TYPE, Data::text(spec::ADSR))]));
     let oscillators = sound.part(spec::OSCILLATORS);
-    sound.set_part_type(filter, spec::LADDER);
-    assert_eq!(sound.part(filter), Data::map_of(vec![(spec::TYPE, Data::text(spec::LADDER))]));
-    sound.set_part_type(filter, spec::DIODE);
-    assert_eq!(sound.part(filter), in_preset(spec::OH3, filter));
+    sound.set_part_type(envelope, spec::AR);
+    assert_eq!(sound.part(envelope), Data::map_of(vec![(spec::TYPE, Data::text(spec::AR))]));
+    sound.set_part_type(envelope, spec::ADSR);
+    assert_eq!(sound.part(envelope), in_preset(spec::BASIC, envelope));
     assert_eq!(sound.part(spec::OSCILLATORS), oscillators);
 }
 
-/// Every engine's preset, as the engine is sent it, plays each part of a voice whole: the preset's type, and every
-/// value the preset gives a setting of that type.
+/// Every preset, as the engine is sent it, plays each part of a voice whole: the preset's type, and every value the
+/// preset gives a setting of that type.
 #[test]
-fn every_engines_preset_is_played_with_each_part_whole() {
-    let engines = oscillators::REGISTRY.iter().filter(|entry| entry.preset.is_some());
-    for engine in engines.map(|entry| entry.name) {
-        let played = SynthSound::from_data(&sound_of(engine).played());
+fn every_preset_is_played_with_each_part_whole() {
+    let kinds = oscillators::REGISTRY.iter().filter(|entry| entry.preset.is_some());
+    for kind in kinds.map(|entry| entry.name) {
+        let played = SynthSound::from_data(&sound_of(kind).played());
         for part in VOICE_PARTS {
-            let preset = in_preset(engine, part);
+            let preset = in_preset(kind, part);
             let whole = played.part(part);
-            let kind = preset.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
-            assert_eq!(played.part_type(part), kind, "{engine} {part}");
-            for name in setting_names(part, kind) {
+            let part_type = preset.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
+            assert_eq!(played.part_type(part), part_type, "{kind} {part}");
+            for name in setting_names(part, part_type) {
                 let given = preset.get(name).filter(|value| !value.is_null());
-                assert!(
-                    given.is_none_or(|value| whole.get(name) == Some(value)),
-                    "{engine} {name}"
-                );
+                assert!(given.is_none_or(|value| whole.get(name) == Some(value)), "{kind} {name}");
             }
         }
     }

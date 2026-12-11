@@ -201,7 +201,7 @@ fn on_the_bass_track() -> Tracker {
 /// and a kit no arpeggiator; a melodic track offers them all.
 #[test]
 fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
-    use llamatron_model::objects::track_kind::TrackKind;
+    use llamatron_model::objects::track_type::TrackType;
     use llamatron_strings::generator_texts::{accompaniment, chords, phrasing};
 
     use crate::pages::arrange::arrange_tabs::suits;
@@ -213,12 +213,12 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
     }
     let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
     for generator in melodic {
-        assert!(suits(generator, TrackKind::Normal), "{generator}");
-        assert!(!suits(generator, TrackKind::Drum), "{generator}");
-        assert!(!suits(generator, TrackKind::Kit), "{generator}");
+        assert!(suits(generator, TrackType::Normal), "{generator}");
+        assert!(!suits(generator, TrackType::Drum), "{generator}");
+        assert!(!suits(generator, TrackType::Kit), "{generator}");
     }
-    assert!(suits(generators::ARP, TrackKind::Drum));
-    assert!(!suits(generators::ARP, TrackKind::Kit));
+    assert!(suits(generators::ARP, TrackType::Drum));
+    assert!(!suits(generators::ARP, TrackType::Kit));
 }
 
 #[test]

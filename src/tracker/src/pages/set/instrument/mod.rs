@@ -11,6 +11,8 @@ mod engine;
 #[cfg(test)]
 mod engine_tests;
 mod envelopes;
+#[cfg(test)]
+mod envelopes_tests;
 mod filter;
 #[cfg(test)]
 mod filter_tests;

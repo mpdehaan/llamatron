@@ -30,7 +30,6 @@ use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::tables::sounds::ENGINES_OF_ROLE;
 
 use crate::screen_names::{EFFECTS_TABLE, OSCILLATORS_TABLE};
 
@@ -101,10 +100,10 @@ fn settings(pairs: &[(&str, Data)]) -> Data {
     )
 }
 
-/// A plain sound of an engine, every voice playable.
-fn plain(engine: &str) -> Vec<(&'static str, Data)> {
+/// A plain sound of a type of oscillators, every voice playable.
+fn plain(kind: &str) -> Vec<(&'static str, Data)> {
     vec![
-        (SoundWords::ENGINE, Data::text(engine)),
+        (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
         (SoundWords::VOICES, Data::Whole(MAX_VOICES.into())),
     ]
 }
@@ -171,14 +170,14 @@ fn every_effect(effect: &str) -> Data {
 /// matrix routed alone, and every effect.
 fn component_trials() -> Vec<(&'static str, Trial)> {
     let mut trials = Vec::new();
-    let normal = ENGINES_OF_ROLE
+    let normal = oscillators::REGISTRY
         .iter()
-        .filter(|(role, _)| *role == InstrumentRole::NORMAL)
-        .flat_map(|(_, engines)| engines.iter());
+        .map(|entry| entry.name)
+        .filter(|name| oscillators::is_taken(name, oscillators::Suitability::Any));
     for engine in normal {
         let sound = settings(&plain(engine));
         trials.push((
-            SoundWords::ENGINE,
+            OSCILLATORS,
             Trial {
                 name: engine.to_string(),
                 sound,
@@ -511,7 +510,6 @@ fn cost_line(name: &str, seconds: f64, rate: f64) -> String {
 /// costliest first: how effects compare and how many may stack.
 fn report_effect_costs(rate: f64) {
     let plain_voice = vec![
-        (SoundWords::ENGINE, Data::text(spec::BASIC)),
         (SoundWords::VOICES, Data::Whole(1)),
         (
             SoundWords::FILTER,
@@ -564,7 +562,7 @@ fn print_costs(mut costs: Vec<(&str, f64)>, reference: &str, rate: f64) {
 /// Print every type of oscillators' cost at one voice, with no filter and no effect, costliest first: a voice's whole
 /// cost, its envelopes and Amp included, which is mostly its oscillators.
 fn report_oscillator_costs(rate: f64) {
-    let warming = settings(&[(SoundWords::ENGINE, Data::text(spec::BASIC))]);
+    let warming = settings(&[]);
     if let Err(problem) = warm_up(&warming, rate) {
         println!("  {problem}");
         return;
@@ -576,7 +574,6 @@ fn report_oscillator_costs(rate: f64) {
         .map(|entry| entry.name);
     for kind in kinds {
         let pairs = [
-            (SoundWords::ENGINE, Data::text(spec::BASIC)),
             (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
             (SoundWords::VOICES, Data::Whole(1)),
             (
@@ -602,7 +599,6 @@ fn report_oscillators(costs: &[(&'static str, String, f64)], rate: f64) {
         .map(|entry| entry.name);
     for kind in kinds {
         let pairs = [
-            (SoundWords::ENGINE, Data::text(spec::BASIC)),
             (OSCILLATORS, settings(&[(spec::TYPE, Data::text(kind))])),
             (spec::EFFECTS, every_effect(effect)),
         ];
@@ -643,7 +639,7 @@ fn report_worst(costs: &[(&'static str, String, f64)], rate: f64) {
     let worst_of = |kind: &str, otherwise: &'static str| {
         costliest(costs, kind).unwrap_or(otherwise).to_string()
     };
-    let engine = worst_of(SoundWords::ENGINE, spec::BASIC);
+    let engine = worst_of(OSCILLATORS, spec::BASIC);
     let filter_kind = worst_of(SoundWords::FILTER, spec::NONE);
     let shape = worst_of(LFOS, spec::SNAIL);
     let effect = worst_of(spec::EFFECTS, spec::NONE);

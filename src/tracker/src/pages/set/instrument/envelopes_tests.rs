@@ -1,0 +1,47 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Tests the Envelopes tab.
+use llamatron_core::data::Data;
+use llamatron_screen_reader::reader::Screen;
+use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::envelopes::text::MSG_DECAY;
+
+use super::tests::{built_in_fish, edit_labeled, engine_app, fish_key, map};
+use super::values::part_label;
+use super::*;
+use crate::fields::field::Edit;
+use crate::fields::field_page::FieldPage;
+use crate::main::tracker::Tracker;
+use crate::prelude::*;
+use crate::testing::{LARGE_HEIGHT, LARGE_WIDTH};
+
+/// Whether the page shows a number of milliseconds.
+fn shows_milliseconds(tracker: &Tracker, milliseconds: i64) -> bool {
+    Screen::of(tracker)
+        .shows(&named(synths::MSG_MILLISECONDS_SHOWN, &[(fill::NUMBER, milliseconds.into())]))
+}
+
+#[test]
+fn a_decay_set_to_its_envelopes_own_default_over_a_preset_that_starts_it_elsewhere_shows_and_plays_as_set(
+) {
+    let (presets_decay, envelopes_own) = (250, 300);
+    let mut tracker = Tracker::new(engine_app(built_in_fish(map(&[]))).document);
+    tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
+    let page = FieldPage::new(InstrumentEditor { name: fish_key() });
+    let page_name = HasKeyClass::name(&page).to_string();
+    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_ENVELOPES_TAB.to_string());
+    tracker.app.show_page(Box::new(page));
+    tracker.process_requests();
+    assert!(shows_milliseconds(&tracker, presets_decay), "Basic starts Env 2's Decay at 250 ms");
+    let decay = part_label(spec::ENV2, MSG_DECAY);
+    edit_labeled(&mut tracker.app, &decay, Edit::Number(envelopes_own));
+    tracker.process_requests();
+    assert!(
+        !shows_milliseconds(&tracker, presets_decay),
+        "set to the envelope's own default, it shows as set"
+    );
+    let instrument = tracker.app.document.setlist().instrument(&fish_key()).expect("the fish");
+    let played = Sound::of(instrument).synth().part_value(spec::ENV2, spec::DECAY);
+    assert_eq!(played, Data::Whole(envelopes_own.into()), "and plays as set");
+}

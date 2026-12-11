@@ -19,7 +19,7 @@ use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_strings::messages;
 
@@ -108,8 +108,8 @@ impl PatternEditor {
     fn view(&self, app: &App) -> PatternEditorMode {
         let pattern = app.document.setlist().pattern(&self.name);
         match pattern.map(Pattern::kind) {
-            Some(TrackKind::Kit) => PatternEditorMode::Kit,
-            Some(TrackKind::Normal) if app.session.on_roll => PatternEditorMode::Roll,
+            Some(TrackType::Kit) => PatternEditorMode::Kit,
+            Some(TrackType::Normal) if app.session.on_roll => PatternEditorMode::Roll,
             _ => PatternEditorMode::Rows,
         }
     }

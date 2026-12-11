@@ -23,7 +23,7 @@ use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::{self, NewTrack, Song};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_tracker::constants::spec;
@@ -141,7 +141,7 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     let song = the_song(&mut set);
     song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
-        let new_track = NewTrack { name: track, place: None, kind: TrackKind::Normal };
+        let new_track = NewTrack { name: track, place: None, kind: TrackType::Normal };
         song.add_track(&new_track, Instrument::general_midi(None));
     }
     let chords = Item::Pattern(chords_pattern(octave));
@@ -177,7 +177,7 @@ fn switched_on(settings: &GeneratorSettings) -> GeneratorSettings {
 fn chords_pattern(octave: i64) -> Pattern {
     let bar = Rational::whole(1);
     let steps = CHORD_DEGREES.len() as i64;
-    let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
+    let mut pattern = Pattern::blank(steps, None, TrackType::Normal, bar).expect("a pattern");
     for (step, degree) in CHORD_DEGREES.iter().enumerate() {
         pattern
             .set_value(PatternRowWords::DEGREE, step, Some(Data::whole(*degree)))
@@ -196,7 +196,7 @@ fn chords_pattern(octave: i64) -> Pattern {
 fn held_root(octave: i64) -> Pattern {
     let bar = Rational::whole(1);
     let steps = CHORD_DEGREES.len() as i64;
-    let mut pattern = Pattern::blank(steps, None, TrackKind::Normal, bar).expect("a pattern");
+    let mut pattern = Pattern::blank(steps, None, TrackType::Normal, bar).expect("a pattern");
     let (first, second) = (0, 1);
     pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(1))).expect("the degree");
     pattern

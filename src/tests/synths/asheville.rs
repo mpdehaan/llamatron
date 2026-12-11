@@ -65,7 +65,6 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::RELEASE, whole(short_release_ms)),
         ]);
         sound(&[
-            (SoundWords::ENGINE, text(spec::ASHEVILLE)),
             (OSCILLATORS, sound(&oscillators)),
             (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
             (SoundWords::FILTER, typed(spec::NONE)),
@@ -94,7 +93,6 @@ fn ashevilles_oscillators_are_moved_one_by_one() {
     let asheville = |destination: &str, amount: i128| {
         let oscillator = |on: bool| settings(&[(file_format::LfoWords::ON, Data::Bool(on))]);
         let sound = settings(&[
-            (SoundWords::ENGINE, Data::text(spec::ASHEVILLE)),
             (
                 OSCILLATORS,
                 settings(&[

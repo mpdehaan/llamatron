@@ -365,7 +365,24 @@ pub fn range(name: &str) -> Suitability {
     registry::entry(REGISTRY, name).map_or(Suitability::Any, |entry| entry.range)
 }
 
-/// The whole sound an instrument starts with when it plays the type of a name, where the type has one.
+/// Whether a track that takes the types of a range takes the type of a name: a kit's on a kit's track, a drum's on one
+/// drum's, any other on neither's.
+pub fn is_taken(name: &str, takes: Suitability) -> bool {
+    let family = |range: Suitability| match range {
+        Suitability::Bass | Suitability::Chords => Suitability::Any,
+        other => other,
+    };
+    family(range(name)) == family(takes)
+}
+
+/// The first type, in the order its picker offers them, that a track taking the types of a range takes.
+pub fn first_taken(takes: Suitability) -> &'static str {
+    let first = REGISTRY.iter().find(|entry| is_taken(entry.name, takes));
+    first.map_or(basic::BASIC.name, |entry| entry.name)
+}
+
+/// The whole sound an instrument starts with when its oscillators are of the family of the type of a name, where the
+/// type is the first of its family and so has one.
 pub fn preset(name: &str) -> Option<&'static Preset> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.preset)
 }
@@ -410,8 +427,8 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::OneVoice,
         range: Suitability::Any,
         glide: GlideSupport::Offered,
-        preset: Some(&asheville::preset::PRESET),
-        voices: None,
+        preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: sid::SID.name,
@@ -423,8 +440,8 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: Some(&sid::preset::PRESET),
-        voices: None,
+        preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: pocket::POCKET.name,
@@ -436,8 +453,8 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::Voices,
         range: Suitability::Any,
         glide: GlideSupport::Never,
-        preset: Some(&pocket::preset::PRESET),
-        voices: None,
+        preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: oh3::ACID.name,
@@ -449,8 +466,8 @@ pub static REGISTRY: &[OscillatorEntry] = &[
         plays: Polyphony::OneVoice,
         range: Suitability::Bass,
         glide: GlideSupport::Offered,
-        preset: Some(&oh3::preset::PRESET),
-        voices: None,
+        preset: None,
+        voices: Some(1),
     },
     OscillatorEntry {
         name: drum::DRUM.name,

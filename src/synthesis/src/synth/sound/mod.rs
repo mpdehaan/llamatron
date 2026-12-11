@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A whole sound as an object: its own settings, reached through their declarations, each its own else its engine's
+//! A whole sound as an object: its own settings, reached through their declarations, each its own else its
 //! preset's else its default; its parts, each its own else the preset's; and the lookups of a part type's description,
 //! the words of its settings and the editor of its object.
 
@@ -26,7 +26,7 @@ pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::part_types::{is_offered, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
 use self::settings::{
-    sound_layout, DISCONNECT_AMP, DISCONNECT_FILTER, ENGINE, ENVELOPES, OSCILLATORS, PARTS, VOICES,
+    sound_layout, DISCONNECT_AMP, DISCONNECT_FILTER, ENVELOPES, OSCILLATORS, PARTS, VOICES,
 };
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
@@ -48,14 +48,9 @@ pub struct SoundContext {
 }
 
 impl SoundContext {
-    /// Whether the track takes a type of oscillators: a kit's on a kit's track, a drum's on one drum's, any other on
-    /// neither's.
+    /// Whether the track takes a type of oscillators.
     fn takes(&self, oscillators: &str) -> bool {
-        let suited = |range: Suitability| match range {
-            Suitability::Bass | Suitability::Chords => Suitability::Any,
-            other => other,
-        };
-        suited(oscillators::range(oscillators)) == suited(self.track_takes)
+        oscillators::is_taken(oscillators, self.track_takes)
     }
 }
 
@@ -90,13 +85,16 @@ impl SynthSound {
         (listed < MECHADRUM_SOUNDS.len()).then_some(listed)
     }
 
-    /// The preset of its engine, the whole sound it starts as; nothing for an engine with none. The engine is its own
-    /// or its default, since no preset gives it.
+    /// The whole sound it starts as: the preset of the first type of its oscillators' family, read from the type it holds
+    /// itself, since the preset is what gives the type where it holds none.
     fn preset(&self) -> Option<Preset> {
-        oscillators::preset(&self.settings.get(&ENGINE)).copied()
+        let own = self.own(&OSCILLATORS);
+        let kind = own.as_ref().and_then(|oscillators| oscillators.get(spec::TYPE));
+        let family = oscillators::range(kind.and_then(Data::as_str).unwrap_or(spec::BASIC));
+        oscillators::preset(oscillators::first_taken(family)).copied()
     }
 
-    /// What its engine's preset holds under a word.
+    /// What its preset holds under a word.
     fn in_preset(&self, name: &str) -> Option<Data> {
         self.preset()?.get(name).map(Preset::to_data)
     }
@@ -119,7 +117,7 @@ impl SynthSound {
         })
     }
 
-    /// A part as its engine's preset holds it; an empty one where the preset holds none.
+    /// A part as its preset holds it; an empty one where the preset holds none.
     fn preset_part(&self, part: &str) -> Data {
         self.in_preset(part).unwrap_or_else(|| Data::Map(Vec::new()))
     }
@@ -129,7 +127,7 @@ impl SynthSound {
         PARTS.iter().copied().find(|part| part.name() == word)
     }
 
-    /// A part as the sound holds it: its own, else its engine's preset's.
+    /// A part as the sound holds it: its own, else its preset's.
     pub fn part(&self, part: &str) -> Data {
         let own = match ENVELOPE_PARTS.iter().position(|each| *each == part) {
             Some(place) => {
@@ -177,7 +175,7 @@ impl SynthSound {
         }
     }
 
-    /// A part as it starts on a type: its engine's preset's part where that is the type, else the type alone.
+    /// A part as it starts on a type: its preset's part where that is the type, else the type alone.
     pub fn starting_part(&self, part: &str, kind: &str) -> Data {
         let preset = self.preset_part(part);
         if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
@@ -186,7 +184,7 @@ impl SynthSound {
         Data::map_of(vec![(spec::TYPE, Data::text(kind))])
     }
 
-    /// The type its engine's preset starts a part on; where the preset starts it on none its picker offers, the first the
+    /// The type its preset starts a part on; where the preset starts it on none its picker offers, the first the
     /// picker offers.
     fn starting_type(&self, part: &str) -> String {
         let preset = self.preset_part(part);
@@ -264,7 +262,7 @@ impl SynthSound {
             .is_some_and(|described| described.unhooks.contains(&connection))
     }
 
-    /// The items of one of its lists, as it holds them or its engine's preset gives them.
+    /// The items of one of its lists, as it holds them or its preset gives them.
     pub fn items(&self, list: &str) -> Vec<Data> {
         let items = SynthSound::part_setting(list).map_or(Data::Null, |setting| self.get(setting));
         items.as_list().map(<[Data]>::to_vec).unwrap_or_default()
@@ -292,7 +290,7 @@ impl HasSettings for SynthSound {
         &mut self.settings
     }
 
-    /// What plays: its own value, else its engine's preset's, else the key's default.
+    /// What plays: its own value, else its preset's, else the key's default.
     fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
         let start = || self.start_of(setting.name()).and_then(|data| setting.taken(&data).ok());
         self.own(setting).or_else(start).unwrap_or_else(|| setting.default_value())

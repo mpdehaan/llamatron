@@ -8,15 +8,12 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::file::constants::file_format::{InstrumentKind, FLUIDSYNTH_DEVICE};
-use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, KIND, SOUND, TRACK};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::instrument::{DEVICE, GM_SOUND, KIND, TRACK};
 use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
 use llamatron_strings::errors;
-use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, MATRIX, OFF, OSCILLATORS, SOURCE, VIA};
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::matrix::sources::{control_number, CONTROL_PREFIX, DEFAULT_CC};
 use super::voice_part_settings::{kit_of, VoicePlace};
@@ -28,7 +25,6 @@ use crate::fields::pickers::chosen_name;
 use crate::fields::settings_target::SettingsTarget;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
-use crate::tables::sounds::KIT_ENGINE;
 
 struct FieldWrite {
     write: Write,
@@ -217,23 +213,19 @@ impl InstrumentEditor {
             InstrumentKind::MIDI if device.as_deref() == Some(FLUIDSYNTH_DEVICE) => None,
             _ => device,
         };
-        let kit = (engine == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
-            && self.lacks_kit(app))
-        .then(|| {
-            SynthSound::from_data(&Data::map_of(vec![(SoundWords::ENGINE, Data::text(KIT_ENGINE))]))
-        });
+        let track = self.instrument(app).map(|instrument| self.track_kind(app, instrument));
         let piano = (engine == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
             && self.lacks_gm_sound(app))
         .then_some(STARTING_GM_SOUND);
         self.target().change(app, |instrument| {
-            // Each value is one the instrument's settings take: a kind, a device chosen, a kit, a General MIDI sound.
+            // Each value is one the instrument's settings take: a kind, a device chosen, a General MIDI sound.
             let _ = instrument.set(&KIND, kind);
             let _ = instrument.set(&DEVICE, device);
-            if kit.is_some() {
-                let _ = instrument.set(&SOUND, kit);
-            }
             if piano.is_some() {
                 let _ = instrument.set(&GM_SOUND, piano);
+            }
+            if let Some(track) = track {
+                instrument.fit_sound(track);
             }
         });
     }
@@ -244,14 +236,6 @@ impl InstrumentEditor {
         self.instrument(app).is_some_and(|instrument| {
             let has_sound = instrument.own(&GM_SOUND).is_some();
             !has_sound && self.role(app, instrument) != spec::PERCUSSION
-        })
-    }
-
-    /// Whether the instrument is a kit track's and has no sound, so that the built-in engine would not be a kit.
-    fn lacks_kit(&self, app: &App) -> bool {
-        self.instrument(app).is_some_and(|instrument| {
-            let has_sound = instrument.own(&SOUND).is_some();
-            !has_sound && self.track_kind(app, instrument) == TrackKind::Kit
         })
     }
 

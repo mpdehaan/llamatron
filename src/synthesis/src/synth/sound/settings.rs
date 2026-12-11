@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The settings of a whole sound, each declared once in its file's order: its engine, whose preset gives what the sound
-//! leaves out, its volume, its glide, its voices, how its notes share a filter, the two connections it may switch off,
+//! The settings of a whole sound, each declared once in its file's order: its volume, its glide, its voices, how its notes share a filter, the two connections it may switch off,
 //! and its parts, each kept as its data for its type's object to read.
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
-use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::value::ValueAccess;
@@ -34,10 +32,6 @@ const STARTING_VOLUME: i64 = 90;
 /// The fewest notes a sound plays at once, as it plays where nothing gives its Voices.
 const ONE_VOICE: i64 = 1;
 
-/// The type of oscillators whose preset gives what the sound leaves out.
-pub static ENGINE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::new(SoundWords::ENGINE, synths::MSG_ENGINE_LABEL, TypedTextKind)
-        .defaulting_to(spec::BASIC);
 /// How loud it plays, stepped a percent at a time.
 pub static VOLUME: SettingDeclaration<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, MAX_VOLUME_PERCENT), Unit::Percent)
@@ -111,7 +105,6 @@ fn connection(setting: &'static SettingDeclaration<FlagKind>) -> ValueAccess<Syn
 /// A sound's settings in its file's order, each shown while the sound's type offers it.
 pub(super) fn sound_layout<C>() -> ObjectLayout<SynthSound, C> {
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&ENGINE),
         ObjectSetting::of(&VOLUME),
         ObjectSetting::of(&GLIDES).when(SynthSound::glides_offered),
         ObjectSetting::of(&GLIDE).when(SynthSound::glides_offered),

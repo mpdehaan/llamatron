@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::instrument::{Instrument, DEVICE, KIND, ROLE};
 use llamatron_model::objects::track::Track;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::constants::spec;
 
 use super::InstrumentEditor;
@@ -68,15 +68,15 @@ impl InstrumentEditor {
     }
 
     /// The kind of track the instrument is for: a kit's, or else as its role says.
-    pub(super) fn track_kind(&self, app: &App, instrument: &Instrument) -> TrackKind {
+    pub(super) fn track_kind(&self, app: &App, instrument: &Instrument) -> TrackType {
         let track = app.document.song().track(self.label());
-        if track.map(Track::kind) == Some(TrackKind::Kit) {
-            return TrackKind::Kit;
+        if track.map(Track::kind) == Some(TrackType::Kit) {
+            return TrackType::Kit;
         }
         if self.role(app, instrument) == PERCUSSION {
-            TrackKind::Drum
+            TrackType::Drum
         } else {
-            TrackKind::Normal
+            TrackType::Normal
         }
     }
 

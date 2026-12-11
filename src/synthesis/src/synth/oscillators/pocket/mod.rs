@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Pocket: the handheld chip's voices, a pulse of four duties with its sweep, a wave of its table, or its noise.
 
-pub mod preset;
 pub mod settings;
 mod sound;
 

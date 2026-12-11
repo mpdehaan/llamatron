@@ -14,12 +14,11 @@ use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{self, NewTrack, Song};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, names};
 
-use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 use crate::prelude::*;
 
@@ -72,13 +71,12 @@ impl Document {
     /// scene, and turns to it.
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {
         let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
-        let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
-            .map_err(|problem| problem.refusal.into_message())?;
+        let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(DEFAULT_TEMPO, &scene);
         song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
-        let track = NewTrack { name: &main, place: None, kind: TrackKind::Normal };
+        let track = NewTrack { name: &main, place: None, kind: TrackType::Normal };
         song.add_track(&track, instrument);
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);

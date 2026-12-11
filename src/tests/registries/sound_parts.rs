@@ -65,18 +65,17 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
     }
 }
 
-/// The sound of the basic engine with a part set to a type, the other envelope slots ADSRs.
+/// The sound of Basic with a part set to a type, the other envelope slots ADSRs.
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
-    let engine = (SoundWords::ENGINE, Data::text(spec::BASIC));
     if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         let slots = (0..ENVELOPE_SLOTS)
             .map(|number| typed(if number == place { kind } else { spec::ADSR }))
             .collect();
-        return settings(&[engine, (ENVELOPES, list(slots))]);
+        return settings(&[(ENVELOPES, list(slots))]);
     }
-    settings(&[engine, (part, typed(kind))])
+    settings(&[(part, typed(kind))])
 }
 
 /// Which registry a part's types are held in: the three envelope slots share one.
@@ -127,10 +126,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     assert_eq!(offered.len(), effects::REGISTRY.len() + 1, "every registered effect is offered");
     for name in offered.iter().filter(|name| **name != spec::NONE) {
         let effect = settings(&[(EFFECT, Data::text(name))]);
-        let written_spec = spec_of(settings(&[
-            (SoundWords::ENGINE, Data::text(spec::BASIC)),
-            (EFFECTS, list(vec![effect])),
-        ]));
+        let written_spec = spec_of(settings(&[(EFFECTS, list(vec![effect]))]));
         let written = written_spec
             .get(EFFECTS)
             .and_then(Data::as_list)

@@ -12,7 +12,6 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_strings::names;
 
-use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 
 impl Document {
@@ -67,8 +66,7 @@ impl Document {
 
     pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        let instrument = Instrument::from_data(&new_instrument(track.kind))
-            .map_err(|problem| problem.refusal.into_message())?;
+        let instrument = Instrument::starting(track.kind);
         let mut changed = self.setlist().clone();
         if let Some(held) = changed.song_mut(&song) {
             held.add_track(track, instrument);

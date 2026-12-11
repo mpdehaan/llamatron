@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Oh3: the acid bass's one oscillator, a saw or its square, tuned in half steps.
 
-pub mod preset;
 pub mod settings;
 mod sound;
 

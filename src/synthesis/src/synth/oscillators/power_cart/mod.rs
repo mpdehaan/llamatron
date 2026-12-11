@@ -76,7 +76,6 @@ mod tests {
     use llamatron_core::data::Data;
 
     use super::*;
-    use crate::constants::file_format::SoundWords;
     use crate::synth::sound::SynthSound;
     use crate::synth::testing::part_of;
 
@@ -84,10 +83,7 @@ mod tests {
     #[test]
     fn a_triangle_leaves_env_1_connected_to_the_amp() {
         let triangle = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(spec::TRIANGLE))]);
-        let sound = SynthSound::from_data(&Data::map_of(vec![
-            (SoundWords::ENGINE, Data::text(spec::BASIC)),
-            (spec::OSCILLATORS, triangle),
-        ]));
+        let sound = SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, triangle)]));
         assert!(!sound.connection_off(spec::DISCONNECT_AMP));
         assert_eq!(sound.played().get(spec::DISCONNECT_AMP), Some(&Data::Bool(false)));
     }

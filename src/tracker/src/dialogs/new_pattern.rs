@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks for a new pattern's kind, and the scale length of a normal one.
 
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
 };
@@ -29,14 +29,14 @@ const BUTTONS: usize = 2;
 const ROWS: usize = 3;
 const OK_BUTTON: usize = 0;
 const LABEL_PADDING: usize = 4;
-const KINDS: [TrackKind; 3] = [TrackKind::Normal, TrackKind::Drum, TrackKind::Kit];
+const KINDS: [TrackType; 3] = [TrackType::Normal, TrackType::Drum, TrackType::Kit];
 
 /// Takes the pattern's kind, and its scale length, which is None for a pattern of drums or any scale.
-pub type OnKindChosen = dyn Fn(&mut App, TrackKind, Option<i64>);
+pub type OnKindChosen = dyn Fn(&mut App, TrackType, Option<i64>);
 
 pub struct NewPatternDialog {
     scale_length: Option<i64>,
-    kind: TrackKind,
+    kind: TrackType,
     row: usize,
     button: usize,
     then: Box<OnKindChosen>,
@@ -46,7 +46,7 @@ impl NewPatternDialog {
     pub fn new(then: Box<OnKindChosen>) -> NewPatternDialog {
         NewPatternDialog {
             scale_length: Some(NEW_PATTERN_SCALE_LENGTH),
-            kind: TrackKind::Normal,
+            kind: TrackType::Normal,
             row: SCALE_LENGTH,
             button: OK_BUTTON,
             then,

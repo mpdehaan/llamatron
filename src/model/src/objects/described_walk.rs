@@ -25,7 +25,7 @@ use crate::objects::setlist::Setlist;
 use crate::objects::song::draw_settings::SLOTS;
 use crate::objects::song::{Draw, Song};
 use crate::objects::track::Track;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
@@ -47,7 +47,7 @@ impl KnownNames for EveryName {
     fn has_pattern(&self, _name: &str) -> bool {
         true
     }
-    fn pattern_kind(&self, _name: &str) -> Option<TrackKind> {
+    fn pattern_kind(&self, _name: &str) -> Option<TrackType> {
         None
     }
     fn has_track(&self, _name: &str) -> bool {
@@ -186,7 +186,7 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
 fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits()
 {
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
-    let new = Pattern::blank_for_scale(1, None, TrackKind::Normal, None).expect("one blank step");
+    let new = Pattern::blank_for_scale(1, None, TrackType::Normal, None).expect("one blank step");
     let rows = Pattern::layout().rows();
     walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Pattern::to_data });
 }

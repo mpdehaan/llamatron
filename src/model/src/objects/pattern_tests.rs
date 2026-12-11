@@ -11,7 +11,7 @@ const PENTATONIC: i64 = 5;
 
 #[test]
 fn a_pattern_made_a_drum_pattern_loses_its_scale_length() {
-    let mut pattern = Pattern::blank_for_scale(STEPS, None, TrackKind::Normal, Some(PENTATONIC))
+    let mut pattern = Pattern::blank_for_scale(STEPS, None, TrackType::Normal, Some(PENTATONIC))
         .expect("a blank tuned pattern");
     assert_eq!(pattern.own(&SCALE_LENGTH), Some(PENTATONIC));
     assert!(pattern.set_drum(Some(true)).is_ok());
@@ -22,7 +22,7 @@ fn a_pattern_made_a_drum_pattern_loses_its_scale_length() {
 
 #[test]
 fn a_tuned_pattern_keeps_its_scale_length() {
-    let mut pattern = Pattern::blank_for_scale(STEPS, None, TrackKind::Normal, Some(PENTATONIC))
+    let mut pattern = Pattern::blank_for_scale(STEPS, None, TrackType::Normal, Some(PENTATONIC))
         .expect("a blank tuned pattern");
     assert!(pattern.set_drum(Some(false)).is_ok());
     assert!(!pattern.is_drum());

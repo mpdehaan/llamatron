@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{messages, names};
 
 use crate::dialogs::{DialogAnswer, PickerDialog, PickerOption, PromptDialog};
@@ -176,14 +176,14 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
 ];
 
 /// A kit's hits have no notes between two patterns to morph through.
-fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout<SettingId> {
+fn order_column(clip: &ClipSlot, track: TrackType) -> ColumnLayout<SettingId> {
     let mut fields = vec![
         FieldLayout::new(clip::PATTERN_ORDER.id()),
         FieldLayout::new(clip::DIRECTION.id()),
         FieldLayout::new(clip::REPEAT.id()),
         FieldLayout::new(clip::LOOP.id()),
     ];
-    let repeats = clip.get(&clip::REPEAT) > 1 && track != TrackKind::Kit;
+    let repeats = clip.get(&clip::REPEAT) > 1 && track != TrackType::Kit;
     if repeats {
         fields.push(FieldLayout::new(clip::MORPH_TO.id()));
     }
@@ -195,8 +195,8 @@ fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout<SettingId> {
 }
 
 /// A kit pattern has no scale and no step that grabs a note.
-fn playing_column(track: TrackKind) -> Option<ColumnLayout<SettingId>> {
-    if track == TrackKind::Kit {
+fn playing_column(track: TrackType) -> Option<ColumnLayout<SettingId>> {
+    if track == TrackType::Kit {
         return None;
     }
     Some(ColumnLayout {

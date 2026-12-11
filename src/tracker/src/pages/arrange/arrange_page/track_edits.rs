@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::song::NewTrack;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, messages, names};
 
 use super::grid_cursor::{ArrangeGridCursor, GridColumn, GridRow};
@@ -49,24 +49,24 @@ impl ArrangePage {
         if drum {
             Self::ask_drum_kind(app, place);
         } else {
-            Self::insert_track_of_kind(app, TrackKind::Normal, place);
+            Self::insert_track_of_kind(app, TrackType::Normal, place);
         }
     }
 
     fn ask_drum_kind(app: &mut App, place: Option<usize>) {
-        let kinds = [TrackKind::Drum, TrackKind::Kit];
+        let kinds = [TrackType::Drum, TrackType::Kit];
         let picks = kinds.map(|kind| PickerOption::of(kind_name(kind), kind)).to_vec();
         let first = 0;
         let dialog = PickerDialog::running(
             messages::MSG_NEW_DRUM_TRACK_TITLE,
             picks,
             first,
-            move |app: &mut App, kind: &TrackKind| Self::insert_track_of_kind(app, *kind, place),
+            move |app: &mut App, kind: &TrackType| Self::insert_track_of_kind(app, *kind, place),
         );
         app.show_dialog(Box::new(dialog));
     }
 
-    fn insert_track_of_kind(app: &mut App, kind: TrackKind, place: Option<usize>) {
+    fn insert_track_of_kind(app: &mut App, kind: TrackType, place: Option<usize>) {
         let name = Self::new_track_name(app, kind.is_drum());
         let track = NewTrack { name: &name, place, kind };
         if let Err(problem) = app.document.add_track(&track) {

@@ -10,7 +10,7 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Omission, PatternRowWords};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::numeral::TRIAD_NOTES;
 
 use crate::grid::RhythmGrid;
@@ -86,7 +86,7 @@ impl StepFigure {
     }
 
     /// The figure as a pattern of a kind in a track's group.
-    pub fn to_pattern(&self, group: &str, kind: TrackKind) -> Result<Pattern, String> {
+    pub fn to_pattern(&self, group: &str, kind: TrackType) -> Result<Pattern, String> {
         let count = self.steps.len() as i64;
         let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)
             .map_err(|problem| problem.refusal.into_message())?;

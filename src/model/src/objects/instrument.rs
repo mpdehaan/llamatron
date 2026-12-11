@@ -14,10 +14,11 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, MECHADRUM_SOUNDS};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::sound::settings as sound_settings;
+use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::{
-    InstrumentKind, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentRole, InstrumentWords, SetSectionWords, FLUIDSYNTH_DEVICE,
 };
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::instrument_settings::instrument_layout;
@@ -29,6 +30,7 @@ use crate::objects::named::NamedScale;
 use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::limits::MAX_PAN;
 
 /// An instrument's settings, and its preview pattern, or none.
@@ -69,6 +71,34 @@ impl Instrument {
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
     pub fn off() -> Instrument {
         Instrument::set_to(vec![(KIND.name(), Data::text(InstrumentKind::OFF))])
+    }
+
+    /// A new track's instrument: the built-in synth, its sound starting on the first oscillators its track's type takes.
+    pub fn starting(track: TrackType) -> Instrument {
+        let role =
+            if track.is_drum() { InstrumentRole::PERCUSSION } else { InstrumentRole::NORMAL };
+        let mut instrument = Instrument::set_to(vec![
+            (ROLE.name(), Data::text(role)),
+            (KIND.name(), Data::text(InstrumentKind::BUILT_IN)),
+        ]);
+        instrument.fit_sound(track);
+        instrument
+    }
+
+    /// Starts a built-in synth's oscillators again on the first type a track of a type takes, where they are of a type
+    /// the track does not take, as choosing that type would; any other instrument is left as it is.
+    pub fn fit_sound(&mut self, track: TrackType) {
+        if self.get(&KIND) != InstrumentKind::BUILT_IN {
+            return;
+        }
+        let mut sound = self.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null));
+        let takes = track.takes();
+        if oscillators::is_taken(&sound.part_type(spec::OSCILLATORS), takes) {
+            return;
+        }
+        sound.set_part_type(spec::OSCILLATORS, oscillators::first_taken(takes));
+        // A sound is always taken.
+        let _ = self.set(&SOUND, Some(sound));
     }
 
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.

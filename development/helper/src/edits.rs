@@ -289,11 +289,11 @@ pub(super) fn song_edits(
 fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &str) -> Vec<Data> {
     use llamatron_model::objects::instrument::Instrument;
     use llamatron_model::objects::song::NewTrack;
-    use llamatron_model::objects::track_kind::TrackKind;
+    use llamatron_model::objects::track_type::TrackType;
     let at_the_end = NewTrack {
         name: edits::ADDED,
         place: None,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
     };
     let at_the_start = NewTrack {
         place: Some(0),

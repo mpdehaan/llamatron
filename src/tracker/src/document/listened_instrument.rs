@@ -12,7 +12,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 
 use crate::document::Document;
 
@@ -22,7 +22,7 @@ pub enum ListenInstrument {
     /// A track's, by its key.
     Held(String),
     /// The one of a new track of a kind.
-    New(TrackKind),
+    New(TrackType),
 }
 
 /// The key of the instrument a track of a song plays through.
@@ -73,7 +73,7 @@ impl Document {
             return ListenInstrument::Held(key);
         }
         let held = self.setlist().pattern(pattern);
-        ListenInstrument::New(held.map_or(TrackKind::Normal, Pattern::kind))
+        ListenInstrument::New(held.map_or(TrackType::Normal, Pattern::kind))
     }
 }
 
@@ -126,7 +126,7 @@ mod tests {
         assert_eq!(heard(UNUSED).as_deref(), Some(DEFAULT));
         assert_eq!(
             document.listened_instrument(UNUSED_BEAT, None),
-            ListenInstrument::New(TrackKind::Drum)
+            ListenInstrument::New(TrackType::Drum)
         );
     }
 
@@ -140,7 +140,7 @@ mod tests {
         });
         assert_eq!(
             document.listened_instrument(UNUSED, None),
-            ListenInstrument::New(TrackKind::Normal)
+            ListenInstrument::New(TrackType::Normal)
         );
     }
 }

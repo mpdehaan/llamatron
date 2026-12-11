@@ -44,7 +44,7 @@ fn a_genre_written_as_a_mashup_is_read_as_the_mashup_genre_and_its_subgenre() {
 #[test]
 fn a_renamed_track_is_followed_by_the_preview_instrument_and_a_track_taken_out_forgotten() {
     let mut song = Song::at_tempo(BEATS);
-    let lead = NewTrack { name: LEAD, place: None, kind: TrackKind::Normal };
+    let lead = NewTrack { name: LEAD, place: None, kind: TrackType::Normal };
     song.add_track(&lead, Instrument::off());
     assert!(song.set(&PREVIEW_INSTRUMENT, Some(LEAD.to_string())).is_ok());
     song.rename_track(LEAD, PIANO);

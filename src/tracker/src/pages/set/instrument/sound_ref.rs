@@ -10,8 +10,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_synthesis::synth::oscillators::Suitability;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::synth::sound::{part_type_setting, SoundContext, SynthSound, VOICE_PARTS};
 
 use super::reset::ResetTarget;
@@ -31,7 +30,7 @@ use crate::prelude::*;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct SoundRef {
     instrument: String,
-    track: TrackKind,
+    track: TrackType,
 }
 
 impl SoundRef {
@@ -42,12 +41,7 @@ impl SoundRef {
 
     /// Where the sound's rows stand: the oscillators its track takes.
     fn context(&self) -> SoundContext {
-        let track_takes = match self.track {
-            TrackKind::Kit => Suitability::Kit,
-            TrackKind::Drum => Suitability::Drum,
-            TrackKind::Normal => Suitability::Any,
-        };
-        SoundContext { track_takes }
+        SoundContext { track_takes: self.track.takes() }
     }
 }
 

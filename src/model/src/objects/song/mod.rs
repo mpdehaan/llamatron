@@ -37,7 +37,7 @@ use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
 use crate::objects::track::{self, Track};
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
@@ -56,7 +56,7 @@ impl KnownNames for SongKnownNames<'_> {
     fn has_pattern(&self, name: &str) -> bool {
         self.set.has_pattern(name)
     }
-    fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
+    fn pattern_kind(&self, name: &str) -> Option<TrackType> {
         self.set.pattern_kind(name)
     }
     fn has_track(&self, name: &str) -> bool {
@@ -176,7 +176,7 @@ impl HasLayout for Draw {
 pub struct NewTrack<'n> {
     pub name: &'n str,
     pub place: Option<usize>,
-    pub kind: TrackKind,
+    pub kind: TrackType,
 }
 
 /// A song's settings, its draws and tracks by name, and its scenes in order.

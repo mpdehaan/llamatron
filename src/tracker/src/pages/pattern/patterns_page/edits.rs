@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_strings::{errors, messages, names};
@@ -59,7 +59,7 @@ impl PatternsPage {
     pub(super) fn add(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let group = self.chosen_group(app);
         let made_here = self.new_groups.clone();
-        let then = Box::new(move |app: &mut App, kind: TrackKind, scale_length: Option<i64>| {
+        let then = Box::new(move |app: &mut App, kind: TrackType, scale_length: Option<i64>| {
             let taken = app.document.names_of(SetSectionWords::PATTERNS);
             let value =
                 app.document.new_name(SetSectionWords::PATTERNS, names::MSG_NEW_PATTERN_WORD);

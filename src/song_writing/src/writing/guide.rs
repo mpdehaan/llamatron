@@ -10,7 +10,7 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::numeral::{Numeral, TRIAD_NOTES};
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
 
@@ -23,7 +23,7 @@ const GUIDE_OCTAVE: i64 = 4;
 pub fn guide_pattern(section: &Section) -> Result<Pattern, String> {
     let bars = section.bars() as i64;
     let group = Some(MSG_WIZARD_CHORDS_TRACK);
-    let mut pattern = Pattern::blank(bars, group, TrackKind::Normal, Rational::whole(1))
+    let mut pattern = Pattern::blank(bars, group, TrackType::Normal, Rational::whole(1))
         .map_err(|problem| problem.refusal.into_message())?;
     for (bar, chord) in section.chords.iter().enumerate() {
         write_chord(&mut pattern, bar, *chord).map_err(|problem| problem.refusal.into_message())?;

@@ -30,7 +30,7 @@ pub use crate::objects::pattern_settings::{
     DIRECTION, DRUM, ENTRY_SIZE, GROUP, KIT, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::step_checks::taken_step_at;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, RowStorage};
 use crate::schema::tables::settings::Plain;
@@ -45,8 +45,8 @@ pub struct Pattern {
     hits: KitHits,
 }
 
-fn kind_in(settings: &Settings) -> TrackKind {
-    TrackKind::of(settings.own(&DRUM) == Some(true), settings.own(&KIT) == Some(true))
+fn kind_in(settings: &Settings) -> TrackType {
+    TrackType::of(settings.own(&DRUM) == Some(true), settings.own(&KIT) == Some(true))
 }
 
 fn kind_of(row: &str) -> RowStorage {
@@ -150,7 +150,7 @@ impl Pattern {
         let settings = pattern_layout().settings_of(data);
         let kind = kind_in(&settings);
         let drum = kind.is_drum();
-        let hits = if kind == TrackKind::Kit {
+        let hits = if kind == TrackType::Kit {
             KitHits::from_data(data.get(PatternWords::VOICES), steps as usize)?
         } else {
             KitHits::default()
@@ -206,7 +206,7 @@ impl Pattern {
     }
 
     /// The kind of track the pattern is for.
-    pub fn kind(&self) -> TrackKind {
+    pub fn kind(&self) -> TrackType {
         kind_in(&self.settings)
     }
 
@@ -235,7 +235,7 @@ impl Pattern {
 
     /// Whether a step plays something: a degree, a grab, or a kit's hit.
     pub fn has_sound(&self, step: usize) -> bool {
-        if self.kind() == TrackKind::Kit {
+        if self.kind() == TrackType::Kit {
             return !self.hits.on_step(step).is_empty();
         }
         let at = |row: &str| {
@@ -474,7 +474,7 @@ impl Pattern {
 
     /// Whether another pattern's steps can be put among its own: both are of one kind, and neither is a kit's.
     fn mixes_with(&self, other: &Pattern) -> bool {
-        self.kind() == other.kind() && self.kind() != TrackKind::Kit
+        self.kind() == other.kind() && self.kind() != TrackType::Kit
     }
 
     /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
@@ -685,15 +685,15 @@ impl Pattern {
 
 /// A blank pattern's data, as the file writes it: its steps, its group, what marks its kind, and the scale length it is
 /// written for.
-fn blank_data(steps: i64, group: Option<&str>, kind: TrackKind, scale_length: Option<i64>) -> Data {
+fn blank_data(steps: i64, group: Option<&str>, kind: TrackType, scale_length: Option<i64>) -> Data {
     let mut pairs = vec![(Data::text(PatternWords::STEPS), Data::whole(steps))];
     if let Some(group) = group {
         pairs.push((Data::text(PatternWords::GROUP), Data::text(group)));
     }
     match kind {
-        TrackKind::Normal => {}
-        TrackKind::Drum => pairs.push((Data::text(PatternWords::DRUM), Data::Bool(true))),
-        TrackKind::Kit => pairs.push((Data::text(PatternWords::KIT), Data::Bool(true))),
+        TrackType::Normal => {}
+        TrackType::Drum => pairs.push((Data::text(PatternWords::DRUM), Data::Bool(true))),
+        TrackType::Kit => pairs.push((Data::text(PatternWords::KIT), Data::Bool(true))),
     }
     if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
         pairs.push((Data::text(PatternWords::SCALE_LENGTH), Data::whole(length)));
@@ -745,7 +745,7 @@ impl Pattern {
     pub fn blank_for_scale(
         steps: i64,
         group: Option<&str>,
-        kind: TrackKind,
+        kind: TrackType,
         scale_length: Option<i64>,
     ) -> Result<Pattern, RefusalWithNearest> {
         Pattern::from_data(&blank_data(steps, group, kind, scale_length))
@@ -755,7 +755,7 @@ impl Pattern {
     pub fn blank(
         steps: i64,
         group: Option<&str>,
-        kind: TrackKind,
+        kind: TrackType,
         step_size: Rational,
     ) -> Result<Pattern, RefusalWithNearest> {
         let mut data = blank_data(steps, group, kind, None);

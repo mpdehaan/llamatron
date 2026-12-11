@@ -29,7 +29,7 @@ use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::validation::KnownNames;
 
 /// A track's settings and its instrument.
@@ -46,7 +46,8 @@ fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
 
 impl Track {
     /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
-    /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument.
+    /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument, its sound
+    /// fitted to the track's type.
     pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Track, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
@@ -69,21 +70,24 @@ impl Track {
                 let _ = track.set(end, None);
             }
         }
+        track.instrument.fit_sound(track.kind());
         Ok(track)
     }
 
-    /// A new track of a kind, with no settings of its own but what marks its kind, playing an instrument.
-    pub fn new(kind: TrackKind, instrument: Instrument) -> Track {
+    /// A new track of a type, with no settings of its own but what marks its type, playing an instrument whose sound
+    /// is fitted to the type.
+    pub fn new(kind: TrackType, instrument: Instrument) -> Track {
         let mut track = Track { settings: Settings::default(), instrument };
         let marked = match kind {
-            TrackKind::Normal => None,
-            TrackKind::Drum => Some(&DRUM),
-            TrackKind::Kit => Some(&KIT),
+            TrackType::Normal => None,
+            TrackType::Drum => Some(&DRUM),
+            TrackType::Kit => Some(&KIT),
         };
         if let Some(marked) = marked {
             // A flag always takes true.
             let _ = track.set(marked, Some(true));
         }
+        track.instrument.fit_sound(kind);
         track
     }
 
@@ -121,8 +125,8 @@ impl Track {
         &mut self.instrument
     }
 
-    pub fn kind(&self) -> TrackKind {
-        TrackKind::of(self.get(&DRUM), self.get(&KIT))
+    pub fn kind(&self) -> TrackType {
+        TrackType::of(self.get(&DRUM), self.get(&KIT))
     }
 
     /// Whether it plays drums: one drum, or a kit.
@@ -180,9 +184,11 @@ impl Track {
         leave_out_listed(&mut self.settings, &CHAINS, name);
     }
 
-    /// Gives the track an instrument of its own, as when the track it played through goes.
+    /// Gives the track an instrument of its own, as when the track it played through goes, its sound fitted to the
+    /// track's type.
     pub(crate) fn set_instrument(&mut self, instrument: Instrument) {
         self.instrument = instrument;
+        self.instrument.fit_sound(self.kind());
     }
 
     /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and

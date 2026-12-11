@@ -17,7 +17,7 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
@@ -156,9 +156,9 @@ impl PatternsPage {
                 continue;
             };
             let kind = match pattern.kind() {
-                TrackKind::Normal => labels::MSG_NORMAL_KIND_COLUMN,
-                TrackKind::Drum => labels::MSG_DRUM_KIND_COLUMN,
-                TrackKind::Kit => labels::MSG_KIT_KIND_COLUMN,
+                TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
+                TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
+                TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
             };
             let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
             let uses = uses_of(setlist, SetSectionWords::PATTERNS, &name).len();

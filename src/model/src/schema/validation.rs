@@ -19,7 +19,7 @@ use llamatron_strings::{errors, messages, named, TemplateValue};
 use crate::constants::characters::VERSION_SEPARATOR;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits;
 use crate::schema::tables::settings::{Check, Plain};
@@ -30,7 +30,7 @@ use crate::values::time_signature::TimeSignature;
 pub trait KnownNames {
     fn has_scale(&self, name: &str) -> bool;
     fn has_pattern(&self, name: &str) -> bool;
-    fn pattern_kind(&self, name: &str) -> Option<TrackKind>;
+    fn pattern_kind(&self, name: &str) -> Option<TrackType>;
     fn has_track(&self, name: &str) -> bool;
     fn has_groove(&self, name: &str) -> bool;
     fn has_generator_named(&self, name: &str) -> bool;

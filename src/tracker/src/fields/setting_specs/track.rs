@@ -10,7 +10,7 @@ use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, messages};
 
 use crate::fields::field::{Clearing, Edit, Field};
@@ -51,16 +51,16 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
 
 fn kind_field(app: &App, track: &TrackRef) -> Field {
     let held = track.track_in(app.document.song());
-    let kind = held.map_or(TrackKind::Normal, Track::kind);
+    let kind = held.map_or(TrackType::Normal, Track::kind);
     Field::fixed(labels::MSG_KIND_LABEL, kind_name(kind))
 }
 
 /// What a person sees a kind of track or pattern called.
-pub(crate) fn kind_name(kind: TrackKind) -> &'static str {
+pub(crate) fn kind_name(kind: TrackType) -> &'static str {
     match kind {
-        TrackKind::Normal => labels::MSG_NORMAL_KIND,
-        TrackKind::Drum => labels::MSG_DRUM_KIND,
-        TrackKind::Kit => labels::MSG_KIT_KIND,
+        TrackType::Normal => labels::MSG_NORMAL_KIND,
+        TrackType::Drum => labels::MSG_DRUM_KIND,
+        TrackType::Kit => labels::MSG_KIT_KIND,
     }
 }
 

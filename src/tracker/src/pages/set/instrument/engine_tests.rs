@@ -5,19 +5,21 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentRole, InstrumentWords, FLUIDSYNTH_DEVICE,
+    InstrumentKind, InstrumentRole, InstrumentWords, TrackWords, FLUIDSYNTH_DEVICE,
 };
 use llamatron_model::objects::instrument::{DEVICE, GM_SOUND};
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::synth::oscillators::drum_voice;
 
 use super::tests::{
     built_in_fish, edit_field, engine_app, engine_tabs, fish, fish_key, labels_of, sound_of,
-    tab_named,
+    tab_named, track_app,
 };
 use super::wiring::Write;
 use super::*;
 use crate::fields::field::Edit;
+use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The fields of a FluidSynth instrument's Voice tab.
@@ -145,4 +147,32 @@ fn choosing_fluidsynth_starts_a_melodic_instrument_on_the_piano_and_a_drum_on_no
         engine_app(fish(&[(InstrumentWords::ROLE, Data::text(InstrumentRole::PERCUSSION))]));
     edit_field(&editor, &mut drums, Write::Engine, fluidsynth);
     assert_eq!(gm_sound_of(&drums), None);
+}
+
+/// Choosing Synth for an instrument with no sound of its own starts it on the first oscillators its track takes: Basic
+/// on a normal track, MechaDrum's single voice as a kick on a drum track, MechaDrum's kit on a kit track.
+#[test]
+fn choosing_synth_with_no_sound_starts_on_what_the_track_takes() {
+    let synth = Edit::Choice(
+        llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH.to_string(),
+    );
+    let editor = InstrumentEditor { name: fish_key() };
+    let tracks = [
+        (None, spec::BASIC),
+        (Some(TrackWords::DRUM), spec::DRUM),
+        (Some(TrackWords::KIT), spec::KIT),
+    ];
+    for (marked, oscillators) in tracks {
+        let marks: Vec<(&str, Data)> =
+            marked.map(|word| (word, Data::Bool(true))).into_iter().collect();
+        let off = fish(&[(InstrumentWords::KIND, Data::text(InstrumentKind::OFF))]);
+        let mut app = track_app(off, &marks);
+        edit_field(&editor, &mut app, Write::Engine, synth.clone());
+        let instrument = app.document.setlist().instrument(&fish_key()).expect("the fish");
+        let sound = Sound::of(instrument).synth().clone();
+        assert_eq!(sound.part_type(spec::OSCILLATORS), oscillators, "{marked:?}");
+        let machine = sound.part_value(spec::OSCILLATORS, spec::MACHINE);
+        assert!(machine.is_null(), "the drum plays its Machine's default");
+    }
+    assert_eq!(drum_voice::MACHINE.default_value(), spec::KICK);
 }

@@ -4,7 +4,6 @@
 //! SID: the home computer chip's voice, its four waves, ring modulation and sync, and an arpeggio of its own.
 
 pub mod arpeggio;
-pub mod preset;
 pub mod settings;
 mod sound;
 

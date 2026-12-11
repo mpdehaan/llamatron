@@ -32,4 +32,4 @@ pub mod setlist;
 pub mod song;
 pub mod step_checks;
 pub mod track;
-pub mod track_kind;
+pub mod track_type;

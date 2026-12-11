@@ -49,24 +49,6 @@ fn a_filter_cutoff_shows_in_hertz() {
     assert!(shows_cutoff(&on_the_filter_tab(ladder), cutoff));
 }
 
-#[test]
-fn a_cutoff_set_to_its_filters_own_default_over_an_engine_that_starts_it_elsewhere_shows_and_plays_as_set(
-) {
-    let (engines_cutoff, filters_own) = (400, 1200);
-    let mut tracker = on_the_filter_tab(sound_of(spec::OH3, &[]));
-    assert!(shows_cutoff(&tracker, engines_cutoff), "the Oh3 starts its filter at 400 Hz");
-    let cutoff = part_label(SoundWords::FILTER, MSG_CUTOFF);
-    edit_labeled(&mut tracker.app, &cutoff, Edit::Number(filters_own));
-    tracker.process_requests();
-    assert!(
-        shows_cutoff(&tracker, filters_own),
-        "set to the filter's own default, it shows as set"
-    );
-    let instrument = tracker.app.document.setlist().instrument(&fish_key()).expect("the fish");
-    let played = Sound::of(instrument).synth().part_value(SoundWords::FILTER, spec::CUTOFF);
-    assert_eq!(played, Data::Whole(filters_own.into()), "and plays as set");
-}
-
 /// The full label of a part's Type field.
 fn type_of(part: &str) -> String {
     part_label(part, synths::MSG_PART_TYPE_LABEL)

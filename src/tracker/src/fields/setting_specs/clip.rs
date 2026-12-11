@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{PatternOrderWords, SetSectio
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::defaults::DEFAULT_MORPH_STYLE;
 use llamatron_model::schema::tables::limits::MAX_CLIP_NAME_LENGTH;
 use llamatron_model::schema::tables::settings::Plain;
@@ -105,7 +105,7 @@ fn several_directions_text(app: &App, clip: &ClipRef) -> Option<String> {
 pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     let setlist = app.document.setlist();
     let first = setlist.pattern(&first_pattern(app, clip));
-    let kind = first.map_or(TrackKind::Normal, Pattern::kind);
+    let kind = first.map_or(TrackType::Normal, Pattern::kind);
     let mut names = Vec::new();
     for (name, _) in setlist.items(SetSectionWords::PATTERNS) {
         let pattern = setlist.pattern(name);

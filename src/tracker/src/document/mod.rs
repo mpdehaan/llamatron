@@ -9,7 +9,6 @@ pub mod clips;
 pub mod history;
 pub mod listened_instrument;
 pub mod named;
-pub mod new_instrument;
 pub mod new_set;
 pub mod patterns;
 pub mod settings;

@@ -46,7 +46,7 @@ struct KitStereoSamples {
 }
 
 fn a_kit() -> Data {
-    settings(&[(SoundWords::ENGINE, Data::text(spec::KIT))])
+    settings(&[(OSCILLATORS, settings(&[(spec::TYPE, Data::text(spec::KIT))]))])
 }
 
 /// The editor of a kit's voice, which stores a value through one of the voice's rows.
@@ -226,10 +226,11 @@ fn brightness(samples: &[f32]) -> f64 {
     change / power.max(f64::MIN_POSITIVE)
 }
 
-/// A sound of an engine, with a low-pass filter far down its range in the Filter slot where asked.
+/// A sound of a type of drum oscillators, with a low-pass filter far down its range in the Filter slot where
+/// asked.
 fn drums_of(engine: &str, filter: Option<&str>) -> Data {
     let dark_cutoff = 300;
-    let mut pairs = vec![(SoundWords::ENGINE, Data::text(engine))];
+    let mut pairs = vec![(OSCILLATORS, settings(&[(spec::TYPE, Data::text(engine))]))];
     if let Some(kind) = filter {
         let filtered =
             settings(&[(spec::TYPE, Data::text(kind)), (spec::CUTOFF, Data::Whole(dark_cutoff))]);
@@ -267,7 +268,7 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
     let none = settings(&[(spec::TYPE, Data::text(spec::NONE))]);
     let plain = drums_of(spec::DRUM, None);
     let enveloped = [
-        (SoundWords::ENGINE, Data::text(spec::DRUM)),
+        (OSCILLATORS, settings(&[(spec::TYPE, Data::text(spec::DRUM))])),
         (ENVELOPES, Data::List(vec![envelope, none.clone(), none])),
     ];
     let whole = heard(&plain, &[(FIRST, GmDrum::KICK)]);
@@ -283,7 +284,8 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
 #[test]
 fn a_kits_amp_colors_the_whole_kit_at_once() {
     let driven_amp = settings(&[(spec::TYPE, Data::text(spec::TRANSISTOR))]);
-    let driven = settings(&[(SoundWords::ENGINE, Data::text(spec::KIT)), (spec::AMP, driven_amp)]);
+    let kit = settings(&[(spec::TYPE, Data::text(spec::KIT))]);
+    let driven = settings(&[(OSCILLATORS, kit), (spec::AMP, driven_amp)]);
     let kick = [(FIRST, GmDrum::KICK)];
     let snare = [(FIRST, GmDrum::SNARE)];
     let both = [(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)];

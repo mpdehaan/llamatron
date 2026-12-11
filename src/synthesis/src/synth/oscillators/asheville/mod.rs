@@ -5,7 +5,6 @@
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
 pub mod oscillator;
-pub mod preset;
 pub mod settings;
 mod sound;
 

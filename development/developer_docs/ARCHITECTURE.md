@@ -424,7 +424,7 @@ The parts themselves are the synthesis crate's:
 
 | Part | Files |
 | --- | --- |
-| Oscillators | `src/synthesis/src/synth/oscillators/`, a folder each with its settings object (`settings.rs`), which the instrument page edits and the patch compiles from, and its engine's preset, and `tables.rs` |
+| Oscillators | `src/synthesis/src/synth/oscillators/`, a folder each with its settings object (`settings.rs`), which the instrument page edits and the patch compiles from, and, for the first type of each family (Basic, MechaDrum's single voice, MechaDrum's kit), the preset every sound whose oscillators are of that family falls back on, and `tables.rs` |
 | Env 1 to Env 3 | `src/synthesis/src/synth/envelopes/`, a folder each |
 | Mod 1 to Mod 4 | `src/synthesis/src/synth/modulators/`, a folder each |
 | Filter | `src/synthesis/src/synth/filters/`, a folder each |

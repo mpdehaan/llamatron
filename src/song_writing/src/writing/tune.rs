@@ -12,7 +12,7 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::tune::{
     eighths, step_of, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH,
     TICKS_IN_A_TRIPLET_EIGHTH, TICKS_IN_A_TRIPLET_SIXTEENTH,
@@ -44,7 +44,7 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
     let steps = (section.bars() * TICKS_IN_A_BAR / ticks) as i64;
     let step_size = Rational::new(ticks as i128, TICKS_IN_A_WHOLE_NOTE as i128);
     let group = Some(MSG_WIZARD_TUNE_TRACK);
-    let mut pattern = Pattern::blank(steps, group, TrackKind::Normal, step_size)
+    let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)
         .map_err(|problem| problem.refusal.into_message())?;
     for note in &section.tune {
         write_note(&mut pattern, note, ticks).map_err(|problem| problem.refusal.into_message())?;

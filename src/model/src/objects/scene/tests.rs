@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 
 use super::*;
 use crate::file::constants::file_format::SceneWords;
-use crate::objects::track_kind::TrackKind;
+use crate::objects::track_type::TrackType;
 
 /// The made-up set's names.
 mod test_names {
@@ -33,7 +33,7 @@ impl KnownNames for SampleKnownNames {
     fn has_pattern(&self, _name: &str) -> bool {
         false
     }
-    fn pattern_kind(&self, _name: &str) -> Option<TrackKind> {
+    fn pattern_kind(&self, _name: &str) -> Option<TrackType> {
         None
     }
     fn has_track(&self, _name: &str) -> bool {
