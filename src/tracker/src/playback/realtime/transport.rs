@@ -35,7 +35,6 @@ use llamatron_synthesis::dsp::{
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use crate::document::Document;
 use crate::playback::exporting::loop_error_lines;
-use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{output_port_names, BackendSender};
 use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, PlayableSongUpdate, Player, Sender};
@@ -822,7 +821,7 @@ fn sounds(document: &Document, routes: &[(String, TrackOutput)]) -> Vec<((String
         };
         let key = (route.port.clone(), route.channel);
         if !found.iter().any(|(held_key, _): &((String, i64), Data)| *held_key == key) {
-            found.push((key, synth_spec(&Sound::of(held), drums_from)));
+            found.push((key, synth_spec(held, drums_from)));
         }
     }
     found

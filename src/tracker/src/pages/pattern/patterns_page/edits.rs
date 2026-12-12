@@ -4,6 +4,7 @@
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::pattern::GROUP;
@@ -15,6 +16,7 @@ use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
+use crate::fields::settings_target::change_set;
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::list_page::choose_tab;
@@ -88,11 +90,10 @@ impl PatternsPage {
         let (name, made_here) = (name.to_string(), self.new_groups.clone());
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
-            app.document.change_set(|setlist| {
-                if let Some(held) = setlist.pattern_mut(&pattern) {
-                    // A group's name is text, which a pattern's group never refuses.
-                    let _ = held.set(&GROUP, Some(group.clone()));
-                }
+            change_set(app, |edited| {
+                let held = edited.setlist.pattern_mut(&pattern);
+                let stored = held.map_or(Ok(()), |held| held.set(&GROUP, Some(group.clone())));
+                stored.map_err(Refusal::into_message)
             });
             made_here.borrow_mut().retain(|made| *made != group);
             cursor_on_pattern(app, &name);

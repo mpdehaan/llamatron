@@ -48,12 +48,13 @@ struct SectionPlace {
 
 impl SectionPlace {
     /// Sets whether a player plays in the section, or gives it back to the Energy with None.
-    fn set_plays(&self, slot: MemberSlot, chosen: Option<bool>) {
-        self.state.borrow_mut().change_section(self.place, |own| {
+    fn set_plays(&self, app: &mut App, slot: MemberSlot, chosen: Option<bool>) {
+        let changed = self.state.borrow_mut().change_section(self.place, |own| {
             let mut plays = own.get(&WHO_PLAYS);
             slot.set(&mut plays, chosen);
             own.set(&WHO_PLAYS, Some(plays))
         });
+        app.taken(changed);
     }
 }
 
@@ -125,8 +126,8 @@ fn player_toggle(section: &SectionPlace, player: &MemberInSection<'_>) -> Field 
     let pressed = section.clone();
     let cleared = section.clone();
     let field = Field::toggle_from(player.name, player.plays, &shown)
-        .on_press(move |_| pressed.set_plays(slot, turned))
-        .on_clear(move |_| cleared.set_plays(slot, None));
+        .on_press(move |app| pressed.set_plays(app, slot, turned))
+        .on_clear(move |app| cleared.set_plays(app, slot, None));
     if player.chosen.is_some() {
         field.with_clear(Clearing::Reset)
     } else {

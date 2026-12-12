@@ -16,7 +16,6 @@ use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::synth::matrix::{Destination, Source};
 use llamatron_tests::sounds::{destination_word, settings, source_word, DRUMS_FROM};
 use llamatron_tests::test_names;
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 use crate::synths::testing::{differs, first_note, played, route, RATE};
 
@@ -52,8 +51,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
 fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let heard_seconds = 60.0;
     let (frames, slow_y) = (llamatron_synthesis::dsp::MOST_FRAMES, 1);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
     let mut patch = Patch::compiled(&spec, RATE);
     let mut path = Vec::new();
     for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
@@ -68,8 +66,7 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
 fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
     let heard_seconds = 5.0;
     let (frames, slow_y, highest) = (llamatron_synthesis::dsp::MOST_FRAMES, 1, 127.0);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
     let mut patch = Patch::compiled(&spec, RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());

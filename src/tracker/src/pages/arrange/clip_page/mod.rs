@@ -354,13 +354,14 @@ fn ask_new_name(app: &mut App, clip: &ClipRef) {
 }
 
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
-    app.document.add_clip_pattern(clip.scene, &clip.track, name);
+    if let Err(refusal) = app.document.add_clip_pattern(clip.scene, &clip.track, name) {
+        app.refuse(&refusal);
+    }
 }
 
 fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
-    let removed = app.document.remove_clip_pattern(clip.scene, &clip.track, place);
-    if let Err(refusal) = removed {
-        app.refuse(refusal);
+    if let Err(refusal) = app.document.remove_clip_pattern(clip.scene, &clip.track, place) {
+        app.refuse(&refusal);
     }
 }
 

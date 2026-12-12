@@ -225,8 +225,7 @@ impl ArrangePage {
         let dropped =
             grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
-            // Taking a grab out is always allowed.
-            let _ = clip.set(&clip::GRAB_TRACK, None);
+            clip.leave_out(&clip::GRAB_TRACK);
         }
         if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
             if let Some(other) = dropped {

@@ -61,7 +61,8 @@ pub(crate) trait SettingsTarget: Clone + 'static {
 
     fn stored_value(&self, document: &Document, setting: Self::SettingId) -> Option<Data>;
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: Self::SettingId, value: Option<Data>);
+    /// Stores a value through the object's checks, a refusal said on the status line and nothing changed.
+    fn write(&self, app: &mut App, setting: Self::SettingId, value: Option<Data>);
 
     fn exists(&self, document: &Document) -> bool;
 
@@ -94,19 +95,22 @@ pub(crate) trait SettingsTarget: Clone + 'static {
         let found = entries.copied().find(|each| each.setting == setting);
         found.unwrap_or(SettingSpec::hints(setting))
     }
+}
 
-    fn write(&self, app: &mut App, setting: Self::SettingId, value: Option<Data>) {
-        self.write_all(app, vec![(setting, value)]);
-    }
-
-    fn write_all(&self, app: &mut App, written: Vec<(Self::SettingId, Option<Data>)>) {
-        let song = app.document.current_song_name().to_string();
-        app.document.change_set(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            for (setting, value) in written {
-                self.write_in(&mut edited, setting, value);
-            }
-        });
+/// Changes the set in one step that undo takes back whole; a refusal is said on the status line, and nothing changes.
+pub(crate) fn change_set(
+    app: &mut App,
+    change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
+) {
+    let song = app.document.current_song_name().to_string();
+    let mut refused = None;
+    app.document.change_set_where(|setlist| {
+        let mut edited = EditScope { setlist, song: &song };
+        refused = change(&mut edited).err();
+        refused.is_none()
+    });
+    if let Some(refusal) = refused {
+        app.refuse(&refusal);
     }
 }
 
@@ -144,16 +148,7 @@ pub(crate) trait LayoutObjectTarget: Clone + 'static {
     /// Changes the object in one step that undo takes back whole; a refusal is said on the status line, and nothing
     /// changes.
     fn change(&self, app: &mut App, change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>) {
-        let song = app.document.current_song_name().to_string();
-        let mut refused = None;
-        app.document.change_set_where(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            refused = self.change_in(&mut edited, change).err();
-            refused.is_none()
-        });
-        if let Some(refusal) = refused {
-            app.refuse(&refusal);
-        }
+        change_set(app, |edited| self.change_in(edited, change));
     }
 }
 
@@ -187,12 +182,6 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
         layout_row::<T>(setting)?.value.own(&object).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        // A page's controls offer only values the setting holds, so the object's check passes them.
-        let _ = self.change_in(edited, stored_through::<T>(setting, value));
-    }
-
-    /// Stores a value through the object's checks, a refusal said on the status line.
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
         self.change(app, stored_through::<T>(setting, value));
     }
@@ -267,11 +256,9 @@ impl TrackRef {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) {
-        if let Some(track) = edited.song().and_then(|song| song.track_mut(&self.name)) {
-            // The settings come from the track's own, changed through one generator's setter, which checked them.
-            let _ = track.set_built_in(kind, settings);
-        }
+    ) -> Result<(), String> {
+        let track = edited.song().and_then(|song| song.track_mut(&self.name));
+        changed(track, |track| track.set_built_in(kind, settings))
     }
 
     pub(crate) fn named(name: &str) -> TrackRef {
@@ -616,15 +603,12 @@ impl ClipRef {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) {
+    ) -> Result<(), String> {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
             .and_then(|scene| scene.clip_slot_mut(&self.track));
-        if let Some(clip) = clip {
-            // The settings come from the clip's own, changed through one generator's setter, which checked them.
-            let _ = clip.set_built_in(kind, settings);
-        }
+        changed(clip, |clip| clip.set_built_in(kind, settings))
     }
 }
 
@@ -667,10 +651,10 @@ impl GeneratorOwner {
         edited: &mut EditScope<'_>,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) {
+    ) -> Result<(), String> {
         match self {
             GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
-            GeneratorOwner::Scene(_) => {}
+            GeneratorOwner::Scene(_) => Ok(()),
             GeneratorOwner::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
         }
     }

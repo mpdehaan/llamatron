@@ -114,8 +114,7 @@ impl ArrangePage {
         Self::change_song(app, |song| {
             if let Some(mut clip) = song.take_clip(from_row, &from_track) {
                 if clears {
-                    // Taking a grab out is always allowed.
-                    let _ = clip.set(&clip::GRAB_TRACK, None);
+                    clip.leave_out(&clip::GRAB_TRACK);
                 }
                 song.put_clip(to_row, &to_track, clip);
             }

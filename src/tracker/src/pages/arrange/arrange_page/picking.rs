@@ -8,7 +8,7 @@ use llamatron_model::objects::{clip, scene, track};
 
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
-use crate::fields::settings_target::ClipRef;
+use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SceneRef, TrackRef};
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
@@ -79,7 +79,6 @@ impl ArrangePage {
 
     /// Takes a chain out of a track's chains, by its place, through the track's own setter.
     fn remove_track_chain(&self, app: &mut App, track: &str, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
         let held = app.document.song().track(track).map(|held| held.get(&track::CHAINS));
         let mut names = held.unwrap_or_default();
         if place >= names.len() {
@@ -87,18 +86,11 @@ impl ArrangePage {
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        app.document.change_set(|setlist| {
-            let track = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
-            if let Some(track) = track {
-                // The chains kept are names the track held, so the track's check passes them.
-                let _ = track.set(&track::CHAINS, kept);
-            }
-        });
+        TrackRef::named(track).change(app, |held| held.set(&track::CHAINS, kept));
     }
 
     /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
     fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
         let Some(mut names) =
             app.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
         else {
@@ -108,13 +100,7 @@ impl ArrangePage {
             return;
         }
         names.remove(place);
-        app.document.change_set(|setlist| {
-            let scene = setlist.song_mut(&song_name).and_then(|song| song.scene_mut(index));
-            if let Some(scene) = scene {
-                // The chains kept are names the scene held, so the scene's check passes them.
-                let _ = scene.set(&scene::CHAINS, Some(names));
-            }
-        });
+        SceneRef { index }.change(app, |scene| scene.set(&scene::CHAINS, Some(names)));
     }
 
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
@@ -132,7 +118,6 @@ impl ArrangePage {
 
     /// Takes a chain out of a clip's chains, by its place, through the clip's own setter.
     fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
         let held = Self::clip(app, clip.scene, &clip.track);
         let mut names = held.map(|held| held.get(&clip::CHAINS)).unwrap_or_default();
         if place >= names.len() {
@@ -140,16 +125,7 @@ impl ArrangePage {
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        app.document.change_set(|setlist| {
-            let held = setlist
-                .song_mut(&song_name)
-                .and_then(|song| song.scene_mut(clip.scene))
-                .and_then(|scene| scene.clip_slot_mut(&clip.track));
-            if let Some(held) = held {
-                // The chains kept are names the clip held, so the clip's check passes them.
-                let _ = held.set(&clip::CHAINS, kept);
-            }
-        });
+        clip.change(app, |held| held.set(&clip::CHAINS, kept));
     }
 
     pub(super) fn details_at_cursor(&self, app: &App, layout: &DetailsLayout) -> Vec<DetailLine> {

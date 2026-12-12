@@ -14,7 +14,7 @@ use llamatron_strings::{errors, legends, messages};
 use crate::dialogs::MessageDialog;
 use crate::fields::field::{EndBehavior, Explanation};
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
-use crate::fields::settings_target::{ClipRef, SettingsTarget};
+use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SettingsTarget};
 use crate::prelude::*;
 
 const TO_NONE: ResetOption = ResetOption { option: marks::MSG_NONE_SHOWN, description: "" };
@@ -86,12 +86,17 @@ pub(crate) fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     names
 }
 
+/// None means that the clip plays once; the clip takes its morph out with its repeat, since a clip that does not repeat
+/// cannot morph.
 fn store_repeat(app: &mut App, clip: &ClipRef, repeat: Option<Data>) {
-    app.document.set_clip_repeat(clip.scene, &clip.track, repeat);
+    let repeat = repeat.and_then(|repeat| repeat.as_i64());
+    clip.change(app, |held| held.set_repeat(repeat));
 }
 
+/// The clip keeps its morph's target and direction together, the direction its own or the default.
 fn store_morph(app: &mut App, clip: &ClipRef, pattern: Option<Data>) {
-    app.document.set_clip_morph_to(clip.scene, &clip.track, pattern);
+    let pattern = pattern.and_then(|pattern| pattern.as_text());
+    clip.change(app, |held| held.set_morph_to(pattern));
 }
 
 fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {

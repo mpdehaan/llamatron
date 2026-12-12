@@ -70,8 +70,7 @@ impl Track {
         let mut track = Track { settings, instrument };
         if track.has_crossed_octaves() {
             for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
-                // Taking a setting out is never refused.
-                let _ = track.set(end, None);
+                track.leave_out(end);
             }
         }
         track.instrument.fit_sound(track.get(&TRACK_TYPE));

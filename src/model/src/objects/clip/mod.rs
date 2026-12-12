@@ -253,13 +253,12 @@ impl ClipSlot {
     fn leave_out_unplayable_morph(&mut self) {
         let is_half = self.has_half_a_morph();
         let is_too_soon = !is_half && self.morphs_too_soon();
-        // Taking a setting out is never refused.
         if is_half || is_too_soon {
-            let _ = self.set(&MORPH_TO, None);
-            let _ = self.set(&MORPH_STYLE, None);
+            self.leave_out(&MORPH_TO);
+            self.leave_out(&MORPH_STYLE);
         }
         if is_too_soon {
-            let _ = self.set(&REPEAT, None);
+            self.leave_out(&REPEAT);
         }
     }
 
@@ -271,8 +270,7 @@ impl ClipSlot {
     /// Stops grabbing from a track that goes.
     pub(crate) fn forget_grab(&mut self, track: &str) {
         if self.own(&GRAB_TRACK).as_deref() == Some(track) {
-            // Taking a setting out is never refused.
-            let _ = self.set(&GRAB_TRACK, None);
+            self.leave_out(&GRAB_TRACK);
         }
     }
 

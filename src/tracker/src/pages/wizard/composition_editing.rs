@@ -7,6 +7,7 @@
 //! the notes, where a person changed them, are kept as the node's own, written by hand, which the wizard never
 //! rewrites. A choice or Another Take that would rewrite notes written by hand first asks, and YES gives them up.
 
+use std::convert::Infallible;
 use std::rc::Rc;
 
 use llamatron_core::editing::refusal::Refusal;
@@ -133,9 +134,9 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
     let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
     let kept = kept_notes(&chart, editing.node, &read);
     let node = editing.node;
-    state.borrow_mut().change_composition(|composition| {
+    let Ok(()) = state.borrow_mut().change_composition(|composition| {
         composition.set_by_hand(node, Some(kept));
-        Ok(())
+        Ok::<_, Infallible>(())
     });
     let said = named(messages::MSG_WIZARD_NOTES_KEPT, &[(fill::WHAT, what.as_str().into())]);
     app.say(&said);
@@ -176,7 +177,8 @@ pub(super) fn change_rewriting(
 ) {
     let by_hand = |node: &TuneNode| state.borrow().choices().composition().by_hand(*node).is_some();
     let Some(node) = node.filter(by_hand) else {
-        state.borrow_mut().change_composition(|composition| change(composition));
+        let changed = state.borrow_mut().change_composition(|composition| change(composition));
+        app.taken(changed);
         return;
     };
     let what = node_name(node);
@@ -184,15 +186,16 @@ pub(super) fn change_rewriting(
         named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let answered = state.clone();
     let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::No, TitleKind::Confirm)
-        .then(move |_: &mut App| rewrite(&answered, node, &change));
+        .then(move |app: &mut App| rewrite(app, &answered, node, &change));
     app.show_dialog(Box::new(confirm));
 }
 
 /// A node's notes written by hand given up, and the change made.
-fn rewrite(state: &SharedState, node: TuneNode, change: &CompositionChange) {
-    state
+fn rewrite(app: &mut App, state: &SharedState, node: TuneNode, change: &CompositionChange) {
+    let changed = state
         .borrow_mut()
         .change_composition(|composition| given_up_and_changed(composition, node, change));
+    app.taken(changed);
 }
 
 fn given_up_and_changed(

@@ -5,24 +5,23 @@
 //! sound's rows where the instrument's track stands, and stored back through the sound.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::synth::sound::{part_type_setting, SoundContext, SynthSound, VOICE_PARTS};
 
 use super::reset::ResetTarget;
 use super::values::part_label;
+use super::voice_part_settings::SoundOwner;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditScope, FieldLabels, SettingsTarget};
+use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
@@ -57,18 +56,13 @@ impl SettingsTarget for SoundRef {
         SynthSound::row(setting)?.value.own(&sound).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let (Some(row), Some(mut sound)) = (SynthSound::row(setting), self.sound(edited.setlist))
-        else {
-            return;
-        };
-        if row.value.store(&mut sound, &PlainValue::of(value.as_ref())).is_err() {
-            return;
-        }
-        // The sound changed through its own setter, which checked the value.
-        let _ = edited
-            .setlist
-            .change_instrument(&self.instrument, |instrument| instrument.set(&SOUND, Some(sound)));
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        let Some(row) = SynthSound::row(setting) else { return };
+        SoundOwner::Instrument(self.instrument.clone()).change(app, |sound| {
+            let mut changed = sound.synth().clone();
+            let stored = row.value.store(&mut changed, &PlainValue::of(value.as_ref()));
+            Some(stored.map(|()| changed.to_data()))
+        });
     }
 
     fn exists(&self, document: &Document) -> bool {

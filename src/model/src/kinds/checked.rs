@@ -162,8 +162,7 @@ pub(crate) fn leave_out_unnamed<V>(
 {
     let value = key.kind().written(&settings.get(key));
     if checked(key.kind().check, &[], &value, Some(set)).is_err() {
-        // Taking a setting out is never refused, and changes nothing where the setting is left out.
-        let _ = settings.set(key, None);
+        settings.leave_out(key);
     }
 }
 

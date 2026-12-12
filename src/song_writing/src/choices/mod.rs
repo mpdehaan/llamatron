@@ -432,8 +432,14 @@ impl WizardChoices {
         &self.chords
     }
 
-    /// A bar's chord for every section of a kind, or None to give the bar back to the style.
-    pub fn set_chord(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
-        self.chords.set(part, bar, chord);
+    /// A bar's chord for every section of a kind, or None to give the bar back to the style; a list of chords the
+    /// kind's chords refuse changes nothing.
+    pub fn set_chord(
+        &mut self,
+        part: SectionKind,
+        bar: usize,
+        chord: Option<Numeral>,
+    ) -> Result<(), Refusal> {
+        self.chords.set(part, bar, chord)
     }
 }

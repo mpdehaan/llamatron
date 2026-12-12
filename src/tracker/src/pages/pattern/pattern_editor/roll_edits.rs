@@ -5,6 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
@@ -17,6 +18,7 @@ use super::PatternEditor;
 use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
 use crate::dialogs::{PickerDialog, PickerOption};
+use crate::fields::settings_target::change_set;
 use crate::music::chord_text::{ChordInWords, ChordScale};
 use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
 use crate::music::patterns::{
@@ -434,11 +436,10 @@ impl PatternEditor {
             move |app: &mut App, size: &Option<&'static str>| {
                 let chosen = size.and_then(|size| Rational::parse(size).ok());
                 let name = name.clone();
-                app.document.change_set(|setlist| {
-                    if let Some(pattern) = setlist.pattern_mut(&name) {
-                        // The entry sizes offered are the setting's own choices.
-                        let _ = pattern.set(&ENTRY_SIZE, chosen);
-                    }
+                change_set(app, |edited| {
+                    let pattern = edited.setlist.pattern_mut(&name);
+                    let stored = pattern.map_or(Ok(()), |pattern| pattern.set(&ENTRY_SIZE, chosen));
+                    stored.map_err(Refusal::into_message)
                 });
             },
         );

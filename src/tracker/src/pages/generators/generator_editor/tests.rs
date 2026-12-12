@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what the keys store on a generator's page.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
@@ -121,6 +122,21 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     assert!(cursor_row_shows(&tracker, generators::WHOLE));
     let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
     assert!(sections(&settings).items.is_empty(), "nothing is left to write for the verse");
+}
+
+/// A value written through a page's door that the generator refuses changes nothing, and the status line says the
+/// generator's refusal, as every object's write does.
+#[test]
+fn a_value_the_generator_refuses_changes_nothing_and_shows_its_refusal() {
+    let mut tracker = page_of(generators::MUSICIAN);
+    let before = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
+    let too_loud = MAX_LOUDNESS + 1;
+    let refusal = before.clone().set(&musician::LOUDNESS, Some(too_loud)).expect_err("too loud");
+    let editor = GeneratorEditor { kind: generators::MUSICIAN, name: generators::MUSICIAN.into() };
+    let written = Some(Data::whole(too_loud));
+    editor.generator_ref().write(&mut tracker.app, musician::LOUDNESS.id(), written);
+    assert_eq!(Screen::of(&tracker).status(), refusal.into_message());
+    assert_eq!(settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN), before);
 }
 
 #[test]

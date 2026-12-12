@@ -79,18 +79,21 @@ impl Settings {
         setting: &Setting<K>,
         value: Option<K::Value>,
     ) -> Result<(), Refusal> {
-        let checked = value.map(|value| setting.checked(&value)).transpose()?;
-        let written = checked.map(|value| setting.kind().written(&value));
-        let held = self.values.iter().position(|(name, _)| *name == setting.name());
-        match (written, held) {
-            (Some(written), Some(place)) => self.values[place].1 = written,
-            (Some(written), None) => self.values.push((setting.name(), written)),
-            (None, Some(place)) => {
-                self.values.remove(place);
-            }
-            (None, None) => {}
+        let Some(value) = value else {
+            self.leave_out(setting);
+            return Ok(());
+        };
+        let written = setting.kind().written(&setting.checked(&value)?);
+        match self.values.iter().position(|(name, _)| *name == setting.name()) {
+            Some(place) => self.values[place].1 = written,
+            None => self.values.push((setting.name(), written)),
         }
         Ok(())
+    }
+
+    /// Takes the setting out, which is never refused.
+    pub fn leave_out<K: ValueKind>(&mut self, setting: &Setting<K>) {
+        self.values.retain(|(name, _)| *name != setting.name());
     }
 
     /// The store with another's values it does not hold standing after its own, in the other's order.

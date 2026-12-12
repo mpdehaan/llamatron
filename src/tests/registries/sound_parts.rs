@@ -18,12 +18,11 @@ use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
-use llamatron_tracker::playback::instrument_sound::Sound;
 use llamatron_tracker::playback::sound_spec::synth_spec;
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {
-    synth_spec(&Sound::of(&built_in(sound)), DRUMS_FROM)
+    synth_spec(&built_in(sound), DRUMS_FROM)
 }
 
 /// How many envelope slots a sound has.

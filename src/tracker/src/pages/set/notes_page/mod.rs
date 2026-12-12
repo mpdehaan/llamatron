@@ -8,6 +8,7 @@ use llamatron_model::objects::setlist;
 use llamatron_strings::{characters, messages};
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
+use crate::fields::settings_target::{LayoutObjectTarget as _, SetRef};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};
@@ -47,10 +48,7 @@ fn ask_clear(app: &mut App) {
         TitleKind::Delete,
     )
     .then(|app: &mut App| {
-        app.document.change_set(|setlist| {
-            // Taking the Notes out is always allowed.
-            let _ = setlist.set(&setlist::NOTES, None);
-        });
+        app.document.change_set(|setlist| setlist.leave_out(&setlist::NOTES));
     });
     app.show_dialog(Box::new(dialog));
 }
@@ -110,10 +108,7 @@ impl NotesPage {
             return;
         }
         let text = format!("{}\n", lines.join("\n"));
-        app.document.change_set(|setlist| {
-            // The Notes take any text.
-            let _ = setlist.set(&setlist::NOTES, Some(text));
-        });
+        SetRef.change(app, |setlist| setlist.set(&setlist::NOTES, Some(text)));
     }
 
     fn lines(&self, app: &App) -> Vec<String> {

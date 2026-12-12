@@ -21,6 +21,7 @@ fn arena_rock(seed: i64) -> Option<WizardChoices> {
 }
 
 const WRITES_ARENA_ROCK: &str = "the wizard writes arena rock";
+const TAKES_THE_CHORD: &str = "a bar takes any chord the wizard offers";
 
 /// Each section of a part's chords, in order.
 fn chords_of(chart: &Chart, part: SectionKind) -> Vec<Vec<Numeral>> {
@@ -37,7 +38,7 @@ fn a_chosen_chord_plays_in_every_section_of_its_kind_and_nowhere_else() {
     for seed in SEEDS {
         let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
         let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-        chosen.set_chord(SectionKind::Verse, SECOND_BAR, Some(FLAT_VII));
+        chosen.set_chord(SectionKind::Verse, SECOND_BAR, Some(FLAT_VII)).expect(TAKES_THE_CHORD);
         let changed = Chart::write(&chosen);
         let verses = chords_of(&changed, SectionKind::Verse);
         assert!(!verses.is_empty(), "seed {seed}");
@@ -62,7 +63,7 @@ fn a_chosen_last_bar_into_a_chorus_takes_the_place_of_the_approach_chord() {
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
     let verse_bars = chords_of(&drawn, SectionKind::Verse)[0].len();
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(SectionKind::Verse, verse_bars - 1, Some(VI));
+    chosen.set_chord(SectionKind::Verse, verse_bars - 1, Some(VI)).expect(TAKES_THE_CHORD);
     let changed = Chart::write(&chosen);
     for verse in chords_of(&changed, SectionKind::Verse) {
         if verse.len() == verse_bars {
@@ -76,8 +77,8 @@ fn a_bar_given_back_plays_the_styles_chord_again() {
     let seed = SEEDS.start;
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, Some(FLAT_VII));
-    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, None);
+    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, Some(FLAT_VII)).expect(TAKES_THE_CHORD);
+    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, None).expect(TAKES_THE_CHORD);
     assert_eq!(
         chords_of(&Chart::write(&chosen), SectionKind::Chorus),
         chords_of(&drawn, SectionKind::Chorus)

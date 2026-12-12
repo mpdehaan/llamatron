@@ -37,7 +37,7 @@ use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditScope, FieldLabels, InstrumentRef, SettingsTarget};
+use crate::fields::settings_target::{change_set, EditScope, FieldLabels, SettingsTarget};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -157,7 +157,9 @@ impl SoundOwner {
     fn sound(&self, setlist: &Setlist, song: &str) -> Option<Sound> {
         match self {
             SoundOwner::Instrument(name) => Some(Sound::of(setlist.instrument(name)?)),
-            SoundOwner::Mixer(place) => Some(Sound::of_mixer(&setlist.song(song)?.mixer(*place))),
+            SoundOwner::Mixer(place) => {
+                Some(Sound::of_synth(setlist.song(song)?.mixer(*place).sound()))
+            }
         }
     }
 
@@ -165,21 +167,37 @@ impl SoundOwner {
         self.sound(document.setlist(), document.current_song_name())
     }
 
-    /// Stores a sound changed through its parts' setters, which checked each value, as the owner's.
-    fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) {
+    /// Stores a sound changed through its parts' setters as the owner's, or says why the owner refused it.
+    fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) -> Result<(), String> {
+        let sound = SynthSound::from_data(sound);
         match self {
-            SoundOwner::Instrument(name) => {
-                let _ = edited.setlist.change_instrument(name, |instrument| {
-                    instrument.set(&SOUND, Some(SynthSound::from_data(sound)))
-                });
-            }
+            SoundOwner::Instrument(name) => edited
+                .setlist
+                .change_instrument(name, |instrument| instrument.set(&SOUND, Some(sound))),
             SoundOwner::Mixer(place) => {
                 if let Some(song) = edited.song() {
-                    let mixer = song.mixer(*place).with_sound(&SynthSound::from_data(sound));
-                    song.set_mixer(*place, &mixer);
+                    song.set_mixer(*place, &song.mixer(*place).with_sound(&sound));
                 }
+                Ok(())
             }
         }
+    }
+
+    /// Stores the sound a change of the owner's makes, in one step that undo takes back whole; the change's or the
+    /// owner's refusal is said on the status line, and nothing changes.
+    pub(super) fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(Sound) -> Option<Result<Data, Refusal>>,
+    ) {
+        change_set(app, |edited| {
+            let Some(sound) = self.sound(edited.setlist, edited.song) else { return Ok(()) };
+            match change(sound) {
+                Some(Ok(changed)) => self.store_in(edited, &changed),
+                Some(Err(refusal)) => Err(refusal.into_message()),
+                None => Ok(()),
+            }
+        });
     }
 }
 
@@ -222,19 +240,16 @@ impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
         I::row(setting)?.value.own(&self.item(document)?).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
-        let (Some(row), Some(sound)) =
-            (I::row(setting), self.owner.sound(edited.setlist, edited.song))
-        else {
-            return;
-        };
-        let held: I = sound.synth().list_item(self.number);
-        let mut item = held.clone();
-        let stored = row.value.store(&mut item, &PlainValue::of(value.as_ref()));
-        // An item left as it was is not written, so that the sound gains no empty item before it.
-        if stored.is_ok() && item != held {
-            self.owner.store_in(edited, &sound.with_item(I::LIST, self.number, item.item_data()));
-        }
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        let Some(row) = I::row(setting) else { return };
+        self.owner.change(app, |sound| {
+            let held: I = sound.synth().list_item(self.number);
+            let mut item = held.clone();
+            let stored = row.value.store(&mut item, &PlainValue::of(value.as_ref()));
+            let changed = stored.map(|()| sound.with_item(I::LIST, self.number, item.item_data()));
+            // An item left as it was is not written, so that the sound gains no empty item before it.
+            (changed.is_err() || item != held).then_some(changed)
+        });
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -306,11 +321,11 @@ impl VoicePartRef {
     /// where the owner has no such part.
     fn stored(
         &self,
-        sound: Option<Sound>,
+        sound: Sound,
         key: RowIndex,
         value: Option<&Data>,
     ) -> Option<Result<Data, Refusal>> {
-        let EditedVoicePart { sound, editor, part, starts } = self.edited(sound)?;
+        let EditedVoicePart { sound, editor, part, starts } = self.edited(Some(sound))?;
         let stored = (editor.store)(&part, &starts, key, &PlainValue::of(value));
         Some(stored.map(|part| self.place.with(&sound, part)))
     }
@@ -327,25 +342,8 @@ impl SettingsTarget for VoicePartRef {
         self.facts(document, setting)?.own.into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: RowIndex, value: Option<Data>) {
-        let owned = self.owner.sound(edited.setlist, edited.song);
-        if let Some(Ok(sound)) = self.stored(owned, setting, value.as_ref()) {
-            self.owner.store_in(edited, &sound);
-        }
-    }
-
-    /// Stores a value through the part's setter, or shows why it refused it.
     fn write(&self, app: &mut App, setting: RowIndex, value: Option<Data>) {
-        match self.stored(self.owner.sound_in(&app.document), setting, value.as_ref()) {
-            Some(Ok(sound)) => match &self.owner {
-                SoundOwner::Instrument(name) => {
-                    InstrumentRef { name: name.clone() }.write_sound(app, &sound);
-                }
-                SoundOwner::Mixer(_) => self.write_all(app, vec![(setting, value)]),
-            },
-            Some(Err(refusal)) => app.refuse(&refusal.into_message()),
-            None => {}
-        }
+        self.owner.change(app, |sound| self.stored(sound, setting, value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {

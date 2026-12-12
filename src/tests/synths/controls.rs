@@ -114,8 +114,7 @@ fn trials() -> Vec<(String, Data, Data)> {
 /// A note of an instrument overlapped by a second, as a glided step runs into the next, played through the engine so
 /// that the instrument slides or strikes the second afresh as its Glide switch says.
 fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
     let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     let held = (HELD_SECONDS * RATE) as i64;
@@ -491,9 +490,8 @@ fn unheard_voice_controls() -> Vec<String> {
     // Volume is the engine's, applied to the patch's buffer as it mixes, so it is read from the compiled patch.
     let (loud_percent, quiet_percent) = (80, 20);
     let volume = |percent: i128| {
-        let played_sound =
-            Sound::of(&instrument(sound(&[basic.clone(), (VOLUME, whole(percent))])));
-        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&played_sound, DRUMS_FROM);
+        let played = instrument(sound(&[basic.clone(), (VOLUME, whole(percent))]));
+        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&played, DRUMS_FROM);
         Patch::compiled(&spec, RATE).placing.volume
     };
     if volume(loud_percent) == volume(quiet_percent) {
@@ -558,8 +556,7 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
             instrument.set(key, value.clone());
         }
         let held = Instrument::from_data(&instrument).expect("the instrument is valid");
-        let spec =
-            llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&held), DRUMS_FROM);
+        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&held, DRUMS_FROM);
         Patch::compiled(&spec, RATE).placing
     };
     let plain = placed(&[]);
@@ -666,8 +663,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let control = format!("{}{cutoff_cc}", spec::CC);
     let instrument =
         instrument(sound(&[(spec::MATRIX, list(vec![route(&control, spec::CUTOFF, amount)]))]));
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(&instrument), DRUMS_FROM);
+    let spec = llamatron_tracker::playback::sound_spec::synth_spec(&instrument, DRUMS_FROM);
     let at = |number: usize, control: f64| {
         let mut patch = Patch::compiled(&spec, RATE);
         patch.set_control(number, control);
@@ -710,10 +706,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             (spec::GLIDE, whole(glide_ms)),
         ]);
         let instrument = instrument(one_voice_gliding);
-        let spec = llamatron_tracker::playback::sound_spec::synth_spec(
-            &Sound::of(&instrument),
-            DRUMS_FROM,
-        );
+        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&instrument, DRUMS_FROM);
         let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
         engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
         let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::EngineEvent {

@@ -243,7 +243,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
 }
 
 /// The instrument a sound is played by, as the Instrument page makes it, or why the sound is no instrument.
-fn sound_of(sound: &Data) -> Result<Sound, String> {
+fn instrument_of(sound: &Data) -> Result<Instrument, String> {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::screen_names::TRIED)),
         (
@@ -252,21 +252,20 @@ fn sound_of(sound: &Data) -> Result<Sound, String> {
         ),
         (InstrumentWords::SOUND, sound.clone()),
     ]);
-    let instrument =
-        Instrument::from_data(&instrument).map_err(|problem| problem.refusal.into_message())?;
-    Ok(Sound::of(&instrument))
+    Instrument::from_data(&instrument).map_err(|problem| problem.refusal.into_message())
 }
 
 /// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
-    let spec = llamatron_tracker::playback::sound_spec::synth_spec(&sound_of(sound)?, DRUMS_FROM);
+    let spec =
+        llamatron_tracker::playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM);
     Ok(Patch::compiled(&spec, rate))
 }
 
 /// How many voices a sound plays at once: its Voices, its oscillators' own where it sets none, and one for a type that
 /// plays only one.
 fn voices_of(sound: &Data) -> Result<usize, String> {
-    let played = sound_of(sound)?;
+    let played = Sound::of(&instrument_of(sound)?);
     let kind = played.part_type(OSCILLATORS);
     if oscillators::plays(&kind) == oscillators::Polyphony::OneVoice {
         return Ok(1);

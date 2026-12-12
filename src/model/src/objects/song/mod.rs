@@ -117,9 +117,8 @@ impl Draw {
         }
         let mut draw = Draw { settings: draw_layout().settings_of(data) };
         if draw.get(&LOWEST) > draw.get(&HIGHEST) {
-            // Taking a setting out is never refused.
-            let _ = draw.set(&LOWEST, None);
-            let _ = draw.set(&HIGHEST, None);
+            draw.leave_out(&LOWEST);
+            draw.leave_out(&HIGHEST);
         }
         // The values now stand in order, so holding the slots between them is never refused.
         let _ = draw.hold_slots_within_values();
@@ -632,8 +631,7 @@ impl Song {
             tracks.retain(|(each, _)| each != name);
         }
         if self.own(&PREVIEW_INSTRUMENT).as_deref() == Some(name) {
-            // Taking a setting out is never refused.
-            let _ = self.set(&PREVIEW_INSTRUMENT, None);
+            self.leave_out(&PREVIEW_INSTRUMENT);
         }
         for scene in self.scenes.iter_mut().flatten() {
             scene.forget_track(name);

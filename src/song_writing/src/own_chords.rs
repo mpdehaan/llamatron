@@ -10,6 +10,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
@@ -103,19 +104,24 @@ impl ChosenChords {
     }
 
     /// A bar's chord for every section of a kind, or None to give the bar back to the style.
-    pub(crate) fn set(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
+    pub(crate) fn set(
+        &mut self,
+        part: SectionKind,
+        bar: usize,
+        chord: Option<Numeral>,
+    ) -> Result<(), Refusal> {
         let mut kind_chords = self.of(part);
         let mut chords = kind_chords.get(&CHORDS);
         if chords.len() <= bar {
             chords.resize(bar + 1, None);
         }
         chords[bar] = chord.map(BarChord);
-        // A list of chords of the choices is never refused.
-        let _ = kind_chords.set(&CHORDS, Some(chords));
+        kind_chords.set(&CHORDS, Some(chords))?;
         match self.by_part.iter_mut().find(|(each, _)| *each == part) {
             Some((_, chosen)) => *chosen = kind_chords,
             None => self.by_part.push((part, kind_chords)),
         }
+        Ok(())
     }
 
     /// A section's chords with its kind's chosen chords laid over them, bar by bar.

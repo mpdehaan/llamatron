@@ -50,6 +50,11 @@ pub trait HasSettings: Clone + 'static {
         self.settings_mut().set(setting, value)
     }
 
+    /// Takes the setting out, which is never refused: the object then plays its start.
+    fn leave_out<K: ValueKind>(&mut self, setting: &Setting<K>) {
+        self.settings_mut().leave_out(setting);
+    }
+
     /// Changes the value the object holds, where it holds one, such as a name renamed wherever it stands in the value;
     /// otherwise the key's refusal of the changed value.
     fn change<K: ValueKind>(

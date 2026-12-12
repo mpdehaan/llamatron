@@ -1,57 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's built-in sound as the instrument page reads it, through the sound's own object, with what the
-//! tracker alone knows: its mixer and its pan.
+//! A built-in sound, an instrument's or a mixer's, as the instrument and mixers pages read and change it, through the
+//! sound's own object.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::instrument::{Instrument, MIXER, PAN, SOUND};
+use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
-use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
-use llamatron_synthesis::mixers::MixerChannel;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use crate::playback::realtime::transport::is_built_in;
 
-/// An instrument's sound as it holds it.
+/// A built-in sound as its instrument or mixer holds it.
 pub struct Sound {
     synth: SynthSound,
-    /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
-    mixer: i64,
-    pan: i64,
 }
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        Sound {
-            synth: instrument.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null)),
-            mixer: instrument.get(&MIXER),
-            pan: instrument.get(&PAN),
-        }
+        Sound::of_synth(
+            instrument.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null)),
+        )
     }
 
-    /// A song's mixer as the FX and Character settings read it: its Character in the Amp's place, and its effects.
-    pub(crate) fn of_mixer(mixer: &MixerChannel) -> Sound {
-        Sound { synth: mixer.sound(), mixer: FIRST_SUBMIXER, pan: DEFAULT_PAN }
+    /// A sound as its own object holds it, such as a song's mixer's: its Character in the Amp's place, and its effects.
+    pub(crate) fn of_synth(synth: SynthSound) -> Sound {
+        Sound { synth }
     }
 
     /// The sound's own object.
     pub fn synth(&self) -> &SynthSound {
         &self.synth
-    }
-
-    /// The submixer the instrument plays into, counted from 1.
-    pub(crate) fn mixer(&self) -> i64 {
-        self.mixer
-    }
-
-    /// Where the instrument stands between the speakers, 0 left to 100 right.
-    pub(crate) fn pan(&self) -> i64 {
-        self.pan
     }
 
     /// What the instrument's starting preview pattern is for.

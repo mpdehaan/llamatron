@@ -55,7 +55,7 @@ fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
         }
         MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
     };
-    let sound = Sound::of_mixer(&app.document.song().mixer(mixer));
+    let sound = Sound::of_synth(app.document.song().mixer(mixer).sound());
     let columns =
         InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut Wiring::of_mixer());
     let mut tab = FieldTab::new(&label, columns);

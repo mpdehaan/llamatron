@@ -6,7 +6,8 @@
 
 use llamatron_backend::constants::spec;
 use llamatron_core::data::Data;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
@@ -15,11 +16,13 @@ use llamatron_synthesis::synth::oscillators;
 
 use crate::playback::instrument_sound::Sound;
 
-/// The sound as the backend compiles it; a drum plays at its own pitch on drums_from, the set's drum tuning note.
-pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
+/// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
+/// drums_from, the set's drum tuning note.
+pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Data {
+    let sound = Sound::of(instrument);
     let mut spec = sound.synth().played();
-    spec.set(spec::MIXER, Data::whole(sound.mixer()));
-    spec.set(spec::PAN, Data::whole(sound.pan()));
+    spec.set(spec::MIXER, Data::whole(instrument.get(&MIXER)));
+    spec.set(spec::PAN, Data::whole(instrument.get(&PAN)));
     if oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum {
         spec.set(spec::TUNED_FROM, Data::whole(drums_from));
     }

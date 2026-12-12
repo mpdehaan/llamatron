@@ -364,9 +364,8 @@ fn voices_in_its_mode(chords: &GeneratorSettings) -> bool {
 /// The settings with the lowest and highest octave both left out, to play their defaults, where they cross.
 pub(crate) fn leave_out_crossed_voicing(chords: &mut GeneratorSettings) {
     if chords.get(&LOWEST_OCTAVE) > chords.get(&HIGHEST_OCTAVE) {
-        // Taking a setting out is never refused.
-        let _ = chords.set(&LOWEST_OCTAVE, None);
-        let _ = chords.set(&HIGHEST_OCTAVE, None);
+        chords.leave_out(&LOWEST_OCTAVE);
+        chords.leave_out(&HIGHEST_OCTAVE);
     }
 }
 

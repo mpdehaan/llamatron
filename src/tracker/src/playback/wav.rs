@@ -34,7 +34,6 @@ use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::environment;
 use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
 use crate::playback::realtime::timeline::{tempo_parts, TrackOutput};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
@@ -126,7 +125,7 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         if instrument.get(&SOUND_ENGINE) != SoundEngine::Synth {
             continue;
         }
-        let spec = synth_spec(&Sound::of(instrument), drums_from);
+        let spec = synth_spec(instrument, drums_from);
         if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
             built_in.push((spec, timed));
         }

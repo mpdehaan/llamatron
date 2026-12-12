@@ -105,14 +105,15 @@ impl WizardState {
     }
 
     /// Changes the choices, which every chart written before then no longer shows; a value one of the choices'
-    /// objects refuses changes nothing, and the page offers none.
-    pub(super) fn change(
+    /// objects refuses changes nothing, and the refusal is handed back; a change that cannot be refused says so by its
+    /// refusal's type, Infallible.
+    pub(super) fn change<E>(
         &mut self,
-        change: impl FnOnce(&mut WizardChoices) -> Result<(), Refusal>,
-    ) {
-        if change(&mut self.choices).is_ok() {
-            self.revision += 1;
-        }
+        change: impl FnOnce(&mut WizardChoices) -> Result<(), E>,
+    ) -> Result<(), E> {
+        change(&mut self.choices)?;
+        self.revision += 1;
+        Ok(())
     }
 
     /// Changes a person's choices about one player of the band.
@@ -120,8 +121,8 @@ impl WizardState {
         &mut self,
         player: usize,
         change: impl FnOnce(&mut MemberChoices) -> Result<(), Refusal>,
-    ) {
-        self.change(|choices| choices.player_mut(player).map_or(Ok(()), change));
+    ) -> Result<(), Refusal> {
+        self.change(|choices| choices.player_mut(player).map_or(Ok(()), change))
     }
 
     pub(super) fn set_editing(&mut self, editing: Option<TuneEdit>) {
@@ -134,11 +135,11 @@ impl WizardState {
     }
 
     /// Changes the Composition tab's choices.
-    pub(super) fn change_composition(
+    pub(super) fn change_composition<E>(
         &mut self,
-        change: impl FnOnce(&mut Composition) -> Result<(), Refusal>,
-    ) {
-        self.change(|choices| change(choices.composition_mut()));
+        change: impl FnOnce(&mut Composition) -> Result<(), E>,
+    ) -> Result<(), E> {
+        self.change(|choices| change(choices.composition_mut()))
     }
 
     pub(super) fn set_name(&mut self, name: &str) {
@@ -171,9 +172,8 @@ impl WizardState {
         let mut choices = self.choices.clone();
         match of {
             ChartPurpose::Chosen => {}
-            // Taking a setting out is never refused.
-            ChartPurpose::DrawnKey => choices.set(&KEY, None).unwrap_or_default(),
-            ChartPurpose::DrawnScale => choices.set(&SCALE, None).unwrap_or_default(),
+            ChartPurpose::DrawnKey => choices.leave_out(&KEY),
+            ChartPurpose::DrawnScale => choices.leave_out(&SCALE),
             ChartPurpose::DrawnComposition => {
                 choices.composition_mut().leave_choices_to_the_subgenre();
             }
@@ -188,24 +188,22 @@ impl WizardState {
     }
 
     /// Changes one section of the form, which makes the form a person's own; a value the section refuses changes
-    /// nothing.
+    /// nothing, and the refusal is handed back.
     pub(super) fn change_section(
         &mut self,
         place: usize,
         change: impl FnOnce(&mut ChosenSection) -> Result<(), Refusal>,
-    ) {
+    ) -> Result<(), Refusal> {
         let mut form = self.own_form();
-        if form.get_mut(place).map_or(Ok(()), change).is_ok() {
-            self.set_form(form);
-        }
+        form.get_mut(place).map_or(Ok(()), change)?;
+        self.set_form(form);
+        Ok(())
     }
 
     /// Makes a form the person's own.
     fn set_form(&mut self, form: Vec<ChosenSection>) {
-        self.change(|choices| {
-            choices.set_form(Some(form));
-            Ok(())
-        });
+        self.choices.set_form(Some(form));
+        self.revision += 1;
     }
 
     /// The name of the form's section at a place, as the tree shows it.

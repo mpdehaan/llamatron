@@ -7,6 +7,7 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
@@ -19,6 +20,7 @@ use llamatron_strings::messages;
 use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
+use crate::fields::settings_target::change_set;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
@@ -54,22 +56,22 @@ impl GrooveEditor {
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
         let cells = cells.iter().map(|cell| cell.unwrap_or(0)).collect();
-        app.document.change_set(|setlist| {
-            if let Some(groove) = setlist.groove_mut(&name) {
-                // The editor keeps the cells to a groove's count and limits, which the groove's cells take.
-                let _ = groove.set(&CELLS, Some(cells));
-            }
+        change_set(app, |edited| {
+            let groove = edited.setlist.groove_mut(&name);
+            groove
+                .map_or(Ok(()), |groove| groove.set(&CELLS, Some(cells)))
+                .map_err(Refusal::into_message)
         });
     }
 
     /// Stores how long the groove's cells are, None putting the default back.
     fn store_cell_length(&self, app: &mut App, length: Option<&'static str>) {
         let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(groove) = setlist.groove_mut(&name) {
-                // A length is one of the lengths the cell length offers, which it takes.
-                let _ = groove.set(&CELL_LENGTH, length);
-            }
+        change_set(app, |edited| {
+            let groove = edited.setlist.groove_mut(&name);
+            groove
+                .map_or(Ok(()), |groove| groove.set(&CELL_LENGTH, length))
+                .map_err(Refusal::into_message)
         });
     }
 

@@ -29,7 +29,7 @@ use crate::fields::field_builder::{build_tab, TargetContext};
 use crate::fields::layout::TabLayout;
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditScope, SettingsTarget};
+use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::FieldTab;
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
 use crate::prelude::*;
@@ -200,18 +200,19 @@ impl WizardRef {
 
     /// Stores a value of a setting of the place's object; nothing changes where the object refuses it. A composition's
     /// change that writes a node's notes again asks first where a person wrote them by hand.
+    /// Stores a value in the page's state alone, which Apply makes a song of; a refusal is said on the status line.
     fn store(&self, app: &mut App, setting: SettingId, value: &PlainValue) {
         let mut state = self.state.borrow_mut();
-        match self.place {
+        let changed = match self.place {
             WizardPlace::Song => state.change(|choices| stored(choices, setting, value)),
             WizardPlace::Section(place) => {
-                state.change_section(place, |section| stored(section, setting, value));
+                state.change_section(place, |section| stored(section, setting, value))
             }
             WizardPlace::Player(place) => {
-                state.change_player(place, |player| stored(player, setting, value));
+                state.change_player(place, |player| stored(player, setting, value))
             }
             WizardPlace::Drummer => {
-                state.change(|choices| stored(choices.drummer_mut(), setting, value));
+                state.change(|choices| stored(choices.drummer_mut(), setting, value))
             }
             WizardPlace::Composition(_) => {
                 drop(state);
@@ -220,8 +221,10 @@ impl WizardRef {
                     stored(composition, setting, &value)
                 });
                 change_rewriting(app, &self.state, TuneNode::rewritten_by(setting), change);
+                return;
             }
-        }
+        };
+        app.taken(changed);
     }
 }
 
@@ -240,8 +243,10 @@ impl SettingsTarget for WizardRef {
         self.facts(setting)?.own.into_data()
     }
 
-    /// The wizard's choices are no part of the set until Apply, so nothing in it is written.
-    fn write_in(&self, _edited: &mut EditScope<'_>, _setting: SettingId, _value: Option<Data>) {}
+    /// The wizard's choices are no part of the set until Apply, so the page's state alone changes.
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        self.store(app, setting, &PlainValue::of(value.as_ref()));
+    }
 
     fn exists(&self, _document: &Document) -> bool {
         true
@@ -255,12 +260,5 @@ impl SettingsTarget for WizardRef {
     fn gauge_layout(&self, facts: &ResolvedRow) -> Option<GaugeLayout> {
         let (lowest, highest) = facts.range?;
         Some(GaugeLayout::Bare((highest - lowest).max(1) as usize))
-    }
-
-    /// Changes the page's state alone, which Apply makes a song of.
-    fn write_all(&self, app: &mut App, written: Vec<(SettingId, Option<Data>)>) {
-        for (setting, value) in written {
-            self.store(app, setting, &PlainValue::of(value.as_ref()));
-        }
     }
 }

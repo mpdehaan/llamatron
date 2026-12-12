@@ -159,8 +159,8 @@ impl Document {
         };
         if let Some(instrument) = preview_instrument(name) {
             let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
-            // A preview pattern is in no group; taking a setting out is never refused.
-            let _ = copy.set(&GROUP, None);
+            // A preview pattern is in no group.
+            copy.leave_out(&GROUP);
             self.change_set(|setlist| {
                 // A preview pattern is no setting the instrument refuses.
                 let _ = setlist.change_instrument(instrument, |held| {

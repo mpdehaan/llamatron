@@ -29,25 +29,25 @@ struct ChordBar {
 }
 
 impl ChordBar {
-    fn choose(&self, edit: &Edit, texts: &[String]) {
+    fn choose(&self, app: &mut App, edit: &Edit, texts: &[String]) {
         let Edit::Choice(chosen) = edit else { return };
         let picked = texts.iter().position(|text| text == chosen);
         let chord = picked.and_then(|place| BarChord::ALL.get(place)).map(|choice| choice.0);
         if chord.is_some() {
-            self.set(chord);
+            self.set(app, chord);
         }
     }
 
-    fn give_back(&self) {
-        self.set(None);
+    fn give_back(&self, app: &mut App) {
+        self.set(app, None);
     }
 
-    /// The bar's chord for every section of its kind, or None to give the bar back to the subgenre.
-    fn set(&self, chord: Option<Numeral>) {
-        self.state.borrow_mut().change(|choices| {
-            choices.set_chord(self.part, self.bar, chord);
-            Ok(())
-        });
+    /// The bar's chord for every section of its kind, or None to give the bar back to the subgenre; a refusal is said
+    /// on the status line.
+    fn set(&self, app: &mut App, chord: Option<Numeral>) {
+        let changed =
+            self.state.borrow_mut().change(|choices| choices.set_chord(self.part, self.bar, chord));
+        app.taken(changed);
     }
 }
 
@@ -119,8 +119,8 @@ fn chord_cell(bar: &ChordBar, texts: &ChordTexts, chord: Numeral, is_own: bool) 
         current: texts.numeral_of(chord),
         ..ChoiceField::default()
     })
-    .on_change(move |_, edit| chosen.choose(edit, &numerals))
-    .on_clear(move |_| cleared.give_back());
+    .on_change(move |app, edit| chosen.choose(app, edit, &numerals))
+    .on_clear(move |app| cleared.give_back(app));
     if is_own {
         field.with_clear(Clearing::Reset)
     } else {

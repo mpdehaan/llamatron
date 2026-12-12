@@ -19,7 +19,9 @@ use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, TrackRef};
+use crate::fields::settings_target::{
+    change_set, EditScope, GeneratorOwner, SettingsTarget, TrackRef,
+};
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::generators::editors::{self, is_drawn_on_top, table_of, PAGES_OF_SECTIONS};
@@ -50,17 +52,14 @@ impl GeneratorRef {
         }
     }
 
-    /// Changes the generator's settings through their own setters, as one step of the set's history.
+    /// Changes the generator's settings through their own setters, as one step of the set's history; a refusal is said
+    /// on the status line, and nothing changes.
     pub(crate) fn change(
         &self,
         app: &mut App,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
     ) {
-        let song = app.document.current_song_name().to_string();
-        app.document.change_set(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            self.change_in(&mut edited, change);
-        });
+        change_set(app, |edited| self.change_in(edited, change));
     }
 
     fn kind(&self) -> Option<&'static str> {
@@ -127,10 +126,9 @@ impl SettingsTarget for GeneratorRef {
         settings.layout()?.row(setting)?.value.own(&settings).into_data()
     }
 
-    fn write_in(&self, edited: &mut EditScope<'_>, setting: SettingId, value: Option<Data>) {
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
         let plain = PlainValue::of(value.as_ref());
-        // A page's controls offer only values the setting holds, so the generator's check passes them.
-        self.change_in(edited, |settings| settings.store(setting, &plain));
+        self.change(app, |settings| settings.store(setting, &plain));
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -259,34 +257,33 @@ impl GeneratorRef {
         Some(rows)
     }
 
-    /// Changes the generator's settings in the set being edited; a refused change leaves them as they were.
+    /// Changes the generator's settings in the set being edited, or says why they refused the change, leaving them as
+    /// they were.
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
-    ) {
+    ) -> Result<(), String> {
         match self {
             GeneratorRef::Named { section, name } => {
                 let Some(settings) = edited.setlist.generator_mut(section, name) else {
-                    return;
+                    return Ok(());
                 };
                 let mut changed = settings.clone();
-                if change(&mut changed).is_ok() {
-                    *settings = changed;
-                }
+                change(&mut changed).map_err(Refusal::into_message)?;
+                *settings = changed;
+                Ok(())
             }
             GeneratorRef::BuiltIn { holder, kind, .. } => {
                 let Some(song) = edited.song() else {
-                    return;
+                    return Ok(());
                 };
                 let held = holder.built_in(song, kind);
                 let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
-                    return;
+                    return Ok(());
                 };
-                if change(&mut changed).is_err() {
-                    return;
-                }
-                holder.write_built_in_in(edited, kind, Some(&changed));
+                change(&mut changed).map_err(Refusal::into_message)?;
+                holder.write_built_in_in(edited, kind, Some(&changed))
             }
         }
     }

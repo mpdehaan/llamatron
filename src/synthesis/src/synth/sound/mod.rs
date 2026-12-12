@@ -225,18 +225,17 @@ impl SynthSound {
             return;
         }
         self.set_part_type(part, &kind);
-        // Taking a part out is never refused.
         if ENVELOPE_PARTS.contains(&part) {
             let as_part_config =
                 ENVELOPE_PARTS.iter().all(|each| self.part(each) == self.part_config_part(each));
             if as_part_config {
-                let _ = self.set(&ENVELOPES, None);
+                self.leave_out(&ENVELOPES);
             }
         } else if let Some(setting) =
             SynthSound::part_setting(part).filter(|_| part != spec::OSCILLATORS)
         {
             if self.part(part) == self.part_config_part(part) {
-                let _ = self.set(setting, None);
+                self.leave_out(setting);
             }
         }
     }
@@ -253,13 +252,12 @@ impl SynthSound {
     pub fn set_part_type(&mut self, part: &str, kind: &str) {
         let offered = self.parts_offered();
         self.set_part(part, self.starting_part(part, kind));
-        // Taking a setting out is never refused.
         if part == spec::OSCILLATORS {
-            let _ = self.set(&VOICES, None);
+            self.leave_out(&VOICES);
         }
         for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
             if self.own(connection) == Some(false) && self.part_unhooks(part, connection) {
-                let _ = self.set(connection, None);
+                self.leave_out(connection);
             }
         }
         for other in offered.into_iter().filter(|other| *other != part) {

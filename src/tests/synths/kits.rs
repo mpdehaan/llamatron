@@ -88,7 +88,7 @@ fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
 
 /// What a kit plays of notes, each a moment and a MIDI note.
 fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
-    let written = synth_spec(&Sound::of(&built_in(sound.clone())), DRUMS_FROM);
+    let written = synth_spec(&built_in(sound.clone()), DRUMS_FROM);
     let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
     let instrument = 0;
