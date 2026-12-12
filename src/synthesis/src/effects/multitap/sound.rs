@@ -18,13 +18,14 @@ use llamatron_core::editing::word::ClosedSet as _;
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 use super::{
-    DARKNESS, DELAY_DIVISIONS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC,
-    TAPS, TIME_CHANGE, TONE, WOW,
+    DARKNESS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC, TAPS,
+    TIME_CHANGE, TONE, WOW,
 };
 use crate::dsp::{
     flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
 };
 use crate::effects::sides::Side;
+use crate::synth::speeds;
 
 /// The taps, and the longest time a tap reaches, in seconds: a bar of 4/4 at 60 quarter notes a minute.
 pub(crate) const TAP_COUNT: usize = 4;
@@ -129,12 +130,7 @@ fn feedback_tap(effect: &MultiTapEffect) -> usize {
 /// other's in milliseconds.
 fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapSettings, synced: bool) {
     tap.time = if synced {
-        let division = effect.get(&keys.division);
-        let quarters = DELAY_DIVISIONS
-            .iter()
-            .find(|(name, _)| *name == division)
-            .map_or(1.0, |(_, quarters)| *quarters);
-        TapTime::Quarters(quarters)
+        TapTime::Quarters(speeds::quarters_in(effect.get(&keys.division)))
     } else {
         TapTime::Seconds(effect.get(&keys.ms) as f64 / MILLISECONDS_A_SECOND)
     };

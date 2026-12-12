@@ -43,26 +43,28 @@ pub(crate) const RATIOS: &[&str] =
 pub(crate) const DEFAULT_RATIO: &str = "1:1";
 /// The division of the beat a synced LFO starts on.
 pub(crate) const DEFAULT_DIVISION: &str = "1/4";
-const DOTTED: f64 = 1.5;
-const TRIPLET: f64 = 2.0 / 3.0;
+/// A dotted note half as long again, and a triplet two thirds as long, as numerator and denominator.
+const DOTTED: (i128, i128) = (3, 2);
+const TRIPLET: (i128, i128) = (2, 3);
 
-/// How many quarter notes a division's cycle lasts, such as 0.75 for a dotted eighth, or a quarter's for text that is
-/// not one.
-pub(crate) fn quarters_of(division: &str) -> f64 {
-    let (note, length) = match division.strip_suffix(DOTTED_MARK) {
+/// How long a division of the beat written as the file writes it lasts, in whole notes, such as 3/16 for a dotted
+/// eighth (1/8d); None for text that is not one.
+pub(crate) fn division_of(division: &str) -> Option<Rational> {
+    let (note, (longer, shorter)) = match division.strip_suffix(DOTTED_MARK) {
         Some(note) => (note, DOTTED),
         None => match division.strip_suffix(TRIPLET_MARK) {
             Some(note) => (note, TRIPLET),
-            None => (division, 1.0),
+            None => (division, (1, 1)),
         },
     };
-    let Some((above, below)) = note.split_once(characters::FRACTION_SLASH) else {
-        return 1.0;
-    };
-    match (above.parse::<f64>(), below.parse::<f64>()) {
-        (Ok(above), Ok(below)) if below > 0.0 => QUARTERS_A_WHOLE_NOTE * above / below * length,
-        _ => 1.0,
-    }
+    let (above, below) = note.split_once(characters::FRACTION_SLASH)?;
+    let (above, below) = (above.parse::<i128>().ok()?, below.parse::<i128>().ok()?);
+    (below > 0).then(|| Rational::new(above * longer, below * shorter))
+}
+
+/// How many quarter notes a division of the beat lasts, such as 0.75 for a dotted eighth.
+pub(crate) fn quarters_in(division: Rational) -> f64 {
+    division.to_float() * QUARTERS_A_WHOLE_NOTE
 }
 
 /// A Speed's span, Medium's for a name it does not know.
@@ -92,9 +94,9 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
     low * (high / low).powf(percent.clamp(0.0, MOST_PERCENT) / MOST_PERCENT)
 }
 
-/// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::characters;
+use llamatron_math::Rational;
 
 use crate::constants::characters::RATIO_SEPARATOR;
 use crate::constants::spec;
@@ -105,14 +107,12 @@ use crate::synth::constants::part_values;
 const DOTTED_MARK: char = 'd';
 /// The t after a triplet length, such as 1/8t.
 const TRIPLET_MARK: char = 't';
-pub(crate) fn ratio_multiple(ratio: &str) -> f64 {
-    let Some((above, below)) = ratio.split_once(RATIO_SEPARATOR) else {
-        return 1.0;
-    };
-    match (above.trim().parse::<f64>(), below.trim().parse::<f64>()) {
-        (Ok(above), Ok(below)) if below > 0.0 => above / below,
-        _ => 1.0,
-    }
+
+/// A ratio to the note written as the file writes it, such as 3/2 for 3:2; None for text that is not one.
+pub(crate) fn ratio_of(ratio: &str) -> Option<Rational> {
+    let (above, below) = ratio.split_once(RATIO_SEPARATOR)?;
+    let (above, below) = (above.trim().parse::<i128>().ok()?, below.trim().parse::<i128>().ok()?);
+    (below > 0).then(|| Rational::new(above, below))
 }
 
 #[cfg(test)]
@@ -123,11 +123,14 @@ mod tests {
     #[test]
     fn a_division_lasts_its_quarter_notes() {
         const EIGHTH_TRIPLET: f64 = 1.0 / 3.0;
-        assert_eq!(quarters_of("1/4"), 1.0);
+        let quarters = |word: &str| quarters_in(division_of(word).expect("a division"));
+        assert_eq!(quarters("1/4"), 1.0);
         let (dotted_eighth, four_bars, exact) = (0.75, 16.0, 1e-12);
-        assert_eq!(quarters_of("1/8d"), dotted_eighth);
-        assert!((quarters_of("1/8t") - EIGHTH_TRIPLET).abs() < exact);
-        assert_eq!(quarters_of("4/1"), four_bars);
+        assert_eq!(quarters("1/8d"), dotted_eighth);
+        assert!((quarters("1/8t") - EIGHTH_TRIPLET).abs() < exact);
+        assert_eq!(quarters("4/1"), four_bars);
+        assert_eq!(division_of("a quarter"), None);
+        assert_eq!(ratio_of("3:2"), Some(Rational::new(DOTTED.0, DOTTED.1)));
         let divisions = crate::synth::modulators::text::MSG_DIVISION_NAMES;
         assert!(divisions.iter().any(|(division, _)| *division == DEFAULT_DIVISION));
     }

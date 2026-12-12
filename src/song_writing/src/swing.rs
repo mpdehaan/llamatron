@@ -8,6 +8,7 @@
 
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
 use llamatron_model::objects::named::Groove;
 use llamatron_strings::{labels, song_wizard};
 
@@ -50,19 +51,19 @@ impl ClosedSet for Swing {
 /// the second cell of the pair moves by twice the swing over straight, as a share of its cell.
 const STRAIGHT: i64 = 50;
 const CELL_SHARE_PER_POINT: i64 = 2;
-/// The cells' lengths of a sixteenth and of an eighth swing, as a groove's file writes them.
-const SIXTEENTH: &str = "1/16";
-const EIGHTH: &str = "1/8";
+/// The notes a whole note holds of a sixteenth and of an eighth swing's cells.
+const SIXTEENTHS: i128 = 16;
+const EIGHTHS: i128 = 8;
 
 impl Swing {
     /// The groove that plays the swing: a pair of cells, the second moved late.
     pub(crate) fn groove(self) -> Result<Option<Groove>, Refusal> {
-        let (percent, length) = match self {
+        let (percent, cells_a_whole_note) = match self {
             Swing::Straight => return Ok(None),
-            Swing::Sixteenths(percent) => (percent, SIXTEENTH),
-            Swing::Eighths(percent) => (percent, EIGHTH),
+            Swing::Sixteenths(percent) => (percent, SIXTEENTHS),
+            Swing::Eighths(percent) => (percent, EIGHTHS),
         };
         let late = (percent - STRAIGHT) * CELL_SHARE_PER_POINT;
-        Groove::of_cells(&[0, late], length).map(Some)
+        Groove::of_cells(&[0, late], Rational::new(1, cells_a_whole_note)).map(Some)
     }
 }

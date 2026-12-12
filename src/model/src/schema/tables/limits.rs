@@ -53,7 +53,6 @@ pub(crate) const MIN_GROOVE_AMOUNT: i64 = -50;
 pub const MAX_GROOVE_AMOUNT: i64 = 50;
 pub const MIN_GROOVE_CELLS: i64 = 1;
 pub const MAX_GROOVE_CELLS: i64 = 32;
-pub const MAX_GROOVE_CELL_LENGTH: i64 = 1;
 pub(crate) const MIN_INSTRUMENT_LATENCY: i64 = 0;
 pub(crate) const MAX_INSTRUMENT_LATENCY: i64 = 500;
 pub const MAX_PERCENT: i64 = 100;

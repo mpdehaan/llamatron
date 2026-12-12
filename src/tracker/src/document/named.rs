@@ -89,8 +89,7 @@ impl Document {
             (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
         {
             let cell_length = Rational::new(length.0, length.1);
-            let groove =
-                Groove::of_cells(cells, &cell_length.to_string()).map_err(Refusal::into_message)?;
+            let groove = Groove::of_cells(cells, cell_length).map_err(Refusal::into_message)?;
             self.add_item(SetSectionWords::GROOVES, &new, Item::Groove(groove))?;
         } else {
             self.perform(section, ListActionRequest::Copy { name, new: &new })?;

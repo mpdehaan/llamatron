@@ -6,9 +6,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -114,13 +116,13 @@ impl Groove {
         Groove::of_cells(&vec![0; cells], CELL_LENGTH.default_value())
     }
 
-    /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long as the
-    /// file writes it, such as 1/8; a length a cell may not be leaves the cells as long as the default. Refused for
-    /// more cells than a groove holds, or a cell past its limits.
-    pub fn of_cells(cells: &[i64], cell_length: &str) -> Result<Groove, Refusal> {
+    /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long in whole
+    /// notes, such as 1/8; a length a cell may not be leaves the cells as long as the default. Refused for more cells
+    /// than a groove holds, or a cell past its limits.
+    pub fn of_cells(cells: &[i64], cell_length: Rational) -> Result<Groove, Refusal> {
         let mut settings = Settings::default();
         settings.set(&CELLS, Some(cells.to_vec()))?;
-        let length = CELL_LENGTH.taken(&Data::text(cell_length)).ok();
+        let length = CELL_LENGTH.taken(&CELL_LENGTH.kind().written(&cell_length)).ok();
         settings
             .set(&CELL_LENGTH, length.filter(|length| *length != CELL_LENGTH.default_value()))?;
         Ok(Groove { settings })

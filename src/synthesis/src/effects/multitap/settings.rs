@@ -8,13 +8,14 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::Rational;
 use llamatron_strings::synths;
 
 use super::{
@@ -68,7 +69,7 @@ impl ClosedSet for FeedbackTap {
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
 pub(crate) struct TapSettings {
-    pub(crate) division: Setting<WordListKind>,
+    pub(crate) division: Setting<ListedRationalKind>,
     pub(crate) ms: Setting<WholeKind>,
     pub(crate) level: Setting<WholeKind>,
     pub(crate) on: Setting<FlagKind>,
@@ -126,9 +127,9 @@ impl MultiTapEffect {
             return Ok(());
         }
         let [first, second, third, fourth] = &TAPS;
-        let divisions = [(first, "1/8d"), (second, "1/4"), (third, "1/4d"), (fourth, "1/2")];
-        for (tap, division) in divisions {
-            self.set(&tap.division, Some(division))?;
+        let divisions = [(first, (3, 16)), (second, (1, 4)), (third, (3, 8)), (fourth, (1, 2))];
+        for (tap, (numerator, denominator)) in divisions {
+            self.set(&tap.division, Some(Rational::new(numerator, denominator)))?;
         }
         let levels = [
             (first, ANALOG_TAP1_LEVEL),

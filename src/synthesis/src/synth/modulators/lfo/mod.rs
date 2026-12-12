@@ -11,6 +11,7 @@ pub(crate) mod text;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -36,20 +37,28 @@ pub(crate) static SPEED: Setting<ChoiceKind<speed::LfoSpeed>> =
     Setting::new(spec::SPEED, text::MSG_SPEED, ChoiceKind::named(shared::MSG_SPEED_NAMES))
         .defaulting_to(speed::DEFAULT_SPEED)
         .short(synth_text::MSG_SHORT_SPEED);
-pub(crate) static DIVISION: Setting<WordListKind> = Setting::new(
+/// The division of the beat a synced LFO's cycle lasts, in whole notes.
+pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
     spec::DIVISION,
     text::MSG_DIVISION,
-    WordListKind::named(shared::MSG_DIVISION_NAMES),
+    ListedRationalKind::read_by(
+        WordListKind::named(shared::MSG_DIVISION_NAMES),
+        speed::division_of,
+    ),
 )
 .defaulting_to(speed::DEFAULT_DIVISION)
 .short(synth_text::MSG_SHORT_RATE);
 /// The Rate, in percent across its Speed's span, shown with the hertz it gives there.
 pub(crate) static RATE: Setting<WholeKind> =
     declared::lfo_rate(spec::RATE_PERCENT, shared::MSG_RATE).short(synth_text::MSG_SHORT_RATE);
-pub(crate) static RATIO: Setting<WordListKind> =
-    Setting::new(spec::RATIO, shared::MSG_RATIO, WordListKind::as_written(speed::RATIOS))
-        .defaulting_to(speed::DEFAULT_RATIO)
-        .short(synth_text::MSG_SHORT_RATE);
+/// A Key LFO's rate as a ratio to the note's frequency.
+pub(crate) static RATIO: Setting<ListedRationalKind> = Setting::new(
+    spec::RATIO,
+    shared::MSG_RATIO,
+    ListedRationalKind::read_by(WordListKind::as_written(speed::RATIOS), speed::ratio_of),
+)
+.defaulting_to(speed::DEFAULT_RATIO)
+.short(synth_text::MSG_SHORT_RATE);
 pub(crate) static KEY: Setting<FlagKind> =
     Setting::new(spec::KEY, shared::MSG_KEY, FlagKind).short(text::MSG_SHORT_KEY);
 /// How long its depth takes to rise after a note, in milliseconds, none shown as off.

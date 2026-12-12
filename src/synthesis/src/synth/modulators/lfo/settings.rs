@@ -59,9 +59,9 @@ impl LfoModulator {
     pub(crate) fn compiled(&self) -> CompiledLfo {
         CompiledLfo {
             shape: registry::named(SHAPES, self.get(&SHAPE)).unwrap_or(LfoShape::Sine),
-            quarters: self.get(&SYNC).then(|| speed::quarters_of(self.get(&DIVISION))),
+            quarters: self.get(&SYNC).then(|| speed::quarters_in(self.get(&DIVISION))),
             hertz: self.hertz(),
-            ratio: self.follows_the_key().then(|| speed::ratio_multiple(self.get(&RATIO))),
+            ratio: self.follows_the_key().then(|| self.get(&RATIO).to_float()),
             fade: seconds(self.get(&FADE_IN)),
             restart: self.get(&RESTART),
         }

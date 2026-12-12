@@ -9,6 +9,7 @@ use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::groove::FACTORY_GROOVES;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::{CELLS, CELL_LENGTH};
@@ -65,7 +66,7 @@ impl GrooveEditor {
     }
 
     /// Stores how long the groove's cells are, None putting the default back.
-    fn store_cell_length(&self, app: &mut App, length: Option<&'static str>) {
+    fn store_cell_length(&self, app: &mut App, length: Option<Rational>) {
         let name = self.name.clone();
         change_set(app, |edited| {
             let groove = edited.setlist.groove_mut(&name);
@@ -277,7 +278,7 @@ mod tests {
         let mut tracker = Scenario::ONE_CLIP.on_grooves();
         press(&mut tracker, &ListKeys::ADD);
         let left_out = CELL_LENGTH.default_value();
-        let note = named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, left_out.into())]);
+        let note = named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, left_out.to_string().into())]);
         // The note's first sentence, which names the length; the rest runs past the page's edge.
         let length: String = note.trim().chars().take_while(|letter| *letter != '.').collect();
         assert!(Screen::of(&tracker).shows(&length), "a new groove's cells: {length}");

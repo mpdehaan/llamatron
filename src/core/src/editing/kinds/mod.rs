@@ -6,6 +6,7 @@
 
 pub mod choice;
 pub mod flag;
+pub mod listed_rational;
 pub mod object;
 pub mod one_of;
 pub mod optional_list;

@@ -15,6 +15,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -23,6 +24,7 @@ pub(crate) use self::settings::{DelayMode, FeedbackTap, MultiTapEffect, TapSetti
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::synth::speeds;
 use crate::{declared, MatrixOffers, Unit};
 
 /// How much of the echoes a new MultiTap mixes in.
@@ -35,24 +37,6 @@ pub(crate) const MIN_TAP_TONE: i64 = 500;
 pub(crate) const MAX_TAP_TONE: i64 = 18000;
 pub(crate) const MIN_TAP_LOW_CUT: i64 = 20;
 pub(crate) const MAX_TAP_LOW_CUT: i64 = 2000;
-/// A third, for the triplet divisions; and each division of the beat a synced tap may take, with the quarter notes it
-/// lasts.
-const THIRD: f64 = 1.0 / 3.0;
-pub(crate) const DELAY_DIVISIONS: [(&str, f64); 13] = [
-    ("1/32", 0.125),
-    ("1/16t", 0.25 * 2.0 * THIRD),
-    ("1/16", 0.25),
-    ("1/16d", 0.375),
-    ("1/8t", THIRD),
-    ("1/8", 0.5),
-    ("1/8d", 0.75),
-    ("1/4t", 2.0 * THIRD),
-    ("1/4", 1.0),
-    ("1/4d", 1.5),
-    ("1/2", 2.0),
-    ("1/2d", 3.0),
-    ("1/1", 4.0),
-];
 /// The tap fed back from unless another is chosen, the last; and the shortest tap time in milliseconds.
 const LAST_TAP: FeedbackTap = FeedbackTap::Fourth;
 const SHORTEST_TAP_MS: i64 = 1;
@@ -99,7 +83,10 @@ const fn tap(
         division: Setting::new(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
-            WordListKind::named(text::MSG_DELAY_DIVISION_NAMES),
+            ListedRationalKind::read_by(
+                WordListKind::named(text::MSG_DELAY_DIVISION_NAMES),
+                speeds::division_of,
+            ),
         )
         .defaulting_to(division_start),
         ms: declared::milliseconds(

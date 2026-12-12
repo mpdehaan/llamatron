@@ -9,14 +9,12 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::named::{Groove as WrittenGroove, CELLS, CELL_LENGTH};
+use llamatron_model::objects::named::{CELLS, CELL_LENGTH};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::limits::MAX_GROOVE_CELL_LENGTH;
-use llamatron_model::schema::validation::written_length;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
-use crate::error::{refused, RenderError, Rendered};
+use crate::error::{refused, Rendered};
 use crate::units::PERCENT;
 
 /// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
@@ -58,14 +56,7 @@ impl GrooveOffsets {
         let Some(written) = setlist.groove(name) else {
             return Err(refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, &name)]));
         };
-        GrooveOffsets::written(written)
-    }
-
-    fn written(written: &WrittenGroove) -> Rendered<GrooveOffsets> {
-        let text = Data::text(written.get(&CELL_LENGTH));
-        let cell_length = written_length(&text, Rational::whole(MAX_GROOVE_CELL_LENGTH as i128))
-            .map_err(|problem| RenderError::Refused(problem.refusal.into_message()))?;
-        Ok(GrooveOffsets::of(&written.get(&CELLS), cell_length))
+        Ok(GrooveOffsets::of(&written.get(&CELLS), written.get(&CELL_LENGTH)))
     }
 
     pub(crate) fn is_straight(&self) -> bool {

@@ -7,9 +7,11 @@
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::setting::Setting;
+use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, legends};
 
 use crate::file::constants::file_format::{GrooveWords, ScaleWords};
@@ -48,11 +50,13 @@ pub static CELLS: Setting<WholeListKind> = Setting::optional(
     ),
 )
 .refused_with(errors::ERR_BAD_GROOVE_CELLS);
-/// How long a groove's cell is.
-pub static CELL_LENGTH: Setting<WordListKind> = Setting::new(
+/// How long a groove's cell is, in whole notes.
+pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
     GrooveWords::CELL_LENGTH,
     legends::MSG_CELL_LENGTH_WHAT,
-    WordListKind::as_written(CELL_LENGTHS),
+    ListedRationalKind::read_by(WordListKind::as_written(CELL_LENGTHS), |word| {
+        Rational::parse(word).ok()
+    }),
 )
 .defaulting_to(DEFAULT_CELL_LENGTH);
 
