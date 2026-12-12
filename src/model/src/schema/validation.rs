@@ -1,29 +1,23 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Checking a setting's value against one of the model's own checks, the one check reading a file and a setter share. A value that names something, a pattern, a scale or a track, is checked against
-//! the song or the set it is read in, through `KnownNames`.
+//! What the model's checks share: reading numbers, lengths and time signatures, the checks several objects' settings
+//! use, and the pieces each object's own checks are made of. A value that names something, a pattern, a scale or a
+//! track, is checked against the song or the set it is read in, through `KnownNames`.
 //!
 //! The checks refuse what the recorded answers refuse, with their messages where they are at hand; the deepest
-//! ones (a built-in sound's own settings, keyswitches, a musician's settings by section) check the value's shape alone
-//! for now, as far as the comparisons need.
+//! ones (a built-in sound's own settings, a musician's settings by section) check the value's shape alone for now, as
+//! far as the comparisons need.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
-use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, messages, named, TemplateValue};
+use llamatron_strings::{errors, named, TemplateValue};
 
-use crate::constants::characters::VERSION_SEPARATOR;
-use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::objects::track_type::TrackType;
-use crate::schema::tables::constants::genres;
-use crate::schema::tables::limits;
-use crate::schema::tables::settings::{Check, Plain};
-use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
 
 /// What a check asks of the song or the set a value is read in.
@@ -36,19 +30,15 @@ pub(crate) trait KnownNames {
     fn has_generator_named(&self, name: &str) -> bool;
 }
 
-fn refused(template: &str, fields: &[(&str, TemplateValue)]) -> Result<(), RefusalWithNearest> {
-    Err(RefusalWithNearest::new(named(template, fields)))
-}
+/// A setting's own check of a value, given the song or the set it is read in where that is known; a check that looks a
+/// name up passes any name where it is not.
+pub(crate) type Check = fn(&Data, Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest>;
 
-/// A plain choice as data.
-pub fn plain_data(plain: &Plain) -> Data {
-    match plain {
-        Plain::Text(text) => Data::text(text),
-        Plain::Whole(whole) => Data::whole(*whole),
-        Plain::Flag(flag) => Data::Bool(*flag),
-        Plain::Null => Data::Null,
-        Plain::List(items) => Data::List(items.iter().map(plain_data).collect()),
-    }
+pub(crate) fn refused(
+    template: &str,
+    fields: &[(&str, TemplateValue)],
+) -> Result<(), RefusalWithNearest> {
+    Err(RefusalWithNearest::new(named(template, fields)))
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
@@ -177,96 +167,16 @@ pub fn time_length(value: &Data) -> Result<BarsOrLength, RefusalWithNearest> {
     Ok(BarsOrLength::Length(length))
 }
 
-/// A version's parts, its three whole numbers.
-const VERSION_PARTS: usize = 3;
-
-/// Whether a value is three whole numbers joined by dots, a version.
-pub(crate) fn is_version(value: &Data) -> bool {
-    let Some(text) = value.as_str() else {
-        return false;
-    };
-    let parts: Vec<&str> = text.split(VERSION_SEPARATOR).collect();
-    parts.len() == VERSION_PARTS
-        && parts
-            .iter()
-            .all(|part| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit()))
-}
-
-fn names_in(value: &Data) -> Option<Vec<&str>> {
+pub(crate) fn names_in(value: &Data) -> Option<Vec<&str>> {
     value.as_list()?.iter().map(Data::as_str).collect()
 }
 
-fn named_in(context: Option<&dyn KnownNames>, test: impl Fn(&dyn KnownNames) -> bool) -> bool {
-    context.is_none_or(test)
-}
-
-/// A setting's own check, named by its description: each check a line, the longer ones
-/// functions of their own below.
-pub(crate) fn checked(
-    function: Check,
-    arguments: &[Plain],
-    value: &Data,
-    context: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
-    let shown = || TemplateValue::from(value);
-    let as_value = || vec![(file_format::StatementPart::VALUE, shown())];
-    let named_as = |fill_name: &'static str| move || vec![(fill_name, shown())];
-    match function {
-        Check::Name => refused_unless(
-            value.is_null() || value.as_str().is_some(),
-            errors::ERR_INVALID_NAME,
-            named_as(file_format::FileLayout::NAME),
-        ),
-        Check::Number | Check::Glide => number(value).map(|_| ()),
-        Check::TimeLength => time_length(value).map(|_| ()),
-        Check::TimeSignature => time_signature(value).map(|_| ()),
-        Check::SceneScaleName => SCENE_SCALE.check(value, context),
-        Check::SongScaleName => SONG_SCALE.check(value, context),
-        Check::ClipScaleName => CLIP_SCALE.check(value, context),
-        Check::PatternName => CLIP_PATTERN.check(value, context),
-        Check::PatternNames => pattern_names(value, context),
-        Check::GrabTrackName => GRAB_TRACK.check(value, context),
-        Check::ChainNames => chain_names(value, context),
-        Check::GrooveChoice => groove_choice(value, context),
-        Check::SongGrooveName => SONG_GROOVE.check(value, context),
-        Check::PreviewInstrument => PREVIEW_INSTRUMENT.check(value, context),
-        Check::WizardChoices => refused_unless(
-            matches!(value, Data::Null | Data::Map(_)),
-            errors::ERR_SONG_BAD_WIZARD,
-            as_value,
-        ),
-        Check::Anything => Ok(()),
-        Check::Version => refused_unless(is_version(value), errors::ERR_SONG_BAD_VERSION, as_value),
-        Check::ResetDraws => reset_draws(value),
-        Check::DriftRoot => drift_root(value),
-        Check::DriftScaleName => refused_unless(
-            value.as_str().is_some_and(|name| !name.is_empty()),
-            errors::ERR_DRIFT_BAD_SCALE,
-            as_value,
-        ),
-        Check::ProgressionChords => progression_chords(value),
-        Check::ProgressionRow => progression_row(arguments, value),
-        Check::TensionsRow => progression_tensions(value),
-        Check::GuitarBar => guitar_bar(value),
-        Check::GuitarAccents => guitar_accents(value),
-        Check::StepRow => step_row(value),
-        Check::BuiltIns | Check::MusicianBySection => {
-            refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
-        }
-        Check::ScaleRoot => scale_root(value),
-        Check::ScaleKind => scale_kind(value),
-    }
-}
-
-/// Whether a check that looks a name up takes a value left blank.
-#[derive(Clone, Copy, PartialEq)]
-enum Blank {
-    Allowed,
-    Refused,
+fn named_in(names: Option<&dyn KnownNames>, test: impl Fn(&dyn KnownNames) -> bool) -> bool {
+    names.is_none_or(test)
 }
 
 /// Passed where it fits, otherwise refused with a message and the fields it is filled with, made only when refused.
-fn refused_unless(
+pub(crate) fn refused_unless(
     fits: bool,
     template: &str,
     fields: impl FnOnce() -> Vec<(&'static str, TemplateValue)>,
@@ -277,263 +187,101 @@ fn refused_unless(
     refused(template, &fields())
 }
 
+/// A value as the only field of a refusal.
+pub(crate) fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
+    vec![(file_format::StatementPart::VALUE, TemplateValue::from(value))]
+}
+
+/// Whether a check that looks a name up takes a value left blank.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Blank {
+    Allowed,
+    Refused,
+}
+
 /// A check that a value names something the set or song has: whether it may be blank, the question asked of the set
 /// or song, and the refusal and the field it names the value in.
-struct Lookup {
-    blank: Blank,
-    has: fn(&dyn KnownNames, &str) -> bool,
-    refusal: &'static str,
-    fill: &'static str,
+pub(crate) struct Lookup {
+    pub(crate) blank: Blank,
+    pub(crate) has: fn(&dyn KnownNames, &str) -> bool,
+    pub(crate) refusal: &'static str,
+    pub(crate) fill: &'static str,
 }
 
 impl Lookup {
     /// Passed where the value names something the set or song has, or where there is nothing to ask; a blank value
     /// passed only where blank is allowed.
-    fn check(
+    pub(crate) fn check(
         &self,
         value: &Data,
-        context: Option<&dyn KnownNames>,
+        names: Option<&dyn KnownNames>,
     ) -> Result<(), RefusalWithNearest> {
         let fits = match value {
             Data::Null => self.blank == Blank::Allowed,
-            Data::Text(name) => named_in(context, |song| (self.has)(song, name)),
+            Data::Text(name) => named_in(names, |song| (self.has)(song, name)),
             _ => false,
         };
         refused_unless(fits, self.refusal, || vec![(self.fill, TemplateValue::from(value))])
     }
 }
 
-/// A scene's scale: blank, or a scale the song has.
-const SCENE_SCALE: Lookup = Lookup {
-    blank: Blank::Allowed,
-    has: |song, name| song.has_scale(name),
-    refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
-    fill: fill::SCALE,
-};
-
-/// A song's scale: blank, or a scale the set has.
-const SONG_SCALE: Lookup = Lookup {
-    blank: Blank::Allowed,
-    has: |song, name| song.has_scale(name),
-    refusal: errors::ERR_SONG_NO_SUCH_SCALE,
-    fill: fill::SCALE,
-};
-
-/// A clip's scale: a scale the song has.
-const CLIP_SCALE: Lookup = Lookup {
-    blank: Blank::Refused,
-    has: |song, name| song.has_scale(name),
-    refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
-    fill: fill::SCALE,
-};
-
-/// A clip's pattern: a pattern the song has.
-const CLIP_PATTERN: Lookup = Lookup {
-    blank: Blank::Refused,
-    has: |song, name| song.has_pattern(name),
-    refusal: errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-    fill: fill::NAME,
-};
-
-/// A clip's grab track: a track the song has.
-const GRAB_TRACK: Lookup = Lookup {
-    blank: Blank::Refused,
-    has: |song, name| song.has_track(name),
-    refusal: errors::ERR_NO_GRAB_TRACK,
-    fill: fill::NAME,
-};
-
-/// A song's groove: a groove the set has.
-const SONG_GROOVE: Lookup = Lookup {
-    blank: Blank::Refused,
-    has: |song, name| song.has_groove(name),
-    refusal: errors::ERR_SONG_NO_SUCH_GROOVE,
-    fill: fill::NAME,
-};
-
-/// A song's preview instrument: blank, or a track the song has.
-const PREVIEW_INSTRUMENT: Lookup = Lookup {
-    blank: Blank::Allowed,
-    has: |song, name| song.has_track(name),
-    refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
-    fill: fill::NAME,
-};
-
-/// A value as the only field of a refusal.
-fn as_value_of(value: &Data) -> Vec<(&'static str, TemplateValue)> {
-    vec![(file_format::StatementPart::VALUE, TemplateValue::from(value))]
+/// A number written like 2 or 1/8, such as a song's tempo.
+pub(crate) fn check_number(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    number(value).map(drop)
 }
 
-/// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
-fn pattern_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
-    let Some(names) = names_in(value).filter(|names| !names.is_empty()) else {
-        return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
-    };
-    let Some(song) = context else { return Ok(()) };
-    if let Some(missing) = names.iter().find(|name| !song.has_pattern(name)) {
-        return refused(
-            errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
-            &[(file_format::FileLayout::NAME, (*missing).into())],
-        );
-    }
-    let first_kind = names.first().and_then(|name| song.pattern_kind(name));
-    if names.iter().any(|name| song.pattern_kind(name) != first_kind) {
-        return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
-    }
+/// A time setting, bars or a length, such as an Arp's step.
+pub(crate) fn check_time_length(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    time_length(value).map(drop)
+}
+
+/// Settings kept as their data, such as a clip's built-in generators' or a Musician's by section: a map.
+pub(crate) fn check_settings_map(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))
+}
+
+/// Any value, such as the Generators page's order, which the set keeps as it is.
+pub(crate) fn accept_anything(
+    _value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
     Ok(())
 }
 
 /// A chain's generators: names, each a generator the set has.
-fn chain_names(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
-    let Some(names) = names_in(value) else {
+pub(crate) fn check_chain_names(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let Some(chain) = names_in(value) else {
         return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
     };
-    match names.into_iter().find(|name| !named_in(context, |set| set.has_generator_named(name))) {
+    match chain.into_iter().find(|name| !named_in(names, |set| set.has_generator_named(name))) {
         Some(missing) => refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, missing.into())]),
         None => Ok(()),
     }
 }
 
 /// A groove chosen: blank, off, or a groove the song has.
-fn groove_choice(value: &Data, context: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+pub(crate) fn check_groove_choice(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
     match value {
         Data::Null | Data::Bool(false) => Ok(()),
-        Data::Text(name) if named_in(context, |song| song.has_groove(name)) => Ok(()),
+        Data::Text(name) if named_in(names, |song| song.has_groove(name)) => Ok(()),
         Data::Text(_) => {
             refused(errors::ERR_NO_SUCH_GROOVE, &[(fill::NAME, TemplateValue::from(value))])
         }
         _ => refused(errors::ERR_GROOVE_NOT_NAME_OR_FALSE, &as_value_of(value)),
     }
-}
-
-/// The draws a pattern or clip resets: names of draws.
-fn reset_draws(value: &Data) -> Result<(), RefusalWithNearest> {
-    let fits = names_in(value)
-        .is_some_and(|names| names.iter().all(|name| file_format::DRAW_NAMES.contains(name)));
-    refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
-        vec![
-            (problem_keys::NAMES, listed(file_format::DRAW_NAMES).into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
-
-/// A chord progression's chords: a count within its bounds, each a degree within its bounds.
-fn progression_chords(value: &Data) -> Result<(), RefusalWithNearest> {
-    let counts = limits::MIN_PROGRESSION_CHORDS as usize..=limits::MAX_PROGRESSION_CHORDS as usize;
-    let degrees = limits::MIN_PROGRESSION_DEGREE as i128..=limits::MAX_PROGRESSION_DEGREE as i128;
-    let is_degree = |degree: &Data| degree.as_whole().is_some_and(|whole| degrees.contains(&whole));
-    let fits = value
-        .as_list()
-        .is_some_and(|chords| counts.contains(&chords.len()) && chords.iter().all(is_degree));
-    refused_unless(fits, errors::ERR_BAD_PROGRESSION_CHORDS, || {
-        vec![
-            (fill::MOST, limits::MAX_PROGRESSION_CHORDS.into()),
-            (fill::LOWEST, limits::MIN_PROGRESSION_DEGREE.into()),
-            (fill::HIGHEST, limits::MAX_PROGRESSION_DEGREE.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
-}
-
-/// A chord progression's row: each value blank or one of those the row allows, given as the check's arguments.
-fn progression_row(arguments: &[Plain], value: &Data) -> Result<(), RefusalWithNearest> {
-    let allowed: Vec<Data> = arguments.iter().map(plain_data).collect();
-    let fits = value
-        .as_list()
-        .is_some_and(|values| values.iter().all(|item| item.is_null() || allowed.contains(item)));
-    refused_unless(fits, errors::ERR_BAD_PROGRESSION_ROW, || as_value_of(value))
-}
-
-/// A chord's tensions: at least one, each a tension known by name, none twice.
-fn is_tensions(item: &Data) -> bool {
-    let Some(tensions) = item.as_list() else {
-        return false;
-    };
-    let mut seen: Vec<&Data> = Vec::new();
-    for tension in tensions {
-        let known = tension
-            .as_str()
-            .is_some_and(|name| file_format::TENSIONS.iter().any(|(known, _)| *known == name));
-        if seen.contains(&tension) || !known {
-            return false;
-        }
-        seen.push(tension);
-    }
-    !tensions.is_empty()
-}
-
-/// A chord progression's tensions row: each value blank or a chord's tensions.
-fn progression_tensions(value: &Data) -> Result<(), RefusalWithNearest> {
-    let fits = value
-        .as_list()
-        .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
-    refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || as_value_of(value))
-}
-
-/// An Accompaniment's bar: at least one stroke, each a stroke known by name.
-fn guitar_bar(value: &Data) -> Result<(), RefusalWithNearest> {
-    let is_stroke =
-        |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
-    let fits =
-        value.as_list().is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
-    refused_unless(fits, errors::ERR_BAD_GUITAR_BAR, || as_value_of(value))
-}
-
-/// A row of steps on or off, of a count within its bounds.
-fn step_row(value: &Data) -> Result<(), RefusalWithNearest> {
-    let counts = limits::MIN_STEP_ROW as usize..=limits::MAX_STEP_ROW as usize;
-    let fits = value.as_list().is_some_and(|steps| {
-        counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
-    });
-    refused_unless(fits, errors::ERR_BAD_STEP_ROW, || as_value_of(value))
-}
-
-/// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
-fn scale_kind(value: &Data) -> Result<(), RefusalWithNearest> {
-    let member = value.as_written().trim().to_uppercase().replace(' ', "_");
-    let fits = crate::values::scale::ScaleType::named(&member).is_some();
-    refused_unless(fits, errors::ERR_UNKNOWN_SCALE_TYPE, || {
-        vec![
-            (file_format::FileLayout::KIND, TemplateValue::from(value)),
-            (
-                problem_keys::NAMES,
-                crate::values::scale::ScaleType::file_names().join(messages::MSG_LIST_JOIN).into(),
-            ),
-        ]
-    })
-}
-
-/// A Drift's root: a note's name.
-fn drift_root(value: &Data) -> Result<(), RefusalWithNearest> {
-    refused_unless(
-        value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name)),
-        errors::ERR_DRIFT_BAD_ROOT,
-        || {
-            vec![
-                (genres::ROOTS, listed(ROOT_NAMES).into()),
-                (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-            ]
-        },
-    )
-}
-
-/// An Accompaniment's accents: each on or off.
-fn guitar_accents(value: &Data) -> Result<(), RefusalWithNearest> {
-    refused_unless(
-        value
-            .as_list()
-            .is_some_and(|accents| accents.iter().all(|accent| matches!(accent, Data::Bool(_)))),
-        errors::ERR_BAD_GUITAR_ACCENTS,
-        || as_value_of(value),
-    )
-}
-
-/// A scale's root: a note's name.
-fn scale_root(value: &Data) -> Result<(), RefusalWithNearest> {
-    refused_unless(
-        value.as_str().is_some_and(|root| crate::values::note::semitones_above_c(root).is_some()),
-        errors::ERR_EXPECTED_ROOT_NOTE,
-        || vec![(file_format::ScaleWords::ROOT, TemplateValue::from(value))],
-    )
 }

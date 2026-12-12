@@ -5,6 +5,7 @@
 //! File tab, its settings that describe the set apart from the defaults its patterns and clips take. The set stands on
 //! its own, so its rows need nothing around it.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
@@ -13,11 +14,13 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels};
 
 use super::Setlist;
+use crate::constants::characters::VERSION_SEPARATOR;
 use crate::file::constants::file_format::{SetlistWords, STEP_SIZE_CHOICES};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::step_length::StepLengthKind;
@@ -27,13 +30,13 @@ use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 use crate::objects::row_choices::plain_choices;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{MAX_OCTAVE, MAX_STEP_SIZE, MIN_OCTAVE};
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
 
 /// The version of the program that wrote the file.
 pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(
     SetlistWords::VERSION,
     labels::MSG_VERSION_LABEL,
-    CheckedKind::by(Check::Version),
+    CheckedKind::by(check_version),
 );
 pub static TITLE: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::TITLE, labels::MSG_TITLE_LABEL, TypedTextKind)
@@ -97,14 +100,14 @@ pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
 pub static HIDDEN_VISUALIZERS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     SetlistWords::HIDDEN_VISUALIZERS,
     labels::MSG_HIDE_VISUALIZERS_LABEL,
-    CheckedKind::by(Check::Anything),
+    CheckedKind::by(accept_anything),
 )
 .drawn(ControlKind::Chosen);
 /// The Generators page's order, each step a generator's kind and its name, kept as its data.
 pub static GENERATOR_ORDER: Setting<CheckedDataKind> = Setting::optional(
     SetlistWords::GENERATOR_ORDER,
     labels::MSG_GENERATOR_ORDER_LABEL,
-    CheckedDataKind::by(Check::Anything),
+    CheckedDataKind::by(accept_anything),
 );
 /// Whether a save under another name is kept from the set's own file.
 pub static PROTECTED: Setting<FlagKind> =
@@ -191,4 +194,17 @@ fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
 fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
     let choice = |(word, name): &(&str, &str)| ShownChoice::word(word, name.to_string());
     VISUALIZER_NAMES.iter().map(choice).collect()
+}
+
+/// A version's parts, its three whole numbers.
+const VERSION_PARTS: usize = 3;
+
+/// The version that wrote the file: three whole numbers joined by dots.
+fn check_version(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let parts: Option<Vec<&str>> =
+        value.as_str().map(|text| text.split(VERSION_SEPARATOR).collect());
+    let is_part =
+        |part: &&str| !part.is_empty() && part.chars().all(|digit| digit.is_ascii_digit());
+    let fits = parts.is_some_and(|parts| parts.len() == VERSION_PARTS && parts.iter().all(is_part));
+    refused_unless(fits, errors::ERR_SONG_BAD_VERSION, || as_value_of(value))
 }

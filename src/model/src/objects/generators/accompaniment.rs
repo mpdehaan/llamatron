@@ -22,7 +22,7 @@ use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
 use crate::file::constants::file_format::{
-    AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
+    self, AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
     ChordColorWords, SingleNotesWords, StrokeWords, StrumDirectionWords, TuningWords,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
@@ -38,8 +38,9 @@ use crate::schema::tables::limits::{
     MAX_FRET, MAX_GUITAR_STRINGS, MAX_LOOSE_TIMING, MAX_STRUM_FADE, MAX_STRUM_SPREAD,
     MIN_GUITAR_STRINGS,
 };
-use crate::schema::tables::settings::Check;
-use crate::schema::validation::{time_length, BarsOrLength};
+use crate::schema::validation::{
+    as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
+};
 
 pub const MSG_LABEL: &str = "Accompaniment";
 pub const MSG_CAPTION_WORD: &str = "accompaniment";
@@ -244,21 +245,37 @@ pub static DIRECTION: Setting<ChoiceKind<StrumDirection>> = Setting::new(
     ChoiceKind::named(DIRECTION_NAMES),
 );
 /// Its guitar's bar of strokes, by name; written whenever set, the folk strum where left out.
-pub static BAR: Setting<CheckedDataKind> = Setting::optional(
-    AccompanimentWords::BAR,
-    MSG_BAR_LABEL,
-    CheckedDataKind::by(Check::GuitarBar),
-);
+pub static BAR: Setting<CheckedDataKind> =
+    Setting::optional(AccompanimentWords::BAR, MSG_BAR_LABEL, CheckedDataKind::by(check_bar));
+
+/// A bar: at least one stroke, each a stroke known by name.
+fn check_bar(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let is_stroke =
+        |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
+    let fits =
+        value.as_list().is_some_and(|strokes| !strokes.is_empty() && strokes.iter().all(is_stroke));
+    refused_unless(fits, errors::ERR_BAD_GUITAR_BAR, || as_value_of(value))
+}
+
 /// Which of the bar's strokes are accented, one for each stroke; written whenever set. It and the cell are parts of the
 /// bar, edited in the bar's editor, so they take its label.
 pub static ACCENTS: Setting<CheckedDataKind> = Setting::optional(
     AccompanimentWords::ACCENTS,
     MSG_BAR_LABEL,
-    CheckedDataKind::by(Check::GuitarAccents),
+    CheckedDataKind::by(check_accents),
 );
+
+/// A bar's accents: each on or off.
+fn check_accents(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = value
+        .as_list()
+        .is_some_and(|accents| accents.iter().all(|accent| matches!(accent, Data::Bool(_))));
+    refused_unless(fits, errors::ERR_BAD_GUITAR_ACCENTS, || as_value_of(value))
+}
+
 /// How long each stroke of the bar lasts, as written; an eighth where left out.
 pub static CELL: Setting<CheckedKind<WrittenLengthKind>> =
-    Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(Check::TimeLength))
+    Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(check_time_length))
         .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
 pub static TUNING: Setting<ChoiceKind<GuitarTuning>> =

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value held to one of the model's own checks (`validation.rs`), such as a scale's name, a groove, a list of chains
+//! A value held to its setting's own check, declared beside its object, such as a scale's name, a groove, a list of chains
 //! or a shape's length, refused in the check's own words; a check that looks a name up in the set is asked again with
 //! the set once the object is read.
 
@@ -16,8 +16,7 @@ use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
 
-use crate::schema::tables::settings::{Check, Plain};
-use crate::schema::validation::{checked, KnownNames};
+use crate::schema::validation::{Check, KnownNames};
 
 /// A value of a typed kind, held to one of the model's checks.
 pub struct CheckedKind<V> {
@@ -35,7 +34,7 @@ impl<V> Clone for CheckedKind<V> {
 impl<V> Copy for CheckedKind<V> {}
 
 impl<V> CheckedKind<V> {
-    pub const fn by(check: Check) -> CheckedKind<V> {
+    pub(crate) const fn by(check: Check) -> CheckedKind<V> {
         CheckedKind { check, longest: None, value: PhantomData }
     }
 
@@ -59,7 +58,7 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
     }
 
     fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, RefusalWithNearest> {
-        checked(self.check, &[], data, None)?;
+        (self.check)(data, None)?;
         let value = V::from_plain(&PlainValue::of(Some(data)));
         value.ok_or_else(|| RefusalWithNearest::without_nearest(Refusal::wrong_kind()))
     }
@@ -95,20 +94,14 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
 
 /// A value kept as its data, held to one of the model's checks, such as a built-in synth's sound, which no page shows
 /// as one value: it has no plain value, and its object stores it whole.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct CheckedDataKind {
     check: Check,
-    arguments: &'static [Plain],
 }
 
 impl CheckedDataKind {
     pub(crate) const fn by(check: Check) -> CheckedDataKind {
-        CheckedDataKind { check, arguments: &[] }
-    }
-
-    /// Data held to a check that takes the values given, such as a progression's row of the values each chord may name.
-    pub(crate) const fn among(check: Check, arguments: &'static [Plain]) -> CheckedDataKind {
-        CheckedDataKind { check, arguments }
+        CheckedDataKind { check }
     }
 }
 
@@ -126,7 +119,7 @@ impl ValueKind for CheckedDataKind {
 
     /// The data, where the check takes it; otherwise the check's refusal, with the nearest value the check names.
     fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
-        checked(self.check, self.arguments, data, None)?;
+        (self.check)(data, None)?;
         Ok(data.clone())
     }
 
@@ -161,7 +154,7 @@ pub(crate) fn leave_out_unnamed<V>(
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
     let value = key.kind().written(&settings.get(key));
-    if checked(key.kind().check, &[], &value, Some(set)).is_err() {
+    if (key.kind().check)(&value, Some(set)).is_err() {
         settings.leave_out(key);
     }
 }

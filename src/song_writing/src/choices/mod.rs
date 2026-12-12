@@ -31,8 +31,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
-use llamatron_model::schema::tables::settings::Check;
-use llamatron_model::values::scale::ScaleType;
+use llamatron_model::values::scale::{ScaleType, SCALE_TYPE_KIND};
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_strings::labels;
 
@@ -84,11 +83,8 @@ pub(crate) static TEMPO: Setting<WholeKind> = Setting::optional(
     WholeKind::between(MIN_TEMPO, MAX_TEMPO),
 );
 /// The scale the song is played in, by its type's name: any type of seven notes, whatever the subgenre's (SW20).
-pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
-    ChoiceWord::SCALE,
-    labels::MSG_SCALE_LABEL,
-    CheckedKind::by(Check::ScaleKind),
-);
+pub static SCALE: Setting<CheckedKind<String>> =
+    Setting::optional(ChoiceWord::SCALE, labels::MSG_SCALE_LABEL, SCALE_TYPE_KIND);
 /// The shape of the song's Energy.
 pub static ARC: Setting<ChoiceKind<Arc>> =
     Setting::optional(ChoiceWord::ARC, labels::MSG_WIZARD_ARC_LABEL, ChoiceKind::as_written());

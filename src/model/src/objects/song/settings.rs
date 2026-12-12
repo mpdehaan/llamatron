@@ -7,12 +7,14 @@
 
 use std::ops::RangeInclusive;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::rational::Rational;
@@ -33,7 +35,9 @@ use crate::objects::setlist::Setlist;
 use crate::schema::tables::defaults::DEFAULT_TEMPO;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
 use crate::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{
+    as_value_of, check_number, refused_unless, Blank, KnownNames, Lookup,
+};
 
 /// Where a song stands: its set.
 pub struct SongContext<'a> {
@@ -42,25 +46,19 @@ pub struct SongContext<'a> {
 
 /// Its beats a minute, any number a file writes; a page steps it between the tempos it offers.
 pub static TEMPO: Setting<CheckedKind<Rational>> =
-    Setting::new(SongWords::TEMPO, labels::MSG_TEMPO_LABEL, CheckedKind::by(Check::Number))
+    Setting::new(SongWords::TEMPO, labels::MSG_TEMPO_LABEL, CheckedKind::by(check_number))
         .defaulting_to(|| Rational::whole(DEFAULT_TEMPO.into()))
         .drawn(ControlKind::Stepped)
         .shown_as(Format::filled(marks::MSG_TEMPO_SHOWN, fill::TEMPO));
 /// The scale it plays in; none where it is left out.
-pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
-    SongWords::SCALE,
-    labels::MSG_SCALE_LABEL,
-    CheckedKind::by(Check::SongScaleName),
-)
-.drawn(ControlKind::Chosen);
+pub static SCALE: Setting<CheckedKind<String>> =
+    Setting::optional(SongWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
+        .drawn(ControlKind::Chosen);
 /// The groove it plays with; no groove where it is left out.
-pub static GROOVE: Setting<CheckedKind<String>> = Setting::new(
-    SongWords::GROOVE,
-    labels::MSG_GROOVE_LABEL,
-    CheckedKind::by(Check::SongGrooveName),
-)
-.defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
-.drawn(ControlKind::Chosen);
+pub static GROOVE: Setting<CheckedKind<String>> =
+    Setting::new(SongWords::GROOVE, labels::MSG_GROOVE_LABEL, CheckedKind::by(check_groove))
+        .defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
+        .drawn(ControlKind::Chosen);
 /// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
 pub static GENRE: Setting<TypedTextKind> =
     Setting::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
@@ -87,14 +85,14 @@ pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
 pub static PREVIEW_INSTRUMENT: Setting<CheckedKind<String>> = Setting::optional(
     SongWords::PREVIEW_INSTRUMENT,
     labels::MSG_PREVIEW_INSTRUMENT_LABEL,
-    CheckedKind::by(Check::PreviewInstrument),
+    CheckedKind::by(check_preview_instrument),
 )
 .drawn(ControlKind::Chosen);
 /// The choices the song wizard made it with, kept as their data.
 pub static WIZARD: Setting<CheckedDataKind> = Setting::optional(
     SongWords::WIZARD,
     labels::MSG_WIZARD_CHOICES_LABEL,
-    CheckedDataKind::by(Check::WizardChoices),
+    CheckedDataKind::by(check_wizard),
 );
 
 impl HasSettings for Song {
@@ -188,4 +186,46 @@ fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
 /// The song's tracks, in the file's order.
 fn tracks(song: &Song, _around: &SongContext<'_>) -> Vec<ShownChoice> {
     plain_choices(&song.track_names())
+}
+
+/// A song's scale: blank, or a scale the set has.
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Allowed,
+        has: |set, name| set.has_scale(name),
+        refusal: errors::ERR_SONG_NO_SUCH_SCALE,
+        fill: fill::SCALE,
+    };
+    lookup.check(value, names)
+}
+
+/// A song's groove: a groove the set has.
+fn check_groove(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Refused,
+        has: |set, name| set.has_groove(name),
+        refusal: errors::ERR_SONG_NO_SUCH_GROOVE,
+        fill: fill::NAME,
+    };
+    lookup.check(value, names)
+}
+
+/// A song's preview instrument: blank, or a track the song has.
+fn check_preview_instrument(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Allowed,
+        has: |song, name| song.has_track(name),
+        refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
+        fill: fill::NAME,
+    };
+    lookup.check(value, names)
+}
+
+/// The wizard's choices: blank, or a map of them.
+fn check_wizard(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = matches!(value, Data::Null | Data::Map(_));
+    refused_unless(fits, errors::ERR_SONG_BAD_WIZARD, || as_value_of(value))
 }

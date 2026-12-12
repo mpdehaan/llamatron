@@ -3,13 +3,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rows a pattern has: how each keeps and writes its steps, and what the pattern editor says of each.
 
+use llamatron_core::data::Data;
 use llamatron_midi::{MAX_CC_VALUE, MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_music_theory::constants::scales;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::schema::tables::settings::Plain;
 use crate::schema::tables::{defaults, limits};
+
+/// A value written in a table, such as a row's default or one of its choices: text, a whole number, or a list of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Plain {
+    Text(&'static str),
+    Whole(i64),
+    Flag(bool),
+    Null,
+    List(&'static [Plain]),
+}
+
+/// A plain value as data.
+pub fn plain_data(plain: &Plain) -> Data {
+    match plain {
+        Plain::Text(text) => Data::text(text),
+        Plain::Whole(whole) => Data::whole(*whole),
+        Plain::Flag(flag) => Data::Bool(*flag),
+        Plain::Null => Data::Null,
+        Plain::List(items) => Data::List(items.iter().map(plain_data).collect()),
+    }
+}
 
 /// How a pattern keeps and writes a row's steps.
 #[derive(Clone, Copy, Debug, PartialEq)]

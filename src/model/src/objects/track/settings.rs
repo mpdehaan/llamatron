@@ -32,7 +32,7 @@ use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::tables::limits::{
     CC_LANES, MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
 };
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{check_chain_names, check_groove_choice, check_settings_map};
 
 /// Where a track stands: its song, which holds the instrument it may play through from another track.
 pub struct TrackContext<'a> {
@@ -78,7 +78,7 @@ pub static CC: Setting<OptionalListKind<WholeKind>> = Setting::new(
 pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     TrackWords::GROOVE,
     labels::MSG_GROOVE_LABEL,
-    CheckedKind::by(Check::GrooveChoice),
+    CheckedKind::by(check_groove_choice),
 )
 .drawn(ControlKind::Chosen);
 /// What a step with no velocity typed plays at; its instrument's where it is left out.
@@ -107,14 +107,14 @@ pub static VELOCITY: Setting<WholeKind> = Setting::new(
 pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     TrackWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(Check::ChainNames),
+    CheckedKind::by(check_chain_names),
 )
 .drawn(ControlKind::OwnEditor);
 /// The settings of the generators built into it, by kind, kept as their data.
 pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     TrackWords::BUILT_IN,
     labels::MSG_BUILT_INS_LABEL,
-    CheckedDataKind::by(Check::BuiltIns),
+    CheckedDataKind::by(check_settings_map),
 );
 
 /// One end of the octaves notes may reach, shown as the set numbers octaves, the octave given where it is left out, such

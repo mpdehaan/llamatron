@@ -10,22 +10,26 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_VELOCITY;
-use llamatron_strings::labels;
+use llamatron_strings::shown::listed;
+use llamatron_strings::{errors, labels, TemplateValue};
 
-use crate::file::constants::file_format::{ClipSlotWords, DriftDirection};
+use crate::file::constants::file_format::{ClipSlotWords, DriftDirection, StatementPart};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::drifted_value::DriftedValue;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, EVERY, RESTART,
 };
+use crate::schema::tables::constants::genres;
 use crate::schema::tables::limits::{
     MAX_DRIFT_DEGREE, MAX_DRIFT_STEPS, MAX_PERCENT, MAX_PROBABILITY, MIN_PROBABILITY,
 };
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
+use crate::values::tables::note::ROOT_NAMES;
 
 pub const MSG_LABEL: &str = "Drift";
 pub const MSG_CAPTION_WORD: &str = "drift";
@@ -119,8 +123,14 @@ pub static DEGREE_RANDOM: DriftVersions<WholeKind> = DriftVersions::of(
 pub static SCALE: DriftVersions<CheckedKind<String>> = DriftVersions::of(
     [generators::A_SCALE, generators::B_SCALE],
     labels::MSG_DRIFT_SCALE_LABEL,
-    CheckedKind::by(Check::DriftScaleName),
+    CheckedKind::by(check_scale),
 );
+
+/// A scale drifted to: a scale type's name, not blank.
+fn check_scale(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = value.as_str().is_some_and(|name| !name.is_empty());
+    refused_unless(fits, errors::ERR_DRIFT_BAD_SCALE, || as_value_of(value))
+}
 pub static SCALE_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_SCALE_PROBABILITY, generators::B_SCALE_PROBABILITY],
     labels::MSG_DRIFT_SCALE_PROBABILITY_LABEL,
@@ -129,8 +139,19 @@ pub static SCALE_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
 pub static ROOT: DriftVersions<CheckedKind<String>> = DriftVersions::of(
     [generators::A_ROOT, generators::B_ROOT],
     labels::MSG_DRIFT_ROOT_LABEL,
-    CheckedKind::by(Check::DriftRoot),
+    CheckedKind::by(check_root),
 );
+
+/// A root drifted to: a note's name.
+fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name));
+    refused_unless(fits, errors::ERR_DRIFT_BAD_ROOT, || {
+        vec![
+            (genres::ROOTS, listed(ROOT_NAMES).into()),
+            (StatementPart::VALUE, TemplateValue::from(value)),
+        ]
+    })
+}
 pub static ROOT_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_ROOT_PROBABILITY, generators::B_ROOT_PROBABILITY],
     labels::MSG_DRIFT_ROOT_PROBABILITY_LABEL,

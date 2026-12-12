@@ -5,6 +5,7 @@
 //! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
 //! clip holds the scene's loudness, shapes, chains and draws started again under the same words, through these.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
@@ -18,17 +19,20 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::rational::Rational;
+use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages, named};
+use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 
 use super::Scene;
+use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    SceneWords, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES,
+    SceneWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -46,7 +50,9 @@ use crate::schema::tables::limits::{
     MAX_VELOCITY_PERCENT, MIN_ARTICULATE, MIN_RAMP_BARS, MIN_SCENE_REPEAT, MIN_TEMPO_PERCENT,
     MIN_VELOCITY_PERCENT,
 };
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{
+    check_chain_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
+};
 
 /// Where a scene stands: its set and its song.
 pub struct SceneContext<'a> {
@@ -86,16 +92,24 @@ pub static LAUNCH_TOGETHER: Setting<FlagKind> =
     Setting::new(SceneWords::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, FlagKind)
         .defaulting_to(true)
         .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
-pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
-    SceneWords::SCALE,
-    labels::MSG_SCALE_LABEL,
-    CheckedKind::by(Check::SceneScaleName),
-)
-.drawn(ControlKind::Picked);
+pub static SCALE: Setting<CheckedKind<String>> =
+    Setting::optional(SceneWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
+        .drawn(ControlKind::Picked);
+
+/// A scene's scale: blank, or a scale the song has.
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Allowed,
+        has: |song, name| song.has_scale(name),
+        refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
+        fill: fill::SCALE,
+    };
+    lookup.check(value, names)
+}
 pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     SceneWords::GROOVE,
     labels::MSG_GROOVE_LABEL,
-    CheckedKind::by(Check::GrooveChoice),
+    CheckedKind::by(check_groove_choice),
 )
 .drawn(ControlKind::Chosen);
 pub static TEMPO: Setting<ExactKind> = tempo(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL);
@@ -116,13 +130,28 @@ pub static TEMPO_OUT: RampSettings<ExactKind> = RampSettings {
 pub static RESET_DRAWS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     SceneWords::RESET_DRAWS,
     labels::MSG_RESET_DRAWS_TAB,
-    CheckedKind::by(Check::ResetDraws),
+    CheckedKind::by(check_reset_draws),
 )
 .drawn(ControlKind::MultiPicker);
+
+/// The draws a scene resets: names of draws.
+fn check_reset_draws(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let fits =
+        names_in(value).is_some_and(|names| names.iter().all(|name| DRAW_NAMES.contains(name)));
+    refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
+        vec![
+            (problem_keys::NAMES, listed(DRAW_NAMES).into()),
+            (StatementPart::VALUE, TemplateValue::from(value)),
+        ]
+    })
+}
 pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     SceneWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(Check::ChainNames),
+    CheckedKind::by(check_chain_names),
 )
 .drawn(ControlKind::OwnEditor);
 pub static VELOCITY: Setting<WholeKind> =

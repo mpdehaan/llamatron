@@ -4,9 +4,16 @@
 //! Scales and the scale types llamatron names: a scale runs upward from its root, and
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_strings::spoken::as_words;
+use llamatron_strings::{errors, messages, TemplateValue};
 
+use crate::constants::problem_keys;
+use crate::file::constants::file_format;
 use crate::fundamentals::tables::enums::{ScaleTypeEntry, SCALE_TYPES};
+use crate::kinds::checked::CheckedKind;
+use crate::schema::validation::{refused_unless, KnownNames};
 use crate::values::note::Note;
 
 /// A scale type, by the member it is.
@@ -57,6 +64,23 @@ impl ScaleType {
     pub fn has_minor_third(&self) -> bool {
         self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD_HALF_STEPS)
     }
+}
+
+/// A setting holding a scale type by name, such as a scale's type or the wizard's scale.
+pub const SCALE_TYPE_KIND: CheckedKind<String> = CheckedKind::by(check_scale_type);
+
+/// A scale type's name, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.
+fn check_scale_type(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let member = value.as_written().trim().to_uppercase().replace(' ', "_");
+    refused_unless(ScaleType::named(&member).is_some(), errors::ERR_UNKNOWN_SCALE_TYPE, || {
+        vec![
+            (file_format::FileLayout::KIND, TemplateValue::from(value)),
+            (problem_keys::NAMES, ScaleType::file_names().join(messages::MSG_LIST_JOIN).into()),
+        ]
+    })
 }
 
 /// The notes of a seven-note scale, the place of the third degree among them, and a minor third in half steps.

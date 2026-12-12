@@ -23,8 +23,8 @@ use crate::file::constants::file_format::{
     STATEMENT_OF_ROW, TENSIONS, VALUE_NAMES,
 };
 use crate::schema::tables::limits::{INVERSIONS, MAX_GATE, MAX_STATEMENT_NUMBER, MIN_DEGREE};
-use crate::schema::tables::pattern_rows::described;
-use crate::schema::validation::{plain_data, positive_length, written_length};
+use crate::schema::tables::pattern_rows::{described, plain_data};
+use crate::schema::validation::{positive_length, written_length};
 use crate::values::scale::ScaleType;
 
 /// The part of a statement a row holds that is a number or a draw's name, rather than a choice.

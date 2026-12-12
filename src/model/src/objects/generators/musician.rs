@@ -34,7 +34,7 @@ use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
 };
 use crate::schema::tables::limits::{MAX_LOOSENESS, MAX_LOUDNESS};
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::check_settings_map;
 
 pub const MSG_LABEL: &str = "Musician";
 pub const MSG_CAPTION_WORD: &str = "musician";
@@ -97,7 +97,7 @@ pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
 pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
     generators::BY_SECTION,
     MSG_SECTIONS_CAPTION,
-    CheckedDataKind::by(Check::MusicianBySection),
+    CheckedDataKind::by(check_settings_map),
 );
 /// Whether it plays in a kind of section; it plays where left out.
 pub static PLAYS: Setting<FlagKind> =

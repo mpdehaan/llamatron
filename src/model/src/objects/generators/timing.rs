@@ -9,9 +9,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
+use llamatron_strings::errors;
 
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
@@ -19,9 +20,13 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
-use crate::schema::tables::limits::{MAX_SHORTEN, MAX_TIMING_AMOUNT, MIN_SHORTEN};
-use crate::schema::tables::settings::Check;
-use crate::schema::validation::{number, time_length, BarsOrLength};
+use crate::schema::tables::limits::{
+    MAX_SHORTEN, MAX_STEP_ROW, MAX_TIMING_AMOUNT, MIN_SHORTEN, MIN_STEP_ROW,
+};
+use crate::schema::validation::{
+    as_value_of, check_number, check_time_length, number, refused_unless, time_length,
+    BarsOrLength, KnownNames,
+};
 
 pub const MSG_LABEL: &str = "Timing";
 pub const MSG_CAPTION_WORD: &str = "timing";
@@ -109,12 +114,21 @@ impl TimingPart {
 
 /// A row of steps, each lit or not, held to the step row's check; left out, none lit.
 const fn steps_of(name: &'static str, label: &'static str) -> Setting<CheckedDataKind> {
-    Setting::optional(name, label, CheckedDataKind::by(Check::StepRow))
+    Setting::optional(name, label, CheckedDataKind::by(check_step_row))
+}
+
+/// A row of steps on or off, of a count within its bounds.
+fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let counts = MIN_STEP_ROW as usize..=MAX_STEP_ROW as usize;
+    let fits = value.as_list().is_some_and(|steps| {
+        counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
+    });
+    refused_unless(fits, errors::ERR_BAD_STEP_ROW, || as_value_of(value))
 }
 
 /// The length each step of a row lasts, as the file writes a length, such as 1/8; left out, the pattern's step.
 const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind<String>> {
-    Setting::optional(name, label, CheckedKind::by(Check::TimeLength))
+    Setting::optional(name, label, CheckedKind::by(check_time_length))
 }
 
 /// How many percent of its step a lit step changes a note by, between its limits.
@@ -163,7 +177,7 @@ pub static GLIDE_STEP: Setting<CheckedKind<String>> =
     step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
 pub(crate) static GLIDE_AMOUNT: Setting<CheckedKind<String>> =
-    Setting::new(generators::GLIDE_AMOUNT, MSG_GLIDE_AMOUNT_LABEL, CheckedKind::by(Check::Glide))
+    Setting::new(generators::GLIDE_AMOUNT, MSG_GLIDE_AMOUNT_LABEL, CheckedKind::by(check_number))
         .defaulting_to(default_glide_amount);
 
 fn default_glide_amount() -> String {

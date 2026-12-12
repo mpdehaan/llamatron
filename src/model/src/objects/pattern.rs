@@ -33,9 +33,8 @@ pub use crate::objects::pattern_settings::{
 use crate::objects::step_checks::taken_step_at;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
-use crate::schema::tables::pattern_rows::{described, RowStorage};
-use crate::schema::tables::settings::Plain;
-use crate::schema::validation::{fraction_data, plain_data};
+use crate::schema::tables::pattern_rows::{described, plain_data, Plain, RowStorage};
+use crate::schema::validation::fraction_data;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {

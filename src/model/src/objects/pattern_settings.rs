@@ -5,10 +5,12 @@
 //! an entered note reaches, its type (the track's own setting: notes, one drum or a kit), the order its steps play in, its group, and the scale
 //! length it is written for.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, labels, messages};
 
@@ -19,7 +21,7 @@ use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAME
 use crate::objects::pattern::Pattern;
 use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{time_signature, KnownNames};
 use crate::values::time_signature::TimeSignature;
 
 /// How long each step is; the set's step size plays where it is left out.
@@ -32,7 +34,7 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::optional(
 pub static TIME_SIGNATURE: Setting<CheckedKind<TimeSignature>> = Setting::optional(
     PatternWords::TIME_SIGNATURE,
     labels::MSG_TIME_SIGNATURE_LABEL,
-    CheckedKind::by(Check::TimeSignature),
+    CheckedKind::by(check_time_signature),
 );
 /// How far the cursor moves after a note is entered; the song's plays where it is left out.
 pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(
@@ -68,4 +70,12 @@ pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
         ObjectSetting::of(&GROUP),
         ObjectSetting::of(&SCALE_LENGTH),
     ])
+}
+
+/// A time signature written like 6/8.
+fn check_time_signature(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    time_signature(value).map(drop)
 }

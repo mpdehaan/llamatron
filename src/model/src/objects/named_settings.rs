@@ -4,15 +4,17 @@
 //! The settings of a scale and of a groove, each declared once, and where they stand in the file's order: a scale's
 //! root among the note names and its type among the scale types, a groove's cells and how long each is.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, labels, legends};
+use llamatron_strings::{errors, labels, legends, TemplateValue};
 
 use crate::file::constants::file_format::{GrooveWords, ScaleWords};
 use crate::kinds::checked::CheckedKind;
@@ -21,8 +23,9 @@ use crate::objects::row_choices::{choice_of, ChoiceNaming};
 use crate::schema::tables::limits::{
     MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_AMOUNT, MIN_GROOVE_CELLS,
 };
-use crate::schema::tables::settings::Check;
-use crate::values::scale::ScaleType;
+use crate::schema::validation::{refused_unless, KnownNames};
+use crate::values::note::semitones_above_c;
+use crate::values::scale::{ScaleType, SCALE_TYPE_KIND};
 use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
 /// How long a groove's cell is where the groove leaves it out.
@@ -33,11 +36,11 @@ const CELL_LENGTHS: &[&str] = &["1/32", DEFAULT_CELL_LENGTH, "1/8", "1/4"];
 
 /// A scale's root: a note's name. A scale is never without it, so it is written whenever set.
 pub static ROOT: Setting<CheckedKind<String>> =
-    Setting::optional(ScaleWords::ROOT, labels::MSG_ROOT_LABEL, CheckedKind::by(Check::ScaleRoot))
+    Setting::optional(ScaleWords::ROOT, labels::MSG_ROOT_LABEL, CheckedKind::by(check_root))
         .drawn(ControlKind::Chosen);
 /// A scale's type, by its name in the file. A scale is never without it, so it is written whenever set.
 pub static KIND: Setting<CheckedKind<String>> =
-    Setting::optional(ScaleWords::TYPE, labels::MSG_KIND_LABEL, CheckedKind::by(Check::ScaleKind))
+    Setting::optional(ScaleWords::TYPE, labels::MSG_KIND_LABEL, SCALE_TYPE_KIND)
         .drawn(ControlKind::Chosen);
 /// A groove's cells, each moving its step by a share of the cell in percent.
 pub static CELLS: Setting<WholeListKind> = Setting::optional(
@@ -84,4 +87,13 @@ fn root_names(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
 fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
     let kinds = ScaleType::file_names();
     kinds.iter().map(|kind| choice_of(kind, ChoiceNaming::Words)).collect()
+}
+
+/// A scale's root: a note's name.
+fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    refused_unless(
+        value.as_str().is_some_and(|root| semitones_above_c(root).is_some()),
+        errors::ERR_EXPECTED_ROOT_NOTE,
+        || vec![(ScaleWords::ROOT, TemplateValue::from(value))],
+    )
 }

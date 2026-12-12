@@ -15,14 +15,16 @@ use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
-use llamatron_strings::{errors, labels};
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, labels, TemplateValue};
 
 use crate::file::constants::file_format::{
-    Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
-    SetSectionWords, TrackWords,
+    self, Accidental, ChordQualityWords, ChordSymbol, NamedProgressionWords, PatternRowWords,
+    SetSectionWords, StatementPart, TrackWords,
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
@@ -31,8 +33,12 @@ use crate::objects::generators::{
     RESTART,
 };
 use crate::objects::track::settings::octave;
-use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use crate::schema::tables::settings::{Check, Plain};
+use crate::schema::tables::limits::{
+    MAX_OCTAVE, MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_OCTAVE, MIN_PROGRESSION_CHORDS,
+    MIN_PROGRESSION_DEGREE,
+};
+use crate::schema::tables::pattern_rows::{plain_data, Plain};
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = "chords";
@@ -231,37 +237,96 @@ pub static MODE: Setting<ChoiceKind<ChordsMode, NamedWords>> =
         .defaulting_to(ChordsMode::Voicing);
 /// Its progression's chords, by degree; left out, the first degree alone.
 pub static PROGRESSION: Setting<CheckedDataKind> =
-    Setting::optional(generators::CHORDS, MSG_LABEL, CheckedDataKind::by(Check::ProgressionChords));
+    Setting::optional(generators::CHORDS, MSG_LABEL, CheckedDataKind::by(check_progression));
 /// Each chord's accidental, blank for a chord with none; left out, none.
 pub static ACCIDENTALS: Setting<CheckedDataKind> = Setting::optional(
     generators::ACCIDENTALS,
     labels::MSG_PROGRESSION_ACCIDENTAL_ROW_LABEL,
-    CheckedDataKind::among(Check::ProgressionRow, ACCIDENTAL_VALUES),
+    CheckedDataKind::by(|value, _| check_row(ACCIDENTAL_VALUES, value)),
 );
 /// Each chord's inversion, blank for a chord with none; left out, none.
 pub static INVERSIONS: Setting<CheckedDataKind> = Setting::optional(
     generators::INVERSIONS,
     labels::MSG_INVERSION_ROW_LABEL,
-    CheckedDataKind::among(Check::ProgressionRow, INVERSION_VALUES),
+    CheckedDataKind::by(|value, _| check_row(INVERSION_VALUES, value)),
 );
 /// Each chord's scale type, blank for a chord with none; left out, none.
 pub static SCALES: Setting<CheckedDataKind> = Setting::optional(
     SetSectionWords::SCALES,
     labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
-    CheckedDataKind::among(Check::ProgressionRow, SCALE_VALUES),
+    CheckedDataKind::by(|value, _| check_row(SCALE_VALUES, value)),
 );
 /// Each chord's quality, blank for a chord with none; left out, none.
 pub static QUALITIES: Setting<CheckedDataKind> = Setting::optional(
     generators::QUALITIES,
     labels::MSG_PROGRESSION_QUALITY_ROW_LABEL,
-    CheckedDataKind::among(Check::ProgressionRow, QUALITY_VALUES),
+    CheckedDataKind::by(|value, _| check_row(QUALITY_VALUES, value)),
 );
 /// Each chord's tensions, by name, blank for a chord with none; left out, none.
 pub static TENSIONS: Setting<CheckedDataKind> = Setting::optional(
     generators::TENSIONS,
     labels::MSG_PROGRESSION_TENSIONS_ROW_LABEL,
-    CheckedDataKind::by(Check::TensionsRow),
+    CheckedDataKind::by(check_tensions_row),
 );
+
+/// The progression's chords: a count within its bounds, each a degree within its bounds.
+fn check_progression(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let counts = MIN_PROGRESSION_CHORDS as usize..=MAX_PROGRESSION_CHORDS as usize;
+    let degrees = MIN_PROGRESSION_DEGREE as i128..=MAX_PROGRESSION_DEGREE as i128;
+    let is_degree = |degree: &Data| degree.as_whole().is_some_and(|whole| degrees.contains(&whole));
+    let fits = value
+        .as_list()
+        .is_some_and(|chords| counts.contains(&chords.len()) && chords.iter().all(is_degree));
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_CHORDS, || {
+        vec![
+            (fill::MOST, MAX_PROGRESSION_CHORDS.into()),
+            (fill::LOWEST, MIN_PROGRESSION_DEGREE.into()),
+            (fill::HIGHEST, MAX_PROGRESSION_DEGREE.into()),
+            (StatementPart::VALUE, TemplateValue::from(value)),
+        ]
+    })
+}
+
+/// A row of the progression: each chord's value blank or one of those the row allows.
+fn check_row(allowed: &[Plain], value: &Data) -> Result<(), RefusalWithNearest> {
+    let allowed: Vec<Data> = allowed.iter().map(plain_data).collect();
+    let fits = value
+        .as_list()
+        .is_some_and(|values| values.iter().all(|item| item.is_null() || allowed.contains(item)));
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_ROW, || as_value_of(value))
+}
+
+/// A chord's tensions: at least one, each a tension known by name, none twice.
+fn is_tensions(item: &Data) -> bool {
+    let Some(tensions) = item.as_list() else {
+        return false;
+    };
+    let mut seen: Vec<&Data> = Vec::new();
+    for tension in tensions {
+        let known = tension
+            .as_str()
+            .is_some_and(|name| file_format::TENSIONS.iter().any(|(known, _)| *known == name));
+        if seen.contains(&tension) || !known {
+            return false;
+        }
+        seen.push(tension);
+    }
+    !tensions.is_empty()
+}
+
+/// The tensions row: each chord's value blank or a chord's tensions.
+fn check_tensions_row(
+    value: &Data,
+    _names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let fits = value
+        .as_list()
+        .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
+    refused_unless(fits, errors::ERR_BAD_PROGRESSION_TENSIONS, || as_value_of(value))
+}
 /// The chord an Auto chord builds on each note, each shown by its name; from the scale where left out.
 pub static AUTO_CHORD: Setting<ChoiceKind<AutoChordKind>> =
     Setting::new(PatternRowWords::CHORD, MSG_CHORD_LABEL, ChoiceKind::named(AUTO_CHORD_NAMES));

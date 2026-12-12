@@ -37,8 +37,7 @@ use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::rename::Rename;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
-use crate::schema::tables::settings::Check;
-use crate::schema::validation::BarsOrLength;
+use crate::schema::validation::{check_time_length, BarsOrLength};
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
 /// written on; left out of the file unless set.
@@ -55,7 +54,7 @@ pub static RESTART: Setting<ChoiceKind<GeneratorRestart>> = Setting::new(
 pub static EVERY: Setting<CheckedKind<WrittenLengthKind>> = Setting::optional(
     generators::EVERY,
     labels::MSG_EVERY_LABEL,
-    CheckedKind::by(Check::TimeLength),
+    CheckedKind::by(check_time_length),
 );
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: Setting<TypedTextKind> =

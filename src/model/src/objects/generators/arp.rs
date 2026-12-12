@@ -22,7 +22,7 @@ use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::schema::tables::limits::MAX_OCTAVE_RANGE;
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::check_time_length;
 
 pub const MSG_LABEL: &str = "Arpeggiator";
 pub const MSG_CAPTION_WORD: &str = "arpeggiator";
@@ -86,7 +86,7 @@ pub const MOST_OFFSET: i64 = 24;
 
 /// The step each note lasts, written as the file writes a length, such as 1/16; left out, the pattern's step.
 pub static STEP: Setting<CheckedKind<String>> =
-    Setting::optional(generators::STEP, MSG_STEP_LABEL, CheckedKind::by(Check::TimeLength));
+    Setting::optional(generators::STEP, MSG_STEP_LABEL, CheckedKind::by(check_time_length));
 /// The order it plays a chord's notes in, each shown as the file writes it; up where left out.
 pub static ORDER: Setting<ChoiceKind<ArpOrder>> =
     Setting::new(generators::ORDER, MSG_ORDER_LABEL, ChoiceKind::named(&[]));

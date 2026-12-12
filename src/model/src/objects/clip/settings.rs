@@ -6,6 +6,7 @@
 //! clip's loudness, its shapes, its chains and the draws it starts again are the scene's settings, written under the
 //! same words.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
@@ -14,13 +15,15 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::{errors, labels, marks, messages};
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, labels, marks, messages, TemplateValue};
 
 use super::ClipSlot;
-use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
+use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::morph_style::MorphStyle;
@@ -40,7 +43,9 @@ use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::defaults::DEFAULT_REPEAT;
 use crate::schema::tables::limits::{MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT};
-use crate::schema::tables::settings::Check;
+use crate::schema::validation::{
+    as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
+};
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
 pub struct ClipContext<'a> {
@@ -54,13 +59,13 @@ pub struct ClipContext<'a> {
 pub static NAME: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::NAME,
     labels::MSG_NAME_LABEL,
-    CheckedKind::by(Check::Name).at_most(MAX_CLIP_NAME_LENGTH as usize),
+    CheckedKind::by(check_name).at_most(MAX_CLIP_NAME_LENGTH as usize),
 );
 /// The patterns it plays, in order, all of one kind; never none.
 pub static PATTERNS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     ClipSlotWords::PATTERNS,
     labels::MSG_PATTERNS_LABEL,
-    CheckedKind::by(Check::PatternNames),
+    CheckedKind::by(check_patterns),
 );
 pub static LOOP: Setting<FlagKind> =
     Setting::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
@@ -92,7 +97,7 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::optional(
 pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::MORPH_TO,
     labels::MSG_MORPH_TO_LABEL,
-    CheckedKind::by(Check::PatternName),
+    CheckedKind::by(check_morph_to),
 )
 .drawn(ControlKind::Picked);
 /// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
@@ -106,7 +111,7 @@ pub static MORPH_STYLE: Setting<ChoiceKind<MorphStyle>> = Setting::new(
 pub static GRAB_TRACK: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::GRAB_TRACK,
     labels::MSG_GRAB_TRACK_LABEL,
-    CheckedKind::by(Check::GrabTrackName),
+    CheckedKind::by(check_grab_track),
 )
 .drawn(ControlKind::Picked);
 /// What it does when it ends; the set's where it is left out.
@@ -117,17 +122,14 @@ pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
 )
 .refused_with(errors::ERR_BAD_FOLLOW_ACTION);
 /// The scale it plays in; its scene's, else its song's, where it is left out.
-pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
-    ClipSlotWords::SCALE,
-    labels::MSG_SCALE_LABEL,
-    CheckedKind::by(Check::ClipScaleName),
-)
-.drawn(ControlKind::Picked);
+pub static SCALE: Setting<CheckedKind<String>> =
+    Setting::optional(ClipSlotWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
+        .drawn(ControlKind::Picked);
 /// The settings of the generators built into it, by kind, kept as their data.
 pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     ClipSlotWords::BUILT_IN,
     labels::MSG_BUILT_INS_LABEL,
-    CheckedDataKind::by(Check::BuiltIns),
+    CheckedDataKind::by(check_settings_map),
 );
 
 impl HasSettings for ClipSlot {
@@ -276,4 +278,66 @@ fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
     let scale =
         scene.and_then(|scene| scene.own(&scene::SCALE)).or_else(|| around.song.own(&song::SCALE));
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+}
+
+/// A clip's own name: blank, or text.
+fn check_name(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    refused_unless(value.is_null() || value.as_str().is_some(), errors::ERR_INVALID_NAME, || {
+        vec![(FileLayout::NAME, TemplateValue::from(value))]
+    })
+}
+
+/// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
+fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let Some(patterns) = names_in(value).filter(|patterns| !patterns.is_empty()) else {
+        return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
+    };
+    let Some(song) = names else { return Ok(()) };
+    if let Some(missing) = patterns.iter().find(|name| !song.has_pattern(name)) {
+        return refused(
+            errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+            &[(FileLayout::NAME, (*missing).into())],
+        );
+    }
+    let first_kind = patterns.first().and_then(|name| song.pattern_kind(name));
+    if patterns.iter().any(|name| song.pattern_kind(name) != first_kind) {
+        return refused(errors::ERR_PATTERNS_DRUMS_AND_NOTES, &[]);
+    }
+    Ok(())
+}
+
+/// The pattern a clip morphs into: a pattern the song has.
+fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Refused,
+        has: |song, name| song.has_pattern(name),
+        refusal: errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN,
+        fill: fill::NAME,
+    };
+    lookup.check(value, names)
+}
+
+/// A clip's grab track: a track the song has.
+fn check_grab_track(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Refused,
+        has: |song, name| song.has_track(name),
+        refusal: errors::ERR_NO_GRAB_TRACK,
+        fill: fill::NAME,
+    };
+    lookup.check(value, names)
+}
+
+/// A clip's scale: a scale the song has.
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let lookup = Lookup {
+        blank: Blank::Refused,
+        has: |song, name| song.has_scale(name),
+        refusal: errors::ERR_SCENE_NO_SUCH_SCALE,
+        fill: fill::SCALE,
+    };
+    lookup.check(value, names)
 }

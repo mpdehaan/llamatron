@@ -12,4 +12,3 @@ pub(crate) mod genres;
 pub mod constants;
 pub mod generator_registry;
 pub mod pattern_rows;
-pub mod settings;
