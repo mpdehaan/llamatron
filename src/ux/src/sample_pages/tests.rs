@@ -4,17 +4,23 @@
 //! The sample pages' own tests, which go with the fixtures.
 
 use llamatron_strings::characters::TAB;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::actions::{action_for, ActionId};
 use crate::description::arrange::ArrangeDescription;
-use crate::description::details::{ColumnGroupDescription, DetailsDescription, FieldControl};
+use crate::description::details::{
+    ColumnGroupDescription, DetailsDescription, FieldChoices, FieldControl,
+};
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::ModeId;
+use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
@@ -432,6 +438,10 @@ fn column_move_problems(
         .collect();
     for (from, key, to) in tab.groups.iter().flat_map(column_moves) {
         let is_shown = reader.click_place(&from, ClickCount::Single);
+        // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
+        if !reader.subwindow_rows().is_empty() {
+            reader.press(ESCAPE);
+        }
         reader.press(key);
         let landed = reader.cursor();
         if !is_shown || landed.as_ref() != Some(&to) {
@@ -449,6 +459,84 @@ fn left_and_right_move_from_every_field_of_every_tab_to_the_nearest_row_of_the_c
         let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(name.clone())));
         for tab in &file.tabs {
             problems.extend(column_move_problems(&mut reader, &name, tab));
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// What goes wrong with the pickers of a tab's choice fields: each opens on a click and on ENTER, titled by the
+/// field's label and listing the choices the tracker's own picker lists, its cursor and its mark on the field's
+/// current choice; Down moves its cursor; ESC closes it; ENTER closes it and says choosing is not built yet.
+fn picker_problems(
+    reader: &mut DescriptionReader,
+    page: &str,
+    tab: &DetailsDescription,
+) -> Vec<String> {
+    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
+    for label in chosen {
+        reader.click_place(&CursorPlace::Tab(label.title.clone()), ClickCount::Single);
+    }
+    let fields =
+        tab.groups.iter().flat_map(|group| &group.columns).flat_map(|column| {
+            column.fields.iter().map(|field| (column.heading.as_deref(), field))
+        });
+    let problems = fields.filter_map(|(heading, field)| {
+        let FieldControl::Choice { choices } = &field.control else { return None };
+        let Some(choices) = choices else {
+            return Some(format!("{page}: {}'s choices were not read", field.label));
+        };
+        let place = field_place(heading, &field.label);
+        field_picker_problem(reader, &place, &field.label, choices)
+            .map(|problem| format!("{page}: {}: {problem}", field.label))
+    });
+    problems.collect()
+}
+
+/// What goes wrong with one choice field's picker, as `picker_problems` says.
+fn field_picker_problem(
+    reader: &mut DescriptionReader,
+    place: &CursorPlace,
+    label: &str,
+    choices: &FieldChoices,
+) -> Option<String> {
+    let names: Vec<String> = choices.choices.iter().map(|choice| choice.name.clone()).collect();
+    let at = usize::try_from(choices.current).unwrap_or_default();
+    let current = names.get(at).cloned();
+    let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
+    let opened = |reader: &DescriptionReader| {
+        let title = match reader.subwindow() {
+            Some(SubwindowDescription::Open { title, .. }) => Some(title.clone()),
+            _ => None,
+        };
+        (title, reader.subwindow_rows(), reader.subwindow_marks())
+    };
+    let expected = (Some(label.to_string()), names, (current.clone(), current));
+    reader.click_place(place, ClickCount::Single);
+    let on_click = opened(reader);
+    reader.press(ESCAPE);
+    reader.press(ENTER);
+    let on_enter = opened(reader);
+    reader.press(DOWN);
+    let moved = reader.subwindow_marks().0;
+    reader.press(ENTER);
+    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
+    let said = reader.info_bar().map(|bar| bar.text.clone());
+    let is_closed = reader.subwindow_rows().is_empty();
+    let is_right = on_click == expected && on_enter == expected;
+    (!is_right || moved != below || !is_closed || said != Some(not_built)).then(|| {
+        format!("on a click {on_click:?}, on ENTER {on_enter:?}; Down to {moved:?}, then {said:?}")
+    })
+}
+
+#[test]
+fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_one_on_a_click_and_on_enter(
+) {
+    let mut problems = Vec::new();
+    for name in PageFile::names() {
+        let file = PageFile::read(&name).expect("every page file reads");
+        let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(name.clone())));
+        for tab in &file.tabs {
+            problems.extend(picker_problems(&mut reader, &name, tab));
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

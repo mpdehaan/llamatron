@@ -7,27 +7,31 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_ux::description::details::{DetailsDescription, PageColor};
+use llamatron_ux::keys::constants::PAGEDOWN;
 use llamatron_ux::sample_pages::page_sample::{PageFile, PageView};
 use llamatron_ux::window::page_address::PageAddress;
 use serde::Serialize;
 
+use crate::choices::ChoiceReader;
 use crate::constants::{
-    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES, PATTERN_SCREEN, SCREEN,
-    TITLES_JOINED,
+    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, TITLES_JOINED,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
-use crate::screens::ScreenReader;
+use crate::screens::{text_lines, ScreenReader};
 
-/// The screens' reader, the folder the samples are written into, and how many files are written.
+/// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and how
+/// many files are written.
 pub struct SampleMaker {
     reader: ScreenReader,
+    choices: ChoiceReader,
     folder: PathBuf,
     pub written: usize,
 }
 
 impl SampleMaker {
     pub fn of(reader: ScreenReader, folder: &Path) -> SampleMaker {
-        SampleMaker { reader, folder: folder.to_path_buf(), written: 0 }
+        let choices = ChoiceReader::default();
+        SampleMaker { reader, choices, folder: folder.to_path_buf(), written: 0 }
     }
 
     /// The screen after keys; no lines where the set does not open.
@@ -42,21 +46,30 @@ impl SampleMaker {
     }
 
     /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each
-    /// sample with the rows of the page's tallest tab. Refused where a tab or side is of no kind known.
-    pub fn tabs(&self, keys: &[&str], color: PageColor) -> Result<Vec<DetailsDescription>, String> {
+    /// sample with the rows of the page's tallest tab and its choice fields' choices. Refused where a tab or side is of
+    /// no kind known.
+    pub fn tabs(
+        &mut self,
+        keys: &[&str],
+        color: PageColor,
+    ) -> Result<Vec<DetailsDescription>, String> {
         let mut samples: Vec<DetailsDescription> = Vec::new();
         let mut pressed = keys.to_vec();
         for _ in 0..MOST_TABS {
-            let lines = self.screen(&pressed);
+            let Some(tracker) = self.reader.tracker(&pressed, SCREEN) else {
+                break;
+            };
+            let lines = text_lines(&tracker.screen_drawn().lines);
             if tab_row(&lines).is_none() {
                 break;
             }
             let unknown = || tab_titles(&lines).join(TITLES_JOINED);
-            let sample = tab_sample(&lines, color).ok_or_else(unknown)?;
+            let mut sample = tab_sample(&lines, color).ok_or_else(unknown)?;
             let title = sample.chosen_tab().map(|tab| tab.title.clone());
             if samples.iter().any(|seen| seen.chosen_tab().map(|tab| tab.title.clone()) == title) {
                 break;
             }
+            self.choices.read(tracker, &mut sample, color);
             samples.push(sample);
             pressed.push(PAGEDOWN);
         }

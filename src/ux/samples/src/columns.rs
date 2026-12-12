@@ -137,11 +137,12 @@ fn column(
     Some(ColumnDescription { heading: heading_text, measure, fields })
 }
 
-/// A column's lines past the cursor's mark, the blank ones before its first left out.
+/// A column's lines past the cursor's mark, the blank ones before its first left out; the cells before the next
+/// column hold that column's mark.
 fn column_lines(block: &[Vec<char>], (start, end): (usize, Option<usize>)) -> Vec<ColumnLine> {
     let lines = block.iter().map(|line| {
-        let part = &line[start.saturating_sub(MARK_CELLS).min(line.len())
-            ..end.unwrap_or(line.len()).min(line.len())];
+        let end = end.map_or(line.len(), |end| end.saturating_sub(MARK_CELLS)).min(line.len());
+        let part = &line[start.saturating_sub(MARK_CELLS).min(end)..end];
         let (mark, text) = part.split_at(MARK_CELLS.min(part.len()));
         ColumnLine { text: text_of(text).trim_end().to_string(), is_cursor: mark.contains(&CURSOR) }
     });
@@ -190,7 +191,7 @@ fn control_of(value: &str) -> (FieldControl, String, Option<String>) {
         return (control, reading, source);
     }
     let control = if has_picker {
-        FieldControl::Choice { has_picker }
+        FieldControl::Choice { choices: None }
     } else if value.starts_with(OWN_EDITOR.0) && value.ends_with(OWN_EDITOR.1) {
         FieldControl::OwnEditor
     } else if value.trim_start_matches(['+', '-']).starts_with(|cell: char| cell.is_ascii_digit()) {

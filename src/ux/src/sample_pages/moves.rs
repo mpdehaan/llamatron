@@ -6,11 +6,13 @@
 //! dragged; a toggle flipped.
 
 use crate::description::arrange::ArrangeDescription;
-use crate::description::details::{DetailsDescription, FieldControl, FieldDescription};
+use crate::description::details::{
+    DetailsDescription, FieldChoices, FieldControl, FieldDescription,
+};
 use crate::description::list::ListDescription;
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::sample_pages::constants::{GAUGE_STEPS, PERCENT};
-use crate::window::cursor_place::CursorPlace;
+use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::page_address::PageAddress;
 
 /// What a sample's move asks of the window.
@@ -25,6 +27,8 @@ pub enum SampleMove {
     TabShown,
     /// The input is refused; the value stays as it was.
     Refused,
+    /// The cursor goes to a choice field, whose picker opens on its choices.
+    Pick(FieldName, FieldChoices),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid; nothing at an edge.
@@ -90,6 +94,15 @@ pub fn details_stops(details: &DetailsDescription) -> Vec<CursorPlace> {
         !matches!(place, CursorPlace::Tab(_)) || Some(place) == chosen.as_ref()
     };
     places.filter(is_stop).collect()
+}
+
+/// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
+/// known.
+pub fn picked(details: &DetailsDescription, name: &FieldName) -> Option<SampleMove> {
+    let FieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
+        return None;
+    };
+    Some(SampleMove::Pick(name.clone(), choices.clone()))
 }
 
 /// Move a gauge by a number of twentieths of its track; refused past either end, the value staying as it was.

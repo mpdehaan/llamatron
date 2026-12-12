@@ -237,6 +237,15 @@
   border-bottom: calc(var(--mark-size) * 0.6) solid transparent;
 }
 
+/* The row chosen now, such as a picker's current choice, where the cursor is on another: a dot in the mark's cell. */
+.chosen:not(.cursor) > .cursor-mark {
+  justify-self: center;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .picker-mark {
   border-top: calc(var(--mark-size) * 0.7) solid currentColor;
   border-left: calc(var(--mark-size) / 2) solid transparent;

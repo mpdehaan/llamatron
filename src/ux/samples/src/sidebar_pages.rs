@@ -10,17 +10,18 @@ use llamatron_strings::text::window::MSG_WINDOW_ACTION_HINT;
 use llamatron_ux::description::details::{PageColor, PageSection};
 use llamatron_ux::description::grid::CharacterGrid;
 use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
+use llamatron_ux::keys::constants::{DOWN, ENTER, PAGEDOWN, TAB};
 use llamatron_ux::sample_pages::page_sample::PageView;
 use llamatron_ux::sample_pages::sidebar_sample::{ModeList, RowGroup, SidebarSample};
 use llamatron_ux::window::page_address::PageAddress;
 use llamatron_ux::window::targets::TargetId;
 
 use crate::constants::{
-    BLANK, BLANK_TEXT, CURSOR, DOWN, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS, DRAW_NAME_CELLS,
-    ENTER, FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS, GENERATORS_HEADING,
-    GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES, NEW_GROUP, NEW_ROW, PAGEDOWN,
-    PATTERNS, PATTERNS_HEADING, PATTERN_FILE, PIANO_ROLL, SCALES, SCALES_HEADING, SCALE_FILE,
-    SET_FILE, SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE, STEPS, TAB, USE_MARK,
+    BLANK, BLANK_TEXT, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS, DRAW_NAME_CELLS,
+    FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS, GENERATORS_HEADING, GROOVES,
+    GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES, NEW_GROUP, NEW_ROW, PATTERNS,
+    PATTERNS_HEADING, PATTERN_FILE, PIANO_ROLL, SCALES, SCALES_HEADING, SCALE_FILE, SET_FILE,
+    SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE, STEPS, USE_MARK,
 };
 use crate::maker::{SampleMaker, Samples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};

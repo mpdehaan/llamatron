@@ -5,9 +5,12 @@
 //! so that what one list changes never reaches the next.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 use llamatron_tracker::document::Document;
 use llamatron_tracker::main::tracker::Tracker;
+use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
+use llamatron_tracker::screen::text::Text;
 
 /// A screen's size in character cells.
 #[derive(Clone, Copy)]
@@ -22,8 +25,10 @@ pub struct ScreenReader {
 }
 
 impl ScreenReader {
-    /// A reader of the set at a path, copied into a folder first; refused where it cannot be read or copied.
+    /// A reader of the set at a path, copied into a folder first, the tracker's sender switched off so that no screen
+    /// read ever opens a MIDI port or the sound card; refused where the set cannot be read or copied.
     pub fn of(set: &Path, folder: &Path) -> Result<ScreenReader, String> {
+        SENDING_ALLOWED.store(false, Ordering::SeqCst);
         let name = set.file_name().ok_or_else(|| set.display().to_string())?;
         std::fs::create_dir_all(folder).map_err(|problem| problem.to_string())?;
         let copy = folder.join(name);
@@ -34,22 +39,27 @@ impl ScreenReader {
     /// The lines of a screen of a size after the keys, each with its trailing spaces cut; none where the set does not
     /// open.
     pub fn screen(&self, keys: &[&str], size: ScreenSize) -> Option<Vec<String>> {
+        self.tracker(keys, size).map(|tracker| text_lines(&tracker.screen_drawn().lines))
+    }
+
+    /// The tracker on the set, its screen of a size, after the keys; none where the set does not open.
+    pub fn tracker(&self, keys: &[&str], size: ScreenSize) -> Option<Tracker> {
         let mut tracker = Tracker::new(Document::open(&self.set).ok()?);
         tracker.app.fluidsynth_installed = true;
         tracker.resize(size.width, size.height);
         for key in keys {
             tracker.press(key);
         }
-        let lines = tracker.screen_drawn().lines;
-        let joined = |line: &llamatron_tracker::screen::text::Text| {
-            let segments = line.segments();
-            segments
-                .iter()
-                .map(|segment| segment.text.as_str())
-                .collect::<String>()
-                .trim_end()
-                .to_string()
-        };
-        Some(lines.iter().map(joined).collect())
+        Some(tracker)
     }
+}
+
+/// Drawn lines as text, each with its trailing spaces cut.
+pub fn text_lines(lines: &[Text]) -> Vec<String> {
+    let joined = |line: &Text| {
+        let segments = line.segments();
+        let text: String = segments.iter().map(|segment| segment.text.as_str()).collect();
+        text.trim_end().to_string()
+    };
+    lines.iter().map(joined).collect()
 }

@@ -156,6 +156,18 @@ impl DescriptionReader {
             .unwrap_or_default()
     }
 
+    /// The words of the subwindow's list's cursor row and of its row marked as chosen now, where it has them.
+    pub fn subwindow_marks(&self) -> (Option<String>, Option<String>) {
+        let Some(list) = self.subwindow_list() else {
+            return (None, None);
+        };
+        let name = |target: Option<TargetId>| {
+            let row = list.rows.iter().find(|row| Some(row.target) == target);
+            row.map(|row| row.name().to_string())
+        };
+        (name(list.cursor), name(list.chosen))
+    }
+
     /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.
     pub fn click_subwindow_row(&mut self, name: &str) -> bool {
         let rows = self.subwindow_list().map(|list| list.rows.clone()).unwrap_or_default();

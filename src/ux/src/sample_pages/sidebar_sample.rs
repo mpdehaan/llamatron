@@ -9,12 +9,11 @@
 use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
 
-use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
-use crate::description::page::PageDescription;
+use crate::description::list::ListDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
-use crate::description::subwindow::SubwindowDescription;
-use crate::sample_pages::constants::{GROUP_PICKER_FIRST_ROW, SIDEBAR_FIRST_ROW};
+use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
 use crate::window::page_address::PageAddress;
+use crate::window::picker::Picker;
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -62,7 +61,8 @@ impl SidebarSample {
         let filter = state.filter.to_lowercase();
         let names = group.map(|group| group.names.as_slice()).unwrap_or_default();
         let shown = names.iter().filter(|name| name.to_lowercase().contains(&filter));
-        let mut list = list_of(shown, SIDEBAR_FIRST_ROW);
+        let rows = shown.map(|name| vec![name.clone()]).collect();
+        let mut list = ListDescription::of_rows(rows, SIDEBAR_FIRST_ROW);
         let cursor =
             state.cursor.as_ref().and_then(|place| TargetTable::of(list.places()).target(place));
         list.cursor = cursor.or_else(|| list.rows.first().map(|row| row.target));
@@ -116,27 +116,11 @@ impl SidebarSample {
         self.lists.iter().find(|list| list.mode == mode).and_then(|list| list.page.as_ref())
     }
 
-    /// How many groups the mode shown has.
-    pub fn group_count(&self, state: &SidebarState) -> usize {
-        self.groups(state).len()
-    }
-
-    /// The picker of the mode's groups: a subwindow listing their names, its cursor on a row.
-    pub fn group_picker(&self, state: &SidebarState, row: usize) -> SubwindowDescription {
-        let names: Vec<String> =
-            self.groups(state).iter().filter_map(|group| group.group.clone()).collect();
-        let mut list = list_of(names.iter(), GROUP_PICKER_FIRST_ROW);
-        list.cursor = list.rows.get(row).map(|picked| picked.target);
-        SubwindowDescription::Open {
-            title: MSG_WINDOW_PATTERN_GROUP.to_string(),
-            look: Box::new(PageDescription::List(list)),
-        }
-    }
-
-    /// The group a target of the picker stands for, by its place in the mode's groups.
-    pub fn group_of_picker(&self, state: &SidebarState, target: TargetId) -> Option<usize> {
-        let row = usize::try_from(target.0.checked_sub(GROUP_PICKER_FIRST_ROW)?).ok()?;
-        (row < self.group_count(state)).then_some(row)
+    /// The picker of the mode's groups, the group shown current.
+    pub fn group_picker(&self, state: &SidebarState) -> Picker {
+        let groups = self.groups(state);
+        let names = groups.iter().filter_map(|group| group.group.clone()).collect();
+        Picker::of_groups(MSG_WINDOW_PATTERN_GROUP, names, state.group % groups.len().max(1))
     }
 
     /// The group of the mode shown that its list shows.
@@ -153,26 +137,5 @@ impl SidebarSample {
             .find(|list| Some(list.mode) == mode)
             .map(|list| list.groups.as_slice())
             .unwrap_or_default()
-    }
-}
-
-/// A list of names as one column, its rows' targets numbered from a first, so that a row's place is its name.
-fn list_of<'a>(names: impl Iterator<Item = &'a String>, first: u32) -> ListDescription {
-    let rows: Vec<ListRow> = names
-        .zip(first..)
-        .map(|(name, target)| ListRow {
-            target: TargetId(target),
-            cells: vec![ListCell { text: name.clone() }],
-            light: None,
-            is_new_item: false,
-        })
-        .collect();
-    let widest = rows.iter().map(|row| row.name().chars().count()).max().unwrap_or_default();
-    let cells = u32::try_from(widest).unwrap_or(u32::MAX);
-    ListDescription {
-        headings: vec![ListHeading { title: String::new(), cells }],
-        rows,
-        shown_rows: None,
-        cursor: None,
     }
 }

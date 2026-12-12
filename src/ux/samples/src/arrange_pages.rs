@@ -7,14 +7,14 @@
 use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::description::details::{DetailsDescription, PageColor, TabId, TabLabel};
 use llamatron_ux::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use llamatron_ux::keys::constants::{DOWN, ENTER, RIGHT, TAB, UP};
 use llamatron_ux::window::page_address::PageAddress;
 use llamatron_ux::window::targets::TargetId;
 
 use crate::columns::cells;
 use crate::constants::{
     ARRANGE, BLANK_TEXT, BODY_LINE, BOX_TOP, CAPTION_LINE, CLIP_BOX_ROWS, CLIP_FILE,
-    CLIP_PATTERNS_TAB, CURSOR, DOWN, ENTER, NEW_ROW, PATTERNS_TITLE, RIGHT, SCENE_FILE, TAB,
-    TO_INSTRUMENT, TRACK_FILE, UP,
+    CLIP_PATTERNS_TAB, CURSOR, NEW_ROW, PATTERNS_TITLE, SCENE_FILE, TO_INSTRUMENT, TRACK_FILE,
 };
 use crate::maker::{same_box, SampleMaker, Samples};
 
@@ -141,6 +141,7 @@ fn with_patterns_tab(
         rows,
         shown_rows: Some(CLIP_BOX_ROWS),
         cursor: None,
+        chosen: None,
     });
     first.grid = None;
     first.groups.clear();

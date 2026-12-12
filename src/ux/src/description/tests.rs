@@ -11,9 +11,9 @@ use crate::description::arrange::{
 };
 use crate::description::button_bar::BarButton;
 use crate::description::details::{
-    ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldControl,
-    FieldDescription, PageColor, PageSection, PageStripe, TabBoxMeasure, TabId, TabLabel,
-    ViewSwitch,
+    ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldChoice,
+    FieldChoices, FieldControl, FieldDescription, PageColor, PageSection, PageStripe,
+    TabBoxMeasure, TabId, TabLabel, ViewSwitch,
 };
 use crate::description::grid::CharacterGrid;
 use crate::description::info_bar::InfoBarDescription;
@@ -40,7 +40,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 59] = [
+const DECLARATIONS: [fn(&Config) -> String; 61] = [
     WindowDescription::decl,
     TopBarDescription::decl,
     BarButton::decl,
@@ -69,6 +69,8 @@ const DECLARATIONS: [fn(&Config) -> String; 59] = [
     ColumnMeasure::decl,
     FieldDescription::decl,
     FieldControl::decl,
+    FieldChoices::decl,
+    FieldChoice::decl,
     ListDescription::decl,
     ListHeading::decl,
     ListRow::decl,

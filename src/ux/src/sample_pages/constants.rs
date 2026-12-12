@@ -37,8 +37,8 @@ pub const STRESS_VALUES: u32 = 1000;
 pub const STRESS_CELL_CELLS: u32 = 3;
 /// The first of the sidebar's rows' targets, past every page's.
 pub const SIDEBAR_FIRST_ROW: u32 = 20000;
-/// The first of the pattern group picker's rows' targets, past the sidebar's.
-pub const GROUP_PICKER_FIRST_ROW: u32 = 21000;
+/// The first of a picker's rows' targets, past the sidebar's.
+pub const PICKER_FIRST_ROW: u32 = 21000;
 
 /// A gauge on a sample moves by a twentieth of its track a step, and shows its value as a whole percent.
 pub const GAUGE_STEPS: f64 = 20.0;

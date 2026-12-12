@@ -15,7 +15,7 @@ use crate::keys::constants::{
 };
 use crate::sample_pages::constants::{FIXTURE_EXTENSION, PAGES};
 use crate::sample_pages::moves::{
-    details_stops, flip_toggle, set_gauge, step_along, step_gauge, SampleMove,
+    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, SampleMove,
 };
 use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::input::ClickCount;
@@ -175,8 +175,9 @@ impl PageSample {
     }
 
     /// What an input does on the page as shown, with what its cursor is on: keys as `press` says; a click on a tab or
-    /// a side shows it, a double-click on a pattern of a clip's list opens the pattern, a click elsewhere puts the
-    /// cursor there, a click on a section opening or closing it; a drag along a gauge sets it.
+    /// a side shows it, a double-click on a pattern of a clip's list opens the pattern, a click on a choice field puts
+    /// the cursor there and opens its picker, a click elsewhere puts the cursor there, a click on a section opening or
+    /// closing it; a drag along a gauge sets it.
     pub fn perform(
         &mut self,
         details: &DetailsDescription,
@@ -197,6 +198,9 @@ impl PageSample {
                 SampleMove::Cursor(place.clone())
             }
             PageInput::Click(place, ClickCount::Double) => opened_from_list(details, place),
+            PageInput::Click(place @ CursorPlace::Field(name), ClickCount::Single) => {
+                picked(details, name).unwrap_or_else(|| SampleMove::Cursor(place.clone()))
+            }
             PageInput::Click(place, ClickCount::Single) => SampleMove::Cursor(place.clone()),
             PageInput::Drag(place @ CursorPlace::Field(name), fraction) => {
                 if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) {
@@ -215,8 +219,8 @@ impl PageSample {
 
     /// What a key does: Up and Down move along the page's places; Left and Right move along a row of tabs or sides,
     /// choosing each, and between a tab's columns, to the row nearest; PgUp and PgDn show the tab before or after;
-    /// ENTER opens a pattern of a clip's list, or flips the toggle under the cursor; `[` and `]` step the gauge under
-    /// it.
+    /// ENTER opens a pattern of a clip's list, opens the picker of the choice field under the cursor, or flips the
+    /// toggle under it; `[` and `]` step the gauge under it.
     fn press(
         &mut self,
         details: &DetailsDescription,
@@ -237,6 +241,9 @@ impl PageSample {
                 self.beside(&shown, by).map_or(SampleMove::Nothing, |_| SampleMove::TabShown)
             }
             (ENTER, Some(place @ CursorPlace::Row(_))) => opened_from_list(details, place),
+            (ENTER, Some(CursorPlace::Field(name))) => {
+                picked(details, name).unwrap_or_else(|| self.change_field(name, key))
+            }
             (_, Some(CursorPlace::Field(name))) => self.change_field(name, key),
             _ => SampleMove::Nothing,
         }

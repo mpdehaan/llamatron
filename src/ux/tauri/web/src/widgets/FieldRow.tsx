@@ -27,7 +27,7 @@ function Value({ field }: { field: FieldDescription }) {
 }
 
 export function FieldRow({ field, isCursor }: { field: FieldDescription; isCursor: boolean }) {
-  const hasPicker = field.control.kind === 'Choice' && field.control.has_picker;
+  const hasPicker = field.control.kind === 'Choice';
   return (
     <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>
       <span class="cursor-mark" />

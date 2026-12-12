@@ -9,6 +9,7 @@ pub mod engine_request;
 pub mod input;
 pub mod page_address;
 pub mod page_trail;
+pub mod picker;
 pub mod sidebar_state;
 pub mod targets;
 
@@ -33,7 +34,7 @@ use crate::description::sidebar::{ModeId, SidebarDescription};
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
-use crate::keys::constants::{DOWN, ENTER, UP};
+use crate::keys::constants::ENTER;
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{sidebar_step, SampleMove};
@@ -47,6 +48,7 @@ use crate::window::input::{
 };
 use crate::window::page_address::PageAddress;
 use crate::window::page_trail::PageTrail;
+use crate::window::picker::{Picker, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -59,15 +61,15 @@ pub enum PageInput {
 }
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar and whether keys go
-/// to it, the subwindow open over the page and, while it is the picker of the sidebar's groups, the row its cursor is
-/// on; what the info bar tells until the next input, and what was last described of each region.
+/// to it, the subwindow open over the page and, while it is a picker, the picker; what the info bar tells until the
+/// next input, and what was last described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar: SidebarState,
     is_in_sidebar: bool,
     subwindow: SubwindowDescription,
-    group_picker: Option<usize>,
+    picker: Option<Picker>,
     notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
@@ -93,7 +95,7 @@ impl Default for UxWindow {
             sidebar: SidebarState::default(),
             is_in_sidebar: false,
             subwindow: SubwindowDescription::Closed,
-            group_picker: None,
+            picker: None,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
@@ -268,7 +270,7 @@ impl UxWindow {
     pub(crate) fn go_back(&mut self) {
         if self.has_subwindow() {
             self.subwindow = SubwindowDescription::Closed;
-            self.group_picker = None;
+            self.picker = None;
         } else {
             self.trail.close();
         }
@@ -286,7 +288,7 @@ impl UxWindow {
             return self.perform_action(action);
         }
         match self.key_scope() {
-            ActionScope::Window => self.press_in_group_picker(key),
+            ActionScope::Window => self.press_in_picker(key),
             ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             ActionScope::Sidebar => {
                 if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
@@ -315,7 +317,7 @@ impl UxWindow {
 
     /// A click with the main button: on the program's name or the back icon it goes home to Arrange; on a mode of
     /// the sidebar it shows that mode, and the mode's own page where it has one; on the group's name it opens the
-    /// picker of groups, on a group of the picker it shows that group; on the sidebar's list it moves the sidebar's
+    /// picker of groups, on a row of a picker it chooses that row; on the sidebar's list it moves the sidebar's
     /// cursor, a double-click loading a song or opening any other row's page, and sends keys there; on the page it
     /// reaches the page, and sends keys there.
     fn point(&mut self, press: &PointerPress) {
@@ -323,12 +325,11 @@ impl UxWindow {
             return;
         }
         let sample = self.samples.sidebar_sample();
-        let picked =
-            self.group_picker.and_then(|_| sample.group_of_picker(&self.sidebar, press.target));
+        let picked = self.picker.as_ref().and_then(|picker| picker.row_of(press.target));
         if press.target == self.samples.top_bar().home.target {
             self.show_arrange();
-        } else if let Some(group) = picked {
-            self.choose_group(group);
+        } else if let Some(row) = picked {
+            self.choose_in_picker(row);
         } else if let Some(mode) = sample.mode_of(press.target) {
             self.choose_mode(mode);
         } else if press.target == sample.group_target() {
@@ -399,33 +400,44 @@ impl UxWindow {
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
     fn open_group_picker(&mut self) {
-        let row = self.sidebar.group;
-        self.group_picker = Some(row);
-        self.subwindow = self.samples.sidebar_sample().group_picker(&self.sidebar, row);
+        self.open_picker(self.samples.sidebar_sample().group_picker(&self.sidebar));
     }
 
-    /// Show a group of the sidebar's list, the picker closed.
-    fn choose_group(&mut self, group: usize) {
-        self.is_in_sidebar = true;
-        self.sidebar.show_group(group);
-        self.go_back();
+    /// Open a picker over the page, the only subwindow.
+    fn open_picker(&mut self, picker: Picker) {
+        self.subwindow = picker.subwindow();
+        self.picker = Some(picker);
     }
 
-    /// Up and Down move the group picker's cursor, ENTER shows the group under it; nothing where no picker is open.
-    fn press_in_group_picker(&mut self, key: &str) {
-        let Some(row) = self.group_picker else {
+    /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; choosing a field's value is
+    /// not built yet, which the info bar says.
+    fn choose_in_picker(&mut self, row: usize) {
+        let Some(picker) = self.picker.take() else {
             return;
         };
-        let count = self.samples.sidebar_sample().group_count(&self.sidebar);
-        let moved = match key {
-            UP => row.checked_sub(1),
-            DOWN => Some(row + 1).filter(|below| *below < count),
-            ENTER => return self.choose_group(row),
-            _ => None,
+        self.go_back();
+        match picker.subject {
+            PickerSubject::SidebarGroup => {
+                self.is_in_sidebar = true;
+                self.sidebar.show_group(row);
+            }
+            PickerSubject::Field(name) => {
+                let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, name.label.into())]);
+                self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
+            }
+        }
+    }
+
+    /// Up and Down move the picker's cursor, ENTER chooses the row under it; nothing where no picker is open.
+    fn press_in_picker(&mut self, key: &str) {
+        let Some(picker) = self.picker.as_mut() else {
+            return;
         };
-        if let Some(row) = moved {
-            self.group_picker = Some(row);
-            self.subwindow = self.samples.sidebar_sample().group_picker(&self.sidebar, row);
+        if key == ENTER {
+            let row = picker.cursor;
+            self.choose_in_picker(row);
+        } else if picker.move_cursor(key) {
+            self.subwindow = picker.subwindow();
         }
     }
 
@@ -450,6 +462,10 @@ impl UxWindow {
                 self.open(address);
             }
             SampleMove::Refused => self.notice = self.samples.refusal().clone(),
+            SampleMove::Pick(name, choices) => {
+                visit.cursor = Some(CursorPlace::Field(name.clone()));
+                self.open_picker(Picker::of_field(name, &choices));
+            }
             SampleMove::Nothing => {}
         }
     }

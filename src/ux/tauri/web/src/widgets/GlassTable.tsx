@@ -3,14 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
-// touch, the cursor's row inverted with its mark, each row's light, and the row that adds an item. Where the list
+// touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
+// and the row that adds an item. Where the list
 // shows a fixed number of rows, they stand in a box that scrolls.
 import type { ListDescription, ListRow, TargetId } from '../generated/descriptions';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
-function Row({ row, cursor }: { row: ListRow; cursor: TargetId | null }) {
-  const marks = [row.target === cursor && 'cursor', row.is_new_item && 'new-item'].filter(Boolean);
+function Row({ row, cursor, chosen }: { row: ListRow; cursor: TargetId | null; chosen: TargetId | null }) {
+  const marks = [
+    row.target === cursor && 'cursor',
+    row.target === chosen && 'chosen',
+    row.is_new_item && 'new-item',
+  ].filter(Boolean);
   return (
     <div class={['table-row', ...marks].join(' ')} data-target={row.target}>
       <span class="cursor-mark" />
@@ -32,7 +37,7 @@ function columns(list: ListDescription): string {
 
 export function GlassTable({ list, cursor }: { list: ListDescription; cursor: TargetId | null }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
-  const rows = list.rows.map((row) => <Row row={row} cursor={cursor} />);
+  const rows = list.rows.map((row) => <Row row={row} cursor={cursor} chosen={list.chosen} />);
   return (
     <div class="table" style={{ '--table-columns': columns(list) }}>
       {hasHeadings && (

@@ -254,7 +254,9 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
     let back_again: Vec<ColumnRow> = door.ask(&DoorStep::Columns { chevrons: -CHEVRON_CLICKS });
     assert!(cut_columns(&back_again).is_empty(), "{back_again:#?}");
     assert!(back_again.iter().all(|row| !row.more_before), "{back_again:#?}");
+    // A click on Restart, a choice field, opens its picker too, which ESC closes, the cursor staying on the field.
     let _: FieldBoxes = door.ask(&DoorStep::Click { text: "Restart".to_string() });
+    door.press(&["Escape"]);
     door.press(&["ArrowRight"; COLUMNS_BEFORE_THE_LAST]);
     let cursor: CursorWords = door.ask(&DoorStep::Cursor);
     assert_eq!(cursor.text.as_deref(), Some(PAST_THE_EDGE));

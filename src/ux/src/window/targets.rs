@@ -10,7 +10,7 @@ use crate::window::cursor_place::CursorPlace;
 
 /// A thing on the page that can be clicked or dragged. The page only sends the number back; the window's table says
 /// what it stands for.
-#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(transparent)]
 pub struct TargetId(pub u32);
 

@@ -10,8 +10,8 @@ use crate::lights::LightId;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::targets::{TargetId, TargetTable};
 
-/// A list: its columns' headings and widths, its rows, how many rows its box shows where it scrolls inside one, and
-/// the cursor's row.
+/// A list: its columns' headings and widths, its rows, how many rows its box shows where it scrolls inside one, the
+/// cursor's row, and the row marked as the one chosen now, such as a picker's current choice.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ListDescription {
@@ -19,9 +19,42 @@ pub struct ListDescription {
     pub rows: Vec<ListRow>,
     pub shown_rows: Option<u32>,
     pub cursor: Option<TargetId>,
+    pub chosen: Option<TargetId>,
 }
 
 impl ListDescription {
+    /// A list of rows of cells under untitled columns as wide as their widest cell, its rows' targets numbered from a
+    /// first, so that a row's place is its first cell's text.
+    pub fn of_rows(rows: Vec<Vec<String>>, first: u32) -> ListDescription {
+        let columns = rows.iter().map(Vec::len).max().unwrap_or_default();
+        let headings = (0..columns)
+            .map(|column| {
+                let cells = rows.iter().filter_map(|row| row.get(column));
+                let widest = cells.map(|cell| cell.chars().count()).max().unwrap_or_default();
+                ListHeading {
+                    title: String::new(),
+                    cells: u32::try_from(widest).unwrap_or(u32::MAX),
+                }
+            })
+            .collect();
+        let rows = rows
+            .into_iter()
+            .zip(first..)
+            .map(|(cells, target)| ListRow {
+                target: TargetId(target),
+                cells: cells.into_iter().map(|text| ListCell { text }).collect(),
+                light: None,
+                is_new_item: false,
+            })
+            .collect();
+        ListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
+    }
+
+    /// The target of the row at a place in the list.
+    pub fn row_target(&self, row: usize) -> Option<TargetId> {
+        self.rows.get(row).map(|picked| picked.target)
+    }
+
     /// Every row's target with the place it stands for, a row by its first cell's text.
     pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
         let named =

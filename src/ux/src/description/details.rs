@@ -79,6 +79,13 @@ impl DetailsDescription {
         self.groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields)
     }
 
+    /// The field with a name.
+    pub fn field(&self, name: &FieldName) -> Option<&FieldDescription> {
+        let columns = self.groups.iter().flat_map(|group| &group.columns);
+        let mut headed = columns.filter(|column| column.heading == name.heading);
+        headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label))
+    }
+
     /// The field with a name, to change its value.
     pub fn field_mut(&mut self, name: &FieldName) -> Option<&mut FieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
@@ -254,8 +261,9 @@ pub enum FieldControl {
         is_centered: bool,
     },
     Stepped,
+    /// One of a list, chosen in its picker; its choices none where they could not be read.
     Choice {
-        has_picker: bool,
+        choices: Option<FieldChoices>,
     },
     Toggle {
         is_on: bool,
@@ -266,4 +274,20 @@ pub enum FieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+}
+
+/// A choice field's choices in its picker's order, and the place of the one it holds.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FieldChoices {
+    pub choices: Vec<FieldChoice>,
+    pub current: u32,
+}
+
+/// One choice of a picker: its name, and what it does where the picker says.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FieldChoice {
+    pub name: String,
+    pub description: Option<String>,
 }

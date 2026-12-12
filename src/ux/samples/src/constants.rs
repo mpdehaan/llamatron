@@ -5,6 +5,7 @@
 //! tracker draws with that the reading looks for.
 
 use llamatron_ux::description::sidebar::ModeId;
+use llamatron_ux::keys::constants::{DOWN, RIGHT, UP};
 
 use crate::screens::ScreenSize;
 
@@ -23,15 +24,8 @@ pub const PAGES: &str = "pages";
 pub const SIDEBAR: &str = "sidebar.json";
 pub const JSON_EXTENSION: &str = "json";
 
-/// The tracker's keys, by its own names.
+/// The main screen's keys of Arrange, the list pages and the set's page, by the tracker's own names.
 pub const ARRANGE: &str = "a";
-pub const UP: &str = "up";
-pub const DOWN: &str = "down";
-pub const RIGHT: &str = "right";
-pub const ENTER: &str = "enter";
-pub const TAB: &str = "tab";
-pub const PAGEDOWN: &str = "pagedown";
-/// The main screen's keys of the list pages and the set's page.
 pub const PATTERNS: &str = "p";
 pub const SONGS: &str = "s";
 pub const SCALES: &str = "z";
@@ -44,6 +38,8 @@ pub const SET_FILE: &str = "f";
 pub const TO_INSTRUMENT: [&str; 3] = [UP, RIGHT, DOWN];
 /// The most tabs a page is read for, past which its tabs are taken to go round.
 pub const MOST_TABS: usize = 30;
+/// The most presses a walk over a tab's fields, or over a picker's choices, makes before it stops.
+pub const MOST_WALK_PRESSES: usize = 2000;
 
 /// The line of a screen its caption stands on, and the first line under it.
 pub const CAPTION_LINE: usize = 2;
@@ -56,6 +52,7 @@ pub const RULE_LENGTH: usize = 20;
 /// The marks the tracker draws: its cursor, a value's picker, its toggles, its gauges' characters, its boxes'
 /// characters (the light rule apart, which a column of a tab may draw), and the words before a value from above.
 pub const CURSOR: char = '❯';
+pub const DIALOG_EDGE: char = '┃';
 pub const PICKER: char = '▾';
 pub const TOGGLE_OFF: char = '□';
 pub const TOGGLES_ON: [char; 2] = ['▣', '■'];

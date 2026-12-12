@@ -38,6 +38,7 @@ impl StressTable {
             rows: rows.collect(),
             shown_rows: None,
             cursor: None,
+            chosen: None,
         }
     }
 

@@ -7,6 +7,7 @@
 //! in stage 1, when the window describes the model itself.
 
 pub mod arrange_pages;
+pub mod choices;
 pub mod columns;
 pub mod constants;
 pub mod maker;
