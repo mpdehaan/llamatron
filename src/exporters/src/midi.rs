@@ -733,7 +733,7 @@ impl TempoMap {
     fn tempos(&self) -> Vec<(f64, f64)> {
         let quarters_a_minute =
             |microseconds: i64| MICROSECONDS_PER_MINUTE / microseconds.max(1) as f64;
-        let mut tempos = vec![(0.0, quarters_a_minute(midi_file::DEFAULT_TEMPO))];
+        let mut tempos = vec![(0.0, quarters_a_minute(midi_file::STARTING_TEMPO))];
         for (change, changed) in &self.changes {
             let at = self.seconds(*change);
             if at <= 0.0 {
@@ -749,7 +749,7 @@ impl TempoMap {
     fn seconds(&self, tick: i128) -> f64 {
         let mut seconds = 0.0;
         let mut at = 0;
-        let mut tempo = midi_file::DEFAULT_TEMPO;
+        let mut tempo = midi_file::STARTING_TEMPO;
         for (change, changed) in &self.changes {
             if *change >= tick {
                 break;

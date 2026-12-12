@@ -12,7 +12,6 @@ use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 
 use crate::error::Rendered;
 use crate::realizer::{SceneRepeat, SongRealizer};
-use crate::units::DEFAULT_TEMPO;
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
@@ -195,7 +194,7 @@ impl<'a> SongRealizer<'a> {
             .iter()
             .rfind(|(time, _)| *time <= start)
             .map(|(_, tempo)| *tempo)
-            .unwrap_or(DEFAULT_TEMPO as f64);
+            .unwrap_or_else(|| song::TEMPO.default_value().to_float());
         let mut within = vec![(Rational::ZERO, before)];
         within.extend(
             tempos

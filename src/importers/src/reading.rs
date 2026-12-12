@@ -352,7 +352,7 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, MidiFileError> {
         }
     }
     contents.keys.sort_by_key(|change: &TimedFileChange<String>| change.time);
-    contents.tempos = from_the_start(contents.tempos, midi_file::DEFAULT_TEMPO);
+    contents.tempos = from_the_start(contents.tempos, midi_file::STARTING_TEMPO);
     contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
     Ok(contents)
 }

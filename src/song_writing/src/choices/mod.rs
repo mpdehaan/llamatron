@@ -32,7 +32,6 @@ use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::{ScaleType, SCALE_TYPE_KIND};
-use llamatron_music_theory::numeral::Numeral;
 use llamatron_strings::labels;
 
 use crate::chart::{Chart, SectionKind};
@@ -44,7 +43,7 @@ use crate::constants::wizard::ChoiceWord;
 use crate::contrast::{ContrastStrengths, Strength};
 use crate::energy::{Arc, LEAST_CONTRAST, MOST_CONTRAST};
 use crate::genres::{presets_of, SUBGENRES};
-use crate::own_chords::ChosenChords;
+use crate::own_chords::{BarChord, ChosenChords};
 use crate::song_kind::SongKind;
 use crate::subgenre::Subgenre;
 
@@ -430,7 +429,7 @@ impl WizardChoices {
         &mut self,
         part: SectionKind,
         bar: usize,
-        chord: Option<Numeral>,
+        chord: Option<BarChord>,
     ) -> Result<(), Refusal> {
         self.chords.set(part, bar, chord)
     }

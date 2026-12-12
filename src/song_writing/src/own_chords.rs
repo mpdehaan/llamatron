@@ -24,7 +24,18 @@ use crate::constants::wizard::{ChoiceWord, ChordWord};
 
 /// A chord a person may choose for a bar: the key's own on each degree, then the four borrowed from the minor key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BarChord(pub Numeral);
+pub struct BarChord(Numeral);
+
+impl BarChord {
+    /// The chord a person may choose that is a numeral; none for a numeral no bar takes.
+    pub fn of(numeral: Numeral) -> Option<BarChord> {
+        BarChord::ALL.iter().copied().find(|chord| chord.0 == numeral)
+    }
+
+    pub fn numeral(self) -> Numeral {
+        self.0
+    }
+}
 
 impl ClosedSet for BarChord {
     const ALL: &'static [BarChord] = &[
@@ -108,14 +119,14 @@ impl ChosenChords {
         &mut self,
         part: SectionKind,
         bar: usize,
-        chord: Option<Numeral>,
+        chord: Option<BarChord>,
     ) -> Result<(), Refusal> {
         let mut kind_chords = self.of(part);
         let mut chords = kind_chords.get(&CHORDS);
         if chords.len() <= bar {
             chords.resize(bar + 1, None);
         }
-        chords[bar] = chord.map(BarChord);
+        chords[bar] = chord;
         kind_chords.set(&CHORDS, Some(chords))?;
         match self.by_part.iter_mut().find(|(each, _)| *each == part) {
             Some((_, chosen)) => *chosen = kind_chords,
@@ -127,7 +138,7 @@ impl ChosenChords {
     /// A section's chords with its kind's chosen chords laid over them, bar by bar.
     pub(crate) fn over_section(&self, part: SectionKind, chords: &mut [Numeral]) {
         for (chord, chosen) in chords.iter_mut().zip(self.of(part).get(&CHORDS)) {
-            *chord = chosen.map_or(*chord, |chosen| chosen.0);
+            *chord = chosen.map_or(*chord, BarChord::numeral);
         }
     }
 }

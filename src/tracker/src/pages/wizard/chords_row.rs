@@ -32,7 +32,7 @@ impl ChordBar {
     fn choose(&self, app: &mut App, edit: &Edit, texts: &[String]) {
         let Edit::Choice(chosen) = edit else { return };
         let picked = texts.iter().position(|text| text == chosen);
-        let chord = picked.and_then(|place| BarChord::ALL.get(place)).map(|choice| choice.0);
+        let chord = picked.and_then(|place| BarChord::ALL.get(place)).copied();
         if chord.is_some() {
             self.set(app, chord);
         }
@@ -44,7 +44,7 @@ impl ChordBar {
 
     /// The bar's chord for every section of its kind, or None to give the bar back to the subgenre; a refusal is said
     /// on the status line.
-    fn set(&self, app: &mut App, chord: Option<Numeral>) {
+    fn set(&self, app: &mut App, chord: Option<BarChord>) {
         let changed =
             self.state.borrow_mut().change(|choices| choices.set_chord(self.part, self.bar, chord));
         app.taken(changed);
@@ -63,17 +63,18 @@ impl ChordTexts {
         let shape = frame.shape();
         let scale = ChordScale::new(frame.key, &frame.scale_kind());
         let numerals: Vec<String> =
-            BarChord::ALL.iter().map(|choice| wizard_numeral(choice.0, shape)).collect();
+            BarChord::ALL.iter().map(|choice| wizard_numeral(choice.numeral(), shape)).collect();
         let names = BarChord::ALL
             .iter()
             .zip(&numerals)
-            .map(|(choice, numeral)| chord_name(choice.0, numeral, scale.as_ref()))
+            .map(|(choice, numeral)| chord_name(choice.numeral(), numeral, scale.as_ref()))
             .collect();
         ChordTexts { numerals, names }
     }
 
     fn numeral_of(&self, chord: Numeral) -> &str {
-        self.numerals.get(BarChord(chord).place()).map_or("", String::as_str)
+        let place = BarChord::of(chord).map(BarChord::place);
+        place.and_then(|place| self.numerals.get(place)).map_or("", String::as_str)
     }
 }
 

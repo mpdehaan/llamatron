@@ -513,7 +513,7 @@ impl ImportedSongBuilder<'_> {
 
     fn song_microseconds(&self) -> i64 {
         let tempos: Vec<i64> = self.cut.scenes.iter().map(|scene| scene.tempo).collect();
-        let lowest = *tempos.iter().min().unwrap_or(&midi_file::DEFAULT_TEMPO);
+        let lowest = *tempos.iter().min().unwrap_or(&midi_file::STARTING_TEMPO);
         tempos[0].min(lowest * i128::from(MAX_TEMPO_PERCENT) as i64 / PERCENT as i64)
     }
 

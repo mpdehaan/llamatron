@@ -10,6 +10,7 @@ use llamatron_music_theory::numeral::{Numeral, FLAT_VII, VI};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::presets_of;
+use llamatron_song_writing::own_chords::BarChord;
 
 const SEEDS: std::ops::Range<i64> = 1..5;
 /// The bar a test chooses a chord for.
@@ -38,7 +39,9 @@ fn a_chosen_chord_plays_in_every_section_of_its_kind_and_nowhere_else() {
     for seed in SEEDS {
         let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
         let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-        chosen.set_chord(SectionKind::Verse, SECOND_BAR, Some(FLAT_VII)).expect(TAKES_THE_CHORD);
+        chosen
+            .set_chord(SectionKind::Verse, SECOND_BAR, BarChord::of(FLAT_VII))
+            .expect(TAKES_THE_CHORD);
         let changed = Chart::write(&chosen);
         let verses = chords_of(&changed, SectionKind::Verse);
         assert!(!verses.is_empty(), "seed {seed}");
@@ -63,7 +66,7 @@ fn a_chosen_last_bar_into_a_chorus_takes_the_place_of_the_approach_chord() {
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
     let verse_bars = chords_of(&drawn, SectionKind::Verse)[0].len();
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(SectionKind::Verse, verse_bars - 1, Some(VI)).expect(TAKES_THE_CHORD);
+    chosen.set_chord(SectionKind::Verse, verse_bars - 1, BarChord::of(VI)).expect(TAKES_THE_CHORD);
     let changed = Chart::write(&chosen);
     for verse in chords_of(&changed, SectionKind::Verse) {
         if verse.len() == verse_bars {
@@ -77,7 +80,9 @@ fn a_bar_given_back_plays_the_styles_chord_again() {
     let seed = SEEDS.start;
     let drawn = Chart::write(&arena_rock(seed).expect(WRITES_ARENA_ROCK));
     let mut chosen = arena_rock(seed).expect(WRITES_ARENA_ROCK);
-    chosen.set_chord(SectionKind::Chorus, SECOND_BAR, Some(FLAT_VII)).expect(TAKES_THE_CHORD);
+    chosen
+        .set_chord(SectionKind::Chorus, SECOND_BAR, BarChord::of(FLAT_VII))
+        .expect(TAKES_THE_CHORD);
     chosen.set_chord(SectionKind::Chorus, SECOND_BAR, None).expect(TAKES_THE_CHORD);
     assert_eq!(
         chords_of(&Chart::write(&chosen), SectionKind::Chorus),

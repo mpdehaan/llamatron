@@ -17,8 +17,6 @@ pub(crate) const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// The two halves a thing is cut into, in the exact numbers the engine reckons in.
 pub(crate) const HALVES: i128 = units::HALVES as i128;
 
-/// The tempo a song plays at where it names none, in quarter notes a minute.
-pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::tables::defaults::DEFAULT_TEMPO as i128;
 /// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
 pub(crate) const WHOLE_NOTE_SECONDS_AT_ONE: i128 =
     QUARTERS_A_WHOLE_NOTE * units::SECONDS_A_MINUTE as i128;
