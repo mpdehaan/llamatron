@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a frame over the page, its title above a pane of glass holding one of the looks; or a dropdown, a list
-// on glass of its own standing just below the thing it opened from, or above it where there is more room there, the
-// page under it left as it was. One at a time.
+// A subwindow: a dialog boxed inside the page's glass over the glass dimmed, so that the window stays one piece of
+// hardware, its title above a pane of glass holding one of the looks; or a dropdown, a list on glass of its own
+// standing just below the thing it opened from, or above it where there is more room there, the page under it left
+// as it was. One at a time.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { SubwindowDescription } from '../generated/descriptions';
 import { Look } from '../looks/Look';
@@ -12,10 +13,12 @@ import { List } from '../looks/List';
 export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') return null;
   return (
-    <div class="subwindow">
-      <div class="subwindow-title">{subwindow.title}</div>
-      <div class="glass">
-        <Look page={subwindow.look} />
+    <div class="subwindow-shade">
+      <div class="subwindow">
+        <div class="subwindow-title">{subwindow.title}</div>
+        <div class="glass">
+          <Look page={subwindow.look} />
+        </div>
       </div>
     </div>
   );

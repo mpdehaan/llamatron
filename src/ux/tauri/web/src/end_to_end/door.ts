@@ -49,7 +49,6 @@ const REGIONS = {
   page: '.page-frame',
   stripe: '.stripe',
   info_bar: '.info-bar',
-  legend: '.legend',
 };
 /** The engine's clock has a grain of a whole millisecond, so two callbacks of one frame may read this far apart. */
 const SAME_FRAME = 4;
@@ -460,27 +459,6 @@ function topBar(): object {
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
 
-/** The key legend at the glass's foot: its box; the titles of the keys shown in it, in order; the left edges of the
- * cells of each line shown; and the titles of those cut, partly in its box or with words past their cell. */
-function legend(): object {
-  const legend = document.querySelector('.legend');
-  if (!legend) return { error: 'no legend is shown' };
-  const box = legend.getBoundingClientRect();
-  const keys = [...legend.querySelectorAll<HTMLElement>('.legend-key')];
-  const title = (key: Element) => key.querySelector('.legend-title')?.textContent ?? '';
-  const shown = keys.filter((key) => isInside(key.getBoundingClientRect(), box));
-  const isPartly = (key: Element) => {
-    const cell = key.getBoundingClientRect();
-    return !isInside(cell, box) && cell.top < box.bottom;
-  };
-  const cut = keys.filter((key) => isPartly(key) || key.scrollWidth > key.clientWidth).map(title);
-  const tops = [...new Set(shown.map((key) => key.getBoundingClientRect().top))];
-  const lines = tops.map((top) =>
-    shown.filter((key) => key.getBoundingClientRect().top === top).map((key) => key.getBoundingClientRect().left),
-  );
-  return { box: boxOf(legend), titles: shown.map(title), lines, cut };
-}
-
 /** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
@@ -579,23 +557,26 @@ async function systemItem(event: string, inBox: boolean): Promise<object> {
   return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
 }
 
-/** The subwindow over the page, a frame or a dropdown: its title (a dropdown's is the words of the thing it opened
- * from) and its rows' words, and whether it stands next to what it opened from: a dropdown just below it or just
- * above it, less than that thing's height away, overlapping it across; a frame stands over the page. None where no
- * subwindow is open. */
-function subwindow(): { title: string; rows: string[]; is_beside: boolean } | null {
+/** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
+ * from) and its rows' words, and whether it stands where it belongs: a dropdown just below or just above the thing it
+ * opened from, less than that thing's height away, overlapping it across; a dialog boxed inside the page's glass over
+ * the glass dimmed. None where no subwindow is open. */
+function subwindow(): { title: string; rows: string[]; is_in_place: boolean } | null {
   const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
   if (!frame) return null;
   const rows = [...frame.querySelectorAll('.table-row')].map((row) => row.textContent ?? '');
+  const box = frame.getBoundingClientRect();
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
-    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_beside: !frame.dataset.anchor };
+    const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
+    const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest('.subwindow-shade');
+    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_in_place: isBoxed };
   }
-  const [box, under] = [frame.getBoundingClientRect(), anchor.getBoundingClientRect()];
+  const under = anchor.getBoundingClientRect();
   const isOver = box.left < under.right && box.right > under.left;
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
-  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_beside: isOver && isNext };
+  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_in_place: isOver && isNext };
 }
 
 /** Each arrow pressed from each field on the glass, the field clicked first (its dropdown, if it opens one, closed):
@@ -644,7 +625,7 @@ async function dropdowns(): Promise<string[]> {
     await lastAnswer;
     await painted();
     const shown = subwindow();
-    if (!shown || shown.rows.length === 0 || !shown.is_beside) problems.push(`${label} opens ${JSON.stringify(shown)}`);
+    if (!shown || shown.rows.length === 0 || !shown.is_in_place) problems.push(`${label} opens ${JSON.stringify(shown)}`);
     if (shownGlass() !== glass || glass?.textContent !== before) problems.push(`${label}'s dropdown changes the page`);
     pressKey('Escape');
     await lastAnswer;
@@ -712,13 +693,12 @@ function tabTitles(kind: 'sides' | 'tabs'): string[] {
 }
 
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
- * key legend, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
+ * top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
  * covered, what the glass shows, and the titles of its sides and tabs. */
 function stop(): object {
   return {
     regions: regions(),
     layout: brokenRules(),
-    legend: legend(),
     top_bar: topBar(),
     tabs_without_icon: tabsWithoutIcon(),
     untitled: untitled(),

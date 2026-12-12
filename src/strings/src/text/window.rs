@@ -48,7 +48,7 @@ impl ActionTitle {
     pub const COPY: &'static str = "Copy";
     pub const PASTE: &'static str = "Paste";
     pub const DELETE: &'static str = "Delete";
-    pub const KEYS_LIST: &'static str = "Keys on this page";
+    pub const KEYS_LIST: &'static str = "Keys";
     pub const BACK: &'static str = "Back";
     pub const FOCUS_AREA: &'static str = "Focus area";
     pub const CHOOSE: &'static str = "Choose";

@@ -11,13 +11,16 @@ use crate::actions::ActionId;
 /// A bar's buttons in order, group by group.
 pub type BarGroups = &'static [&'static [ActionId]];
 /// The top bar's, on every page.
-pub static TOP_BAR: BarGroups = &[&[
-    ActionId::PreviewPattern,
-    ActionId::Play,
-    ActionId::Listen,
-    ActionId::Stop,
-    ActionId::Silence,
-]];
+pub static TOP_BAR: BarGroups = &[
+    &[
+        ActionId::PreviewPattern,
+        ActionId::Play,
+        ActionId::Listen,
+        ActionId::Stop,
+        ActionId::Silence,
+    ],
+    &[ActionId::KeysList],
+];
 
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
@@ -42,12 +45,3 @@ pub static SIDEBAR_FOOT: BarGroups = &[&[
 /// The buttons among the sidebar's mode icons, after them, drawn as they are: the Song wizard, which opens its page
 /// and is no mode of a list (the user, 2026-12-11).
 pub static SIDEBAR_MODES: BarGroups = &[&[ActionId::SongWizard]];
-
-/// Every bar of buttons.
-pub static ALL_BARS: [BarGroups; 5] =
-    [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES];
-
-/// Every action a bar lists, as many times as it lists it.
-pub fn bar_actions() -> impl Iterator<Item = ActionId> {
-    ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
-}

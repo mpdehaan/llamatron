@@ -9,7 +9,6 @@ pub mod button_bar;
 pub mod details;
 pub mod grid;
 pub mod info_bar;
-pub mod legend;
 pub mod list;
 pub mod page;
 pub mod sidebar;

@@ -104,13 +104,13 @@ pub enum DoorStep {
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its rows' words, and whether
-/// it stands next to what it opened from (a frame over the page always does).
+/// it stands where it belongs: a dropdown next to what it opened from, a dialog boxed inside the page's glass.
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
 pub struct SubwindowShown {
     pub title: String,
     pub rows: Vec<String>,
-    pub is_beside: bool,
+    pub is_in_place: bool,
 }
 
 /// A box on the page, in the page's pixels.

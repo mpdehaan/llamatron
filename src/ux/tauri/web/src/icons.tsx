@@ -18,6 +18,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faCirclePlay,
+  faCircleQuestion,
   faClock,
   faComputer,
   faDiagramProject,
@@ -156,6 +157,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   SceneView: faEye,
   // The gear means the song's settings and nothing else (1162).
   SongSettings: faGear,
+  KeysList: faCircleQuestion,
   KeyswitchMap: faKey,
   ResetPart: faArrowRotateLeft,
   StepsOrPianoRoll: PIANO_KEYBOARD,

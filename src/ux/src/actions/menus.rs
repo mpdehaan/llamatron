@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The menu bar, written as it stands (1119, 1128 A): llamatron (About, Quit); File (Open…, Save, Export with the
 //! tracker's kinds of file, MIDI's four under it); Edit (Undo, Redo, then Cut, Copy, Paste and Delete, the system's own
-//! items under llamatron's titles); the system's Window menu; Help (Keys on this page). A display engine builds the
+//! items under llamatron's titles); the system's Window menu; Help (Keys). A display engine builds the
 //! system's menu bar from this tree, an item's title being its action's, and greys each item by its action's standing.
 
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};

@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The whole window's description, one optional part a region, the key legend at the glass's foot among them, and
-//! the system's Edit items llamatron takes.
+//! The whole window's description, one optional part a region, and the system's Edit items llamatron takes.
 
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::actions::ActionId;
 use crate::description::info_bar::InfoBarDescription;
-use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -29,6 +27,5 @@ pub struct WindowDescription {
     pub page: Option<PageDescription>,
     pub subwindow: Option<SubwindowDescription>,
     pub info_bar: Option<InfoBarDescription>,
-    pub legend: Option<KeyLegend>,
     pub system_items_taken: Vec<ActionId>,
 }

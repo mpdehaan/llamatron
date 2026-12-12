@@ -17,12 +17,13 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS,
 };
 
-use crate::actions::bars::{bar_actions, ALL_BARS};
+use crate::actions::bars::{
+    BarGroups, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES, TOP_BAR, VIEW_SWITCH,
+};
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
 };
-use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::chords::KeyChord;
@@ -55,17 +56,33 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
     })
 }
 
+/// Every bar of buttons.
+const ALL_BARS: [BarGroups; 5] =
+    [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES];
+
+/// Every action a bar lists, as many times as it lists it.
+fn bar_actions() -> impl Iterator<Item = ActionId> {
+    ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
+}
+
 /// Every action a bar or the menu tree lists, as many times as it lists it.
 fn listed() -> Vec<ActionId> {
     bar_actions().chain(MENU_BAR.iter().flat_map(Menu::actions)).collect()
 }
 
+/// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
+/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269).
 #[test]
 fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
     let listed = listed();
+    let bars: Vec<ActionId> = bar_actions().collect();
+    let menus: Vec<ActionId> = MENU_BAR.iter().flat_map(Menu::actions).collect();
     for id in &listed {
         assert!(find(*id).is_some(), "{id:?} is listed but in no owner's table");
-        assert_eq!(listed.iter().filter(|other| *other == id).count(), 1, "{id:?} is listed twice");
+        for kind in [&bars, &menus] {
+            let count = kind.iter().filter(|other| *other == id).count();
+            assert!(count <= 1, "{id:?} is listed twice");
+        }
     }
     for action in UserAction::all() {
         let is_listed = listed.contains(&action.id);
@@ -107,28 +124,6 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
         owners.retain(|owner| *owner != ActionOwner::Window);
         assert!(owners.len() <= 1, "{owners:?}");
     }
-}
-
-#[test]
-fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_button_or_menu_shows()
-{
-    let windows_own: Vec<&str> =
-        ActionOwner::Window.actions().iter().map(|action| action.title).collect();
-    let listed: Vec<&str> =
-        listed().into_iter().filter_map(find).map(|(_, action)| action.title).collect();
-    let mut is_any_shown = false;
-    for (name, window) in every_window() {
-        for key in KeyLegend::of(&window).keys {
-            is_any_shown = true;
-            let title = key.title.as_str();
-            assert!(
-                !windows_own.contains(&title),
-                "{name}: the window's own {title} in the legend"
-            );
-            assert!(!listed.contains(&title), "{name}: {title} has a button or menu item");
-        }
-    }
-    assert!(is_any_shown, "some page has keys of its own");
 }
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.

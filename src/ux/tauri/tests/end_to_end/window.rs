@@ -1,10 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window as a whole, held at every stop of the tour: it shows its regions, the key legend among them, each in the
-//! same place as on Arrange; the legend shows the window's own keys, whole, in columns on no more lines than the
-//! window gives it (two, three on a pattern's page), its foot in place; the top
-//! bar's clock stands farthest right, Preview pattern shows only where it applies and nothing else in the bar moves;
+//! The window as a whole, held at every stop of the tour: it shows its regions, each in the same place as on Arrange;
+//! the top bar's clock stands farthest right, Preview pattern shows only where it applies and nothing else in the bar moves;
 //! the layout rules hold; every tab shows its icon; every button and icon outside the glass says what it does under the
 //! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
 //! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
@@ -14,7 +12,7 @@ use llamatron_ux::actions::ActionStanding;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use serde::Deserialize;
 
-use crate::constants::CLOCK;
+use crate::constants::{CLOCK, NAMES};
 use crate::{DoorStep, PageBox, PageDoor, PressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
@@ -27,14 +25,13 @@ const OWN_WORK_MOST: f64 = 8.0;
 /// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
 const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 
-/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the key legend, the top
-/// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
-/// glass shows, and the titles of its sides and tabs.
+/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the top bar, the tabs
+/// drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the glass shows,
+/// and the titles of its sides and tabs.
 #[derive(Deserialize, Debug)]
 pub(crate) struct StopReport {
     regions: RegionBoxes,
     layout: Vec<String>,
-    legend: ShownLegend,
     top_bar: Vec<TopBarThing>,
     tabs_without_icon: Vec<String>,
     untitled: Vec<String>,
@@ -52,27 +49,7 @@ struct RegionBoxes {
     page: Option<PageBox>,
     stripe: Option<PageBox>,
     info_bar: Option<PageBox>,
-    legend: Option<PageBox>,
     glass: Option<PageBox>,
-}
-
-impl RegionBoxes {
-    /// The regions as they must stand at every stop: the legend by its foot alone, since a pattern's page gives it a
-    /// line more, upward over the glass.
-    fn standing(&self) -> RegionBoxes {
-        let foot =
-            |legend: PageBox| PageBox { top: legend.top + legend.height, height: 0.0, ..legend };
-        RegionBoxes { legend: self.legend.map(foot), ..self.clone() }
-    }
-}
-
-/// The key legend at the glass's foot: the titles of the keys shown, the left edges of each line's cells, and the
-/// keys cut.
-#[derive(Deserialize, Debug)]
-struct ShownLegend {
-    titles: Vec<String>,
-    lines: Vec<Vec<f64>>,
-    cut: Vec<String>,
 }
 
 /// One thing of the top bar, by its name (a button's action, or what it is), and its box.
@@ -113,11 +90,8 @@ pub(crate) struct Baseline {
     top_bar: Vec<TopBarThing>,
 }
 
-/// What the window itself says a stop should show: the titles of the keys of its legend and its lines, and where
-/// Preview pattern stands.
+/// What the window itself says a stop should show: where Preview pattern stands.
 pub(crate) struct WindowFacts {
-    pub(crate) legend: Vec<String>,
-    pub(crate) legend_lines: u32,
     pub(crate) preview: ActionStanding,
 }
 
@@ -131,7 +105,6 @@ impl Baseline {
             regions.page,
             regions.stripe,
             regions.info_bar,
-            regions.legend,
             regions.glass,
         ];
         let is_each_shown = each.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
@@ -151,10 +124,9 @@ pub(crate) fn stop_problems(
     facts: &WindowFacts,
 ) -> Vec<String> {
     let mut problems = report.layout.clone();
-    if report.regions.standing() != baseline.regions.standing() {
+    if report.regions != baseline.regions {
         problems.push(format!("the regions moved: {:?}", report.regions));
     }
-    problems.extend(legend_problems(&report.legend, facts));
     problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));
     problems
         .extend(report.tabs_without_icon.iter().map(|tab| format!("the tab {tab} has no icon")));
@@ -164,35 +136,9 @@ pub(crate) fn stop_problems(
     problems
 }
 
-impl StopReport {
-    /// The page's own keys of the window's legend (by their titles) that do not fit its lines, in order.
-    pub(crate) fn keys_past_the_legend<'a>(&self, titles: &'a [String]) -> &'a [String] {
-        titles.get(self.legend.titles.len()..).unwrap_or_default()
-    }
-}
-
-/// What is wrong with the legend: a key cut, keys other than the window's own first ones, more lines than the window
-/// gives it, cells out of columns.
-fn legend_problems(shown: &ShownLegend, facts: &WindowFacts) -> Vec<String> {
-    let titles = &facts.legend;
-    let mut problems: Vec<String> =
-        shown.cut.iter().map(|title| format!("{title} is cut")).collect();
-    let is_first_ones = titles.starts_with(&shown.titles);
-    if !is_first_ones || (shown.titles.is_empty() && !titles.is_empty()) {
-        problems.push(format!("the legend shows {:?} of {titles:?}", shown.titles));
-    }
-    if shown.lines.len() > facts.legend_lines as usize {
-        problems.push(format!("the legend shows {} lines", shown.lines.len()));
-    }
-    let first_line = shown.lines.first().cloned().unwrap_or_default();
-    if !shown.lines.iter().all(|line| first_line.starts_with(line)) {
-        problems.push(format!("the legend's cells stand out of columns: {:?}", shown.lines));
-    }
-    problems
-}
-
 /// What is wrong with a top bar beside Arrange's: Preview pattern shown where it cannot apply or missing where it can,
-/// the clock not farthest right, and anything else moved.
+/// the clock not farthest right, and anything else moved (the line of names by its left edge, as it is cut at its
+/// right where the bar is crowded).
 fn top_bar_problems(
     things: &[TopBarThing],
     first: &[TopBarThing],
@@ -214,6 +160,8 @@ fn top_bar_problems(
             first.iter().find(|other| other.name == "Play" || other.name == "Listen").map(right);
         let moved = if is_play {
             play_right.is_some_and(|edge| (edge - right(thing)).abs() > f64::EPSILON)
+        } else if thing.name == NAMES {
+            same.is_some_and(|other| (other.box_.left - thing.box_.left).abs() > f64::EPSILON)
         } else {
             !MOVABLE.contains(&thing.name.as_str())
                 && same.is_some_and(|other| other.box_ != thing.box_)

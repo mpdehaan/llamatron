@@ -171,16 +171,9 @@
   --foot-button-height: 38px;
   --foot-button-size: 14px;
   --foot-icon-size: 15px;
-  /* The key legend at the glass's foot: its type, the glass's (the user, 2026-12-12), a line's height, the least
-     width of a key's cell, so that the cells line up in columns across the lines, and the gaps between its cells and
-     under its rule. Its number of lines comes with its description. */
-  --legend-size: var(--glass-size);
-  --legend-line: 25px;
-  --legend-cell: calc(var(--glass-cell) * 21);
-  --legend-gap: calc(var(--glass-cell) * 1.4);
-  --legend-rule-gap: calc(var(--gap) / 2);
-  /* How far a subwindow stands in from the page's glass. */
+  /* How far a dialog stands in from the page's glass, and how the glass is dimmed behind it. */
   --subwindow-inset: var(--glass-padding);
+  --subwindow-shade: rgb(0 0 0 / 45%);
   /* A dropdown: the gap between it and the thing it opened from, its padding, and the most lines it shows before it
      scrolls. */
   --dropdown-gap: calc(var(--gap) / 2);

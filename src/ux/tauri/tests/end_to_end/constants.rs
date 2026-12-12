@@ -21,6 +21,8 @@ pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
 /// The top bar's clock's name, as the door reports it, by its mark on the page
 /// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const CLOCK: &str = "clock";
+/// The top bar's line of names, which is cut at its right where the bar is crowded.
+pub(crate) const NAMES: &str = "names";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
 /// The clipboard events the web engine raises for the system's Cut, Copy and Paste.

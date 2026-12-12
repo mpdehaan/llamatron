@@ -7,7 +7,7 @@ export type WindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, legend: KeyLegend | null, system_items_taken: Array<ActionId>, };
+revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, system_items_taken: Array<ActionId>, };
 export type TopBarDescription = { home: ButtonDescription, is_over_arrange: boolean, set_text: string, song_text: string, saved_text: string, clock_text: string, buttons: Array<BarButton>, };
 export type BarButton = { action: ActionId, title: string, hint: string, standing: ActionStanding, starts_group: boolean, };
 export type ActionId = "About" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "Back" | "FocusArea" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "NewSet" | "SaveAs" | "LoadMidi" | "SongWizard" | "Add" | "Load" | "Group" | "Ungroup" | "Sort" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode";
@@ -17,8 +17,6 @@ export type SidebarMode = { target: TargetId, id: ModeId, title: string, hint: s
 export type ModeId = "Song" | "Scales" | "Patterns" | "Grooves" | "Mixers" | "Generators" | "Draws";
 export type ButtonDescription = { target: TargetId, title: string, hint: string, };
 export type InfoBarDescription = { text: string, is_refusal: boolean, };
-export type KeyLegend = { keys: Array<LegendKey>, lines: number, };
-export type LegendKey = { keys: string, title: string, };
 export type PageDescription = { "look": "Details" } & DetailsDescription | { "look": "List" } & ListDescription | { "look": "Arrange" } & ArrangeDescription;
 export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, look: PageDescription, } | { "state": "Dropdown", anchor: TargetId, list: ListDescription, };
 export type DetailsDescription = { stripe: PageStripe, list: ListDescription | null, grid: CharacterGrid | null, sections: Array<PageSection>, sides: Array<TabLabel>, tabs: Array<TabLabel>, tab_box: TabBoxMeasure, groups: Array<ColumnGroupDescription>, cursor: TargetId | null, view_switch: ViewSwitch | null, };

@@ -14,7 +14,6 @@ use std::fs;
 use std::path::PathBuf;
 
 use llamatron_ux::actions::{standing, ActionId};
-use llamatron_ux::description::legend::KeyLegend;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
@@ -136,19 +135,12 @@ impl Tour {
     pub(crate) fn stop(&mut self) -> StopReport {
         let report: StopReport = self.ask(&DoorStep::Stop);
         self.place = self.place_name(&report);
-        let facts = self.door.read_window(|window| {
-            let legend = KeyLegend::of(window);
-            WindowFacts {
-                legend: legend.keys.into_iter().map(|key| key.title).collect(),
-                legend_lines: legend.lines,
-                preview: standing(window, ActionId::PreviewPattern),
-            }
+        let facts = self.door.read_window(|window| WindowFacts {
+            preview: standing(window, ActionId::PreviewPattern),
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);
         }
-        let past = report.keys_past_the_legend(&facts.legend);
-        self.expect(past.is_empty(), format!("the legend cannot show {past:?}"));
         report
     }
 

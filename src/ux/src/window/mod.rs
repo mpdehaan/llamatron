@@ -28,7 +28,6 @@ use crate::actions::{
 use crate::description::button_bar::bar_buttons;
 use crate::description::details::ViewSwitch;
 use crate::description::info_bar::InfoBarDescription;
-use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ModeId, SidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::SubwindowDescription;
@@ -88,7 +87,6 @@ struct DescribedRegions {
     page: Option<PageDescription>,
     subwindow: Option<SubwindowDescription>,
     info_bar: Option<InfoBarDescription>,
-    legend: Option<KeyLegend>,
 }
 
 /// The window as it starts: in the spike, Arrange's sample with the sidebar's beside it.
@@ -167,7 +165,6 @@ impl UxWindow {
         top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
         top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
         let info_bar = self.notice.clone();
-        let legend = KeyLegend::of(self);
         let taken = system_items_taken(self);
         let described = &mut self.described;
         WindowDescription {
@@ -177,7 +174,6 @@ impl UxWindow {
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
             info_bar: changed(&mut described.info_bar, info_bar),
-            legend: changed(&mut described.legend, legend),
             system_items_taken: taken,
         }
     }

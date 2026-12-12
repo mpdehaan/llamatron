@@ -269,16 +269,6 @@ pub fn find(id: ActionId) -> Option<(ActionOwner, &'static UserAction)> {
     owned.into_iter().find(|(_, action)| action.id == id)
 }
 
-/// Whether an action is the page's own key alone: no part of the window's own, which work everywhere, and listed by
-/// no bar and no menu.
-pub fn is_page_key(id: ActionId) -> bool {
-    let is_listed = bars::bar_actions()
-        .chain(menus::MENU_BAR.iter().flat_map(menus::Menu::actions))
-        .any(|listed| listed == id);
-    let is_windows = find(id).is_some_and(|(owner, _)| owner == ActionOwner::Window);
-    !is_listed && !is_windows
-}
-
 /// An action's standing where the person is: absent where its owner is not shown, else what it says of itself.
 pub fn standing(window: &UxWindow, id: ActionId) -> ActionStanding {
     match find(id) {

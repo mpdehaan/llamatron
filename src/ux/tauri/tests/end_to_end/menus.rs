@@ -14,7 +14,9 @@ use crate::tour::{picture_path, Tour};
 use crate::{DoorStep, PageDoor, SubwindowShown};
 
 /// The keys list's title.
-const KEYS_LIST: &str = "Keys on this page";
+const KEYS_LIST: &str = "Keys";
+/// What the top bar's Keys button says under the pointer.
+const KEYS_BUTTON: &str = "Keys (F1)";
 /// What is typed into the filter box, cut from it and pasted back.
 const FILTER_TEXT: &str = "bass 1";
 
@@ -63,17 +65,25 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, FILTER_TEXT, "Paste put it back");
 }
 
-/// On a page: F1 opens the keys list, whose picture is saved; ESC closes it, then the page.
+/// On a page: F1 opens the keys list boxed inside the glass, whose picture is saved, and so does the top bar's Keys
+/// button; ESC closes it, then the page.
 pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(
     tour: &mut Tour,
 ) {
+    let is_keys_list = |shown: &Option<SubwindowShown>| {
+        shown.as_ref().is_some_and(|shown| {
+            shown.title == KEYS_LIST
+                && shown.is_in_place
+                && shown.rows.iter().any(|row| row.contains("ESC") && row.contains("Back"))
+        })
+    };
+    let _: serde_json::Value = tour.ask(&DoorStep::Button { hint: KEYS_BUTTON.to_string() });
+    let clicked: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+    tour.expect(is_keys_list(&clicked), format!("the Keys button opens {clicked:?}"));
+    tour.press(&["Escape"]);
     tour.press(&["F1"]);
     let shown: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
-    let is_keys_list = shown.as_ref().is_some_and(|shown| {
-        shown.title == KEYS_LIST
-            && shown.rows.iter().any(|row| row.contains("ESC") && row.contains("Back"))
-    });
-    tour.expect(is_keys_list, format!("F1 opens {shown:?}"));
+    tour.expect(is_keys_list(&shown), format!("F1 opens {shown:?}"));
     let _: String = tour.ask(&DoorStep::Picture { path: picture_path(KEYS_LIST_PICTURE) });
     tour.press(&["Escape"]);
     let closed: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);

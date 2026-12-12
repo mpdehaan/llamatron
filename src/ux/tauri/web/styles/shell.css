@@ -90,10 +90,13 @@ body {
   white-space: pre;
 }
 
-/* The set's name, the song's and the saved mark, on one line, the same gap between each. */
+/* The set's name, the song's and the saved mark, on one line, the same gap between each; cut at its right where the
+   bar is crowded, so that the buttons at the bar's right never move. */
 .names {
   display: flex;
   gap: var(--names-gap);
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
@@ -298,7 +301,15 @@ body {
   height: var(--foot-icon-size);
 }
 
-/* A subwindow: a panel over the page's glass, its title above a pane of glass of its own. */
+/* A dialog's shade: the page's glass dimmed behind a dialog boxed inside it. */
+.subwindow-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--subwindow-shade);
+}
+
+/* A dialog: a bordered box inside the page's glass, its title above a pane of glass of its own. */
 .subwindow {
   position: absolute;
   inset: var(--subwindow-inset);

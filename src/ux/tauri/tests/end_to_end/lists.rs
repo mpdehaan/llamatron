@@ -193,7 +193,7 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     let _: serde_json::Value = tour.ask(&DoorStep::Button { hint: PATTERN_GROUP.into() });
     let picker: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
     let is_groups = picker.as_ref().is_some_and(|picker| {
-        picker.is_beside && picker.rows.iter().any(|row| row.trim() == first_name)
+        picker.is_in_place && picker.rows.iter().any(|row| row.trim() == first_name)
     });
     tour.expect(is_groups, format!("the pattern group opens {picker:?}"));
     tour.click(second_name);
