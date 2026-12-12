@@ -167,13 +167,15 @@ async function settled(): Promise<void> {
   await Promise.all(slides.map((animation) => animation.finished));
 }
 
-/** The words of whatever the cursor is on, on the glass and in the sidebar, and whether the sidebar's is in view inside
- * the area its list scrolls in. */
+/** The words of whatever the cursor is on, on the glass and in the sidebar, whether the sidebar's is in view inside
+ * the area its list scrolls in, and what the mode icon under the icons' cursor says under the pointer, where the keys
+ * are on the icons. */
 function cursor(): object {
   const row = document.querySelector('.sidebar .cursor');
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
-  return { text: words(shownGlass()?.querySelector('.cursor')), sidebar: words(row), is_sidebar_in_view: isInView };
+  const mode = document.querySelector<HTMLElement>('.modes .cursor')?.title ?? null;
+  return { text: words(shownGlass()?.querySelector('.cursor')), sidebar: words(row), is_sidebar_in_view: isInView, mode };
 }
 
 /** The titles of the tabs drawn without an icon. */
@@ -383,7 +385,7 @@ async function reach(): Promise<object> {
   });
   const reached = new Set([targetOf(start)]);
   const step = async (key: string): Promise<string> => {
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+    pressKey(key);
     await lastAnswer;
     const at = cursorAt();
     const isLabel = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
@@ -557,6 +559,16 @@ async function tabEnds(chevrons: number): Promise<object> {
   };
 }
 
+/** Before a key's web name, the word that says Shift is held with it ("Shift+Tab"). */
+const SHIFT = 'Shift+';
+
+/** A key pressed on the page as a person presses it, by its web name, Shift held where the name says so. */
+function pressKey(name: string): void {
+  const shiftKey = name.startsWith(SHIFT);
+  const key = shiftKey ? name.slice(SHIFT.length) : name;
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, bubbles: true, cancelable: true }));
+}
+
 async function press(keys: string[], count: number): Promise<object> {
   const ownWork: number[] = [];
   const whole: number[] = [];
@@ -568,7 +580,7 @@ async function press(keys: string[], count: number): Promise<object> {
     const key = keys[index % keys.length];
     const before = shownText();
     const started = performance.now();
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+    pressKey(key);
     const applied = await lastAnswer;
     const { frame, end } = await painted();
     ownWork.push(applied - started);

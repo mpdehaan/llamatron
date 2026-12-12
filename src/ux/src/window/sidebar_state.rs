@@ -7,13 +7,15 @@ use crate::description::sidebar::ModeId;
 use crate::window::cursor_place::CursorPlace;
 
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
-/// until it is put on one; and the text its list is filtered by.
+/// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
+/// among them) the cursor of the icons is on, where it stays while the keys are elsewhere.
 #[derive(Default)]
 pub struct SidebarState {
     pub mode: Option<ModeId>,
     pub group: usize,
     pub cursor: Option<CursorPlace>,
     pub filter: String,
+    pub mode_cursor: usize,
 }
 
 impl SidebarState {

@@ -30,11 +30,11 @@ use crate::description::details::ViewSwitch;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
-use crate::description::sidebar::{ModeId, SidebarDescription};
+use crate::description::sidebar::{ModeId, SidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
-use crate::keys::constants::ENTER;
+use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{sidebar_step, SampleMove};
@@ -60,14 +60,14 @@ pub enum PageInput {
     Drag(CursorPlace, f64),
 }
 
-/// One window: the pages open with where each one's cursor is, where the person is in the sidebar and whether keys go
-/// to it, the subwindow open over the page and, while it is a picker, the picker; what the info bar tells until the
+/// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
+/// go to, the subwindow open over the page and, while it is a picker, the picker; what the info bar tells until the
 /// next input, and what was last described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar: SidebarState,
-    is_in_sidebar: bool,
+    key_region: KeyRegion,
     subwindow: SubwindowDescription,
     picker: Option<Picker>,
     notice: InfoBarDescription,
@@ -93,7 +93,7 @@ impl Default for UxWindow {
             samples: SamplePages::read(),
             trail: PageTrail::at_arrange(),
             sidebar: SidebarState::default(),
-            is_in_sidebar: false,
+            key_region: KeyRegion::Page,
             subwindow: SubwindowDescription::Closed,
             picker: None,
             notice: InfoBarDescription::default(),
@@ -116,7 +116,7 @@ impl UxWindow {
             SampleOpening::Page(address) => {
                 window.open(address);
             }
-            SampleOpening::Sidebar => window.is_in_sidebar = true,
+            SampleOpening::Sidebar => window.key_region = KeyRegion::Sidebar,
             SampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
         }
         window
@@ -133,7 +133,7 @@ impl UxWindow {
             UserInput::Action(chosen) => return self.act(chosen.action),
             UserInput::Pointer(press) => self.point(&press),
             UserInput::Region(RegionClick { region }) => {
-                self.is_in_sidebar = region == KeyRegion::Sidebar;
+                self.key_region = region;
             }
             UserInput::Drag(step) => self.drag(&step),
             UserInput::Text(entry) => self.type_into(entry),
@@ -158,6 +158,8 @@ impl UxWindow {
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         sidebar.mode_buttons = bar_buttons(self, &[SIDEBAR_MODES]);
+        sidebar.mode_cursor =
+            (self.key_region == KeyRegion::Modes).then_some(self.sidebar.mode_cursor);
         let mut top_bar = self.samples.top_bar().clone();
         top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
         top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
@@ -226,16 +228,22 @@ impl UxWindow {
         self.samples.open_or_close(&address, &title)
     }
 
-    /// Where the keys go now: to the subwindow open, where only the window's own actions take them; to the sidebar's
-    /// list; or to the page.
+    /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
+    /// the keys are in: the sidebar's mode icons, its list, or the page.
     pub(crate) fn key_scope(&self) -> ActionScope {
         if self.has_subwindow() {
-            ActionScope::Window
-        } else if self.is_in_sidebar {
-            ActionScope::Sidebar
-        } else {
-            ActionScope::Page
+            return ActionScope::Window;
         }
+        match self.key_region {
+            KeyRegion::Modes => ActionScope::Modes,
+            KeyRegion::Sidebar => ActionScope::Sidebar,
+            KeyRegion::Page => ActionScope::Page,
+        }
+    }
+
+    /// Move the keys to the next region, each keeping its cursor where it was left.
+    pub(crate) fn move_keys_to_next_region(&mut self) {
+        self.key_region = self.key_region.next();
     }
 
     pub(crate) fn is_playing(&self) -> bool {
@@ -289,6 +297,7 @@ impl UxWindow {
         }
         match self.key_scope() {
             ActionScope::Window => self.press_in_picker(key),
+            ActionScope::Modes => return self.press_on_modes(key),
             ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             ActionScope::Sidebar => {
                 if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
@@ -335,13 +344,13 @@ impl UxWindow {
         } else if press.target == sample.group_target() {
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
-            self.is_in_sidebar = true;
+            self.key_region = KeyRegion::Sidebar;
             self.sidebar.cursor = Some(place);
             if press.clicks == ClickCount::Double {
                 self.open_sidebar_row();
             }
         } else if let Some(place) = self.page_place(press.target) {
-            self.is_in_sidebar = false;
+            self.key_region = KeyRegion::Page;
             self.perform_on_page(&PageInput::Click(place, press.clicks));
         }
     }
@@ -350,7 +359,7 @@ impl UxWindow {
     fn drag(&mut self, step: &DragStep) {
         let place = self.page_place(step.target);
         if let (Some(place), false) = (place, step.phase == DragPhase::Cancel) {
-            self.is_in_sidebar = false;
+            self.key_region = KeyRegion::Page;
             self.perform_on_page(&PageInput::Drag(place, step.fraction));
         }
     }
@@ -388,14 +397,43 @@ impl UxWindow {
     /// Open a page, where it has a sample, the keys going to it.
     fn open_with_keys(&mut self, address: PageAddress) {
         if self.open(address) {
-            self.is_in_sidebar = false;
+            self.key_region = KeyRegion::Page;
         }
     }
 
     /// Show a sidebar's mode, the keys going to the sidebar.
     fn choose_mode(&mut self, mode: ModeId) {
-        self.is_in_sidebar = true;
+        self.key_region = KeyRegion::Sidebar;
         self.sidebar.choose_mode(mode);
+    }
+
+    /// A key on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
+    /// stopping at either end; ENTER chooses the mode under it, as a click does, or does the button's action.
+    fn press_on_modes(&mut self, key: &str) -> Vec<EngineRequest> {
+        let modes: Vec<ModeId> = self.sidebar().modes.iter().map(|mode| mode.id).collect();
+        let buttons = bar_buttons(self, &[SIDEBAR_MODES]);
+        let at = self.sidebar.mode_cursor;
+        if key == ENTER {
+            let button = at.checked_sub(modes.len()).and_then(|place| buttons.get(place));
+            return match (modes.get(at), button) {
+                (Some(mode), _) => {
+                    self.choose_mode(*mode);
+                    Vec::new()
+                }
+                (None, Some(button)) => self.act(button.action),
+                (None, None) => Vec::new(),
+            };
+        }
+        let by = match key {
+            LEFT => -1,
+            RIGHT => 1,
+            UP => -MODES_A_ROW,
+            DOWN => MODES_A_ROW,
+            _ => 0,
+        };
+        let moved = at.checked_add_signed(by).filter(|moved| *moved < modes.len() + buttons.len());
+        self.sidebar.mode_cursor = moved.unwrap_or(at);
+        Vec::new()
     }
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
@@ -418,7 +456,7 @@ impl UxWindow {
         self.go_back();
         match picker.subject {
             PickerSubject::SidebarGroup => {
-                self.is_in_sidebar = true;
+                self.key_region = KeyRegion::Sidebar;
                 self.sidebar.show_group(row);
             }
             PickerSubject::Field(name) => {

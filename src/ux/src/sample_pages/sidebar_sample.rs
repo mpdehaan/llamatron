@@ -75,6 +75,7 @@ impl SidebarSample {
         SidebarDescription {
             modes: modes.collect(),
             mode_buttons: Vec::new(),
+            mode_cursor: None,
             filter: self.filter,
             list,
             group: group_button,

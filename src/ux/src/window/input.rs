@@ -70,11 +70,23 @@ pub struct RegionClick {
     pub region: KeyRegion,
 }
 
-/// The regions that take the keys: the sidebar's list, or the page.
+/// The regions that take the keys: the sidebar's mode icons, the sidebar's list, or the page.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyRegion {
+    Modes,
     Sidebar,
     Page,
+}
+
+impl KeyRegion {
+    /// The region Shift+Tab moves the keys to, in a loop: the page, the mode icons, the list, the page again.
+    pub fn next(self) -> KeyRegion {
+        match self {
+            KeyRegion::Page => KeyRegion::Modes,
+            KeyRegion::Modes => KeyRegion::Sidebar,
+            KeyRegion::Sidebar => KeyRegion::Page,
+        }
+    }
 }
 
 /// The pointer's button: the main one, or the one that opens a menu.

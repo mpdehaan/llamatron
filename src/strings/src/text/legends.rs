@@ -8,6 +8,7 @@ pub struct KeyName;
 
 impl KeyName {
     pub const TAB: &'static str = "Tab";
+    pub const SHIFT_TAB: &'static str = "Shift+Tab";
     pub const ENTER: &'static str = "ENTER";
     pub const BACKSPACE: &'static str = "Bksp";
     pub const SPACE: &'static str = "Space";

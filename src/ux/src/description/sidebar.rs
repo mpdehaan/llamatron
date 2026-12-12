@@ -10,18 +10,24 @@ use crate::description::button_bar::BarButton;
 use crate::description::list::ListDescription;
 use crate::window::targets::TargetId;
 
-/// The sidebar: its modes and the buttons among their icons, the box its list is filtered by, the list, and at its foot
-/// the group its list shows where the mode has groups and the mode's buttons.
+/// The sidebar: its modes and the buttons among their icons, with the icon the cursor is on (counted over the modes,
+/// then the buttons) where the keys go to the icons; the box its list is filtered by, the list, and at its foot the
+/// group its list shows where the mode has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarDescription {
     pub modes: Vec<SidebarMode>,
     pub mode_buttons: Vec<BarButton>,
+    pub mode_cursor: Option<usize>,
     pub filter: TargetId,
     pub list: ListDescription,
     pub group: Option<ButtonDescription>,
     pub buttons: Vec<BarButton>,
 }
+
+/// How many mode icons stand in a row, as the page lays them out (answer 1121: two rows of four; the page's
+/// `--modes-a-row`), so that Up and Down move the icons' cursor a row.
+pub const MODES_A_ROW: isize = 4;
 
 /// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
 /// tracker's main screen opens its page with), and whether it is the mode shown.

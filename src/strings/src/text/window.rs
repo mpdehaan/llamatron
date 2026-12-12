@@ -46,6 +46,7 @@ impl ActionTitle {
     pub const DELETE: &'static str = "Delete";
     pub const KEYS_LIST: &'static str = "Keys on this page";
     pub const BACK: &'static str = "Back";
+    pub const NEXT_AREA: &'static str = "Next area";
     pub const PREVIEW_PATTERN: &'static str = "Preview pattern";
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";

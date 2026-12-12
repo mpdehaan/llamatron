@@ -48,6 +48,7 @@ pub enum ActionId {
     ExportWav,
     KeysList,
     Back,
+    NextArea,
     Undo,
     Redo,
     Cut,
@@ -102,12 +103,13 @@ pub enum ActionStanding {
     Absent,
 }
 
-/// Where the keys go: to the window as a whole, to the page, or to the sidebar's list.
+/// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar's mode icons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionScope {
     Window,
     Page,
     Sidebar,
+    Modes,
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument

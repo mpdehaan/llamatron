@@ -221,6 +221,16 @@ body {
   color: var(--ground-dark);
 }
 
+/* The icon under the icons' cursor, while Shift+Tab has the keys on them, in the cursor's color. */
+.mode.cursor {
+  border-color: var(--amber-border);
+  color: var(--amber-light);
+}
+
+.mode.chosen.cursor {
+  color: var(--amber-dark);
+}
+
 .sidebar-heading {
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);

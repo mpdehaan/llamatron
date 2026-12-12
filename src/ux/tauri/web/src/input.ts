@@ -59,8 +59,13 @@ function onSystemItem(event: Event): void {
   send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
 }
 
+/** Shift+Tab moves the keys between the window's regions, from the filter box too. */
+const NEXT_REGION = 'Tab';
+
 function onKey(event: KeyboardEvent): void {
-  if (event.metaKey || isTextBox(event.target)) return;
+  const isLeavingBox = event.key === NEXT_REGION && event.shiftKey;
+  if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
+  if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();
   send({ kind: 'Key', key: event.key, code: event.code, modifiers: modifiers(event) });
 }

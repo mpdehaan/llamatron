@@ -116,10 +116,10 @@ pub const MODES: [(&str, &str, ModeId); 7] = [
     ("S", "Song", ModeId::Song),
     ("Z", "Scales", ModeId::Scales),
     ("P", "Patterns", ModeId::Patterns),
-    ("V", "Grooves", ModeId::Grooves),
+    ("D", "Draws", ModeId::Draws),
     ("M", "Mixers", ModeId::Mixers),
     ("G", "Generators", ModeId::Generators),
-    ("D", "Draws", ModeId::Draws),
+    ("V", "Grooves", ModeId::Grooves),
 ];
 pub const FIRST_SHOWN_MODE: ModeId = ModeId::Patterns;
 pub const FIRST_MODE_TARGET: u32 = 900;

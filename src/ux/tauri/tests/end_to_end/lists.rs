@@ -38,12 +38,18 @@ const SONG: &str = "Song";
 pub(crate) const DRAWS: &str = "Draws";
 const SAME_PLACE: f64 = 0.5;
 
-/// The words of the sidebar's cursor, and whether its row is in view inside the list's area.
-#[derive(Deserialize)]
+/// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
+/// and what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons.
+#[derive(Deserialize, Debug, PartialEq, Clone)]
 struct CursorWords {
+    text: Option<String>,
     sidebar: Option<String>,
     is_sidebar_in_view: bool,
+    mode: Option<String>,
 }
+
+/// The key that moves the keys to the next region, as the web engine names it.
+const NEXT_REGION: &str = "Shift+Tab";
 
 /// The sidebar's modes with what each says under the pointer.
 fn modes() -> Vec<(String, String)> {
@@ -191,6 +197,42 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     tour.expect(closed.is_none(), "a click on a group leaves its picker open");
     let shown: SidebarShown = tour.ask(&DoorStep::Sidebar);
     tour.expect(shown.rows == second.names, format!("{second_name} shows {:?}", shown.rows));
+}
+
+/// Shift+Tab moves the keys from the glass to the mode icons, to the list and back to the glass, each region's cursor
+/// where it was left: the arrows move only the cursor of the region the keys are in.
+pub(crate) fn shift_tab_moves_the_keys_around_the_glass_the_mode_icons_and_the_list_each_keeping_its_cursor(
+    tour: &mut Tour,
+) {
+    let _: serde_json::Value = tour.ask(&DoorStep::ClickBlank { in_sidebar: true });
+    tour.press(&[NEXT_REGION, "ArrowDown"]);
+    let on_glass: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(on_glass.mode.is_none(), "the icons' cursor shows while the keys are on the glass");
+    tour.press(&[NEXT_REGION]);
+    let first_icon: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.press(&["ArrowRight"]);
+    let on_icons: CursorWords = tour.ask(&DoorStep::Cursor);
+    let is_moved = on_icons.mode.is_some() && on_icons.mode != first_icon.mode;
+    tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
+    tour.expect(on_icons.text == on_glass.text, "an arrow on the icons moved the glass's cursor");
+    tour.press(&[NEXT_REGION, "ArrowDown"]);
+    let in_list: CursorWords = tour.ask(&DoorStep::Cursor);
+    let is_list = in_list.mode.is_none() && in_list.sidebar != on_icons.sidebar;
+    tour.expect(is_list, format!("Shift+Tab then Down from the icons leaves {in_list:?}"));
+    tour.press(&[NEXT_REGION]);
+    let back: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(
+        back.text == on_glass.text,
+        format!("the glass's cursor came back on {:?}", back.text),
+    );
+    tour.press(&[NEXT_REGION]);
+    let icons_again: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(
+        icons_again.mode == on_icons.mode,
+        format!("the icons' cursor came back on {:?}", icons_again.mode),
+    );
+    tour.press(&[NEXT_REGION, NEXT_REGION]);
+    tour.stop();
 }
 
 pub(crate) fn the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(tour: &mut Tour) {

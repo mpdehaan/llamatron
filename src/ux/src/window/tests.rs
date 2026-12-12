@@ -190,6 +190,27 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
 }
 
 #[test]
+fn enter_on_a_mode_icon_shows_its_mode_and_sends_the_keys_to_its_list_and_the_icons_stop_at_their_ends(
+) {
+    let mut window = UxWindow::default();
+    let shift_tab = UserInput::Key(KeyStroke {
+        key: "Tab".to_string(),
+        code: String::new(),
+        modifiers: Modifiers { shift: true, ..Modifiers::default() },
+    });
+    window.perform(shift_tab);
+    assert_eq!(window.key_scope(), ActionScope::Modes);
+    window.perform(key("ArrowLeft"));
+    assert_eq!(window.description().sidebar.and_then(|sidebar| sidebar.mode_cursor), Some(0));
+    window.perform(key("ArrowDown"));
+    window.perform(key("Enter"));
+    let sidebar = window.sidebar();
+    let chosen = sidebar.modes.iter().position(|mode| mode.is_chosen);
+    assert_eq!(chosen, usize::try_from(MODES_A_ROW).ok());
+    assert_eq!(window.key_scope(), ActionScope::Sidebar);
+}
+
+#[test]
 fn a_greyed_action_chosen_does_nothing() {
     let mut window = UxWindow::default();
     window.perform(choose(ActionId::Stop));

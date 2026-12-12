@@ -156,6 +156,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
         ActionTitle::KEYS_LIST,
+        ActionTitle::NEXT_AREA,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::INSERT_TRACK,
