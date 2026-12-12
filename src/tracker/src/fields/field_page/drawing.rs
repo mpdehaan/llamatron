@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a settings page.
 
-use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
+use std::rc::Rc;
+
+use super::visible_fields::{BoxLayoutKey, ButtonArrangement, FieldPlace, VisibleFields};
 use super::{FieldPage, FieldPageContent, LayoutMetrics, MIN_BOX_ROWS};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
@@ -62,13 +64,21 @@ impl<F: FieldPageContent> FieldPage<F> {
         DrawOptions { cell: self.state.cell, open }
     }
 
-    pub(super) fn box_layout(&self, app: &App, visible: &VisibleFields) -> TabCursorMap {
-        let Some(tab_box) = visible.tab_box() else {
-            return TabCursorMap::new(Vec::new());
+    /// Where each field of the open tab stands in the box, worked out once for the fields as built.
+    pub(super) fn box_layout(&self, app: &App, visible: &VisibleFields) -> Rc<TabCursorMap> {
+        let at = BoxLayoutKey {
+            tab: visible.chosen,
+            width: self.state.box_width,
+            cell: self.state.cell,
         };
-        let open = |field: &Field| Self::is_open(app, field);
-        let tab = &tab_box.tabs[visible.chosen];
-        TabCursorMap::new(field_positions(&self.draw_options(&open), tab, self.state.box_width))
+        visible.box_layout(at, || {
+            let Some(tab_box) = visible.tab_box() else {
+                return TabCursorMap::new(Vec::new());
+            };
+            let open = |field: &Field| Self::is_open(app, field);
+            let tab = &tab_box.tabs[visible.chosen];
+            TabCursorMap::new(field_positions(&self.draw_options(&open), tab, at.width))
+        })
     }
 
     /// The room the labels take with the gap after them: the widest label of the fields shown, or of every field the

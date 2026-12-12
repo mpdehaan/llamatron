@@ -21,7 +21,7 @@ use crate::fields::question::{PendingAnswer, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
-use crate::page_core::page::{HasKeyClass, Identity, Page, PageImage};
+use crate::page_core::page::{HasKeyClass, Identity, LegendCount, Page, PageImage};
 use crate::prelude::*;
 use crate::widgets::map::Map;
 
@@ -42,6 +42,10 @@ pub struct FieldPageState {
     buttons: ButtonArrangement,
     first_line: usize,
     first_box_row: usize,
+    /// The most lines the legend takes wherever the cursor stands, on any tab, kept for it.
+    legend_lines: usize,
+    /// What the legend's lines were counted for, so that they are counted again only when it changes.
+    legend_counted: Option<LegendCount>,
 }
 
 impl FieldPageState {
@@ -248,6 +252,10 @@ impl<F: FieldPageContent> Page for FieldPage<F> {
         let mut map = Map::default();
         map.mark_place(&self.cursor_field_name());
         PageImage { lines: self.draw(app, width, height).lines, map }
+    }
+
+    fn reserved_legend_lines(&self) -> usize {
+        self.state.legend_lines
     }
 
     fn identity(&self) -> &dyn Identity {

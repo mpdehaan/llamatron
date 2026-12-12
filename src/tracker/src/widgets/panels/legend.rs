@@ -37,6 +37,13 @@ impl Legend<'_> {
         lines.push(line);
         lines
     }
+
+    /// The legend's lines, blank lines after them up to a height kept for it.
+    pub fn padded_lines(&self, width: usize, height: usize) -> Vec<Text> {
+        let mut lines = self.lines(width);
+        lines.resize(lines.len().max(height), Text::default());
+        lines
+    }
 }
 
 impl Widget for Legend<'_> {

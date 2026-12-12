@@ -15,7 +15,6 @@ pub mod field_page;
 pub mod gauges;
 pub(crate) mod handlers;
 pub mod layout;
-pub(crate) mod marked_choice;
 pub mod name_list;
 pub(crate) mod number_format;
 pub mod pickers;

@@ -184,6 +184,12 @@ pub trait Page: Keyed {
         None
     }
 
+    /// The lines the page keeps for its legend however few the keys where the cursor stands take, so that nothing
+    /// above the legend moves as the cursor does.
+    fn reserved_legend_lines(&self) -> usize {
+        0
+    }
+
     fn over_screen(&self, _app: &App, screen: Vec<Text>, _size: Size) -> Vec<Text> {
         screen
     }
@@ -217,9 +223,28 @@ pub fn clock_from_rational(seconds: Rational) -> String {
     )
 }
 
+/// The lines a page's legend takes with the cursor where it stands.
+pub fn legend_lines(page: &dyn Page, app: &App, width: usize) -> usize {
+    Legend { keys: &arrows_joined(page.shown_keys(app)) }.lines(width).len()
+}
+
+/// What the most lines a page's legend takes depend on: the screen's width, the set as edited, and how many places the
+/// cursor can stand at, which opening a section or adding a row changes. A page counts the lines again only when it
+/// changes, since counting reads the keys at every place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct LegendCount {
+    pub(crate) width: usize,
+    pub(crate) revision: u64,
+    pub(crate) places: usize,
+}
+
+/// The lines a page's legend is drawn in: as many as it takes, or more where the page reserves more.
+fn legend_height(page: &dyn Page, app: &App, width: usize) -> usize {
+    legend_lines(page, app, width).max(page.reserved_legend_lines())
+}
+
 pub fn body_room(page: &dyn Page, app: &App, width: usize, height: usize) -> usize {
-    let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
-    let legend_lines = legend.lines(width).len();
+    let legend_lines = legend_height(page, app, width);
     let rule_lines = usize::from(legend_lines > 0);
     let status_lines = 1;
     let used_lines = header_lines(page, height) + rule_lines + legend_lines + status_lines;
@@ -233,7 +258,7 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
 pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> PageImage {
     let top = header(page, app, width, height);
     let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
-    let bottom = legend.lines(width);
+    let bottom = legend.padded_lines(width, legend_height(page, app, width));
     let rule = if bottom.is_empty() {
         Vec::new()
     } else {

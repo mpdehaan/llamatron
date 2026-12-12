@@ -21,7 +21,9 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
-use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
+use crate::page_core::page::{
+    legend_lines, HasKeyClass, Identity, Keyed, LegendCount, Page, PageImage,
+};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
@@ -180,6 +182,28 @@ pub struct ListPage<L: ListPageContent> {
     pub listing: L,
     list: ListCursor,
     move_mode: MoveMode,
+    /// The most lines the legend takes with the cursor on any row, kept for it.
+    legend_lines: usize,
+    /// What the legend's lines were counted for, so that they are counted again only when it changes.
+    legend_counted: Option<LegendCount>,
+}
+
+/// The most lines the legend of a page holding a list takes with the list's cursor on any of its rows, the cursor left
+/// where it was.
+fn longest_legend<P: Page, L: ListPageContent>(
+    page: &mut P,
+    list: fn(&mut P) -> &mut ListPage<L>,
+    app: &App,
+    count: LegendCount,
+) -> usize {
+    let held = list(page).list.row();
+    let mut most = 0;
+    for row in 0..count.places {
+        list(page).list.set_row(row);
+        most = most.max(legend_lines(&*page, app, count.width));
+    }
+    list(page).list.set_row(held);
+    most
 }
 
 impl<L: ListPageContent> ListPage<L> {
@@ -195,7 +219,20 @@ impl<L: ListPageContent> ListPage<L> {
     }
 
     pub fn new(listing: L) -> ListPage<L> {
-        ListPage { listing, list: ListCursor::default(), move_mode: MoveMode::default() }
+        ListPage {
+            listing,
+            list: ListCursor::default(),
+            move_mode: MoveMode::default(),
+            legend_lines: 0,
+            legend_counted: None,
+        }
+    }
+
+    /// Puts the cursor back inside the list's rows, and gives what the legend's lines would now be counted for.
+    fn clamp_cursor(&mut self, app: &App, width: usize) -> LegendCount {
+        let rows = self.rows_with_plus(app).len();
+        self.list.clamp_to_count(rows);
+        LegendCount { width, revision: app.document.revision(), places: rows }
     }
 
     fn named_rows(&self, app: &App) -> (Vec<String>, usize) {
@@ -328,9 +365,12 @@ impl<L: ListPageContent> HasKeyClass for ListPage<L> {
 }
 
 impl<L: ListPageContent> Keyed for ListPage<L> {
-    fn lay_out(&mut self, app: &App, _screen: Size) {
-        let count = self.rows_with_plus(app).len();
-        self.list.clamp_to_count(count);
+    fn lay_out(&mut self, app: &App, screen: Size) {
+        let count = self.clamp_cursor(app, screen.width);
+        if self.legend_counted != Some(count) {
+            self.legend_lines = longest_legend(self, |page| page, app, count);
+            self.legend_counted = Some(count);
+        }
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -377,6 +417,10 @@ impl<L: ListPageContent> Page for ListPage<L> {
         let mut map = Map::default();
         map.mark_place(&self.cursor_place(app));
         PageImage { lines: self.table_lines(app, Size { width, height }, CursorMark::Shown), map }
+    }
+
+    fn reserved_legend_lines(&self) -> usize {
+        self.legend_lines
     }
 
     fn identity(&self) -> &dyn Identity {

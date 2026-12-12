@@ -360,7 +360,8 @@ fn the_track_editor_renames_its_track() {
     assert!(header.contains(SongWords::GROOVE), "the page follows the rename: {header}");
 }
 
-/// A track's setting as the track page's library reads it, blank where it holds none.
+/// A track's setting as the track page's library reads it, blank where it holds none. `Bksp` is offered only once the
+/// track holds a velocity of its own, since before that there is nothing to give back.
 #[test]
 fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     let mut tracker = on_the_bass_track();
@@ -376,15 +377,20 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
         InheritedLabel { value: &instruments.to_string(), above: InheritedFrom::Instrument }
             .shown();
     let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label);
+    let offers_reset = |tracker: &Tracker| {
+        Screen::of(tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET)
+    };
     assert_eq!(shown(&tracker), Some(from_instrument.clone()));
-    assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));
+    assert!(!Screen::of(&tracker).has_key(&ValueKeys::CLEAR));
     press(&mut tracker, &ValueKeys::LESS);
     let own = |tracker: &Tracker| track_written(&tracker.app, bass, track::DEFAULT_VELOCITY.id());
     assert_eq!(own(&tracker), Some(Data::whole(instruments - 1)));
     assert_eq!(shown(&tracker), Some((instruments - 1).to_string()));
+    assert!(offers_reset(&tracker));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(own(&tracker), None);
     assert_eq!(shown(&tracker), Some(from_instrument));
+    assert!(!offers_reset(&tracker));
 }
 
 #[test]

@@ -160,7 +160,7 @@ impl ChordDialog {
             .map(|list| Legend { keys: &self.list_keys(*list) }.lines(width).len())
             .max()
             .unwrap_or(0);
-        pad_to_height(Legend { keys: &self.list_keys(self.list) }.lines(width), most)
+        Legend { keys: &self.list_keys(self.list) }.padded_lines(width, most)
     }
 
     pub(super) fn preferred_width(&self) -> usize {

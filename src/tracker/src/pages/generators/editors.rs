@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How a generator's page draws the settings its rows cannot say alone: each setting edited in an editor of its own,
 //! with the field that opens it, a choice that stands for a setting left out, a track of the song chosen by name, a
-//! length chosen from the plain lengths, a Drift's row of a value's two versions, a shape's length, a word taken from
-//! above where the generator leaves it out, and, by the generator's kind, the settings drawn at the top of its
-//! tab and those drawn as a table of rows of their own.
+//! length chosen from the plain lengths, a Drift's row of a value's two versions, a shape's length, and, by the
+//! generator's kind, the settings drawn at the top of its tab and those drawn as a table of rows of their own.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -26,7 +25,6 @@ use llamatron_strings::messages;
 
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
-use crate::fields::marked_choice::MarkedChoice;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{GeneratorOwner, SettingsTarget};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
@@ -79,18 +77,11 @@ const fn built(
     SettingSpec { build_with: Some(field), ..SettingSpec::hints(setting) }
 }
 
-/// A Musician's settings drawn by fields of their own; its Notes shares its word with a Phrasing's.
-static MUSICIAN_SETTINGS: &[SettingSpec<GeneratorRef>] = &[
-    built(musician::TUNE_FROM.id(), |app, generator| {
+/// A Musician's settings drawn by fields of their own.
+static MUSICIAN_SETTINGS: &[SettingSpec<GeneratorRef>] =
+    &[built(musician::TUNE_FROM.id(), |app, generator| {
         track_setting_field(app, generator, &musician::TUNE_FROM)
-    }),
-    built(musician::GIVES_WAY.id(), |app, generator| {
-        from_above_field(app, generator, musician::GIVES_WAY.id())
-    }),
-    built(musician::NOTES.id(), |app, generator| {
-        from_above_field(app, generator, musician::NOTES.id())
-    }),
-];
+    })];
 
 /// How each kind of generator draws its settings its own way, by the kind.
 static KIND_DRAWINGS: &[KindDrawing] = &[
@@ -260,14 +251,6 @@ pub(crate) fn track_field(app: &App, label: &str, track: Option<String>) -> Fiel
         ..ChoiceField::default()
     });
     field.with_clear(Clearing::Clear)
-}
-
-/// A word the generator takes from above where it leaves it out, the first choice giving it back, shown with where it
-/// comes from.
-fn from_above_field(app: &App, generator_ref: &GeneratorRef, setting: SettingId) -> Field {
-    let facts = generator_ref.row_facts(&app.document, setting);
-    let marked = facts.as_ref().and_then(MarkedChoice::of_row);
-    marked.map_or_else(|| Field::fixed("", marks::MSG_NONE_SHOWN), MarkedChoice::field)
 }
 
 /// A Timing part's row of steps, ENTER opening its editor.

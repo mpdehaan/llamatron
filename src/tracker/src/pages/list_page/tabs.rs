@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list page with tabs above its list. Its search covers every tab.
 
-use super::{CursorMark, ListKeyEntry, ListPage, ListPageContent};
+use super::{longest_legend, CursorMark, ListKeyEntry, ListPage, ListPageContent};
 use crate::constants::pages;
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
-use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
+use crate::page_core::page::{legend_lines, HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -175,8 +175,24 @@ impl<L: TabbedListing> HasKeyClass for TabbedListPage<L> {
 }
 
 impl<L: TabbedListing> Keyed for TabbedListPage<L> {
+    /// The legend keeps the most lines it took on every tab opened at this width, since a tab's rows can be read only
+    /// while it is open.
     fn lay_out(&mut self, app: &App, screen: Size) {
-        self.list.lay_out(app, screen);
+        let counted = self.list.legend_counted;
+        let count = self.list.clamp_cursor(app, screen.width);
+        if counted == Some(count) {
+            return;
+        }
+        let same_width = counted.is_some_and(|counted| counted.width == count.width);
+        let before = if same_width { self.list.legend_lines } else { 0 };
+        let on_tabs = self.on_tabs;
+        self.on_tabs = true;
+        let on_tab_row = legend_lines(&*self, app, screen.width);
+        self.on_tabs = false;
+        let in_list = longest_legend(self, |page| &mut page.list, app, count);
+        self.on_tabs = on_tabs;
+        self.list.legend_lines = before.max(on_tab_row).max(in_list);
+        self.list.legend_counted = Some(count);
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -234,5 +250,9 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
 
     fn identity_mut(&mut self) -> &mut dyn Identity {
         self.list.identity_mut()
+    }
+
+    fn reserved_legend_lines(&self) -> usize {
+        self.list.reserved_legend_lines()
     }
 }

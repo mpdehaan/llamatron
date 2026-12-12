@@ -42,8 +42,9 @@ fn is_closed_heading(row: &str) -> bool {
     row.split_whitespace().nth(1) == Some(marks::MSG_SECTION_CLOSED_MARK)
 }
 
-/// Walks down a page's fields, opening each closed section; on each whose footer shows `Bksp`, the value `Bksp` gives
-/// is shown again after a step moves it away and `Bksp` is pressed once more. Gives how many fields it checked.
+/// Walks down a page's fields, opening each closed section; on each, `Bksp` (where the footer offers it) leaves the
+/// setting out, and once a step gives the field a value of its own the footer offers `Bksp`, which shows the left-out
+/// value again. Gives how many fields it checked.
 fn checked_fields(mut tracker: Tracker) -> usize {
     let mut seen = Vec::new();
     let mut checked = 0;
@@ -57,15 +58,15 @@ fn checked_fields(mut tracker: Tracker) -> usize {
         seen.push(row);
         if shows_bksp(&tracker) {
             press(&mut tracker, &ValueField::CLEAR);
-            let left_out = cursor_row(&tracker);
-            press(&mut tracker, &ValueField::MORE);
-            if cursor_row(&tracker) != left_out {
-                press(&mut tracker, &ValueField::CLEAR);
-                assert_eq!(cursor_row(&tracker), left_out);
-                checked += 1;
-            }
-            seen.extend(cursor_row(&tracker));
         }
+        let left_out = cursor_row(&tracker);
+        press(&mut tracker, &ValueField::MORE);
+        if cursor_row(&tracker) != left_out && shows_bksp(&tracker) {
+            press(&mut tracker, &ValueField::CLEAR);
+            assert_eq!(cursor_row(&tracker), left_out);
+            checked += 1;
+        }
+        seen.extend(cursor_row(&tracker));
         tracker.press(keys::DOWN);
     }
     checked

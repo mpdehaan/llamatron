@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides which keys a settings page has, and what they do.
 
+use std::rc::Rc;
+
 use super::form::{FieldPageContent, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
@@ -13,7 +15,7 @@ use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
-use crate::page_core::page::{body_room, Keyed};
+use crate::page_core::page::{body_room, legend_lines, Keyed, LegendCount};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
@@ -60,6 +62,29 @@ impl<F: FieldPageContent> FieldPage<F> {
     ) -> FormKeyPress<'a> {
         let row = visible.field(self.cursor_place(visible));
         FormKeyPress { item, key, row }
+    }
+
+    /// The most lines the legend takes with the cursor at any stop of any tab, the cursor and tab left as they were.
+    fn longest_legend(&mut self, app: &App, width: usize) -> usize {
+        let (cursor, cell, chosen) = (self.state.cursor, self.state.cell, self.visible.chosen);
+        let mut most = 0;
+        for tab in 0..self.visible.tab_count() {
+            self.choose_tab(tab);
+            for (place, stop_cell) in self.visible.cursor_stops() {
+                (self.state.cursor, self.state.cell) = (place, stop_cell);
+                most = most.max(legend_lines(&*self, app, width));
+            }
+        }
+        self.choose_tab(chosen);
+        (self.state.cursor, self.state.cell) = (cursor, cell);
+        most
+    }
+
+    /// Opens a tab of the box in the fields the keys read; the page has just built them, so it alone holds them.
+    fn choose_tab(&mut self, tab: usize) {
+        if let Some(visible) = Rc::get_mut(&mut self.visible) {
+            visible.choose_tab(tab);
+        }
     }
 
     pub(super) fn bind(&self, binding: &'static Binding) -> KeyItem {
@@ -161,6 +186,15 @@ impl<F: FieldPageContent> FieldPage<F> {
 impl<F: FieldPageContent> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
         self.rebuild(app);
+        let count = LegendCount {
+            width: screen.width,
+            revision: app.document.revision(),
+            places: self.visible.places().len(),
+        };
+        if self.state.legend_counted != Some(count) {
+            self.state.legend_lines = self.longest_legend(app, screen.width);
+            self.state.legend_counted = Some(count);
+        }
         let room = body_room(&*self, app, screen.width, screen.height);
         self.sync_after_layout(app, screen.width, room);
     }

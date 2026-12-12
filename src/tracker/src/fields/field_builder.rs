@@ -563,6 +563,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn name_field(&self) -> field::Field {
         let mut field = field::Field::name(&self.name_text());
         self.attach_reset(&mut field);
+        self.drop_idle_clear(&mut field);
         field
     }
 
@@ -623,9 +624,27 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         Some(field)
     }
 
+    /// Whether `Bksp` has something to give back or empty: a value the object holds of its own, or a default the setting
+    /// plays while nothing above gives it a value.
+    fn has_something_to_clear(&self) -> bool {
+        let holds_own = self
+            .facts
+            .as_ref()
+            .map_or(self.current.is_some(), |facts| facts.own != plain::PlainValue::Nothing);
+        holds_own || (self.value_from_above().is_none() && self.default_value().is_some())
+    }
+
+    /// Takes `Bksp` off a field whose setting it would leave as it is.
+    fn drop_idle_clear(&self, field: &mut field::Field) {
+        if field.clear != Some(Clearing::Remove) && !self.has_something_to_clear() {
+            field.clear = None;
+        }
+    }
+
     /// The setting's field, labeled as its target says.
     fn field(&self) -> field::Field {
-        let field = self.drawn_field();
+        let mut field = self.drawn_field();
+        self.drop_idle_clear(&mut field);
         let labels = self.facts.as_ref().and_then(|facts| self.context.target.field_labels(facts));
         let Some(FieldLabels { full, shown }) = labels else {
             return field;
