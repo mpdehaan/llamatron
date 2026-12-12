@@ -24,6 +24,8 @@ mod wizard_ref;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_core::editing::listing::ListActionKind;
+use llamatron_song_writing::choices::own_form::SectionRequest;
 use llamatron_strings::legends::KeyName;
 use llamatron_strings::{errors, messages};
 
@@ -35,7 +37,6 @@ use self::composition_panels::CompositionTabInputs;
 use self::composition_tab::{composition_heard, composition_tab};
 use self::form_tab::{form_heard, form_tab, FormTabInputs};
 use self::genre_tab::{genre_tab, GenreTabInputs};
-use self::names::section_name;
 use self::state::{ChartPurpose, WizardState};
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
@@ -208,17 +209,17 @@ fn is_carrying(page: &SongWizard, _app: &App, _row: Option<&Field>) -> bool {
 
 /// Adds a section at the end of the form, like the section at a place, or like the last, and says so.
 fn add_section(app: &mut App, state: &SharedState, like: Option<usize>) {
-    let added = state.borrow_mut().add_section(like.unwrap_or(usize::MAX));
-    say_about_section(app, state, messages::MSG_WIZARD_SECTION_ADDED, added);
+    let request = SectionRequest::at(ListActionKind::Add, like.unwrap_or(usize::MAX));
+    act_on_section(app, state, request, messages::MSG_WIZARD_SECTION_ADDED);
 }
 
-/// Says on the status line what was done to the section at a place, by its name.
-fn say_about_section(app: &mut App, state: &SharedState, template: &str, place: usize) {
-    let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
-    let Some(section) = chart.sections.get(place) else {
+/// Does an action on the form's sections and says on the status line what was done, by the name of the section it
+/// leaves.
+fn act_on_section(app: &mut App, state: &SharedState, request: SectionRequest, template: &str) {
+    let left = state.borrow_mut().perform_on_form(request);
+    let Some(name) = left.and_then(|place| state.borrow_mut().section_name_at(place)) else {
         return;
     };
-    let name = section_name(&chart.sections, section);
     app.say(&named(template, &[(fill::NAME, name.as_str().into())]));
 }
 
@@ -231,26 +232,24 @@ fn copy(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let Some(place) = press.row.and_then(Field::list_index) else {
         return;
     };
-    page.state.borrow_mut().copy_section(place);
-    say_about_section(app, &page.state, messages::MSG_WIZARD_SECTION_COPIED, place + 1);
+    let request = SectionRequest::at(ListActionKind::Copy, place);
+    act_on_section(app, &page.state, request, messages::MSG_WIZARD_SECTION_COPIED);
 }
 
-/// Asks before deleting a section, and refuses in a dialog to delete the song's only section.
+/// Asks before deleting a section, and shows in a dialog why the form refuses it, as for the song's only section.
 fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let Some(place) = press.row.and_then(Field::list_index) else {
         return;
     };
-    let chart = page.state.borrow_mut().chart(ChartPurpose::Chosen);
-    if chart.sections.len() <= 1 {
-        let lines = vec![errors::ERR_WIZARD_LAST_SECTION.to_string()];
-        let refusal = MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines);
+    if let Some(refusal) = page.state.borrow_mut().form_refusal(ListActionKind::Delete) {
+        let refusal =
+            MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, vec![refusal.into_message()]);
         app.show_dialog(Box::new(refusal));
         return;
     }
-    let Some(section) = chart.sections.get(place) else {
+    let Some(name) = page.state.borrow_mut().section_name_at(place) else {
         return;
     };
-    let name = section_name(&chart.sections, section);
     let what = named(messages::MSG_WIZARD_SECTION_WHAT, &[(fill::NAME, name.as_str().into())]);
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let state = page.state.clone();
@@ -260,8 +259,10 @@ fn delete(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
 }
 
 fn delete_section(app: &mut App, state: &SharedState, place: usize, name: &str) {
-    state.borrow_mut().delete_section(place);
-    app.say(&named(messages::MSG_WIZARD_SECTION_DELETED, &[(fill::NAME, name.into())]));
+    let request = SectionRequest::at(ListActionKind::Delete, place);
+    if state.borrow_mut().perform_on_form(request).is_some() {
+        app.say(&named(messages::MSG_WIZARD_SECTION_DELETED, &[(fill::NAME, name.into())]));
+    }
 }
 
 fn pick_up(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
@@ -273,13 +274,9 @@ fn pick_up(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
 
 fn carry(page: &mut SongWizard, app: &mut App, press: &FormKeyPress<'_>) {
     let step = press.item.step_of(press.key);
-    let moved = page.state.borrow_mut().carry(step);
-    let Some(place) = page.state.borrow().carried().filter(|_| moved) else {
-        return;
-    };
-    let chart = page.state.borrow_mut().chart(ChartPurpose::Chosen);
-    if let Some(section) = chart.sections.get(place) {
-        say_carried(app, &section_name(&chart.sections, section));
+    let carried = page.state.borrow_mut().carry(step);
+    if let Some(name) = carried.and_then(|place| page.state.borrow_mut().section_name_at(place)) {
+        say_carried(app, &name);
     }
 }
 

@@ -9,6 +9,7 @@
 pub mod composition;
 pub mod drummer;
 pub mod member;
+pub mod own_form;
 pub mod section;
 #[cfg(test)]
 mod tests;

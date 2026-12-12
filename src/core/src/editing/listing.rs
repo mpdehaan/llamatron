@@ -18,12 +18,12 @@ pub enum ListActionKind {
 }
 
 /// One thing a holder lets a list of its items do, and why the holder refuses it, given the item it is done to.
-pub struct ListAction<H> {
+pub struct ListAction<H: ?Sized> {
     pub kind: ListActionKind,
     pub refused: fn(&H, Option<&str>) -> Option<Refusal>,
 }
 
-impl<H> ListAction<H> {
+impl<H: ?Sized> ListAction<H> {
     /// An action the holder never refuses.
     pub const fn allowed(kind: ListActionKind) -> ListAction<H> {
         ListAction { kind, refused: |_, _| None }

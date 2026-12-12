@@ -7,17 +7,20 @@
 use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::composition::Composition;
 use llamatron_song_writing::choices::member::MemberChoices;
+use llamatron_song_writing::choices::own_form::SectionRequest;
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{WizardChoices, KEY, SCALE};
 use llamatron_song_writing::genres::SUBGENRES;
 
 use super::composition_editing::TuneEdit;
+use super::names::section_name;
 use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
 
@@ -180,11 +183,8 @@ impl WizardState {
 
     /// The form as a person's own: the one already made, or the chart's as it stands.
     pub(super) fn own_form(&mut self) -> Vec<ChosenSection> {
-        if let Some(own) = self.choices.form() {
-            return own.to_vec();
-        }
         let chart = self.chart(ChartPurpose::Chosen);
-        chart.sections.iter().map(|section| ChosenSection::as_written(section, &chart)).collect()
+        self.choices.own_form(&chart)
     }
 
     /// Changes one section of the form, which makes the form a person's own; a value the section refuses changes
@@ -208,36 +208,26 @@ impl WizardState {
         });
     }
 
-    /// Adds a section at the end of the form, of the kind and length of the section at a place, its Energy and its
-    /// players left to the arc.
-    pub(super) fn add_section(&mut self, like: usize) -> usize {
-        let mut form = self.own_form();
-        let last = form.len().saturating_sub(1);
-        let Some(model) = form.get(like.min(last)) else {
-            return 0;
-        };
-        form.push(ChosenSection::of_form(model.section()));
-        let added = form.len() - 1;
-        self.set_form(form);
-        added
+    /// The name of the form's section at a place, as the tree shows it.
+    pub(super) fn section_name_at(&mut self, place: usize) -> Option<String> {
+        let chart = self.chart(ChartPurpose::Chosen);
+        chart.sections.get(place).map(|section| section_name(&chart.sections, section))
     }
 
-    /// Copies the section at a place, with every choice made for it, to just after it.
-    pub(super) fn copy_section(&mut self, place: usize) {
-        let mut form = self.own_form();
-        let Some(copy) = form.get(place).cloned() else {
-            return;
-        };
-        form.insert(place + 1, copy);
-        self.set_form(form);
+    /// Why the form refuses an action on its sections; none where it takes it.
+    pub(super) fn form_refusal(&mut self, kind: ListActionKind) -> Option<Refusal> {
+        let chart = self.chart(ChartPurpose::Chosen);
+        self.choices.form_refusal(&chart, kind)
     }
 
-    pub(super) fn delete_section(&mut self, place: usize) {
-        let mut form = self.own_form();
-        if place < form.len() {
-            form.remove(place);
+    /// Does an action on the form's sections; the place of the section it leaves, none where nothing changed.
+    pub(super) fn perform_on_form(&mut self, request: SectionRequest) -> Option<usize> {
+        let chart = self.chart(ChartPurpose::Chosen);
+        let left = self.choices.perform_on_form(&chart, request).ok().flatten();
+        if left.is_some() {
+            self.revision += 1;
         }
-        self.set_form(form);
+        left
     }
 
     /// The node whose panel a tree shows.
@@ -262,20 +252,13 @@ impl WizardState {
         mode(&mut self.carrying.mode);
     }
 
-    /// Carries the section in Move mode one place up or down, and returns whether it moved.
-    pub(super) fn carry(&mut self, step: StepWay) -> bool {
-        let mut form = self.own_form();
-        let from = self.carrying.place;
-        let Some(to) =
-            from.checked_add_signed(step.offset() as isize).filter(|to| *to < form.len())
-        else {
-            return false;
-        };
-        form.swap(from, to);
+    /// Carries the section in Move mode one place up or down, and returns its place where it moved.
+    pub(super) fn carry(&mut self, step: StepWay) -> Option<usize> {
+        let request = SectionRequest::carrying(self.carrying.place, step.offset());
+        let to = self.perform_on_form(request)?;
         self.carrying.place = to;
         self.carrying.cursor_step = Some(step);
-        self.set_form(form);
-        true
+        Some(to)
     }
 
     pub(super) fn put_down(&mut self) {
