@@ -19,12 +19,13 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
-use crate::actions::bars::{PAGE_BARS, SIDEBAR_FOOT, TOP_BAR};
+use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
 use crate::actions::menus::system_items_taken;
 use crate::actions::{
     action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
 };
 use crate::description::button_bar::bar_buttons;
+use crate::description::details::ViewSwitch;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ModeId, SidebarDescription};
@@ -108,7 +109,9 @@ impl UxWindow {
         };
         match window.samples.open(&sample) {
             SampleOpening::Arrange => {}
-            SampleOpening::Page(address) => window.open(address),
+            SampleOpening::Page(address) => {
+                window.open(address);
+            }
             SampleOpening::Sidebar => window.is_in_sidebar = true,
             SampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
         }
@@ -137,15 +140,16 @@ impl UxWindow {
     /// What the window shows now, region by region; a region the same as when last described is left out.
     pub fn description(&mut self) -> WindowDescription {
         self.revision += 1;
-        let page = self.describe_page();
+        let mut page = self.describe_page();
+        if let PageDescription::Details(details) = &mut page {
+            details.view_switch = self.view_switch();
+        }
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         let mut top_bar = self.samples.top_bar().clone();
-        top_bar.breadcrumbs = self.trail.breadcrumbs();
+        top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
         top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
-        let mut info_bar = self.notice.clone();
-        info_bar.view = self.samples.view_name(self.page_address()).map(str::to_string);
-        info_bar.buttons = bar_buttons(self, &PAGE_BARS);
+        let info_bar = self.notice.clone();
         let taken = system_items_taken(self);
         let described = &mut self.described;
         WindowDescription {
@@ -159,6 +163,14 @@ impl UxWindow {
         }
     }
 
+    /// The button that switches the page shown between its views, with the name of the view shown; none on a page
+    /// with one view.
+    fn view_switch(&self) -> Option<Box<ViewSwitch>> {
+        let view = self.samples.view_name(self.page_address())?.to_string();
+        let button = bar_buttons(self, &[VIEW_SWITCH]).into_iter().next()?;
+        Some(Box::new(ViewSwitch { view, button }))
+    }
+
     /// What moves at the screen's rate: each light's state and the clock.
     pub fn lights(&self) -> LightReport {
         self.samples.lights().clone()
@@ -166,8 +178,7 @@ impl UxWindow {
 
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
     pub fn show_failure(&mut self, text: String) {
-        self.notice =
-            InfoBarDescription { text, is_refusal: true, ..InfoBarDescription::default() };
+        self.notice = InfoBarDescription { text, is_refusal: true };
     }
 
     /// The page shown, as its look describes it: the one place a page's description comes from.
@@ -242,6 +253,11 @@ impl UxWindow {
         }
     }
 
+    /// Close every page over Arrange.
+    pub(crate) fn show_arrange(&mut self) {
+        self.trail.close_all();
+    }
+
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's or the
     /// page's own move.
     fn press(&mut self, key: &str) -> Vec<EngineRequest> {
@@ -250,7 +266,7 @@ impl UxWindow {
         }
         match self.key_scope() {
             ActionScope::Window => self.press_in_group_picker(key),
-            ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(ClickCount::Single),
+            ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             ActionScope::Sidebar => {
                 if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
                     self.sidebar.cursor = Some(place);
@@ -289,7 +305,7 @@ impl UxWindow {
         let picked =
             self.group_picker.and_then(|_| sample.group_of_picker(&self.sidebar, press.target));
         if press.target == self.samples.top_bar().home.target {
-            self.trail.close_all();
+            self.show_arrange();
         } else if let Some(group) = picked {
             self.choose_group(group);
         } else if let Some(mode) = sample.mode_of(press.target) {
@@ -300,7 +316,7 @@ impl UxWindow {
             self.is_in_sidebar = true;
             self.sidebar.cursor = Some(place);
             if press.clicks == ClickCount::Double {
-                self.open_sidebar_row(ClickCount::Double);
+                self.open_sidebar_row();
             }
         } else if let Some(place) = self.page_place(press.target) {
             self.is_in_sidebar = false;
@@ -324,17 +340,20 @@ impl UxWindow {
         }
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; a song's row
-    /// double-clicked loads the song instead, its page opening on ENTER (1000 A).
-    fn open_sidebar_row(&mut self, clicks: ClickCount) {
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one, the keys going
+    /// to the page and its cursor on its first field; a song's row loads the song instead.
+    fn open_sidebar_row(&mut self) {
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
         match (mode, sidebar.list.cursor_place()) {
-            (Some(ModeId::Song), Some(_)) if clicks == ClickCount::Double => {
+            (Some(ModeId::Song), Some(_)) => {
                 self.act(ActionId::Load);
             }
             (Some(mode), Some(CursorPlace::Row(name))) => {
-                self.open(PageAddress::Item { mode, name });
+                if self.open(PageAddress::Item { mode, name }) {
+                    self.is_in_sidebar = false;
+                    self.trail.top_mut().cursor = self.describe_page().first_field();
+                }
             }
             _ => {}
         }
@@ -381,11 +400,13 @@ impl UxWindow {
         }
     }
 
-    /// Open a page over the others, where it has a sample.
-    fn open(&mut self, address: PageAddress) {
-        if self.samples.open_page(&address) {
+    /// Open a page over the others, on its first tab, where it has a sample; whether it has one.
+    fn open(&mut self, address: PageAddress) -> bool {
+        let has_sample = self.samples.open_page(&address);
+        if has_sample {
             self.trail.open(address);
         }
+        has_sample
     }
 
     /// The one place an input reaches a page.
@@ -394,7 +415,9 @@ impl UxWindow {
         match self.samples.perform(&visit.address, visit.cursor.as_ref(), input) {
             SampleMove::Cursor(place) => visit.cursor = Some(place),
             SampleMove::TabShown => visit.cursor = None,
-            SampleMove::Open(address) => self.open(address),
+            SampleMove::Open(address) => {
+                self.open(address);
+            }
             SampleMove::Refused => self.notice = self.samples.refusal().clone(),
             SampleMove::Nothing => {}
         }

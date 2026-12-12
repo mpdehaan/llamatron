@@ -98,9 +98,14 @@ impl SamplePages {
         self.sidebar.describe(state)
     }
 
-    /// Make ready a page to open, its sample read from its file the first time; false where it has none.
+    /// Make ready a page to open on its first tab, its sample read from its file the first time; false where it has
+    /// none.
     pub fn open_page(&mut self, address: &PageAddress) -> bool {
-        if *address == PageAddress::StressTable || self.page(address).is_some() {
+        if *address == PageAddress::StressTable {
+            return true;
+        }
+        if let Some(page) = self.page_mut(address) {
+            page.show_first_tab();
             return true;
         }
         let Some(file) = PageFile::of(address) else {

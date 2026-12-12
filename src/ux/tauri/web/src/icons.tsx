@@ -7,6 +7,7 @@
 // thing wherever it stands.
 import {
   faArrowDownAZ,
+  faArrowLeft,
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
@@ -18,6 +19,7 @@ import {
   faChevronRight,
   faCirclePlay,
   faClock,
+  faComputer,
   faDiagramProject,
   faDice,
   faDrum,
@@ -32,12 +34,10 @@ import {
   faGaugeHigh,
   faGaugeSimpleHigh,
   faGear,
-  faGears,
   faGuitar,
   faHand,
   faKey,
   faLayerGroup,
-  faLessThan,
   faLock,
   faMicrophone,
   faMountain,
@@ -94,7 +94,7 @@ export const ICONS = {
   stop: faStop,
   before: faChevronLeft,
   after: faChevronRight,
-  back: faLessThan,
+  back: faArrowLeft,
 } as const;
 
 /** Each tab's icon, by the tab's name; a side has none. */
@@ -139,7 +139,7 @@ export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
   Patterns: faTableCells,
   Grooves: faDrum,
   Mixers: faSliders,
-  Generators: faGears,
+  Generators: faComputer,
   Draws: faDice,
 };
 
@@ -168,7 +168,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Grab: faHand,
   Split: faDivide,
   EntrySize: faRulerHorizontal,
-  New: faPlus,
+  Add: faPlus,
   Group: faFolderPlus,
   Ungroup: faFolderMinus,
   Sort: faArrowDownAZ,

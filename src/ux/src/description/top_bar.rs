@@ -9,14 +9,14 @@ use ts_rs::TS;
 use crate::description::button_bar::BarButton;
 use crate::description::sidebar::ButtonDescription;
 
-/// The program's name, above the sidebar, which goes home to Arrange; the pages open over Arrange, as breadcrumbs
-/// standing above the page; the set's name over the song's; whether the set is saved; the clock; and the top bar's
-/// buttons beside it.
+/// The program's name, above the sidebar, which goes home to Arrange; whether a page stands over Arrange, where the
+/// back arrow above the page goes home too; the set's name over the song's; whether the set is saved; the clock; and
+/// the top bar's buttons beside it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TopBarDescription {
     pub home: ButtonDescription,
-    pub breadcrumbs: Vec<String>,
+    pub is_over_arrange: bool,
     pub set_text: String,
     pub song_text: String,
     pub saved_text: String,

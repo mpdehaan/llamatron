@@ -93,9 +93,7 @@ impl SampleStart {
             SampleStart::File(SampleFile::Lights) => MSG_WINDOW_SAMPLE_LIGHTS,
             SampleStart::StressTable => MSG_WINDOW_SAMPLE_STRESS_TABLE,
             SampleStart::Page(name) => {
-                let crumb = self.address().and_then(|address| address.breadcrumb());
-                let shown = crumb.unwrap_or_else(|| name.clone());
-                return named(MSG_WINDOW_SAMPLE_PAGE, &[(fill::NAME, shown.as_str().into())]);
+                return named(MSG_WINDOW_SAMPLE_PAGE, &[(fill::NAME, name.as_str().into())]);
             }
         };
         text.to_string()

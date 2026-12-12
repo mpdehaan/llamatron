@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A details page on the glass: it covers the page area whole, with its stripe, its breadcrumbs, its back icon and the
-//! caption naming what it edits first on the glass, when it opens and after it closes, and the back icon goes straight
-//! to Arrange; every track, scene and clip of Arrange opens its own page; every tab of both sides of a track's page
+//! A details page on the glass: it covers the page area whole, with its stripe, its back arrow and the caption naming
+//! what it edits first on the glass, when it opens and after it closes, and the back arrow goes straight to Arrange
+//! from two pages over it; every track, scene and clip of Arrange opens its own page; every tab of both sides of a track's page
 //! shows its own rows; a tab's columns move in blocks, never cut at the glass's edge; a pattern opens in both its
 //! views; a click on another tab shows it in the same tab box, a drag on a gauge changes its value, a stepped value
 //! moves no field, a key pressed while the page slides in acts at once, and a tab box taller than the glass shows text
@@ -33,8 +33,6 @@ const PAST_THE_EDGE: &str = "Shorten step";
 const CHEVRON_CLICKS: i32 = 5;
 /// The wide tab's columns before its last, in the row its first field stands in.
 const COLUMNS_BEFORE_THE_LAST: usize = 3;
-/// The pages a clip's pattern stands over: the clip's, then the pattern's.
-const PAGES_OVER_ARRANGE: usize = 2;
 /// A page's height in pixels short enough that a track's tallest tab is taller than its glass.
 const SHORT_PAGE: u32 = 480;
 
@@ -68,12 +66,14 @@ struct DraggedValue {
     value: Option<String>,
 }
 
-/// Every word on the glass, the tab chosen, and the name of the view the page is in.
+/// Every word on the glass, the tab chosen, the name of the view the page is in, and whether the view's switch stands
+/// clear above the tab box.
 #[derive(Deserialize, Debug)]
 struct Shown {
     text: String,
     chosen: Option<String>,
     view: Option<String>,
+    is_switch_clear: bool,
 }
 
 /// A row of columns: whether columns lie past either end, and each column.
@@ -100,7 +100,8 @@ fn on_tracks_page() -> PageDoor {
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
-/// and cells show, the stripe's color, the caption first on the glass, the back icon's words and the breadcrumbs.
+/// and cells show, the stripe's color, the caption first on the glass, and the back arrow's words, empty where none
+/// stands.
 #[derive(Deserialize, Debug)]
 struct Covering {
     is_inside: bool,
@@ -109,7 +110,6 @@ struct Covering {
     stripe: String,
     caption: String,
     back: String,
-    breadcrumbs: Vec<String>,
 }
 
 /// What is wrong with a details page as it covers the page area, each problem after the moment it was found at.
@@ -120,8 +120,7 @@ fn details_page_problems(moment: &str, covering: &Covering) -> Vec<String> {
         (covering.arrange_shown > 0, "part of Arrange shows on it"),
         (covering.stripe.is_empty(), "it shows no stripe"),
         (covering.caption.is_empty(), "its glass does not first name what it edits"),
-        (covering.back.is_empty(), "it shows no back icon saying what it does"),
-        (covering.breadcrumbs.is_empty(), "it shows no breadcrumbs"),
+        (covering.back.is_empty(), "it shows no back arrow saying what it does"),
     ];
     let found = problems.into_iter().filter(|(is_wrong, _)| *is_wrong);
     found.map(|(_, problem)| format!("{moment}: {problem}: {covering:?}")).collect()
@@ -154,12 +153,12 @@ fn on_a_clips_pattern() -> PageDoor {
 }
 
 #[test]
-fn the_back_icon_goes_straight_to_arrange_from_a_page_opened_over_another() {
+fn the_back_arrow_goes_straight_to_arrange_from_a_page_opened_over_another() {
     let mut door = on_a_clips_pattern();
     let opened: Covering = door.ask(&DoorStep::Covering);
-    assert_eq!(opened.breadcrumbs.len(), PAGES_OVER_ARRANGE, "{opened:?}");
+    assert!(!opened.back.is_empty(), "{opened:?}");
     let home: Covering = door.ask(&DoorStep::Back);
-    assert!(home.breadcrumbs.is_empty(), "{home:?}");
+    assert!(home.back.is_empty(), "no back arrow stands over Arrange: {home:?}");
     assert!(home.caption.is_empty(), "Arrange is shown: {home:?}");
 }
 
@@ -268,7 +267,7 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
 }
 
 #[test]
-fn a_pattern_opens_from_a_clips_patterns_in_both_its_views_switched_by_the_pattern_bars_first_button(
+fn a_pattern_opens_from_a_clips_patterns_in_both_its_views_switched_by_the_button_at_the_glasss_top_right(
 ) {
     let mut door = on_a_clips_pattern();
     let roll: Shown = door.ask(&DoorStep::Shown);
@@ -278,6 +277,7 @@ fn a_pattern_opens_from_a_clips_patterns_in_both_its_views_switched_by_the_patte
     assert!(roll.text.contains("Editing Pattern"), "{roll:?}");
     assert_eq!(roll.view.as_deref(), Some("Piano roll"));
     assert_eq!(steps.view.as_deref(), Some("Steps"));
+    assert!(roll.is_switch_clear && steps.is_switch_clear, "{roll:?} {steps:?}");
     assert_ne!(roll.text, steps.text);
 }
 

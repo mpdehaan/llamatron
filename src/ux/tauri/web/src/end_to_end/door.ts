@@ -230,7 +230,7 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
  * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the caption first on the glass,
- * the back icon's words under the pointer, and the breadcrumbs. */
+ * and the back arrow's words under the pointer, empty where no arrow stands. */
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
   const glass = shownGlass();
@@ -245,7 +245,6 @@ function covering(): object {
     stripe: document.querySelector('.stripe')?.getAttribute('data-page-color') ?? '',
     caption: first?.classList.contains('caption') ? (first.textContent ?? '') : '',
     back: document.querySelector<HTMLElement>('.back')?.title ?? '',
-    breadcrumbs: [...document.querySelectorAll('.crumb')].map((crumb) => crumb.textContent ?? ''),
   };
 }
 
@@ -288,17 +287,21 @@ async function columns(chevrons: number): Promise<object> {
 }
 
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
- * nothing under the pointer; a text box is not one. */
+ * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
   const glassy = '.glass, .sidebar-list, .info-lcd, .clock';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
-  return clickable
+  const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
     .map((element) => element.textContent || element.className);
+  const wordless = [...document.querySelectorAll<HTMLElement>('.bar-button')]
+    .filter((button) => !button.querySelector('.button-word')?.textContent)
+    .map((button) => `${button.dataset.action ?? button.className} has no word`);
+  return [...silent, ...wordless];
 }
 
-/** The thing named in the sidebar or on the glass opened by a double-click, answered and painted: every word on the
- * glass then. */
+/** The thing named in the sidebar or on the glass opened by a double-click, answered and painted: what the glass then
+ * shows. */
 async function open(text: string): Promise<object> {
   const element = named(text, 'sidebar');
   if (!element) return { error: `nothing on the glass or in the sidebar is named ${text}` };
@@ -310,15 +313,20 @@ async function open(text: string): Promise<object> {
   await lastAnswer;
   await painted();
   await settled();
-  return { text: shownGlass()?.textContent ?? '' };
+  return shown();
 }
 
-/** What the glass shows: every word on it, the tab chosen, and the name of the view the page is in. */
+/** What the glass shows: every word on it, the tab chosen, the name of the view the page is in, and whether the view's
+ * switch stands clear above the tab box, covering none of it. */
 function shown(): object {
+  const glass = shownGlass();
+  const viewSwitch = glass?.querySelector('.view-switch')?.getBoundingClientRect();
+  const tabBox = glass?.querySelector('.tab-frame')?.getBoundingClientRect();
   return {
-    text: shownGlass()?.textContent ?? '',
-    chosen: shownGlass()?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
-    view: document.querySelector('.view-name')?.textContent ?? null,
+    text: glass?.textContent ?? '',
+    chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
+    view: glass?.querySelector('.view-name')?.textContent ?? null,
+    is_switch_clear: !viewSwitch || !tabBox || viewSwitch.bottom <= tabBox.top,
   };
 }
 

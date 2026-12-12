@@ -40,19 +40,18 @@ impl PageTrail {
         }
     }
 
-    /// Open a page over the others.
+    /// Open a page over the others; a page open already comes back to the top, the pages opened over it closed, so that
+    /// no page stands in the trail twice.
     pub fn open(&mut self, address: PageAddress) {
-        self.over.push(PageVisit { address, cursor: None });
+        match self.over.iter().position(|visit| visit.address == address) {
+            Some(at) => self.over.truncate(at + 1),
+            None => self.over.push(PageVisit { address, cursor: None }),
+        }
     }
 
     /// Close the page on top, never Arrange.
     pub fn close(&mut self) {
         self.over.pop();
-    }
-
-    /// The breadcrumbs of the pages open over Arrange, from the first opened to the top.
-    pub fn breadcrumbs(&self) -> Vec<String> {
-        self.over.iter().filter_map(|visit| visit.address.breadcrumb()).collect()
     }
 
     /// Close every page over Arrange.

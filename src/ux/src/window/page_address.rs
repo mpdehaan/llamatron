@@ -3,11 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{
-    MSG_CLIP_CRUMB, MSG_ITEM_CRUMB, MSG_PATTERN_CRUMB, MSG_SCENE_CRUMB, MSG_TRACK_CRUMB,
-};
 use serde::{Deserialize, Serialize};
 
 use crate::description::sidebar::ModeId;
@@ -30,25 +25,6 @@ impl PageAddress {
     /// The page of a pattern, as the sidebar's Patterns mode and a clip's list of patterns open it.
     pub fn pattern(name: &str) -> PageAddress {
         PageAddress::Item { mode: ModeId::Patterns, name: name.to_string() }
-    }
-
-    /// The page's breadcrumb, as the tracker words it; none for Arrange, which the program's name stands for, nor for
-    /// the stress table.
-    pub fn breadcrumb(&self) -> Option<String> {
-        let (text, words) = match self {
-            PageAddress::Track { track } => (MSG_TRACK_CRUMB, vec![(fill::NAME, track.as_str())]),
-            PageAddress::Scene { scene } => (MSG_SCENE_CRUMB, vec![(fill::NAME, scene.as_str())]),
-            PageAddress::Clip { track, scene } => {
-                (MSG_CLIP_CRUMB, vec![(fill::SCENE, scene.as_str()), (fill::TRACK, track.as_str())])
-            }
-            PageAddress::Item { name, .. } if self.is_pattern() => {
-                (MSG_PATTERN_CRUMB, vec![(fill::NAME, name.as_str())])
-            }
-            PageAddress::Item { name, .. } => (MSG_ITEM_CRUMB, vec![(fill::NAME, name.as_str())]),
-            PageAddress::Arrange | PageAddress::StressTable => return None,
-        };
-        let words: Vec<_> = words.into_iter().map(|(key, word)| (key, word.into())).collect();
-        Some(named(text, &words))
     }
 
     /// Whether the page has something of its own to listen to, so that Play listens to it, as the tracker's Listen:

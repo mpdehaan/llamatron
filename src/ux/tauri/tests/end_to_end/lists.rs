@@ -29,6 +29,8 @@ struct GlassWords {
 /// The name of the set's own page, which the Set mode shows; what the pattern group says under the pointer, and the
 /// title of the picker it opens.
 const SET_PAGE: &str = "File/Global";
+/// The word every page's caption begins with, which Arrange never shows.
+const EDITING: &str = "Editing";
 const PATTERN_GROUP: &str = "Pattern group";
 
 /// The words of the sidebar's cursor, and whether its row is in view inside the list's area.
@@ -75,7 +77,11 @@ fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_
             let _: serde_json::Value = door.ask(&DoorStep::Click { text: row.clone() });
             door.press(&["Enter"]);
             let opened: GlassWords = door.ask(&DoorStep::Shown);
-            if !opened.text.contains(&row) {
+            let is_song = title == "Song";
+            if is_song && opened.text.contains(EDITING) {
+                problems
+                    .push(format!("Song's row {row} opens its page instead of showing Arrange"));
+            } else if !is_song && !opened.text.contains(&row) {
                 problems.push(format!("{title}'s row {row} opens a page that does not name it"));
             }
             let _: serde_json::Value = door.ask(&DoorStep::Back);

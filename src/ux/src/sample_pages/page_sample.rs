@@ -88,9 +88,15 @@ pub struct PageSample {
 impl PageSample {
     /// The page from its file, on its first tab or view.
     pub fn of(file: PageFile) -> PageSample {
-        let first = file.tabs.first().and_then(DetailsDescription::chosen_tab);
-        let shown_tab = first.map(|tab| tab.title.clone()).unwrap_or_default();
-        PageSample { file, shown_tab, shown_view: 0 }
+        let mut page = PageSample { file, shown_tab: String::new(), shown_view: 0 };
+        page.show_first_tab();
+        page
+    }
+
+    /// Show the page's first tab.
+    pub fn show_first_tab(&mut self) {
+        let first = self.file.tabs.first().and_then(DetailsDescription::chosen_tab);
+        self.shown_tab = first.map(|tab| tab.title.clone()).unwrap_or_default();
     }
 
     pub fn address(&self) -> &PageAddress {

@@ -86,7 +86,8 @@ fn every_tab_shows_its_icon_before_its_name() {
 }
 
 #[test]
-fn every_button_and_icon_outside_the_glass_says_what_it_does_under_the_pointer() {
+fn every_button_and_icon_outside_the_glass_says_what_it_does_under_the_pointer_and_shows_its_word()
+{
     let broken = walk_pages(|door, _| door.ask(&DoorStep::Untitled));
     assert!(broken.is_empty(), "silent under the pointer: {broken:#?}");
 }

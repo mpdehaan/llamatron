@@ -137,14 +137,14 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
 }
 
 #[test]
-fn the_breadcrumbs_name_each_page_over_arrange_and_play_listens_on_a_clips_page() {
+fn the_back_arrow_stands_over_every_page_but_arrange_and_play_listens_on_a_clips_page() {
     let mut window = UxWindow::default();
     let (track, scene) = ("chords", "intro");
-    assert!(top_bar(&mut window).breadcrumbs.is_empty());
+    assert!(!top_bar(&mut window).is_over_arrange);
     window.trail.open(PageAddress::Track { track: track.to_string() });
-    assert_eq!(top_bar(&mut window).breadcrumbs, ["track: chords"]);
+    assert!(top_bar(&mut window).is_over_arrange);
     window.trail.open(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
-    assert_eq!(top_bar(&mut window).breadcrumbs, ["track: chords", "clip: (intro, chords)"]);
+    assert!(top_bar(&mut window).is_over_arrange);
     assert_eq!(top_button(&mut window, ActionId::Listen), Some(ActionStanding::Applies));
     assert_eq!(top_button(&mut window, ActionId::Play), None);
 }

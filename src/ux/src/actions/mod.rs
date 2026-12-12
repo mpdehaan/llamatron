@@ -81,7 +81,7 @@ pub enum ActionId {
     SaveAs,
     LoadMidi,
     SongWizard,
-    New,
+    Add,
     Load,
     Group,
     Ungroup,

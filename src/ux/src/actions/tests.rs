@@ -16,16 +16,17 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
-use crate::actions::bars::{PAGE_BARS, SIDEBAR_FOOT, TOP_BAR};
+use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
 };
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
+use crate::keys::chords::KeyChord;
 use crate::keys::constants::{ENTER, F1};
 use crate::sample_pages::sample_start::SampleStart;
-use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK, SAMPLE_TRACK_PAGE};
+use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK};
 use crate::testing::DescriptionReader;
 use crate::window::input::{ChosenAction, ClickCount, UserInput};
 use crate::window::UxWindow;
@@ -54,9 +55,9 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
 
 /// Every action a bar or the menu tree lists, as many times as it lists it.
 fn listed() -> Vec<ActionId> {
-    let bars = [TOP_BAR, SIDEBAR_FOOT].into_iter().chain(PAGE_BARS);
+    let bars = [TOP_BAR, SIDEBAR_FOOT, VIEW_SWITCH];
     let mut listed: Vec<ActionId> =
-        bars.flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
+        bars.iter().flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
     listed.extend(MENU_BAR.iter().flat_map(menu_actions));
     listed
 }
@@ -106,8 +107,7 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 
 #[test]
 fn a_bar_never_shows_the_actions_of_two_pages() {
-    let bars = [TOP_BAR, SIDEBAR_FOOT].into_iter().chain(PAGE_BARS);
-    for bar in bars {
+    for bar in [TOP_BAR, SIDEBAR_FOOT, VIEW_SWITCH] {
         let mut owners: Vec<ActionOwner> = bar
             .iter()
             .copied()
@@ -159,50 +159,24 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
 }
 
 #[test]
-fn i_on_a_tracks_heading_and_b_on_an_empty_cell_are_keys_with_no_button() {
+fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
     let empty_cell = "lead";
     let mut on_empty = DescriptionReader::new();
     assert!(on_empty.click_cell(empty_cell, SAMPLE_SCENE, ClickCount::Single));
-    assert_eq!(page_button(&on_empty, ActionId::BlankPattern), None);
     let titles = keys_listed(&mut on_empty);
     assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
-    assert_eq!(page_button(&on_arranges(SAMPLE_TRACK), ActionId::InsertTrack), None);
-}
-
-/// The standing of a button of the page's bar; none where the bar has no such button.
-fn page_button(reader: &DescriptionReader, id: ActionId) -> Option<ActionStanding> {
-    let buttons = &reader.info_bar()?.buttons;
-    buttons.iter().find(|button| button.action == id).map(|button| button.standing)
 }
 
 #[test]
-fn arranges_bar_greys_what_does_not_apply_where_the_cursor_is_and_no_other_page_shows_it() {
-    let on_track = on_arranges(SAMPLE_TRACK);
-    assert_eq!(page_button(&on_track, ActionId::Fracture), Some(ActionStanding::Applies));
-    assert_eq!(page_button(&on_track, ActionId::InsertScene), Some(ActionStanding::Greyed));
-    assert_eq!(page_button(&on_track, ActionId::SceneView), Some(ActionStanding::Greyed));
-    let buttons: Vec<ActionId> = on_track
-        .info_bar()
-        .iter()
-        .flat_map(|bar| &bar.buttons)
-        .map(|button| button.action)
-        .collect();
-    assert_eq!(buttons, [ActionId::InsertScene, ActionId::Fracture, ActionId::SceneView]);
-    let track_page = Some(SampleStart::Page(SAMPLE_TRACK_PAGE.to_string()));
-    let on_track_page = DescriptionReader::opened_on(track_page);
-    assert_eq!(page_button(&on_track_page, ActionId::Fracture), None);
-}
-
-#[test]
-fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_new_first() {
+fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
         ("Set", vec![ActionId::NewSet, ActionId::SaveAs, ActionId::LoadMidi, ActionId::SongWizard]),
-        ("Song", vec![ActionId::New, ActionId::Load, ActionId::Sort]),
-        ("Scales", vec![ActionId::New, ActionId::Sort]),
-        ("Patterns", vec![ActionId::New, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
-        ("Grooves", vec![ActionId::New]),
+        ("Song", vec![ActionId::Add, ActionId::Load, ActionId::Sort]),
+        ("Scales", vec![ActionId::Add, ActionId::Sort]),
+        ("Patterns", vec![ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
+        ("Grooves", vec![ActionId::Add]),
         ("Mixers", vec![]),
-        ("Generators", vec![ActionId::New, ActionId::Sort]),
+        ("Generators", vec![ActionId::Add, ActionId::Sort]),
         ("Draws", vec![]),
     ];
     let mut reader = DescriptionReader::new();
@@ -215,19 +189,30 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_new_first() {
 }
 
 #[test]
-fn an_action_not_built_says_so_in_the_info_bar_when_done_and_a_songs_double_click_loads_it() {
+fn an_action_not_built_says_so_in_the_info_bar_when_done() {
+    let mut reader = DescriptionReader::new();
+    assert!(reader.click_mode("Song"));
+    reader.press(KeyChord::S.name);
+    let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
+    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SORT.into())]));
+}
+
+#[test]
+fn a_songs_double_click_or_enter_shows_arrange_on_it_closing_every_page_over_arrange() {
     let (songs, song) = ("Song", "duck_blur");
     let mut reader = DescriptionReader::new();
+    let is_on_arrange =
+        |reader: &DescriptionReader| matches!(reader.page(), Some(PageDescription::Arrange(_)));
+    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
     assert!(reader.click_mode(songs));
     assert!(reader.click(song, ClickCount::Double));
-    let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
-    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::LOAD.into())]));
-    assert!(
-        matches!(reader.page(), Some(PageDescription::Arrange(_))),
-        "a double-click loads, never opens"
-    );
+    assert!(is_on_arrange(&reader), "a double-click loads, never opens");
+    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
+    assert!(reader.click_mode(songs));
+    assert!(reader.click(song, ClickCount::Single));
     reader.press(ENTER);
-    assert!(reader.details().is_some_and(|details| details.stripe.caption.contains(song)));
+    assert!(is_on_arrange(&reader), "ENTER loads too");
+    assert!(reader.info_bar().is_none_or(|bar| !bar.is_refusal));
 }
 
 #[test]
@@ -243,13 +228,17 @@ fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_
 }
 
 #[test]
-fn a_patterns_page_shows_the_pattern_bar_whose_first_button_switches_between_its_two_views() {
+fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does() {
     let mut reader = DescriptionReader::new();
+    let switch =
+        |reader: &DescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
     assert!(reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double));
+    assert!(switch(&reader).is_none());
     reader.press(ENTER);
-    let view = |reader: &DescriptionReader| reader.info_bar().and_then(|bar| bar.view.clone());
+    let view = |reader: &DescriptionReader| switch(reader).map(|switch| switch.view);
     assert_eq!(view(&reader).as_deref(), Some("Piano roll"));
-    assert_eq!(page_button(&reader, ActionId::StepsOrPianoRoll), Some(ActionStanding::Applies));
+    let button = switch(&reader).map(|switch| (switch.button.action, switch.button.standing));
+    assert_eq!(button, Some((ActionId::StepsOrPianoRoll, ActionStanding::Applies)));
     let roll = reader.details_text();
     reader.send(UserInput::Action(ChosenAction { action: ActionId::StepsOrPianoRoll }));
     assert_eq!(view(&reader).as_deref(), Some("Steps"));

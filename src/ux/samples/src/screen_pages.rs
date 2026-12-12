@@ -203,6 +203,7 @@ fn empty_page(lines: &[String], color: PageColor) -> DetailsDescription {
         tab_box: TabBoxMeasure { rows: 0 },
         groups: Vec::new(),
         cursor: None,
+        view_switch: None,
     }
 }
 

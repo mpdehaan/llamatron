@@ -1,12 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The details look on the glass: first, at the top, the caption naming the object edited; the object's sides and
+// The details look on the glass: first, at the top, the caption naming the object edited, and on a page with views,
+// on the caption's line at the glass's top right, the name of the view shown and the button that switches it, clear of
+// all under it (1158); the object's sides and
 // tabs; then the tab box, as tall as the object's tallest tab where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right (answer 1126), holding what the chosen tab holds: its column groups
 // top to bottom, a list such as a clip's patterns, or a drawing as the terminal draws it. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { ColumnDescription, DetailsDescription, TargetId } from '../generated/descriptions';
+import { ButtonBar } from '../widgets/ButtonBar';
 import { CharacterGrid } from '../widgets/CharacterGrid';
 import { ColumnRow } from '../widgets/ColumnRow';
 import { FieldRow } from '../widgets/FieldRow';
@@ -34,6 +37,12 @@ export function Details({ details }: { details: DetailsDescription }) {
   return (
     <div class="details">
       <div class="caption">{details.stripe.caption}</div>
+      {details.view_switch && (
+        <div class="view-switch">
+          <span class="view-name">{details.view_switch.view}</span>
+          <ButtonBar buttons={[details.view_switch.button]} />
+        </div>
+      )}
       {details.sides.length > 0 && <GlassTabs labels={details.sides} kind="sides" cursor={details.cursor} />}
       {details.tabs.length > 0 && <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />}
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame} style={{ '--tab-rows': details.tab_box.rows }}>

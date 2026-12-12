@@ -213,7 +213,7 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 }
 
 #[test]
-fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_showing_its_name_and_the_set_mode_shows_the_sets_page(
+fn every_row_of_every_sidebar_mode_but_songs_opens_its_page_on_enter_on_its_first_field_and_set_shows_the_sets_page(
 ) {
     let mut reader = DescriptionReader::new();
     let modes: Vec<(ModeId, String)> = reader
@@ -236,16 +236,37 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_showing_its_name_and_
         if shown.is_empty() != lists_nothing {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
-        for row in shown {
+        for row in shown.iter().filter(|_| mode != ModeId::Song) {
             reader.click(row.name(), ClickCount::Single);
             reader.press(ENTER);
             let address = PageAddress::Item { mode, name: row.name().to_string() };
             problems.extend(page_problems(&reader, &address));
+            let first = reader.details().and_then(|details| {
+                let column = details.groups.first()?.columns.first()?;
+                Some(CursorPlace::Field(column.name_of(column.fields.first()?)))
+            });
+            if first.is_some() && reader.cursor() != first {
+                problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
+            }
             reader.press(ESCAPE);
             reader.click_mode(&title);
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn opening_a_page_already_open_adds_no_page_to_the_trail() {
+    let mut reader = DescriptionReader::new();
+    let pattern = "bounce";
+    assert!(reader.click_mode("Patterns"));
+    assert!(reader.click(pattern, ClickCount::Double));
+    assert!(reader.click(pattern, ClickCount::Double), "the same pattern, opened again");
+    reader.press(ESCAPE);
+    assert!(
+        matches!(reader.page(), Some(PageDescription::Arrange(_))),
+        "one Escape reaches Arrange"
+    );
 }
 
 #[test]
@@ -517,7 +538,7 @@ fn the_listing_has_a_line_for_each_sample_and_a_wrong_name_or_option_is_refused_
     let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
     let all: Vec<SampleStart> = SampleStart::all().collect();
     assert_eq!(names, all.iter().map(SampleStart::name).collect::<Vec<_>>());
-    assert!(listing.contains("the page of track: chords"), "{listing}");
+    assert!(listing.contains("the page of track_chords"), "{listing}");
     let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     let wrong = "no such sample";
     let refused = SampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));

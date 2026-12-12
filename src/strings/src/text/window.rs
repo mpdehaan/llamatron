@@ -50,7 +50,7 @@ impl ActionTitle {
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";
     pub const STOP: &'static str = "Stop";
-    pub const SILENCE: &'static str = "Silence everything";
+    pub const SILENCE: &'static str = "Silence";
     pub const INSERT_SCENE: &'static str = "Insert scene";
     pub const INSERT_TRACK: &'static str = "Insert track";
     pub const BLANK_PATTERN: &'static str = "Blank pattern";
@@ -74,7 +74,7 @@ impl ActionTitle {
     pub const GROUP: &'static str = "Group";
     pub const UNGROUP: &'static str = "Ungroup";
     pub const SORT: &'static str = "Sort";
-    pub const NEW: &'static str = "New";
+    pub const ADD: &'static str = "Add";
     pub const LOAD: &'static str = "Load";
     pub const NEW_SET: &'static str = "New set";
     pub const SONG_WIZARD: &'static str = "Song wizard";

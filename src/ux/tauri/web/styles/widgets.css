@@ -80,6 +80,7 @@
 
 /* A details page fills its glass: the caption naming what is edited first, at the top, then its tabs and tab box. */
 .details {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -88,6 +89,34 @@
 .caption {
   margin-bottom: var(--glass-line);
   flex-shrink: 0;
+}
+
+/* The view's name and its switch, on the caption's line at the glass's top right, no taller than that line, so that
+   nothing under them is covered (1158). */
+.view-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  height: var(--glass-line);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+  letter-spacing: normal;
+  color: var(--glass-ink);
+}
+
+.view-switch .view-name,
+.view-switch .bar-button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.view-switch .bar-button {
+  height: var(--glass-line);
+  border-color: var(--glass-ink);
 }
 
 /* The tab box is as tall as the object's tallest tab where the glass has the room, and else as tall as the room,

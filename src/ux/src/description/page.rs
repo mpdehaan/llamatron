@@ -45,6 +45,12 @@ impl PageDescription {
         TargetTable::of(self.places()).place(self.cursor()?).cloned()
     }
 
+    /// The page's first field: the first row of the first column of the tab shown; none on a page with no field.
+    pub fn first_field(&self) -> Option<CursorPlace> {
+        let mut places = self.places().into_iter().map(|(_, place)| place);
+        places.find(|place| matches!(place, CursorPlace::Field(_)))
+    }
+
     /// Put the cursor on a target.
     pub fn set_cursor(&mut self, target: Option<TargetId>) {
         match self {

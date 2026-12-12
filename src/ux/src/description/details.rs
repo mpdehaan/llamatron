@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::description::button_bar::BarButton;
 use crate::description::grid::CharacterGrid;
 use crate::description::list::ListDescription;
 use crate::window::cursor_place::{CursorPlace, FieldName};
@@ -13,7 +14,7 @@ use crate::window::targets::TargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
 /// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, or a drawing as the terminal
-/// draws it.
+/// draws it; and, on a page with more than one view, the switch between them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DetailsDescription {
@@ -25,6 +26,16 @@ pub struct DetailsDescription {
     pub tab_box: TabBoxMeasure,
     pub groups: Vec<ColumnGroupDescription>,
     pub cursor: Option<TargetId>,
+    pub view_switch: Option<Box<ViewSwitch>>,
+}
+
+/// The button over the glass's top right corner that switches a page between its views, such as a pattern's piano
+/// roll and steps, beside the name of the view shown.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ViewSwitch {
+    pub view: String,
+    pub button: BarButton,
 }
 
 impl DetailsDescription {

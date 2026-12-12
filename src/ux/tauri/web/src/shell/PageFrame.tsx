@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page region: the breadcrumbs' row, empty on Arrange, so that nothing under it moves from page to page, led on
-// every page over Arrange by the back icon, which goes straight home to Arrange as the program's name does and says so
-// under the pointer; the stripe in the page's color, and the glass, whose caption names what is edited. Arrange's
+// The page region: the back arrow's row, empty on Arrange, so that nothing under it moves from page to page, the arrow
+// standing on every page over Arrange and going straight home to Arrange as the program's name does, saying so under
+// the pointer; the stripe in the page's color, and the glass, whose caption names what is edited. Arrange's
 // glass, or a list's, lies under every details page; a details page's glass slides in over it when it opens and away
 // when it closes; the slide never holds back an input, since every input goes to Rust as it comes and the glass that
 // leaves takes no pointer. A subwindow stands over them all.
@@ -21,12 +21,12 @@ import { Subwindow } from './Subwindow';
 
 type Frame = {
   page: PageDescription | null;
-  breadcrumbs: string[];
+  isOverArrange: boolean;
   home: ButtonDescription | null;
   subwindow: SubwindowDescription | null;
 };
 
-export function PageFrame({ page, breadcrumbs, home, subwindow }: Frame) {
+export function PageFrame({ page, isOverArrange, home, subwindow }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<PageDescription | null>(null);
   const before = useRef<DetailsDescription | null>(null);
@@ -42,15 +42,12 @@ export function PageFrame({ page, breadcrumbs, home, subwindow }: Frame) {
   };
   return (
     <main class="page-frame">
-      <nav class="breadcrumbs">
-        {home && breadcrumbs.length > 0 && (
+      <nav class="back-row">
+        {home && isOverArrange && (
           <span class="back" data-target={home.target} title={home.hint}>
             <Icon icon={ICONS.back} />
           </span>
         )}
-        {breadcrumbs.map((crumb) => (
-          <span class="crumb">{crumb}</span>
-        ))}
       </nav>
       <div class="stripe" data-page-color={details?.stripe.color} />
       <div class="glass-stack">

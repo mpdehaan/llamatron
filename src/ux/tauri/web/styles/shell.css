@@ -56,25 +56,16 @@ body {
   cursor: pointer;
 }
 
-.breadcrumbs {
+.back-row {
   display: flex;
   align-items: center;
-  gap: var(--gap);
-  height: var(--breadcrumbs-height);
-  padding: 0 calc(var(--gap) * 2);
+  height: var(--back-row-height);
+  padding: 0 calc(var(--gap) * 3);
   flex-shrink: 0;
-  font-size: var(--heading-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-spacing);
-  text-transform: uppercase;
   color: var(--heading-ink);
 }
 
-.crumb {
-  text-decoration: underline;
-}
-
-/* The back icon before the page's name, which goes home to Arrange. */
+/* The back arrow, which goes home to Arrange. */
 .back {
   display: flex;
   align-items: center;
@@ -134,6 +125,7 @@ body {
 .bar-button {
   display: flex;
   align-items: center;
+  gap: calc(var(--gap) / 2);
   height: var(--bar-button-height);
   padding: 0 var(--clock-padding);
   border: var(--hairline) solid var(--panel-border);
@@ -263,6 +255,10 @@ body {
   gap: var(--gap);
 }
 
+.sidebar-foot .button-bar {
+  flex-wrap: wrap;
+}
+
 .sidebar-foot .bar-button {
   height: auto;
   padding: calc(var(--gap) / 2) var(--gap);
@@ -339,10 +335,6 @@ body {
   font-size: var(--info-size);
   line-height: var(--info-line);
   white-space: pre;
-}
-
-.info-bar .bar-button {
-  height: var(--info-line);
 }
 
 .info-bar.refusal .info-lcd {

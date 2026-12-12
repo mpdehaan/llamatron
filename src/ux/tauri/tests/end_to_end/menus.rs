@@ -70,10 +70,10 @@ fn the_systems_cut_and_paste_act_on_the_filter_boxs_text() {
     assert_eq!(door.ask::<FilterText>(&DoorStep::FilterBox).text, FILTER_TEXT, "Paste put it back");
 }
 
-/// What the page's door says of the breadcrumbs, among what covers the page area.
+/// What the page's door says of the back arrow, among what covers the page area: its words, empty where none stands.
 #[derive(Deserialize)]
-struct Crumbs {
-    breadcrumbs: Vec<String>,
+struct BackArrow {
+    back: String,
 }
 
 fn on_track_page() -> PageDoor {
@@ -94,12 +94,9 @@ fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_und
     let _: String = door.ask(&DoorStep::Picture { path });
     door.press(&["Escape"]);
     assert!(door.ask::<Option<SubwindowShown>>(&DoorStep::Subwindow).is_none());
-    assert!(
-        !door.ask::<Crumbs>(&DoorStep::Covering).breadcrumbs.is_empty(),
-        "the track's page stays"
-    );
+    assert!(!door.ask::<BackArrow>(&DoorStep::Covering).back.is_empty(), "the track's page stays");
     door.press(&["Escape"]);
-    assert!(door.ask::<Crumbs>(&DoorStep::Covering).breadcrumbs.is_empty(), "then Arrange");
+    assert!(door.ask::<BackArrow>(&DoorStep::Covering).back.is_empty(), "then Arrange");
 }
 
 /// What typing into the filter box did: how many keys the page took from the box, and the rows the list shows.

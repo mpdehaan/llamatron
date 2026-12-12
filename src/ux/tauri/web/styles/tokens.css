@@ -136,7 +136,8 @@
   --info-bar-height: calc(var(--info-line) + 2 * var(--gap) + 2 * var(--hairline));
   --sidebar-width: 260px;
   --stripe-height: 24px;
-  --breadcrumbs-height: 28px;
+  /* The back arrow's row, with room round the arrow on every side. */
+  --back-row-height: 42px;
   /* An icon as tall as the capitals of the text beside it; the back icon, larger, to be found at once. */
   --icon-size: 0.7em;
   --back-icon-size: 18px;
