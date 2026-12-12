@@ -72,6 +72,13 @@ impl PageFile {
         })
     }
 
+    /// The names of the rows of its tabs' lists, a clip's patterns, the row that adds one left out.
+    pub fn list_names(&self) -> Vec<String> {
+        let lists = self.tabs.iter().filter_map(|tab| tab.list.as_ref());
+        let rows = lists.flat_map(|list| &list.rows).filter(|row| !row.is_new_item);
+        rows.map(|row| row.name().to_string()).collect()
+    }
+
     /// The file of a page; none for a page with no file.
     pub fn of(address: &PageAddress) -> Option<&'static PageFile> {
         PageFile::all().iter().find(|file| file.address == *address)

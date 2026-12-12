@@ -145,6 +145,34 @@ impl SamplePages {
         page
     }
 
+    /// The page J opens from a page with its cursor on a place, as the tracker's J does: from a clip's cell on
+    /// Arrange, its one pattern, or the clip where it has several; from a clip's page, the pattern under the cursor
+    /// in its list of patterns, else its first. None from any other place.
+    pub fn jump_target(
+        &self,
+        address: &PageAddress,
+        cursor: Option<&CursorPlace>,
+    ) -> Option<PageAddress> {
+        match (address, cursor) {
+            (PageAddress::Arrange, Some(CursorPlace::Clip { track, scene })) => {
+                let clip = PageAddress::Clip { track: track.clone(), scene: scene.clone() };
+                match PageFile::of(&clip)?.list_names().as_slice() {
+                    [only] => Some(PageAddress::pattern(only)),
+                    _ => Some(clip),
+                }
+            }
+            (PageAddress::Clip { .. }, _) => {
+                let patterns = PageFile::of(address)?.list_names();
+                let under = match cursor {
+                    Some(CursorPlace::Row(name)) if patterns.contains(name) => Some(name),
+                    _ => patterns.first(),
+                };
+                under.map(|name| PageAddress::pattern(name))
+            }
+            _ => None,
+        }
+    }
+
     /// What an input does on a page's sample.
     pub fn perform(
         &mut self,

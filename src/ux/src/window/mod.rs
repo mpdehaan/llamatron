@@ -425,16 +425,43 @@ impl UxWindow {
     /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; a song's row
     /// loads the song instead.
     fn open_sidebar_row(&mut self) {
-        let sidebar = self.sidebar();
-        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
-        let (Some(mode), Some(CursorPlace::Row(name))) = (mode, sidebar.list.cursor_place()) else {
+        let Some(row) = self.sidebar_row() else {
             return;
         };
-        let row = PageAddress::Item { mode, name };
         if self.samples.sidebar_sample().loads(&row) {
             self.act(ActionId::Load);
         } else {
             self.open_with_keys(row);
+        }
+    }
+
+    /// The page of the sidebar's row under its cursor.
+    fn sidebar_row(&self) -> Option<PageAddress> {
+        let sidebar = self.sidebar();
+        let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
+        let Some(CursorPlace::Row(name)) = sidebar.list.cursor_place() else {
+            return None;
+        };
+        Some(PageAddress::Item { mode, name })
+    }
+
+    /// The page J opens from what the cursor is on where the keys are: the sidebar's row's, or what the page's
+    /// samples say; none where the cursor is on nothing with a page.
+    pub(crate) fn jump_target(&self) -> Option<PageAddress> {
+        match self.key_scope() {
+            ActionScope::Sidebar => self.sidebar_row(),
+            ActionScope::Page => {
+                let cursor = self.describe_page().cursor_place();
+                self.samples.jump_target(self.page_address(), cursor.as_ref())
+            }
+            ActionScope::Window | ActionScope::Modes => None,
+        }
+    }
+
+    /// Open the page J opens, over the page shown, the keys going to it.
+    pub(crate) fn jump(&mut self) {
+        if let Some(address) = self.jump_target() {
+            self.open_with_keys(address);
         }
     }
 

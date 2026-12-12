@@ -11,6 +11,7 @@ use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use serde::Deserialize;
 
+use crate::details::JUMP;
 use crate::tour::Tour;
 use crate::{DoorStep, PageBox, SubwindowShown};
 
@@ -259,6 +260,21 @@ pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: 
         tour.expect(shown.heading == titles[at], format!("{key} shows {}", shown.heading));
     }
     tour.stop();
+}
+
+/// J on a row of the sidebar's list opens the row's page; ESC goes back.
+pub(crate) fn j_on_a_sidebar_row_opens_its_page(tour: &mut Tour) {
+    let rows = choose_mode(tour, PATTERNS);
+    let Some(row) = rows.first() else {
+        return tour.fault("the Patterns mode lists no pattern");
+    };
+    tour.click_row(row);
+    tour.press(&[JUMP]);
+    let opened = tour.stop().shown.text;
+    tour.expect(opened.contains(row.as_str()), format!("J on {row} opens a page without it"));
+    tour.press(&["Escape"]);
+    let caption = tour.stop().covering.caption;
+    tour.expect(caption.is_empty(), format!("ESC from {row}'s page leaves {caption}"));
 }
 
 /// A click on a list's row gives the list the keys, whose Down moves to the next row; a click on the glass gives the

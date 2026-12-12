@@ -5,7 +5,8 @@
 //! the tracker's export offers, in its order and words); the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
-//! everything); the keys list; Back; and Focus area, which moves the keys between the page and the sidebar. Until the window holds a set, Save and the edits are greyed and an export
+//! everything); the keys list; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
+//! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one. Until the window holds a set, Save and the edits are greyed and an export
 //! asks only for its folder, which the info bar then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
@@ -36,7 +37,7 @@ const fn exported(id: ActionId, title: &'static str) -> UserAction {
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 24] = [
+pub static ACTIONS: [UserAction; 25] = [
     UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3])
         .doing(|_, _| vec![EngineRequest::ShowAbout]),
     UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
@@ -63,6 +64,12 @@ pub static ACTIONS: [UserAction; 24] = [
         .when(|window| applies_if(!window.has_subwindow()))
         .doing(|window, _| {
             window.move_keys_between_areas();
+            Vec::new()
+        }),
+    UserAction::new(ActionId::Jump, ActionTitle::JUMP, &[KeyChord::J])
+        .when(|window| present_if(window.jump_target().is_some()))
+        .doing(|window, _| {
+            window.jump();
             Vec::new()
         }),
     UserAction::new(ActionId::Undo, ActionTitle::UNDO, &[KeyChord::CTRL_Z]).when(greyed_everywhere),

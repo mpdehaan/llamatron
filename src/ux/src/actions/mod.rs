@@ -50,6 +50,7 @@ pub enum ActionId {
     KeysList,
     Back,
     FocusArea,
+    Jump,
     Undo,
     Redo,
     Cut,

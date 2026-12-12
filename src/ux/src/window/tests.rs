@@ -70,12 +70,16 @@ fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off()
 }
 
 #[test]
-fn a_click_on_the_programs_name_closes_every_page_over_arrange() {
+fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange() {
     let mut window = UxWindow::default();
     let track = "chords";
     let scene = "intro";
+    let clip = PageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
     window.trail.open(PageAddress::Track { track: track.to_string() });
-    window.trail.open(PageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    window.trail.open(clip.clone());
+    window.trail.open(PageAddress::Scene { scene: scene.to_string() });
+    window.perform(key("Escape"));
+    assert_eq!(window.trail.top().address, clip);
     let home = window.samples.top_bar().home.target;
     window.perform(UserInput::Pointer(PointerPress {
         target: home,

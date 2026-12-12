@@ -12,6 +12,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_ux::description::arrange::ArrangeDescription;
+use llamatron_ux::keys::constants::J;
 use llamatron_ux::sample_pages::page_sample::PageFile;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::testing::constants::{DRAWS_PAGE, SAMPLE_TRACK_PAGE};
@@ -23,6 +24,11 @@ use crate::tour::Tour;
 use crate::window::Shown;
 use crate::{menus, DoorStep, PageDoor};
 
+/// The key that opens the page of what the cursor is on, the web engine's name for it the tracker's, and how the
+/// captions of the pages it opens from a clip name what they edit.
+pub(crate) const JUMP: &str = J;
+const PATTERN_CAPTION: &str = "Pattern:";
+const CLIP_CAPTION: &str = "Clip:";
 /// Where along the gauge a drag ends, as a share of its width, the value it then shows, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
 const DRAGGED_VALUE: &str = "80%";
@@ -286,6 +292,7 @@ pub(crate) fn every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it
                 is_named,
                 format!("the clip of {} in {} opens {opened:?}", track.name, scene.header.name),
             );
+            j_opens_a_clips_one_pattern_or_else_the_clip(tour, &track.name, &scene.header.name);
             if is_first_clip {
                 a_clips_pattern_opens_over_it(tour);
                 is_first_clip = false;
@@ -296,10 +303,37 @@ pub(crate) fn every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it
     }
 }
 
-/// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it, walked and closed by the back
-/// arrow, which goes straight to Arrange.
+/// From Arrange's cursor on a clip, J opens its one pattern or, where it has several, the clip, as the tracker's J
+/// does; ESC goes back to Arrange, its cursor on the clip.
+fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut Tour, track: &str, scene: &str) {
+    let clip = PageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
+    let patterns = PageFile::of(&clip).map(PageFile::list_names).unwrap_or_default();
+    let before: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.press(&[JUMP]);
+    let caption = tour.stop().covering.caption;
+    let kind = if patterns.len() == 1 { PATTERN_CAPTION } else { CLIP_CAPTION };
+    tour.expect(
+        caption.contains(kind),
+        format!("J on {track} in {scene} ({} patterns) opens {caption}", patterns.len()),
+    );
+    tour.press(&["Escape"]);
+    let after: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(after.text == before.text, format!("ESC from J comes back on {:?}", after.text));
+}
+
+/// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it; ESC goes back to the clip,
+/// its cursor on the pattern's row, where J opens the pattern again, walked and closed by the back arrow, which goes
+/// straight to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut Tour) {
-    tour.press(&["Enter", "ArrowDown", "Enter"]);
+    tour.press(&["Enter", "ArrowDown"]);
+    let on_row: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.press(&["Enter", "Escape"]);
+    let back: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(
+        back.text == on_row.text,
+        format!("ESC from a pattern comes back on {:?}", back.text),
+    );
+    tour.press(&[JUMP]);
     let opened = tour.walk_page("a clip's pattern").shown;
     tour.expect(
         opened.text.contains("Editing Pattern"),
