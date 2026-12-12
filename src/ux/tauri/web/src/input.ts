@@ -70,10 +70,15 @@ const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 /** ESC, which closes a dialog or a dropdown open over the page even while a text box has the caret. */
 const CLOSING_KEY = 'Escape';
 const OPEN_SUBWINDOW = '.subwindow, .dropdown';
+/** ENTER, which answers a dialog even while its box, such as Save As's file name, has the caret. */
+const ANSWERING_KEY = 'Enter';
+const OPEN_DIALOG = '.subwindow';
 
 function onKey(event: KeyboardEvent): void {
   const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
-  const isLeavingBox = (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key) || isClosing;
+  const isAnswering = event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
+  const isLeavingBox =
+    (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key) || isClosing || isAnswering;
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();

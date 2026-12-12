@@ -4,7 +4,8 @@
 //! The window's own actions, on every page: the program's (About, F3, opening Help on its About tab, and Quit); the
 //! set's (Open…, Save, and each kind of file the tracker's export offers, in its order and words; the gear opening and
 //! closing the set's File/Global page, Export's dialog of those kinds,
-//! the Song wizard, the current song's settings page and the dropdown of the set's songs); a dialog's OK (ENTER or
+//! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save, Save
+//! As and Delete, each asking first in the tracker's words, and the YES and NO that answer; a dialog's OK (ENTER or
 //! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
@@ -14,7 +15,10 @@
 //! asks only for its folder, which the info bar then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
-use llamatron_strings::text::labels::{PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES};
+use llamatron_strings::text::labels::{
+    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
+    MSG_YES_BUTTON,
+};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::instrument::is_on_instrument_side;
@@ -23,6 +27,7 @@ use crate::actions::{
 };
 use crate::description::details::TabId;
 use crate::keys::chords::KeyChord;
+use crate::subwindows::confirmation::{Answer, Confirmation};
 use crate::window::engine_request::{EngineRequest, FileChoice};
 use crate::window::UxWindow;
 
@@ -41,7 +46,7 @@ const fn exported(id: ActionId, title: &'static str) -> UserAction {
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 33] = [
+pub static ACTIONS: [UserAction; 38] = [
     UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(TabId::About);
         Vec::new()
@@ -73,6 +78,36 @@ pub static ACTIONS: [UserAction; 33] = [
         window.open_songs_picker();
         Vec::new()
     }),
+    UserAction::new(ActionId::SaveSong, PageName::SAVE, &[])
+        .when(|window| present_if(window.is_on_song_page()))
+        .doing(|window, _| {
+            window.confirm(Confirmation::save(window));
+            Vec::new()
+        }),
+    UserAction::new(ActionId::SaveSongAs, MSG_SAVE_AS_BUTTON, &[])
+        .when(|window| present_if(window.is_on_song_page()))
+        .doing(|window, _| {
+            window.confirm(Confirmation::save_as(window));
+            Vec::new()
+        }),
+    UserAction::new(ActionId::DeleteSong, ActionTitle::DELETE, &[])
+        .when(|window| present_if(window.is_on_song_page()))
+        .doing(|window, _| {
+            window.confirm_delete_song();
+            Vec::new()
+        }),
+    UserAction::new(ActionId::Yes, MSG_YES_BUTTON, &[])
+        .when(|window| present_if(window.has_confirmation()))
+        .doing(|window, _| {
+            window.answer(Answer::Yes);
+            Vec::new()
+        }),
+    UserAction::new(ActionId::No, MSG_NO_BUTTON, &[])
+        .when(|window| present_if(window.has_confirmation()))
+        .doing(|window, _| {
+            window.answer(Answer::No);
+            Vec::new()
+        }),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
     UserAction::new(ActionId::ChooseInDialog, ActionTitle::OK, &[KeyChord::ENTER, KeyChord::SPACE])
         .when(|window| present_if(window.has_picker_dialog()))

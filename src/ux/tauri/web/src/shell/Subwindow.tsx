@@ -7,8 +7,8 @@
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { DropdownAnchor, SubwindowDescription } from '../generated/descriptions';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { DropdownAnchor, SubwindowDescription, TextBox } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ACTION_ICONS, Icon } from '../icons';
@@ -46,9 +46,20 @@ export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | nul
             </div>
           ))}
         </div>
-        {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} />}
+        {subwindow.text_box && <DialogBox box={subwindow.text_box} />}
+        {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} cursor={subwindow.button_cursor} />}
       </div>
     </div>
+  );
+}
+
+/** A dialog's box to type into, such as Save As's file name: it has the caret while the dialog is open, its text
+ * Rust's, every change sent as the sidebar's filter's is. */
+function DialogBox({ box }: { box: TextBox }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+  return (
+    <input class="dialog-box" type="text" spellcheck={false} data-target={box.target} value={box.text} ref={input} />
   );
 }
 

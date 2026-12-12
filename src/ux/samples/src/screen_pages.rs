@@ -205,6 +205,7 @@ fn empty_page(lines: &[String], color: PageColor) -> DetailsDescription {
         groups: Vec::new(),
         cursor: None,
         view_switch: None,
+        buttons: Vec::new(),
     }
 }
 

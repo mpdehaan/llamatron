@@ -17,12 +17,14 @@ pub mod targets;
 mod tests;
 
 use llamatron_strings::named;
+use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{Crumb, PageName};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
 use crate::actions::bars::{
-    DIALOG_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
+    DIALOG_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET,
+    TOP_BAR_SONG, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -45,6 +47,7 @@ use crate::sample_pages::moves::{sidebar_step, SampleMove};
 use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
+use crate::subwindows::confirmation::{Answer, Confirmation};
 use crate::subwindows::help::HelpDialog;
 use crate::subwindows::unreadable_pages::unreadable_pages;
 use crate::window::cursor_place::CursorPlace;
@@ -84,6 +87,7 @@ pub struct UxWindow {
     subwindow: SubwindowDescription,
     picker: Option<Picker>,
     help: Option<HelpDialog>,
+    confirmation: Option<Confirmation>,
     notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
@@ -113,6 +117,7 @@ impl Default for UxWindow {
                 .unwrap_or(SubwindowDescription::Closed),
             picker: None,
             help: None,
+            confirmation: None,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
@@ -165,7 +170,10 @@ impl UxWindow {
         self.revision += 1;
         let mut page = self.describe_page();
         match &mut page {
-            PageDescription::Details(details) => details.view_switch = self.view_switch(),
+            PageDescription::Details(details) => {
+                details.view_switch = self.view_switch();
+                details.buttons = bar_buttons(self, &[SONG_PAGE_BUTTONS]);
+            }
             PageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, ActionId::SongSettings);
                 arrange.title = Some(Crumb::ARRANGE.to_string());
@@ -398,6 +406,7 @@ impl UxWindow {
             self.subwindow = SubwindowDescription::Closed;
             self.picker = None;
             self.help = None;
+            self.confirmation = None;
         } else {
             self.trail.close();
         }
@@ -522,10 +531,58 @@ impl UxWindow {
         }
     }
 
-    /// Text typed into a box: the sidebar's filter is the only box yet.
+    /// Text typed into a box: the sidebar's filter, or a confirmation's box, such as Save As's file name.
     fn type_into(&mut self, entry: TextEntry) {
         if entry.target == self.sidebar().filter {
             self.sidebar.filter = entry.text;
+        } else if let Some(confirmation) = self.confirmation.as_mut() {
+            if confirmation.type_into(entry.target, entry.text) {
+                self.subwindow = confirmation.subwindow();
+            }
+        }
+    }
+
+    /// Whether the page shown is the song's settings page.
+    pub(crate) fn is_on_song_page(&self) -> bool {
+        matches!(self.page_address(), PageAddress::Song { .. })
+    }
+
+    /// The set's file name, as the top bar shows it.
+    pub(crate) fn set_name(&self) -> &str {
+        &self.samples.top_bar().set_name
+    }
+
+    pub(crate) fn has_confirmation(&self) -> bool {
+        self.confirmation.is_some()
+    }
+
+    /// Ask before an action, in a dialog over the page, the only subwindow.
+    pub(crate) fn confirm(&mut self, confirmation: Confirmation) {
+        self.subwindow = confirmation.subwindow();
+        self.confirmation = Some(confirmation);
+    }
+
+    /// Ask before deleting the song shown, by its name; the last song of the set is refused instead, as the tracker
+    /// refuses it, in the info bar.
+    pub(crate) fn confirm_delete_song(&mut self) {
+        let sample = self.samples.sidebar_sample();
+        if sample.songs.len() <= 1 {
+            let text = ERR_LAST_SONG_SHOWN.to_string();
+            self.notice = InfoBarDescription { text, is_refusal: true };
+            return;
+        }
+        let name = sample.current_song().unwrap_or_default().to_string();
+        self.confirm(Confirmation::delete_song(&name, ActionTitle::DELETE));
+    }
+
+    /// Answer the confirmation open, which closes: YES does its action, not built yet, as the info bar says.
+    pub(crate) fn answer(&mut self, answer: Answer) {
+        let Some(confirmation) = self.confirmation.take() else {
+            return;
+        };
+        self.go_back();
+        if answer == Answer::Yes {
+            self.say_not_built(confirmation.action);
         }
     }
 
@@ -766,6 +823,13 @@ impl UxWindow {
     /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
     /// ENTER chooses the row under it; nothing in any other.
     fn press_in_subwindow(&mut self, key: &str) -> Vec<EngineRequest> {
+        if let Some(confirmation) = self.confirmation.as_mut() {
+            match confirmation.press(key) {
+                Some(answer) => self.answer(answer),
+                None => self.subwindow = confirmation.subwindow(),
+            }
+            return Vec::new();
+        }
         if let Some(help) = self.help.as_mut() {
             if help.press(key) {
                 self.subwindow = help.subwindow();

@@ -7,7 +7,8 @@
 // tabs; then the tab box, as tall as the object's tallest tab where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right (answer 1126), holding what the chosen tab holds: its column groups
 // top to bottom, a list such as a clip's patterns, a drawing as the terminal draws it, or sections that open and
-// close, as the draws'. A column is a grid whose
+// close, as the draws'; under the tab box, the page's own buttons, as the tracker draws a page's buttons, such as the
+// song page's Save, Save As and Delete. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { ColumnDescription, DetailsDescription, TargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -67,6 +68,11 @@ export function Details({ details }: { details: DetailsDescription }) {
         </div>
         <ScrollArrows />
       </div>
+      {details.buttons.length > 0 && (
+        <div class="page-buttons">
+          <ButtonBar buttons={details.buttons} />
+        </div>
+      )}
     </div>
   );
 }

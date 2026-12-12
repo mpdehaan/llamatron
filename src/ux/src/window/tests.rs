@@ -417,3 +417,54 @@ fn a_greyed_action_chosen_does_nothing() {
     assert!(window.is_playing());
     assert_eq!(window.perform(choose(ActionId::Save)), Vec::new());
 }
+
+/// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
+fn confirmation(window: &UxWindow) -> Option<(String, Option<String>, Option<ActionId>)> {
+    let SubwindowDescription::Open { title, text_box, button_cursor, .. } = &window.subwindow
+    else {
+        return None;
+    };
+    Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
+}
+
+#[test]
+fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_action() {
+    let mut window = UxWindow::default();
+    window.perform(choose(ActionId::SongSettings));
+    let PageDescription::Details(page) = window.describe_page() else { panic!("a song's page") };
+    assert!(page.buttons.is_empty(), "the window gives the page its buttons");
+    let Some(PageDescription::Details(described)) = window.description().page else {
+        panic!("the song's page is described");
+    };
+    let shown: Vec<ActionId> = described.buttons.iter().map(|button| button.action).collect();
+    assert_eq!(shown, [ActionId::SaveSong, ActionId::SaveSongAs, ActionId::DeleteSong]);
+    let song = window.samples.sidebar_sample().current_song().unwrap_or_default().to_string();
+    window.perform(choose(ActionId::DeleteSong));
+    assert_eq!(window.samples.sidebar_sample().songs.len(), 1, "the sample set holds one song");
+    assert!(window.notice.is_refusal && !window.has_subwindow(), "the last song is refused");
+    window.confirm(Confirmation::delete_song(&song, ActionTitle::DELETE));
+    let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
+    assert!(title.contains(&song), "{title} names the song");
+    assert_eq!((text, cursor), (None, Some(ActionId::Yes)));
+    window.perform(key("ArrowRight"));
+    assert_eq!(confirmation(&window).and_then(|(_, _, cursor)| cursor), Some(ActionId::No));
+    window.perform(key("Enter"));
+    let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
+    assert!(is_refused, "NO refuses and does nothing");
+    window.perform(choose(ActionId::SaveSongAs));
+    let set_name = window.set_name().to_string();
+    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(set_name));
+    let SubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        panic!("Save As asks the file's name in a box");
+    };
+    let target = text_box.target;
+    window.perform(UserInput::Text(TextEntry { target, text: SAMPLE_TRACK.to_string() }));
+    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(SAMPLE_TRACK.to_string()));
+    window.perform(key("Escape"));
+    assert!(!window.has_subwindow() && window.notice.text.is_empty(), "ESC refuses");
+    window.perform(choose(ActionId::SaveSong));
+    window.perform(key("ArrowLeft"));
+    window.perform(key("Enter"));
+    let notice = &window.notice.text;
+    assert!(notice.contains(PageName::SAVE), "YES saves, not built yet: {notice}");
+}

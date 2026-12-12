@@ -53,9 +53,24 @@ pub static SIDEBAR_FOOT: BarGroups =
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: BarGroups = &[&[ActionId::ChooseInDialog, ActionId::Cancel]];
 
+/// The buttons under the song's settings page, as the tracker draws its pages' buttons: Save, Save As and Delete.
+pub static SONG_PAGE_BUTTONS: BarGroups =
+    &[&[ActionId::SaveSong, ActionId::SaveSongAs, ActionId::DeleteSong]];
+
+/// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
+pub static CONFIRM_BUTTONS: BarGroups = &[&[ActionId::Yes, ActionId::No]];
+
 /// Every bar of buttons.
-pub const ALL_BARS: [BarGroups; 6] =
-    [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT, DIALOG_BUTTONS];
+pub const ALL_BARS: [BarGroups; 8] = [
+    TOP_BAR_SET,
+    TOP_BAR_SONG,
+    TOP_BAR,
+    VIEW_SWITCH,
+    SIDEBAR_FOOT,
+    DIALOG_BUTTONS,
+    SONG_PAGE_BUTTONS,
+    CONFIRM_BUTTONS,
+];
 
 /// Every action a bar lists, as many times as it lists it.
 pub fn bar_actions() -> impl Iterator<Item = ActionId> {

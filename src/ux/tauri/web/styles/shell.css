@@ -437,6 +437,36 @@ body {
   box-shadow: none;
 }
 
+/* A dialog's answer under the keys' cursor, such as YES, inverted on the glass as the cursor's row is. */
+.subwindow .bar-button.cursor {
+  background: var(--glass-ink);
+  color: var(--amber-light);
+}
+
+/* A dialog's box to type into, such as Save As's file name: the glass's type, outlined in its ink. */
+.dialog-box {
+  padding: 0 var(--gap);
+  border: var(--hairline) solid var(--glass-ink);
+  outline: none;
+  background: none;
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+}
+
+/* A page's own buttons under its tab box, as the tracker draws them: on the glass, in its type and ink, each in a
+   rectangle outlined in that ink. */
+.page-buttons .bar-button {
+  border-color: var(--glass-ink);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+}
+
+.page-buttons .bar-button:hover {
+  color: var(--glass-ink);
+}
+
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
    size and keeps it whichever tab is shown. */
 .subwindow .tab-looks {

@@ -15,8 +15,8 @@ use crate::window::targets::TargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
 /// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
-/// it, or sections that open and close, as the draws'; and, on a page with more than one view, the switch between
-/// them.
+/// it, or sections that open and close, as the draws'; on a page with more than one view, the switch between them; and
+/// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DetailsDescription {
@@ -30,6 +30,7 @@ pub struct DetailsDescription {
     pub groups: Vec<ColumnGroupDescription>,
     pub cursor: Option<TargetId>,
     pub view_switch: Option<Box<ViewSwitch>>,
+    pub buttons: Vec<BarButton>,
 }
 
 /// The button over the glass's top right corner that switches a page between its views, such as a pattern's piano
