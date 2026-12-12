@@ -87,6 +87,15 @@ pub struct Format {
     /// The template's second field, which a measure beside the number fills, such as the hertz an LFO's Rate gives at
     /// its Speed.
     measure: Option<ReadoutField>,
+    /// The words a yes or no is shown by in place of its mark.
+    flag_words: Option<FlagWords>,
+}
+
+/// The words a yes or no is shown by: on's and off's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FlagWords {
+    on: &'static str,
+    off: &'static str,
 }
 
 impl Format {
@@ -100,7 +109,19 @@ impl Format {
             zero: None,
             zones: &[],
             measure: None,
+            flag_words: None,
         }
+    }
+
+    /// A yes or no shown by a word for each, such as whether a file's chords come in as chords or as tracks.
+    pub const fn worded(on: &'static str, off: &'static str) -> Format {
+        Format { flag_words: Some(FlagWords { on, off }), ..Format::plain() }
+    }
+
+    /// The word a yes or no is shown by, where the format names one.
+    pub fn flag_word(&self, on: bool) -> Option<&'static str> {
+        let words = self.flag_words?;
+        Some(if on { words.on } else { words.off })
     }
 
     /// A number filled into a text, such as a percent or a time in milliseconds.

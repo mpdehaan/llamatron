@@ -7,6 +7,7 @@
 
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -49,7 +50,8 @@ pub static UNIQUE_NAMES: SettingDeclaration<FlagKind> = SettingDeclaration::new(
 /// Whether notes played together come in as chords, in place of extra tracks.
 pub static CHORDS: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(ImportChoiceWords::CHORDS, importing::MSG_IMPORT_CHORDS, FlagKind)
-        .defaulting_to(true);
+        .defaulting_to(true)
+        .shown_as(Format::worded(importing::MSG_IMPORT_AS_CHORDS, importing::MSG_IMPORT_AS_TRACKS));
 /// Whether the file's CCs come in.
 pub static CONTROLS: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(ImportChoiceWords::CONTROLS, importing::MSG_IMPORT_CONTROLS, FlagKind)

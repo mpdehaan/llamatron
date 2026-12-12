@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_importers::import::{ImportResult, MidiImport};
-use llamatron_importers::import_choices::{ImportChoices, CHORDS, LONGEST_PATTERN, SONG_NAME};
+use llamatron_importers::import_choices::{ImportChoices, LONGEST_PATTERN, SONG_NAME};
 use llamatron_importers::writing::default_scale_name;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
@@ -17,9 +17,8 @@ use llamatron_strings::text::importing;
 use crate::dialogs::imported::ImportedDialog;
 use crate::dialogs::{DialogAnswer, PromptDialog};
 use crate::fields::dialog_fields::DialogFields;
-use crate::fields::field::{Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{LayoutObjectTarget as _, LocalObject, LocalObjectTarget};
+use crate::fields::settings_target::{LocalObject, LocalObjectTarget};
 use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
@@ -39,25 +38,10 @@ impl LocalObject for ImportChoices {
     }
 }
 
-static SETTINGS: [SettingSpec<LocalObjectTarget<ImportChoices>>; 2] = [
-    SettingSpec { build_with: Some(chords_field), ..SettingSpec::hints(CHORDS.id()) },
-    SettingSpec {
-        none_label: Some(importing::MSG_IMPORT_AUTO),
-        ..SettingSpec::hints(llamatron_model::objects::pattern::STEP_SIZE.id())
-    },
-];
-
-/// Chords is a switch that says which way notes played together come in.
-fn chords_field(_app: &App, target: &LocalObjectTarget<ImportChoices>) -> Field {
-    let on = target.object().get(&CHORDS);
-    let shown = if on { importing::MSG_IMPORT_AS_CHORDS } else { importing::MSG_IMPORT_AS_TRACKS };
-    let mut field = Field::toggle_from(CHORDS.label(), on, shown).with_clear(Clearing::Reset);
-    let target = target.clone();
-    field.handlers.press = Some(Rc::new(move |app: &mut App| {
-        target.change(app, |choices| choices.set(&CHORDS, Some(!on)));
-    }));
-    field
-}
+static SETTINGS: [SettingSpec<LocalObjectTarget<ImportChoices>>; 1] = [SettingSpec {
+    none_label: Some(importing::MSG_IMPORT_AUTO),
+    ..SettingSpec::hints(llamatron_model::objects::pattern::STEP_SIZE.id())
+}];
 
 pub(crate) struct ImportDialog {
     import: Rc<MidiImport>,

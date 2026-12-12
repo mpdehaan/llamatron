@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests the Import MIDI file dialog: its Step size steps through its sizes and `Bksp` leaves it to the file.
+//! Tests the Import MIDI file dialog: its Step size steps through its sizes and `Bksp` leaves it to the file, and its
+//! Chords switch between their two words.
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::MidiImport;
-use llamatron_screen_reader::reader::{press, Screen};
+use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::text::{importing, labels};
 
 use crate::dialogs::import::ImportDialog;
@@ -60,4 +61,18 @@ fn the_step_size_steps_through_its_sizes_and_backspace_leaves_it_to_the_file() {
     assert_eq!(step_size(&tracker), "1/4", "the longest stops it");
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(step_size(&tracker), found);
+}
+
+#[test]
+fn chords_switch_between_their_two_words_and_backspace_gives_back_chords() {
+    let mut tracker = on_step_size();
+    go_to(&mut tracker, &[importing::MSG_IMPORT_CHORDS]);
+    let chords = |tracker: &Tracker| {
+        Screen::of(tracker).value_beside(importing::MSG_IMPORT_CHORDS).unwrap_or_default()
+    };
+    assert_eq!(chords(&tracker), importing::MSG_IMPORT_AS_CHORDS);
+    press(&mut tracker, &Keys::TOGGLE);
+    assert_eq!(chords(&tracker), importing::MSG_IMPORT_AS_TRACKS);
+    press(&mut tracker, &Keys::CLEAR);
+    assert_eq!(chords(&tracker), importing::MSG_IMPORT_AS_CHORDS);
 }

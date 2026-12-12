@@ -276,12 +276,15 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             .as_ref()
             .map_or(on_by_default, |(_, value)| *value == plain::PlainValue::Flag(true));
         let on = self.current.as_ref().map_or(left_out_on, Data::is_truthy);
-        let mut field = match above {
-            Some((source, _)) => {
-                let shown = InheritedLabel { value: toggle_mark(on), above: source }.shown();
+        let word = self.writer.format.flag_word(on);
+        let mut field = match (above, word) {
+            (Some((source, _)), _) => {
+                let value = word.unwrap_or(toggle_mark(on));
+                let shown = InheritedLabel { value, above: source }.shown();
                 field::Field::toggle_from(&self.label(), on, &shown)
             }
-            None => field::Field::toggle(&self.label(), on),
+            (None, Some(word)) => field::Field::toggle_from(&self.label(), on, word),
+            (None, None) => field::Field::toggle(&self.label(), on),
         };
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));

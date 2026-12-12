@@ -55,8 +55,7 @@ const FIELD_CONSTRUCTORS: [&str; 7] = [
 const GAUGES: &str = rust_names::GAUGES;
 /// The pages and dialogs that still build a setting's field themselves, each waiting for the user's yes to stay or to
 /// move onto the shared field builder.
-const FIELD_BUILDING_PAGES: [&str; 8] = [
-    "src/tracker/src/dialogs/import.rs",
+const FIELD_BUILDING_PAGES: [&str; 7] = [
     "src/tracker/src/pages/generators/drift_values.rs",
     "src/tracker/src/pages/generators/editors.rs",
     "src/tracker/src/pages/generators/musician_sections.rs",
