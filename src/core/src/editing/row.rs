@@ -32,7 +32,7 @@ pub struct SettingRow<O, C> {
     pub label: &'static str,
     /// The shorter label its column shows beside the value, where it has one.
     pub(crate) short_label: Option<&'static str>,
-    /// The file key of the setting the row holds, by which a write finds it, since rows of several items can share one
+    /// The file word of the setting the row holds, by which a write finds it, since rows of several items can share one
     /// label; None for a row a page finds only by its place.
     pub setting: Option<&'static str>,
     /// The line of cells the row is drawn in; None for a row drawn as a field of its own.

@@ -5,7 +5,7 @@
 
 use std::sync::OnceLock;
 
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::setting::Setting;
 
 use super::text;
@@ -20,7 +20,7 @@ use crate::synth::oscillators::drum_voice::{
 pub struct Machine {
     pub name: &'static str,
     shown: &'static str,
-    pub(crate) model: Option<&'static Setting<WordListKind>>,
+    pub(crate) model: Option<&'static Setting<ListedWordKind>>,
     models: &'static [RegisteredChoice<&'static str>],
 }
 

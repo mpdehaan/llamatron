@@ -7,7 +7,7 @@ mod settings;
 mod sound;
 pub(crate) mod text;
 
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
@@ -25,7 +25,7 @@ const STARTING_SLOPE: i64 = 24;
 const STARTING_BASS_COMPENSATION: i64 = 80;
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole.
-pub(crate) static SLOPE: Setting<ListedNumber> =
+pub(crate) static SLOPE: Setting<ListedNumberKind> =
     declared::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope)
         .defaulting_to(STARTING_SLOPE);
 pub(crate) static BASS_COMPENSATION: Setting<WholeKind> = declared::percent(

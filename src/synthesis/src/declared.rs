@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::synths;
@@ -113,8 +113,8 @@ pub(crate) const fn steps(
     label: &'static str,
     values: &'static [i64],
     shown: fn(i64) -> String,
-) -> Setting<ListedNumber> {
-    Setting::new(name, label, ListedNumber::shown_by(values, shown))
+) -> Setting<ListedNumberKind> {
+    Setting::new(name, label, ListedNumberKind::shown_by(values, shown))
 }
 
 /// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives

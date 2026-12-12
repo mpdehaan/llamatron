@@ -13,7 +13,7 @@ pub mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
@@ -35,7 +35,7 @@ const PIVOT_STEPS: FrequencySteps =
 pub(crate) static TILT: Setting<WholeKind> =
     declared::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
         .short(text::MSG_TILT_SHOWN);
-pub(crate) static PIVOT: Setting<ListedNumber> =
+pub(crate) static PIVOT: Setting<ListedNumberKind> =
     PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

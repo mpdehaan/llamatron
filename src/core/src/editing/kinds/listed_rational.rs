@@ -10,8 +10,8 @@ use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
+use crate::editing::kinds::listed_word::ListedWordKind;
 use crate::editing::kinds::not_a_choice;
-use crate::editing::kinds::one_of::WordListKind;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
@@ -19,13 +19,13 @@ use crate::editing::setting::Wording;
 /// The list's words, and what each word is as a rational, in the list's notation.
 #[derive(Clone, Copy, Debug)]
 pub struct ListedRationalKind {
-    words: WordListKind,
+    words: ListedWordKind,
     value: fn(&str) -> Option<Rational>,
 }
 
 impl ListedRationalKind {
     /// One of a list's words, read as a rational by its notation.
-    pub const fn read_by(words: WordListKind, value: fn(&str) -> Option<Rational>) -> Self {
+    pub const fn read_by(words: ListedWordKind, value: fn(&str) -> Option<Rational>) -> Self {
         ListedRationalKind { words, value }
     }
 
@@ -92,7 +92,7 @@ mod tests {
     const UNLISTED: &str = "2/3";
 
     fn halves() -> ListedRationalKind {
-        ListedRationalKind::read_by(WordListKind::as_written(HALVES), |word| {
+        ListedRationalKind::read_by(ListedWordKind::as_written(HALVES), |word| {
             Rational::parse(word).ok()
         })
     }

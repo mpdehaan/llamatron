@@ -31,13 +31,13 @@ use crate::file::constants::file_format::{
     GeneratorRestart, TimeLengthWords, GENERATOR_ENABLED, GENERATOR_RESTART,
 };
 use crate::kinds::checked::CheckedKind;
-use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::rename::Rename;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::schema::validation::{check_time_length, BarsOrLength};
+use crate::values::written_length::WrittenLength;
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
 /// written on; left out of the file unless set.
@@ -51,7 +51,7 @@ pub static RESTART: Setting<ChoiceKind<GeneratorRestart>> = Setting::new(
 );
 /// How long one step of the generator lasts, a Drift's trigger or a chord of a Chords' progression: a whole count of
 /// bars as a number, any other length as written; left out, a bar.
-pub static EVERY: Setting<CheckedKind<WrittenLengthKind>> = Setting::optional(
+pub static EVERY: Setting<CheckedKind<WrittenLength>> = Setting::optional(
     generators::EVERY,
     labels::MSG_EVERY_LABEL,
     CheckedKind::by(check_time_length),
@@ -79,7 +79,7 @@ pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSetti
 pub(crate) fn every_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&EVERY).offering(|generator, _| {
         let held = generator.own(&EVERY);
-        let mut choices = time_choices(held.as_ref().map(WrittenLengthKind::as_written));
+        let mut choices = time_choices(held.as_ref().map(WrittenLength::as_written));
         choices.retain(|choice| {
             choice.value.choice_text().as_deref() != Some(TimeLengthWords::ONE_BAR)
         });

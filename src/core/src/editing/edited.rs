@@ -30,7 +30,7 @@ pub trait SavedObject<C = ()>: Clone + 'static {
     fn tabs(&self) -> Vec<Tab<Self, C>>;
 }
 
-/// An object that lists its keys is edited through that one list.
+/// An object that lists its settings is edited through that one list.
 impl<O: HasLayout<C>, C> SavedObject<C> for O {
     fn from_data_over(data: &Data, starts: &Data) -> O {
         O::layout().read(data, starts)
@@ -49,7 +49,7 @@ impl<O: HasLayout<C>, C> SavedObject<C> for O {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RowIndex(usize);
 
-/// A column of rows the object shows as it stands: its heading, and each row shown, by its key, with its facts.
+/// A column of rows the object shows as it stands: its heading, and each row shown, by its setting, with its facts.
 pub struct ShownColumn {
     pub heading: Option<String>,
     pub rows: Vec<ShownRow>,
@@ -110,7 +110,7 @@ fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) 
         .collect()
 }
 
-/// The data of an object some data holds over its starts, with a value stored through the row of a key; refused where
+/// The data of an object some data holds over its starts, with a value stored through the row of a setting; refused where
 /// the object refuses it or holds no such row.
 fn stored<O: SavedObject>(
     data: &Data,

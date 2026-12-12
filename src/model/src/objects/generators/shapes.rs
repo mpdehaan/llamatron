@@ -14,7 +14,6 @@ use llamatron_core::editing::shown::LeftOutText;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
-use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
@@ -23,6 +22,7 @@ use crate::objects::generators::{
 };
 use crate::objects::scene::{ARTICULATE, DENSITY};
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+use crate::values::written_length::WrittenLength;
 
 /// The most a swell adds on an accent.
 const MAX_SWELL_ACCENT: i64 = 50;
@@ -68,7 +68,7 @@ pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<Obje
         ObjectSetting::of(&shape.end).left_out_shown_as(none),
         ObjectSetting::of(&shape.over).offering(|object, _| {
             let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
-            time_choices(held.as_ref().map(WrittenLengthKind::as_written))
+            time_choices(held.as_ref().map(WrittenLength::as_written))
         }),
         ObjectSetting::of(&shape.then),
     ]

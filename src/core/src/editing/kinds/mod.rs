@@ -1,16 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The kinds of a setting's value that every crate shares, and the refusals they give, each in its key's wording where
-//! the key has its own text, otherwise in one wording a kind.
+//! The kinds of a setting's value that every crate shares, and the refusals they give, each in its setting's wording
+//! where the setting has its own text, otherwise in one wording a kind.
 
 pub mod choice;
 pub mod flag;
+pub mod listed_number;
 pub mod listed_rational;
+pub mod listed_word;
 pub mod object;
-pub mod one_of;
 pub mod optional_list;
-pub mod step;
 pub mod text;
 pub mod whole;
 pub mod whole_list;
@@ -23,7 +23,7 @@ use crate::data::Data;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting::Wording;
 
-/// A refusal in the key's wording, else the kind's, filled with the setting's name, the value the data gave and what
+/// A refusal in the setting's wording, else the kind's, filled with the setting's name, the value the data gave and what
 /// else the text names.
 fn refused(
     wording: &Wording,

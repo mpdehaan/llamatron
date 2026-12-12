@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! An object's settings: the one store of the values an object is set to, a private field of its object, read and
-//! written only through each setting's key. A store may stand on values other than its keys' defaults, such as a synth
+//! written only through each setting's declaration. A store may stand on values other than its settings' defaults,
+//! such as a synth
 //! part's in its engine's part config: a setting it leaves out then plays the value given.
 
 use crate::data::Data;
@@ -10,7 +11,7 @@ use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::refusal::Refusal;
 use crate::editing::setting::Setting;
 
-/// The values an object is set to, each under its key's word in the file, as the set's data writes it, in the order
+/// The values an object is set to, each under its setting's word in the file, as the set's data writes it, in the order
 /// they were read and set; and the values it stands on, which play where it leaves a setting out.
 #[derive(Clone, Debug, Default)]
 pub struct Settings {
@@ -55,7 +56,7 @@ impl Settings {
         self.values.iter().find(|(held, _)| *held == name).map(|(_, data)| data)
     }
 
-    /// The value the object is set to; None where the setting is left out, or set to what its key does not take.
+    /// The value the object is set to; None where the setting is left out, or set to what it does not take.
     pub(crate) fn own<K: ValueKind>(&self, setting: &Setting<K>) -> Option<K::Value> {
         setting.taken(self.held(setting.name())?).ok()
     }
@@ -65,14 +66,14 @@ impl Settings {
         self.own(setting).unwrap_or_else(|| self.start(setting))
     }
 
-    /// What plays where the setting is left out: the value the store stands on, else the key's default.
+    /// What plays where the setting is left out: the value the store stands on, else the setting's default.
     pub(crate) fn start<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         let given = self.starts.iter().find(|(name, _)| *name == setting.name());
         let taken = given.and_then(|(_, data)| setting.taken(data).ok());
         taken.unwrap_or_else(|| setting.default_value())
     }
 
-    /// Sets a value the key takes, in its place where the setting is held, last where it is not; None takes the
+    /// Sets a value the setting takes, in its place where the setting is held, last where it is not; None takes the
     /// setting out.
     pub fn set<K: ValueKind>(
         &mut self,
@@ -89,7 +90,7 @@ impl Settings {
         self.store_taken(setting, value);
     }
 
-    /// Stores a value the key takes, None taking the setting out.
+    /// Stores a value the setting takes, None taking it out.
     fn store_taken<K: ValueKind>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
         let Some(value) = value else {
             return self.leave_out(setting);
@@ -145,7 +146,7 @@ mod tests {
     }
 
     /// A store standing on a part config plays the part config's value where it leaves the setting out, and keeps as its own a
-    /// value equal to its key's default where the part config's differs.
+    /// value equal to its setting's default where the part config's differs.
     #[test]
     fn a_store_over_a_part_config_plays_the_part_config_and_keeps_a_value_equal_to_the_default() {
         let part_config = Data::map_of(vec![(LEVEL_NAME, Data::whole(LEVEL_IN_PART_CONFIG))]);

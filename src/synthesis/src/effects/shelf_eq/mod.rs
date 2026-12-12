@@ -15,7 +15,7 @@ pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
@@ -48,23 +48,23 @@ const fn gain(name: &'static str, label: &'static str) -> Setting<WholeKind> {
 }
 
 /// A shelf's slope, gentle or firm.
-const fn slope(name: &'static str, label: &'static str) -> Setting<ListedNumber> {
+const fn slope(name: &'static str, label: &'static str) -> Setting<ListedNumberKind> {
     declared::steps(name, label, &SLOPES, shown::slope)
         .defaulting_to(SLOPE_START)
         .short(shared::MSG_SLOPE_SHOWN)
 }
 
-pub(crate) static LOW_FREQ: Setting<ListedNumber> =
+pub(crate) static LOW_FREQ: Setting<ListedNumberKind> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static LOW_GAIN: Setting<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub(crate) static LOW_SLOPE: Setting<ListedNumber> =
+pub(crate) static LOW_SLOPE: Setting<ListedNumberKind> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub(crate) static HIGH_FREQ: Setting<ListedNumber> =
+pub(crate) static HIGH_FREQ: Setting<ListedNumberKind> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static HIGH_GAIN: Setting<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub(crate) static HIGH_SLOPE: Setting<ListedNumber> =
+pub(crate) static HIGH_SLOPE: Setting<ListedNumberKind> =
     slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.

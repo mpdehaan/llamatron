@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
@@ -85,10 +85,10 @@ fn line_shown(bars: i64) -> String {
 }
 
 /// How many bars a line lasts: one, two or four; two where left out.
-pub static LINE_BARS: Setting<ListedNumber> = Setting::new(
+pub static LINE_BARS: Setting<ListedNumberKind> = Setting::new(
     generators::LINE_BARS,
     MSG_LINE_LABEL,
-    ListedNumber::shown_by(&LINE_LENGTHS, line_shown),
+    ListedNumberKind::shown_by(&LINE_LENGTHS, line_shown),
 )
 .defaulting_to(TWO_BARS);
 /// The breath after a line, each shown as the file writes it; a quick one where left out.

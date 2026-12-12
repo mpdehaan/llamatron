@@ -12,7 +12,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
@@ -28,8 +28,8 @@ use crate::{declared, MatrixOffers, Part, Unit};
 /// The longest an LFO fades in, in milliseconds.
 const LONGEST_FADE_IN: i64 = 10_000;
 
-pub(crate) static SHAPE: Setting<WordListKind> =
-    Setting::new(spec::SHAPE, text::MSG_SHAPE, WordListKind::built(super::shape_names))
+pub(crate) static SHAPE: Setting<ListedWordKind> =
+    Setting::new(spec::SHAPE, text::MSG_SHAPE, ListedWordKind::built(super::shape_names))
         .short(synth_text::MSG_SHORT_SHAPE);
 pub(crate) static SYNC: Setting<FlagKind> =
     Setting::new(spec::SYNC, text::MSG_SYNC, FlagKind).short(text::MSG_SHORT_SYNC);
@@ -42,7 +42,7 @@ pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
     spec::DIVISION,
     text::MSG_DIVISION,
     ListedRationalKind::read_by(
-        WordListKind::named(shared::MSG_DIVISION_NAMES),
+        ListedWordKind::named(shared::MSG_DIVISION_NAMES),
         speed::division_of,
     ),
 )
@@ -55,7 +55,7 @@ pub(crate) static RATE: Setting<WholeKind> =
 pub(crate) static RATIO: Setting<ListedRationalKind> = Setting::new(
     spec::RATIO,
     shared::MSG_RATIO,
-    ListedRationalKind::read_by(WordListKind::as_written(speed::RATIOS), speed::ratio_of),
+    ListedRationalKind::read_by(ListedWordKind::as_written(speed::RATIOS), speed::ratio_of),
 )
 .defaulting_to(speed::DEFAULT_RATIO)
 .short(synth_text::MSG_SHORT_RATE);

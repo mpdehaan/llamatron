@@ -8,7 +8,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::setting::Setting;
@@ -26,26 +26,26 @@ const MOST_CHOKE: i64 = 16;
 const KNOB_START: i64 = 64;
 const KNOB_COUNT: usize = text::MSG_KNOB_LABELS.len();
 
-pub static MACHINE: Setting<WordListKind> =
-    Setting::new(spec::MACHINE, text::MSG_MACHINE, WordListKind::built(machine_names))
+pub static MACHINE: Setting<ListedWordKind> =
+    Setting::new(spec::MACHINE, text::MSG_MACHINE, ListedWordKind::built(machine_names))
         .defaulting_to(spec::KICK);
-pub(crate) static KICK_MODEL: Setting<WordListKind> =
+pub(crate) static KICK_MODEL: Setting<ListedWordKind> =
     model(spec::KICK_MODEL, || model_names(spec::KICK));
-pub(crate) static SNARE_MODEL: Setting<WordListKind> =
+pub(crate) static SNARE_MODEL: Setting<ListedWordKind> =
     model(spec::SNARE_MODEL, || model_names(spec::SNARE));
-pub(crate) static CLAP_MODEL: Setting<WordListKind> =
+pub(crate) static CLAP_MODEL: Setting<ListedWordKind> =
     model(spec::CLAP_MODEL, || model_names(spec::CLAP));
-pub(crate) static RIM_MODEL: Setting<WordListKind> =
+pub(crate) static RIM_MODEL: Setting<ListedWordKind> =
     model(spec::RIM_MODEL, || model_names(spec::RIM));
-pub(crate) static TOM_MODEL: Setting<WordListKind> =
+pub(crate) static TOM_MODEL: Setting<ListedWordKind> =
     model(spec::TOM_MODEL, || model_names(spec::TOM));
 
 /// The Model of a machine, starting on its first, offering the models its machine registers.
 const fn model(
     name: &'static str,
     models: fn() -> &'static [(&'static str, &'static str)],
-) -> Setting<WordListKind> {
-    Setting::new(name, text::MSG_MODEL, WordListKind::built(models))
+) -> Setting<ListedWordKind> {
+    Setting::new(name, text::MSG_MODEL, ListedWordKind::built(models))
 }
 
 /// The group whose drums choke it, none shown by its word.

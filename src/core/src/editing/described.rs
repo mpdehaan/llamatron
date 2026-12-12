@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An object that lists its settings' keys once, in its file's order, and places them on its page's tabs: reading it
+//! An object that lists its settings once, in its file's order, and places them on its page's tabs: reading it
 //! from data, writing it back and its page's rows all come from that one list, written here once for every such object. An object whose rows depend on where it stands, such as a scene in its song, names
 //! that context; a synth part names none.
 
@@ -31,7 +31,7 @@ pub trait HasSettings: Clone + 'static {
 
     fn settings_mut(&mut self) -> &mut Settings;
 
-    /// What plays: its own value, else the key's start.
+    /// What plays: its own value, else the setting's start.
     fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         self.settings().get(setting)
     }
@@ -41,7 +41,7 @@ pub trait HasSettings: Clone + 'static {
         self.settings().own(setting)
     }
 
-    /// Stores a value the key takes, None taking the setting out; otherwise the key's refusal.
+    /// Stores a value the setting takes, None taking it out; otherwise the setting's refusal.
     fn set<K: ValueKind>(
         &mut self,
         setting: &Setting<K>,
@@ -62,7 +62,7 @@ pub trait HasSettings: Clone + 'static {
     }
 
     /// Changes the value the object holds, where it holds one, such as a name renamed wherever it stands in the value;
-    /// otherwise the key's refusal of the changed value.
+    /// otherwise the setting's refusal of the changed value.
     fn change<K: ValueKind>(
         &mut self,
         setting: &Setting<K>,
@@ -80,7 +80,7 @@ pub trait HasLayout<C = ()>: HasSettings {
     /// The object set to these settings.
     fn of(settings: Settings) -> Self;
 
-    /// Its settings' keys in its file's order, and where its page places them.
+    /// Its settings in its file's order, and where its page places them.
     fn layout() -> ObjectLayout<Self, C>;
 
     /// What its data starts with that is no setting, such as a part's type.
@@ -102,7 +102,7 @@ type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 /// A column of entries, headed or not.
 pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
-/// Where a setting's key stands on its object: what its key says of it, and what depends on the object and where it
+/// Where a setting stands on its object: what its declaration says of it, and what depends on the object and where it
 /// stands.
 pub struct ObjectSetting<O, C = ()> {
     id: SettingId,
@@ -138,7 +138,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
     }
 
-    /// A key whose value is stored through a method of the object that does more than store it.
+    /// A setting whose value is stored through a method of the object that does more than store it.
     pub fn through<K: ValueKind>(
         setting: &'static Setting<K>,
         set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + Clone + 'static,
@@ -173,7 +173,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         }
     }
 
-    /// A key whose value the object reads and stores its own way, such as a switch shown the other way round from how
+    /// A setting whose value the object reads and stores its own way, such as a switch shown the other way round from how
     /// it is stored.
     pub fn with_access<K: ValueKind>(
         setting: &'static Setting<K>,
@@ -342,8 +342,8 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     }
 }
 
-/// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
-/// the key is optional.
+/// A setting's value, read and stored through the object's store, the value the object holds being the one it plays
+/// where the setting is optional.
 fn key_value<O: HasSettings, K: ValueKind>(
     setting: &'static Setting<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
@@ -392,16 +392,16 @@ fn typed_value<K: ValueKind>(
     setting.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
 }
 
-/// A setting's value as the data writes it, where the object holds one the key takes; left out where it is what plays
-/// with the setting left out, unless the key is optional and plays nothing of its own when left out.
+/// A setting's value as the data writes it, where the object holds one the setting takes; left out where it is what plays
+/// with the setting left out, unless the setting is optional and plays nothing of its own when left out.
 fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Option<Data> {
     let held = settings.held(setting.name())?;
     let own = setting.taken(held).ok()?;
     (setting.is_optional() || own != settings.start(setting)).then(|| held.clone())
 }
 
-/// A page's tab as its keys are placed: its label, the keys it shows above its columns, and its columns, each headed or
-/// not, of the keys it shows.
+/// A page's tab as its settings are placed: its label, the settings it shows above its columns, and its columns, each
+/// headed or not, of the settings it shows.
 #[derive(Clone)]
 pub struct SettingsTab {
     pub label: &'static str,
@@ -440,7 +440,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         ObjectLayout { entries, tabs: Vec::new() }
     }
 
-    /// The layout with a tab more, its columns of keys each headed or not.
+    /// The layout with a tab more, its columns of settings each headed or not.
     pub fn tab(
         self,
         label: &'static str,
@@ -456,8 +456,8 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self
     }
 
-    /// The object's settings read from its data, each as the data writes it; a value its key does not take takes the
-    /// key's nearest value, such as a number past its range its range's end, or is left out to play its start.
+    /// The object's settings read from its data, each as the data writes it; a value its setting does not take takes
+    /// the setting's nearest value, such as a number past its range its range's end, or is left out to play its start.
     pub fn settings_of(&self, data: &Data) -> Settings {
         let mut taken = Vec::new();
         for entry in self.filed_entries() {
@@ -494,7 +494,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.filed_entries().map(|entry| entry.name).collect()
     }
 
-    /// Each tab's label, and its columns, each headed or not, of the keys it shows.
+    /// Each tab's label, and its columns, each headed or not, of the settings it shows.
     pub fn placed(&self) -> Vec<SettingsTab> {
         self.tabs.clone()
     }
@@ -504,12 +504,12 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.entries.iter().map(ObjectSetting::row).collect()
     }
 
-    /// The row of a key, wherever its page places it.
+    /// The row of a setting, wherever its page places it.
     pub fn row(&self, id: SettingId) -> Option<SettingRow<O, C>> {
         self.entries.iter().find(|entry| entry.id == id).map(ObjectSetting::row)
     }
 
-    /// The page's tabs, each column's rows in the order the tab places its keys, the keys above its columns a band of
+    /// The page's tabs, each column's rows in the order the tab places its settings, the settings above its columns a band of
     /// their own first.
     pub(crate) fn tabs(&self) -> Vec<Tab<O, C>> {
         let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();

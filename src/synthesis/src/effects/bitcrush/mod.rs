@@ -11,7 +11,7 @@ pub(crate) mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{shown, synths};
@@ -44,7 +44,7 @@ pub(crate) static DITHER: Setting<FlagKind> =
     Setting::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, FlagKind)
         .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub(crate) static RATE: Setting<ListedNumber> =
+pub(crate) static RATE: Setting<ListedNumberKind> =
     declared::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
         .short(text::MSG_EFFECT_RATE_SHOWN);
 pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);

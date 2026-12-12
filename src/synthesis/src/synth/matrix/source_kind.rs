@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Wording;
@@ -17,7 +17,7 @@ use super::control_named;
 use super::offered::source_names;
 
 /// The matrix's own sources, each shown by its name, none first.
-const LISTED: WordListKind = WordListKind::built(source_names);
+const LISTED: ListedWordKind = ListedWordKind::built(source_names);
 
 /// One of the matrix's sources, or a MIDI CC by its number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

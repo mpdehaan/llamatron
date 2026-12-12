@@ -9,7 +9,7 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
@@ -31,10 +31,10 @@ const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
 pub static SONG_NAME: Setting<TypedTextKind> =
     Setting::new(ImportChoiceWords::SONG_NAME, importing::MSG_IMPORT_SONG_NAME, TypedTextKind);
 /// The most steps a pattern the import makes may have; a longer stretch is cut into several.
-pub static LONGEST_PATTERN: Setting<ListedNumber> = Setting::new(
+pub static LONGEST_PATTERN: Setting<ListedNumberKind> = Setting::new(
     ImportChoiceWords::LONGEST_PATTERN,
     importing::MSG_IMPORT_LONGEST,
-    ListedNumber::shown_by(&LONGEST_PATTERN_CHOICES, steps_text),
+    ListedNumberKind::shown_by(&LONGEST_PATTERN_CHOICES, steps_text),
 )
 .defaulting_to(DEFAULT_LONGEST_PATTERN);
 /// Whether every pattern gets a name of its own, in place of sharing one with a pattern of the same notes.

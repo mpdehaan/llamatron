@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Grain: holds a sound for a number of steps in each cycle of the note, so that what it adds is in tune.
 
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
@@ -19,7 +19,7 @@ static CHOICES: [i64; CHOICE_COUNT] = [0, 256, 128, 64, 32, 16, 8];
 const FINEST: f64 = 256.0;
 
 /// The Grain of every type that offers it, starting on none.
-pub(crate) static GRAIN: Setting<ListedNumber> =
+pub(crate) static GRAIN: Setting<ListedNumberKind> =
     declared::steps(spec::GRAIN, text::MSG_GRAIN, &CHOICES, shown::count);
 
 #[derive(Clone, Copy, Default)]

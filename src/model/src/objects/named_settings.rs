@@ -9,7 +9,7 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
@@ -63,7 +63,7 @@ pub static CELLS: Setting<WholeListKind> = Setting::optional(
 pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
     GrooveWords::CELL_LENGTH,
     legends::MSG_CELL_LENGTH_WHAT,
-    ListedRationalKind::read_by(WordListKind::as_written(CELL_LENGTHS), |word| {
+    ListedRationalKind::read_by(ListedWordKind::as_written(CELL_LENGTHS), |word| {
         Rational::parse(word).ok()
     }),
 )

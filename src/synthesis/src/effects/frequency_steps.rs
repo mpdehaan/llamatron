@@ -4,7 +4,7 @@
 //! The frequencies an equalizer's setting steps through, in hertz, and the place across them, evenly in pitch, that a
 //! knob moved by the Mod Matrix sweeps through.
 
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
@@ -27,7 +27,7 @@ impl FrequencySteps {
         &self,
         name: &'static str,
         label: &'static str,
-    ) -> Setting<ListedNumber> {
+    ) -> Setting<ListedNumberKind> {
         declared::steps(name, label, self.hertz, shown::frequency).defaulting_to(self.start)
     }
 

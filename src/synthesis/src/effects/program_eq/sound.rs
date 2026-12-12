@@ -8,7 +8,7 @@
 use std::f64::consts::{PI, TAU};
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
@@ -111,7 +111,7 @@ fn make_up_gain() -> f64 {
 /// and its steps.
 struct EqFrequency {
     knob: Knob,
-    hertz: &'static Setting<ListedNumber>,
+    hertz: &'static Setting<ListedNumberKind>,
     steps: FrequencySteps,
 }
 

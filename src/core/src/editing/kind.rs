@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a setting's value is: a kind takes the value from a set's data, checking it against its own limits and refusing
-//! it in its key's wording, writes it back, turns it into the plain value a front end shows and takes, and says what a
+//! it in its setting's wording, writes it back, turns it into the plain value a front end shows and takes, and says what a
 //! page offers and how it is drawn. Each kind is written once for every setting of its kind.
 
 use crate::data::Data;
@@ -15,15 +15,15 @@ use crate::editing::setting::Wording;
 pub trait ValueKind: Copy + 'static {
     /// The typed value a caller gets and gives.
     type Value: Clone + PartialEq + 'static;
-    /// What a static key can hold as its setting's default.
+    /// What a static setting declaration can hold as its default.
     type Default: Copy + 'static;
 
     fn default_value(&self, default: Self::Default) -> Self::Value;
 
-    /// What plays where the key names no default: zero, off, or the first of a set.
+    /// What plays where the setting names no default: zero, off, or the first of a set.
     fn kind_default(&self) -> Self::Value;
 
-    /// The value some data gives, where the kind takes it; otherwise its refusal in the key's wording.
+    /// The value some data gives, where the kind takes it; otherwise its refusal in the setting's wording.
     fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, RefusalWithNearest>;
 
     fn written(&self, value: &Self::Value) -> Data;
@@ -35,7 +35,7 @@ pub trait ValueKind: Copy + 'static {
 
     fn offered(&self) -> KindValues;
 
-    /// The control that suits the kind where its key names none.
+    /// The control that suits the kind where its setting names none.
     fn control(&self) -> ControlKind;
 
     /// The most characters a typed text of the kind takes; None for no limit of its own.

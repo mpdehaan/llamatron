@@ -12,8 +12,8 @@ pub static FADE_IN: RampSettings<WholeKind> = RampSettings::of(FADE_IN_WORDS, PE
 pub static SWELL: ShapeSettings = ShapeSettings::of(SWELL_WORDS, PERCENT);
 pub static TRIGGER_IN_AMP: Setting<FlagKind> =
     Setting::new(TRIGGER_WORD, TRIGGER_LABEL, FlagKind);
-pub static STYLE: Setting<WordListKind> = // flagged
-    Setting::optional(STYLE_WORD, STYLE_LABEL, WordListKind::named(STYLES))
+pub static STYLE: Setting<ListedWordKind> = // flagged
+    Setting::optional(STYLE_WORD, STYLE_LABEL, ListedWordKind::named(STYLES))
         .defaulting_to(SHORT_CHORDS);
 pub static PARTS: [&Setting<WholeKind>; 2] = [&LEVEL, &DEPTH];
 

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The one declaration of a setting: its word in the file, its labels, its kind with its limits, the value it starts
 //! on, the text it refuses a value with, and how a front end is hinted to draw it. Every crate reads and writes the
-//! setting through its key.
+//! setting through this declaration.
 
 use crate::data::Data;
 use crate::editing::control::ControlKind;
@@ -26,7 +26,7 @@ impl Wording {
     }
 }
 
-/// A key named with its kind set aside, so that settings of several kinds stand in one list; one place of a list setting,
+/// A setting named with its kind set aside, so that settings of several kinds stand in one list; one place of a list setting,
 /// such as one of a drum's knobs, is named apart from the list's other places.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SettingId {
@@ -175,23 +175,23 @@ impl<K: ValueKind> Setting<K> {
         self.resting.map(|resting| self.kind.default_value(resting))
     }
 
-    /// The value some data gives, where the key takes it; otherwise its refusal, with the nearest value it takes.
+    /// The value some data gives, where the setting takes it; otherwise its refusal, with the nearest value it takes.
     pub fn taken(&self, data: &Data) -> Result<K::Value, RefusalWithNearest> {
         self.kind.taken(&self.wording(), data)
     }
 
     /// What it plays in some data of settings by name, such as a part's or a mixer's: the value the data holds for it
-    /// where the key takes that, else its default.
+    /// where the setting takes that, else its default.
     pub fn value_in(&self, data: &Data) -> K::Value {
         self.held_in(data).unwrap_or_else(|| self.default_value())
     }
 
-    /// The value some data of settings by name holds for it, where the key takes that; None where it holds none.
+    /// The value some data of settings by name holds for it, where the setting takes that; None where it holds none.
     pub fn held_in(&self, data: &Data) -> Option<K::Value> {
         data.get(self.name).and_then(|held| self.taken(held).ok())
     }
 
-    /// The value, where the key takes it; otherwise its refusal.
+    /// The value, where the setting takes it; otherwise its refusal.
     pub(crate) fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
         self.taken(&self.kind.written(value)).map_err(|refused| refused.refusal)
     }

@@ -18,7 +18,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::format::{Format, Zone};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::units::share;
@@ -50,10 +50,10 @@ pub static VIA: Setting<RouteSourceKind> = Setting::new(spec::VIA, text::MSG_VIA
     .short(text::MSG_SHORT_VIA)
     .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
 /// What the route moves: none, or what any part offers the matrix.
-pub static DESTINATION: Setting<WordListKind> = Setting::new(
+pub static DESTINATION: Setting<ListedWordKind> = Setting::new(
     spec::DESTINATION,
     text::MSG_DESTINATION,
-    WordListKind::built(offered::destination_names),
+    ListedWordKind::built(offered::destination_names),
 )
 .short(text::MSG_SHORT_DESTINATION)
 .refused_with(errors::ERR_NOT_READ_BY_MATRIX);

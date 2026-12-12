@@ -16,7 +16,7 @@ use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
@@ -84,7 +84,7 @@ const fn tap(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
             ListedRationalKind::read_by(
-                WordListKind::named(text::MSG_DELAY_DIVISION_NAMES),
+                ListedWordKind::named(text::MSG_DELAY_DIVISION_NAMES),
                 speeds::division_of,
             ),
         )

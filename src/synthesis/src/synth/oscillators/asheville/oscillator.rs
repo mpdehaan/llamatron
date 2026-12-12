@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::step::ListedNumber;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
@@ -75,13 +75,13 @@ impl ClosedSet for Wave {
 pub(crate) struct AshevilleOscillatorSettings {
     pub(crate) speed: Setting<ChoiceKind<AshevilleSpeed>>,
     pub(crate) rate: Setting<WholeKind>,
-    pub(crate) range: Setting<ListedNumber>,
+    pub(crate) range: Setting<ListedNumberKind>,
     pub(crate) wave: Setting<ChoiceKind<Wave, NamedWords>>,
     pub(crate) shape: Setting<WholeKind>,
     pub(crate) tune: Setting<WholeKind>,
     pub(crate) fine: Setting<WholeKind>,
     pub(crate) mix: Setting<WholeKind>,
-    pub(crate) sub: Setting<ListedNumber>,
+    pub(crate) sub: Setting<ListedNumberKind>,
     pub(crate) on: Setting<FlagKind>,
 }
 

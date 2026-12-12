@@ -163,7 +163,7 @@ impl NumberList for OptionalListKind<WholeKind> {
 mod tests {
     use super::*;
     use crate::editing::kinds::flag::FlagKind;
-    use crate::editing::kinds::one_of::WordListKind;
+    use crate::editing::kinds::listed_word::ListedWordKind;
 
     /// The made-up words of a list's places, and the list's name.
     mod test_names {
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn blank_places_stand_between_values_and_come_back_as_written() {
-        let kind = OptionalListKind::of(WordListKind::as_written(WORDS));
+        let kind = OptionalListKind::of(ListedWordKind::as_written(WORDS));
         let places = vec![None, Some(WORDS[1]), None];
         let written = kind.written(&places);
         assert_eq!(written, Data::List(vec![Data::Null, Data::text(WORDS[1]), Data::Null]));
@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn a_word_that_reads_as_a_number_or_a_flag_stays_a_word_where_the_places_hold_words() {
         let words: &[&str] = &["1", "true"];
-        let kind = OptionalListKind::of(WordListKind::as_written(words));
+        let kind = OptionalListKind::of(ListedWordKind::as_written(words));
         let places = vec![Some(words[0]), Some(words[1])];
         assert_eq!(kind.value_of(&kind.to_plain(&places)), Some(places));
     }

@@ -15,8 +15,8 @@ use llamatron_strings::{labels, marks};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::ShapeThenWords;
 use crate::kinds::checked::CheckedKind;
-use crate::kinds::written_length::WrittenLengthKind;
 use crate::schema::validation::check_time_length;
+use crate::values::written_length::WrittenLength;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +76,7 @@ impl ClosedSet for ShapeThen {
 pub struct ShapeSettings {
     pub start: Setting<WholeKind>,
     pub end: Setting<WholeKind>,
-    pub over: Setting<CheckedKind<WrittenLengthKind>>,
+    pub over: Setting<CheckedKind<WrittenLength>>,
     pub then: Setting<ChoiceKind<ShapeThen>>,
 }
 

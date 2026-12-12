@@ -26,7 +26,6 @@ use crate::file::constants::file_format::{
     ChordColorWords, SingleNotesWords, StrokeWords, StrumDirectionWords, TuningWords,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
-use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::guitar::{
     Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
 };
@@ -37,6 +36,7 @@ use crate::objects::generators::{
 use crate::schema::validation::{
     as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
 };
+use crate::values::written_length::WrittenLength;
 
 /// The highest fret a capo or a hand position sits at.
 const MAX_FRET: i64 = 12;
@@ -283,7 +283,7 @@ fn check_accents(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), Re
 }
 
 /// How long each stroke of the bar lasts, as written; an eighth where left out.
-pub static CELL: Setting<CheckedKind<WrittenLengthKind>> =
+pub static CELL: Setting<CheckedKind<WrittenLength>> =
     Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(check_time_length))
         .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
@@ -349,8 +349,8 @@ pub static APPROACH: Setting<ChoiceKind<Approach>> = Setting::new(
 );
 
 /// An eighth, the cell a bar's strokes last where the Accompaniment names none.
-fn eighth() -> WrittenLengthKind {
-    WrittenLengthKind::from_plain(&PlainValue::Text(DEFAULT_CELL.to_string())).unwrap_or_default()
+fn eighth() -> WrittenLength {
+    WrittenLength::from_plain(&PlainValue::Text(DEFAULT_CELL.to_string())).unwrap_or_default()
 }
 
 /// Whether it plays as a guitar plays, fretted and struck.
