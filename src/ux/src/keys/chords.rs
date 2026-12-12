@@ -6,8 +6,8 @@
 use llamatron_strings::text::legends::KeyName;
 
 use crate::keys::constants::{
-    A, B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ESCAPE, F, F1, F3, G, H, I, K, L, M, O, P,
-    PERIOD, R, S, SPACE, TAB, W, X,
+    A, B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ENTER, ESCAPE, F, F1, F3, G, H, I, K, L, M,
+    O, P, PERIOD, R, S, SPACE, TAB, W, X,
 };
 
 /// A key an action is pressed with: its name in the tracker's key tables, and the name a person reads.
@@ -26,6 +26,7 @@ impl KeyChord {
     pub const F1: KeyChord = chord(F1, KeyName::F1);
     pub const F3: KeyChord = chord(F3, KeyName::F3);
     pub const SPACE: KeyChord = chord(SPACE, KeyName::SPACE);
+    pub const ENTER: KeyChord = chord(ENTER, KeyName::ENTER);
     pub const TAB: KeyChord = chord(TAB, KeyName::TAB);
     pub const CTRL_O: KeyChord = chord(CTRL_O, KeyName::CTRL_O);
     pub const CTRL_S: KeyChord = chord(CTRL_S, KeyName::CTRL_S);

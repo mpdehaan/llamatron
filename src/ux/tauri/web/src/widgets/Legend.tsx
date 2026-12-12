@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The key legend at the foot of the glass, as the tracker's at the foot of its pages: each key that acts where the
-// person is, beside its action's title, in the order Rust gives them, under a rule; its room is the same on every
+// The key legend at the foot of the glass, as the tracker's at the foot of its pages: each of the page's own keys
+// where the person is, beside its action's title, in the order Rust gives them, under a rule, in cells lined up in
+// columns over two lines at most; keys past the second line are left to the keys list. Its room is the same on every
 // page, so that nothing above it moves as its keys change.
 import type { KeyLegend } from '../generated/descriptions';
 

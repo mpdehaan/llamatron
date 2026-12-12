@@ -16,6 +16,9 @@ pub(crate) const PICTURES: &str = "../../../scratch/pictures";
 pub(crate) const PICTURE_EXTENSION: &str = "png";
 /// The keys list's picture's name.
 pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
+/// The top bar's clock's name, as the door reports it, by its mark on the page
+/// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
+pub(crate) const CLOCK: &str = "clock";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
 /// The clipboard events the web engine raises for the system's Cut, Copy and Paste.

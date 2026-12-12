@@ -57,7 +57,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// outside the glass that say nothing under the pointer; double-click a named thing and say every word on the glass;
 /// say the sidebar's heading and rows; say every word on the glass, the tab chosen and the view's name; click where
 /// nothing is to be clicked, on the sidebar's heading or the glass's caption, and say what the cursor is on; say the
-/// key legend's box, its keys' titles and those not shown whole; on the
+/// key legend's box, the titles of its keys shown, its lines' cells' left edges and the keys cut; say the top bar's
+/// things from left to right with their boxes; on the
 /// headless page alone, save a picture of the page at a path, and make the page as tall as given in pixels; and, in
 /// the real window alone, a step the door does itself: choose a system's Edit item, its action sent to the web view.
 #[cfg(test)]
@@ -93,6 +94,7 @@ pub enum DoorStep {
     Covering,
     ClickBlank { in_sidebar: bool },
     Legend,
+    TopBar,
 }
 
 /// What the subwindow shows: its title, and its rows' words.

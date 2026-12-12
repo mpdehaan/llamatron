@@ -27,7 +27,7 @@ pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 pub static ARRANGE_CORNER: BarGroups = &[&[ActionId::SongSettings]];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, a song's Load, the Patterns mode's Group
-/// and Ungroup, and Sort; then the Song mode's New set, Save As, Load MIDI and Song wizard (1159 A).
+/// and Ungroup, and Sort; then the Song mode's New set, Save As and Load MIDI (1159 A).
 pub static SIDEBAR_FOOT: BarGroups = &[&[
     ActionId::Add,
     ActionId::Load,
@@ -37,5 +37,17 @@ pub static SIDEBAR_FOOT: BarGroups = &[&[
     ActionId::NewSet,
     ActionId::SaveAs,
     ActionId::LoadMidi,
-    ActionId::SongWizard,
 ]];
+
+/// The buttons among the sidebar's mode icons, after them, drawn as they are: the Song wizard, which opens its page
+/// and is no mode of a list (the user, 2026-12-11).
+pub static SIDEBAR_MODES: BarGroups = &[&[ActionId::SongWizard]];
+
+/// Every bar of buttons.
+pub static ALL_BARS: [BarGroups; 5] =
+    [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES];
+
+/// Every action a bar lists, as many times as it lists it.
+pub fn bar_actions() -> impl Iterator<Item = ActionId> {
+    ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
+}

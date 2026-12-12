@@ -10,12 +10,13 @@ use crate::description::button_bar::BarButton;
 use crate::description::list::ListDescription;
 use crate::window::targets::TargetId;
 
-/// The sidebar: its modes, the box its list is filtered by, the list, and at its foot the group its list shows where
-/// the mode has groups and the mode's buttons.
+/// The sidebar: its modes and the buttons among their icons, the box its list is filtered by, the list, and at its foot
+/// the group its list shows where the mode has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarDescription {
     pub modes: Vec<SidebarMode>,
+    pub mode_buttons: Vec<BarButton>,
     pub filter: TargetId,
     pub list: ListDescription,
     pub group: Option<ButtonDescription>,

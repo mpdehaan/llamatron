@@ -58,9 +58,9 @@
   right: var(--glass-padding);
   bottom: var(--glass-padding);
   left: var(--glass-padding);
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--legend-cell), 1fr));
+  grid-auto-rows: var(--legend-line);
   column-gap: var(--legend-gap);
   height: var(--legend-height);
   padding-top: var(--legend-rule-gap);
@@ -75,9 +75,10 @@
 }
 
 .legend-key {
-  display: inline-flex;
+  display: flex;
   gap: var(--glass-cell);
   white-space: pre;
+  overflow: hidden;
 }
 
 .legend-keys {

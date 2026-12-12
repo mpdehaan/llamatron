@@ -131,6 +131,16 @@ pub static MENU_BAR: [Menu; 5] = [
 ];
 
 impl Menu {
+    /// The actions this menu and the menus under it list, the system's items by their actions.
+    pub fn actions(&self) -> Vec<ActionId> {
+        let entries = self.entries.iter().flat_map(|entry| match entry {
+            MenuEntry::Item(action, _) => vec![*action],
+            MenuEntry::Under(under) => under.actions(),
+            MenuEntry::System(item) => vec![item.action()],
+        });
+        entries.collect()
+    }
+
     /// The system's items of this menu and of the menus under it, in order.
     pub fn system_items(&self) -> Vec<SystemItem> {
         let found = self.entries.iter().flat_map(|entry| match entry {

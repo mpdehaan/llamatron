@@ -59,6 +59,7 @@ import {
   faUpRightAndDownLeftFromCenter,
   faUser,
   faVolumeHigh,
+  faWandMagicSparkles,
   faWater,
   faWaveSquare,
   faWind,
@@ -172,6 +173,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Group: faFolderPlus,
   Ungroup: faFolderMinus,
   Sort: faArrowDownAZ,
+  SongWizard: faWandMagicSparkles,
 };
 
 export function Icon({ icon }: { icon: Drawing }) {

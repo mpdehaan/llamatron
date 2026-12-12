@@ -96,24 +96,25 @@ body {
   white-space: pre;
 }
 
+/* The set's name, the song's and the saved mark, on one line, the same gap between each. */
 .names {
   display: flex;
-  flex-direction: column;
+  gap: var(--names-gap);
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
   color: var(--label-ink);
+  white-space: pre;
 }
 
-.saved {
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--label-ink);
-}
-
-/* The clock on its pane of glass, as an LCD's digits, at the bar's right beside Play and Stop. */
-.clock {
+/* The top bar's buttons fill from its right, before the clock, so that a button not shown moves nothing at its
+   right. */
+.top-bar > .button-bar {
   margin-left: auto;
+}
+
+/* The clock on its pane of glass, as an LCD's digits, farthest right on the bar, after Play and Stop. */
+.clock {
   min-width: var(--clock-width);
   padding: 0 var(--clock-padding);
   font-size: var(--clock-size);
@@ -229,7 +230,8 @@ body {
 }
 
 /* The box the sidebar's list is filtered by and, beside it where the mode has groups, the group's dropdown: the box
-   the same width in every mode, so that it never moves or changes size. */
+   takes the row's whole width where the mode has no groups, so that only its right edge differs from mode to mode,
+   never its left edge, its height or its row. */
 .filter-row {
   display: flex;
   align-items: stretch;
@@ -240,7 +242,7 @@ body {
 
 .group {
   display: flex;
-  flex: 1;
+  flex: 0 0 var(--group-width);
   min-width: 0;
   align-items: center;
   justify-content: space-between;
@@ -255,11 +257,11 @@ body {
 
 /* A strip of glass whose text is typed. */
 .filter {
-  width: var(--filter-width);
+  flex: 1;
+  min-width: 0;
   padding: 0 var(--gap);
   border: none;
   outline: none;
-  flex-shrink: 0;
 }
 
 .filter:focus {

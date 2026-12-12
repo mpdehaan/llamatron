@@ -8,6 +8,8 @@
 pub const SAMPLE_TRACK: &str = "chords";
 pub const SAMPLE_SCENE: &str = "intro";
 pub const SAMPLE_TRACK_PAGE: &str = "track_chords";
+/// The first draw section's page sample, the Draws page with that section open.
+pub const DRAWS_PAGE: &str = "draw_ad";
 /// The Song mode's first row, which opens the set's own page, and that page's name.
 pub const SET_GLOBAL: &str = "SET/GLOBAL";
 pub const SET_PAGE: &str = "File/Global";

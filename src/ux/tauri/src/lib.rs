@@ -16,10 +16,13 @@ mod platform;
 pub mod session_thread;
 
 use llamatron_ux::window::input::{DroppedFile, UserInput};
-use tauri::{Builder, DragDropEvent, Manager, Runtime, WindowEvent};
+use tauri::{
+    Builder, DragDropEvent, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow,
+    WindowEvent,
+};
 
 use crate::commands::push;
-use crate::constants::MAIN_WINDOW;
+use crate::constants::{MAIN_WINDOW, SCREEN_SHARE};
 use crate::menu_bar::{choose_menu_item, install_menu_bar};
 use crate::session_thread::SessionThread;
 
@@ -53,9 +56,33 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             install_menu_bar(app.handle())?;
             let window =
                 app.get_webview_window(MAIN_WINDOW).ok_or(tauri::Error::WebviewNotFound)?;
+            fit_to_screen(&window)?;
             #[cfg(feature = "end-to-end")]
             end_to_end::open(app.handle(), &window)?;
             window.show()?;
             Ok(())
         })
+}
+
+/// The window as it opens: nine tenths of the screen's room (the screen less the menu bar and the Dock) each way, in
+/// its middle, never smaller than `tauri.conf.json` makes it (1280 by 800); left as it is where no screen is found.
+fn fit_to_screen<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    let Some(screen) = window.current_monitor()? else {
+        return Ok(());
+    };
+    let room = screen.work_area();
+    let least = window.inner_size()?;
+    let share = |length: u32| length / SCREEN_SHARE.1 * SCREEN_SHARE.0;
+    let size = PhysicalSize::new(
+        share(room.size.width).max(least.width),
+        share(room.size.height).max(least.height),
+    );
+    let margin =
+        |room: u32, length: u32| i32::try_from(room.saturating_sub(length) / 2).unwrap_or(0);
+    let position = PhysicalPosition::new(
+        room.position.x + margin(room.size.width, size.width),
+        room.position.y + margin(room.size.height, size.height),
+    );
+    window.set_size(size)?;
+    window.set_position(position)
 }

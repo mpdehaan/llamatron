@@ -6,8 +6,8 @@
 //! from two pages over it; every track, scene and clip of Arrange opens its own page; every tab of both sides of a track's page
 //! shows its own rows; a tab's columns move in blocks, never cut at the glass's edge; a pattern opens in both its
 //! views; a click on another tab shows it in the same tab box, a drag on a gauge changes its value, a stepped value
-//! moves no field, a key pressed while the page slides in acts at once, and a tab box taller than the glass shows text
-//! arrows that scroll it a line.
+//! moves no field, a key pressed while the page slides in acts at once, every draw section opens and closes on a click,
+//! Space and ENTER, and a tab box taller than the glass shows text arrows that scroll it a line.
 
 use std::collections::BTreeMap;
 
@@ -15,7 +15,7 @@ use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::sample_pages::page_sample::PageFile;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
-use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
+use llamatron_ux::testing::constants::{DRAWS_PAGE, SAMPLE_TRACK_PAGE};
 use serde::Deserialize;
 
 use crate::{DoorStep, PageDoor};
@@ -148,7 +148,7 @@ fn every_details_page_covers_the_page_area_whole_with_its_stripe_caption_and_bac
 /// it, ENTER on its first pattern.
 fn on_a_clips_pattern() -> PageDoor {
     let mut door = PageDoor::headless();
-    door.press(&["ArrowRight", "Enter", "Enter"]);
+    door.press(&["ArrowRight", "Enter", "ArrowDown", "Enter"]);
     door
 }
 
@@ -345,6 +345,46 @@ struct ArrowScroll {
     is_shown: bool,
     rows: u32,
     glass: f64,
+}
+
+/// The tracker's marks of an open and a closed draw section before its title, as the page draws them.
+const OPEN_SECTION: &str = "- ";
+const CLOSED_SECTION: &str = "+ ";
+
+#[test]
+fn every_draw_section_opens_and_closes_on_a_click_and_on_space_and_enter_showing_its_lines() {
+    let page = PageFile::read(DRAWS_PAGE).expect("the draws' page is made");
+    let sections = page.tabs.first().map(|tab| tab.sections.clone()).unwrap_or_default();
+    assert!(!sections.is_empty(), "the Draws page has sections");
+    let mut door = PageDoor::headless_on(Some(SampleStart::Page(DRAWS_PAGE.into())));
+    let mut problems = Vec::new();
+    for section in sections {
+        let title = &section.title;
+        let first_line =
+            section.grid.lines.iter().map(|line| line.trim()).find(|line| !line.is_empty());
+        let first_line = first_line.unwrap_or_default().to_string();
+        let mut expect = |door: &mut PageDoor, moment: &str, mark: &str| {
+            let shown: Shown = door.ask(&DoorStep::Shown);
+            if !shown.text.contains(&format!("{mark}{title}")) {
+                problems.push(format!("{title} after {moment} is not marked {mark:?}"));
+            }
+            if mark == OPEN_SECTION && !shown.text.contains(&first_line) {
+                problems.push(format!("{title} after {moment} does not show {first_line:?}"));
+            }
+        };
+        if !section.is_open {
+            let _: FieldBoxes =
+                door.ask(&DoorStep::Click { text: format!("{CLOSED_SECTION}{title}") });
+            expect(&mut door, "a click", OPEN_SECTION);
+        }
+        door.press(&[" "]);
+        expect(&mut door, "Space", CLOSED_SECTION);
+        door.press(&["Enter"]);
+        expect(&mut door, "ENTER", OPEN_SECTION);
+        let _: FieldBoxes = door.ask(&DoorStep::Click { text: format!("{OPEN_SECTION}{title}") });
+        expect(&mut door, "a click on the open one", CLOSED_SECTION);
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]

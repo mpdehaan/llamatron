@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::actions::{action_for, ActionId};
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{ColumnGroupDescription, DetailsDescription, FieldControl};
 use crate::description::info_bar::InfoBarDescription;
@@ -16,7 +17,7 @@ use crate::description::page::PageDescription;
 use crate::description::sidebar::ModeId;
 use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::{
-    DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
+    DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
 use crate::lights::LightReport;
 use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
@@ -24,11 +25,14 @@ use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
 use crate::sample_pages::sidebar_sample::SidebarSample;
-use crate::testing::constants::{SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_GLOBAL, SET_PAGE};
+use crate::testing::constants::{
+    DRAWS_PAGE, SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_GLOBAL, SET_PAGE,
+};
 use crate::testing::{field_place, DescriptionReader};
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
 use crate::window::page_address::PageAddress;
+use crate::window::UxWindow;
 
 /// A text read into a type and written back, beside the text as it stands.
 fn read_and_written<T: DeserializeOwned + Serialize>(name: &str, text: &str) -> (Value, Value) {
@@ -178,10 +182,37 @@ fn page_problems(reader: &DescriptionReader, address: &PageAddress) -> Vec<Strin
     let missing = names_of(address).into_iter().filter(|name| !shown.contains(name));
     let mut problems: Vec<String> =
         missing.map(|name| format!("{address:?} does not show {name}")).collect();
-    if reader.details().is_none() {
+    let Some(details) = reader.details() else {
         problems.push(format!("{address:?} opens no page"));
+        return problems;
+    };
+    let first_field = || {
+        let column = details.groups.first()?.columns.first()?;
+        Some(CursorPlace::Field(column.name_of(column.fields.first()?)))
+    };
+    let chosen = details.chosen_tab().map(|tab| CursorPlace::Tab(tab.title.clone()));
+    let first = chosen.or_else(first_field);
+    if first.is_some() && reader.cursor() != first {
+        problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
     }
     problems
+}
+
+#[test]
+fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
+) {
+    let mut reader = DescriptionReader::new();
+    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
+    let tabs = |reader: &DescriptionReader| {
+        reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
+    };
+    let second = tabs(&reader).get(1).map(|tab| tab.title.clone()).expect("a track has tabs");
+    reader.press(RIGHT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Tab(second.clone())));
+    let chosen = reader.details().and_then(|details| details.chosen_tab().cloned());
+    assert_eq!(chosen.map(|tab| tab.title), Some(second));
+    reader.press(DOWN);
+    assert!(matches!(reader.cursor(), Some(CursorPlace::Field(_))), "{:?}", reader.cursor());
 }
 
 #[test]
@@ -242,18 +273,33 @@ fn every_row_of_every_sidebar_mode_but_a_songs_opens_its_page_on_enter_on_its_fi
             reader.click(row.name(), ClickCount::Single);
             reader.press(ENTER);
             problems.extend(page_problems(&reader, &address));
-            let first = reader.details().and_then(|details| {
-                let column = details.groups.first()?.columns.first()?;
-                Some(CursorPlace::Field(column.name_of(column.fields.first()?)))
-            });
-            if first.is_some() && reader.cursor() != first {
-                problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
-            }
             reader.press(ESCAPE);
             reader.click_mode(&title);
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_plays_nothing_there()
+{
+    let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(DRAWS_PAGE.into())));
+    let is_open = |reader: &DescriptionReader| {
+        let details = reader.details().expect("the Draws page shows");
+        let Some(CursorPlace::Section(title)) = reader.cursor() else {
+            panic!("the cursor is on a section: {:?}", reader.cursor());
+        };
+        details.sections.iter().any(|section| section.title == title && section.is_open)
+    };
+    assert!(is_open(&reader), "the row's section opens with the page");
+    reader.press(SPACE);
+    assert!(!is_open(&reader), "Space closes it");
+    let window = UxWindow::on_sample(Some(SampleStart::Page(DRAWS_PAGE.into())));
+    let spaced = action_for(&window, SPACE).map(|action| action.id);
+    assert_eq!(spaced, Some(ActionId::OpenOrCloseSection), "Space is the page's there, not Play");
+    reader.press(DOWN);
+    reader.press(ENTER);
+    assert!(is_open(&reader), "ENTER opens the next");
 }
 
 #[test]
@@ -419,6 +465,8 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
     assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
     assert_eq!(reader.chosen_tab(), Some("Patterns"));
+    assert_eq!(reader.cursor(), Some(CursorPlace::Tab("Patterns".to_string())));
+    reader.press(DOWN);
     let first_pattern = "stabs";
     assert_eq!(reader.cursor(), Some(CursorPlace::Row(first_pattern.to_string())));
     reader.press(ENTER);

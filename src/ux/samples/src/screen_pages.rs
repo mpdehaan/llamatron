@@ -198,6 +198,7 @@ fn empty_page(lines: &[String], color: PageColor) -> DetailsDescription {
         stripe: PageStripe { color, caption: caption(lines) },
         list: None,
         grid: None,
+        sections: Vec::new(),
         sides: Vec::new(),
         tabs: Vec::new(),
         tab_box: TabBoxMeasure { rows: 0 },

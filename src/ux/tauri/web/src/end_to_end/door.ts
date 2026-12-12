@@ -36,7 +36,8 @@ type DoorStep =
   | { step: 'Sidebar' }
   | { step: 'Shown' }
   | { step: 'ClickBlank'; in_sidebar: boolean }
-  | { step: 'Legend' };
+  | { step: 'Legend' }
+  | { step: 'TopBar' };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -346,15 +347,33 @@ async function clickBlank(inSidebar: boolean): Promise<object> {
   return cursor();
 }
 
-/** The key legend at the glass's foot: its box, each key's title, and the titles of those not shown whole in it. */
+/** The top bar's things from left to right, each by its name (the program's name, the names' line, a button's action,
+ * the clock) with its box. */
+function topBar(): object {
+  const things = [...document.querySelectorAll<HTMLElement>('.top-bar .home, .top-bar .names, .top-bar .bar-button, .top-bar .clock')];
+  const name = (thing: HTMLElement) => thing.dataset.action ?? thing.className;
+  return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
+}
+
+/** The key legend at the glass's foot: its box; the titles of the keys shown in it, in order; the left edges of the
+ * cells of each line shown; and the titles of those cut, partly in its box or with words past their cell. */
 function legend(): object {
   const legend = document.querySelector('.legend');
   if (!legend) return { error: 'no legend is shown' };
   const box = legend.getBoundingClientRect();
-  const keys = [...legend.querySelectorAll('.legend-key')];
+  const keys = [...legend.querySelectorAll<HTMLElement>('.legend-key')];
   const title = (key: Element) => key.querySelector('.legend-title')?.textContent ?? '';
-  const cut = keys.filter((key) => !isInside(key.getBoundingClientRect(), box)).map(title);
-  return { box: boxOf(legend), titles: keys.map(title), cut };
+  const shown = keys.filter((key) => isInside(key.getBoundingClientRect(), box));
+  const isPartly = (key: Element) => {
+    const cell = key.getBoundingClientRect();
+    return !isInside(cell, box) && cell.top < box.bottom;
+  };
+  const cut = keys.filter((key) => isPartly(key) || key.scrollWidth > key.clientWidth).map(title);
+  const tops = [...new Set(shown.map((key) => key.getBoundingClientRect().top))];
+  const lines = tops.map((top) =>
+    shown.filter((key) => key.getBoundingClientRect().top === top).map((key) => key.getBoundingClientRect().left),
+  );
+  return { box: boxOf(legend), titles: shown.map(title), lines, cut };
 }
 
 /** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
@@ -494,6 +513,8 @@ async function run(text: string): Promise<string> {
       return 'ready';
     case 'Regions':
       return JSON.stringify(regions());
+    case 'TopBar':
+      return JSON.stringify(topBar());
     case 'Press':
       return JSON.stringify(await press(step.keys, step.count));
     case 'Click':

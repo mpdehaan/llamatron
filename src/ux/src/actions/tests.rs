@@ -16,15 +16,16 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
-use crate::actions::bars::{BarGroups, ARRANGE_CORNER, SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
+use crate::actions::bars::{bar_actions, ALL_BARS};
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
 };
+use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::chords::KeyChord;
-use crate::keys::constants::{ENTER, F1};
+use crate::keys::constants::{DOWN, ENTER, F1};
 use crate::sample_pages::sample_start::SampleStart;
 use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK};
 use crate::testing::DescriptionReader;
@@ -32,8 +33,6 @@ use crate::window::input::{ChosenAction, ClickCount, UserInput};
 use crate::window::UxWindow;
 
 /// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
-/// Every bar of buttons.
-const ALL_BARS: [BarGroups; 4] = [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT];
 const LIVE_SET_CATEGORY: usize = 0;
 const WAV_CATEGORY: usize = 2;
 
@@ -57,20 +56,7 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
 
 /// Every action a bar or the menu tree lists, as many times as it lists it.
 fn listed() -> Vec<ActionId> {
-    let mut listed: Vec<ActionId> =
-        ALL_BARS.iter().flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
-    listed.extend(MENU_BAR.iter().flat_map(menu_actions));
-    listed
-}
-
-/// The actions a menu and the menus under it list, the system's items by their actions.
-fn menu_actions(menu: &Menu) -> Vec<ActionId> {
-    let entries = menu.entries.iter().flat_map(|entry| match entry {
-        MenuEntry::Item(action, _) => vec![*action],
-        MenuEntry::Under(under) => menu_actions(under),
-        MenuEntry::System(item) => vec![item.action()],
-    });
-    entries.collect()
+    bar_actions().chain(MENU_BAR.iter().flat_map(Menu::actions)).collect()
 }
 
 #[test]
@@ -120,6 +106,28 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
         owners.retain(|owner| *owner != ActionOwner::Window);
         assert!(owners.len() <= 1, "{owners:?}");
     }
+}
+
+#[test]
+fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_button_or_menu_shows()
+{
+    let windows_own: Vec<&str> =
+        ActionOwner::Window.actions().iter().map(|action| action.title).collect();
+    let listed: Vec<&str> =
+        listed().into_iter().filter_map(find).map(|(_, action)| action.title).collect();
+    let mut is_any_shown = false;
+    for (name, window) in every_window() {
+        for key in KeyLegend::of(&window).keys {
+            is_any_shown = true;
+            let title = key.title.as_str();
+            assert!(
+                !windows_own.contains(&title),
+                "{name}: the window's own {title} in the legend"
+            );
+            assert!(!listed.contains(&title), "{name}: {title} has a button or menu item");
+        }
+    }
+    assert!(is_any_shown, "some page has keys of its own");
 }
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
@@ -180,7 +188,6 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
                 ActionId::NewSet,
                 ActionId::SaveAs,
                 ActionId::LoadMidi,
-                ActionId::SongWizard,
             ],
         ),
         ("Scales", vec![ActionId::Add, ActionId::Sort]),
@@ -196,6 +203,29 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
         let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
         let actions: Vec<ActionId> = foot.iter().map(|button| button.action).collect();
         assert_eq!(actions, buttons, "{mode}");
+    }
+}
+
+#[test]
+fn the_song_wizard_stands_among_the_mode_icons_in_every_mode_and_choosing_it_leaves_the_list_as_it_is(
+) {
+    let mut reader = DescriptionReader::new();
+    let titles: Vec<String> = reader
+        .sidebar()
+        .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
+        .unwrap_or_default();
+    for title in titles {
+        assert!(reader.click_mode(&title));
+        let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
+        let among: Vec<ActionId> =
+            sidebar.mode_buttons.iter().map(|button| button.action).collect();
+        assert_eq!(among, [ActionId::SongWizard], "{title}");
+        reader.send(UserInput::Action(ChosenAction { action: ActionId::SongWizard }));
+        let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
+        let not_built =
+            named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
+        assert_eq!(told, not_built, "{title}");
+        assert_eq!(reader.sidebar().map(|shown| &shown.list), Some(&sidebar.list), "{title}");
     }
 }
 
@@ -245,6 +275,7 @@ fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does
         |reader: &DescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
     assert!(reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double));
     assert!(switch(&reader).is_none());
+    reader.press(DOWN);
     reader.press(ENTER);
     let view = |reader: &DescriptionReader| switch(reader).map(|switch| switch.view);
     assert_eq!(view(&reader).as_deref(), Some("Piano roll"));
@@ -327,7 +358,7 @@ fn save_and_every_edit_item_are_greyed_while_the_window_holds_no_set() {
     assert_eq!(standing(&window, ActionId::Save), ActionStanding::Greyed);
     assert_eq!(standing(&window, ActionId::Open), ActionStanding::Applies);
     let [_, _, edit, _, _] = &MENU_BAR;
-    assert!(menu_actions(edit).iter().all(|id| standing(&window, *id) == ActionStanding::Greyed));
+    assert!(edit.actions().iter().all(|id| standing(&window, *id) == ActionStanding::Greyed));
 }
 
 #[test]

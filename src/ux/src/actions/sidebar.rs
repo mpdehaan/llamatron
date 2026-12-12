@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's actions, its foot's buttons, each belonging to some of its modes (1121 A, 1159 A and the feedback on
-//! S6): the Song mode's New set, Save As, Load MIDI and Song wizard; Add, with the tracker's key for adding, wherever a
+//! The sidebar's actions: the Song wizard, a button among its mode icons in every mode; and its foot's buttons, each
+//! belonging to some of its modes (1121 A, 1159 A and the feedback on S6): the Song mode's New set, Save As and Load
+//! MIDI; Add, with the tracker's key for adding, wherever a
 //! mode's list can be added to (Song, Scales, Patterns, Grooves, Generators); a song's Load; the Patterns mode's Group,
 //! with the tracker's key, on a pattern's row, and Ungroup, which has no key of its own in the sidebar, where Backspace
 //! deletes; and Sort, with the tracker's key, where a list can be sorted (Song, Scales, Patterns, Generators). Only Load
@@ -11,7 +12,7 @@
 use llamatron_strings::text::labels::{PageName, MSG_SAVE_AS_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, ActionId, ActionStanding, UserAction};
+use crate::actions::{applies_if, present_if, ActionId, ActionStanding, UserAction};
 use crate::description::sidebar::ModeId;
 use crate::keys::chords::KeyChord;
 use crate::window::engine_request::EngineRequest;
@@ -21,7 +22,7 @@ pub static ACTIONS: [UserAction; 9] = [
     UserAction::new(ActionId::NewSet, ActionTitle::NEW_SET, &[]).when(in_songs),
     UserAction::new(ActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).when(in_songs),
     UserAction::new(ActionId::LoadMidi, PageName::IMPORT, &[]).when(in_songs),
-    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]).when(in_songs),
+    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
     UserAction::new(ActionId::Add, ActionTitle::ADD, &[KeyChord::A]).when(in_added_to),
     UserAction::new(ActionId::Load, ActionTitle::LOAD, &[]).when(in_songs).doing(load_song),
     UserAction::new(ActionId::Group, ActionTitle::GROUP, &[KeyChord::G]).when(on_pattern),
@@ -37,11 +38,7 @@ const SORTED: [ModeId; 4] = [ModeId::Song, ModeId::Scales, ModeId::Patterns, Mod
 /// Applying in the modes given, absent in every other.
 fn in_modes(window: &UxWindow, modes: &[ModeId]) -> ActionStanding {
     let shown = window.sidebar().modes.into_iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
-    if shown.is_some_and(|mode| modes.contains(&mode)) {
-        ActionStanding::Applies
-    } else {
-        ActionStanding::Absent
-    }
+    present_if(shown.is_some_and(|mode| modes.contains(&mode)))
 }
 
 fn in_songs(window: &UxWindow) -> ActionStanding {

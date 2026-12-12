@@ -6,7 +6,8 @@
 // all under it (1158); the object's sides and
 // tabs; then the tab box, as tall as the object's tallest tab where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right (answer 1126), holding what the chosen tab holds: its column groups
-// top to bottom, a list such as a clip's patterns, or a drawing as the terminal draws it. A column is a grid whose
+// top to bottom, a list such as a clip's patterns, a drawing as the terminal draws it, or sections that open and
+// close, as the draws'. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { ColumnDescription, DetailsDescription, TargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -16,6 +17,7 @@ import { FieldRow } from '../widgets/FieldRow';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { ScrollArrows } from '../widgets/ScrollBox';
+import { Sections } from '../widgets/Sections';
 import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetId | null }) {
@@ -49,6 +51,7 @@ export function Details({ details }: { details: DetailsDescription }) {
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
           {details.grid && <CharacterGrid grid={details.grid} />}
+          {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
           {details.groups.map((group) => (
             <ColumnRow>
               {group.columns.map((column) => (

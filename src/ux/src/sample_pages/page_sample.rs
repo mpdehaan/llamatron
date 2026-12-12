@@ -141,10 +141,7 @@ impl PageSample {
         if !self.file.views.is_empty() {
             return self.file.views.get_mut(view).map(|view| &mut view.page);
         }
-        let is_shown = |tab: &&mut DetailsDescription| {
-            tab.chosen_tab().is_some_and(|chosen| chosen.title == shown_tab)
-        };
-        self.file.tabs.iter_mut().find(is_shown)
+        self.file.tabs.iter_mut().find(|tab| is_tab_shown(tab, &shown_tab))
     }
 
     /// Show a tab, or the first tab of a side, by its title; false where the page has neither by that title.
@@ -179,7 +176,7 @@ impl PageSample {
 
     /// What an input does on the page as shown, with what its cursor is on: keys as `press` says; a click on a tab or
     /// a side shows it, a double-click on a pattern of a clip's list opens the pattern, a click elsewhere puts the
-    /// cursor there; a drag along a gauge sets it.
+    /// cursor there, a click on a section opening or closing it; a drag along a gauge sets it.
     pub fn perform(
         &mut self,
         details: &DetailsDescription,
@@ -195,6 +192,10 @@ impl PageSample {
                     SampleMove::Nothing
                 }
             }
+            PageInput::Click(place @ CursorPlace::Section(title), _) => {
+                self.open_or_close(title);
+                SampleMove::Cursor(place.clone())
+            }
             PageInput::Click(place, ClickCount::Double) => opened_from_list(details, place),
             PageInput::Click(place, ClickCount::Single) => SampleMove::Cursor(place.clone()),
             PageInput::Drag(place @ CursorPlace::Field(name), fraction) => {
@@ -205,6 +206,11 @@ impl PageSample {
             }
             PageInput::Drag(..) => SampleMove::Nothing,
         }
+    }
+
+    /// Open or close a section of the page shown, by its title; false where it has none by that title.
+    pub fn open_or_close(&mut self, title: &str) -> bool {
+        self.shown_mut().is_some_and(|shown| shown.open_or_close(title))
     }
 
     /// What a key does: Up and Down move along the page's places; Left and Right move along a row of tabs or sides,
@@ -253,8 +259,13 @@ impl PageSample {
     }
 
     fn is_shown(&self, tab: &DetailsDescription) -> bool {
-        tab.chosen_tab().map_or("", |chosen| chosen.title.as_str()) == self.shown_tab
+        is_tab_shown(tab, &self.shown_tab)
     }
+}
+
+/// Whether a tab's sample is the one shown, by the title of the tab shown; a page with no tabs has one sample, shown.
+fn is_tab_shown(tab: &DetailsDescription, shown_tab: &str) -> bool {
+    tab.chosen_tab().map_or("", |chosen| chosen.title.as_str()) == shown_tab
 }
 
 /// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or

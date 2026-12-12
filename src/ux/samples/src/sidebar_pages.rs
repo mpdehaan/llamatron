@@ -7,7 +7,8 @@
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_ACTION_HINT;
-use llamatron_ux::description::details::PageColor;
+use llamatron_ux::description::details::{PageColor, PageSection};
+use llamatron_ux::description::grid::CharacterGrid;
 use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
 use llamatron_ux::sample_pages::page_sample::PageView;
 use llamatron_ux::sample_pages::sidebar_sample::{ModeList, RowGroup, SidebarSample};
@@ -23,6 +24,7 @@ use crate::constants::{
 };
 use crate::maker::{SampleMaker, Samples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
+use crate::targets::Targets;
 
 /// The sidebar's sample, every row's page written on the way.
 pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> {
@@ -148,17 +150,48 @@ fn mixers_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
     Ok(one_group(ModeId::Mixers, names))
 }
 
-/// The draw sections, each its page drawn open.
+/// The draw sections, each opening the Draws page with every section on it, that one open and the cursor on it; each
+/// section's lines are the tracker's while it is open.
 fn draws_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
     let lines = maker.screen(&[DRAWS]);
     let names: Vec<String> =
         body_lines(&lines).iter().filter_map(|line| draw_section(line)).collect();
+    let mut targets = Targets::default();
+    let mut sections = Vec::new();
     for (row, name) in names.iter().enumerate() {
-        let sample = drawn_page(&maker.screen(&row_keys(DRAWS, row)), PageColor::Draws);
+        let opened = maker.screen(&row_keys(DRAWS, row));
+        let lines = section_lines(body_lines(&opened), name);
+        sections.push(PageSection {
+            target: targets.next_target(),
+            title: name.clone(),
+            is_open: false,
+            grid: CharacterGrid { lines },
+        });
+    }
+    for (row, name) in names.iter().enumerate() {
+        let mut page = drawn_page(&lines, PageColor::Draws);
+        page.grid = None;
+        page.sections = sections.clone();
+        page.sections[row].is_open = true;
+        page.cursor = Some(page.sections[row].target);
         let address = item(ModeId::Draws, name);
-        maker.write_page(&[DRAW_FILE, name], address, Samples::Tabs(vec![sample]))?;
+        maker.write_page(&[DRAW_FILE, name], address, Samples::Tabs(vec![page]))?;
     }
     Ok(one_group(ModeId::Draws, names))
+}
+
+/// The lines of an open draw section, from below its own row to the next section's row, the blank lines at its end
+/// left out.
+fn section_lines(lines: &[String], name: &str) -> Vec<String> {
+    let start = lines.iter().position(|line| draw_section(line).as_deref() == Some(name));
+    let after = start.map_or(lines.len(), |start| start + 1);
+    let rest = &lines[after..];
+    let end = rest.iter().position(|line| draw_section(line).is_some()).unwrap_or(rest.len());
+    let mut section = rest[..end].to_vec();
+    while section.last().is_some_and(|line| line.trim().is_empty()) {
+        section.pop();
+    }
+    section
 }
 
 /// A draw section's name, where a line is its row: its open or closed mark, then its name of two letters ending in D.

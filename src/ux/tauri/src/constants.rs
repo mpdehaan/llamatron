@@ -5,6 +5,8 @@
 
 /// The window's label in `tauri.conf.json`.
 pub const MAIN_WINDOW: &str = "main";
+/// The share of the screen's room the window opens at, each way, as nine tenths (the user, 2026-12-11).
+pub const SCREEN_SHARE: (u32, u32) = (9, 10);
 /// The event that carries a description the page did not ask for (`src/ux/tauri/web/src/bridge.ts`).
 pub const DESCRIPTION_EVENT: &str = "description";
 /// The test door's answer from the page to the step that asks whether it listens (`src/end_to_end/door.ts`).

@@ -19,7 +19,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
-use crate::actions::bars::{ARRANGE_CORNER, SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
+use crate::actions::bars::{ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES, TOP_BAR, VIEW_SWITCH};
 use crate::actions::menus::system_items_taken;
 use crate::actions::{
     action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
@@ -155,6 +155,7 @@ impl UxWindow {
         }
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
+        sidebar.mode_buttons = bar_buttons(self, &[SIDEBAR_MODES]);
         let mut top_bar = self.samples.top_bar().clone();
         top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
         top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
@@ -212,6 +213,15 @@ impl UxWindow {
     pub(crate) fn show_next_view(&mut self) -> bool {
         let address = self.trail.top().address.clone();
         self.samples.show_next_view(&address)
+    }
+
+    /// Open or close the section of the page shown that the cursor is on; false where it is on none.
+    pub(crate) fn open_or_close_section(&mut self) -> bool {
+        let Some(CursorPlace::Section(title)) = self.describe_page().cursor_place() else {
+            return false;
+        };
+        let address = self.trail.top().address.clone();
+        self.samples.open_or_close(&address, &title)
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; to the sidebar's
@@ -363,22 +373,21 @@ impl UxWindow {
         if self.samples.sidebar_sample().loads(&row) {
             self.act(ActionId::Load);
         } else {
-            self.open_on_first_field(row);
+            self.open_with_keys(row);
         }
     }
 
     /// Open the current song's page over Arrange.
     pub(crate) fn open_song_settings(&mut self) {
         if let Some(song) = self.samples.sidebar_sample().current_song() {
-            self.open_on_first_field(song);
+            self.open_with_keys(song);
         }
     }
 
-    /// Open a page, where it has a sample, the keys going to it and its cursor on its first field.
-    fn open_on_first_field(&mut self, address: PageAddress) {
+    /// Open a page, where it has a sample, the keys going to it.
+    fn open_with_keys(&mut self, address: PageAddress) {
         if self.open(address) {
             self.is_in_sidebar = false;
-            self.trail.top_mut().cursor = self.describe_page().first_field();
         }
     }
 
@@ -420,11 +429,13 @@ impl UxWindow {
         }
     }
 
-    /// Open a page over the others, on its first tab, where it has a sample; whether it has one.
+    /// Open a page over the others, on its first tab, the cursor on its first place, where it has a sample; whether it
+    /// has one.
     fn open(&mut self, address: PageAddress) -> bool {
         let has_sample = self.samples.open_page(&address);
         if has_sample {
             self.trail.open(address);
+            self.trail.top_mut().cursor = self.describe_page().first_place();
         }
         has_sample
     }

@@ -13,14 +13,16 @@ use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::targets::TargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
-/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, or a drawing as the terminal
-/// draws it; and, on a page with more than one view, the switch between them.
+/// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
+/// it, or sections that open and close, as the draws'; and, on a page with more than one view, the switch between
+/// them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DetailsDescription {
     pub stripe: PageStripe,
     pub list: Option<ListDescription>,
     pub grid: Option<CharacterGrid>,
+    pub sections: Vec<PageSection>,
     pub sides: Vec<TabLabel>,
     pub tabs: Vec<TabLabel>,
     pub tab_box: TabBoxMeasure,
@@ -38,14 +40,30 @@ pub struct ViewSwitch {
     pub button: BarButton,
 }
 
+/// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines
+/// as the terminal draws them while it is open.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PageSection {
+    pub target: TargetId,
+    pub title: String,
+    pub is_open: bool,
+    pub grid: CharacterGrid,
+}
+
 impl DetailsDescription {
-    /// Every target with the place it stands for: the sides and tabs, the list's rows, then the fields, group by group
-    /// and column by column.
+    /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
+    /// group by group and column by column.
     pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
         let labels = self.sides.iter().chain(&self.tabs);
         let mut places: Vec<(TargetId, CursorPlace)> =
             labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))).collect();
         places.extend(self.list.as_ref().map(ListDescription::places).unwrap_or_default());
+        places.extend(
+            self.sections
+                .iter()
+                .map(|section| (section.target, CursorPlace::Section(section.title.clone()))),
+        );
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         places.extend(columns.flat_map(|column| {
             let named = |field: &FieldDescription| {
@@ -66,6 +84,12 @@ impl DetailsDescription {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let mut headed = columns.filter(|column| column.heading == name.heading);
         headed.find_map(|column| column.fields.iter_mut().find(|field| field.label == name.label))
+    }
+
+    /// Open a closed section, or close an open one, by its title; false where the page has no section by that title.
+    pub fn open_or_close(&mut self, title: &str) -> bool {
+        let section = self.sections.iter_mut().find(|section| section.title == title);
+        section.map(|section| section.is_open = !section.is_open).is_some()
     }
 
     /// The tab shown.

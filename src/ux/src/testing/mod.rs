@@ -193,7 +193,7 @@ impl DescriptionReader {
     }
 
     /// Every word the details page shows, a line each: its caption, its sides' and tabs' titles, its list's rows, its
-    /// fields' labels and values, and its drawing's lines.
+    /// fields' labels and values, its drawing's lines, and its sections' titles, each open one's lines after it.
     pub fn details_text(&self) -> String {
         let Some(details) = self.details() else {
             return String::new();
@@ -204,6 +204,12 @@ impl DescriptionReader {
         lines.extend(rows.map(|row| row.name().to_string()));
         lines.extend(details.fields().map(|field| format!("{} {}", field.label, field.value_text)));
         lines.extend(details.grid.iter().flat_map(|grid| grid.lines.iter().cloned()));
+        for section in &details.sections {
+            lines.push(section.title.clone());
+            if section.is_open {
+                lines.extend(section.grid.lines.iter().cloned());
+            }
+        }
         lines.join("\n")
     }
 
@@ -297,12 +303,14 @@ pub fn field_place(heading: Option<&str>, label: &str) -> CursorPlace {
     CursorPlace::Field(FieldName { heading, label: label.to_string() })
 }
 
-/// The name a place is found by: a header's, tab's or row's name, a field's label; none for the corner or a clip.
+/// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner or a
+/// clip.
 fn place_name(place: &CursorPlace) -> &str {
     match place {
         CursorPlace::TrackHeader(name)
         | CursorPlace::SceneHeader(name)
         | CursorPlace::Tab(name)
+        | CursorPlace::Section(name)
         | CursorPlace::Row(name) => name,
         CursorPlace::Field(field) => &field.label,
         CursorPlace::Corner | CursorPlace::Clip { .. } => "",

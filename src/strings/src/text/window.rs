@@ -79,4 +79,5 @@ impl ActionTitle {
     pub const LOAD: &'static str = "Load";
     pub const NEW_SET: &'static str = "New set";
     pub const SONG_WIZARD: &'static str = "Song wizard";
+    pub const OPEN_OR_CLOSE_SECTION: &'static str = "Open or close";
 }

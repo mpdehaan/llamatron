@@ -98,7 +98,7 @@ fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_
 }
 
 #[test]
-fn the_filter_box_stands_still_in_every_mode_the_pattern_group_beside_it_and_the_sidebar_keeps_the_rules(
+fn the_filter_box_stands_still_in_every_mode_filling_its_row_but_where_the_pattern_group_stands_beside_it(
 ) {
     let mut door = PageDoor::headless();
     let mut problems = Vec::new();
@@ -118,9 +118,13 @@ fn the_filter_box_stands_still_in_every_mode_the_pattern_group_beside_it_and_the
                 .push(format!("{title}: the pattern group beside the filter box is {is_beside}"));
         }
         let filter = shown.filter.expect("the sidebar has its filter box");
-        if *first_box.get_or_insert(filter) != filter {
-            problems
-                .push(format!("{title}: the filter box moves to {filter:?} from {first_box:?}"));
+        let row_end = shown.group.unwrap_or(filter);
+        let standing = (filter.left, filter.top, filter.height, row_end.left + row_end.width);
+        if *first_box.get_or_insert(standing) != standing {
+            problems.push(format!(
+                "{title}: the filter box's left, top, height and its row's end are {standing:?}, not \
+                 {first_box:?}"
+            ));
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

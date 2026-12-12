@@ -45,8 +45,14 @@ impl PageDescription {
         TargetTable::of(self.places()).place(self.cursor()?).cloned()
     }
 
-    /// The page's first field: the first row of the first column of the tab shown; none on a page with no field.
-    pub fn first_field(&self) -> Option<CursorPlace> {
+    /// Where the cursor stands as the page opens: on the tab shown, so that the arrows go along the tabs first, on a
+    /// page with tabs; else on its first field, the first row of its first column; none on a page with neither.
+    pub fn first_place(&self) -> Option<CursorPlace> {
+        if let PageDescription::Details(details) = self {
+            if let Some(tab) = details.chosen_tab() {
+                return Some(CursorPlace::Tab(tab.title.clone()));
+            }
+        }
         let mut places = self.places().into_iter().map(|(_, place)| place);
         places.find(|place| matches!(place, CursorPlace::Field(_)))
     }

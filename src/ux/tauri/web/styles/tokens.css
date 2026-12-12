@@ -129,6 +129,8 @@
      and the stripe. */
   --gap: 8px;
   --top-bar-height: 52px;
+  /* The gap between the set's name, the song's and the saved mark on their line. */
+  --names-gap: calc(var(--gap) * 4);
   --clock-size: 28px;
   --clock-line: 34px;
   --clock-width: 84px;
@@ -150,23 +152,26 @@
   --bar-gap: var(--gap);
   --bar-group-gap: calc(var(--gap) * 2);
   --greyed-ink: #5a6068;
-  /* The sidebar's modes in rows of four, their icons larger than the text's; the box its list is filtered by. */
+  /* The sidebar's modes in rows of four, their icons larger than the text's; the box its list is filtered by, and the
+     group's dropdown beside it where the mode has groups. */
   --modes-a-row: 4;
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
-  --filter-width: 55%;
+  --group-width: 45%;
   /* The sidebar's foot's buttons, two a row. */
   --foot-buttons-a-row: 2;
   --foot-button-height: 38px;
   --foot-button-size: 14px;
   --foot-icon-size: 15px;
-  /* The key legend at the glass's foot: its type, smaller than the glass's, its lines, the gap between its keys, and
-     its room, the same on every page. */
+  /* The key legend at the glass's foot: its type, smaller than the glass's, its lines (two at most, the user, 2026-12-11),
+     the least width of a key's cell, so that the cells line up in columns across the lines, the gap between its
+     cells, and its room, the same on every page. */
   --legend-size: 16px;
   --legend-line: 20px;
-  --legend-lines: 3;
-  --legend-gap: calc(var(--glass-cell) * 3);
+  --legend-lines: 2;
+  --legend-cell: calc(var(--glass-cell) * 27);
+  --legend-gap: calc(var(--glass-cell) * 2);
   --legend-rule-gap: calc(var(--gap) / 2);
   --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   /* How far a subwindow stands in from the page's glass. */

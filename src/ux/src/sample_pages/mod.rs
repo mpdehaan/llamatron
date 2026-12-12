@@ -125,6 +125,11 @@ impl SamplePages {
         self.page_mut(address).is_some_and(PageSample::show_next_view)
     }
 
+    /// Open or close a section of a page, by its title; false where the page has none by that title.
+    pub fn open_or_close(&mut self, address: &PageAddress, title: &str) -> bool {
+        self.page_mut(address).is_some_and(|page| page.open_or_close(title))
+    }
+
     /// A page's sample, its cursor on a place where one is given, else where its sample puts it; Arrange for a page
     /// with no sample.
     pub fn describe(&self, address: &PageAddress, cursor: Option<&CursorPlace>) -> PageDescription {
