@@ -21,5 +21,3 @@ pub const DEFAULT_REPEAT: i64 = 1;
 pub(crate) const DEFAULT_MORPH_STYLE: &str = morph_styles::LEFT;
 pub const NEW_PATTERN_STEPS: i64 = 16;
 use crate::objects::clip::constants::morph_styles;
-/// The middle of the stereo field, where an instrument stands unless its Pan says.
-pub const DEFAULT_PAN: i64 = 50;

@@ -21,7 +21,7 @@ use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
-use llamatron_synthesis::mixers::{FIRST_SUBMIXER, SUBMIXERS};
+use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::InstrumentWords;
@@ -31,8 +31,8 @@ use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
-    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MAX_VELOCITY_PERCENT,
-    MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_VELOCITY_PERCENT,
+    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_VELOCITY_PERCENT, MIN_GM_SOUND,
+    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_VELOCITY_PERCENT,
 };
 
 /// A gauge stepped one at a time.
@@ -72,23 +72,6 @@ pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 )
 .refused_with(errors::ERR_BAD_GM_SOUND);
-/// Where it stands in the stereo field, from 0, hard left, to 100, hard right.
-pub static PAN: Setting<WholeKind> =
-    Setting::new(InstrumentWords::PAN, synths::MSG_PAN_LABEL, WholeKind::between(MIN_PAN, MAX_PAN))
-        .defaulting_to(defaults::DEFAULT_PAN)
-        .refused_with(errors::ERR_BAD_PAN)
-        .drawn(GAUGE)
-        .shown_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
-/// The submixer a built-in synth or FluidSynth plays into, counted from 1.
-pub static MIXER: Setting<WholeKind> = Setting::new(
-    InstrumentWords::MIXER,
-    synths::MSG_MIXER_LABEL,
-    WholeKind::between(FIRST_SUBMIXER, SUBMIXERS as i64),
-)
-.defaulting_to(FIRST_SUBMIXER)
-.refused_with(errors::ERR_BAD_MIXER)
-.drawn(GAUGE)
-.shown_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
 /// Whether a MIDI instrument plays the glides of its track's steps; a built-in synth keeps its Glide in its sound.
 pub static GLIDES: Setting<FlagKind> =
     Setting::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)

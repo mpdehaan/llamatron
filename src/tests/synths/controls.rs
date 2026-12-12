@@ -13,7 +13,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
@@ -27,7 +27,7 @@ use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polypho
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
 use llamatron_tests::sounds::{
-    list, modded_only, moved, settings, shown_rows, source_word, DRUMS_FROM,
+    list, modded_only, moved, sent_spec, settings, shown_rows, source_word,
 };
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -114,7 +114,7 @@ fn trials() -> Vec<(String, Data, Data)> {
 /// A note of an instrument overlapped by a second, as a glided step runs into the next, played through the engine so
 /// that the instrument slides or strikes the second afresh as its Glide switch says.
 fn slid(instrument: &Instrument, first: f64, second: f64) -> Vec<f32> {
-    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     let held = (HELD_SECONDS * RATE) as i64;
@@ -491,7 +491,7 @@ fn unheard_voice_controls() -> Vec<String> {
     let (loud_percent, quiet_percent) = (80, 20);
     let volume = |percent: i128| {
         let played = instrument(sound(&[basic.clone(), (VOLUME, whole(percent))]));
-        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&played, DRUMS_FROM);
+        let spec = sent_spec(&played);
         Patch::compiled(&spec, RATE).placing.volume
     };
     if volume(loud_percent) == volume(quiet_percent) {
@@ -556,16 +556,13 @@ fn an_instruments_mixer_and_pan_reach_the_engine() {
             instrument.set(key, value.clone());
         }
         let held = Instrument::from_data(&instrument).expect("the instrument is valid");
-        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&held, DRUMS_FROM);
+        let spec = sent_spec(&held);
         Patch::compiled(&spec, RATE).placing
     };
     let plain = placed(&[]);
     assert_eq!(plain.submixer, 0, "the first submixer by default");
     assert_eq!(plain.pan, llamatron_backend::mixers::CENTER, "the middle by default");
-    let moved = placed(&[
-        (InstrumentWords::MIXER, whole(last_mixer)),
-        (InstrumentWords::PAN, whole(hard_left)),
-    ]);
+    let moved = placed(&[(MIXER.name(), whole(last_mixer)), (PAN.name(), whole(hard_left))]);
     assert_eq!(moved.submixer, (last_mixer - 1) as usize);
     assert_eq!(moved.pan, 0.0);
 }
@@ -663,7 +660,7 @@ fn a_midi_cc_in_the_matrix_moves_its_destination() {
     let control = format!("{}{cutoff_cc}", spec::CC);
     let instrument =
         instrument(sound(&[(spec::MATRIX, list(vec![route(&control, spec::CUTOFF, amount)]))]));
-    let spec = llamatron_tracker::playback::sound_spec::synth_spec(&instrument, DRUMS_FROM);
+    let spec = sent_spec(&instrument);
     let at = |number: usize, control: f64| {
         let mut patch = Patch::compiled(&spec, RATE);
         patch.set_control(number, control);
@@ -706,7 +703,7 @@ fn every_engine_slides_a_glided_step_without_striking_it_again() {
             (spec::GLIDE, whole(glide_ms)),
         ]);
         let instrument = instrument(one_voice_gliding);
-        let spec = llamatron_tracker::playback::sound_spec::synth_spec(&instrument, DRUMS_FROM);
+        let spec = sent_spec(&instrument);
         let mut engine = llamatron_backend::engine::AudioEngine::new(RATE, None);
         engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
         let note = |sample: i64, kind: i64, pitch: f64| llamatron_backend::engine::EngineEvent {

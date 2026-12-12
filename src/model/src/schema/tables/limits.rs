@@ -56,8 +56,6 @@ pub const MAX_GROOVE_CELLS: i64 = 32;
 pub const MAX_GROOVE_CELL_LENGTH: i64 = 1;
 pub(crate) const MIN_INSTRUMENT_LATENCY: i64 = 0;
 pub(crate) const MAX_INSTRUMENT_LATENCY: i64 = 500;
-pub(crate) const MIN_PAN: i64 = 0;
-pub(crate) const MAX_PAN: i64 = 100;
 pub const MAX_PERCENT: i64 = 100;
 pub const MATRIX_SLOTS: i64 = 6;
 

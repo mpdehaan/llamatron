@@ -18,9 +18,8 @@ use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_tests::sounds::{built_in, moved, settings, shown_rows, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::playback::sound_spec::synth_spec;
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;
@@ -88,7 +87,7 @@ fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
 
 /// What a kit plays of notes, each a moment and a MIDI note.
 fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
-    let written = synth_spec(&built_in(sound.clone()), DRUMS_FROM);
+    let written = sent_spec(&built_in(sound.clone()));
     let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
     let instrument = 0;

@@ -4,31 +4,26 @@
 //! What the backend compiles: a built-in instrument's sound as it plays, with what the tracker alone knows beside it,
 //! its submixer, its pan and the note its drum is tuned from; and a song's mixers.
 
-use llamatron_backend::constants::spec;
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
+use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
+use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
 
 use crate::playback::instrument_sound::Sound;
 
 /// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
-/// drums_from, the set's drum tuning note.
-pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Data {
+/// drums_from, the set's drum tuning note, refused where that is no MIDI note.
+pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Result<Data, Refusal> {
     let sound = Sound::of(instrument);
-    let mut spec = sound.synth().played();
-    spec.set(spec::MIXER, Data::whole(instrument.get(&MIXER)));
-    spec.set(spec::PAN, Data::whole(instrument.get(&PAN)));
-    if oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum {
-        spec.set(spec::TUNED_FROM, Data::whole(drums_from));
-    }
-    spec
+    let is_drum =
+        oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum;
+    InstrumentSpec::written(sound.synth().played(), instrument, is_drum.then_some(drums_from))
 }
 
 /// What each FluidSynth channel, counted from 0, plays into: the submixer its instrument chose, counted from 1, and

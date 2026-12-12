@@ -19,6 +19,7 @@ pub(crate) mod declared;
 pub mod drums;
 pub mod dsp;
 pub mod effects;
+pub mod instrument_spec;
 pub mod mixers;
 pub(crate) mod registry;
 pub mod song_mixers;

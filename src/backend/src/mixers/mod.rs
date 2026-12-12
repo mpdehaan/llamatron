@@ -150,12 +150,6 @@ fn balance(pan: f64) -> (f32, f32) {
     (left as f32, right as f32)
 }
 
-/// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.
-pub(crate) fn submixer_of(number: Option<&Data>) -> usize {
-    let counted_from_one = number.and_then(Data::as_f64).unwrap_or(1.0) as usize;
-    counted_from_one.clamp(1, SUBMIXERS) - 1
-}
-
 fn add_into(from: &[f32], into: &mut [f32]) {
     for (sample, added) in into.iter_mut().zip(from) {
         *sample += added;

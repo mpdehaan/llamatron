@@ -214,7 +214,8 @@ impl WrittenEffectSetting {
         );
         assert_eq!(after, as_stored, "{}", self.context());
         let drums_from = drums_from(app.document.setlist());
-        let sent = synth_spec(editor.instrument(&app).expect(test_names::FISH), drums_from);
+        let sent = synth_spec(editor.instrument(&app).expect(test_names::FISH), drums_from)
+            .expect("the set's drum tuning is a MIDI note");
         let sent_blocks = sent.get(EFFECTS).and_then(Data::as_list);
         let sent_block = sent_blocks.and_then(|blocks| blocks.first()).cloned();
         let sent_value = sent_block.and_then(|block| block.get(self.setting).cloned());

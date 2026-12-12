@@ -11,8 +11,9 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, DEVICE, GM_SOUND, SOUND_ENGINE};
-use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
+use llamatron_model::schema::tables::defaults::STARTING_GM_SOUND;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::instrument_spec::CENTER_PAN;
 use llamatron_synthesis::synth::oscillators::drum_voice;
 
 use super::tests::{
@@ -77,7 +78,7 @@ fn the_settings_tab_shows_its_engines_own_fields_and_fluidsynths_voice_tab_its_s
         [synths::MSG_INSTRUMENT_SETTINGS_TAB, synths::MSG_VOICE_TAB, synths::MSG_FX_TAB]
     );
     assert_eq!(labels_of(&fields), [synths::MSG_MIXER_LABEL, synths::MSG_PAN_LABEL]);
-    let center = named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, DEFAULT_PAN.into())]);
+    let center = named(synths::MSG_SOUND_PERCENT_SHOWN, &[(fill::NUMBER, CENTER_PAN.into())]);
     let pan_place = 1;
     assert!(fields[pan_place].value().ends_with(&center), "{}", fields[pan_place].value());
     let voice = voice_fields(&fluid);

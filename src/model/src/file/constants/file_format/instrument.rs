@@ -10,9 +10,6 @@ impl InstrumentWords {
     pub const DEVICE: &'static str = "device";
     pub const CHANNEL: &'static str = "channel";
     pub const GM_SOUND: &'static str = "gm_sound";
-    pub const PAN: &'static str = "pan";
-    /// The submixer a built-in instrument plays into, counted from 1.
-    pub const MIXER: &'static str = "mixer";
     /// Whether the glides of a MIDI instrument's steps play; a built-in synth keeps its Glide in its sound.
     pub const GLIDES: &'static str = "glides";
     pub const KEYSWITCHES: &'static str = "keyswitches";

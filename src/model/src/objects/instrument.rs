@@ -15,6 +15,8 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
+use llamatron_synthesis::instrument_spec::RIGHTMOST_PAN;
+pub use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::kit::{self, KitVoiceSettings};
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
@@ -25,7 +27,7 @@ use crate::objects::instrument_previews::{starting_preview, PreviewKind};
 use crate::objects::instrument_settings::instrument_layout;
 pub use crate::objects::instrument_settings::{
     InstrumentContext, ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
-    KEYSWITCH_LEAD, LATENCY, MIXER, PAN, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
+    KEYSWITCH_LEAD, LATENCY, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
 };
 use crate::objects::named::NamedScale;
 use crate::objects::named_keyswitch::NOTE;
@@ -33,7 +35,6 @@ use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
 use crate::objects::track_type::TrackType;
 use crate::schema::tables::defaults::STARTING_GM_SOUND;
-use crate::schema::tables::limits::MAX_PAN;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]
@@ -300,11 +301,11 @@ impl<'a> HasLayout<InstrumentContext<'a>> for Instrument {
 
 /// The pan CC's value for a Pan's percent, rounded to the nearest.
 fn pan_control_of(percent: i64) -> i64 {
-    (percent * MAX_CC_VALUE + PAN_HALF_STEP) / MAX_PAN
+    (percent * MAX_CC_VALUE + PAN_HALF_STEP) / RIGHTMOST_PAN
 }
 
 /// Half a step of Pan's percent, added so that the CC's value rounds to the nearest.
-const PAN_HALF_STEP: i64 = MAX_PAN / 2;
+const PAN_HALF_STEP: i64 = RIGHTMOST_PAN / 2;
 
 #[cfg(test)]
 #[path = "instrument_tests.rs"]

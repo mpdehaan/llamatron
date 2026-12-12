@@ -126,7 +126,7 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         if instrument.get(&SOUND_ENGINE) != SoundEngine::Synth {
             continue;
         }
-        let spec = synth_spec(instrument, drums_from);
+        let spec = synth_spec(instrument, drums_from).map_err(Refusal::into_message)?;
         if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
             built_in.push((spec, timed));
         }

@@ -12,7 +12,7 @@ use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::rotary;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
-use llamatron_tests::sounds::{destination_word, list, source_word, DRUMS_FROM};
+use llamatron_tests::sounds::{destination_word, list, sent_spec, source_word};
 
 use crate::synths::testing::{
     differs, first_note, instrument, route, sound, text, whole, CHUNK, HELD_SECONDS, RATE,
@@ -37,7 +37,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
 /// What an instrument plays of a held note with a MIDI CC at its highest.
 fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
     let highest = 127.0;
-    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());

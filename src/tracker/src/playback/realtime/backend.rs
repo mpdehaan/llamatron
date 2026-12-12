@@ -33,6 +33,9 @@ use crate::playback::realtime::timeline::{ClipTag, TimelineEvent};
 use crate::playback::wav::{fluidsynth_path, soundfont_path};
 use crate::prelude::*;
 
+/// A built-in route's port and channel, with the sound it plays as the backend compiles it.
+pub(crate) type RouteSound = ((String, i64), Data);
+
 const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 const WAIT_STEP: Duration = Duration::from_millis(10);
@@ -211,7 +214,7 @@ impl BackendSender {
     }
 
     /// Give the built-in ports' channels their sounds, sending only what changed.
-    pub fn set_sounds(&mut self, sounds: &[((String, i64), Data)]) {
+    pub fn set_sounds(&mut self, sounds: &[RouteSound]) {
         let mut changed = Vec::new();
         for ((port, channel), spec) in sounds {
             let Some(place) = self.places.get(port) else {

@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests what an instrument's settings come to: its pan's CC and its keyswitch map.
 
+use llamatron_synthesis::instrument_spec::CENTER_PAN;
+
 use super::*;
 use crate::file::constants::file_format::{FileLayout, KEYSWITCH_SLOT_COUNT};
 use crate::objects::named_keyswitch::NAME;
-use crate::schema::tables::defaults;
 
 /// A piano on an outside device, its Pan set or left alone, built as the file's data.
 fn piano(pan: Option<i64>) -> Instrument {
@@ -28,7 +29,7 @@ fn a_pan_sends_the_cc_value_nearest_its_percent() {
     assert_eq!(control(right), Some(MAX_CC_VALUE));
     let unset = piano(None);
     assert_eq!(unset.pan_control(), None);
-    assert_eq!(unset.get(&PAN), defaults::DEFAULT_PAN);
+    assert_eq!(unset.get(&PAN), CENTER_PAN);
 }
 
 /// A keyswitch map comes back from its file slot by slot, an empty slot written as nothing, and gives each slot's note;

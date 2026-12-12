@@ -124,15 +124,6 @@ impl Data {
         Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())
     }
 
-    /// A whole or a decimal number as a decimal, or None for anything else.
-    pub fn as_f64(&self) -> Option<f64> {
-        match self {
-            Data::Whole(whole) => Some(*whole as f64),
-            Data::Float(float) => Some(*float),
-            _ => None,
-        }
-    }
-
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
     pub fn set(&mut self, key: &str, value: Data) {
         if let Data::Map(pairs) = self {
@@ -142,6 +133,15 @@ impl Data {
             {
                 Some(pair) => pair.1 = value,
                 None => pairs.push((Data::text(key), value)),
+            }
+        }
+    }
+
+    /// Set each of another mapping's values under its text key, as set does.
+    pub fn set_all(&mut self, other: &Data) {
+        for (key, value) in other.as_map().into_iter().flatten() {
+            if let Data::Text(key) = key {
+                self.set(key, value.clone());
             }
         }
     }

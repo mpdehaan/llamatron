@@ -12,7 +12,7 @@ use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::SynthSound;
-use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, sent_spec, settings};
 use llamatron_tracker::playback::instrument_sound::Sound;
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
@@ -91,7 +91,7 @@ pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
 pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
-    let spec = llamatron_tracker::playback::sound_spec::synth_spec(instrument, DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
     let held = (HELD_SECONDS * RATE) as i64;

@@ -15,9 +15,15 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tracker::playback::sound_spec::synth_spec;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;
+
+/// The spec the tracker sends the backend for a built-in instrument, its drums sounding from DRUMS_FROM.
+pub fn sent_spec(instrument: &Instrument) -> Data {
+    synth_spec(instrument, DRUMS_FROM).expect("a test's drums sound from a MIDI note")
+}
 
 /// A map of settings, built as data.
 pub fn settings(pairs: &[(&str, Data)]) -> Data {

@@ -149,6 +149,8 @@ pub const MEDIUM: &str = "medium";
 pub const MEMORY: &str = "memory";
 pub(crate) const METAL: &str = "metal";
 pub const MIX: &str = "mix";
+/// The submixer an instrument plays into, counted from 1.
+pub const MIXER: &str = "mixer";
 /// A song's submixers and its master mixer, which they feed.
 pub const MIXERS: &str = "mixers";
 pub const MASTER: &str = "master";
@@ -224,6 +226,8 @@ pub const OSC: &str = "osc";
 pub(crate) const OSCILLATOR: &str = "oscillator";
 pub(crate) const OTA_VCA: &str = "ota_vca";
 pub const OVERLAP: &str = "overlap";
+/// Where an instrument stands between the speakers.
+pub const PAN: &str = "pan";
 pub const PING: &str = "ping";
 pub const PING_TIME: &str = "ping_time";
 pub const PITCH: &str = "pitch";
@@ -314,6 +318,8 @@ pub const TONE: &str = "tone";
 pub const TONE_A: &str = "a";
 pub(crate) const TONE_B: &str = "b";
 pub(crate) const TONE_C: &str = "c";
+/// The MIDI note a drum plays at its own pitch.
+pub const TUNED_FROM: &str = "tuned_from";
 pub(crate) const TONE_D: &str = "d";
 pub(crate) const TONE_E: &str = "e";
 pub(crate) const TONE_F: &str = "f";

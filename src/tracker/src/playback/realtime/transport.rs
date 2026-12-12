@@ -37,7 +37,7 @@ use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use crate::document::Document;
 use crate::playback::exporting::loop_error_lines;
-use crate::playback::realtime::backend::{output_port_names, BackendSender};
+use crate::playback::realtime::backend::{output_port_names, BackendSender, RouteSound};
 use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, PlayableSongUpdate, Player, Sender};
 use crate::playback::realtime::score::PlayableSong;
@@ -345,7 +345,10 @@ impl Transport {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return None;
         };
-        sender.set_sounds(&sounds(document, &new_routes));
+        match sounds(document, &new_routes) {
+            Ok(sounds) => sender.set_sounds(&sounds),
+            Err(refusal) => return Some(refusal.into_message()),
+        }
         let fluid = fluid_channels(document.song(), &new_routes);
         match mixers_spec(document.song(), &fluid) {
             Ok(mixers) => sender.set_mixers(&mixers),
@@ -615,7 +618,7 @@ impl Transport {
         let score = PlayableSong::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
-        sender.set_sounds(&sounds(document, &routes));
+        sender.set_sounds(&sounds(document, &routes).map_err(Refusal::into_message)?);
         let mixers = mixers_spec(song, &fluid_channels(song, &routes));
         sender.set_mixers(&mixers.map_err(Refusal::into_message)?);
         let now = sender.now();
@@ -816,8 +819,11 @@ pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
     }
 }
 
-/// The sound each built-in route's port and channel plays, as the backend compiles it.
-fn sounds(document: &Document, routes: &[(String, TrackOutput)]) -> Vec<((String, i64), Data)> {
+/// The sound each built-in route's port and channel plays, as the backend compiles it; refused where a sound's spec is.
+fn sounds(
+    document: &Document,
+    routes: &[(String, TrackOutput)],
+) -> Result<Vec<RouteSound>, Refusal> {
     let drums_from = crate::document::settings::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
@@ -826,11 +832,11 @@ fn sounds(document: &Document, routes: &[(String, TrackOutput)]) -> Vec<((String
             continue;
         };
         let key = (route.port.clone(), route.channel);
-        if !found.iter().any(|(held_key, _): &((String, i64), Data)| *held_key == key) {
-            found.push((key, synth_spec(held, drums_from)));
+        if !found.iter().any(|(held_key, _): &RouteSound| *held_key == key) {
+            found.push((key, synth_spec(held, drums_from)?));
         }
     }
-    found
+    Ok(found)
 }
 
 /// The port and channel pairs the set's instruments use on the devices connected now, each once.
@@ -936,7 +942,7 @@ mod tests {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let document = Document::new(set, None);
         let routes = routes(&document);
-        let sounds = sounds(&document, &routes);
+        let sounds = sounds(&document, &routes).expect("the set's sounds are valid");
         let [(owners_place, owners_sound), (users_place, users_sound), (_, _)] = &sounds[..] else {
             panic!("expected three synths, got {}", sounds.len());
         };

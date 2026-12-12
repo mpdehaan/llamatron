@@ -14,6 +14,8 @@ use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, PERCENT};
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
 use llamatron_synthesis::effects::knobs::UNMOVED;
+use llamatron_synthesis::instrument_spec::{InstrumentSpec, MIXER, PAN, TUNED_FROM};
+use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
     self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
@@ -32,7 +34,6 @@ use llamatron_synthesis::synth::sound::settings::{
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, oscillators};
 
-use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
 use crate::instrument::patch::glide::Glide;
 use crate::instrument::patch::kit::Drums;
@@ -43,7 +44,7 @@ use crate::instrument::patch::voice_list::VoiceList;
 use crate::instrument::patch::{
     BlockOutcome, CompiledSound, Patch, CONTROL_COUNT, MOST_VOICES_AN_INSTRUMENT,
 };
-use crate::mixers::{submixer_of, MixerSend, CENTER};
+use crate::mixers::MixerSend;
 
 const RANDOM_SEED: u64 = 101;
 
@@ -172,7 +173,8 @@ impl Patch {
     /// drum is tuned from beside it.
     pub fn compiled(spec: &Data, rate: f64) -> Patch {
         let synth = SynthSound::from_data(spec);
-        let tuned_from = spec.get(spec::TUNED_FROM).and_then(Data::as_f64);
+        let beside = InstrumentSpec::from_data(spec);
+        let tuned_from = beside.own(&TUNED_FROM).map(|note| note as f64);
         let oscillators = synth.part(OSCILLATORS);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(&oscillators);
@@ -206,13 +208,12 @@ impl Patch {
             voices_read.extend(knob.route().snail_outputs_read());
         }
         let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate);
-        let pan = spec.get(spec::PAN).and_then(Data::as_f64);
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
             placing: MixerSend {
-                submixer: submixer_of(spec.get(spec::MIXER)),
-                pan: pan.map_or(CENTER, |pan| pan / PERCENT),
+                submixer: (beside.get(&MIXER) - FIRST_SUBMIXER) as usize,
+                pan: beside.get(&PAN) as f64 / PERCENT,
                 volume: synth.get(&VOLUME) as f64 / PERCENT,
             },
             voices,
