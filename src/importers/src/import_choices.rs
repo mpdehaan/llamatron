@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::STEP_SIZE;
@@ -28,33 +28,27 @@ const DEFAULT_LONGEST_PATTERN: i64 = 32;
 const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
 
 /// The name of the song the import makes.
-pub static SONG_NAME: SettingDeclaration<TypedTextKind> = SettingDeclaration::new(
-    ImportChoiceWords::SONG_NAME,
-    importing::MSG_IMPORT_SONG_NAME,
-    TypedTextKind,
-);
+pub static SONG_NAME: Setting<TypedTextKind> =
+    Setting::new(ImportChoiceWords::SONG_NAME, importing::MSG_IMPORT_SONG_NAME, TypedTextKind);
 /// The most steps a pattern the import makes may have; a longer stretch is cut into several.
-pub static LONGEST_PATTERN: SettingDeclaration<ListedNumber> = SettingDeclaration::new(
+pub static LONGEST_PATTERN: Setting<ListedNumber> = Setting::new(
     ImportChoiceWords::LONGEST_PATTERN,
     importing::MSG_IMPORT_LONGEST,
     ListedNumber::shown_by(&LONGEST_PATTERN_CHOICES, steps_text),
 )
 .defaulting_to(DEFAULT_LONGEST_PATTERN);
 /// Whether every pattern gets a name of its own, in place of sharing one with a pattern of the same notes.
-pub static UNIQUE_NAMES: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    ImportChoiceWords::UNIQUE_NAMES,
-    importing::MSG_IMPORT_UNIQUE_NAMES,
-    FlagKind,
-)
-.defaulting_to(true);
+pub static UNIQUE_NAMES: Setting<FlagKind> =
+    Setting::new(ImportChoiceWords::UNIQUE_NAMES, importing::MSG_IMPORT_UNIQUE_NAMES, FlagKind)
+        .defaulting_to(true);
 /// Whether notes played together come in as chords, in place of extra tracks.
-pub static CHORDS: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(ImportChoiceWords::CHORDS, importing::MSG_IMPORT_CHORDS, FlagKind)
+pub static CHORDS: Setting<FlagKind> =
+    Setting::new(ImportChoiceWords::CHORDS, importing::MSG_IMPORT_CHORDS, FlagKind)
         .defaulting_to(true)
         .shown_as(Format::worded(importing::MSG_IMPORT_AS_CHORDS, importing::MSG_IMPORT_AS_TRACKS));
 /// Whether the file's CCs come in.
-pub static CONTROLS: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(ImportChoiceWords::CONTROLS, importing::MSG_IMPORT_CONTROLS, FlagKind)
+pub static CONTROLS: Setting<FlagKind> =
+    Setting::new(ImportChoiceWords::CONTROLS, importing::MSG_IMPORT_CONTROLS, FlagKind)
         .defaulting_to(true);
 
 fn steps_text(steps: i64) -> String {

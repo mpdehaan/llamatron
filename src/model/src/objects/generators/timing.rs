@@ -10,7 +10,7 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_math::Rational;
 
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
@@ -77,7 +77,7 @@ pub enum TimingPart {
 
 impl TimingPart {
     /// The part's row of steps, one flag a step, a lit step true; left out, none lit.
-    pub fn steps(self) -> &'static SettingDeclaration<CheckedDataKind> {
+    pub fn steps(self) -> &'static Setting<CheckedDataKind> {
         match self {
             TimingPart::Glide => &GLIDE_STEPS,
             TimingPart::Shorten => &SHORTEN_STEPS,
@@ -87,7 +87,7 @@ impl TimingPart {
     }
 
     /// How long each step of the part's row is, as written; left out, the pattern's step.
-    pub fn step(self) -> &'static SettingDeclaration<CheckedKind<String>> {
+    pub fn step(self) -> &'static Setting<CheckedKind<String>> {
         match self {
             TimingPart::Glide => &GLIDE_STEP,
             TimingPart::Shorten => &SHORTEN_STEP,
@@ -97,7 +97,7 @@ impl TimingPart {
     }
 
     /// How many percent of its step a lit step changes a note by; None for the Glide, whose amount is a length.
-    pub fn percent(self) -> Option<&'static SettingDeclaration<WholeKind>> {
+    pub fn percent(self) -> Option<&'static Setting<WholeKind>> {
         match self {
             TimingPart::Glide => None,
             TimingPart::Shorten => Some(&SHORTEN_AMOUNT),
@@ -108,16 +108,13 @@ impl TimingPart {
 }
 
 /// A row of steps, each lit or not, held to the step row's check; left out, none lit.
-const fn steps_of(name: &'static str, label: &'static str) -> SettingDeclaration<CheckedDataKind> {
-    SettingDeclaration::optional(name, label, CheckedDataKind::by(Check::StepRow))
+const fn steps_of(name: &'static str, label: &'static str) -> Setting<CheckedDataKind> {
+    Setting::optional(name, label, CheckedDataKind::by(Check::StepRow))
 }
 
 /// The length each step of a row lasts, as the file writes a length, such as 1/8; left out, the pattern's step.
-const fn step_of(
-    name: &'static str,
-    label: &'static str,
-) -> SettingDeclaration<CheckedKind<String>> {
-    SettingDeclaration::optional(name, label, CheckedKind::by(Check::TimeLength))
+const fn step_of(name: &'static str, label: &'static str) -> Setting<CheckedKind<String>> {
+    Setting::optional(name, label, CheckedKind::by(Check::TimeLength))
 }
 
 /// How many percent of its step a lit step changes a note by, between its limits.
@@ -126,52 +123,48 @@ const fn amount_of(
     label: &'static str,
     limits: (i64, i64),
     default: i64,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(limits.0, limits.1))
-        .defaulting_to(default)
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(limits.0, limits.1)).defaulting_to(default)
 }
 
-pub static RUSH_STEPS: SettingDeclaration<CheckedDataKind> =
+pub static RUSH_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::RUSH_STEPS, MSG_RUSH_STEPS_LABEL);
-pub static RUSH_STEP: SettingDeclaration<CheckedKind<String>> =
+pub static RUSH_STEP: Setting<CheckedKind<String>> =
     step_of(generators::RUSH_STEP, MSG_RUSH_STEP_LABEL);
-pub(crate) static RUSH_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static RUSH_AMOUNT: Setting<WholeKind> = amount_of(
     generators::RUSH_AMOUNT,
     MSG_RUSH_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
     DEFAULT_RUSH_PERCENT,
 );
-pub static DRAG_STEPS: SettingDeclaration<CheckedDataKind> =
+pub static DRAG_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::DRAG_STEPS, MSG_DRAG_STEPS_LABEL);
-pub static DRAG_STEP: SettingDeclaration<CheckedKind<String>> =
+pub static DRAG_STEP: Setting<CheckedKind<String>> =
     step_of(generators::DRAG_STEP, MSG_DRAG_STEP_LABEL);
-pub(crate) static DRAG_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static DRAG_AMOUNT: Setting<WholeKind> = amount_of(
     generators::DRAG_AMOUNT,
     MSG_DRAG_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
     DEFAULT_DRAG_PERCENT,
 );
-pub static SHORTEN_STEPS: SettingDeclaration<CheckedDataKind> =
+pub static SHORTEN_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::SHORTEN_STEPS, MSG_SHORTEN_STEPS_LABEL);
-pub static SHORTEN_STEP: SettingDeclaration<CheckedKind<String>> =
+pub static SHORTEN_STEP: Setting<CheckedKind<String>> =
     step_of(generators::SHORTEN_STEP, MSG_SHORTEN_STEP_LABEL);
-pub(crate) static SHORTEN_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static SHORTEN_AMOUNT: Setting<WholeKind> = amount_of(
     generators::SHORTEN_AMOUNT,
     MSG_SHORTEN_AMOUNT_LABEL,
     (MIN_SHORTEN, MAX_SHORTEN),
     DEFAULT_SHORTEN_PERCENT,
 );
-pub static GLIDE_STEPS: SettingDeclaration<CheckedDataKind> =
+pub static GLIDE_STEPS: Setting<CheckedDataKind> =
     steps_of(generators::GLIDE_STEPS, MSG_GLIDE_STEPS_LABEL);
-pub static GLIDE_STEP: SettingDeclaration<CheckedKind<String>> =
+pub static GLIDE_STEP: Setting<CheckedKind<String>> =
     step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
-pub(crate) static GLIDE_AMOUNT: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::new(
-    generators::GLIDE_AMOUNT,
-    MSG_GLIDE_AMOUNT_LABEL,
-    CheckedKind::by(Check::Glide),
-)
-.defaulting_to(default_glide_amount);
+pub(crate) static GLIDE_AMOUNT: Setting<CheckedKind<String>> =
+    Setting::new(generators::GLIDE_AMOUNT, MSG_GLIDE_AMOUNT_LABEL, CheckedKind::by(Check::Glide))
+        .defaulting_to(default_glide_amount);
 
 fn default_glide_amount() -> String {
     DEFAULT_GLIDE_AMOUNT.to_string()

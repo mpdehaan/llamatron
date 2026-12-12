@@ -10,7 +10,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
@@ -84,27 +84,24 @@ pub const MOST_OFFSET_STEPS: usize = 16;
 pub const MOST_OFFSET: i64 = 24;
 
 /// The step each note lasts, written as the file writes a length, such as 1/16; left out, the pattern's step.
-pub static STEP: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
-    generators::STEP,
-    MSG_STEP_LABEL,
-    CheckedKind::by(Check::TimeLength),
-);
+pub static STEP: Setting<CheckedKind<String>> =
+    Setting::optional(generators::STEP, MSG_STEP_LABEL, CheckedKind::by(Check::TimeLength));
 /// The order it plays a chord's notes in, each shown as the file writes it; up where left out.
-pub static ORDER: SettingDeclaration<ChoiceKind<ArpOrder>> =
-    SettingDeclaration::new(generators::ORDER, MSG_ORDER_LABEL, ChoiceKind::named(&[]));
-pub static OCTAVE_RANGE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static ORDER: Setting<ChoiceKind<ArpOrder>> =
+    Setting::new(generators::ORDER, MSG_ORDER_LABEL, ChoiceKind::named(&[]));
+pub static OCTAVE_RANGE: Setting<WholeKind> = Setting::new(
     generators::OCTAVE_RANGE,
     MSG_OCTAVE_RANGE_LABEL,
     WholeKind::between(DEFAULT_OCTAVE_RANGE, MAX_OCTAVE_RANGE),
 )
 .defaulting_to(DEFAULT_OCTAVE_RANGE);
-pub static OCTAVE_JUMP: SettingDeclaration<ChoiceKind<OctaveJump>> = SettingDeclaration::new(
+pub static OCTAVE_JUMP: Setting<ChoiceKind<OctaveJump>> = Setting::new(
     generators::OCTAVE_JUMP,
     MSG_OCTAVE_JUMP_LABEL,
     ChoiceKind::named(OCTAVE_JUMP_NAMES),
 );
 /// The offsets that move each note along the scale, one a step, a blank step silent; left out, none.
-pub static OFFSETS: SettingDeclaration<SlotListKind> = SettingDeclaration::optional(
+pub static OFFSETS: Setting<SlotListKind> = Setting::optional(
     generators::OFFSETS,
     MSG_OFFSETS_LABEL,
     SlotListKind::counted((1, MOST_OFFSET_STEPS), -MOST_OFFSET, MOST_OFFSET),

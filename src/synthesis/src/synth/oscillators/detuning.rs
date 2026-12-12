@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use super::text;
 use crate::constants::spec;
@@ -18,11 +18,11 @@ use crate::{declared, Unit};
 const MOST_DETUNE_CENTS: i64 = 100;
 const MOST_FINE_TENTHS: i64 = 100;
 
-pub(crate) static DETUNE: SettingDeclaration<WholeKind> = detune(text::MSG_DETUNE);
-pub(crate) static FINE: SettingDeclaration<WholeKind> = fine(text::MSG_FINE);
+pub(crate) static DETUNE: Setting<WholeKind> = detune(text::MSG_DETUNE);
+pub(crate) static FINE: Setting<WholeKind> = fine(text::MSG_FINE);
 
 /// A Detune under a label, in cents, reaching a semitone either way.
-pub(crate) const fn detune(label: &'static str) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn detune(label: &'static str) -> Setting<WholeKind> {
     declared::bounded(
         spec::DETUNE,
         label,
@@ -32,7 +32,7 @@ pub(crate) const fn detune(label: &'static str) -> SettingDeclaration<WholeKind>
 }
 
 /// A Fine under a label, in tenths of a cent, reaching ten cents either way.
-pub(crate) const fn fine(label: &'static str) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn fine(label: &'static str) -> Setting<WholeKind> {
     declared::gauge(spec::FINE, label, (-MOST_FINE_TENTHS, MOST_FINE_TENTHS), Unit::TenthCents)
 }
 

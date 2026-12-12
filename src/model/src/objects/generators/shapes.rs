@@ -9,7 +9,7 @@
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::shown::LeftOutText;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
@@ -40,7 +40,7 @@ pub static SWELL: ShapeSettings = ShapeSettings::of(
     WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
 );
 /// How much louder the Swell plays an accented step; none where left out, and none shown at zero.
-pub static SWELL_ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static SWELL_ACCENT: Setting<WholeKind> = Setting::new(
     generators::SWELL_ACCENT,
     MSG_SWELL_ACCENT_LABEL,
     WholeKind::between(0, MAX_SWELL_ACCENT),

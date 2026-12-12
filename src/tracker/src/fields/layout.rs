@@ -4,7 +4,7 @@
 //! Describes what a settings page contains.
 
 use llamatron_core::editing::described::SettingsTab;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 
 use crate::fields::name_list::NameList;
 use crate::fields::settings_target::SettingsTarget;

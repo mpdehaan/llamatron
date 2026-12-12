@@ -17,7 +17,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
 pub(crate) use self::settings::{ShelfBand, ShelfEqEffect};
@@ -43,28 +43,28 @@ const SLOPE_START: i64 = 6;
 const FIRM_SLOPE: i64 = 12;
 
 /// A shelf's gain, up to its most either way.
-const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
+const fn gain(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     declared::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
 }
 
 /// A shelf's slope, gentle or firm.
-const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<ListedNumber> {
+const fn slope(name: &'static str, label: &'static str) -> Setting<ListedNumber> {
     declared::steps(name, label, &SLOPES, shown::slope)
         .defaulting_to(SLOPE_START)
         .short(shared::MSG_SLOPE_SHOWN)
 }
 
-pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_FREQ: Setting<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
-pub(crate) static LOW_GAIN: SettingDeclaration<WholeKind> =
+pub(crate) static LOW_GAIN: Setting<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_SLOPE: Setting<ListedNumber> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_FREQ: Setting<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
-pub(crate) static HIGH_GAIN: SettingDeclaration<WholeKind> =
+pub(crate) static HIGH_GAIN: Setting<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_SLOPE: Setting<ListedNumber> =
     slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.

@@ -20,7 +20,7 @@ impl Panel {
     }
 }
 
-fn written(settings: &Settings, setting: &SettingDeclaration<WholeKind>) -> Option<Data> {
+fn written(settings: &Settings, setting: &Setting<WholeKind>) -> Option<Data> {
     let held = settings.held(LEVEL.name())?;
     settings.held(setting.name()).cloned().or(Some(held.clone()))
 }

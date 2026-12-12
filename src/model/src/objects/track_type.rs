@@ -5,7 +5,7 @@
 //! and the one setting that names a track's or a pattern's type.
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels};
 use llamatron_synthesis::synth::oscillators::Suitability;
@@ -34,7 +34,7 @@ pub static TRACK_TYPE_NAMES: &[(&str, &str)] = &[
 ];
 
 /// Whether a track, or a pattern, plays notes, one drum or a kit; notes where it is left out.
-pub static TRACK_TYPE: SettingDeclaration<ChoiceKind<TrackType>> = SettingDeclaration::new(
+pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
     TrackWords::TRACK_TYPE,
     labels::MSG_KIND_LABEL,
     ChoiceKind::named(TRACK_TYPE_NAMES),

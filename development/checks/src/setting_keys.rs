@@ -20,14 +20,8 @@ use syn::{ImplItemConst, ImplItemFn, ItemConst, ItemFn, ItemMod, ItemStatic, Typ
 
 use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
 
-/// The types of a static that declares settings: one setting, under its name before and after it took the shorter
-/// one, a ramp's three and a shape's four.
-const DECLARATION_TYPES: [&str; 4] = [
-    "SettingDeclaration",
-    "Setting",
-    "RampSettings",
-    "ShapeSettings",
-];
+/// The types of a static that declares settings: one setting, a ramp's three and a shape's four.
+const DECLARATION_TYPES: [&str; 3] = ["Setting", "RampSettings", "ShapeSettings"];
 /// The types whose naming in a function makes it code that lists settings: an object's entry and its layout.
 const LISTING_TYPES: [&str; 2] = ["ObjectSetting", "ObjectLayout"];
 /// How a declaration says its setting is optional, and names a default.

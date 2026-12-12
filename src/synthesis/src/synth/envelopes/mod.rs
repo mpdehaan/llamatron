@@ -33,7 +33,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{marks, synths};
 
 use self::acid_gate::AcidGateEnvelope;
@@ -224,13 +224,13 @@ const STARTING_RELEASE: i64 = 200;
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
-pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
+pub(crate) static ATTACK: Setting<WholeKind> =
     declared::milliseconds(spec::ATTACK, synth_text::MSG_ATTACK, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_ATTACK);
-pub static RELEASE: SettingDeclaration<WholeKind> =
+pub static RELEASE: Setting<WholeKind> =
     declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_RELEASE);
-pub(crate) static ATTACK_CURVE: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static ATTACK_CURVE: Setting<WholeKind> = declared::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
     (-MOST_CURVE, MOST_CURVE),

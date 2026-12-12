@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scene.
 
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_strings::messages;
 

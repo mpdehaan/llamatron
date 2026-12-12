@@ -17,7 +17,7 @@ use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
@@ -223,117 +223,102 @@ const fn whole(
     label: &'static str,
     (lowest, highest): (i64, i64),
     default: i64,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(lowest, highest)).defaulting_to(default)
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(lowest, highest)).defaulting_to(default)
 }
 
 /// How it plays a clip; as a guitar plays, fretted and struck, where left out.
-pub static MODE: SettingDeclaration<ChoiceKind<AccompanimentMode>> = SettingDeclaration::new(
-    AccompanimentWords::MODE,
-    MSG_MODE_LABEL,
-    ChoiceKind::only_named(MODE_NAMES),
-)
-.defaulting_to(AccompanimentMode::Guitar);
+pub static MODE: Setting<ChoiceKind<AccompanimentMode>> =
+    Setting::new(AccompanimentWords::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
+        .defaulting_to(AccompanimentMode::Guitar);
 /// The figure it plays each chord as in keys/band mode; short beat chords where left out.
-pub static STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    AccompanimentWords::STYLE,
-    MSG_STYLE_LABEL,
-    WordListKind::named(STYLE_NAMES),
-)
-.defaulting_to(AccompanimentStyle::ShortBeatChords.word());
+pub static STYLE: Setting<WordListKind> =
+    Setting::new(AccompanimentWords::STYLE, MSG_STYLE_LABEL, WordListKind::named(STYLE_NAMES))
+        .defaulting_to(AccompanimentStyle::ShortBeatChords.word());
 /// The order a strum runs across the strings; by the beat where left out.
-pub static DIRECTION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static DIRECTION: Setting<WordListKind> = Setting::new(
     AccompanimentWords::DIRECTION,
     MSG_DIRECTION_LABEL,
     WordListKind::named(DIRECTION_NAMES),
 )
 .defaulting_to(StrumDirection::BY_THE_BEAT);
 /// Its guitar's bar of strokes, by name; written whenever set, the folk strum where left out.
-pub static BAR: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static BAR: Setting<CheckedDataKind> = Setting::optional(
     AccompanimentWords::BAR,
     MSG_BAR_LABEL,
     CheckedDataKind::by(Check::GuitarBar),
 );
 /// Which of the bar's strokes are accented, one for each stroke; written whenever set. It and the cell are parts of the
 /// bar, edited in the bar's editor, so they take its label.
-pub static ACCENTS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static ACCENTS: Setting<CheckedDataKind> = Setting::optional(
     AccompanimentWords::ACCENTS,
     MSG_BAR_LABEL,
     CheckedDataKind::by(Check::GuitarAccents),
 );
 /// How long each stroke of the bar lasts, as written; an eighth where left out.
-pub static CELL: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::new(
-    AccompanimentWords::CELL,
-    MSG_BAR_LABEL,
-    CheckedKind::by(Check::TimeLength),
-)
-.defaulting_to(eighth);
+pub static CELL: Setting<CheckedKind<WrittenLengthKind>> =
+    Setting::new(AccompanimentWords::CELL, MSG_BAR_LABEL, CheckedKind::by(Check::TimeLength))
+        .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
-pub static TUNING: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    AccompanimentWords::TUNING,
-    MSG_TUNING_LABEL,
-    WordListKind::named(TUNING_NAMES),
-)
-.defaulting_to(TuningWords::STANDARD);
+pub static TUNING: Setting<WordListKind> =
+    Setting::new(AccompanimentWords::TUNING, MSG_TUNING_LABEL, WordListKind::named(TUNING_NAMES))
+        .defaulting_to(TuningWords::STANDARD);
 /// Whether its guitar lets its strokes ring; not where left out.
-pub static LET_RING: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
+pub static LET_RING: Setting<FlagKind> =
+    Setting::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
         .refused_with(errors::ERR_LET_RING_NOT_TRUE_OR_FALSE);
 /// What its guitar plays for a single note written alone; the note left as it is where left out.
-pub static SINGLE_NOTES: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static SINGLE_NOTES: Setting<WordListKind> = Setting::new(
     AccompanimentWords::SINGLE_NOTES,
     MSG_SINGLE_NOTES_LABEL,
     WordListKind::named(SINGLE_NOTE_NAMES),
 )
 .defaulting_to(SingleNotes::LEAVE);
 /// The fret its guitar's hand stands at; open where left out.
-pub static POSITION: SettingDeclaration<WholeKind> =
+pub static POSITION: Setting<WholeKind> =
     whole(AccompanimentWords::POSITION, MSG_POSITION_LABEL, (0, MAX_FRET), 0)
         .shown_as(fret(MSG_OPEN_SHOWN));
 /// The fret its guitar's capo stands at; none where left out.
-pub static CAPO: SettingDeclaration<WholeKind> =
+pub static CAPO: Setting<WholeKind> =
     whole(AccompanimentWords::CAPO, MSG_CAPO_LABEL, (0, MAX_FRET), 0)
         .shown_as(fret(MSG_NONE_SHOWN));
 /// How many strings its guitar plays; all six where left out.
-pub static STRINGS: SettingDeclaration<WholeKind> = whole(
+pub static STRINGS: Setting<WholeKind> = whole(
     AccompanimentWords::STRINGS,
     MSG_STRINGS_LABEL,
     (MIN_GUITAR_STRINGS, MAX_GUITAR_STRINGS),
     GUITAR_STRINGS as i64,
 );
 /// Whether its guitar holds the chord's shape; yes where left out.
-pub static SHAPE: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(AccompanimentWords::SHAPE, MSG_SHAPE_CHORDS_LABEL, FlagKind)
+pub static SHAPE: Setting<FlagKind> =
+    Setting::new(AccompanimentWords::SHAPE, MSG_SHAPE_CHORDS_LABEL, FlagKind)
         .defaulting_to(true)
         .refused_with(errors::ERR_SHAPE_NOT_TRUE_OR_FALSE);
 /// The color its guitar gives each chord; as written where left out.
-pub static COLOR: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    AccompanimentWords::COLOR,
-    MSG_COLOR_LABEL,
-    WordListKind::named(COLOR_NAMES),
-)
-.defaulting_to(ChordColor::AS_WRITTEN);
+pub static COLOR: Setting<WordListKind> =
+    Setting::new(AccompanimentWords::COLOR, MSG_COLOR_LABEL, WordListKind::named(COLOR_NAMES))
+        .defaulting_to(ChordColor::AS_WRITTEN);
 /// Whether its guitar strikes its bar of strokes; yes where left out.
-pub static STROKES: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(AccompanimentWords::STROKES, MSG_PLAY_STROKES_LABEL, FlagKind)
+pub static STROKES: Setting<FlagKind> =
+    Setting::new(AccompanimentWords::STROKES, MSG_PLAY_STROKES_LABEL, FlagKind)
         .defaulting_to(true)
         .refused_with(errors::ERR_STROKES_NOT_TRUE_OR_FALSE);
 /// How many milliseconds a strum or a stroke spreads over; 8 where left out.
-pub static SPREAD: SettingDeclaration<WholeKind> =
+pub static SPREAD: Setting<WholeKind> =
     whole(AccompanimentWords::SPREAD, MSG_SPREAD_LABEL, (0, MAX_STRUM_SPREAD), 8)
         .shown_as(Format::filled(MSG_NUMBER_MS_SHOWN, fill::NUMBER));
 /// The share each later string of a strum or a stroke fades by; 20 where left out.
-pub static FADE: SettingDeclaration<WholeKind> =
+pub static FADE: Setting<WholeKind> =
     whole(AccompanimentWords::FADE, MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20);
 /// How loose a strum's or a stroke's timing is; 10 where left out.
-pub static LOOSE_TIMING: SettingDeclaration<WholeKind> =
+pub static LOOSE_TIMING: Setting<WholeKind> =
     whole(AccompanimentWords::LOOSE_TIMING, MSG_LOOSE_TIMING_LABEL, (0, MAX_LOOSE_TIMING), 10);
 /// How many top strings an upstroke catches, every string at nothing; 4 where left out.
-pub static UPSTROKE: SettingDeclaration<WholeKind> =
+pub static UPSTROKE: Setting<WholeKind> =
     whole(AccompanimentWords::UPSTROKE, MSG_UPSTROKE_STRINGS_LABEL, (0, MAX_GUITAR_STRINGS), 4)
         .shown_as(Format::plain().with_zero(Some(MSG_EVERY_STRING_SHOWN)));
 /// How its guitar approaches each chord; not at all where left out.
-pub static APPROACH: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static APPROACH: Setting<WordListKind> = Setting::new(
     AccompanimentWords::APPROACH,
     MSG_APPROACH_LABEL,
     WordListKind::named(APPROACH_NAMES),

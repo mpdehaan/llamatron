@@ -8,7 +8,7 @@ mod sound;
 pub(crate) mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::MultimodeFilter;
 pub(crate) use self::sound::*;
@@ -17,12 +17,9 @@ use crate::constants::spec;
 use crate::synth::text as synth_text;
 use crate::{MatrixOffers, Part};
 
-pub(crate) static MODE: SettingDeclaration<ChoiceKind<FilterMode>> = SettingDeclaration::new(
-    spec::MODE,
-    synth_text::MSG_MODE,
-    ChoiceKind::named(text::MSG_MULTIMODE_MODES),
-)
-.defaulting_to(FilterMode::Low);
+pub(crate) static MODE: Setting<ChoiceKind<FilterMode>> =
+    Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MULTIMODE_MODES))
+        .defaulting_to(FilterMode::Low);
 
 pub(crate) static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,

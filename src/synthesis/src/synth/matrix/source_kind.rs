@@ -11,7 +11,7 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::setting_declaration::Wording;
+use llamatron_core::editing::setting::Wording;
 
 use super::control_named;
 use super::offered::source_names;

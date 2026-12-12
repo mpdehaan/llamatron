@@ -10,7 +10,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_strings::labels;
@@ -61,8 +61,8 @@ pub(crate) const VERSIONS: usize = 2;
 
 /// A drifting value's two versions, A's and B's, each left out where the drift does not write it.
 pub struct DriftVersions<K: ValueKind> {
-    pub a: SettingDeclaration<K>,
-    pub b: SettingDeclaration<K>,
+    pub a: Setting<K>,
+    pub b: Setting<K>,
 }
 
 impl<K: ValueKind> DriftVersions<K> {
@@ -72,10 +72,7 @@ impl<K: ValueKind> DriftVersions<K> {
         label: &'static str,
         kind: K,
     ) -> DriftVersions<K> {
-        DriftVersions {
-            a: SettingDeclaration::optional(a, label, kind),
-            b: SettingDeclaration::optional(b, label, kind),
-        }
+        DriftVersions { a: Setting::optional(a, label, kind), b: Setting::optional(b, label, kind) }
     }
 
     /// The versions' keys, A's and B's.
@@ -90,15 +87,15 @@ impl<K: ValueKind> DriftVersions<K> {
 }
 
 /// How many triggers it takes from A to B.
-pub static STEPS_TO_B: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static STEPS_TO_B: Setting<WholeKind> = Setting::new(
     generators::STEPS_TO_B,
     MSG_STEPS_TO_B_LABEL,
     WholeKind::between(1, MAX_DRIFT_STEPS),
 )
 .defaulting_to(DEFAULT_STEPS_TO_B);
 /// The path it takes between A and B, each shown as the file writes it; forward where left out.
-pub static PATH: SettingDeclaration<ChoiceKind<DriftPath>> =
-    SettingDeclaration::new(ClipSlotWords::DIRECTION, MSG_DIRECTION_LABEL, ChoiceKind::named(&[]));
+pub static PATH: Setting<ChoiceKind<DriftPath>> =
+    Setting::new(ClipSlotWords::DIRECTION, MSG_DIRECTION_LABEL, ChoiceKind::named(&[]));
 pub static VELOCITY: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_VELOCITY, generators::B_VELOCITY],
     labels::MSG_DRIFT_VELOCITY_LABEL,

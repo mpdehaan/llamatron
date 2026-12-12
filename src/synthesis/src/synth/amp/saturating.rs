@@ -9,7 +9,7 @@ use std::marker::PhantomData;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
@@ -21,8 +21,8 @@ use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpCircuit, CompiledAmp
 pub(crate) trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const KIND: AmpCircuit;
-    const RESPONSE: &'static SettingDeclaration<WholeKind>;
-    const DRIVE: &'static SettingDeclaration<WholeKind>;
+    const RESPONSE: &'static Setting<WholeKind>;
+    const DRIVE: &'static Setting<WholeKind>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,8 +31,8 @@ pub(crate) struct Transistor;
 impl SaturatingCircuit for Transistor {
     const NAME: &'static str = spec::TRANSISTOR;
     const KIND: AmpCircuit = AmpCircuit::Transistor;
-    const RESPONSE: &'static SettingDeclaration<WholeKind> = &transistor::RESPONSE;
-    const DRIVE: &'static SettingDeclaration<WholeKind> = &transistor::DRIVE;
+    const RESPONSE: &'static Setting<WholeKind> = &transistor::RESPONSE;
+    const DRIVE: &'static Setting<WholeKind> = &transistor::DRIVE;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,8 +41,8 @@ pub(crate) struct Ota;
 impl SaturatingCircuit for Ota {
     const NAME: &'static str = spec::OTA_VCA;
     const KIND: AmpCircuit = AmpCircuit::Ota;
-    const RESPONSE: &'static SettingDeclaration<WholeKind> = &ota_vca::RESPONSE;
-    const DRIVE: &'static SettingDeclaration<WholeKind> = &ota_vca::DRIVE;
+    const RESPONSE: &'static Setting<WholeKind> = &ota_vca::RESPONSE;
+    const DRIVE: &'static Setting<WholeKind> = &ota_vca::DRIVE;
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -10,7 +10,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::setting_declaration::Wording;
+use llamatron_core::editing::setting::Wording;
 use llamatron_math::rational::Rational;
 
 use crate::schema::validation::length_up_to;

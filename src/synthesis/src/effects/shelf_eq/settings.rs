@@ -8,7 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -19,9 +19,9 @@ use crate::registry::part_heading;
 /// an octave.
 #[derive(Clone, Copy)]
 pub(crate) struct ShelfBand {
-    pub(crate) frequency: &'static SettingDeclaration<ListedNumber>,
-    pub(crate) gain: &'static SettingDeclaration<WholeKind>,
-    pub(crate) slope: &'static SettingDeclaration<ListedNumber>,
+    pub(crate) frequency: &'static Setting<ListedNumber>,
+    pub(crate) gain: &'static Setting<WholeKind>,
+    pub(crate) slope: &'static Setting<ListedNumber>,
 }
 
 impl ShelfBand {

@@ -4,7 +4,7 @@
 //! The page that edits a clip.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};

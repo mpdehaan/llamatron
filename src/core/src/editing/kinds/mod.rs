@@ -19,7 +19,7 @@ use llamatron_strings::{errors, named, TemplateValue};
 
 use crate::data::Data;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 /// A refusal in the key's wording, else the kind's, filled with the setting's name, the value the data gave and what
 /// else the text names.

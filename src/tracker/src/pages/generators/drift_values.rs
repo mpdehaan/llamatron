@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::versions_of;

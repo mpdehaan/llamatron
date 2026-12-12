@@ -10,7 +10,7 @@ pub(crate) mod tones;
 
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use self::settings::{Driver, GlitchTone};
 pub(crate) use self::sound::*;
@@ -22,10 +22,10 @@ use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::{MatrixOffers, Part};
 
-pub(crate) static TONE: SettingDeclaration<ChoiceKind<GlitchTone>> =
-    SettingDeclaration::new(spec::TONE, text::MSG_TONE, ChoiceKind::named(&text::MSG_TONE_NAMES))
+pub(crate) static TONE: Setting<ChoiceKind<GlitchTone>> =
+    Setting::new(spec::TONE, text::MSG_TONE, ChoiceKind::named(&text::MSG_TONE_NAMES))
         .defaulting_to(GlitchTone::D);
-pub(crate) static DRIVEN_BY: SettingDeclaration<ChoiceKind<Driver>> = SettingDeclaration::new(
+pub(crate) static DRIVEN_BY: Setting<ChoiceKind<Driver>> = Setting::new(
     spec::DRIVEN_BY,
     text::MSG_DRIVEN_BY,
     ChoiceKind::named(&text::MSG_DRIVEN_BY_NAMES),

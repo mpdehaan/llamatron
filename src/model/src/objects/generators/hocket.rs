@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
@@ -19,8 +19,8 @@ pub const MSG_CHANGED_WORD: &str = "Hocket";
 pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";
 
 /// The track whose notes the Hocket deals out; left out, none.
-pub static SOURCE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(generators::SOURCE, MSG_SOURCE_TRACK_LABEL, TypedTextKind);
+pub static SOURCE: Setting<TypedTextKind> =
+    Setting::optional(generators::SOURCE, MSG_SOURCE_TRACK_LABEL, TypedTextKind);
 
 /// A Hocket's settings in its file's order, its page showing all but Enabled.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {

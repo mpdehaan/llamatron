@@ -9,7 +9,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::synths;
 use llamatron_strings::text::fill;
 
@@ -17,11 +17,8 @@ use crate::synth::speeds;
 use crate::{Unit, FULL_PERCENT};
 
 /// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
-pub(crate) const fn lfo_rate(
-    name: &'static str,
-    label: &'static str,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(0, FULL_PERCENT))
+pub(crate) const fn lfo_rate(name: &'static str, label: &'static str) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(0, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(
             Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
@@ -36,8 +33,8 @@ pub(crate) const fn gauge(
     label: &'static str,
     (lowest, highest): (i64, i64),
     unit: Unit,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(lowest, highest))
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(lowest, highest))
         .drawn(ControlKind::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() }))
         .shown_as(Format::filled(unit.template(), fill::NUMBER).divided_by(unit.divisor()))
 }
@@ -47,7 +44,7 @@ pub(crate) const fn percent(
     name: &'static str,
     label: &'static str,
     start: i64,
-) -> SettingDeclaration<WholeKind> {
+) -> Setting<WholeKind> {
     gauge(name, label, (0, FULL_PERCENT), Unit::Percent).defaulting_to(start)
 }
 
@@ -57,19 +54,16 @@ pub(crate) const fn bounded(
     label: &'static str,
     (lowest, highest): (i64, i64),
     unit: &'static str,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(lowest, highest))
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(lowest, highest))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(Format::filled(unit, fill::NUMBER))
 }
 
 /// A share from full one way to full the other, in whole percent, none in its middle, drawn as a gauge stepping by
 /// fives.
-pub(crate) const fn signed_percent(
-    name: &'static str,
-    label: &'static str,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(-FULL_PERCENT, FULL_PERCENT))
+pub(crate) const fn signed_percent(name: &'static str, label: &'static str) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(-FULL_PERCENT, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
         .shown_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::NUMBER))
 }
@@ -79,7 +73,7 @@ pub(crate) const fn milliseconds(
     name: &'static str,
     label: &'static str,
     (lowest, highest): (i64, i64),
-) -> SettingDeclaration<WholeKind> {
+) -> Setting<WholeKind> {
     gauge(name, label, (lowest, highest), Unit::Milliseconds)
 }
 
@@ -90,11 +84,11 @@ pub(crate) const fn shelf(
     label: &'static str,
     most: i64,
     steps_a_decibel: i64,
-) -> SettingDeclaration<WholeKind> {
+) -> Setting<WholeKind> {
     let decibels =
         if steps_a_decibel == 1 { synths::MSG_DB_SHOWN } else { synths::MSG_TENTHS_DB_SHOWN };
     let steps = most * steps_a_decibel;
-    SettingDeclaration::new(name, label, WholeKind::between(-steps, steps))
+    Setting::new(name, label, WholeKind::between(-steps, steps))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(
             Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign(),
@@ -107,8 +101,8 @@ pub(crate) const fn zoned(
     label: &'static str,
     highest: i64,
     zones: &'static [Zone],
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(0, highest))
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(0, highest))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(Format::zoned(zones, fill::NUMBER))
 }
@@ -119,8 +113,8 @@ pub(crate) const fn steps(
     label: &'static str,
     values: &'static [i64],
     shown: fn(i64) -> String,
-) -> SettingDeclaration<ListedNumber> {
-    SettingDeclaration::new(name, label, ListedNumber::shown_by(values, shown))
+) -> Setting<ListedNumber> {
+    Setting::new(name, label, ListedNumber::shown_by(values, shown))
 }
 
 /// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives
@@ -129,8 +123,8 @@ pub(crate) const fn rate_step(
     name: &'static str,
     label: &'static str,
     milliseconds: &'static [i64],
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(0, milliseconds.len() as i64 - 1))
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(0, milliseconds.len() as i64 - 1))
         .drawn(ControlKind::Stepped)
         .shown_as(
             Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)

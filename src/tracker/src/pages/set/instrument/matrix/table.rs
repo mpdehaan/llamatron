@@ -4,7 +4,7 @@
 //! The columns of the Mod Matrix's table: each a route's setting, under its heading, as wide as its widest value.
 
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::synths;
@@ -80,7 +80,7 @@ impl MatrixColumn {
     }
 }
 
-fn shown_name<K: ValueKind>(setting: &SettingDeclaration<K>) -> &'static str {
+fn shown_name<K: ValueKind>(setting: &Setting<K>) -> &'static str {
     setting.short_label().unwrap_or(setting.label())
 }
 

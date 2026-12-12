@@ -27,7 +27,7 @@ pub(crate) mod wow_flutter;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 
 use self::bitcrush::Bitcrush;
@@ -117,7 +117,7 @@ pub struct EffectEntry {
     pub name: &'static str,
     pub(crate) shown_name: &'static str,
     pub(crate) offers: MatrixOffers,
-    pub(crate) mix: Option<&'static SettingDeclaration<WholeKind>>,
+    pub(crate) mix: Option<&'static Setting<WholeKind>>,
     pub(crate) editor: SavedObjectAccess,
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
 }
@@ -160,13 +160,13 @@ pub static REGISTRY: &[EffectEntry] = &[
 const WHOLE: f64 = 1.0;
 
 /// An effect's Mix as a share of the whole, from its block's data.
-fn share_of(spec: &Data, mix: &'static SettingDeclaration<WholeKind>) -> f64 {
+fn share_of(spec: &Data, mix: &'static Setting<WholeKind>) -> f64 {
     let settings = Settings::read(spec, std::iter::once(mix.name()));
     settings.get(mix) as f64 / FULL_PERCENT as f64
 }
 
 /// An effect's Mix, starting where the effect starts it.
-pub(crate) const fn mix(start: i64) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn mix(start: i64) -> Setting<WholeKind> {
     declared::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, start)
         .short(text::MSG_EFFECT_MIX_SHOWN)
 }

@@ -13,7 +13,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;

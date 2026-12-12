@@ -11,7 +11,7 @@ pub mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
@@ -30,19 +30,18 @@ pub(crate) const PLAYED: usize = 1;
 pub(crate) const SHOWN_NUMBER: usize = 1;
 
 /// Each oscillator's Wave, off where it is left out.
-pub(crate) static WAVEFORM: SettingDeclaration<ChoiceKind<OscillatorWave>> =
-    SettingDeclaration::new(
-        spec::WAVEFORM,
-        text::MSG_OSCILLATOR_HEADING,
-        ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
-    )
-    .short(shared::MSG_SHORT_WAVE);
-pub(crate) static DETUNE: SettingDeclaration<WholeKind> =
+pub(crate) static WAVEFORM: Setting<ChoiceKind<OscillatorWave>> = Setting::new(
+    spec::WAVEFORM,
+    text::MSG_OSCILLATOR_HEADING,
+    ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
+)
+.short(shared::MSG_SHORT_WAVE);
+pub(crate) static DETUNE: Setting<WholeKind> =
     detuning::detune(text::MSG_OSCILLATOR_DETUNE).short(text::MSG_SHORT_DETUNE);
-pub(crate) static FINE: SettingDeclaration<WholeKind> =
+pub(crate) static FINE: Setting<WholeKind> =
     detuning::fine(text::MSG_OSCILLATOR_FINE).short(shared::MSG_SHORT_FINE);
 /// Each oscillator's Level in percent, full where it is left out.
-pub(crate) static LEVEL: SettingDeclaration<WholeKind> =
+pub(crate) static LEVEL: Setting<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_OSCILLATOR_LEVEL, FULL_PERCENT)
         .short(text::MSG_SHORT_LEVEL);
 

@@ -10,7 +10,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::setting_declaration::Wording;
+use llamatron_core::editing::setting::Wording;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 

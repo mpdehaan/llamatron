@@ -8,7 +8,7 @@ mod settings;
 pub(crate) mod text;
 
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::CleanAmp;
 use crate::constants::spec;
@@ -16,9 +16,9 @@ use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
-pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
+pub(crate) static RESPONSE: Setting<WholeKind> =
     declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, 0);
-pub(crate) static AMP_CHARACTER: SettingDeclaration<WholeKind> =
+pub(crate) static AMP_CHARACTER: Setting<WholeKind> =
     declared::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
 
 pub static CLEAN: Part = Part {

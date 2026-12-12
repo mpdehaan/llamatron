@@ -11,7 +11,7 @@ use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::setting_declaration::Wording;
+use llamatron_core::editing::setting::Wording;
 
 use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::schema::tables::settings::Check;

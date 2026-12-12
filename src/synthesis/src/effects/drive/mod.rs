@@ -12,7 +12,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::DriveEffect;
 pub(crate) use self::sound::*;
@@ -23,17 +23,17 @@ use crate::{declared, MatrixOffers, FULL_PERCENT};
 /// How hard Drive starts pushing the sound, in percent.
 const STARTING_AMOUNT: i64 = 33;
 
-pub(crate) static CURVE: SettingDeclaration<ChoiceKind<DriveCurve>> = SettingDeclaration::new(
+pub(crate) static CURVE: Setting<ChoiceKind<DriveCurve>> = Setting::new(
     spec::CURVE,
     text::MSG_EFFECT_CURVE_LABEL,
     ChoiceKind::named(text::MSG_CURVE_NAMES),
 )
 .defaulting_to(DriveCurve::Warm)
 .short(text::MSG_EFFECT_CURVE_SHOWN);
-pub(crate) static AMOUNT: SettingDeclaration<WholeKind> =
+pub(crate) static AMOUNT: Setting<WholeKind> =
     declared::percent(spec::AMOUNT, text::MSG_EFFECT_AMOUNT_LABEL, STARTING_AMOUNT)
         .short(text::MSG_EFFECT_AMOUNT_SHOWN);
-pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: spec::DRIVE_EFFECT,

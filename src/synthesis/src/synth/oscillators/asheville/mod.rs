@@ -13,7 +13,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
@@ -33,13 +33,13 @@ pub(super) const LOW_RANGE: i64 = 0;
 /// How far the oscillators drift where they start, in percent.
 const STARTING_DRIFT: i64 = 30;
 
-pub(crate) static MODEL: SettingDeclaration<ChoiceKind<AshevilleModel>> = SettingDeclaration::new(
+pub(crate) static MODEL: Setting<ChoiceKind<AshevilleModel>> = Setting::new(
     spec::MODEL,
     shared::MSG_MODEL,
     ChoiceKind::named(text::MSG_ASHEVILLE_MODEL_NAMES),
 )
 .defaulting_to(AshevilleModel::Classic);
-pub(crate) static CHARACTER: SettingDeclaration<ChoiceKind<Character>> = SettingDeclaration::new(
+pub(crate) static CHARACTER: Setting<ChoiceKind<Character>> = Setting::new(
     spec::CHARACTER,
     text::MSG_CHARACTER,
     ChoiceKind::named(text::MSG_ASHEVILLE_CHARACTER_NAMES),
@@ -96,17 +96,16 @@ pub(crate) static OSCILLATORS: [AshevilleOscillatorSettings; OSCILLATOR_COUNT] =
         (32, Wave::Square, -5, 50),
     ),
 ];
-pub(crate) static NOISE_LEVEL: SettingDeclaration<WholeKind> =
+pub(crate) static NOISE_LEVEL: Setting<WholeKind> =
     declared::percent(spec::NOISE_LEVEL, text::MSG_NOISE_LEVEL, 0);
-pub(crate) static RING: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RING, text::MSG_RING, 0);
-pub(crate) static TUNE_SNAP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::TUNE_SNAP, text::MSG_TUNE_SNAP, FlagKind);
-pub(crate) static DRIFT: SettingDeclaration<WholeKind> =
+pub(crate) static RING: Setting<WholeKind> = declared::percent(spec::RING, text::MSG_RING, 0);
+pub(crate) static TUNE_SNAP: Setting<FlagKind> =
+    Setting::new(spec::TUNE_SNAP, text::MSG_TUNE_SNAP, FlagKind);
+pub(crate) static DRIFT: Setting<WholeKind> =
     declared::percent(spec::DRIFT, text::MSG_DRIFT, STARTING_DRIFT);
-pub(crate) static FEEDBACK_ON: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::FEEDBACK_ON, text::MSG_FEEDBACK_ON, FlagKind);
-pub(crate) static FEEDBACK: SettingDeclaration<WholeKind> =
+pub(crate) static FEEDBACK_ON: Setting<FlagKind> =
+    Setting::new(spec::FEEDBACK_ON, text::MSG_FEEDBACK_ON, FlagKind);
+pub(crate) static FEEDBACK: Setting<WholeKind> =
     declared::percent(spec::FEEDBACK, text::MSG_FEEDBACK, 0);
 
 pub static ASHEVILLE: Part = Part {

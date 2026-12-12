@@ -9,7 +9,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
@@ -190,7 +190,7 @@ fn open_offsets(app: &mut App, generator_ref: &GeneratorRef) {
 fn track_setting_field(
     app: &App,
     generator_ref: &GeneratorRef,
-    setting: &'static SettingDeclaration<TypedTextKind>,
+    setting: &'static Setting<TypedTextKind>,
 ) -> Field {
     let settings = generator_ref.settings(&app.document);
     let track = settings.and_then(|settings| settings.own(setting));

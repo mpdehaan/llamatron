@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::field_builder::{setting_field, TargetContext};

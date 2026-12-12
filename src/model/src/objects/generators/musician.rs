@@ -19,7 +19,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::utils::pairs::put;
 
@@ -103,75 +103,60 @@ pub const SECTION_FORMS: &[&str] = &[
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
 /// The player it is, as written; a rhythm guitarist where left out.
-pub static PLAYER: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    TrackWords::INSTRUMENT,
-    MSG_INSTRUMENT_LABEL,
-    WordListKind::as_written(PLAYERS),
-)
-.defaulting_to(generators::RHYTHM_GUITARIST);
+pub static PLAYER: Setting<WordListKind> =
+    Setting::new(TrackWords::INSTRUMENT, MSG_INSTRUMENT_LABEL, WordListKind::as_written(PLAYERS))
+        .defaulting_to(generators::RHYTHM_GUITARIST);
 /// The track whose tune it hears; left out, none.
-pub static TUNE_FROM: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
+pub static TUNE_FROM: Setting<TypedTextKind> =
+    Setting::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
 /// How busy it plays; as written where left out.
-pub static ACTIVITY: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    generators::ACTIVITY,
-    MSG_ACTIVITY_LABEL,
-    WordListKind::as_written(ACTIVITIES),
-)
-.defaulting_to(generators::AS_WRITTEN);
+pub static ACTIVITY: Setting<WordListKind> =
+    Setting::new(generators::ACTIVITY, MSG_ACTIVITY_LABEL, WordListKind::as_written(ACTIVITIES))
+        .defaulting_to(generators::AS_WRITTEN);
 /// How much louder or softer it plays; neither where left out.
-pub static LOUDNESS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static LOUDNESS: Setting<WholeKind> = Setting::new(
     generators::LOUDNESS,
     MSG_LOUDNESS_LABEL,
     WholeKind::between(-MAX_LOUDNESS, MAX_LOUDNESS),
 )
 .drawn(GAUGE);
 /// How loosely it plays against the beat; not at all where left out.
-pub static LOOSENESS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    generators::LOOSENESS,
-    MSG_LOOSENESS_LABEL,
-    WholeKind::between(0, MAX_LOOSENESS),
-)
-.drawn(GAUGE);
+pub static LOOSENESS: Setting<WholeKind> =
+    Setting::new(generators::LOOSENESS, MSG_LOOSENESS_LABEL, WholeKind::between(0, MAX_LOOSENESS))
+        .drawn(GAUGE);
 /// How it gives way to the tune; left out, as its player does.
-pub static GIVES_WAY: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+pub static GIVES_WAY: Setting<WordListKind> = Setting::optional(
     generators::GIVES_WAY,
     MSG_GIVES_WAY_LABEL,
     WordListKind::as_written(WAYS_OF_GIVING_WAY),
 );
 /// The beats it accents; none where left out.
-pub static ACCENTS: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static ACCENTS: Setting<WordListKind> = Setting::new(
     AccompanimentWords::ACCENTS,
     MSG_ACCENTS_LABEL,
     WordListKind::as_written(ACCENTED_BEATS),
 )
 .defaulting_to(generators::NONE);
 /// How it joins its notes; left out, as its player does.
-pub static NOTES: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
-    SetlistWords::NOTES,
-    MSG_NOTES_LABEL,
-    WordListKind::as_written(NOTE_LENGTHS),
-);
+pub static NOTES: Setting<WordListKind> =
+    Setting::optional(SetlistWords::NOTES, MSG_NOTES_LABEL, WordListKind::as_written(NOTE_LENGTHS));
 /// The range it plays in; as written where left out.
-pub static RANGE: SettingDeclaration<WordListKind> =
-    SettingDeclaration::new(generators::RANGE, MSG_RANGE_LABEL, WordListKind::as_written(RANGES))
+pub static RANGE: Setting<WordListKind> =
+    Setting::new(generators::RANGE, MSG_RANGE_LABEL, WordListKind::as_written(RANGES))
         .defaulting_to(generators::AS_WRITTEN);
 /// Whether and how it plays in each kind of section, by the section's kind; left out, whole in every one.
-pub static BY_SECTION: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
     generators::BY_SECTION,
     MSG_SECTIONS_CAPTION,
     CheckedDataKind::by(Check::MusicianBySection),
 );
 /// Whether it plays in a kind of section; it plays where left out.
-pub static PLAYS: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
+pub static PLAYS: Setting<FlagKind> =
+    Setting::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
 /// How it plays in a kind of section; the whole of its part where left out.
-pub static PLAYED: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    generators::PLAYED,
-    MSG_PLAYED_LABEL,
-    WordListKind::as_written(SECTION_FORMS),
-)
-.defaulting_to(generators::WHOLE);
+pub static PLAYED: Setting<WordListKind> =
+    Setting::new(generators::PLAYED, MSG_PLAYED_LABEL, WordListKind::as_written(SECTION_FORMS))
+        .defaulting_to(generators::WHOLE);
 
 /// The settings of its touch, which a song wizard's player sets over what its type sets, in its page's order.
 pub const TOUCH_SETTINGS: [SettingId; 7] = [

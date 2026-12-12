@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::generators::constants::generators::{
     AS_WRITTEN, BUSY, DOWNBEAT, HIGH, LIGHT, OFFBEATS, OFTEN, VERY_BUSY,
 };

@@ -15,7 +15,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
@@ -39,17 +39,17 @@ pub struct TrackContext<'a> {
     pub song: &'a Song,
 }
 
-pub static MUTE: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
+pub static MUTE: Setting<FlagKind> =
+    Setting::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
-pub static SOLO: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(TrackWords::SOLO, labels::MSG_SOLO_LABEL, FlagKind)
+pub static SOLO: Setting<FlagKind> =
+    Setting::new(TrackWords::SOLO, labels::MSG_SOLO_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
 const DEFAULT_TRANSPOSE: i64 = 0;
 /// How many notes of the scale its notes move; a drum track's never move.
-pub static TRANSPOSE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static TRANSPOSE: Setting<WholeKind> = Setting::new(
     TrackWords::TRANSPOSE,
     labels::MSG_TRANSPOSE_LABEL,
     WholeKind::between(-MAX_TRANSPOSE, MAX_TRANSPOSE),
@@ -58,27 +58,27 @@ pub static TRANSPOSE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .refused_with(errors::ERR_BAD_TRANSPOSE)
 .shown_as(Format::signed());
 /// The lowest octave its notes may reach.
-pub static LOWEST_OCTAVE: SettingDeclaration<WholeKind> =
+pub static LOWEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, MIN_OCTAVE);
 /// The highest octave its notes may reach.
-pub static HIGHEST_OCTAVE: SettingDeclaration<WholeKind> =
+pub static HIGHEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, MAX_OCTAVE);
 /// The CC number each of the pattern editor's CC rows sends on it, blank where a row sends none; left out where no row
 /// sends one.
-pub static CC: SettingDeclaration<SlotListKind> = SettingDeclaration::new(
+pub static CC: Setting<SlotListKind> = Setting::new(
     TrackWords::CC,
     labels::MSG_CC_LANES_TAB,
     SlotListKind::counted((CC_LANES, CC_LANES), MIN_CC_NUMBER, MAX_CC_NUMBER),
 );
 /// The groove it plays with; its scene's or its song's where it is left out.
-pub static GROOVE: SettingDeclaration<CheckedKind<GrooveChoice>> = SettingDeclaration::optional(
+pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     TrackWords::GROOVE,
     labels::MSG_GROOVE_LABEL,
     CheckedKind::by(Check::GrooveChoice),
 )
 .drawn(ControlKind::Chosen);
 /// What a step with no velocity typed plays at; its instrument's where it is left out.
-pub static DEFAULT_VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
     TrackWords::DEFAULT_VELOCITY,
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
@@ -86,16 +86,13 @@ pub static DEFAULT_VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration:
 .refused_with(errors::ERR_BAD_DEFAULT_VELOCITY);
 const DEFAULT_TRACK_ACCENT: i64 = 15;
 /// What an accented step adds, on top of its instrument's.
-pub static ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    TrackWords::ACCENT,
-    labels::MSG_ACCENT_LABEL,
-    WholeKind::between(0, MAX_VELOCITY),
-)
-.defaulting_to(DEFAULT_TRACK_ACCENT)
-.refused_with(errors::ERR_BAD_ACCENT)
-.shown_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
+pub static ACCENT: Setting<WholeKind> =
+    Setting::new(TrackWords::ACCENT, labels::MSG_ACCENT_LABEL, WholeKind::between(0, MAX_VELOCITY))
+        .defaulting_to(DEFAULT_TRACK_ACCENT)
+        .refused_with(errors::ERR_BAD_ACCENT)
+        .shown_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
 /// How loud it plays, a percentage of its clips' loudness.
-pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static VELOCITY: Setting<WholeKind> = Setting::new(
     TrackWords::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
     WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
@@ -103,14 +100,14 @@ pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .defaulting_to(UNCHANGED_PERCENT)
 .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The chains and generators it runs, by their names.
-pub static CHAINS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
+pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     TrackWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
     CheckedKind::by(Check::ChainNames),
 )
 .drawn(ControlKind::OwnEditor);
 /// The settings of the generators built into it, by kind, kept as their data.
-pub static BUILT_IN: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     TrackWords::BUILT_IN,
     labels::MSG_BUILT_INS_LABEL,
     CheckedDataKind::by(Check::BuiltIns),
@@ -122,8 +119,8 @@ pub(crate) const fn octave(
     name: &'static str,
     label: &'static str,
     left_out: i64,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
+) -> Setting<WholeKind> {
+    Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
         .defaulting_to(left_out)
         .shown_as(Format::octave())
 }

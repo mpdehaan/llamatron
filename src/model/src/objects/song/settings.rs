@@ -13,7 +13,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
@@ -40,23 +40,20 @@ pub struct SongContext<'a> {
 }
 
 /// Its beats a minute, any number a file writes; a page steps it between the tempos it offers.
-pub static TEMPO: SettingDeclaration<CheckedKind<Rational>> = SettingDeclaration::new(
-    SongWords::TEMPO,
-    labels::MSG_TEMPO_LABEL,
-    CheckedKind::by(Check::Number),
-)
-.defaulting_to(|| Rational::whole(DEFAULT_TEMPO.into()))
-.drawn(ControlKind::Stepped)
-.shown_as(Format::filled(marks::MSG_TEMPO_SHOWN, fill::TEMPO));
+pub static TEMPO: Setting<CheckedKind<Rational>> =
+    Setting::new(SongWords::TEMPO, labels::MSG_TEMPO_LABEL, CheckedKind::by(Check::Number))
+        .defaulting_to(|| Rational::whole(DEFAULT_TEMPO.into()))
+        .drawn(ControlKind::Stepped)
+        .shown_as(Format::filled(marks::MSG_TEMPO_SHOWN, fill::TEMPO));
 /// The scale it plays in; none where it is left out.
-pub static SCALE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
     SongWords::SCALE,
     labels::MSG_SCALE_LABEL,
     CheckedKind::by(Check::SongScaleName),
 )
 .drawn(ControlKind::Chosen);
 /// The groove it plays with; no groove where it is left out.
-pub static GROOVE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::new(
+pub static GROOVE: Setting<CheckedKind<String>> = Setting::new(
     SongWords::GROOVE,
     labels::MSG_GROOVE_LABEL,
     CheckedKind::by(Check::SongGrooveName),
@@ -64,50 +61,48 @@ pub static GROOVE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration:
 .defaulting_to(|| GrooveWords::NO_GROOVE.to_string())
 .drawn(ControlKind::Chosen);
 /// Its genre, as the program writes it; stored with its subgenre, which stays only where it belongs to the genre.
-pub static GENRE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
+pub static GENRE: Setting<TypedTextKind> =
+    Setting::optional(SongWords::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// Its subgenre, one of its genre's.
-pub static SUBGENRE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(SongWords::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
+pub static SUBGENRE: Setting<TypedTextKind> =
+    Setting::optional(SongWords::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// When an edit made while it plays is heard; at the next bar where it is left out.
-pub static LIVE_RESPONSIVENESS: SettingDeclaration<ChoiceKind<LiveResponsiveness>> =
-    SettingDeclaration::new(
-        SongWords::LIVE_RESPONSIVENESS,
-        labels::MSG_LIVE_RESPONSIVENESS_LABEL,
-        ChoiceKind::named(LIVE_RESPONSIVENESS_NAMES),
-    )
-    .defaulting_to(LiveResponsiveness::NextBar)
-    .refused_with(errors::ERR_BAD_LIVE_RESPONSIVENESS);
+pub static LIVE_RESPONSIVENESS: Setting<ChoiceKind<LiveResponsiveness>> = Setting::new(
+    SongWords::LIVE_RESPONSIVENESS,
+    labels::MSG_LIVE_RESPONSIVENESS_LABEL,
+    ChoiceKind::named(LIVE_RESPONSIVENESS_NAMES),
+)
+.defaulting_to(LiveResponsiveness::NextBar)
+.refused_with(errors::ERR_BAD_LIVE_RESPONSIVENESS);
 /// The visualizer Arrange shows for it; the set's where it is left out.
-pub static VISUALIZER: SettingDeclaration<ChoiceKind<Visualizer>> = SettingDeclaration::optional(
+pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
     SongWords::VISUALIZER,
     labels::MSG_VISUALIZER_LABEL,
     ChoiceKind::named(VISUALIZER_NAMES),
 );
 /// The track whose instrument plays the notes a page previews; the page chooses where it is left out.
-pub static PREVIEW_INSTRUMENT: SettingDeclaration<CheckedKind<String>> =
-    SettingDeclaration::optional(
-        SongWords::PREVIEW_INSTRUMENT,
-        labels::MSG_PREVIEW_INSTRUMENT_LABEL,
-        CheckedKind::by(Check::PreviewInstrument),
-    )
-    .drawn(ControlKind::Chosen);
+pub static PREVIEW_INSTRUMENT: Setting<CheckedKind<String>> = Setting::optional(
+    SongWords::PREVIEW_INSTRUMENT,
+    labels::MSG_PREVIEW_INSTRUMENT_LABEL,
+    CheckedKind::by(Check::PreviewInstrument),
+)
+.drawn(ControlKind::Chosen);
 /// The choices the song wizard made it with, kept as their data.
-pub static WIZARD: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static WIZARD: Setting<CheckedDataKind> = Setting::optional(
     SongWords::WIZARD,
     labels::MSG_WIZARD_CHOICES_LABEL,
     CheckedDataKind::by(Check::WizardChoices),
 );
 /// Its submixers, kept as their data.
-pub static MIXERS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static MIXERS: Setting<CheckedDataKind> = Setting::optional(
     SongWords::MIXERS,
     labels::MSG_MIXERS_LABEL,
     CheckedDataKind::by(Check::Mixers),
 );
 /// Its master mixer, kept as its data.
-pub static MASTER: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static MASTER: Setting<CheckedDataKind> = Setting::optional(
     SongWords::MASTER,
     labels::MSG_MASTER_LABEL,
     CheckedDataKind::by(Check::Mixer),

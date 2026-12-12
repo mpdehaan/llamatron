@@ -10,7 +10,7 @@ use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::refusal::RefusalWithNearest;
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ListedNumber {

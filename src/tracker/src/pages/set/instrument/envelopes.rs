@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Envelopes tab.
 
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};

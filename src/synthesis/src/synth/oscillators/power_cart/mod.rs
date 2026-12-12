@@ -12,7 +12,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, synths};
 
@@ -31,44 +31,36 @@ const SLOWEST_PACE: i64 = 8;
 const LARGEST_STEP: i64 = 7;
 const STARTING_STEP: i64 = 3;
 
-pub(crate) static VOICE: SettingDeclaration<ChoiceKind<CartChannel>> = SettingDeclaration::new(
-    spec::CHIP_VOICE,
-    text::MSG_VOICE,
-    ChoiceKind::named(text::MSG_VOICE_NAMES),
-)
-.defaulting_to(CartChannel::Pulse);
-pub(crate) static PACE: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static VOICE: Setting<ChoiceKind<CartChannel>> =
+    Setting::new(spec::CHIP_VOICE, text::MSG_VOICE, ChoiceKind::named(text::MSG_VOICE_NAMES))
+        .defaulting_to(CartChannel::Pulse);
+pub(crate) static PACE: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_PACE,
     synth_text::MSG_PACE,
     (0, SLOWEST_PACE),
     marks::MSG_PACE_SHOWN,
 )
 .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
-pub(crate) static DIRECTION: SettingDeclaration<ChoiceKind<SweepDirection>> =
-    SettingDeclaration::new(
-        spec::SWEEP_DIRECTION,
-        text::MSG_DIRECTION,
-        ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
-    )
-    .defaulting_to(SweepDirection::Down);
-pub(crate) static STEP: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static DIRECTION: Setting<ChoiceKind<SweepDirection>> = Setting::new(
+    spec::SWEEP_DIRECTION,
+    text::MSG_DIRECTION,
+    ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
+)
+.defaulting_to(SweepDirection::Down);
+pub(crate) static STEP: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_STEP,
     text::MSG_STEP,
     (1, LARGEST_STEP),
     synths::MSG_NUMBER_SHOWN,
 )
 .defaulting_to(STARTING_STEP);
-pub(crate) static CHANNEL: SettingDeclaration<ChoiceKind<Channel>> = SettingDeclaration::new(
-    spec::CHANNEL,
-    text::MSG_CHANNEL,
-    ChoiceKind::named(text::MSG_CHANNEL_NAMES),
-)
-.defaulting_to(Channel::First);
-pub(crate) static CHIP_TUNING: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::CHIP_TUNING, text::MSG_CHIP_TUNING, FlagKind).defaulting_to(true);
-pub(crate) static CONSOLE_TONE: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE, FlagKind)
-        .defaulting_to(true);
+pub(crate) static CHANNEL: Setting<ChoiceKind<Channel>> =
+    Setting::new(spec::CHANNEL, text::MSG_CHANNEL, ChoiceKind::named(text::MSG_CHANNEL_NAMES))
+        .defaulting_to(Channel::First);
+pub(crate) static CHIP_TUNING: Setting<FlagKind> =
+    Setting::new(spec::CHIP_TUNING, text::MSG_CHIP_TUNING, FlagKind).defaulting_to(true);
+pub(crate) static CONSOLE_TONE: Setting<FlagKind> =
+    Setting::new(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE, FlagKind).defaulting_to(true);
 
 pub(crate) static POWER_CART: Part = Part {
     name: spec::POWER_CART,

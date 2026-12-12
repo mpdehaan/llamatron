@@ -23,7 +23,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 
 pub use self::kind::{SoundPartKind, SynthSoundKind};
@@ -139,7 +139,7 @@ impl SynthSound {
     }
 
     /// The declaration of one of its parts or lists, by its word.
-    fn part_setting(word: &str) -> Option<&'static SettingDeclaration<SoundPartKind>> {
+    fn part_setting(word: &str) -> Option<&'static Setting<SoundPartKind>> {
         PARTS.iter().copied().find(|part| part.name() == word)
     }
 
@@ -309,17 +309,13 @@ impl SynthSound {
 
     /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in
     /// its place switches it off, as the low-pass gate does.
-    pub(crate) fn connection_off(&self, connection: &SettingDeclaration<FlagKind>) -> bool {
+    pub(crate) fn connection_off(&self, connection: &Setting<FlagKind>) -> bool {
         let unhooked = || VOICE_PARTS.iter().any(|part| self.part_unhooks(part, connection));
         self.own(connection).unwrap_or_else(unhooked)
     }
 
     /// Whether a part's type switches a connection off.
-    pub(crate) fn part_unhooks(
-        &self,
-        part: &str,
-        connection: &SettingDeclaration<FlagKind>,
-    ) -> bool {
+    pub(crate) fn part_unhooks(&self, part: &str, connection: &Setting<FlagKind>) -> bool {
         let unhooks = |described: &Part| described.unhooks.contains(&connection.id());
         component(part, &self.part_type(part))
             .and_then(|component| component.part())
@@ -356,7 +352,7 @@ impl HasSettings for SynthSound {
     }
 
     /// What plays: its own value, else that of the sound it stands on, else the key's default.
-    fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+    fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         let start = || self.starts()?.own(setting);
         self.own(setting).or_else(start).unwrap_or_else(|| setting.default_value())
     }

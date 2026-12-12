@@ -19,7 +19,7 @@ use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::row::{CellLine, Readout, SettingRow};
-use crate::editing::setting_declaration::{SettingDeclaration, SettingId};
+use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::shown::{LeftOutText, LockRule, Visibility};
 use crate::editing::tab::Tab;
@@ -32,19 +32,19 @@ pub trait HasSettings: Clone + 'static {
     fn settings_mut(&mut self) -> &mut Settings;
 
     /// What plays: its own value, else the key's start.
-    fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+    fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         self.settings().get(setting)
     }
 
     /// The value the object holds; None where it leaves the setting out.
-    fn own<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> Option<K::Value> {
+    fn own<K: ValueKind>(&self, setting: &Setting<K>) -> Option<K::Value> {
         self.settings().own(setting)
     }
 
     /// Stores a value the key takes, None taking the setting out; otherwise the key's refusal.
     fn set<K: ValueKind>(
         &mut self,
-        setting: &SettingDeclaration<K>,
+        setting: &Setting<K>,
         value: Option<K::Value>,
     ) -> Result<(), Refusal> {
         self.settings_mut().set(setting, value)
@@ -54,7 +54,7 @@ pub trait HasSettings: Clone + 'static {
     /// otherwise the key's refusal of the changed value.
     fn change<K: ValueKind>(
         &mut self,
-        setting: &SettingDeclaration<K>,
+        setting: &Setting<K>,
         change: impl FnOnce(K::Value) -> K::Value,
     ) -> Result<(), Refusal> {
         match self.own(setting) {
@@ -123,13 +123,13 @@ pub struct ObjectSetting<O, C = ()> {
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
-    pub fn of<K: ValueKind>(setting: &'static SettingDeclaration<K>) -> ObjectSetting<O, C> {
+    pub fn of<K: ValueKind>(setting: &'static Setting<K>) -> ObjectSetting<O, C> {
         ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
     }
 
     /// A key whose value is stored through a method of the object that does more than store it.
     pub fn through<K: ValueKind>(
-        setting: &'static SettingDeclaration<K>,
+        setting: &'static Setting<K>,
         set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + Clone + 'static,
     ) -> ObjectSetting<O, C> {
         ObjectSetting {
@@ -165,7 +165,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// A key whose value the object reads and stores its own way, such as a switch shown the other way round from how
     /// it is stored.
     pub fn with_access<K: ValueKind>(
-        setting: &'static SettingDeclaration<K>,
+        setting: &'static Setting<K>,
         value: impl Fn() -> ValueAccess<O> + 'static,
     ) -> ObjectSetting<O, C> {
         ObjectSetting { value: Box::new(value), ..ObjectSetting::of(setting) }
@@ -173,10 +173,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 
     /// The entry of one place of a list setting, counted from 0, reading and storing that place alone, such as one of a
     /// drum's knobs or a track's CC lanes.
-    pub fn place<K: NumberList>(
-        setting: &'static SettingDeclaration<K>,
-        place: usize,
-    ) -> ObjectSetting<O, C> {
+    pub fn place<K: NumberList>(setting: &'static Setting<K>, place: usize) -> ObjectSetting<O, C> {
         ObjectSetting {
             id: setting.id().at(place),
             value: Box::new(move || place_value(setting, place)),
@@ -337,7 +334,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 /// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
 /// the key is optional.
 fn key_value<O: HasSettings, K: ValueKind>(
-    setting: &'static SettingDeclaration<K>,
+    setting: &'static Setting<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
 ) -> ValueAccess<O> {
     let own = move |object: &O| plain_of(setting, object.own(setting));
@@ -354,7 +351,7 @@ fn key_value<O: HasSettings, K: ValueKind>(
 /// One place of a list setting's value, read and stored through the object's store: storing it keeps the list's other
 /// places, and nothing puts the place back to its default.
 fn place_value<O: HasSettings, K: NumberList>(
-    setting: &'static SettingDeclaration<K>,
+    setting: &'static Setting<K>,
     place: usize,
 ) -> ValueAccess<O> {
     let kind = setting.kind();
@@ -369,13 +366,13 @@ fn place_value<O: HasSettings, K: NumberList>(
     ValueAccess::of(own, store, played)
 }
 
-fn plain_of<K: ValueKind>(setting: &SettingDeclaration<K>, value: Option<K::Value>) -> PlainValue {
+fn plain_of<K: ValueKind>(setting: &Setting<K>, value: Option<K::Value>) -> PlainValue {
     value.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
 
 /// The typed value a plain value stands for, None for nothing; refused where it is of another kind.
 fn typed_value<K: ValueKind>(
-    setting: &SettingDeclaration<K>,
+    setting: &Setting<K>,
     plain: &PlainValue,
 ) -> Result<Option<K::Value>, Refusal> {
     if *plain == PlainValue::Nothing {
@@ -386,10 +383,7 @@ fn typed_value<K: ValueKind>(
 
 /// A setting's value as the data writes it, where the object holds one the key takes; left out where it is what plays
 /// with the setting left out, unless the key is optional and plays nothing of its own when left out.
-fn written_value<K: ValueKind>(
-    settings: &Settings,
-    setting: &SettingDeclaration<K>,
-) -> Option<Data> {
+fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Option<Data> {
     let held = settings.held(setting.name())?;
     let own = setting.taken(held).ok()?;
     (setting.is_optional() || own != settings.start(setting)).then(|| held.clone())
@@ -566,13 +560,13 @@ mod tests {
     }
     use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME};
 
-    static LEVEL: SettingDeclaration<WholeKind> =
-        SettingDeclaration::new(LEVEL_NAME, LEVEL_LABEL, WholeKind::between(0, LEVEL_HIGHEST))
+    static LEVEL: Setting<WholeKind> =
+        Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeKind::between(0, LEVEL_HIGHEST))
             .defaulting_to(LEVEL_START)
             .refused_with(REFUSED_LEVEL);
-    static ON: SettingDeclaration<FlagKind> = SettingDeclaration::new(ON_NAME, ON_LABEL, FlagKind);
-    static DEPTH: SettingDeclaration<WholeKind> =
-        SettingDeclaration::optional(DEPTH_NAME, DEPTH_LABEL, WholeKind::between(0, LEVEL_HIGHEST));
+    static ON: Setting<FlagKind> = Setting::new(ON_NAME, ON_LABEL, FlagKind);
+    static DEPTH: Setting<WholeKind> =
+        Setting::optional(DEPTH_NAME, DEPTH_LABEL, WholeKind::between(0, LEVEL_HIGHEST));
 
     /// A made-up object with a level, a switch, and a depth that plays nothing when left out, shown only while it is
     /// on; it writes its depth first and shows it last.
@@ -756,12 +750,9 @@ mod tests {
     #[test]
     fn a_place_of_a_list_stores_that_place_alone_under_its_own_label_and_refuses_past_its_limits() {
         const COUNT: usize = 3;
-        static LEVELS: SettingDeclaration<WholeListKind> = SettingDeclaration::new(
-            LEVEL_NAME,
-            LEVEL_LABEL,
-            WholeListKind::of(COUNT, 0, LEVEL_HIGHEST),
-        )
-        .defaulting_to(&[LEVEL_START; COUNT]);
+        static LEVELS: Setting<WholeListKind> =
+            Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeListKind::of(COUNT, 0, LEVEL_HIGHEST))
+                .defaulting_to(&[LEVEL_START; COUNT]);
         let second =
             ObjectSetting::<LevelAndDepthPanel>::place(&LEVELS, 1).labeled(DEPTH_LABEL).row();
         assert_eq!(second.label, DEPTH_LABEL);
@@ -776,7 +767,7 @@ mod tests {
     #[test]
     fn a_place_of_a_slot_list_stores_that_slot_alone_and_clearing_it_leaves_it_blank() {
         const COUNT: usize = 3;
-        static SLOTS: SettingDeclaration<SlotListKind> = SettingDeclaration::new(
+        static SLOTS: Setting<SlotListKind> = Setting::new(
             LEVEL_NAME,
             LEVEL_LABEL,
             SlotListKind::counted((COUNT, COUNT), 0, LEVEL_HIGHEST),

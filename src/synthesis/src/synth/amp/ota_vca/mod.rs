@@ -7,7 +7,7 @@
 pub(crate) mod text;
 
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use crate::constants::spec;
 use crate::synth::text as synth_text;
@@ -17,9 +17,9 @@ use crate::{declared, MatrixOffers, Part};
 const STARTING_RESPONSE: i64 = 60;
 const STARTING_DRIVE: i64 = 10;
 
-pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
+pub(crate) static RESPONSE: Setting<WholeKind> =
     declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
-pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: Setting<WholeKind> =
     declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, STARTING_DRIVE);
 
 pub(crate) static OTA: Part = Part {

@@ -18,7 +18,7 @@ use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
@@ -65,42 +65,39 @@ static BARS_ZONES: [Zone; 2] = [
     Zone::from(MIN_RAMP_BARS + 1, marks::MSG_RAMP_BARS_SHOWN),
 ];
 
-pub static NAME: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
+pub static NAME: Setting<TypedTextKind> =
+    Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
         .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
-pub static SECTION: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+pub static SECTION: Setting<WordListKind> = Setting::optional(
     SceneWords::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
     WordListKind::as_written(SECTION_KINDS),
 )
 .refused_with(errors::ERR_BAD_SECTION);
-pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static REPEAT: Setting<WholeKind> = Setting::new(
     SceneWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
     WholeKind::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
 )
 .defaulting_to(DEFAULT_REPEAT)
 .refused_with(errors::ERR_BAD_REPEAT);
-pub static LAUNCH_TOGETHER: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    SceneWords::LAUNCH_TOGETHER,
-    labels::MSG_LAUNCH_TOGETHER_LABEL,
-    FlagKind,
-)
-.defaulting_to(true)
-.refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
-pub static SCALE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static LAUNCH_TOGETHER: Setting<FlagKind> =
+    Setting::new(SceneWords::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, FlagKind)
+        .defaulting_to(true)
+        .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
+pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
     SceneWords::SCALE,
     labels::MSG_SCALE_LABEL,
     CheckedKind::by(Check::SceneScaleName),
 )
 .drawn(ControlKind::Picked);
-pub static GROOVE: SettingDeclaration<CheckedKind<GrooveChoice>> = SettingDeclaration::optional(
+pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     SceneWords::GROOVE,
     labels::MSG_GROOVE_LABEL,
     CheckedKind::by(Check::GrooveChoice),
 )
 .drawn(ControlKind::Chosen);
-pub static TEMPO: SettingDeclaration<ExactKind> = tempo(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL);
+pub static TEMPO: Setting<ExactKind> = tempo(SceneWords::TEMPO, labels::MSG_TEMPO_LABEL);
 pub static TEMPO_IN: RampSettings<ExactKind> = RampSettings {
     start: tempo(SceneWords::TEMPO_IN_START, labels::MSG_TEMPO_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
@@ -115,26 +112,22 @@ pub static TEMPO_OUT: RampSettings<ExactKind> = RampSettings {
         .short(labels::MSG_END_RAMP_PART),
     over: bars(SceneWords::TEMPO_OUT_OVER, labels::MSG_TEMPO_OUT_OVER_LABEL),
 };
-pub static RESET_DRAWS: SettingDeclaration<CheckedKind<Vec<String>>> =
-    SettingDeclaration::optional(
-        SceneWords::RESET_DRAWS,
-        labels::MSG_RESET_DRAWS_TAB,
-        CheckedKind::by(Check::ResetDraws),
-    )
-    .drawn(ControlKind::MultiPicker);
-pub static CHAINS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
+pub static RESET_DRAWS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
+    SceneWords::RESET_DRAWS,
+    labels::MSG_RESET_DRAWS_TAB,
+    CheckedKind::by(Check::ResetDraws),
+)
+.drawn(ControlKind::MultiPicker);
+pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     SceneWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
     CheckedKind::by(Check::ChainNames),
 )
 .drawn(ControlKind::OwnEditor);
-pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
-    TrackWords::VELOCITY,
-    labels::MSG_VELOCITY_PERCENT_LABEL,
-    VELOCITY_PERCENT,
-)
-.resting(UNCHANGED_PERCENT)
-.shown_as(PERCENT_SHOWN);
+pub static VELOCITY: Setting<WholeKind> =
+    Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, VELOCITY_PERCENT)
+        .resting(UNCHANGED_PERCENT)
+        .shown_as(PERCENT_SHOWN);
 pub static VELOCITY_IN: RampSettings<WholeKind> = RampSettings {
     start: velocity(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
@@ -170,24 +163,24 @@ pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
 
 /// A tempo as a percentage, the scene's of its song's and a ramp's of the scene's, unchanged while it is left out and
 /// shown with the tempo it comes to.
-const fn tempo(name: &'static str, label: &'static str) -> SettingDeclaration<ExactKind> {
-    SettingDeclaration::optional(name, label, TEMPO_PERCENT)
+const fn tempo(name: &'static str, label: &'static str) -> Setting<ExactKind> {
+    Setting::optional(name, label, TEMPO_PERCENT)
         .refused_with(errors::ERR_BAD_TEMPO_PERCENT)
         .resting(UNCHANGED_PERCENT)
         .shown_as(TEMPO_SHOWN)
 }
 
 /// The bars a ramp takes.
-const fn bars(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::optional(name, label, RAMP_BARS)
+const fn bars(name: &'static str, label: &'static str) -> Setting<WholeKind> {
+    Setting::optional(name, label, RAMP_BARS)
         .refused_with(errors::ERR_BAD_RAMP_BARS)
         .short(labels::MSG_OVER_RAMP_PART)
         .shown_as(Format::zoned(&BARS_ZONES, fill::BARS))
 }
 
 /// A part of a velocity ramp, as a percentage of the scene's loudness, unchanged while it is left out.
-const fn velocity(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::optional(name, label, VELOCITY_PERCENT)
+const fn velocity(name: &'static str, label: &'static str) -> Setting<WholeKind> {
+    Setting::optional(name, label, VELOCITY_PERCENT)
         .resting(UNCHANGED_PERCENT)
         .shown_as(PERCENT_SHOWN)
 }

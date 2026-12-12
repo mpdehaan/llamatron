@@ -9,7 +9,7 @@ use llamatron_core::editing::described::ObjectSetting;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::synths;
 
@@ -23,8 +23,8 @@ use crate::synth::{amp, envelopes, filters, oscillators};
 pub const NOT_A_NAME: char = '(';
 
 /// A part's type, one row for each part of the voice.
-static PART_TYPE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::new(spec::TYPE, synths::MSG_PART_TYPE_LABEL, TypedTextKind);
+static PART_TYPE: Setting<TypedTextKind> =
+    Setting::new(spec::TYPE, synths::MSG_PART_TYPE_LABEL, TypedTextKind);
 
 /// The types a part of a voice offers behind oscillators of a range, each its name and its name on the picker, from its
 /// kind's registry: Env 1, which opens a synth's Amp and so ends its notes, is off only behind a drum's, whose hits

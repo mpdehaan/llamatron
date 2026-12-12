@@ -8,7 +8,7 @@
 use crate::data::Data;
 use crate::editing::kind::ValueKind;
 use crate::editing::refusal::Refusal;
-use crate::editing::setting_declaration::SettingDeclaration;
+use crate::editing::setting::Setting;
 
 /// The values an object is set to, each under its key's word in the file, as the set's data writes it, in the order
 /// they were read and set; and the values it stands on, which play where it leaves a setting out.
@@ -56,17 +56,17 @@ impl Settings {
     }
 
     /// The value the object is set to; None where the setting is left out, or set to what its key does not take.
-    pub(crate) fn own<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> Option<K::Value> {
+    pub(crate) fn own<K: ValueKind>(&self, setting: &Setting<K>) -> Option<K::Value> {
         setting.taken(self.held(setting.name())?).ok()
     }
 
     /// What plays: the value the object is set to, else its start.
-    pub fn get<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+    pub fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         self.own(setting).unwrap_or_else(|| self.start(setting))
     }
 
     /// What plays where the setting is left out: the value the store stands on, else the key's default.
-    pub(crate) fn start<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+    pub(crate) fn start<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         let given = self.starts.iter().find(|(name, _)| *name == setting.name());
         let taken = given.and_then(|(_, data)| setting.taken(data).ok());
         taken.unwrap_or_else(|| setting.default_value())
@@ -76,7 +76,7 @@ impl Settings {
     /// setting out.
     pub fn set<K: ValueKind>(
         &mut self,
-        setting: &SettingDeclaration<K>,
+        setting: &Setting<K>,
         value: Option<K::Value>,
     ) -> Result<(), Refusal> {
         let checked = value.map(|value| setting.checked(&value)).transpose()?;
@@ -123,8 +123,8 @@ mod tests {
     }
     use test_names::{DEPTH_NAME, LEVEL_NAME};
 
-    static LEVEL: SettingDeclaration<WholeKind> =
-        SettingDeclaration::new(LEVEL_NAME, LEVEL_NAME, WholeKind::between(0, LEVEL_HIGHEST))
+    static LEVEL: Setting<WholeKind> =
+        Setting::new(LEVEL_NAME, LEVEL_NAME, WholeKind::between(0, LEVEL_HIGHEST))
             .defaulting_to(LEVEL_DEFAULT);
 
     fn names() -> impl Iterator<Item = &'static str> {

@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::labels;
 
@@ -15,10 +15,10 @@ use crate::file::constants::file_format::{FileLayout, KeyswitchWords};
 use crate::objects::named_keyswitch::NamedKeyswitch;
 
 /// The keyswitch's name; its slot's number shows where it is left out.
-pub static NAME: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(FileLayout::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
+pub static NAME: Setting<TypedTextKind> =
+    Setting::optional(FileLayout::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
 /// The MIDI note sent to switch to it; none is sent where it is left out.
-pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static NOTE: Setting<WholeKind> = Setting::optional(
     KeyswitchWords::NOTE,
     labels::MSG_KEYSWITCH_NOTE_LABEL,
     WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER),

@@ -11,7 +11,7 @@ use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 /// The words offered, in their order: each shown by the name beside it, in a table written out or one its owner builds
 /// once, or each shown as written.

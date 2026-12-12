@@ -14,7 +14,7 @@ pub(crate) mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::step::ListedNumber;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
 pub(crate) use self::settings::CutFilterEffect;
@@ -39,15 +39,15 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_FREQ: Setting<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
-pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_SLOPE: Setting<ListedNumber> =
     declared::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(LOW_SLOPE_START)
         .short(shared::MSG_SLOPE_SHOWN);
-pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_FREQ: Setting<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
-pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_SLOPE: Setting<ListedNumber> =
     declared::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(HIGH_SLOPE_START)
         .short(shared::MSG_SLOPE_SHOWN);

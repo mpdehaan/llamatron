@@ -12,7 +12,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Zone;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
@@ -54,44 +54,37 @@ static ATTACK_ZONES: [Zone; 3] = [
     Zone::from(SLOW_FROM, text::MSG_SLOW),
 ];
 
-pub(crate) static MODE: SettingDeclaration<ChoiceKind<GlitchDrumMode>> = SettingDeclaration::new(
-    spec::MODE,
-    synth_text::MSG_MODE,
-    ChoiceKind::named(text::MSG_MODE_NAMES),
-)
-.defaulting_to(GlitchDrumMode::Bent);
-pub(crate) static SOURCE: SettingDeclaration<ChoiceKind<WaveSource>> = SettingDeclaration::new(
-    spec::SOURCE,
-    text::MSG_SOURCE,
-    ChoiceKind::named(text::MSG_SOURCE_NAMES),
-)
-.defaulting_to(WaveSource::Waves);
-pub(crate) static HARMONICS: SettingDeclaration<WholeKind> =
+pub(crate) static MODE: Setting<ChoiceKind<GlitchDrumMode>> =
+    Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
+        .defaulting_to(GlitchDrumMode::Bent);
+pub(crate) static SOURCE: Setting<ChoiceKind<WaveSource>> =
+    Setting::new(spec::SOURCE, text::MSG_SOURCE, ChoiceKind::named(text::MSG_SOURCE_NAMES))
+        .defaulting_to(WaveSource::Waves);
+pub(crate) static HARMONICS: Setting<WholeKind> =
     declared::percent(spec::HARMONICS, text::MSG_HARMONICS, STARTING_HARMONICS);
-pub(crate) static SPREAD: SettingDeclaration<WholeKind> =
+pub(crate) static SPREAD: Setting<WholeKind> =
     declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, 0);
-pub(crate) static MORPH: SettingDeclaration<WholeKind> =
-    declared::percent(spec::MORPH, text::MSG_MORPH, 0);
-pub(crate) static FOLD: SettingDeclaration<WholeKind> =
+pub(crate) static MORPH: Setting<WholeKind> = declared::percent(spec::MORPH, text::MSG_MORPH, 0);
+pub(crate) static FOLD: Setting<WholeKind> =
     declared::percent(spec::FOLD, text::MSG_FOLD, STARTING_FOLD);
-pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
+pub(crate) static ATTACK: Setting<WholeKind> =
     declared::zoned(spec::ATTACK, synth_text::MSG_ATTACK, FULL_PERCENT, &ATTACK_ZONES)
         .defaulting_to(STARTING_ATTACK);
-pub(crate) static HOLD: SettingDeclaration<WholeKind> =
+pub(crate) static HOLD: Setting<WholeKind> =
     declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD_MS))
         .defaulting_to(STARTING_HOLD_MS);
-pub(crate) static DECAY: SettingDeclaration<WholeKind> = declared::milliseconds(
+pub(crate) static DECAY: Setting<WholeKind> = declared::milliseconds(
     spec::DECAY,
     synth_text::MSG_DECAY,
     (SHORTEST_DECAY_MS, LONGEST_DECAY_MS),
 )
 .defaulting_to(STARTING_DECAY_MS);
-pub(crate) static CURVE: SettingDeclaration<WholeKind> =
+pub(crate) static CURVE: Setting<WholeKind> =
     declared::percent(spec::CURVE, text::MSG_CURVE, STARTING_CURVE);
-pub(crate) static BEND: SettingDeclaration<WholeKind> =
+pub(crate) static BEND: Setting<WholeKind> =
     declared::bounded(spec::BEND, text::MSG_BEND, (0, MOST_BEND), text::MSG_SEMITONES)
         .defaulting_to(STARTING_BEND);
-pub(crate) static BEND_TIME: SettingDeclaration<WholeKind> = declared::milliseconds(
+pub(crate) static BEND_TIME: Setting<WholeKind> = declared::milliseconds(
     spec::BEND_TIME,
     text::MSG_BEND_TIME,
     (SHORTEST_BEND_MS, LONGEST_BEND_MS),

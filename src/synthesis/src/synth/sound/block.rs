@@ -13,7 +13,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -24,12 +24,11 @@ use crate::constants::spec;
 use crate::effects::{self, text::MSG_EFFECT_BLOCK_LABEL, EMPTY, REGISTRY};
 
 /// The effect the block holds, by its word; the empty block's where it names none.
-pub static EFFECT: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::new(spec::EFFECT, MSG_EFFECT_BLOCK_LABEL, TypedTextKind)
-        .defaulting_to(EMPTY);
+pub static EFFECT: Setting<TypedTextKind> =
+    Setting::new(spec::EFFECT, MSG_EFFECT_BLOCK_LABEL, TypedTextKind).defaulting_to(EMPTY);
 /// Whether the block is passed by, its effect silent.
-pub static BYPASS: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::BYPASS, synths::MSG_BYPASS_LABEL, FlagKind);
+pub static BYPASS: Setting<FlagKind> =
+    Setting::new(spec::BYPASS, synths::MSG_BYPASS_LABEL, FlagKind);
 
 /// One effect block: its Effect and Bypass, and its effect's settings, in the order its data wrote them.
 #[derive(Clone, Debug, PartialEq)]

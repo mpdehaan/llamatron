@@ -13,7 +13,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
@@ -29,62 +29,56 @@ use crate::writing::section_drums::DrumShape;
 use crate::writing::subgenre_entry;
 
 /// The kind of section.
-pub(crate) static KIND: SettingDeclaration<ChoiceKind<SectionKind>> =
-    SettingDeclaration::new(ChoiceWord::KIND, labels::MSG_KIND_LABEL, ChoiceKind::as_written());
+pub(crate) static KIND: Setting<ChoiceKind<SectionKind>> =
+    Setting::new(ChoiceWord::KIND, labels::MSG_KIND_LABEL, ChoiceKind::as_written());
 /// How many bars a section lasts where nothing says otherwise: a phrase of eight.
 const USUAL_BARS: i64 = 8;
 /// How many bars the section lasts.
-pub(crate) static BARS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub(crate) static BARS: Setting<WholeKind> = Setting::new(
     ChoiceWord::BARS,
     labels::MSG_WIZARD_BARS_LABEL,
     WholeKind::between(FEWEST_BARS as i64, MOST_BARS as i64),
 )
 .defaulting_to(USUAL_BARS);
 /// The section's Energy; the arc's where it is left out.
-pub(crate) static ENERGY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub(crate) static ENERGY: Setting<WholeKind> = Setting::optional(
     ChoiceWord::ENERGY,
     labels::MSG_WIZARD_ENERGY_LABEL,
     WholeKind::between(LEAST_ENERGY, MOST_ENERGY),
 )
 .drawn(GAUGED);
 /// How the drums shape the section; the subgenre's for its kind where it is left out.
-pub(crate) static DRUMS: SettingDeclaration<ChoiceKind<DrumShape>> = SettingDeclaration::optional(
+pub(crate) static DRUMS: Setting<ChoiceKind<DrumShape>> = Setting::optional(
     ChoiceWord::DRUMS,
     labels::MSG_WIZARD_SECTION_DRUMS_LABEL,
     ChoiceKind::as_written(),
 );
 /// How the band crosses into the section; the fill its join asks for where it is left out.
-pub(crate) static ENTERS: SettingDeclaration<ChoiceKind<SectionEntry>> =
-    SettingDeclaration::optional(
-        ChoiceWord::ENTERS,
-        labels::MSG_WIZARD_ENTERS_WITH_LABEL,
-        ChoiceKind::as_written(),
-    );
-/// Whether the section fades in or out; not at all where it is left out.
-pub(crate) static FADE: SettingDeclaration<ChoiceKind<Fade>> = SettingDeclaration::new(
-    ChoiceWord::FADE,
-    labels::MSG_WIZARD_FADES_LABEL,
+pub(crate) static ENTERS: Setting<ChoiceKind<SectionEntry>> = Setting::optional(
+    ChoiceWord::ENTERS,
+    labels::MSG_WIZARD_ENTERS_WITH_LABEL,
     ChoiceKind::as_written(),
-)
-.defaulting_to(Fade::Not);
+);
+/// Whether the section fades in or out; not at all where it is left out.
+pub(crate) static FADE: Setting<ChoiceKind<Fade>> =
+    Setting::new(ChoiceWord::FADE, labels::MSG_WIZARD_FADES_LABEL, ChoiceKind::as_written())
+        .defaulting_to(Fade::Not);
 /// A returning verse's first change; the wizard's draw where it is left out.
-pub(crate) static CHANGE: SettingDeclaration<ChoiceKind<VerseChange>> =
-    SettingDeclaration::optional(
-        ChoiceWord::CHANGE,
-        labels::MSG_WIZARD_CHANGE_LABEL,
-        ChoiceKind::as_written(),
-    );
+pub(crate) static CHANGE: Setting<ChoiceKind<VerseChange>> = Setting::optional(
+    ChoiceWord::CHANGE,
+    labels::MSG_WIZARD_CHANGE_LABEL,
+    ChoiceKind::as_written(),
+);
 /// A returning verse's second change, or none; the wizard's draw where it is left out.
-pub(crate) static SECOND_CHANGE: SettingDeclaration<ChoiceKind<SecondChange>> =
-    SettingDeclaration::optional(
-        ChoiceWord::SECOND_CHANGE,
-        labels::MSG_WIZARD_SECOND_CHANGE_LABEL,
-        ChoiceKind::as_written(),
-    );
+pub(crate) static SECOND_CHANGE: Setting<ChoiceKind<SecondChange>> = Setting::optional(
+    ChoiceWord::SECOND_CHANGE,
+    labels::MSG_WIZARD_SECOND_CHANGE_LABEL,
+    ChoiceKind::as_written(),
+);
 
 /// For each player of the band, in the band's order, a person's choice of whether the player plays in the section;
 /// blank where the Energy says.
-pub static WHO_PLAYS: SettingDeclaration<OptionalListKind<FlagKind>> = SettingDeclaration::optional(
+pub static WHO_PLAYS: Setting<OptionalListKind<FlagKind>> = Setting::optional(
     ChoiceWord::PLAYS,
     labels::MSG_WIZARD_WHO_PLAYS_LABEL,
     OptionalListKind::of(FlagKind),

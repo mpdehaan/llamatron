@@ -9,7 +9,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::shown;
 
@@ -73,16 +73,16 @@ impl ClosedSet for Wave {
 
 /// The declared settings of one oscillator.
 pub(crate) struct AshevilleOscillatorSettings {
-    pub(crate) speed: SettingDeclaration<ChoiceKind<AshevilleSpeed>>,
-    pub(crate) rate: SettingDeclaration<WholeKind>,
-    pub(crate) range: SettingDeclaration<ListedNumber>,
-    pub(crate) wave: SettingDeclaration<ChoiceKind<Wave>>,
-    pub(crate) shape: SettingDeclaration<WholeKind>,
-    pub(crate) tune: SettingDeclaration<WholeKind>,
-    pub(crate) fine: SettingDeclaration<WholeKind>,
-    pub(crate) mix: SettingDeclaration<WholeKind>,
-    pub(crate) sub: SettingDeclaration<ListedNumber>,
-    pub(crate) on: SettingDeclaration<FlagKind>,
+    pub(crate) speed: Setting<ChoiceKind<AshevilleSpeed>>,
+    pub(crate) rate: Setting<WholeKind>,
+    pub(crate) range: Setting<ListedNumber>,
+    pub(crate) wave: Setting<ChoiceKind<Wave>>,
+    pub(crate) shape: Setting<WholeKind>,
+    pub(crate) tune: Setting<WholeKind>,
+    pub(crate) fine: Setting<WholeKind>,
+    pub(crate) mix: Setting<WholeKind>,
+    pub(crate) sub: Setting<ListedNumber>,
+    pub(crate) on: Setting<FlagKind>,
 }
 
 impl AshevilleOscillatorSettings {
@@ -96,7 +96,7 @@ impl AshevilleOscillatorSettings {
     ) -> AshevilleOscillatorSettings {
         let [speed, rate, range, wave, shape, tune, fine, mix, sub, on] = named;
         AshevilleOscillatorSettings {
-            speed: SettingDeclaration::new(
+            speed: Setting::new(
                 speed.0,
                 speed.1,
                 ChoiceKind::named(text::MSG_ASHEVILLE_SPEED_NAMES),
@@ -106,7 +106,7 @@ impl AshevilleOscillatorSettings {
             range: declared::steps(range.0, range.1, footages, shown::footage)
                 .defaulting_to(starting_range)
                 .short(text::MSG_SHORT_RANGE),
-            wave: SettingDeclaration::new(wave.0, wave.1, ChoiceKind::only_named(waves))
+            wave: Setting::new(wave.0, wave.1, ChoiceKind::only_named(waves))
                 .defaulting_to(starting_wave)
                 .short(shared::MSG_SHORT_WAVE),
             shape: declared::percent(shape.0, shape.1, STARTING_SHAPE)
@@ -130,7 +130,7 @@ impl AshevilleOscillatorSettings {
             sub: declared::steps(sub.0, sub.1, &SUB_OCTAVES, shown::sub_octaves)
                 .defaulting_to(NO_SUB)
                 .short(text::MSG_SHORT_SUB),
-            on: SettingDeclaration::new(on.0, on.1, FlagKind)
+            on: Setting::new(on.0, on.1, FlagKind)
                 .defaulting_to(STARTS_ON)
                 .short(synth_text::MSG_SHORT_ON),
         }

@@ -10,7 +10,7 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
@@ -67,7 +67,7 @@ fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<ShownChoice> 
 
 /// The number of the CC a Source or Via reads, stored as the source that reads it; nothing starts it on the CC it
 /// starts on.
-fn control_number(end: &'static SettingDeclaration<RouteSourceKind>) -> ValueAccess<MatrixRoute> {
+fn control_number(end: &'static Setting<RouteSourceKind>) -> ValueAccess<MatrixRoute> {
     let read = move |route: &MatrixRoute| control_named(&route.get(end)).map(i64::from);
     let store = move |route: &mut MatrixRoute, number: Option<i64>| {
         route.set(end, Some(control_word(number.unwrap_or(DEFAULT_CONTROL))))
@@ -77,7 +77,7 @@ fn control_number(end: &'static SettingDeclaration<RouteSourceKind>) -> ValueAcc
 
 /// The entry of the number of the CC a Source or Via reads, under a label of its own.
 fn control_entry(
-    end: &'static SettingDeclaration<RouteSourceKind>,
+    end: &'static Setting<RouteSourceKind>,
     label: &'static str,
 ) -> ObjectSetting<MatrixRoute, RouteContext> {
     ObjectSetting::with_access(end, move || control_number(end))

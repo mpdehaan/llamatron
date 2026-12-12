@@ -5,7 +5,7 @@
 //! effect's object describes, whose owner's sound, an instrument's or a mixer's, holds the block.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::effects;

@@ -15,7 +15,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels, marks, messages};
@@ -51,30 +51,30 @@ pub struct ClipContext<'a> {
 }
 
 /// Its own name; its first pattern's where it is left out.
-pub static NAME: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static NAME: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::NAME,
     labels::MSG_NAME_LABEL,
     CheckedKind::by(Check::Name).at_most(MAX_CLIP_NAME_LENGTH as usize),
 );
 /// The patterns it plays, in order, all of one kind; never none.
-pub static PATTERNS: SettingDeclaration<CheckedKind<Vec<String>>> = SettingDeclaration::optional(
+pub static PATTERNS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     ClipSlotWords::PATTERNS,
     labels::MSG_PATTERNS_LABEL,
     CheckedKind::by(Check::PatternNames),
 );
-pub static LOOP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
+pub static LOOP: Setting<FlagKind> =
+    Setting::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
 /// The order it plays its patterns in; forward where it is left out.
-pub static PATTERN_ORDER: SettingDeclaration<ChoiceKind<PatternOrder>> = SettingDeclaration::new(
+pub static PATTERN_ORDER: Setting<ChoiceKind<PatternOrder>> = Setting::new(
     ClipSlotWords::PATTERN_ORDER,
     labels::MSG_PATTERN_ORDER_LABEL,
     ChoiceKind::named(PATTERN_ORDER_NAMES),
 )
 .defaulting_to(PatternOrder::Forward)
 .refused_with(errors::ERR_BAD_PATTERN_ORDER);
-pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static REPEAT: Setting<WholeKind> = Setting::new(
     ClipSlotWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
     WholeKind::between(1, MAX_CLIP_REPEAT),
@@ -82,21 +82,21 @@ pub static REPEAT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .defaulting_to(DEFAULT_REPEAT)
 .refused_with(errors::ERR_BAD_REPEAT);
 /// The order its patterns play their steps in; each pattern's own where it is left out.
-pub static DIRECTION: SettingDeclaration<ChoiceKind<StepDirection>> = SettingDeclaration::optional(
+pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::optional(
     ClipSlotWords::DIRECTION,
     labels::MSG_DIRECTION_LABEL,
     ChoiceKind::named(STEP_DIRECTION_NAMES),
 )
 .refused_with(errors::ERR_BAD_DIRECTION);
 /// The pattern it morphs into across its repeats; none where it does not morph.
-pub static MORPH_TO: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::MORPH_TO,
     labels::MSG_MORPH_TO_LABEL,
     CheckedKind::by(Check::PatternName),
 )
 .drawn(ControlKind::Picked);
 /// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
-pub static MORPH_STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static MORPH_STYLE: Setting<WordListKind> = Setting::new(
     ClipSlotWords::MORPH_STYLE,
     labels::MSG_MORPH_DIRECTION_LABEL,
     WordListKind::as_written(MORPH_STYLE_CHOICES),
@@ -104,29 +104,28 @@ pub static MORPH_STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::n
 .defaulting_to(DEFAULT_MORPH_STYLE)
 .refused_with(errors::ERR_BAD_MORPH_STYLE);
 /// The track whose last note its Grab steps play; none of its own.
-pub static GRAB_TRACK: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static GRAB_TRACK: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::GRAB_TRACK,
     labels::MSG_GRAB_TRACK_LABEL,
     CheckedKind::by(Check::GrabTrackName),
 )
 .drawn(ControlKind::Picked);
 /// What it does when it ends; the set's where it is left out.
-pub static FOLLOW_ACTION: SettingDeclaration<ChoiceKind<FollowAction>> =
-    SettingDeclaration::optional(
-        ClipSlotWords::FOLLOW_ACTION,
-        labels::MSG_FOLLOW_ACTION_LABEL,
-        ChoiceKind::named(FOLLOW_ACTION_NAMES),
-    )
-    .refused_with(errors::ERR_BAD_FOLLOW_ACTION);
+pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
+    ClipSlotWords::FOLLOW_ACTION,
+    labels::MSG_FOLLOW_ACTION_LABEL,
+    ChoiceKind::named(FOLLOW_ACTION_NAMES),
+)
+.refused_with(errors::ERR_BAD_FOLLOW_ACTION);
 /// The scale it plays in; its scene's, else its song's, where it is left out.
-pub static SCALE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::SCALE,
     labels::MSG_SCALE_LABEL,
     CheckedKind::by(Check::ClipScaleName),
 )
 .drawn(ControlKind::Picked);
 /// The settings of the generators built into it, by kind, kept as their data.
-pub static BUILT_IN: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static BUILT_IN: Setting<CheckedDataKind> = Setting::optional(
     ClipSlotWords::BUILT_IN,
     labels::MSG_BUILT_INS_LABEL,
     CheckedDataKind::by(Check::BuiltIns),

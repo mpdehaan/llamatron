@@ -20,7 +20,7 @@ use llamatron_core::editing::format::{Format, Zone};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::units::share;
 use llamatron_strings::{errors, fill, synths};
 
@@ -39,17 +39,16 @@ use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
 pub const MOST_AMOUNT: i64 = 100;
 
 /// What the route reads: none, an envelope, a modulator, the oscillators, the note, or a MIDI CC.
-pub static SOURCE: SettingDeclaration<RouteSourceKind> =
-    SettingDeclaration::new(spec::SOURCE, text::MSG_SOURCE, RouteSourceKind)
+pub static SOURCE: Setting<RouteSourceKind> =
+    Setting::new(spec::SOURCE, text::MSG_SOURCE, RouteSourceKind)
         .short(text::MSG_SHORT_SOURCE)
         .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
 /// What scales what the route reads, from the same sources.
-pub static VIA: SettingDeclaration<RouteSourceKind> =
-    SettingDeclaration::new(spec::VIA, text::MSG_VIA, RouteSourceKind)
-        .short(text::MSG_SHORT_VIA)
-        .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
+pub static VIA: Setting<RouteSourceKind> = Setting::new(spec::VIA, text::MSG_VIA, RouteSourceKind)
+    .short(text::MSG_SHORT_VIA)
+    .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
 /// What the route moves: none, or what any part offers the matrix.
-pub static DESTINATION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static DESTINATION: Setting<WordListKind> = Setting::new(
     spec::DESTINATION,
     text::MSG_DESTINATION,
     WordListKind::built(offered::destination_names),
@@ -57,12 +56,9 @@ pub static DESTINATION: SettingDeclaration<WordListKind> = SettingDeclaration::n
 .short(text::MSG_SHORT_DESTINATION)
 .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
 /// Whether a source that swings both ways moves its destination both ways, or one way alone.
-pub static POLARITY: SettingDeclaration<ChoiceKind<Polarity>> = SettingDeclaration::new(
-    spec::POLARITY,
-    text::MSG_POLARITY,
-    ChoiceKind::named(text::MSG_POLARITY_NAMES),
-)
-.short(text::MSG_SHORT_POLARITY);
+pub static POLARITY: Setting<ChoiceKind<Polarity>> =
+    Setting::new(spec::POLARITY, text::MSG_POLARITY, ChoiceKind::named(text::MSG_POLARITY_NAMES))
+        .short(text::MSG_SHORT_POLARITY);
 /// How a route's Amount shows: in percent, with its sign but at none.
 static AMOUNT_ZONES: [Zone; 3] = [
     Zone::from(-MOST_AMOUNT, synths::MSG_SIGNED_PERCENT_SHOWN),
@@ -70,13 +66,10 @@ static AMOUNT_ZONES: [Zone; 3] = [
     Zone::from(1, synths::MSG_SIGNED_PERCENT_SHOWN),
 ];
 /// How far the route moves its destination, either way, in percent; the tab shows the range it moves it over.
-pub static AMOUNT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    spec::AMOUNT,
-    text::MSG_AMOUNT,
-    WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT),
-)
-.shown_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
-.short(text::MSG_SHORT_AMOUNT);
+pub static AMOUNT: Setting<WholeKind> =
+    Setting::new(spec::AMOUNT, text::MSG_AMOUNT, WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT))
+        .shown_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
+        .short(text::MSG_SHORT_AMOUNT);
 
 /// The CC a route reads where a MIDI CC is first chosen: the one most often moving a filter's brightness.
 pub const DEFAULT_CONTROL: i64 = 74;

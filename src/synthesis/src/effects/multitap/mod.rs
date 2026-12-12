@@ -17,7 +17,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 pub(crate) use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub(crate) use self::sound::*;
@@ -70,24 +70,23 @@ const ANALOG_TONE_HERTZ: i64 = 3500;
 const ANALOG_LOW_CUT_HERTZ: i64 = 120;
 const ANALOG_FEEDBACK_FROM: &str = "3";
 
-pub(crate) static MODE: SettingDeclaration<ChoiceKind<DelayMode>> = SettingDeclaration::new(
+pub(crate) static MODE: Setting<ChoiceKind<DelayMode>> = Setting::new(
     spec::MODE,
     text::MSG_EFFECT_MODE_LABEL,
     ChoiceKind::named(text::MSG_DELAY_MODE_NAMES),
 )
 .defaulting_to(DelayMode::Digital)
 .short(text::MSG_EFFECT_MODE_SHOWN);
-pub(crate) static SYNC: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::SYNC, text::MSG_EFFECT_SYNC_LABEL, FlagKind)
+pub(crate) static SYNC: Setting<FlagKind> =
+    Setting::new(spec::SYNC, text::MSG_EFFECT_SYNC_LABEL, FlagKind)
         .defaulting_to(true)
         .short(text::MSG_EFFECT_SYNC_SHOWN);
-pub(crate) static TIME_CHANGE: SettingDeclaration<ChoiceKind<TimeChange>> =
-    SettingDeclaration::new(
-        constants::TIME_CHANGE,
-        text::MSG_EFFECT_TIME_CHANGE_LABEL,
-        ChoiceKind::named(text::MSG_TIME_CHANGE_NAMES),
-    )
-    .short(text::MSG_EFFECT_TIME_CHANGE_SHOWN);
+pub(crate) static TIME_CHANGE: Setting<ChoiceKind<TimeChange>> = Setting::new(
+    constants::TIME_CHANGE,
+    text::MSG_EFFECT_TIME_CHANGE_LABEL,
+    ChoiceKind::named(text::MSG_TIME_CHANGE_NAMES),
+)
+.short(text::MSG_EFFECT_TIME_CHANGE_SHOWN);
 
 /// One tap's keys, by its file words and where it starts: its time as a division and in milliseconds, its level in
 /// percent, on.
@@ -97,7 +96,7 @@ const fn tap(
 ) -> TapSettings {
     let (division_start, ms_start, level_start) = starts;
     TapSettings {
-        division: SettingDeclaration::new(
+        division: Setting::new(
             division,
             text::MSG_EFFECT_TAP_TIME_LABEL,
             WordListKind::named(text::MSG_DELAY_DIVISION_NAMES),
@@ -110,8 +109,7 @@ const fn tap(
         )
         .defaulting_to(ms_start),
         level: declared::percent(level, text::MSG_EFFECT_TAP_LEVEL_LABEL, level_start),
-        on: SettingDeclaration::new(on, text::MSG_EFFECT_TAP_ON_LABEL, FlagKind)
-            .defaulting_to(TAP_STARTS_ON),
+        on: Setting::new(on, text::MSG_EFFECT_TAP_ON_LABEL, FlagKind).defaulting_to(TAP_STARTS_ON),
     }
 }
 
@@ -134,14 +132,14 @@ pub(crate) static TAPS: [TapSettings; TAP_COUNT] = [
     ),
 ];
 
-pub(crate) static FEEDBACK_FROM: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub(crate) static FEEDBACK_FROM: Setting<WordListKind> = Setting::new(
     constants::FEEDBACK_FROM,
     text::MSG_EFFECT_FEEDBACK_FROM_LABEL,
     WordListKind::named(text::MSG_FEEDBACK_FROM_NAMES),
 )
 .defaulting_to(LAST_TAP)
 .short(text::MSG_EFFECT_FEEDBACK_FROM_SHOWN);
-pub(crate) static FEEDBACK: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static FEEDBACK: Setting<WholeKind> = declared::gauge(
     spec::FEEDBACK,
     text::MSG_EFFECT_FEEDBACK_LABEL,
     (0, MAX_TAP_FEEDBACK),
@@ -149,7 +147,7 @@ pub(crate) static FEEDBACK: SettingDeclaration<WholeKind> = declared::gauge(
 )
 .defaulting_to(25)
 .short(text::MSG_EFFECT_FEEDBACK_SHOWN);
-pub(crate) static TONE: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static TONE: Setting<WholeKind> = declared::gauge(
     constants::TONE,
     text::MSG_EFFECT_TONE_LABEL,
     (MIN_TAP_TONE, MAX_TAP_TONE),
@@ -157,7 +155,7 @@ pub(crate) static TONE: SettingDeclaration<WholeKind> = declared::gauge(
 )
 .defaulting_to(6000)
 .short(text::MSG_EFFECT_TONE_SHOWN);
-pub(crate) static LOW_CUT: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static LOW_CUT: Setting<WholeKind> = declared::gauge(
     constants::LOW_CUT,
     text::MSG_EFFECT_LOW_CUT_LABEL,
     (MIN_TAP_LOW_CUT, MAX_TAP_LOW_CUT),
@@ -165,20 +163,20 @@ pub(crate) static LOW_CUT: SettingDeclaration<WholeKind> = declared::gauge(
 )
 .defaulting_to(80)
 .short(text::MSG_EFFECT_LOW_CUT_SHOWN);
-pub(crate) static DARKNESS: SettingDeclaration<WholeKind> =
+pub(crate) static DARKNESS: Setting<WholeKind> =
     declared::percent(constants::DARKNESS, text::MSG_EFFECT_DARKNESS_LABEL, 35)
         .short(text::MSG_EFFECT_DARKNESS_SHOWN);
-pub(crate) static NOISE: SettingDeclaration<WholeKind> =
+pub(crate) static NOISE: Setting<WholeKind> =
     declared::percent(spec::NOISE, text::MSG_EFFECT_NOISE_LABEL, 15)
         .short(text::MSG_EFFECT_NOISE_SHOWN);
-pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: Setting<WholeKind> =
     declared::percent(spec::DRIVE, shared::MSG_DRIVE_LABEL, 30).short(shared::MSG_DRIVE_SHOWN);
-pub(crate) static WOW: SettingDeclaration<WholeKind> =
+pub(crate) static WOW: Setting<WholeKind> =
     declared::percent(constants::WOW, shared::MSG_WOW_LABEL, 10).short(shared::MSG_WOW_SHOWN);
-pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
+pub(crate) static FLUTTER: Setting<WholeKind> =
     declared::percent(constants::FLUTTER, shared::MSG_FLUTTER_LABEL, 5)
         .short(shared::MSG_FLUTTER_SHOWN);
-pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(STARTING_MIX);
+pub(crate) static MIX: Setting<WholeKind> = mix(STARTING_MIX);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,

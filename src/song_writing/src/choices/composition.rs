@@ -12,7 +12,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::labels;
@@ -28,36 +28,35 @@ use crate::pre_chorus_tune::PreChorusPlan;
 use crate::verse_tune::HookBorrowing;
 
 /// How the chorus's tune is written.
-pub static WRITER: SettingDeclaration<ChoiceKind<ChorusWriter>> = SettingDeclaration::optional(
+pub static WRITER: Setting<ChoiceKind<ChorusWriter>> = Setting::optional(
     ChoiceWord::WRITER,
     labels::MSG_WIZARD_WRITER_LABEL,
     ChoiceKind::as_written(),
 );
 /// The plan of the chorus's four lines.
-pub static CHORUS_PLAN: SettingDeclaration<ChoiceKind<LinePlan>> = SettingDeclaration::optional(
+pub static CHORUS_PLAN: Setting<ChoiceKind<LinePlan>> = Setting::optional(
     ChoiceWord::CHORUS_PLAN,
     labels::MSG_WIZARD_LINE_PLAN_LABEL,
     ChoiceKind::named(LINE_PLAN_NAMES),
 );
 /// The plan of the verse's four lines.
-pub static VERSE_PLAN: SettingDeclaration<ChoiceKind<LinePlan>> = SettingDeclaration::optional(
+pub static VERSE_PLAN: Setting<ChoiceKind<LinePlan>> = Setting::optional(
     ChoiceWord::VERSE_PLAN,
     labels::MSG_WIZARD_LINE_PLAN_LABEL,
     ChoiceKind::named(LINE_PLAN_NAMES),
 );
 /// What the verse borrows from the hook.
-pub static THREAD: SettingDeclaration<ChoiceKind<HookBorrowing>> = SettingDeclaration::optional(
+pub static THREAD: Setting<ChoiceKind<HookBorrowing>> = Setting::optional(
     ChoiceWord::THREAD,
     labels::MSG_WIZARD_THREAD_LABEL,
     ChoiceKind::as_written(),
 );
 /// The plan of the pre-chorus's tune.
-pub static PRE_CHORUS_PLAN: SettingDeclaration<ChoiceKind<PreChorusPlan>> =
-    SettingDeclaration::optional(
-        ChoiceWord::PRE_CHORUS_PLAN,
-        labels::MSG_WIZARD_LINE_PLAN_LABEL,
-        ChoiceKind::as_written(),
-    );
+pub static PRE_CHORUS_PLAN: Setting<ChoiceKind<PreChorusPlan>> = Setting::optional(
+    ChoiceWord::PRE_CHORUS_PLAN,
+    labels::MSG_WIZARD_LINE_PLAN_LABEL,
+    ChoiceKind::as_written(),
+);
 
 /// A node of the Composition tab's chain that holds notes, in the order each is written from the one before.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

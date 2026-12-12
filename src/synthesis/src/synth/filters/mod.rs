@@ -26,7 +26,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{marks, synths};
 
 use self::common::CompiledCommon;
@@ -63,17 +63,17 @@ const STARTING_RESONANCE: i64 = 25;
 const STARTING_ENV_AMOUNT: i64 = 50;
 const STARTING_KEY_TRACK: i64 = 50;
 
-pub(crate) static CUTOFF: SettingDeclaration<WholeKind> =
+pub(crate) static CUTOFF: Setting<WholeKind> =
     declared::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_CUTOFF);
-pub(crate) static RESONANCE: SettingDeclaration<WholeKind> =
+pub(crate) static RESONANCE: Setting<WholeKind> =
     declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, STARTING_RESONANCE);
-pub(crate) static ENV_AMOUNT: SettingDeclaration<WholeKind> =
+pub(crate) static ENV_AMOUNT: Setting<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);
-pub(crate) static KEY_TRACK: SettingDeclaration<WholeKind> =
+pub(crate) static KEY_TRACK: Setting<WholeKind> =
     declared::percent(spec::KEY_TRACK, synth_text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
-pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: Setting<WholeKind> =
     declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.

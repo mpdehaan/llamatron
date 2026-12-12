@@ -12,7 +12,7 @@ use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::choices::drummer::DrummerChoices;
 use llamatron_song_writing::choices::member::{MemberChoices, SOUND};

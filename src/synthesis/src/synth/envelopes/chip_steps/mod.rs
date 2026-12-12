@@ -11,7 +11,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 use llamatron_strings::text::fill;
 
@@ -24,27 +24,23 @@ use crate::{declared, MatrixOffers, Part};
 const LOUDEST_LEVEL: i64 = 15;
 const SLOWEST_PACE: i64 = 7;
 
-pub(crate) static START_LEVEL: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static START_LEVEL: Setting<WholeKind> = declared::bounded(
     spec::START_LEVEL,
     text::MSG_START_LEVEL,
     (0, LOUDEST_LEVEL),
     marks::MSG_LEVEL_SHOWN,
 )
 .defaulting_to(LOUDEST_LEVEL);
-pub(crate) static LEVEL_PACE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    spec::LEVEL_PACE,
-    text::MSG_LEVEL_PACE,
-    WholeKind::between(0, SLOWEST_PACE),
+pub(crate) static LEVEL_PACE: Setting<WholeKind> =
+    Setting::new(spec::LEVEL_PACE, text::MSG_LEVEL_PACE, WholeKind::between(0, SLOWEST_PACE))
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
+pub(crate) static LEVEL_DIRECTION: Setting<ChoiceKind<ChipStepDirection>> = Setting::new(
+    spec::LEVEL_DIRECTION,
+    text::MSG_LEVEL_DIRECTION,
+    ChoiceKind::named(text::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES),
 )
-.drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-.shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
-pub(crate) static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
-    SettingDeclaration::new(
-        spec::LEVEL_DIRECTION,
-        text::MSG_LEVEL_DIRECTION,
-        ChoiceKind::named(text::MSG_CHIP_STEPS_LEVEL_DIRECTION_NAMES),
-    )
-    .defaulting_to(ChipStepDirection::Down);
+.defaulting_to(ChipStepDirection::Down);
 
 pub(crate) static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,

@@ -5,7 +5,7 @@
 //! it was; a choice left out again gives the song back to the subgenre; another subgenre or genre starts every choice
 //! again; and a section of a form holds its kind and bars.
 
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 
 use super::*;

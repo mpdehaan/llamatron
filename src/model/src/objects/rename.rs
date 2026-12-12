@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::kinds::checked::CheckedDataKind;
@@ -50,7 +50,7 @@ impl Rename<'_> {
     pub(crate) fn follow_in<O: HasSettings, K: ValueKind>(
         &self,
         object: &mut O,
-        setting: &SettingDeclaration<K>,
+        setting: &Setting<K>,
     ) where
         K::Value: NamesItems,
     {
@@ -104,7 +104,7 @@ impl Rename<'_> {
     pub(crate) fn follow_in_built_ins<O: HasSettings>(
         &self,
         object: &mut O,
-        built_ins: &SettingDeclaration<CheckedDataKind>,
+        built_ins: &Setting<CheckedDataKind>,
     ) {
         // Built-in generators' data the setting took stays data it takes, a name changed in it.
         let _ = object.change(built_ins, |built_ins| self.built_ins_renamed(built_ins));

@@ -8,7 +8,7 @@ mod table;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_strings::synths;

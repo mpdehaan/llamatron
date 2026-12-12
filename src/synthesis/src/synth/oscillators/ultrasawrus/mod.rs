@@ -12,7 +12,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
@@ -28,33 +28,26 @@ use crate::{declared, MatrixOffers, Part};
 /// How far the saws are detuned from one another where they start, in percent.
 const STARTING_SPREAD: i64 = 50;
 
-pub(crate) static SAWS: SettingDeclaration<ChoiceKind<Saws>> =
-    SettingDeclaration::new(spec::SAWS, text::MSG_SAWS, ChoiceKind::named(text::MSG_SAWS_NAMES))
+pub(crate) static SAWS: Setting<ChoiceKind<Saws>> =
+    Setting::new(spec::SAWS, text::MSG_SAWS, ChoiceKind::named(text::MSG_SAWS_NAMES))
         .defaulting_to(Saws::SixtyFour);
-pub(crate) static SPREAD: SettingDeclaration<WholeKind> =
+pub(crate) static SPREAD: Setting<WholeKind> =
     declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, STARTING_SPREAD);
-pub(crate) static WIDTH: SettingDeclaration<ChoiceKind<Width>> = SettingDeclaration::new(
-    spec::STEREO_WIDTH,
-    text::MSG_WIDTH,
-    ChoiceKind::named(text::MSG_WIDTH_NAMES),
-)
-.defaulting_to(Width::Wide);
-pub(crate) static LOW_CUT: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::LOW_CUT, text::MSG_LOW_CUT, FlagKind);
-pub(crate) static OCTAVE_UP: SettingDeclaration<WholeKind> =
+pub(crate) static WIDTH: Setting<ChoiceKind<Width>> =
+    Setting::new(spec::STEREO_WIDTH, text::MSG_WIDTH, ChoiceKind::named(text::MSG_WIDTH_NAMES))
+        .defaulting_to(Width::Wide);
+pub(crate) static LOW_CUT: Setting<FlagKind> =
+    Setting::new(spec::LOW_CUT, text::MSG_LOW_CUT, FlagKind);
+pub(crate) static OCTAVE_UP: Setting<WholeKind> =
     declared::percent(spec::OCTAVE_UP, text::MSG_OCTAVE_UP, 0);
-pub(crate) static OCTAVE_DOWN: SettingDeclaration<WholeKind> =
+pub(crate) static OCTAVE_DOWN: Setting<WholeKind> =
     declared::percent(spec::OCTAVE_DOWN, text::MSG_OCTAVE_DOWN, 0);
-pub(crate) static SUB: SettingDeclaration<WholeKind> =
-    declared::percent(spec::SUB, text::MSG_SUB, 0);
-pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static SUB: Setting<WholeKind> = declared::percent(spec::SUB, text::MSG_SUB, 0);
+pub(crate) static DRIVE: Setting<WholeKind> =
     declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
-pub(crate) static CHORUS: SettingDeclaration<ChoiceKind<ChorusAmount>> = SettingDeclaration::new(
-    spec::CHORUS,
-    text::MSG_CHORUS,
-    ChoiceKind::named(text::MSG_CHORUS_NAMES),
-)
-.defaulting_to(ChorusAmount::Off);
+pub(crate) static CHORUS: Setting<ChoiceKind<ChorusAmount>> =
+    Setting::new(spec::CHORUS, text::MSG_CHORUS, ChoiceKind::named(text::MSG_CHORUS_NAMES))
+        .defaulting_to(ChorusAmount::Off);
 
 pub(crate) static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,

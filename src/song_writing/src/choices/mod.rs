@@ -25,7 +25,7 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
@@ -68,78 +68,73 @@ impl ClosedSet for ChosenLift {
 pub(crate) const GAUGED: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
 /// The genre the song is written in; choosing another starts every choice again from its first subgenre.
-pub(crate) static GENRE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(ChoiceWord::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
+pub(crate) static GENRE: Setting<TypedTextKind> =
+    Setting::optional(ChoiceWord::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// The subgenre whose presets the song is written from; choosing another starts every choice again.
-pub(crate) static SUBGENRE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(ChoiceWord::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
+pub(crate) static SUBGENRE: Setting<TypedTextKind> =
+    Setting::optional(ChoiceWord::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// The key the song is in, by its root; the subgenre's draw where it is left out.
-pub static KEY: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+pub static KEY: Setting<WordListKind> = Setting::optional(
     ChoiceWord::KEY,
     labels::MSG_WIZARD_KEY_LABEL,
     WordListKind::as_written(ROOT_NAMES),
 );
 /// The song's tempo, in beats a minute.
-pub(crate) static TEMPO: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub(crate) static TEMPO: Setting<WholeKind> = Setting::optional(
     ChoiceWord::TEMPO,
     labels::MSG_TEMPO_LABEL,
     WholeKind::between(MIN_TEMPO, MAX_TEMPO),
 );
 /// The scale the song is played in, by its type's name: any type of seven notes, whatever the subgenre's (SW20).
-pub static SCALE: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
+pub static SCALE: Setting<CheckedKind<String>> = Setting::optional(
     ChoiceWord::SCALE,
     labels::MSG_SCALE_LABEL,
     CheckedKind::by(Check::ScaleKind),
 );
 /// The shape of the song's Energy.
-pub static ARC: SettingDeclaration<ChoiceKind<Arc>> = SettingDeclaration::optional(
-    ChoiceWord::ARC,
-    labels::MSG_WIZARD_ARC_LABEL,
-    ChoiceKind::as_written(),
-);
+pub static ARC: Setting<ChoiceKind<Arc>> =
+    Setting::optional(ChoiceWord::ARC, labels::MSG_WIZARD_ARC_LABEL, ChoiceKind::as_written());
 /// How far the arc's Energy is stretched about its middle.
-pub static CONTRAST: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static CONTRAST: Setting<WholeKind> = Setting::optional(
     ChoiceWord::CONTRAST,
     labels::MSG_WIZARD_CONTRAST_LABEL,
     WholeKind::between(LEAST_CONTRAST, MOST_CONTRAST),
 )
 .drawn(GAUGED);
 /// The kind of song.
-pub(crate) static KIND: SettingDeclaration<ChoiceKind<SongKind>> = SettingDeclaration::optional(
+pub(crate) static KIND: Setting<ChoiceKind<SongKind>> = Setting::optional(
     ChoiceWord::KIND,
     labels::MSG_WIZARD_KIND_OF_SONG_LABEL,
     ChoiceKind::as_written(),
 );
 /// Whether the last chorus rises a whole step.
-pub(crate) static KEY_CHANGE: SettingDeclaration<ChoiceKind<ChosenLift>> =
-    SettingDeclaration::optional(
-        ChoiceWord::KEY_CHANGE,
-        labels::MSG_WIZARD_KEY_CHANGE_LABEL,
-        ChoiceKind::as_written(),
-    );
+pub(crate) static KEY_CHANGE: Setting<ChoiceKind<ChosenLift>> = Setting::optional(
+    ChoiceWord::KEY_CHANGE,
+    labels::MSG_WIZARD_KEY_CHANGE_LABEL,
+    ChoiceKind::as_written(),
+);
 /// How far the chorus's tune stands above the verse's.
-pub(crate) static HEIGHT: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static HEIGHT: Setting<ChoiceKind<Strength>> = Setting::optional(
     ChoiceWord::HEIGHT,
     labels::MSG_WIZARD_HEIGHT_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much busier the verse's tune is than the chorus's.
-pub(crate) static BUSYNESS: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static BUSYNESS: Setting<ChoiceKind<Strength>> = Setting::optional(
     ChoiceWord::BUSYNESS,
     labels::MSG_WIZARD_BUSYNESS_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much more the chorus's tune holds long notes.
-pub(crate) static LONG_NOTES: SettingDeclaration<ChoiceKind<Strength>> =
-    SettingDeclaration::optional(
-        ChoiceWord::LONG_NOTES,
-        labels::MSG_WIZARD_LONG_NOTES_LABEL,
-        ChoiceKind::as_written(),
-    );
+pub(crate) static LONG_NOTES: Setting<ChoiceKind<Strength>> = Setting::optional(
+    ChoiceWord::LONG_NOTES,
+    labels::MSG_WIZARD_LONG_NOTES_LABEL,
+    ChoiceKind::as_written(),
+);
 /// How much more of the band plays in the chorus.
-pub(crate) static BAND: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static BAND: Setting<ChoiceKind<Strength>> = Setting::optional(
     ChoiceWord::BAND,
     labels::MSG_WIZARD_BAND_CONTRAST_LABEL,
     ChoiceKind::as_written(),

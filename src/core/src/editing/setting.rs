@@ -63,7 +63,7 @@ enum LeftOut {
 }
 
 #[derive(Clone, Copy)]
-pub struct SettingDeclaration<K: ValueKind> {
+pub struct Setting<K: ValueKind> {
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
@@ -76,9 +76,9 @@ pub struct SettingDeclaration<K: ValueKind> {
     format: Format,
 }
 
-impl<K: ValueKind> SettingDeclaration<K> {
-    pub const fn new(name: &'static str, label: &'static str, kind: K) -> SettingDeclaration<K> {
-        SettingDeclaration {
+impl<K: ValueKind> Setting<K> {
+    pub const fn new(name: &'static str, label: &'static str, kind: K) -> Setting<K> {
+        Setting {
             name,
             label,
             short_label: None,
@@ -93,44 +93,37 @@ impl<K: ValueKind> SettingDeclaration<K> {
     }
 
     /// A setting that plays nothing of its own when left out: it is written whenever it is set, whatever it holds.
-    pub const fn optional(
-        name: &'static str,
-        label: &'static str,
-        kind: K,
-    ) -> SettingDeclaration<K> {
-        SettingDeclaration {
-            left_out: LeftOut::PlaysNothing,
-            ..SettingDeclaration::new(name, label, kind)
-        }
+    pub const fn optional(name: &'static str, label: &'static str, kind: K) -> Setting<K> {
+        Setting { left_out: LeftOut::PlaysNothing, ..Setting::new(name, label, kind) }
     }
 
-    pub const fn defaulting_to(self, default: K::Default) -> SettingDeclaration<K> {
-        SettingDeclaration { default: Some(default), ..self }
+    pub const fn defaulting_to(self, default: K::Default) -> Setting<K> {
+        Setting { default: Some(default), ..self }
     }
 
     /// What an optional setting shows and steps from while it is left out, such as a loudness of 100%; it is no
     /// default, so the setting stays written at that value.
-    pub const fn resting(self, resting: K::Default) -> SettingDeclaration<K> {
-        SettingDeclaration { resting: Some(resting), ..self }
+    pub const fn resting(self, resting: K::Default) -> Setting<K> {
+        Setting { resting: Some(resting), ..self }
     }
 
     /// The shorter label a column shows beside the value.
-    pub const fn short(self, short_label: &'static str) -> SettingDeclaration<K> {
-        SettingDeclaration { short_label: Some(short_label), ..self }
+    pub const fn short(self, short_label: &'static str) -> Setting<K> {
+        Setting { short_label: Some(short_label), ..self }
     }
 
     /// The text the setting refuses a value with, in place of its kind's.
-    pub const fn refused_with(self, text: &'static str) -> SettingDeclaration<K> {
-        SettingDeclaration { refusal: Some(text), ..self }
+    pub const fn refused_with(self, text: &'static str) -> Setting<K> {
+        Setting { refusal: Some(text), ..self }
     }
 
     /// A control other than the kind's own, such as a gauge.
-    pub const fn drawn(self, control: ControlKind) -> SettingDeclaration<K> {
-        SettingDeclaration { control: Some(control), ..self }
+    pub const fn drawn(self, control: ControlKind) -> Setting<K> {
+        Setting { control: Some(control), ..self }
     }
 
-    pub const fn shown_as(self, format: Format) -> SettingDeclaration<K> {
-        SettingDeclaration { format, ..self }
+    pub const fn shown_as(self, format: Format) -> Setting<K> {
+        Setting { format, ..self }
     }
 
     pub fn name(&self) -> &'static str {

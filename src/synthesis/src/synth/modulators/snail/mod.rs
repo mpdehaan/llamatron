@@ -10,7 +10,7 @@ pub(crate) mod text;
 
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::SnailModulator;
@@ -31,15 +31,15 @@ const SLOWEST_MINUTES: (i64, i64) = (10, 60);
 const STARTING_SLOWEST_MINUTES: i64 = 30;
 const TENTHS: i64 = 10;
 
-pub(crate) static SLOW: SettingDeclaration<WholeKind> =
+pub(crate) static SLOW: Setting<WholeKind> =
     declared::signed_percent(spec::SLOW, shared::MSG_SLOW).short(text::MSG_SHORT_SLOW);
-pub(crate) static SLOWER: SettingDeclaration<WholeKind> =
+pub(crate) static SLOWER: Setting<WholeKind> =
     declared::signed_percent(spec::SLOWER, text::MSG_SLOWER).short(text::MSG_SHORT_SLOWER);
-pub(crate) static SLOW_SPEED: SettingDeclaration<WholeKind> =
+pub(crate) static SLOW_SPEED: Setting<WholeKind> =
     declared::bounded(spec::SLOW_SPEED, text::MSG_SLOW_SPEED, SLOW_SECONDS, text::MSG_SECONDS)
         .defaulting_to(STARTING_SLOW_SECONDS)
         .short(text::MSG_SHORT_SLOW_SPEED);
-pub(crate) static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SLOWER_SPEED: Setting<WholeKind> = declared::bounded(
     spec::SLOWER_SPEED,
     text::MSG_SLOWER_SPEED,
     SLOWER_TENTH_MINUTES,
@@ -48,7 +48,7 @@ pub(crate) static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounde
 .shown_as(Format::filled(text::MSG_TENTH_MINUTES, fill::NUMBER).divided_by(TENTHS))
 .defaulting_to(STARTING_SLOWER_TENTH_MINUTES)
 .short(text::MSG_SHORT_SLOWER_SPEED);
-pub(crate) static SLOWEST_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SLOWEST_SPEED: Setting<WholeKind> = declared::bounded(
     spec::SLOWEST_SPEED,
     text::MSG_SLOWEST_SPEED,
     SLOWEST_MINUTES,
@@ -59,7 +59,7 @@ pub(crate) static SLOWEST_SPEED: SettingDeclaration<WholeKind> = declared::bound
 
 /// Each lane's speed and the seconds one of its units lasts: Slow's in seconds, Slower's in tenths of a minute and
 /// Slowest's in minutes.
-const LANES: [(&SettingDeclaration<WholeKind>, f64); CIRCUIT_COUNT] =
+const LANES: [(&Setting<WholeKind>, f64); CIRCUIT_COUNT] =
     [(&SLOW_SPEED, 1.0), (&SLOWER_SPEED, 6.0), (&SLOWEST_SPEED, 60.0)];
 
 pub static SNAIL: Part = Part {

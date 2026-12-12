@@ -9,7 +9,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_strings::synths;
 
 pub(crate) use crate::synth::matrix::offered::MatrixOffers;

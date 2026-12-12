@@ -15,7 +15,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::{errors, labels};
@@ -226,73 +226,64 @@ static QUALITY_VALUES: &[Plain] = &[
 ];
 
 /// What it does to a clip's notes, each shown by its name; voicing where left out.
-pub static MODE: SettingDeclaration<ChoiceKind<ChordsMode>> =
-    SettingDeclaration::new(generators::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
+pub static MODE: Setting<ChoiceKind<ChordsMode>> =
+    Setting::new(generators::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
         .defaulting_to(ChordsMode::Voicing);
 /// Its progression's chords, by degree; left out, the first degree alone.
-pub static PROGRESSION: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
-    generators::CHORDS,
-    MSG_LABEL,
-    CheckedDataKind::by(Check::ProgressionChords),
-);
+pub static PROGRESSION: Setting<CheckedDataKind> =
+    Setting::optional(generators::CHORDS, MSG_LABEL, CheckedDataKind::by(Check::ProgressionChords));
 /// Each chord's accidental, blank for a chord with none; left out, none.
-pub static ACCIDENTALS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static ACCIDENTALS: Setting<CheckedDataKind> = Setting::optional(
     generators::ACCIDENTALS,
     labels::MSG_PROGRESSION_ACCIDENTAL_ROW_LABEL,
     CheckedDataKind::among(Check::ProgressionRow, ACCIDENTAL_VALUES),
 );
 /// Each chord's inversion, blank for a chord with none; left out, none.
-pub static INVERSIONS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static INVERSIONS: Setting<CheckedDataKind> = Setting::optional(
     generators::INVERSIONS,
     labels::MSG_INVERSION_ROW_LABEL,
     CheckedDataKind::among(Check::ProgressionRow, INVERSION_VALUES),
 );
 /// Each chord's scale type, blank for a chord with none; left out, none.
-pub static SCALES: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static SCALES: Setting<CheckedDataKind> = Setting::optional(
     SetSectionWords::SCALES,
     labels::MSG_PROGRESSION_SCALE_ROW_LABEL,
     CheckedDataKind::among(Check::ProgressionRow, SCALE_VALUES),
 );
 /// Each chord's quality, blank for a chord with none; left out, none.
-pub static QUALITIES: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static QUALITIES: Setting<CheckedDataKind> = Setting::optional(
     generators::QUALITIES,
     labels::MSG_PROGRESSION_QUALITY_ROW_LABEL,
     CheckedDataKind::among(Check::ProgressionRow, QUALITY_VALUES),
 );
 /// Each chord's tensions, by name, blank for a chord with none; left out, none.
-pub static TENSIONS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
+pub static TENSIONS: Setting<CheckedDataKind> = Setting::optional(
     generators::TENSIONS,
     labels::MSG_PROGRESSION_TENSIONS_ROW_LABEL,
     CheckedDataKind::by(Check::TensionsRow),
 );
 /// The chord an Auto chord builds on each note, each shown by its name; from the scale where left out.
-pub static AUTO_CHORD: SettingDeclaration<ChoiceKind<AutoChordKind>> = SettingDeclaration::new(
-    PatternRowWords::CHORD,
-    MSG_CHORD_LABEL,
-    ChoiceKind::named(AUTO_CHORD_NAMES),
-);
+pub static AUTO_CHORD: Setting<ChoiceKind<AutoChordKind>> =
+    Setting::new(PatternRowWords::CHORD, MSG_CHORD_LABEL, ChoiceKind::named(AUTO_CHORD_NAMES));
 /// Whether an Auto chord keeps the note written on top; not where left out.
-pub static NOTE_ON_TOP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(generators::NOTE_ON_TOP, MSG_NOTE_ON_TOP_LABEL, FlagKind)
+pub static NOTE_ON_TOP: Setting<FlagKind> =
+    Setting::new(generators::NOTE_ON_TOP, MSG_NOTE_ON_TOP_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
 /// Whether it voices each chord nearest the one before; left out, in Voicing mode alone.
-pub(crate) static VOICE_LEADING: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(generators::VOICE_LEADING, MSG_VOICE_LEADING_LABEL, FlagKind)
+pub(crate) static VOICE_LEADING: Setting<FlagKind> =
+    Setting::optional(generators::VOICE_LEADING, MSG_VOICE_LEADING_LABEL, FlagKind)
         .refused_with(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
 /// The lowest and the highest octave a voiced chord reaches.
-pub static LOWEST_OCTAVE: SettingDeclaration<WholeKind> =
+pub static LOWEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
-pub static HIGHEST_OCTAVE: SettingDeclaration<WholeKind> =
+pub static HIGHEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, DEFAULT_HIGHEST_OCTAVE);
 /// Whether a voiced chord keeps its root in the bass; not where left out.
-pub static ROOT_IN_BASS: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    generators::ROOT_IN_BASS,
-    MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
-    FlagKind,
-)
-.defaulting_to(false)
-.refused_with(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
+pub static ROOT_IN_BASS: Setting<FlagKind> =
+    Setting::new(generators::ROOT_IN_BASS, MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL, FlagKind)
+        .defaulting_to(false)
+        .refused_with(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
 
 /// The progression's chords, by degree; the first degree alone where it names none.
 pub fn progression_chords(chords: &GeneratorSettings) -> Vec<i64> {
@@ -308,7 +299,7 @@ pub fn progression_chords(chords: &GeneratorSettings) -> Vec<i64> {
 /// One value for each of a progression's chords from a row, None where the row leaves a chord out.
 fn chord_row(
     chords: &GeneratorSettings,
-    row: &SettingDeclaration<CheckedDataKind>,
+    row: &Setting<CheckedDataKind>,
     count: usize,
 ) -> Vec<Option<Data>> {
     let written = chords.own(row).unwrap_or(Data::Null);

@@ -10,7 +10,7 @@ use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 pub trait ValueKind: Copy + 'static {
     /// The typed value a caller gets and gives.

@@ -22,7 +22,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::synths;
 
 use self::lfo::LfoModulator;
@@ -135,10 +135,9 @@ pub struct LfoBank {
 }
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
-pub(crate) static ON: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::ON, text::MSG_ON, FlagKind)
-        .defaulting_to(true)
-        .short(synth_text::MSG_SHORT_ON);
+pub(crate) static ON: Setting<FlagKind> = Setting::new(spec::ON, text::MSG_ON, FlagKind)
+    .defaulting_to(true)
+    .short(synth_text::MSG_SHORT_ON);
 
 /// Which type a Modulators slot holds, each building its type's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

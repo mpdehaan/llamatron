@@ -4,7 +4,7 @@
 //! Puts the part of a sound under the cursor back as its Type starts.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_strings::{messages, synths};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};

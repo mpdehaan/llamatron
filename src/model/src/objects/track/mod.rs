@@ -13,7 +13,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, S
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -136,7 +136,7 @@ impl Track {
     /// would stand above the Highest.
     pub(crate) fn set_octave(
         &mut self,
-        end: &SettingDeclaration<WholeKind>,
+        end: &Setting<WholeKind>,
         octave: Option<i64>,
     ) -> Result<(), Refusal> {
         let before = self.settings.clone();

@@ -11,7 +11,7 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{labels, synths};
 
@@ -22,8 +22,8 @@ use crate::constants::spec;
 use crate::synth::modulators::{self, lfo};
 
 /// The type of modulator the slot holds, by its word; an LFO where it names none.
-pub static MODULATOR: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::new(spec::TYPE, synths::MSG_LFO_TYPE_LABEL, TypedTextKind)
+pub static MODULATOR: Setting<TypedTextKind> =
+    Setting::new(spec::TYPE, synths::MSG_LFO_TYPE_LABEL, TypedTextKind)
         .short(labels::MSG_LFO_TYPE_SHOWN_LABEL)
         .defaulting_to(lfo::LFO.name);
 

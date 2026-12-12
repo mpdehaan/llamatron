@@ -8,7 +8,7 @@ mod sound;
 pub(crate) mod text;
 
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 
 pub(crate) use self::settings::SidAdsrEnvelope;
@@ -46,19 +46,19 @@ const STARTING_FALL: i64 = 9;
 const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
-pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
+pub(crate) static ATTACK: Setting<WholeKind> =
     declared::rate_step(spec::ATTACK, synth_text::MSG_ATTACK, &ATTACK_MILLISECONDS);
-pub(crate) static DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static DECAY: Setting<WholeKind> =
     declared::rate_step(spec::DECAY, synth_text::MSG_DECAY, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
-pub(crate) static SUSTAIN: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SUSTAIN: Setting<WholeKind> = declared::bounded(
     spec::SUSTAIN,
     shared::MSG_SUSTAIN,
     (0, LOUDEST_SUSTAIN),
     marks::MSG_LEVEL_SHOWN,
 )
 .defaulting_to(STARTING_SUSTAIN);
-pub(crate) static RELEASE: SettingDeclaration<WholeKind> =
+pub(crate) static RELEASE: Setting<WholeKind> =
     declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
 

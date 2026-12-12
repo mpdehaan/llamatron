@@ -5,7 +5,7 @@
 //! knob moved by the Mod Matrix sweeps through.
 
 use llamatron_core::editing::kinds::step::ListedNumber;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
 use crate::declared;
@@ -27,7 +27,7 @@ impl FrequencySteps {
         &self,
         name: &'static str,
         label: &'static str,
-    ) -> SettingDeclaration<ListedNumber> {
+    ) -> Setting<ListedNumber> {
         declared::steps(name, label, self.hertz, shown::frequency).defaulting_to(self.start)
     }
 

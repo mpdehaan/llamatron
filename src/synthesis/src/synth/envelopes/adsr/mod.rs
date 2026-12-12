@@ -8,7 +8,7 @@ mod sound;
 pub(crate) mod text;
 
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 
 pub use self::settings::AdsrEnvelope;
 pub(crate) use self::sound::*;
@@ -22,14 +22,13 @@ const LONGEST_HOLD: i64 = 2_000;
 const STARTING_DECAY: i64 = 300;
 const STARTING_SUSTAIN: i64 = 60;
 
-pub(crate) static HOLD: SettingDeclaration<WholeKind> =
+pub(crate) static HOLD: Setting<WholeKind> =
     declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD));
-pub(crate) static DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static DECAY: Setting<WholeKind> =
     declared::milliseconds(spec::DECAY, synth_text::MSG_DECAY, (0, LONGEST_DECAY))
         .defaulting_to(STARTING_DECAY);
-pub(crate) static SNAP: SettingDeclaration<WholeKind> =
-    declared::percent(spec::SNAP, text::MSG_SNAP, 0);
-pub(crate) static SUSTAIN: SettingDeclaration<WholeKind> =
+pub(crate) static SNAP: Setting<WholeKind> = declared::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub(crate) static SUSTAIN: Setting<WholeKind> =
     declared::percent(spec::SUSTAIN, shared::MSG_SUSTAIN, STARTING_SUSTAIN);
 
 pub static ADSR: Part = Part {

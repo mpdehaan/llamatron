@@ -11,7 +11,7 @@ use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, synths};
 
@@ -30,34 +30,32 @@ const SLOWEST_SWEEP_PACE: i64 = 7;
 const LARGEST_SWEEP_STEP: i64 = 7;
 const STARTING_SWEEP_STEP: i64 = 3;
 
-pub(crate) static CHIP_VOICE: SettingDeclaration<ChoiceKind<ChipChannel>> =
-    SettingDeclaration::new(
-        spec::CHIP_VOICE,
-        text::MSG_CHIP_VOICE,
-        ChoiceKind::named(text::MSG_POCKET_CHIP_VOICE_NAMES),
-    )
-    .defaulting_to(ChipChannel::Pulse);
-pub(crate) static WAVE_SHAPE: SettingDeclaration<ChoiceKind<WaveShape>> = SettingDeclaration::new(
+pub(crate) static CHIP_VOICE: Setting<ChoiceKind<ChipChannel>> = Setting::new(
+    spec::CHIP_VOICE,
+    text::MSG_CHIP_VOICE,
+    ChoiceKind::named(text::MSG_POCKET_CHIP_VOICE_NAMES),
+)
+.defaulting_to(ChipChannel::Pulse);
+pub(crate) static WAVE_SHAPE: Setting<ChoiceKind<WaveShape>> = Setting::new(
     spec::WAVE_SHAPE,
     text::MSG_WAVE_SHAPE,
     ChoiceKind::named(text::MSG_POCKET_WAVE_SHAPE_NAMES),
 )
 .defaulting_to(WaveShape::Triangle);
-pub(crate) static SWEEP_PACE: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SWEEP_PACE: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_PACE,
     text::MSG_SWEEP_PACE,
     (0, SLOWEST_SWEEP_PACE),
     marks::MSG_PACE_SHOWN,
 )
 .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
-pub(crate) static SWEEP_DIRECTION: SettingDeclaration<ChoiceKind<SweepDirection>> =
-    SettingDeclaration::new(
-        spec::SWEEP_DIRECTION,
-        text::MSG_SWEEP_DIRECTION,
-        ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
-    )
-    .defaulting_to(SweepDirection::Down);
-pub(crate) static SWEEP_STEP: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SWEEP_DIRECTION: Setting<ChoiceKind<SweepDirection>> = Setting::new(
+    spec::SWEEP_DIRECTION,
+    text::MSG_SWEEP_DIRECTION,
+    ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
+)
+.defaulting_to(SweepDirection::Down);
+pub(crate) static SWEEP_STEP: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_STEP,
     text::MSG_SWEEP_STEP,
     (1, LARGEST_SWEEP_STEP),

@@ -11,7 +11,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::{labels, synths};
@@ -35,19 +35,18 @@ pub enum MixerPlace {
 }
 
 /// How loud it passes what reaches it, in percent; as loud as it reaches where it says nothing.
-pub static VOLUME: SettingDeclaration<WholeKind> =
+pub static VOLUME: Setting<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, FULL_PERCENT), Unit::Percent)
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .defaulting_to(FULL_PERCENT);
 /// Whether a submixer is silent, whatever its Volume says.
-pub static MUTE: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::MUTE, labels::MSG_MUTE_LABEL, FlagKind);
+pub static MUTE: Setting<FlagKind> = Setting::new(spec::MUTE, labels::MSG_MUTE_LABEL, FlagKind);
 /// Its Character, as its Amp type's data; a clean pass where it holds none.
-pub static CHARACTER: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::CHARACTER, synths::MSG_CHARACTER_LABEL, SoundPartKind);
+pub static CHARACTER: Setting<SoundPartKind> =
+    Setting::optional(spec::CHARACTER, synths::MSG_CHARACTER_LABEL, SoundPartKind);
 /// Its effect blocks, a list.
-pub(crate) static EFFECTS: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
+pub(crate) static EFFECTS: Setting<SoundPartKind> =
+    Setting::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
 
 /// One of a song's mixers.
 #[derive(Clone, Debug, PartialEq)]

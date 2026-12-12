@@ -11,7 +11,7 @@ use std::marker::PhantomData;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::{seconds_from_tenths, share};
@@ -52,8 +52,8 @@ impl ClosedSet for GateSignal {
 /// settings are drawn on.
 pub(crate) trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>>;
-    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>>;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger>>;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode>>;
     const TAB: &'static str;
 }
 
@@ -63,8 +63,8 @@ pub(crate) struct InFilter;
 
 impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>> = &TRIGGER;
-    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger>> = &TRIGGER;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode>> = &GATE_MODE;
     const TAB: &'static str = synths::MSG_FILTER_TAB;
 }
 
@@ -74,8 +74,8 @@ pub(crate) struct InAmp;
 
 impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
-    const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>> = &TRIGGER_IN_AMP;
-    const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>> = &GATE_MODE_IN_AMP;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger>> = &TRIGGER_IN_AMP;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode>> = &GATE_MODE_IN_AMP;
     const TAB: &'static str = synths::MSG_AMP_TAB;
 }
 

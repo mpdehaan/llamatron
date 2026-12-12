@@ -9,7 +9,7 @@ use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectS
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::synths;
 
@@ -33,68 +33,65 @@ const STARTING_VOLUME: i64 = 90;
 const ONE_VOICE: i64 = 1;
 
 /// How loud it plays, stepped a percent at a time.
-pub static VOLUME: SettingDeclaration<WholeKind> =
+pub static VOLUME: Setting<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, MAX_VOLUME_PERCENT), Unit::Percent)
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .defaulting_to(STARTING_VOLUME);
 /// Whether the glides of its track's steps play.
-pub static GLIDES: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind);
+pub static GLIDES: Setting<FlagKind> =
+    Setting::new(spec::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind);
 /// How long a glide takes, in milliseconds.
-pub static GLIDE: SettingDeclaration<WholeKind> =
+pub static GLIDE: Setting<WholeKind> =
     milliseconds(spec::GLIDE, synths::MSG_GLIDE_TIME_LABEL, (0, MAX_GLIDE_MS));
-pub static GLIDE_SHAPE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static GLIDE_SHAPE: Setting<WordListKind> = Setting::new(
     spec::GLIDE_SHAPE,
     synths::MSG_GLIDE_SHAPE_LABEL,
     WordListKind::named(MSG_GLIDE_SHAPE_NAMES),
 )
 .defaulting_to(GlideShape::FIXED_LOG);
 /// How many notes it plays at once.
-pub static VOICES: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    spec::VOICES,
-    synths::MSG_VOICES_LABEL,
-    WholeKind::between(ONE_VOICE, MAX_VOICES),
-)
-.defaulting_to(ONE_VOICE);
+pub static VOICES: Setting<WholeKind> =
+    Setting::new(spec::VOICES, synths::MSG_VOICES_LABEL, WholeKind::between(ONE_VOICE, MAX_VOICES))
+        .defaulting_to(ONE_VOICE);
 /// Whether its notes each have a filter of their own or share one.
-pub static FILTER_SHARING: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static FILTER_SHARING: Setting<WordListKind> = Setting::new(
     spec::FILTER_SHARING,
     synths::MSG_FILTER_SHARING_LABEL,
     WordListKind::named(MSG_FILTER_SHARING_NAMES),
 )
 .defaulting_to(FilterSharing::SHARED);
 /// Whether Env 2's connection to the filter is off.
-pub static DISCONNECT_FILTER: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL, FlagKind);
+pub static DISCONNECT_FILTER: Setting<FlagKind> =
+    Setting::new(spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL, FlagKind);
 /// Whether Env 1's connection to the Amp is off.
-pub static DISCONNECT_AMP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL, FlagKind);
-pub static OSCILLATORS: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::OSCILLATORS, synths::MSG_OSCILLATORS_TAB, SoundPartKind);
+pub static DISCONNECT_AMP: Setting<FlagKind> =
+    Setting::new(spec::DISCONNECT_AMP, synths::MSG_TO_AMP_LABEL, FlagKind);
+pub static OSCILLATORS: Setting<SoundPartKind> =
+    Setting::optional(spec::OSCILLATORS, synths::MSG_OSCILLATORS_TAB, SoundPartKind);
 /// Its three envelopes, a list in their slots' order.
-pub(crate) static ENVELOPES: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::ENVELOPES, synths::MSG_ENVELOPES_TAB, SoundPartKind);
-pub(crate) static FILTER: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(SoundWords::FILTER, synths::MSG_FILTER_TAB, SoundPartKind);
-pub(crate) static AMP: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::AMP, synths::MSG_AMP_TAB, SoundPartKind);
+pub(crate) static ENVELOPES: Setting<SoundPartKind> =
+    Setting::optional(spec::ENVELOPES, synths::MSG_ENVELOPES_TAB, SoundPartKind);
+pub(crate) static FILTER: Setting<SoundPartKind> =
+    Setting::optional(SoundWords::FILTER, synths::MSG_FILTER_TAB, SoundPartKind);
+pub(crate) static AMP: Setting<SoundPartKind> =
+    Setting::optional(spec::AMP, synths::MSG_AMP_TAB, SoundPartKind);
 /// Its Modulators slots, a list.
-pub(crate) static LFOS: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::LFOS, synths::MSG_LFOS_TAB, SoundPartKind);
+pub(crate) static LFOS: Setting<SoundPartKind> =
+    Setting::optional(spec::LFOS, synths::MSG_LFOS_TAB, SoundPartKind);
 /// Its effect blocks, a list.
-pub(crate) static EFFECTS: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
+pub(crate) static EFFECTS: Setting<SoundPartKind> =
+    Setting::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
 /// Its Mod Matrix routes, a list.
-pub(crate) static MATRIX: SettingDeclaration<SoundPartKind> =
-    SettingDeclaration::optional(spec::MATRIX, synths::MSG_MATRIX_TAB, SoundPartKind);
+pub(crate) static MATRIX: Setting<SoundPartKind> =
+    Setting::optional(spec::MATRIX, synths::MSG_MATRIX_TAB, SoundPartKind);
 
 /// The parts and lists a sound holds as their data, each by its word in the file.
-pub(super) static PARTS: [&SettingDeclaration<SoundPartKind>; 7] =
+pub(super) static PARTS: [&Setting<SoundPartKind>; 7] =
     [&OSCILLATORS, &ENVELOPES, &FILTER, &AMP, &LFOS, &EFFECTS, &MATRIX];
 
 /// One of the connections it may switch off, as its page shows it: on while the connection is, the way round from how
 /// the sound holds it, and off where a part's type switches it off unless it is switched on by hand.
-fn connection(setting: &'static SettingDeclaration<FlagKind>) -> ValueAccess<SynthSound> {
+fn connection(setting: &'static Setting<FlagKind>) -> ValueAccess<SynthSound> {
     ValueAccess::of(
         move |sound: &SynthSound| sound.own(setting).map(|off| !off),
         move |sound: &mut SynthSound, on: Option<bool>| sound.set(setting, on.map(|on| !on)),

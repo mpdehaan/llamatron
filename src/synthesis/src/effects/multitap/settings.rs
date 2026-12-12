@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
@@ -53,10 +53,10 @@ impl ClosedSet for DelayMode {
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
 pub(crate) struct TapSettings {
-    pub(crate) division: SettingDeclaration<WordListKind>,
-    pub(crate) ms: SettingDeclaration<WholeKind>,
-    pub(crate) level: SettingDeclaration<WholeKind>,
-    pub(crate) on: SettingDeclaration<FlagKind>,
+    pub(crate) division: Setting<WordListKind>,
+    pub(crate) ms: Setting<WholeKind>,
+    pub(crate) level: Setting<WholeKind>,
+    pub(crate) on: Setting<FlagKind>,
 }
 
 impl TapSettings {

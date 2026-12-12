@@ -6,7 +6,7 @@
 use std::collections::VecDeque;
 
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;

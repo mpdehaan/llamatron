@@ -11,7 +11,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
@@ -27,22 +27,19 @@ use crate::constants::wizard::ChoiceWord;
 use crate::last_chorus::LeadDouble;
 
 /// Whether the player plays in the song.
-pub static PLAYS: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(ChoiceWord::PLAYS, synths::MSG_PLAYS_LABEL, FlagKind);
+pub static PLAYS: Setting<FlagKind> =
+    Setting::optional(ChoiceWord::PLAYS, synths::MSG_PLAYS_LABEL, FlagKind);
 /// The kind of player.
-pub(crate) static TYPE: SettingDeclaration<ChoiceKind<MemberType>> = SettingDeclaration::optional(
-    ChoiceWord::TYPE,
-    labels::MSG_WIZARD_TYPE_LABEL,
-    ChoiceKind::as_written(),
-);
+pub(crate) static TYPE: Setting<ChoiceKind<MemberType>> =
+    Setting::optional(ChoiceWord::TYPE, labels::MSG_WIZARD_TYPE_LABEL, ChoiceKind::as_written());
 /// The player's General MIDI sound, counted from 1.
-pub static SOUND: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static SOUND: Setting<WholeKind> = Setting::optional(
     ChoiceWord::SOUND,
     labels::MSG_WIZARD_SOUND_LABEL,
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 );
 /// How the lead doubles the last chorus's tune.
-pub(crate) static DOUBLE: SettingDeclaration<ChoiceKind<LeadDouble>> = SettingDeclaration::optional(
+pub(crate) static DOUBLE: Setting<ChoiceKind<LeadDouble>> = Setting::optional(
     ChoiceWord::DOUBLE,
     labels::MSG_WIZARD_LAST_CHORUS_LABEL,
     ChoiceKind::as_written(),

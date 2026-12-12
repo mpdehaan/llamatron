@@ -8,7 +8,7 @@
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::SetlistWords;
@@ -85,26 +85,23 @@ fn line_shown(bars: i64) -> String {
 }
 
 /// How many bars a line lasts: one, two or four; two where left out.
-pub static LINE_BARS: SettingDeclaration<ListedNumber> = SettingDeclaration::new(
+pub static LINE_BARS: Setting<ListedNumber> = Setting::new(
     generators::LINE_BARS,
     MSG_LINE_LABEL,
     ListedNumber::shown_by(&LINE_LENGTHS, line_shown),
 )
 .defaulting_to(TWO_BARS);
 /// The breath after a line, each shown as the file writes it; a quick one where left out.
-pub static BREATH: SettingDeclaration<ChoiceKind<Breath>> =
-    SettingDeclaration::new(generators::BREATH, MSG_BREATH_LABEL, ChoiceKind::named(&[]))
+pub static BREATH: Setting<ChoiceKind<Breath>> =
+    Setting::new(generators::BREATH, MSG_BREATH_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(Breath::Quick);
 /// How far a line's loudness rises and falls; a little where left out.
-pub static RISE_AND_FALL: SettingDeclaration<ChoiceKind<RiseAndFall>> = SettingDeclaration::new(
-    generators::RISE_AND_FALL,
-    MSG_RISE_AND_FALL_LABEL,
-    ChoiceKind::named(&[]),
-)
-.defaulting_to(RiseAndFall::ALittle);
+pub static RISE_AND_FALL: Setting<ChoiceKind<RiseAndFall>> =
+    Setting::new(generators::RISE_AND_FALL, MSG_RISE_AND_FALL_LABEL, ChoiceKind::named(&[]))
+        .defaulting_to(RiseAndFall::ALittle);
 /// Whether a line's notes run apart or together; as written where left out.
-pub static NOTES: SettingDeclaration<ChoiceKind<NoteJoin>> =
-    SettingDeclaration::new(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
+pub static NOTES: Setting<ChoiceKind<NoteJoin>> =
+    Setting::new(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(NoteJoin::AsWritten);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled.

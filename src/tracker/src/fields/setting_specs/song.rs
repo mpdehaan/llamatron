@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::song;
 use llamatron_model::schema::tables::defaults;
@@ -161,7 +161,7 @@ fn groove_field(app: &App, _song: &SongRef) -> Field {
 }
 
 /// The song's genre or its subgenre, which the song stores with the other.
-type Style = &'static SettingDeclaration<TypedTextKind>;
+type Style = &'static Setting<TypedTextKind>;
 
 /// Stores a genre or a subgenre; the song keeps the other only where the two belong together.
 fn write_style(app: &mut App, style: Style, chosen: Option<Data>) {

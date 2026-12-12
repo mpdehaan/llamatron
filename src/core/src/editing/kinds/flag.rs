@@ -10,7 +10,7 @@ use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_flag;
 use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::refusal::RefusalWithNearest;
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FlagKind;

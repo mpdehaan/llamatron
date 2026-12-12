@@ -10,7 +10,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::{
@@ -55,12 +55,11 @@ impl ClosedSet for BarChord {
 }
 
 /// The chords a person chose for every section of a kind, bar by bar; blank where the style's stands.
-pub static CHORDS: SettingDeclaration<OptionalListKind<ChoiceKind<BarChord>>> =
-    SettingDeclaration::optional(
-        ChoiceWord::CHORDS,
-        labels::MSG_WIZARD_CHORDS_LABEL,
-        OptionalListKind::of(ChoiceKind::as_written()),
-    );
+pub static CHORDS: Setting<OptionalListKind<ChoiceKind<BarChord>>> = Setting::optional(
+    ChoiceWord::CHORDS,
+    labels::MSG_WIZARD_CHORDS_LABEL,
+    OptionalListKind::of(ChoiceKind::as_written()),
+);
 
 /// The chords a person chose for a kind of section.
 #[derive(Clone, Debug, PartialEq)]

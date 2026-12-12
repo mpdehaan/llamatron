@@ -6,7 +6,7 @@
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_strings::text::fill;
@@ -57,10 +57,10 @@ impl Shape {
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
 pub struct ShapeSettings {
-    pub start: SettingDeclaration<WholeKind>,
-    pub end: SettingDeclaration<WholeKind>,
-    pub over: SettingDeclaration<CheckedKind<WrittenLengthKind>>,
-    pub then: SettingDeclaration<WordListKind>,
+    pub start: Setting<WholeKind>,
+    pub end: Setting<WholeKind>,
+    pub over: Setting<CheckedKind<WrittenLengthKind>>,
+    pub then: Setting<WordListKind>,
 }
 
 /// How many parts a shape is set by: its start, end, length and what it does after.
@@ -75,9 +75,9 @@ impl ShapeSettings {
         ShapeSettings {
             start: shape_percent(start, percent).short(labels::MSG_START_SHAPE_PART),
             end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
-            over: SettingDeclaration::optional(over.0, over.1, CheckedKind::by(Check::TimeLength))
+            over: Setting::optional(over.0, over.1, CheckedKind::by(Check::TimeLength))
                 .short(labels::MSG_OVER_SHAPE_PART),
-            then: SettingDeclaration::new(then.0, then.1, WordListKind::as_written(SHAPE_THENS))
+            then: Setting::new(then.0, then.1, WordListKind::as_written(SHAPE_THENS))
                 .defaulting_to(file_format::ShapeThen::HOLD)
                 .short(labels::MSG_THEN_SHAPE_PART),
         }
@@ -93,8 +93,8 @@ impl ShapeSettings {
 const fn shape_percent(
     (name, label): (&'static str, &'static str),
     percent: WholeKind,
-) -> SettingDeclaration<WholeKind> {
-    SettingDeclaration::optional(name, label, percent)
+) -> Setting<WholeKind> {
+    Setting::optional(name, label, percent)
         .resting(UNCHANGED_PERCENT)
         .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT))
 }

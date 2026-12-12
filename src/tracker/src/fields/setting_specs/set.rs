@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist;
 use llamatron_strings::{characters, messages};

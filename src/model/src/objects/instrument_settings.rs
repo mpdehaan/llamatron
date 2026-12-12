@@ -16,7 +16,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_strings::text::fill;
@@ -46,7 +46,7 @@ const ACCENT_LEFT_OUT: i64 = 0;
 
 /// What makes its sound: nothing, a MIDI port, FluidSynth, the built-in synth or another track's instrument; nothing
 /// where it is left out. Each engine's own settings stay while another plays it.
-pub static SOUND_ENGINE: SettingDeclaration<ChoiceKind<SoundEngine>> = SettingDeclaration::new(
+pub static SOUND_ENGINE: Setting<ChoiceKind<SoundEngine>> = Setting::new(
     InstrumentWords::SOUND_ENGINE,
     synths::MSG_ENGINE_LABEL,
     ChoiceKind::named(SOUND_ENGINE_NAMES),
@@ -54,11 +54,11 @@ pub static SOUND_ENGINE: SettingDeclaration<ChoiceKind<SoundEngine>> = SettingDe
 .defaulting_to(SoundEngine::Off)
 .refused_with(errors::ERR_BAD_SOUND_ENGINE);
 /// The MIDI output port it plays through, while its engine is MIDI; none where it is left out.
-pub static DEVICE: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(InstrumentWords::DEVICE, synths::MSG_DEVICE_LABEL, TypedTextKind)
+pub static DEVICE: Setting<TypedTextKind> =
+    Setting::optional(InstrumentWords::DEVICE, synths::MSG_DEVICE_LABEL, TypedTextKind)
         .refused_with(errors::ERR_DEVICE_NOT_TEXT);
 /// The MIDI channel it plays on.
-pub static CHANNEL: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static CHANNEL: Setting<WholeKind> = Setting::new(
     InstrumentWords::CHANNEL,
     synths::MSG_CHANNEL_LABEL,
     WholeKind::between(MIN_CHANNEL, MAX_CHANNEL),
@@ -66,24 +66,21 @@ pub static CHANNEL: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .defaulting_to(MIN_CHANNEL)
 .refused_with(errors::ERR_BAD_CHANNEL);
 /// The General MIDI sound FluidSynth plays it with, by its number from 1; none where it is left out.
-pub static GM_SOUND: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     InstrumentWords::GM_SOUND,
     synths::MSG_GM_SOUND_LABEL,
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 )
 .refused_with(errors::ERR_BAD_GM_SOUND);
 /// Where it stands in the stereo field, from 0, hard left, to 100, hard right.
-pub static PAN: SettingDeclaration<WholeKind> = SettingDeclaration::new(
-    InstrumentWords::PAN,
-    synths::MSG_PAN_LABEL,
-    WholeKind::between(MIN_PAN, MAX_PAN),
-)
-.defaulting_to(defaults::DEFAULT_PAN)
-.refused_with(errors::ERR_BAD_PAN)
-.drawn(GAUGE)
-.shown_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
+pub static PAN: Setting<WholeKind> =
+    Setting::new(InstrumentWords::PAN, synths::MSG_PAN_LABEL, WholeKind::between(MIN_PAN, MAX_PAN))
+        .defaulting_to(defaults::DEFAULT_PAN)
+        .refused_with(errors::ERR_BAD_PAN)
+        .drawn(GAUGE)
+        .shown_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
 /// The submixer a built-in synth or FluidSynth plays into, counted from 1.
-pub static MIXER: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static MIXER: Setting<WholeKind> = Setting::new(
     InstrumentWords::MIXER,
     synths::MSG_MIXER_LABEL,
     WholeKind::between(FIRST_SUBMIXER, SUBMIXERS),
@@ -93,17 +90,17 @@ pub static MIXER: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .drawn(GAUGE)
 .shown_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
 /// Whether a MIDI instrument plays the glides of its track's steps; a built-in synth keeps its Glide in its sound.
-pub static GLIDES: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
+pub static GLIDES: Setting<FlagKind> =
+    Setting::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
         .refused_with(errors::ERR_GLIDES_NOT_TRUE_OR_FALSE);
 /// Its keyswitch map, a keyswitch a slot; none where it is left out.
-pub static KEYSWITCHES: SettingDeclaration<KeyswitchSlotsKind> = SettingDeclaration::optional(
+pub static KEYSWITCHES: Setting<KeyswitchSlotsKind> = Setting::optional(
     InstrumentWords::KEYSWITCHES,
     synths::MSG_KEYSWITCH_MAP_LABEL,
     KeyswitchSlotsKind,
 );
 /// How many milliseconds before its note a keyswitch is sent.
-pub static KEYSWITCH_LEAD: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static KEYSWITCH_LEAD: Setting<WholeKind> = Setting::new(
     InstrumentWords::KEYSWITCH_LEAD,
     synths::MSG_KEYSWITCH_LEAD_LABEL,
     WholeKind::between(MIN_KEYSWITCH_LEAD, MAX_KEYSWITCH_LEAD),
@@ -113,7 +110,7 @@ pub static KEYSWITCH_LEAD: SettingDeclaration<WholeKind> = SettingDeclaration::n
 .drawn(GAUGE)
 .shown_as(MILLISECONDS);
 /// What a step with no velocity typed plays at on its tracks.
-pub static DEFAULT_VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
     InstrumentWords::DEFAULT_VELOCITY,
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
@@ -122,7 +119,7 @@ pub static DEFAULT_VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration:
 .refused_with(errors::ERR_BAD_DEFAULT_VELOCITY)
 .drawn(GAUGE);
 /// What an accented step adds, under its track's own.
-pub static ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static ACCENT: Setting<WholeKind> = Setting::new(
     InstrumentWords::ACCENT,
     labels::MSG_ACCENT_LABEL,
     WholeKind::between(0, MAX_VELOCITY),
@@ -132,7 +129,7 @@ pub static ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .drawn(GAUGE)
 .shown_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
 /// How loud it plays, a percentage of its notes' velocities.
-pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static VELOCITY: Setting<WholeKind> = Setting::new(
     InstrumentWords::VELOCITY,
     labels::MSG_VELOCITY_PERCENT_LABEL,
     WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
@@ -141,10 +138,10 @@ pub static VELOCITY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
 .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The track whose instrument it plays through, where it is played by another track's.
-pub static TRACK: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(InstrumentWords::TRACK, labels::MSG_TRACK_SIDE, TypedTextKind);
+pub static TRACK: Setting<TypedTextKind> =
+    Setting::optional(InstrumentWords::TRACK, labels::MSG_TRACK_SIDE, TypedTextKind);
 /// How many milliseconds early its notes are sent.
-pub static LATENCY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub static LATENCY: Setting<WholeKind> = Setting::new(
     InstrumentWords::LATENCY,
     synths::MSG_LATENCY_LABEL,
     WholeKind::between(MIN_INSTRUMENT_LATENCY, MAX_INSTRUMENT_LATENCY),
@@ -154,11 +151,8 @@ pub static LATENCY: SettingDeclaration<WholeKind> = SettingDeclaration::new(
 .drawn(GAUGE)
 .shown_as(MILLISECONDS);
 /// The built-in synth's sound; a kit listing fewer voices than its slots is read filled.
-pub static SOUND: SettingDeclaration<SynthSoundKind> = SettingDeclaration::optional(
-    InstrumentWords::SOUND,
-    labels::MSG_INSTRUMENT_SOUND_LABEL,
-    SynthSoundKind,
-);
+pub static SOUND: Setting<SynthSoundKind> =
+    Setting::optional(InstrumentWords::SOUND, labels::MSG_INSTRUMENT_SOUND_LABEL, SynthSoundKind);
 
 /// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
 /// track's name.

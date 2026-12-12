@@ -42,7 +42,7 @@ mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting_declaration::SettingId;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};

@@ -5,17 +5,17 @@
 //! which way the sweep moves the pitch; and the Duty and the Noise both chips' voices hold.
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 
 use super::text;
 use crate::constants::{file_format, spec};
 
-pub(crate) static DUTY: SettingDeclaration<ChoiceKind<Duty>> =
-    SettingDeclaration::new(spec::DUTY, text::MSG_DUTY, ChoiceKind::named(text::MSG_DUTY_NAMES))
+pub(crate) static DUTY: Setting<ChoiceKind<Duty>> =
+    Setting::new(spec::DUTY, text::MSG_DUTY, ChoiceKind::named(text::MSG_DUTY_NAMES))
         .defaulting_to(Duty::Quarter);
-pub(crate) static NOISE: SettingDeclaration<ChoiceKind<NoiseLength>> =
-    SettingDeclaration::new(spec::NOISE, text::MSG_NOISE, ChoiceKind::named(text::MSG_NOISE_NAMES))
+pub(crate) static NOISE: Setting<ChoiceKind<NoiseLength>> =
+    Setting::new(spec::NOISE, text::MSG_NOISE, ChoiceKind::named(text::MSG_NOISE_NAMES))
         .defaulting_to(NoiseLength::Long);
 
 /// The share of each cycle a pulse is high.

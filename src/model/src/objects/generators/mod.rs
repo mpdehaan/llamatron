@@ -22,7 +22,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
@@ -42,27 +42,24 @@ use crate::schema::validation::BarsOrLength;
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
 /// written on; left out of the file unless set.
-pub static ENABLED: SettingDeclaration<FlagKind> =
-    SettingDeclaration::optional(GENERATOR_ENABLED, labels::MSG_ENABLED_LABEL, FlagKind);
+pub static ENABLED: Setting<FlagKind> =
+    Setting::optional(GENERATOR_ENABLED, labels::MSG_ENABLED_LABEL, FlagKind);
 /// When the generator starts its run over; every clip where left out.
-pub static RESTART: SettingDeclaration<ChoiceKind<GeneratorRestart>> = SettingDeclaration::new(
+pub static RESTART: Setting<ChoiceKind<GeneratorRestart>> = Setting::new(
     GENERATOR_RESTART,
     labels::MSG_RESTART_LABEL,
     ChoiceKind::named(GENERATOR_RESTART_NAMES),
 );
 /// How long one step of the generator lasts, a Drift's trigger or a chord of a Chords' progression: a whole count of
 /// bars as a number, any other length as written; left out, a bar.
-pub static EVERY: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::optional(
+pub static EVERY: Setting<CheckedKind<WrittenLengthKind>> = Setting::optional(
     generators::EVERY,
     labels::MSG_EVERY_LABEL,
     CheckedKind::by(Check::TimeLength),
 );
 /// The track whose chords the generator follows; left out, none.
-pub static CHORDS_FROM: SettingDeclaration<TypedTextKind> = SettingDeclaration::optional(
-    generators::CHORDS_FROM,
-    chords::MSG_CHORDS_FROM_LABEL,
-    TypedTextKind,
-);
+pub static CHORDS_FROM: Setting<TypedTextKind> =
+    Setting::optional(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL, TypedTextKind);
 
 /// How long one step of the generator lasts; None where it takes a bar.
 pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {

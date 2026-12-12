@@ -10,7 +10,7 @@ pub(crate) mod text;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 
 use self::settings::AcidWave;
@@ -22,13 +22,13 @@ use crate::{declared, Part};
 /// How far the Tuning reaches either way, in half steps: an octave.
 const MOST_TUNING: i64 = 12;
 
-pub(crate) static ACID_WAVE: SettingDeclaration<ChoiceKind<AcidWave>> = SettingDeclaration::new(
+pub(crate) static ACID_WAVE: Setting<ChoiceKind<AcidWave>> = Setting::new(
     spec::ACID_WAVE,
     text::MSG_ACID_WAVE,
     ChoiceKind::named(text::MSG_ACID_ACID_WAVE_NAMES),
 )
 .defaulting_to(AcidWave::Saw);
-pub(crate) static TUNING: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static TUNING: Setting<WholeKind> = declared::bounded(
     spec::TUNING,
     text::MSG_TUNING,
     (-MOST_TUNING, MOST_TUNING),

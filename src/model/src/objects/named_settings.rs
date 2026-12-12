@@ -9,7 +9,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, labels, legends};
 
 use crate::file::constants::file_format::{GrooveWords, ScaleWords};
@@ -30,21 +30,15 @@ const DEFAULT_CELL_LENGTH: &str = "1/16";
 const CELL_LENGTHS: &[&str] = &["1/32", DEFAULT_CELL_LENGTH, "1/8", "1/4"];
 
 /// A scale's root: a note's name. A scale is never without it, so it is written whenever set.
-pub static ROOT: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
-    ScaleWords::ROOT,
-    labels::MSG_ROOT_LABEL,
-    CheckedKind::by(Check::ScaleRoot),
-)
-.drawn(ControlKind::Chosen);
+pub static ROOT: Setting<CheckedKind<String>> =
+    Setting::optional(ScaleWords::ROOT, labels::MSG_ROOT_LABEL, CheckedKind::by(Check::ScaleRoot))
+        .drawn(ControlKind::Chosen);
 /// A scale's type, by its name in the file. A scale is never without it, so it is written whenever set.
-pub static KIND: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
-    ScaleWords::TYPE,
-    labels::MSG_KIND_LABEL,
-    CheckedKind::by(Check::ScaleKind),
-)
-.drawn(ControlKind::Chosen);
+pub static KIND: Setting<CheckedKind<String>> =
+    Setting::optional(ScaleWords::TYPE, labels::MSG_KIND_LABEL, CheckedKind::by(Check::ScaleKind))
+        .drawn(ControlKind::Chosen);
 /// A groove's cells, each moving its step by a share of the cell in percent.
-pub static CELLS: SettingDeclaration<WholeListKind> = SettingDeclaration::optional(
+pub static CELLS: Setting<WholeListKind> = Setting::optional(
     GrooveWords::CELLS,
     labels::MSG_AMOUNT_ROW_LABEL,
     WholeListKind::counted(
@@ -55,7 +49,7 @@ pub static CELLS: SettingDeclaration<WholeListKind> = SettingDeclaration::option
 )
 .refused_with(errors::ERR_BAD_GROOVE_CELLS);
 /// How long a groove's cell is.
-pub static CELL_LENGTH: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub static CELL_LENGTH: Setting<WordListKind> = Setting::new(
     GrooveWords::CELL_LENGTH,
     legends::MSG_CELL_LENGTH_WHAT,
     WordListKind::as_written(CELL_LENGTHS),

@@ -12,7 +12,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::{Format, ReadoutKind};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_midi::drums::GmDrum;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
@@ -35,17 +35,17 @@ const LEFT_TOM_PAN: i64 = -20;
 const RIGHT_TOM_PAN: i64 = 20;
 
 /// A voice's name in the kit's list, where it has one of its own.
-pub(crate) static NAME: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
+pub(crate) static NAME: Setting<TypedTextKind> =
+    Setting::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
 /// How loud a voice is, in percent, stepping by one.
-pub static LEVEL: SettingDeclaration<WholeKind> =
+pub static LEVEL: Setting<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_LEVEL, DEFAULT_LEVEL)
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)));
-pub static PAN: SettingDeclaration<WholeKind> =
+pub static PAN: Setting<WholeKind> =
     declared::bounded(KitVoiceWords::PAN, text::MSG_PAN, (-MOST_PAN, MOST_PAN), text::MSG_PAN_UNIT);
 /// The note that plays a voice, shown with its name; written whenever it is set, since each voice answers a note of its
 /// own and none is everyone's default: a voice that leaves it out answers no note. It shows the kick's while left out.
-pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static NOTE: Setting<WholeKind> = Setting::optional(
     KitVoiceWords::NOTE,
     text::MSG_NOTE,
     WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER),

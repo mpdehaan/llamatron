@@ -13,7 +13,7 @@ use crate::editing::kind::ValueKind;
 use crate::editing::kinds::refused;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
-use crate::editing::setting_declaration::Wording;
+use crate::editing::setting::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptionalListKind<K> {

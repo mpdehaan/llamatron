@@ -21,7 +21,7 @@ pub mod listing;
 pub mod plain;
 pub mod refusal;
 pub mod row;
-pub mod setting_declaration;
+pub mod setting;
 pub mod settings;
 pub mod shown;
 pub(crate) mod tab;

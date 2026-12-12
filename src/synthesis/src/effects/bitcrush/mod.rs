@@ -13,7 +13,7 @@ use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{shown, synths};
 
 pub(crate) use self::settings::BitcrushEffect;
@@ -32,7 +32,7 @@ pub(crate) const CRUSH_RATES: [i64; 11] =
 /// The sample rate that leaves the sound's own rate as it is.
 const OWN_RATE: i64 = 0;
 
-pub(crate) static BITS: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static BITS: Setting<WholeKind> = declared::bounded(
     constants::BITS,
     text::MSG_EFFECT_BITS_LABEL,
     (MIN_BITS, MAX_BITS),
@@ -40,14 +40,14 @@ pub(crate) static BITS: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(STARTING_BITS)
 .short(text::MSG_EFFECT_BITS_SHOWN);
-pub(crate) static DITHER: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, FlagKind)
+pub(crate) static DITHER: Setting<FlagKind> =
+    Setting::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, FlagKind)
         .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub(crate) static RATE: SettingDeclaration<ListedNumber> =
+pub(crate) static RATE: Setting<ListedNumber> =
     declared::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
         .short(text::MSG_EFFECT_RATE_SHOWN);
-pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
 
 /// A sample rate in hertz, the sound's own rate by the word for it.
 fn rate_shown(hertz: i64) -> String {

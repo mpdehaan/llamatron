@@ -9,7 +9,7 @@ use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::file::constants::file_format::PatternWords;
@@ -23,36 +23,35 @@ use crate::schema::tables::settings::Check;
 use crate::values::time_signature::TimeSignature;
 
 /// How long each step is; the set's step size plays where it is left out.
-pub static STEP_SIZE: SettingDeclaration<StepLengthKind> = SettingDeclaration::optional(
+pub static STEP_SIZE: Setting<StepLengthKind> = Setting::optional(
     PatternWords::STEP_SIZE,
     labels::MSG_STEP_SIZE_LABEL,
     StepLengthKind::at_most(MAX_STEP_SIZE),
 );
 /// The pattern's time signature; the song's plays where it is left out.
-pub static TIME_SIGNATURE: SettingDeclaration<CheckedKind<TimeSignature>> =
-    SettingDeclaration::optional(
-        PatternWords::TIME_SIGNATURE,
-        labels::MSG_TIME_SIGNATURE_LABEL,
-        CheckedKind::by(Check::TimeSignature),
-    );
+pub static TIME_SIGNATURE: Setting<CheckedKind<TimeSignature>> = Setting::optional(
+    PatternWords::TIME_SIGNATURE,
+    labels::MSG_TIME_SIGNATURE_LABEL,
+    CheckedKind::by(Check::TimeSignature),
+);
 /// How far the cursor moves after a note is entered; the song's plays where it is left out.
-pub static ENTRY_SIZE: SettingDeclaration<StepLengthKind> = SettingDeclaration::optional(
+pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(
     PatternWords::ENTRY_SIZE,
     labels::MSG_ENTRY_SIZE_LABEL,
     StepLengthKind::at_most(MAX_STEP_SIZE),
 );
 /// The order the steps play in, forward where it is left out.
-pub static DIRECTION: SettingDeclaration<ChoiceKind<StepDirection>> = SettingDeclaration::new(
+pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
     PatternWords::DIRECTION,
     labels::MSG_DIRECTION_LABEL,
     ChoiceKind::named(STEP_DIRECTION_NAMES),
 )
 .refused_with(errors::ERR_BAD_DIRECTION);
 /// The group the Patterns page lists the pattern under; none where it is left out.
-pub static GROUP: SettingDeclaration<TypedTextKind> =
-    SettingDeclaration::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
+pub static GROUP: Setting<TypedTextKind> =
+    Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
 /// How many degrees make an octave of the scale the pattern is written for; its scale's where it is left out.
-pub static SCALE_LENGTH: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub static SCALE_LENGTH: Setting<WholeKind> = Setting::optional(
     PatternWords::SCALE_LENGTH,
     labels::MSG_SCALE_LENGTH_LABEL,
     WholeKind::between(MIN_SCALE_LENGTH, MAX_SCALE_LENGTH),

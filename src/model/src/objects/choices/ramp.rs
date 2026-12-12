@@ -6,13 +6,13 @@
 use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting::{Setting, SettingId};
 
 /// A ramp's three keys: the percent it starts and ends at, of a kind of its own, and the bars it takes.
 pub struct RampSettings<K: ValueKind> {
-    pub start: SettingDeclaration<K>,
-    pub end: SettingDeclaration<K>,
-    pub over: SettingDeclaration<WholeKind>,
+    pub start: Setting<K>,
+    pub end: Setting<K>,
+    pub over: Setting<WholeKind>,
 }
 
 impl<K: ValueKind> RampSettings<K> {

@@ -11,7 +11,7 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::setting::Setting;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::synths;
 use llamatron_strings::text::fill;
@@ -26,44 +26,40 @@ const MOST_CHOKE: i64 = 16;
 const KNOB_START: i64 = 64;
 const KNOB_COUNT: usize = text::MSG_KNOB_LABELS.len();
 
-pub static MACHINE: SettingDeclaration<WordListKind> =
-    SettingDeclaration::new(spec::MACHINE, text::MSG_MACHINE, WordListKind::built(machine_names))
+pub static MACHINE: Setting<WordListKind> =
+    Setting::new(spec::MACHINE, text::MSG_MACHINE, WordListKind::built(machine_names))
         .defaulting_to(spec::KICK);
-pub(crate) static KICK_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static KICK_MODEL: Setting<WordListKind> =
     model(spec::KICK_MODEL, || model_names(spec::KICK));
-pub(crate) static SNARE_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static SNARE_MODEL: Setting<WordListKind> =
     model(spec::SNARE_MODEL, || model_names(spec::SNARE));
-pub(crate) static CLAP_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static CLAP_MODEL: Setting<WordListKind> =
     model(spec::CLAP_MODEL, || model_names(spec::CLAP));
-pub(crate) static RIM_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static RIM_MODEL: Setting<WordListKind> =
     model(spec::RIM_MODEL, || model_names(spec::RIM));
-pub(crate) static TOM_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static TOM_MODEL: Setting<WordListKind> =
     model(spec::TOM_MODEL, || model_names(spec::TOM));
 
 /// The Model of a machine, starting on its first, offering the models its machine registers.
 const fn model(
     name: &'static str,
     models: fn() -> &'static [(&'static str, &'static str)],
-) -> SettingDeclaration<WordListKind> {
-    SettingDeclaration::new(name, text::MSG_MODEL, WordListKind::built(models))
+) -> Setting<WordListKind> {
+    Setting::new(name, text::MSG_MODEL, WordListKind::built(models))
 }
 
 /// The group whose drums choke it, none shown by its word.
-pub static CHOKE: SettingDeclaration<WholeKind> =
+pub static CHOKE: Setting<WholeKind> =
     declared::bounded(spec::CHOKE, text::MSG_CHOKE, (0, MOST_CHOKE), synths::MSG_NUMBER_SHOWN)
         .shown_as(
             Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER).with_zero(Some(spec::NONE)),
         );
-pub static OVERLAP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::OVERLAP, text::MSG_OVERLAP, FlagKind);
+pub static OVERLAP: Setting<FlagKind> = Setting::new(spec::OVERLAP, text::MSG_OVERLAP, FlagKind);
 /// The machine's knobs, each a gauge.
-pub static KNOBS: SettingDeclaration<WholeListKind> = SettingDeclaration::new(
-    spec::KNOBS,
-    text::MSG_KNOBS,
-    WholeListKind::of(KNOB_COUNT, 0, MAX_CC_VALUE),
-)
-.drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-.defaulting_to(&[KNOB_START; KNOB_COUNT]);
+pub static KNOBS: Setting<WholeListKind> =
+    Setting::new(spec::KNOBS, text::MSG_KNOBS, WholeListKind::of(KNOB_COUNT, 0, MAX_CC_VALUE))
+        .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
+        .defaulting_to(&[KNOB_START; KNOB_COUNT]);
 
 /// The word of a voice's machine's Model; empty for a machine with none.
 pub fn model_of(voice: &impl HasSettings) -> &'static str {

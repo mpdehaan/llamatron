@@ -13,7 +13,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, Wording};
+use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
 
 use crate::schema::tables::settings::{Check, Plain};
@@ -155,7 +155,7 @@ impl ValueKind for CheckedDataKind {
 /// that looks a name up there, such as a scene's scale.
 pub(crate) fn leave_out_unnamed<V>(
     settings: &mut Settings,
-    key: &SettingDeclaration<CheckedKind<V>>,
+    key: &Setting<CheckedKind<V>>,
     set: &dyn KnownNames,
 ) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
@@ -171,7 +171,7 @@ pub(crate) fn leave_out_unnamed<V>(
 /// generator taken out of a scene's chains.
 pub(crate) fn leave_out_listed(
     settings: &mut Settings,
-    key: &SettingDeclaration<CheckedKind<Vec<String>>>,
+    key: &Setting<CheckedKind<Vec<String>>>,
     name: &str,
 ) {
     let mut names = settings.get(key);
