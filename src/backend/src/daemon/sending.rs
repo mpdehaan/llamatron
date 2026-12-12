@@ -5,8 +5,8 @@
 //! time through the MIDI ports, the built-in synths and FluidSynth, all in this one process.
 //!
 //! The first request opens it on its ports, each a MIDI output, a group of sixteen built-in instruments or FluidSynth.
-//! The sound card's stream opens only where a built-in or FluidSynth port asks for it, and never when recording, which
-//! keeps what would be sent for the tests. It answers ready or failed, then takes the events to send, taking them back,
+//! The sound card's stream opens only where a built-in or FluidSynth port asks for it; a silent sender plays it on a
+//! clock of its own, reports no load, and records what its MIDI and FluidSynth ports would send. It answers ready or failed, then takes the events to send, taking them back,
 //! stopping, silencing, the instruments' sounds and the mixers, until told to close, which it answers with what it
 //! sent and its timing.
 
@@ -26,7 +26,7 @@ use crate::daemon::{
 };
 use crate::protocol::answers::{BackendAnswer, BackendError, BackendErrorKind, ClosingReport};
 use crate::protocol::live::{
-    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
+    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
 };
 use crate::protocol::FluidSetup;
 use crate::sender::engine::{SenderLoop, TimedEvent};
@@ -51,22 +51,18 @@ fn port_failure(problem: &impl ToString) -> BackendError {
 }
 
 fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
-    let wants_sound =
-        !setup.recording && setup.ports.iter().any(|port| port.kind != PortKind::Midi);
+    let wants_sound = setup.ports.iter().any(|port| port.kind != PortKind::Midi);
     let hits = Arc::new(Mutex::new(HitStore::default()));
     let mut player = if wants_sound {
-        let started = AudioStream::start(BLOCK, setup.device.as_deref()).map_err(|problem| {
-            BackendError { kind: problem.failure_kind(), reason: problem.to_string() }
+        let started = AudioStream::start(BLOCK, &setup.output).map_err(|problem| BackendError {
+            kind: problem.failure_kind(),
+            reason: problem.to_string(),
         })?;
         Some(started)
     } else {
         None
     };
     let (rate, delay) = player.as_ref().map_or((0.0, 0.0), |player| (player.rate, player.delay));
-    let plays_fluidsynth = setup.ports.iter().any(|port| port.kind == PortKind::FluidSynth);
-    if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
-        load_fluid(setup.fluid.as_ref(), player, rate)?;
-    }
     let shared = player.as_ref().map(|player| Shared {
         commands: player.commands.clone(),
         hits: hits.clone(),
@@ -76,22 +72,25 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
     // The tracker chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = setup.driver != SendTiming::Immediate;
     let mut maker = OutputMaker {
-        recording: setup.recording,
+        output: setup.output.clone(),
         scheduled,
         shared,
         #[cfg(target_os = "macos")]
         client: None,
     };
-    let outputs: Result<Vec<PortOutput>, BackendError> =
-        setup.ports.iter().map(|port| maker.output(port)).collect();
-    Ok(OpenResult { player, hits, engine: SenderLoop::new(outputs?, scheduled), rate, delay })
+    let outputs: Vec<PortOutput> =
+        setup.ports.iter().map(|port| maker.output(port)).collect::<Result<_, _>>()?;
+    let plays_fluidsynth = outputs.iter().any(|output| matches!(output, PortOutput::Fluid { .. }));
+    if let Some(player) = player.as_mut().filter(|_| plays_fluidsynth) {
+        load_fluid(setup.fluid.as_ref(), player, rate)?;
+    }
+    Ok(OpenResult { player, hits, engine: SenderLoop::new(outputs, scheduled), rate, delay })
 }
 
-/// What turns each opened port into the output the sender sends through: whether the sender only records, whether it
-/// stamps MIDI with its time, what the sound card's ports share, and on macOS the one CoreMIDI client every MIDI port
-/// opens through.
+/// What turns each opened port into the output the sender sends through: where its sound goes, whether it stamps MIDI
+/// with its time, what the sound card's ports share, and on macOS the one CoreMIDI client every MIDI port opens through.
 struct OutputMaker {
-    recording: bool,
+    output: SoundOutput,
     scheduled: bool,
     shared: Option<Shared>,
     #[cfg(target_os = "macos")]
@@ -99,17 +98,18 @@ struct OutputMaker {
 }
 
 impl OutputMaker {
-    /// The output a port sends through, or why it could not be opened.
+    /// The output a port sends through, or why it could not be opened; a silent sender's MIDI and FluidSynth ports only
+    /// record, so that it opens no port and loads no SoundFont.
     fn output(&mut self, port: &OpenedPort) -> Result<PortOutput, BackendError> {
-        if self.recording {
-            return Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled });
-        }
-        match (port.kind, &self.shared) {
-            (PortKind::BuiltIn { group }, Some(shared)) => Ok(PortOutput::BuiltIn {
+        match (port.kind, &self.shared, &self.output) {
+            (PortKind::BuiltIn { group }, Some(shared), _) => Ok(PortOutput::BuiltIn {
                 first: group * INSTRUMENTS_PER_PORT,
                 shared: shared.clone(),
             }),
-            (PortKind::FluidSynth, Some(shared)) => {
+            (_, _, SoundOutput::Silent) => {
+                Ok(PortOutput::Recording { sent: Vec::new(), scheduled: self.scheduled })
+            }
+            (PortKind::FluidSynth, Some(shared), _) => {
                 Ok(PortOutput::Fluid { shared: shared.clone() })
             }
             _ => self.midi_output(&port.name),
@@ -198,8 +198,10 @@ pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32
     tell(answers, BackendAnswer::Ready { rate: opened.rate, delay: opened.delay });
     let OpenResult { mut player, hits, engine, rate, delay } = opened;
     let reporting = Arc::new(AtomicBool::new(true));
+    // A silent stream's load is heard by no one, and its reporter's wait would hold up every close.
+    let reported = player.as_ref().filter(|_| setup.output != SoundOutput::Silent);
     let reporter =
-        player.as_ref().map(|player| start_reporter(player, answers.clone(), reporting.clone()));
+        reported.map(|player| start_reporter(player, answers.clone(), reporting.clone()));
     let (commands, inbox) = mpsc::channel();
     let thread = std::thread::spawn(move || sender::run(engine, &inbox, delay));
     let mut closed = None;
@@ -316,5 +318,84 @@ fn set_sounds(sounds: &[PortSound], sender: &mut SenderSession<'_>) {
             hits.set_instrument(number, &patch);
         }
         player.send(Command::Instrument { number, patch });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::protocol::answers::PortRecording;
+
+    /// A built-in port, a MIDI port and FluidSynth's, as a test names them; FluidSynth's library and SoundFont, which a
+    /// silent sender never loads; a note's pitch and velocity; and how long the sender plays.
+    const BUILT_IN: &str = "built-in";
+    const MIDI_PORT: &str = "a MIDI port";
+    const FLUIDSYNTH_PORT: &str = "FluidSynth";
+    const NO_FILE: &str = "no such file";
+    const FULL: f64 = 1.0;
+    const PITCH: u8 = 60;
+    const VELOCITY: u8 = 100;
+    const PLAYING: Duration = Duration::from_millis(100);
+
+    /// A silent sender plays its built-in port's sound on a clock of its own and only records its MIDI and FluidSynth
+    /// ports, loading no FluidSynth: closing, it answers with the note each was sent and the chunks its stream played.
+    #[test]
+    fn a_silent_sender_plays_its_stream_and_records_its_midi_and_fluidsynth_ports() {
+        let ports = vec![
+            OpenedPort { name: BUILT_IN.to_string(), kind: PortKind::BuiltIn { group: 0 } },
+            OpenedPort { name: MIDI_PORT.to_string(), kind: PortKind::Midi },
+            OpenedPort { name: FLUIDSYNTH_PORT.to_string(), kind: PortKind::FluidSynth },
+        ];
+        let port_count = ports.len();
+        let fluid =
+            FluidSetup { library: NO_FILE.to_string(), soundfont: NO_FILE.to_string(), gain: FULL };
+        let setup = SenderSetup {
+            ports,
+            driver: SendTiming::Timestamped,
+            output: SoundOutput::Silent,
+            fluid: Some(fluid),
+        };
+        let (requests, inbox) = mpsc::channel();
+        let (answered, answers) = mpsc::channel();
+        let answered = Mutex::new(answered);
+        let on_answer: OnBackendAnswer = Arc::new(move |answer| {
+            if let Ok(answered) = answered.lock() {
+                let _ = answered.send(answer);
+            }
+        });
+        let serving = std::thread::spawn(move || serve(&on_answer, &inbox));
+        let note = |port| TimedEvent {
+            seconds: 0.0,
+            tag: 0,
+            port,
+            channel: 0,
+            kind: NOTE_ON,
+            number: PITCH,
+            value: VELOCITY,
+        };
+        for request in [
+            LiveRequest::Open(setup),
+            LiveRequest::Start,
+            LiveRequest::Add((0..port_count).map(note).collect()),
+        ] {
+            requests.send(request).expect("the sender takes a request");
+        }
+        std::thread::sleep(PLAYING);
+        requests.send(LiveRequest::Close).expect("the sender takes its close");
+        assert_eq!(serving.join().expect("the sender ends"), 0);
+        let closed = answers.iter().find_map(|answer| match answer {
+            BackendAnswer::Closed(report) => Some(report),
+            _ => None,
+        });
+        let report = closed.expect("the sender answers its close");
+        let note_on = vec![NOTE_ON, PITCH, VELOCITY];
+        for port in [MIDI_PORT, FLUIDSYNTH_PORT] {
+            let recorded = report.recordings.iter().find(|recording| recording.port == port);
+            let sent = recorded.map(|PortRecording { sent, .. }| sent.iter().map(|item| &item.1));
+            assert!(sent.is_some_and(|mut sent| sent.any(|bytes| *bytes == note_on)), "{port}");
+        }
+        assert!(report.statistics.is_some_and(|statistics| statistics.chunks > 0));
     }
 }

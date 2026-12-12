@@ -72,6 +72,7 @@ mod rename_only;
 mod retired_names;
 mod setting_keys;
 mod shared_keys;
+mod sound_outputs;
 mod touched_functions;
 mod type_names;
 mod unused_items;

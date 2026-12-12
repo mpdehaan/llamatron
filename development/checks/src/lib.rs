@@ -22,6 +22,7 @@ pub mod retired_names;
 pub(crate) mod rust_names;
 pub mod setting_keys;
 pub mod shared_keys;
+pub mod sound_outputs;
 pub mod touched_functions;
 pub mod type_names;
 pub mod unused_items;

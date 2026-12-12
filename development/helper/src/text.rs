@@ -44,6 +44,10 @@ setting naming a default; the files named, or else every Rust file of src/.";
 pub(crate) const MSG_CHECK_SHARED_KEYS: &str =
     "No two bindings of the key table holding the same keys, legend name and \
 word; the files named, or else the whole key table.";
+pub(crate) const MSG_CHECK_SOUND_OUTPUTS: &str =
+    "No sound output device chosen outside the program's start, and no library \
+that opens the sound card or MIDI ports named outside the backend's files that open them; the files named, or else \
+every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_TOUCHED_FUNCTIONS: &str =
     "Every function the working tree changes held whole to the counted \
 rules of a function's shape; the files named, or else the changed files.";

@@ -134,6 +134,11 @@ impl Tracker {
         self.pages.count()
     }
 
+    /// Whether anything plays: the song, or a preview such as Listen or a kit's voice heard.
+    pub fn is_playing(&self) -> bool {
+        self.app.transport.is_playing() || self.app.preview.is_playing()
+    }
+
     pub fn available_keys(&self) -> Vec<KeyItem> {
         self.top().page_key_table(&self.app)
     }

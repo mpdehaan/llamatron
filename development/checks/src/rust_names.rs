@@ -9,6 +9,10 @@ pub(crate) const ASSERT_EQ: &str = "assert_eq";
 pub(crate) const ASSERT_NE: &str = "assert_ne";
 pub(crate) const CHARS: &str = "chars";
 pub(crate) const CORE: &str = "core";
+/// The libraries that open the sound card and MIDI ports.
+pub(crate) const CPAL: &str = "cpal";
+pub(crate) const COREMIDI: &str = "coremidi";
+pub(crate) const MIDIR: &str = "midir";
 pub(crate) const COUNT: &str = "count";
 pub(crate) const CRATE: &str = "crate";
 pub(crate) const DEBUG_ASSERT: &str = "debug_assert";

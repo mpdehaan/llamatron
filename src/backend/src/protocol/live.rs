@@ -31,15 +31,23 @@ pub enum LiveRequest {
     Close,
 }
 
-/// What the sender opens on: its ports, whether it only records what it would send, how it hands MIDI to its ports,
-/// the sound output by name (none for the computer's default), and FluidSynth where a port plays through it.
+/// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, and FluidSynth where a
+/// port plays through it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SenderSetup {
     pub ports: Vec<OpenedPort>,
-    pub recording: bool,
     pub driver: SendTiming,
-    pub device: Option<String>,
+    pub output: SoundOutput,
     pub fluid: Option<FluidSetup>,
+}
+
+/// Where the sender's sound goes: a sound output device, by its name or the computer's default where none is named; or
+/// nowhere, the stream played on a clock of its own and its MIDI and FluidSynth ports only recording, as tests and tools
+/// play.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SoundOutput {
+    Device(Option<String>),
+    Silent,
 }
 
 /// How the sender hands MIDI to its ports: each event stamped with its time ahead of it, or sent at its moment.

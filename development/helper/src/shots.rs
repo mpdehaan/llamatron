@@ -899,8 +899,6 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         },
         std::path::PathBuf::from,
     );
-    llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED
-        .store(false, std::sync::atomic::Ordering::SeqCst);
     for shot in shots() {
         // The set is opened by its whole path, as a person opens one, which the File page shows.
         let path =

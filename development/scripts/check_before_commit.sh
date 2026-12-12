@@ -82,6 +82,9 @@ if [ -n "$changed" ]; then
     beside check_setting_keys "$helper" check-setting-keys
     # No two structs, enums or traits of the workspace share a name, test code included (CLAUDE.md, "Structure").
     beside check_type_names "$helper" check-type-names
+    # Nothing but the program's own start chooses a sound output device, and only the backend's files that open the
+    # sound card and MIDI ports name their libraries, so that every test and tool plays silently.
+    beside check_sound_outputs "$helper" check-sound-outputs
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
@@ -115,7 +118,7 @@ if [ -n "$changed" ]; then
     fi
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
-    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_setting_keys check_type_names \
+    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_setting_keys check_type_names check_sound_outputs \
         rustfmt licenses unused_dependencies clippy tests build
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the recorded answers or the comparison itself; the push runs every step whatever changed.

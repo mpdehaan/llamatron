@@ -12,7 +12,6 @@ use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::keys::shown::KeyItem;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
-use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
 use llamatron_tracker::screen::constants::styles;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
@@ -65,6 +64,8 @@ pub(super) struct ExploredPlace {
     /// place was the first of its kind; none for the places after.
     pub(super) bindings: Vec<(String, Vec<String>)>,
     pub(super) screen: Vec<Vec<(String, String)>>,
+    /// Whether anything played there, silently: a key that starts playing acts even where the screen stays as it was.
+    pub(super) is_playing: bool,
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
     pub(super) layer: Vec<String>,
     /// The area a widget of the page reported the cursor on, where one did and no dialog stood over the page.
@@ -79,7 +80,7 @@ pub(super) fn inert_bindings(explored: &[ExploredPlace]) -> Vec<String> {
     let screens: ScreensByPath<'_> = explored
         .iter()
         .filter(|place| place.panic.is_none())
-        .map(|place| (place.keys.as_slice(), &place.screen))
+        .map(|place| (place.keys.as_slice(), (&place.screen, place.is_playing)))
         .collect();
     let mut found = Vec::new();
     for place in explored {
@@ -102,11 +103,11 @@ pub(super) fn inert_bindings(explored: &[ExploredPlace]) -> Vec<String> {
 
 /// A drawn screen: its lines, each a run of segments of text and style.
 type DrawnScreen = Vec<Vec<(String, String)>>;
-/// Each place's screen by the keys that reach it.
-type ScreensByPath<'a> = std::collections::HashMap<&'a [String], &'a DrawnScreen>;
+/// Each place's screen, and whether anything played there, by the keys that reach it.
+type ScreensByPath<'a> = std::collections::HashMap<&'a [String], (&'a DrawnScreen, bool)>;
 
-/// Whether every key of a binding, pressed at a place, left the screen as it was there; false where a key's place was
-/// not walked, as a key that panicked is not.
+/// Whether every key of a binding, pressed at a place, left the screen as it was there and started nothing playing;
+/// false where a key's place was not walked, as a key that panicked is not.
 fn does_nothing(screens: &ScreensByPath<'_>, path: &[String], keys: &[String]) -> bool {
     let Some(before) = screens.get(path) else {
         return false;
@@ -166,7 +167,6 @@ pub(super) fn explore(
     let text =
         std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
-    SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
     let walker = Walker {
         text: &text,
         folder,
@@ -252,6 +252,7 @@ impl WalkResult {
                     offered: Vec::new(),
                     bindings: Vec::new(),
                     screen: Vec::new(),
+                    is_playing: false,
                     layer: Vec::new(),
                     cursor: None,
                     panic: Some(said),
@@ -268,6 +269,7 @@ impl WalkResult {
             offered: if is_new { place.shown } else { Vec::new() },
             bindings: if is_new { place.bindings } else { Vec::new() },
             screen: place.screen,
+            is_playing: place.is_playing,
             layer: place.layer,
             cursor: place.cursor,
             panic: None,
@@ -312,10 +314,12 @@ enum ReachOutcome {
     Panicked(String),
 }
 
-/// A place reached: its page, its screen and top layer, its kind, the keys to press there, and the keys it shows.
+/// A place reached: its page, its screen, whether anything plays there, its top layer, its kind, the keys to press there,
+/// and the keys it shows.
 struct PlaceSeen {
     page: String,
     screen: Vec<Vec<(String, String)>>,
+    is_playing: bool,
     layer: Vec<String>,
     cursor: Option<WidgetArea>,
     kind: Vec<String>,
@@ -374,6 +378,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             Ok(ReachOutcome::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
+                is_playing: tracker.is_playing(),
                 layer,
                 cursor,
                 kind,

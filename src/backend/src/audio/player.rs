@@ -9,7 +9,8 @@
 //! time is never late. Commands arrive through two lock-free queues, one for the reader thread and one for the sender's,
 //! so that neither ever waits on the other; what the engine lets go of
 //! leaves through another, for the housekeeper to free. The callback never allocates, never waits on a lock, and catches
-//! any panic at its edge, playing silence and counting a failure, so that the stream never stops.
+//! any panic at its edge, playing silence and counting a failure, so that the stream never stops. A silent stream, as
+//! tests and tools play, runs the same callback on a clock of its own and throws its sound away.
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -24,11 +25,13 @@ use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use crate::audio::clock;
+use crate::constants::wav::STEREO;
 use crate::engine::{AudioEngine, EngineEvent, FluidMidiEvent, Trash};
 use crate::fluid::Fluid;
 use crate::instrument::patch::Patch;
 use crate::mixers::Mixers;
 use crate::protocol::answers::BackendErrorKind;
+use crate::protocol::live::SoundOutput;
 
 /// The percentile of callback times reported, the 99th, out of a hundred; and how long the player idles between looks
 /// while nothing plays, in milliseconds.
@@ -46,6 +49,9 @@ const HOUSEKEEPING: Duration = Duration::from_millis(50);
 const HISTOGRAM_STEP_NS: u64 = 10_000;
 const HISTOGRAM_BINS: usize = 1000;
 const PIECE: usize = 1024;
+/// A silent stream's rate, and its latency in seconds: its chunk is heard by no one, so as soon as it is filled.
+const SILENT_RATE: f64 = 48_000.0;
+const SILENT_LATENCY: f64 = 0.0;
 
 /// What the reader thread asks of the callback.
 pub enum Command {
@@ -198,9 +204,10 @@ impl Statistics {
     }
 }
 
-/// The playing stream and the ends of its queues.
+/// The playing stream and the ends of its queues. A device's stream is cpal's, which calls the callback; a silent one
+/// has none, its callback called by a thread of its own, joined at stop with the housekeeper.
 pub(crate) struct AudioStream {
-    _stream: cpal::Stream,
+    _stream: Option<cpal::Stream>,
     /// The sender's queue, handed to its ports, and the reader's own.
     pub(crate) commands: Commands,
     orders: rtrb::Producer<Command>,
@@ -209,39 +216,28 @@ pub(crate) struct AudioStream {
     pub(crate) block: usize,
     pub(crate) delay: f64,
     running: Arc<AtomicBool>,
-    housekeeper: Option<std::thread::JoinHandle<()>>,
+    threads: Vec<std::thread::JoinHandle<()>>,
 }
 
 impl AudioStream {
-    /// Open the output stream and wait for its first chunk, which tells the delay.
+    /// Open the stream on a sound output and wait for its first chunk, which tells the delay.
     pub(crate) fn start(
         block: usize,
-        device_name: Option<&str>,
+        output: &SoundOutput,
     ) -> Result<AudioStream, StreamStartError> {
-        let host = cpal::default_host();
-        let device = match device_name {
-            Some(name) => host
-                .output_devices()
-                .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
-                .find(|device| is_named(device, name)),
-            None => host.default_output_device(),
-        }
-        .ok_or_else(|| StreamStartError::NoDevice(no_device_text(device_name)))?;
-        let supported = device
-            .default_output_config()
-            .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
-        let rate = f64::from(supported.sample_rate());
-        let channels = supported.channels() as usize;
-        let format = supported.sample_format();
-        let mut config: cpal::StreamConfig = supported.into();
-        config.buffer_size = cpal::BufferSize::Fixed(block as u32);
+        let device = match output {
+            SoundOutput::Device(name) => Some(AudioDevice::find(name.as_deref(), block)?),
+            SoundOutput::Silent => None,
+        };
+        let (rate, channels) = device
+            .as_ref()
+            .map_or((SILENT_RATE, STEREO), |device| (device.rate(), device.channels()));
         let (commands, inbox) = rtrb::RingBuffer::new(COMMANDS);
         let (orders, order_inbox) = rtrb::RingBuffer::new(ORDERS);
         let (bin, trash) = rtrb::RingBuffer::new(TRASH);
         let statistics = Arc::new(Statistics::new());
-        let engine = AudioEngine::new(rate, Some(bin));
         let callback = Callback {
-            engine,
+            engine: AudioEngine::new(rate, Some(bin)),
             inbox,
             order_inbox,
             statistics: statistics.clone(),
@@ -251,12 +247,18 @@ impl AudioStream {
             right: vec![0.0; MOST_FRAMES],
             channels,
         };
-        let output = AudioDevice { device: &device, config, format };
-        let stream = open_stream(output, callback, statistics.clone())?;
-        stream.play().map_err(|problem| StreamStartError::Stream(problem.to_string()))?;
-        let latency = wait_for_first_chunk(&statistics)?;
         let running = Arc::new(AtomicBool::new(true));
-        let housekeeper = Some(start_housekeeper(trash, running.clone()));
+        let mut threads = Vec::new();
+        let stream = match device {
+            Some(device) => Some(open_stream(&device, callback, statistics.clone())?),
+            None => {
+                threads.push(start_silent_clock(callback, block, rate, running.clone()));
+                None
+            }
+        };
+        let latency = wait_for_first_chunk(&statistics)
+            .inspect_err(|_| running.store(false, Ordering::Relaxed))?;
+        threads.push(start_housekeeper(trash, running.clone()));
         Ok(AudioStream {
             _stream: stream,
             commands: Arc::new(Mutex::new(commands)),
@@ -266,7 +268,7 @@ impl AudioStream {
             block,
             delay: latency + block as f64 / rate,
             running,
-            housekeeper,
+            threads,
         })
     }
 
@@ -275,13 +277,36 @@ impl AudioStream {
         push_waiting(&mut self.orders, command);
     }
 
-    /// Stop the housekeeper; the stream closes when the player is dropped.
+    /// Stop the housekeeper and a silent stream's clock; a device's stream closes when the player is dropped.
     pub(crate) fn stop(&mut self) {
         self.running.store(false, Ordering::Relaxed);
-        if let Some(housekeeper) = self.housekeeper.take() {
-            let _ = housekeeper.join();
+        for thread in self.threads.drain(..) {
+            let _ = thread.join();
         }
     }
+}
+
+/// A silent stream's callback, called on a thread of its own a block at a time at the block's pace, its sound thrown
+/// away; it reaches no device, so that nothing is heard.
+fn start_silent_clock(
+    mut callback: Callback,
+    block: usize,
+    rate: f64,
+    running: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let mut out = vec![0.0_f32; block * STEREO];
+        let pace = block as f64 / rate;
+        let mut next = clock::now();
+        while running.load(Ordering::Relaxed) {
+            callback.fill(&mut out, SILENT_LATENCY, |sample| sample);
+            next += pace;
+            let wait = next - clock::now();
+            if wait > 0.0 {
+                std::thread::sleep(Duration::from_secs_f64(wait));
+            }
+        }
+    })
 }
 
 fn wait_for_first_chunk(statistics: &Statistics) -> Result<f64, StreamStartError> {
@@ -338,19 +363,50 @@ pub fn output_names() -> Vec<String> {
 }
 
 /// The sound output a stream is opened on: the device, its stream's settings, and its sample format.
-#[derive(Clone, Copy)]
-struct AudioDevice<'d> {
-    device: &'d cpal::Device,
+struct AudioDevice {
+    device: cpal::Device,
     config: cpal::StreamConfig,
     format: cpal::SampleFormat,
 }
 
+impl AudioDevice {
+    /// The output by its name, or the computer's default where none is named, set to play chunks of a block.
+    fn find(name: Option<&str>, block: usize) -> Result<AudioDevice, StreamStartError> {
+        let host = cpal::default_host();
+        let device = match name {
+            Some(name) => host
+                .output_devices()
+                .map_err(|problem| StreamStartError::Settings(problem.to_string()))?
+                .find(|device| is_named(device, name)),
+            None => host.default_output_device(),
+        }
+        .ok_or_else(|| StreamStartError::NoDevice(no_device_text(name)))?;
+        let supported = device
+            .default_output_config()
+            .map_err(|problem| StreamStartError::Settings(problem.to_string()))?;
+        let format = supported.sample_format();
+        let mut config: cpal::StreamConfig = supported.into();
+        config.buffer_size = cpal::BufferSize::Fixed(block as u32);
+        Ok(AudioDevice { device, config, format })
+    }
+
+    fn rate(&self) -> f64 {
+        f64::from(self.config.sample_rate)
+    }
+
+    fn channels(&self) -> usize {
+        usize::from(self.config.channels)
+    }
+}
+
+/// The device's stream, playing.
 fn open_stream(
-    output: AudioDevice<'_>,
+    output: &AudioDevice,
     mut callback: Callback,
     statistics: Arc<Statistics>,
 ) -> Result<cpal::Stream, StreamStartError> {
     let AudioDevice { device, config, format } = output;
+    let config = *config;
     let on_error = move |problem: cpal::Error| {
         statistics.stream_errors.fetch_add(1, Ordering::Relaxed);
         log::warn!("sound output stream: {problem}");
@@ -387,7 +443,9 @@ fn open_stream(
             )))
         }
     };
-    stream.map_err(|problem| StreamStartError::Stream(problem.to_string()))
+    let stream = stream.map_err(|problem| StreamStartError::Stream(problem.to_string()))?;
+    stream.play().map_err(|problem| StreamStartError::Stream(problem.to_string()))?;
+    Ok(stream)
 }
 
 /// What the audio callback owns.
@@ -421,16 +479,23 @@ impl Callback {
         }
     }
 
+    /// Fill a device's chunk, the device's time stamps telling how long after the callback the chunk is heard.
+    #[inline]
     fn play<T: Copy>(
         &mut self,
         out: &mut [T],
         info: &cpal::OutputCallbackInfo,
         convert: impl Fn(f32) -> T,
     ) {
-        let began = clock::now();
         let stamps = info.timestamp();
         // A playback time before the callback's gives zero.
         let latency = stamps.playback.duration_since(stamps.callback).as_secs_f64();
+        self.fill(out, latency, convert);
+    }
+
+    /// Fill a chunk heard a latency, in seconds, from now: take the commands waiting, render, and count the time taken.
+    fn fill<T: Copy>(&mut self, out: &mut [T], latency: f64, convert: impl Fn(f32) -> T) {
+        let began = clock::now();
         if !self.statistics.started.load(Ordering::Relaxed) {
             self.statistics.latency_bits.store(latency.to_bits(), Ordering::Release);
             self.statistics.started.store(true, Ordering::Release);
@@ -552,5 +617,37 @@ mod tests {
         assert!(missing.to_string().contains(name), "{missing}");
         let no_default = StreamStartError::NoDevice(no_device_text(None));
         assert_eq!(no_default.to_string(), errors::ERR_NO_DEFAULT_OUTPUT);
+    }
+
+    /// A silent stream plays as a device's does, an instrument set and a note sounding chunk after chunk, reaching no
+    /// device; it stops, its threads ended, when told.
+    #[test]
+    fn a_silent_stream_plays_a_note_and_stops() {
+        let (block, pitch, velocity, chunks_heard, chunks_after) = (128, 60.0, 100.0, 20, 4);
+        let mut stream =
+            AudioStream::start(block, &SoundOutput::Silent).expect("a silent stream starts");
+        let sound = llamatron_core::data::Data::Map(Vec::new());
+        let patch = Box::new(Patch::compiled(&sound, stream.rate));
+        stream.send(Command::Instrument { number: 0, patch });
+        let note_on = crate::constants::wire::event::NOTE_ON;
+        let when = clock::now();
+        stream.send(Command::Note {
+            when,
+            kind: note_on,
+            instrument: 0,
+            pitch,
+            velocity,
+            hit: None,
+        });
+        let pace = Duration::from_secs_f64(block as f64 / stream.rate);
+        while stream.statistics.chunks.load(Ordering::Relaxed) < chunks_heard {
+            std::thread::sleep(pace);
+        }
+        assert!(stream.statistics.voices.load(Ordering::Relaxed) > 0);
+        stream.stop();
+        assert!(stream.threads.is_empty());
+        let stopped = stream.statistics.chunks.load(Ordering::Relaxed);
+        std::thread::sleep(pace * chunks_after);
+        assert_eq!(stream.statistics.chunks.load(Ordering::Relaxed), stopped);
     }
 }

@@ -26,6 +26,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    startup::choose_sound_output(&command_line.launch);
     let done = match (command_line.listing, &command_line.kind) {
         (Some(listing), _) => print_listing(listing, &command_line),
         (None, Some(kind)) => export(&command_line, kind),

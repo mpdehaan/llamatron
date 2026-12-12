@@ -17,7 +17,7 @@ use llamatron_backend::daemon::OnBackendAnswer;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
-    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup,
+    LiveRequest, OpenedPort, PortKind, PortSound, SendTiming, SenderSetup, SoundOutput,
 };
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_backend::sender::coremidi::destination_names;
@@ -50,13 +50,14 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
 ];
 pub const FLUIDSYNTH_GAIN: f64 = 0.55;
 
-/// The computer's MIDI output ports by their shown names; none in a screen tour, which lists no ports.
+/// The computer's MIDI output ports by their shown names; none while the sound is silent, so that no test's screen
+/// depends on the computer.
 #[cfg(target_os = "macos")]
 pub fn output_port_names() -> Vec<String> {
-    if !SENDING_ALLOWED.load(Ordering::SeqCst) {
-        return Vec::new();
+    match sound_output() {
+        SoundOutput::Device(_) => destination_names(),
+        SoundOutput::Silent => Vec::new(),
     }
-    destination_names()
 }
 
 /// The MIDI ports an instrument can be sent to: every port the computer lists but FluidSynth's own, which an instrument
@@ -95,10 +96,6 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
         .find(|path| path.is_file());
     in_folders.or_else(|| loadable_library(&LIBRARY_NAMES).map(PathBuf::from))
 }
-
-/// Whether the sender may start: the screen tour switches it off, so that no tour ever opens a MIDI port or the sound
-/// card.
-pub static SENDING_ALLOWED: AtomicBool = AtomicBool::new(true);
 
 /// The tracker's side of the sender: the backend's sending loop on a thread of this process, handed its messages through
 /// a channel.
@@ -146,9 +143,6 @@ impl SynthLoad {
 impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, String> {
-        if !SENDING_ALLOWED.load(Ordering::SeqCst) {
-            return Err(errors::ERR_SENDER_DID_NOT_START.to_string());
-        }
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
         let (answers, answered) = mpsc::channel::<BackendAnswer>();
         let answers = Mutex::new(answers);
@@ -272,8 +266,8 @@ impl BackendSender {
         }
     }
 
-    /// What the sender is opened with: the ports with their kinds, the driver, and FluidSynth's library, SoundFont and gain
-    /// where its port is among them.
+    /// What the sender is opened with: the ports with their kinds, the driver, the run's sound output, and FluidSynth's
+    /// library, SoundFont and gain where its port is among them.
     fn setup(ports: &[OpenedPort]) -> SenderSetup {
         let plays_fluidsynth = ports.iter().any(|port| port.kind == PortKind::FluidSynth);
         let fluid = fluidsynth_library().filter(|_| plays_fluidsynth).map(|library| FluidSetup {
@@ -283,9 +277,8 @@ impl BackendSender {
         });
         SenderSetup {
             ports: ports.to_vec(),
-            recording: false,
             driver: SendTiming::Timestamped,
-            device: SOUND_OUTPUT.get().cloned(),
+            output: sound_output(),
             fluid,
         }
     }
@@ -364,13 +357,18 @@ fn start_refusal(answer: Option<&BackendAnswer>) -> String {
     }
 }
 
-/// The audio output a launch sends the sound card's stream to, such as the loopback device a recording records, set
-/// once for the run by `--sound-output`.
-static SOUND_OUTPUT: OnceLock<String> = OnceLock::new();
+/// Where the run's sound goes, set once by the program's own start; a run that never sets it, every test and tool among
+/// them, is silent.
+static SOUND_OUTPUT: OnceLock<SoundOutput> = OnceLock::new();
 
-/// Send the sound card's stream to an audio output, by its name, for the rest of the run; the first output set stands.
-pub fn send_sound_to(output: &str) {
-    let _ = SOUND_OUTPUT.set(output.to_string());
+/// Send the run's sound to an output for the rest of the run; the first output set stands.
+pub fn send_sound_to(output: SoundOutput) {
+    let _ = SOUND_OUTPUT.set(output);
+}
+
+/// Where the run's sound goes: silent until the program's start chooses a device.
+fn sound_output() -> SoundOutput {
+    SOUND_OUTPUT.get().cloned().unwrap_or(SoundOutput::Silent)
 }
 
 #[cfg(test)]
@@ -379,6 +377,7 @@ mod tests {
     use llamatron_math::Rational;
 
     use super::*;
+    use crate::playback::realtime::transport::{built_in_route, opened_port};
     use crate::testing::test_names;
 
     /// A failed start says the backend's own reason; a start with no answer says the general text.
@@ -391,11 +390,16 @@ mod tests {
         assert_eq!(start_refusal(None), errors::ERR_SENDER_DID_NOT_START);
     }
 
+    /// A test's sender is silent: on a built-in port and a MIDI port it starts without reaching the sound card or the
+    /// computer's MIDI ports, takes every message and closes.
     #[test]
-    fn the_sender_takes_every_message_on_no_ports_and_closes() {
-        // On no ports the sender opens no MIDI port and no sound card, so the test makes no sound anywhere.
-        let mut sender = BackendSender::start(&[]).expect("the sender starts on no ports");
+    fn a_tests_sender_takes_every_message_silently_and_closes() {
+        let built_in = built_in_route(test_names::LEAD, 0).port;
+        let ports = [opened_port(&built_in), opened_port(test_names::NOWHERE)];
+        let mut sender = BackendSender::start(&ports).expect("the sender starts silently");
         assert!(sender.is_running());
+        assert_eq!(sound_output(), SoundOutput::Silent);
+        assert!(output_port_names().is_empty());
         let tag = ClipTag { scene: 0, track: test_names::LEAD.to_string(), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = TimelineEvent {

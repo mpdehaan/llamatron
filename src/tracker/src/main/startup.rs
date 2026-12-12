@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use llamatron_backend::protocol::live::SoundOutput;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::Document;
@@ -22,6 +23,13 @@ use crate::prelude::*;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 
+/// Send the run's sound and MIDI to the computer's outputs, the sound to the output the launch names or else the
+/// default one. The program calls this first, on every run a person starts; tests and tools never do, so they play
+/// silently and list no MIDI ports.
+pub fn choose_sound_output(launch: &StartupOptions) {
+    send_sound_to(SoundOutput::Device(launch.sound_output.clone()));
+}
+
 pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     let opened = match path {
         Some(path) => Some(
@@ -38,9 +46,6 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
         refuse_endless_song(&document)?;
     }
     reroute_take(&mut document, launch)?;
-    if let Some(output) = &launch.sound_output {
-        send_sound_to(output);
-    }
     let mut tracker = Tracker::new(document);
     tracker.app.fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
     if let Some(note) = note {
