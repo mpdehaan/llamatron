@@ -52,9 +52,15 @@ pub fn arrange_step(arrange: &ArrangeDescription, current: &CursorPlace, key: &s
     reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
 }
 
-/// The page a track's header, a scene's header or a clip's cell opens; nothing for an empty cell or anything else.
-pub fn opened(arrange: &ArrangeDescription, place: &CursorPlace) -> SampleMove {
+/// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
+/// a scene's header or a clip's cell opens; nothing for an empty cell or anything else.
+pub fn opened(
+    arrange: &ArrangeDescription,
+    place: &CursorPlace,
+    song: Option<PageAddress>,
+) -> SampleMove {
     match place {
+        CursorPlace::Corner => song.map_or(SampleMove::Nothing, SampleMove::Open),
         CursorPlace::TrackHeader(track) => {
             SampleMove::Open(PageAddress::Track { track: track.clone() })
         }
@@ -86,14 +92,16 @@ pub fn sidebar_step(list: &ListDescription, key: &str) -> SampleMove {
     step_along(&rows, list.cursor_place().as_ref(), key)
 }
 
-/// A details sample's places Up and Down move over: the tab shown, then its list's rows or its fields.
+/// A details sample's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
+/// its tabs; the tab shown; then its list's rows or its fields.
 pub fn details_stops(details: &DetailsDescription) -> Vec<CursorPlace> {
-    let chosen = details.chosen_tab().map(|tab| CursorPlace::Tab(tab.title.clone()));
+    let labels = details.sides.iter().chain(&details.tabs);
+    let chosen: Vec<CursorPlace> = labels
+        .filter(|label| label.is_chosen)
+        .map(|label| CursorPlace::Tab(label.title.clone()))
+        .collect();
     let places = details.places().into_iter().map(|(_, place)| place);
-    let is_stop = |place: &CursorPlace| {
-        !matches!(place, CursorPlace::Tab(_)) || Some(place) == chosen.as_ref()
-    };
-    places.filter(is_stop).collect()
+    places.filter(|place| !matches!(place, CursorPlace::Tab(_)) || chosen.contains(place)).collect()
 }
 
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not

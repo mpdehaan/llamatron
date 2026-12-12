@@ -9,6 +9,7 @@ use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use llamatron_ux::window::page_address::PageAddress;
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::tour::Tour;
 use crate::{DoorStep, PageBox};
@@ -25,6 +26,8 @@ const SAME_PLACE: f64 = 0.5;
 const LEAST_ROWS: usize = 3;
 /// What the gear over Arrange's glass says under the pointer.
 const SONG_SETTINGS: &str = "Song settings";
+/// More presses of an arrow than Arrange's grid has rows or columns, so the cursor ends at the grid's edge.
+const PAST_EVERY_EDGE: usize = 30;
 
 /// Where the first track's header and the first scene's header stand.
 #[derive(Deserialize, Debug)]
@@ -113,4 +116,13 @@ pub(crate) fn the_song_settings_gear_stands_over_arrange_alone_and_opens_the_cur
     tour.expect(over_a_page.error.is_some(), "a gear stands over a page");
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
+    // The gear's page is reached by keys too: ENTER on the grid's corner, the arrows stopping at its edges.
+    tour.press(&[["ArrowUp"; PAST_EVERY_EDGE], ["ArrowLeft"; PAST_EVERY_EDGE]].concat());
+    tour.press(&["Enter"]);
+    let by_keys = tour.stop().shown.text;
+    tour.expect(
+        by_keys.contains(&song),
+        format!("ENTER on the corner does not open the song's page: {by_keys}"),
+    );
+    let _: Value = tour.ask(&DoorStep::Back);
 }

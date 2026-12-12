@@ -64,7 +64,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
 /// less than nothing) and say which columns show whole; double-click a named thing and say what the glass shows; say
 /// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
-/// caption, and say what the cursor is on; on the headless page alone, save a picture of the page at a path, and make
+/// caption, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
+/// reached or not led back from; on the headless page alone, save a picture of the page at a path, and make
 /// the page as tall as given in pixels; and, in the real window alone, a step the door does itself: choose a system's
 /// Edit item, its action sent to the web view.
 #[cfg(test)]
@@ -95,6 +96,7 @@ pub enum DoorStep {
     ScrollArrow { down: bool, count: u32 },
     Names,
     ClickBlank { in_sidebar: bool },
+    Reach,
 }
 
 /// What the subwindow shows: its title, and its rows' words.

@@ -155,6 +155,13 @@ pub(crate) fn stop_problems(
     problems
 }
 
+impl StopReport {
+    /// The page's own keys of the window's legend (by their titles) that do not fit its lines, in order.
+    pub(crate) fn keys_past_the_legend<'a>(&self, titles: &'a [String]) -> &'a [String] {
+        titles.get(self.legend.titles.len()..).unwrap_or_default()
+    }
+}
+
 /// What is wrong with the legend: a key cut, keys other than the window's own first ones, more than two lines, cells
 /// out of columns.
 fn legend_problems(shown: &ShownLegend, titles: &[String]) -> Vec<String> {

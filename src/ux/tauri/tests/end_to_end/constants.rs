@@ -14,6 +14,8 @@ pub(crate) const BROWSERS_VARIABLE: &str = "PLAYWRIGHT_BROWSERS_PATH";
 /// Where each page's picture is saved, in the scratch folder, never committed, and its kind of file.
 pub(crate) const PICTURES: &str = "../../../scratch/pictures";
 pub(crate) const PICTURE_EXTENSION: &str = "png";
+/// The tour's list, beside its pictures, of the stops whose legend cannot show all their page's own keys.
+pub(crate) const CROWDED_LEGENDS: &str = "crowded_legends.txt";
 /// The keys list's picture's name.
 pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
 /// The top bar's clock's name, as the door reports it, by its mark on the page

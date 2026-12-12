@@ -156,7 +156,8 @@ impl SamplePages {
         let current = page.cursor_place();
         match page {
             PageDescription::Arrange(arrange) => {
-                perform_on_arrange(&arrange, current.as_ref(), input)
+                let song = self.sidebar.current_song();
+                perform_on_arrange(&arrange, current.as_ref(), input, song)
             }
             PageDescription::Details(details) => {
                 let sample = self.page_mut(address);
@@ -193,17 +194,18 @@ impl SamplePages {
     }
 }
 
-/// What an input does on Arrange's sample: the arrows move the cursor, ENTER or a double-click opens a track's, a
-/// scene's or a clip's page, a click puts the cursor on what was clicked.
+/// What an input does on Arrange's sample: the arrows move the cursor, ENTER or a double-click opens the song's (from
+/// the corner), a track's, a scene's or a clip's page, a click puts the cursor on what was clicked.
 fn perform_on_arrange(
     arrange: &ArrangeDescription,
     current: Option<&CursorPlace>,
     input: &PageInput,
+    song: Option<PageAddress>,
 ) -> SampleMove {
     match (input, current) {
-        (PageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current),
+        (PageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
         (PageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
-        (PageInput::Click(place, ClickCount::Double), _) => opened(arrange, place),
+        (PageInput::Click(place, ClickCount::Double), _) => opened(arrange, place, song),
         (PageInput::Click(place, ClickCount::Single), _) => SampleMove::Cursor(place.clone()),
         _ => SampleMove::Nothing,
     }

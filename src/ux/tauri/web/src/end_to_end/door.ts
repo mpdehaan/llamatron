@@ -31,7 +31,8 @@ type DoorStep =
   | { step: 'Columns'; chevrons: number }
   | { step: 'Open'; text: string }
   | { step: 'Sidebar' }
-  | { step: 'ClickBlank'; in_sidebar: boolean };
+  | { step: 'ClickBlank'; in_sidebar: boolean }
+  | { step: 'Reach' };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -347,6 +348,80 @@ async function clickBlank(inSidebar: boolean): Promise<object> {
   return cursor();
 }
 
+/** The arrow keys, by the web engine's names. */
+const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+/** The most presses of one arrow before a walk gives up, past any row or line a page holds. */
+const LONGEST_WALK = 400;
+
+/** Where the glass's cursor stands: the side, the tab and the view shown, then the target of what it is on. */
+function cursorAt(): string {
+  const glass = shownGlass();
+  const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
+  const target = glass?.querySelector('.cursor')?.closest('[data-target]')?.getAttribute('data-target') ?? '';
+  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), title('.view-name'), target].join('|');
+}
+
+/** What the glass shows around its cursor: the side, the tab and the view. */
+const shownAround = (at: string) => at.slice(0, at.lastIndexOf('|'));
+const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
+
+/** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
+ * and Down to the bottom, then at each place met so, its row walked Right to its end and Left to its start and the
+ * cursor brought back to that place; at last back to the start. A control counts as reached where the cursor stands
+ * on it or on what holds it (a gauge's field, a play button's cell), on the side and tab the page opened on, or on a
+ * tab or a side itself. Answers the controls never reached, by their words, and the places not led back from. */
+async function reach(): Promise<object> {
+  const glass = shownGlass();
+  const start = cursorAt();
+  // Arrange's columns that add a track or a scene take no click yet; their keys (I) work from a header or a cell.
+  const controls = [...(glass?.querySelectorAll<HTMLElement>('[data-target]:not(.add)') ?? [])].map((element) => {
+    const holders: string[] = [];
+    for (let at: Element | null = element; at; at = at.parentElement?.closest('[data-target]') ?? null) {
+      holders.push(at.getAttribute('data-target') ?? '');
+    }
+    return { name: words(element) ?? element.className, holders };
+  });
+  const reached = new Set([targetOf(start)]);
+  const step = async (key: string): Promise<string> => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
+    await lastAnswer;
+    const at = cursorAt();
+    const isLabel = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
+    if (isLabel || shownAround(at) === shownAround(start)) reached.add(targetOf(at));
+    return at;
+  };
+  const toEnd = async (key: string, from: string): Promise<string[]> => {
+    const passed = [from];
+    while (passed.length < LONGEST_WALK) {
+      const at = await step(key);
+      if (at === passed[passed.length - 1]) break;
+      passed.push(at);
+    }
+    return passed;
+  };
+  const walkTo = async (line: string[], from: string, index: number): Promise<string> => {
+    let at = from;
+    const distance = index - line.indexOf(from);
+    for (let count = 0; count < Math.abs(distance); count += 1) at = await step(distance > 0 ? DOWN : UP);
+    return at;
+  };
+  const top = (await toEnd(UP, start)).pop() ?? start;
+  const line = await toEnd(DOWN, top);
+  const stuck: string[] = [];
+  let at = line[line.length - 1];
+  for (let index = line.length - 1; index >= 0 && stuck.length === 0; index -= 1) {
+    at = await walkTo(line, at, index);
+    const right = await toEnd(RIGHT, at);
+    at = (await toEnd(LEFT, right[right.length - 1])).pop() ?? at;
+    // A page opened on a tab after the first (a mixer's) comes back to its line by Right.
+    for (let count = 0; !line.includes(at) && count < LONGEST_WALK; count += 1) at = await step(RIGHT);
+    if (!line.includes(at)) stuck.push(`the row of ${line[index]}, left at ${at}`);
+  }
+  if (stuck.length === 0 && (await walkTo(line, at, line.indexOf(start))) !== start) stuck.push('the way back to the start');
+  const missing = controls.filter((control) => !control.holders.some((holder) => reached.has(holder)));
+  return { missing: [...new Set(missing.map((control) => control.name))], stuck };
+}
+
 /** The top bar's things from left to right, each by its name (the program's name, the names' line, a button's action,
  * the clock) with its box. */
 function topBar(): object {
@@ -579,6 +654,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(sidebar());
     case 'ClickBlank':
       return JSON.stringify(await clickBlank(step.in_sidebar));
+    case 'Reach':
+      return JSON.stringify(await reach());
   }
 }
 

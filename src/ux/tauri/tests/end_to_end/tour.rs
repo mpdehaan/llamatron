@@ -19,7 +19,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{PICTURES, PICTURE_EXTENSION};
+use crate::constants::{CROWDED_LEGENDS, PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
 use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor, SubwindowShown};
 
@@ -34,12 +34,20 @@ struct Clicked {
     error: Option<String>,
 }
 
+/// The arrows walked over a page's controls: those never reached from where the cursor opened, and the places not led
+/// back from.
+#[derive(Deserialize)]
+struct Reached {
+    missing: Vec<String>,
+    stuck: Vec<String>,
+}
+
 /// Where a page's kind ends in its caption ("Editing Clip: (intro, bass)"), a caption with none being its kind whole.
 const KIND_END: char = ':';
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
 /// page being walked, none on Arrange; the kinds of page walked; where the tour stands, by its page and tab; and what
-/// was found wrong.
+/// was found wrong; and each stop whose legend cannot show all its page's own keys, with the keys past its lines.
 pub(crate) struct Tour {
     door: PageDoor,
     baseline: Baseline,
@@ -47,6 +55,7 @@ pub(crate) struct Tour {
     kinds: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
+    crowded_legends: BTreeSet<String>,
 }
 
 impl Tour {
@@ -57,11 +66,27 @@ impl Tour {
         let (baseline, problems) = Baseline::of(&first);
         let place = ARRANGE.to_string();
         let kinds = BTreeSet::new();
-        let mut tour = Tour { door, baseline, page: String::new(), kinds, place, problems };
+        let crowded_legends = BTreeSet::new();
+        let page = String::new();
+        let mut tour = Tour { door, baseline, page, kinds, place, problems, crowded_legends };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.save_picture(ARRANGE);
         tour.stop();
+        tour.reach();
         tour
+    }
+
+    /// Every control the page shows reached by the arrows from where its cursor opened, and the cursor led back there.
+    fn reach(&mut self) {
+        let reached: Reached = self.ask(&DoorStep::Reach);
+        for control in reached.missing {
+            self.fault(format!(
+                "{control} is not reached by the arrows from where the cursor opens"
+            ));
+        }
+        for place in reached.stuck {
+            self.fault(format!("the arrows do not lead back from {place}"));
+        }
     }
 
     /// The page's answer to one step.
@@ -114,6 +139,10 @@ impl Tour {
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);
         }
+        let past = report.keys_past_the_legend(&facts.legend);
+        if !past.is_empty() {
+            self.crowded_legends.insert(format!("{}: {}", self.place, past.join(", ")));
+        }
         report
     }
 
@@ -123,6 +152,7 @@ impl Tour {
     pub(crate) fn walk_page(&mut self, name: &str) -> StopReport {
         self.page = name.to_string();
         let opened = self.stop();
+        self.reach();
         let kind = opened.covering.caption.split(KIND_END).next().unwrap_or_default();
         if self.kinds.insert(kind.to_string()) {
             self.save_picture(name);
@@ -208,8 +238,12 @@ impl Tour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// Nothing found wrong on the way.
+    /// The stops whose legend cannot show all their page's own keys written for a person to read, a line each (a
+    /// report, not a fault: the user decides each); then nothing found wrong on the way.
     fn finish(self) {
+        let crowded: Vec<&str> = self.crowded_legends.iter().map(String::as_str).collect();
+        fs::write(from_crate(PICTURES).join(CROWDED_LEGENDS), crowded.join("\n"))
+            .expect("the crowded legends are written");
         assert!(self.problems.is_empty(), "{:#?}", self.problems);
     }
 }
