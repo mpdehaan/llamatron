@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes General MIDI sounds as text, alone and in their families.
 
-use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
+use llamatron_model::objects::instrument_settings::MIN_GM_SOUND;
 use llamatron_strings::synths;
 
 use crate::prelude::*;
 
 pub(crate) fn sound_families() -> Vec<(String, Vec<(String, usize)>)> {
-    use llamatron_model::schema::tables::limits::GM_FAMILY_SIZE;
+    use llamatron_model::objects::instrument_settings::GM_FAMILY_SIZE;
     labels::MSG_GM_FAMILIES
         .iter()
         .enumerate()

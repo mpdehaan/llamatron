@@ -47,7 +47,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -55,7 +55,7 @@ patterns:
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -63,7 +63,7 @@ patterns:
     velocity: [~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, 108, ~, ~, ~]
   - name: ride
     steps: 16
-    drum: true
+    track_type: drum
     group: ride
     step_size: 1/16
     degree: [D, ~, D, ~, D, ~, D, ~, D, ~, D, ~, D, ~, D, ~]
@@ -113,14 +113,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 57 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
 
     scenes:
       - name: riff

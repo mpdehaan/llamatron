@@ -239,7 +239,7 @@ fn breakages(signature: &Signature, body: &Block, attributes: &[Attribute]) -> V
 }
 
 /// The functions of a file a change touches, each with what it breaks.
-struct Finder<'l> {
+struct TouchedFunctionFinder<'l> {
     path: &'l str,
     touched: Option<&'l BTreeSet<usize>>,
     found: Vec<String>,
@@ -253,7 +253,7 @@ struct Function<'f> {
     span: Span,
 }
 
-impl Finder<'_> {
+impl TouchedFunctionFinder<'_> {
     /// Note a function's breakages, where the change touches it.
     fn note(&mut self, function: &Function<'_>) {
         let Function {
@@ -277,7 +277,7 @@ impl Finder<'_> {
     }
 }
 
-impl<'tree> Visit<'tree> for Finder<'_> {
+impl<'tree> Visit<'tree> for TouchedFunctionFinder<'_> {
     fn visit_item_fn(&mut self, function: &'tree ItemFn) {
         self.note(&Function {
             signature: &function.sig,
@@ -303,7 +303,7 @@ impl<'tree> Visit<'tree> for Finder<'_> {
 fn file_breakages(path: &str, touched: Option<&BTreeSet<usize>>) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(path).map_err(|problem| format!("{path}: {problem}"))?;
     let tree = syn::parse_file(&text).map_err(|problem| format!("{path}: {problem}"))?;
-    let mut finder = Finder {
+    let mut finder = TouchedFunctionFinder {
         path,
         touched,
         found: Vec::new(),

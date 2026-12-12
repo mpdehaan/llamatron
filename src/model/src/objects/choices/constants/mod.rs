@@ -3,5 +3,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The constants this folder's code shares, each group in a file of its own.
 
-pub mod pages;
 pub mod visualizers;

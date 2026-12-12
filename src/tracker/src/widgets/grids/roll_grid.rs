@@ -4,29 +4,31 @@
 //! Draws the pattern editor's piano roll.
 
 use crate::prelude::*;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::boxes::{Arms, Weight};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::grids::pattern_grid::{
-    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head, GridWidths,
-    RollRow, Rule, StepSpan, CELL_WIDTH, MARK_COLUMN,
+    roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
+    with_read_head_across, PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH,
+    MARK_COLUMN,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-pub enum RollPart {
-    Rule(Rule),
+pub(crate) enum RollPart {
+    Rule(RuledLine),
     StepNumbers,
     Pitch(RollRow),
 }
 
 /// `first` to `last` are the steps on screen.
-pub struct RollGrid {
-    pub parts: Vec<RollPart>,
-    pub first: usize,
-    pub last: usize,
-    pub beats: Vec<usize>,
-    pub sounding: Option<usize>,
-    pub keyswitched: Vec<usize>,
-    pub label_width: usize,
+pub(crate) struct RollGrid {
+    pub(crate) parts: Vec<RollPart>,
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+    pub(crate) beats: Vec<usize>,
+    pub(crate) sounding: Option<usize>,
+    pub(crate) keyswitched: Vec<usize>,
+    pub(crate) label_width: usize,
 }
 
 impl RollGrid {
@@ -34,7 +36,7 @@ impl RollGrid {
         if !(self.first..self.last).contains(&step) {
             return None;
         }
-        GridWidths::with_label(self.label_width).cell_column(self.first, step)
+        PatternGridWidths::with_label(self.label_width).cell_column(self.first, step)
     }
 
     fn mark_column(&self, step: usize) -> Option<usize> {
@@ -43,27 +45,51 @@ impl RollGrid {
 
     fn pitch_line(&self, row: &RollRow) -> Text {
         let line = roll_row_line(row, self.label_width);
-        let read_head = self.sounding.and_then(|step| self.mark_column(step));
-        match read_head {
-            Some(column) => with_read_head(vec![line], column).remove(0),
+        match self.read_head_column() {
+            Some(column) => with_read_head(line, column),
             None => line,
         }
     }
 
+    /// The column of the read head's bar, where a step sounds on screen.
+    fn read_head_column(&self) -> Option<usize> {
+        self.sounding.and_then(|step| self.mark_column(step))
+    }
+
+    /// A rule as the read head's bar crosses it, joined to the bar in the pitch row above it and the one below.
+    fn rule_crossed(&self, line: Text, place: usize) -> Text {
+        let Some(column) = self.read_head_column() else {
+            return line;
+        };
+        let is_pitch = |at: Option<usize>| {
+            matches!(at.and_then(|at| self.parts.get(at)), Some(RollPart::Pitch(_)))
+        };
+        let bar = |reaches: bool| if reaches { Weight::Light } else { Weight::None };
+        let up = bar(is_pitch(place.checked_sub(1)));
+        let down = bar(is_pitch(Some(place + 1)));
+        with_read_head_across(line, column, Arms { up, down, ..Arms::default() })
+    }
+
     fn part_line(&self, part: &RollPart) -> Text {
         match part {
-            RollPart::Rule(rule) => rule_line(rule, GridWidths::with_label(self.label_width)),
+            RollPart::Rule(rule) => {
+                rule_line(rule, PatternGridWidths::with_label(self.label_width))
+            }
             RollPart::StepNumbers => {
                 let span = StepSpan { first: self.first, last: self.last, beats: &self.beats };
-                step_numbers_line(span, self.sounding, GridWidths::with_label(self.label_width))
+                step_numbers_line(
+                    span,
+                    self.sounding,
+                    PatternGridWidths::with_label(self.label_width),
+                )
             }
             RollPart::Pitch(row) => self.pitch_line(row),
         }
     }
 
-    fn cursor_cell(&self, row: &RollRow, top: usize) -> Option<Area> {
+    fn cursor_cell(&self, row: &RollRow, top: usize) -> Option<WidgetArea> {
         let (step, _, _) = row.steps.iter().find(|(_, _, cell)| cell.selected)?;
-        Some(Area {
+        Some(WidgetArea {
             left: self.cell_column(*step)?,
             top,
             size: Size { width: CELL_WIDTH, height: 1 },
@@ -78,15 +104,14 @@ impl RollGrid {
 }
 
 impl Widget for RollGrid {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.parts.len() }
-    }
-
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut lights_drawn = self.keyswitched.is_empty();
-        for part in &self.parts {
+        for (place, part) in self.parts.iter().enumerate() {
             let mut line = self.part_line(part);
+            if let RollPart::Rule(_) = part {
+                line = self.rule_crossed(line, place);
+            }
             if let RollPart::Pitch(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
                     map.mark_cursor(area);
@@ -106,18 +131,28 @@ impl Widget for RollGrid {
 mod tests {
 
     use super::*;
-    use crate::widgets::grids::pattern_grid::{CellKind, Edge, LabelKind, RollCell, RuleKind};
+    use crate::widgets::boxes::arms_of;
+    use crate::widgets::grids::pattern_grid::{
+        CellEdge, CellKind, LabelKind, RollCell, RuledLineKind,
+    };
 
     fn roll_with_cursor() -> RollGrid {
         let (first, last) = (0, 4);
         let cursor_step = 1;
-        let rule = |kind: RuleKind| {
-            RollPart::Rule(Rule { kind, first, last, beats: Vec::new(), boxed: None, joints: true })
+        let rule = |kind: RuledLineKind| {
+            RollPart::Rule(RuledLine {
+                kind,
+                first,
+                last,
+                beats: Vec::new(),
+                boxed: None,
+                joints: true,
+            })
         };
         let steps = (first..last)
             .map(|step| {
                 let cell = RollCell::of(CellKind::Empty, step == cursor_step);
-                (step, Edge::Divider, cell)
+                (step, CellEdge::Divider, cell)
             })
             .collect();
         let pitch = RollRow {
@@ -125,16 +160,16 @@ mod tests {
             label_kind: LabelKind::Plain,
             steps,
             beats: Vec::new(),
-            last_edge: Edge::Divider,
+            last_edge: CellEdge::Divider,
         };
         let label_width = 8;
         RollGrid {
             parts: vec![
-                rule(RuleKind::Top),
+                rule(RuledLineKind::Top),
                 RollPart::StepNumbers,
-                rule(RuleKind::Heading),
+                rule(RuledLineKind::Heading),
                 RollPart::Pitch(pitch),
-                rule(RuleKind::Bottom),
+                rule(RuledLineKind::Bottom),
             ],
             first,
             last,
@@ -145,13 +180,32 @@ mod tests {
         }
     }
 
+    /// The bar a sounding step draws down the pitch rows joins every rule it meets: the heading above the first row
+    /// and the bottom below the last, each drawn by the junction of its line and the bar.
+    #[test]
+    fn the_read_head_joins_the_rules_it_crosses() {
+        let mut grid = roll_with_cursor();
+        let sounding = 2;
+        grid.sounding = Some(sounding);
+        let width = 80;
+        let lines = grid.draw(width, &mut Map::default());
+        let column = grid.mark_column(sounding).expect("the sounding step on screen");
+        let arms_at = |line: usize| {
+            let character = lines[line].char_at(column).map(String::from).unwrap_or_default();
+            arms_of(&character).unwrap_or_default()
+        };
+        let (heading, pitch, bottom) = (2, 3, 4);
+        assert_eq!(lines[pitch].char_at(column), marks::MSG_READ_HEAD.chars().next());
+        assert!(arms_at(heading).down != Weight::None && arms_at(heading).up == Weight::None);
+        assert!(arms_at(bottom).up != Weight::None && arms_at(bottom).down == Weight::None);
+    }
+
     #[test]
     fn the_roll_lights_keyswitches_and_reports_the_cursors_cell() {
         let grid = roll_with_cursor();
         let width = 80;
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        assert_eq!(grid.measure(width).height, lines.len());
         let pitch_line = 3;
         let light = marks::MSG_KEYSWITCH_LIGHT.chars().next();
         let lit_column = grid.mark_column(grid.first);

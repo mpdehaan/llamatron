@@ -5,47 +5,50 @@
 //! hook is a riff or a groove; its main tune, set into the riff's gaps; its verse tune, written against the main tune;
 //! and its pre-chorus tune, written from the measures of both.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::KeyScale;
 
-use crate::chart::{Choices, OwnSection, Part};
+use crate::chart::SectionKind;
+use crate::choices::composition::{TuneNode, PRE_CHORUS_PLAN, THREAD, VERSE_PLAN};
+use crate::choices::section::ChosenSection;
+use crate::choices::WizardChoices;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::ChorusWriter;
 use crate::chorus_tune::{
-    main_tune_bars, main_tune_part, writer_choice, written_chorus_tune, Arrival, ChorusFrame,
-    ChorusTune, CHORUS_TUNE_BARS,
+    main_tune_bars, main_tune_part, writer_choice, written_chorus_tune, ChorusLeadIn, ChorusTune,
+    MainTuneInputs, CHORUS_TUNE_BARS,
 };
-use crate::composition::TuneNode;
-use crate::draws::{Draws, Source};
+use crate::draws::{DrawSource, SeededPicks};
 use crate::harmony::{chords_of, Loops};
 use crate::pre_chorus_tune::{
-    written_pre_chorus_tune, PreChorusFrame, PreChorusTune, PRE_CHORUS_BARS,
+    written_pre_chorus_tune, PreChorusInputs, PreChorusTune, PRE_CHORUS_BARS,
 };
 use crate::riff::{drawn_riff, Riff};
 use crate::song_kind::SongKind;
-use crate::verse_tune::{written_verse_tune, VerseFrame, VerseTune};
+use crate::verse_tune::{written_verse_tune, VerseInputs, VerseTune};
 
 /// The choices, the form, the scale and the kind the song's tunes and sections are written from.
-pub(crate) struct SongForm<'a> {
-    pub choices: &'a Choices,
-    pub form: &'a [OwnSection],
-    pub scale: KeyScale,
-    pub kind: SongKind,
+pub(crate) struct TuneInputs<'a> {
+    pub(crate) choices: &'a WizardChoices,
+    pub(crate) form: &'a [ChosenSection],
+    pub(crate) scale: KeyScale,
+    pub(crate) kind: SongKind,
 }
 
-impl<'a> SongForm<'a> {
+impl<'a> TuneInputs<'a> {
     pub(crate) fn new(
-        choices: &'a Choices,
-        form: &'a [OwnSection],
+        choices: &'a WizardChoices,
+        form: &'a [ChosenSection],
         scale: KeyScale,
         kind: SongKind,
-    ) -> SongForm<'a> {
-        SongForm { choices, form, scale, kind }
+    ) -> TuneInputs<'a> {
+        TuneInputs { choices, form, scale, kind }
     }
 }
 
-impl SongForm<'_> {
+impl TuneInputs<'_> {
     /// The writer the song's tunes are written by.
     fn writer_choice(&self) -> ChorusWriter {
         writer_choice(self.choices.subgenre(), self.choices.composition())
@@ -53,15 +56,15 @@ impl SongForm<'_> {
 
     /// The verse's plan: the person's, else drawn from the subgenre's, not two pairs after a pre-chorus, since then
     /// the pre-chorus is the song's departure.
-    fn verse_plan(&self, arrival: Arrival, generator: &mut MersenneTwister) -> LinePlan {
-        if let Some(plan) = self.choices.composition().verse_plan {
+    fn verse_plan(&self, arrival: ChorusLeadIn, generator: &mut MersenneTwister) -> LinePlan {
+        if let Some(plan) = self.choices.composition().own(&VERSE_PLAN) {
             return plan;
         }
         self.choices
             .subgenre()
             .verse_plans
             .draw_among(
-                |plan| arrival == Arrival::FromTheVerse || *plan != LinePlan::VerseTwoPairs,
+                |plan| arrival == ChorusLeadIn::FromTheVerse || *plan != LinePlan::VerseTwoPairs,
                 generator,
             )
             .copied()
@@ -83,17 +86,20 @@ impl SongForm<'_> {
 }
 
 /// The tunes a song is written from.
-pub struct SongTunes {
-    pub riff: Option<Riff>,
-    pub chorus: Option<ChorusTune>,
-    pub verse: Option<VerseTune>,
-    pub pre_chorus: Option<PreChorusTune>,
+pub(crate) struct SongTunes {
+    pub(crate) riff: Option<Riff>,
+    pub(crate) chorus: Option<ChorusTune>,
+    pub(crate) verse: Option<VerseTune>,
+    pub(crate) pre_chorus: Option<PreChorusTune>,
 }
 
 /// The song's tunes, each written from those before it.
-pub(crate) fn song_tunes(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> SongTunes {
-    let riff =
-        song.choices.subgenre().riff.map(|style| drawn_riff(style, &mut draws.from(Source::Riff)));
+pub(crate) fn song_tunes(song: &TuneInputs<'_>, loops: &Loops, draws: &SeededPicks) -> SongTunes {
+    let riff = song
+        .choices
+        .subgenre()
+        .riff
+        .map(|style| drawn_riff(style, &mut draws.from(DrawSource::Riff)));
     let chorus =
         song_chorus_tune(song, loops, draws).map(|tune| song.in_riffs_gaps(tune, riff.as_ref()));
     let verse = song_verse_tune(song, chorus.as_ref(), loops, draws);
@@ -103,10 +109,14 @@ pub(crate) fn song_tunes(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> S
 }
 
 /// The song's one chorus tune, over the chorus's chords for its eight bars, where its kind has a chorus.
-fn song_chorus_tune(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> Option<ChorusTune> {
+fn song_chorus_tune(
+    song: &TuneInputs<'_>,
+    loops: &Loops,
+    draws: &SeededPicks,
+) -> Option<ChorusTune> {
     let part = main_tune_part(song.kind)?;
     let chords = chords_of(part, main_tune_bars(song.kind), None, loops);
-    let frame = ChorusFrame {
+    let frame = MainTuneInputs {
         subgenre: song.choices.subgenre(),
         composition: song.choices.composition(),
         kind: song.kind,
@@ -121,23 +131,23 @@ fn song_chorus_tune(song: &SongForm<'_>, loops: &Loops, draws: &Draws) -> Option
 /// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse. After a
 /// pre-chorus, the verse's plan is one with no departure of its own: not two pairs.
 fn song_verse_tune(
-    song: &SongForm<'_>,
+    song: &TuneInputs<'_>,
     chorus: Option<&ChorusTune>,
     loops: &Loops,
-    draws: &Draws,
+    draws: &SeededPicks,
 ) -> Option<VerseTune> {
     let chorus =
-        chorus.filter(|tune| tune.part == Part::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+        chorus.filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
     let composition = song.choices.composition();
     let arrival = arrival_of(song.form);
-    let mut generator = draws.from_take(Source::VerseTune, composition.take(TuneNode::Verse));
+    let mut generator = draws.for_take(DrawSource::VerseTune, composition.take(TuneNode::Verse));
     let writer = song.writer_choice().writer(song.scale, &mut generator);
-    let chords = chords_of(Part::Verse, CHORUS_TUNE_BARS, None, loops);
-    let frame = VerseFrame {
+    let chords = chords_of(SectionKind::Verse, CHORUS_TUNE_BARS, None, loops);
+    let frame = VerseInputs {
         writer: writer.as_ref(),
         chords: &chords,
         plan: song.verse_plan(arrival, &mut generator),
-        thread: composition.thread.unwrap_or(song.choices.subgenre().thread),
+        thread: composition.own(&THREAD).unwrap_or(song.choices.subgenre().thread),
         arrival,
         contrast: song.choices.contrast_strengths(),
     };
@@ -148,24 +158,25 @@ fn song_verse_tune(
 /// The song's pre-chorus tune, where a pre-chorus leads into its chorus, its style writes one, and it has a verse tune
 /// and a chorus tune to be measured against; written over the pre-chorus's chords as they lead into the chorus.
 fn song_pre_chorus_tune(
-    song: &SongForm<'_>,
+    song: &TuneInputs<'_>,
     tunes: &SongTunes,
     loops: &Loops,
-    draws: &Draws,
+    draws: &SeededPicks,
 ) -> Option<PreChorusTune> {
     let style = song.choices.subgenre().pre_chorus_tune?;
     let (Some(verse), Some(chorus)) = (tunes.verse.as_ref(), tunes.chorus.as_ref()) else {
         return None;
     };
-    if arrival_of(song.form) != Arrival::AfterPreChorus {
+    if arrival_of(song.form) != ChorusLeadIn::AfterPreChorus {
         return None;
     }
     let composition = song.choices.composition();
     let mut generator =
-        draws.from_take(Source::PreChorusTune, composition.take(TuneNode::PreChorus));
+        draws.for_take(DrawSource::PreChorusTune, composition.take(TuneNode::PreChorus));
     let writer = song.writer_choice().writer(song.scale, &mut generator);
-    let chords = chords_of(Part::PreChorus, PRE_CHORUS_BARS, Some(Part::Chorus), loops);
-    let frame = PreChorusFrame {
+    let chords =
+        chords_of(SectionKind::PreChorus, PRE_CHORUS_BARS, Some(SectionKind::Chorus), loops);
+    let frame = PreChorusInputs {
         writer: writer.as_ref(),
         chords: &chords,
         verse,
@@ -173,19 +184,20 @@ fn song_pre_chorus_tune(
         riff: tunes.riff.as_ref(),
     };
     let mut choices = frame.drawn_choices(style, song.kind, &mut generator);
-    choices.plan = composition.pre_chorus_plan.unwrap_or(choices.plan);
+    choices.plan = composition.own(&PRE_CHORUS_PLAN).unwrap_or(choices.plan);
     let written = written_pre_chorus_tune(&frame, choices, &mut generator);
     Some(written.with_notes_by_hand(composition.by_hand(TuneNode::PreChorus)))
 }
 
 /// Whether a pre-chorus leads into a chorus anywhere in the form.
-fn arrival_of(form: &[OwnSection]) -> Arrival {
+fn arrival_of(form: &[ChosenSection]) -> ChorusLeadIn {
     let leads_in = form.windows(PAIR).any(|pair| {
-        pair[0].section.part == Part::PreChorus && pair[1].section.part == Part::Chorus
+        pair[0].section().part == SectionKind::PreChorus
+            && pair[1].section().part == SectionKind::Chorus
     });
     if leads_in {
-        Arrival::AfterPreChorus
+        ChorusLeadIn::AfterPreChorus
     } else {
-        Arrival::FromTheVerse
+        ChorusLeadIn::FromTheVerse
     }
 }

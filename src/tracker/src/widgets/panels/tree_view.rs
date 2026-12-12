@@ -5,33 +5,37 @@
 
 use std::collections::HashSet;
 
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OpenHeadings {
+pub(crate) struct OpenHeadings {
     names: HashSet<String>,
 }
 
 impl OpenHeadings {
-    pub fn of(names: &[&str]) -> OpenHeadings {
+    pub(crate) fn of(names: &[&str]) -> OpenHeadings {
         OpenHeadings { names: names.iter().map(|name| name.to_string()).collect() }
     }
 
-    pub fn is_open(&self, name: &str) -> bool {
+    pub(crate) fn is_open(&self, name: &str) -> bool {
         self.names.contains(name)
     }
 
-    pub fn toggle(&mut self, name: &str) {
+    pub(crate) fn toggle(&mut self, name: &str) {
         if !self.names.remove(name) {
             self.names.insert(name.to_string());
         }
     }
 }
 
-pub fn heading_from<P: Copy + PartialOrd>(headings: &[P], position: P, step: Step) -> Option<P> {
+pub(crate) fn heading_from<P: Copy + PartialOrd>(
+    headings: &[P],
+    position: P,
+    step: StepWay,
+) -> Option<P> {
     match step {
-        Step::Forward => headings.iter().find(|heading| **heading > position).copied(),
-        Step::Back => headings.iter().rfind(|heading| **heading < position).copied(),
+        StepWay::Forward => headings.iter().find(|heading| **heading > position).copied(),
+        StepWay::Back => headings.iter().rfind(|heading| **heading < position).copied(),
     }
 }
 
@@ -58,9 +62,9 @@ mod tests {
         let first = 2;
         let last = 9;
         let next = 6;
-        assert_eq!(heading_from(&headings, between, Step::Forward), Some(next));
-        assert_eq!(heading_from(&headings, between, Step::Back), Some(first));
-        assert_eq!(heading_from(&headings, last, Step::Forward), None);
-        assert_eq!(heading_from(&headings, first, Step::Back), None);
+        assert_eq!(heading_from(&headings, between, StepWay::Forward), Some(next));
+        assert_eq!(heading_from(&headings, between, StepWay::Back), Some(first));
+        assert_eq!(heading_from(&headings, last, StepWay::Forward), None);
+        assert_eq!(heading_from(&headings, first, StepWay::Back), None);
     }
 }

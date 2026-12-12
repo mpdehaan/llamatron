@@ -29,7 +29,7 @@ const CHORD_TONE_REACH: i64 = 3;
 
 /// A shape a hook's notes make (MELODY, "Contour").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShapeFamily {
+pub(crate) enum ShapeFamily {
     RisingThroughTheChord,
     TurningAroundANote,
     LeapAndRecovery,
@@ -38,7 +38,7 @@ pub enum ShapeFamily {
     RisingToAPeak,
 }
 
-pub const SHAPE_FAMILIES: [ShapeFamily; 6] = [
+pub(crate) const SHAPE_FAMILIES: [ShapeFamily; 6] = [
     ShapeFamily::RisingThroughTheChord,
     ShapeFamily::TurningAroundANote,
     ShapeFamily::LeapAndRecovery,
@@ -77,7 +77,7 @@ impl ShapeFamily {
 }
 
 /// The notes of a row in a shape, over chords a bar each.
-pub fn pitches(
+pub(crate) fn pitches(
     shape: ShapeFamily,
     row: &Row,
     chords: &[Numeral],
@@ -122,7 +122,7 @@ fn settle_on_chords(notes: &mut [TuneNote], chords: &[Numeral]) {
 
 /// The step nearest to another whose degree is one of a chord's tones, the lower of two as near; the step itself where
 /// none is in reach.
-pub fn nearest_tone(step: i64, tones: &[i64]) -> i64 {
+pub(crate) fn nearest_tone(step: i64, tones: &[i64]) -> i64 {
     (step - CHORD_TONE_REACH..=step + CHORD_TONE_REACH)
         .filter(|near| tones.contains(&degree_of(*near)))
         .min_by_key(|near| ((near - step).abs(), *near))

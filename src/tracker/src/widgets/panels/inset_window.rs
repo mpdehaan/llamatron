@@ -5,13 +5,13 @@
 
 use crate::prelude::*;
 use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, Style as Styles, SPACE};
+use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 const INSET: usize = 4;
 const BORDER: usize = 1;
@@ -19,9 +19,16 @@ const PADDING: usize = 1;
 const TITLE_LINES: usize = 1;
 const OUTLINE: &str = "#ffffff";
 
-pub(crate) fn cut_line(line: &Text, width: usize, pad: bool) -> Text {
+/// How a line cut to a width ends: padded out to the width with spaces, or where its text ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LineEnd {
+    Padded,
+    Ragged,
+}
+
+pub(crate) fn cut_line(line: &Text, width: usize, end: LineEnd) -> Text {
     let mut result = line.slice_cells(width);
-    if pad && result.cell_len() < width {
+    if end == LineEnd::Padded && result.cell_len() < width {
         result.append(&SPACE.to_string().repeat(width - result.cell_len()), Styles::PLAIN);
     }
     result
@@ -47,26 +54,26 @@ enum BandRow<'a> {
 
 /// `size` is the size of the whole screen.
 #[derive(Clone, Copy, Debug)]
-pub struct InsetWindow<'a> {
-    pub size: Size,
-    pub title: &'a str,
-    pub closing: &'a str,
-    pub band: (u8, u8, u8),
+pub(crate) struct InsetWindow<'a> {
+    pub(crate) size: Size,
+    pub(crate) title: &'a str,
+    pub(crate) closing: &'a str,
+    pub(crate) band: (u8, u8, u8),
 }
 
 impl InsetWindow<'_> {
-    pub fn own_inner_size(&self) -> Option<Size> {
+    pub(crate) fn own_inner_size(&self) -> Option<Size> {
         Self::inner_size(self.size)
     }
 
-    pub fn inner_size(screen: Size) -> Option<Size> {
+    pub(crate) fn inner_size(screen: Size) -> Option<Size> {
         let edge = INSET + BORDER + PADDING;
         let width = screen.width.saturating_sub(BOX_SIDES * edge);
         let height = screen.height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
         (width > 0 && height > 0).then_some(Size { width, height })
     }
 
-    pub fn drawn_over(&self, screen: Vec<Text>, held: Vec<Text>) -> Vec<Text> {
+    pub(crate) fn drawn_over(&self, screen: Vec<Text>, held: Vec<Text>) -> Vec<Text> {
         let Some(inner) = self.own_inner_size() else {
             return screen;
         };
@@ -80,8 +87,8 @@ impl InsetWindow<'_> {
         let top = INSET;
         let bottom = top + band_height - 1;
         let frame = Frame::new(Weight::Light);
-        let top_edge = Text::styled(&frame.edge(Edge::Top, band_width), OUTLINE);
-        let bottom_edge = Text::styled(&frame.edge(Edge::Bottom, band_width), OUTLINE);
+        let top_edge = Text::styled(&frame.edge(FrameEdge::Top, band_width), OUTLINE);
+        let bottom_edge = Text::styled(&frame.edge(FrameEdge::Bottom, band_width), OUTLINE);
         lines[top - 1] = overlay(&lines[top - 1], INSET - 1, &top_edge);
         lines[bottom + 1] = overlay(&lines[bottom + 1], INSET - 1, &bottom_edge);
         let contents = self.contents(inner, held);
@@ -108,7 +115,6 @@ impl InsetWindow<'_> {
     }
 
     fn band_line(&self, band_width: usize, view_width: usize, band_row: BandRow<'_>) -> Text {
-        let pad = true;
         let band = Style::parse(&Style::words_of(&[styles::ON, &Style::rgb(self.band)]));
         let frame = Frame::new(Weight::Light);
         let mut piece = Text::default();
@@ -122,9 +128,9 @@ impl InsetWindow<'_> {
         piece.append_style(&SPACE.to_string().repeat(BORDER), band.clone());
         let mut body = Text::plain(&SPACE.to_string().repeat(PADDING));
         if let Some(line) = held {
-            body.append_text(&cut_line(line, view_width, pad));
+            body.append_text(&cut_line(line, view_width, LineEnd::Padded));
         }
-        piece.append_text(&cut_line(&body, inner_width, pad));
+        piece.append_text(&cut_line(&body, inner_width, LineEnd::Padded));
         piece.append_style(&SPACE.to_string().repeat(BORDER), band);
         piece.append(frame.bar(), OUTLINE);
         piece

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes a section's heading work as a row of a settings page.
 
-use crate::fields::controls::{clear_key, Control, DrawOptions, RowDrawing};
+use crate::fields::controls::{clear_key, DrawOptions, FieldControl, RowDrawing};
 use crate::fields::field::{Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::TreeView as TreeKeys;
@@ -11,8 +11,8 @@ use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::controls::section_heading::{GapAbove, SectionHeading, StartsOpen};
 
-impl Control for SectionHeading {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for SectionHeading {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 

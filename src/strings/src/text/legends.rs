@@ -95,21 +95,13 @@ pub const MSG_OPEN_PATTERN_WHAT: &str = "jump to pattern";
 pub const MSG_COPY_CLIP_WHAT: &str = "copy clip";
 pub const MSG_DELETE_CLIP_WHAT: &str = "delete clip";
 pub const MSG_ONE_STEP_WHAT: &str = "one step";
-pub const MSG_FROM_SET_WHAT: &str = "from set";
-pub const MSG_FROM_SONG_WHAT: &str = "from song";
-pub const MSG_FROM_SCENE_WHAT: &str = "from scene";
-pub const MSG_FROM_PATTERN_WHAT: &str = "from pattern";
-pub const MSG_FROM_INSTRUMENT_WHAT: &str = "from instrument";
 pub const MSG_FROM_SUBGENRE_WHAT: &str = "from subgenre";
-pub const MSG_FROM_ARC_WHAT: &str = "from arc";
-pub const MSG_FROM_ENERGY_WHAT: &str = "from energy";
-pub const MSG_FROM_TYPE_WHAT: &str = "from type";
 pub const MSG_TO_LIST_WHAT: &str = "to list";
 pub const MSG_LEGEND_LABEL: &str = " {label} ";
 pub const MSG_LEGEND_WHAT: &str = " {what}  ";
-pub struct What;
+pub struct LegendWord;
 
-impl What {
+impl LegendWord {
     pub const HELP: &'static str = "HELP";
     pub const BACK: &'static str = "back";
     pub const MOVE: &'static str = "move";
@@ -200,7 +192,7 @@ pub const MSG_TO_BUTTONS_WHAT: &str = "Save or CANCEL";
 pub const MSG_TO_TEXT_WHAT: &str = "back to the text";
 pub const MSG_PATTERN_WHAT: &str = "pattern ({name})";
 pub const MSG_SCALE_WHAT: &str = "scale ({name})";
-pub const MSG_GENERATOR_WHAT: &str = "{label} ({name})";
+pub const MSG_GENERATOR_WHAT: &str = "{label} ({{name}})";
 pub const MSG_TO_TABS_WHAT: &str = "to tabs";
 pub const MSG_INTO_TAB_WHAT: &str = "into tab";
 pub const MSG_NEXT_TAB_WHAT: &str = "next tab";

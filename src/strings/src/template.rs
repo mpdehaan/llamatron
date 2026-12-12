@@ -45,7 +45,7 @@ const FILL_AND_ALIGN: usize = 2;
 
 /// A value a template is filled with.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Value {
+pub enum TemplateValue {
     Text(String),
     Whole(i64),
     Float(f64),
@@ -56,58 +56,58 @@ pub enum Value {
     },
 }
 
-impl From<&str> for Value {
-    fn from(text: &str) -> Value {
-        Value::Text(text.to_string())
+impl From<&str> for TemplateValue {
+    fn from(text: &str) -> TemplateValue {
+        TemplateValue::Text(text.to_string())
     }
 }
 
-impl From<String> for Value {
-    fn from(text: String) -> Value {
-        Value::Text(text)
+impl From<String> for TemplateValue {
+    fn from(text: String) -> TemplateValue {
+        TemplateValue::Text(text)
     }
 }
 
-impl From<i64> for Value {
-    fn from(whole: i64) -> Value {
-        Value::Whole(whole)
+impl From<i64> for TemplateValue {
+    fn from(whole: i64) -> TemplateValue {
+        TemplateValue::Whole(whole)
     }
 }
 
-impl From<usize> for Value {
-    fn from(whole: usize) -> Value {
-        Value::Whole(whole as i64)
+impl From<usize> for TemplateValue {
+    fn from(whole: usize) -> TemplateValue {
+        TemplateValue::Whole(whole as i64)
     }
 }
 
-impl From<i32> for Value {
-    fn from(whole: i32) -> Value {
-        Value::Whole(whole as i64)
+impl From<i32> for TemplateValue {
+    fn from(whole: i32) -> TemplateValue {
+        TemplateValue::Whole(whole as i64)
     }
 }
 
-impl From<f64> for Value {
-    fn from(float: f64) -> Value {
-        Value::Float(float)
+impl From<f64> for TemplateValue {
+    fn from(float: f64) -> TemplateValue {
+        TemplateValue::Float(float)
     }
 }
 
-impl Value {
+impl TemplateValue {
     /// The value as str() writes it.
     fn shown(&self) -> String {
         match self {
-            Value::Text(text) => text.clone(),
-            Value::Whole(whole) => whole.to_string(),
-            Value::Float(float) => shortest_float(*float),
-            Value::Shown { shown, .. } => shown.clone(),
+            TemplateValue::Text(text) => text.clone(),
+            TemplateValue::Whole(whole) => whole.to_string(),
+            TemplateValue::Float(float) => shortest_float(*float),
+            TemplateValue::Shown { shown, .. } => shown.clone(),
         }
     }
 
     /// The value as repr() writes it.
     fn repr(&self) -> String {
         match self {
-            Value::Text(text) => single_quoted(text),
-            Value::Shown { repr, .. } => repr.clone(),
+            TemplateValue::Text(text) => single_quoted(text),
+            TemplateValue::Shown { repr, .. } => repr.clone(),
             _ => self.shown(),
         }
     }
@@ -143,7 +143,11 @@ pub fn single_quoted(text: &str) -> String {
 
 /// Fill a template with named values and positional ones, as str.format does; a field with no value is left as written,
 /// so that a missing value shows rather than crashes.
-pub fn fill(template: &str, named: &[(&str, Value)], positional: &[Value]) -> String {
+pub fn fill(
+    template: &str,
+    named: &[(&str, TemplateValue)],
+    positional: &[TemplateValue],
+) -> String {
     let mut out = String::with_capacity(template.len() + ROOM_FOR_VALUES);
     let mut characters = template.chars().peekable();
     let mut next_positional = 0;
@@ -168,7 +172,7 @@ pub fn fill(template: &str, named: &[(&str, Value)], positional: &[Value]) -> St
 }
 
 /// Fill a template with named values alone.
-pub fn named(template: &str, named: &[(&str, Value)]) -> String {
+pub fn named(template: &str, named: &[(&str, TemplateValue)]) -> String {
     fill(template, named, &[])
 }
 
@@ -192,10 +196,10 @@ fn read_field(characters: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Stri
 /// number, otherwise the named one.
 fn field_value(
     name: &str,
-    named: &[(&str, Value)],
-    positional: &[Value],
+    named: &[(&str, TemplateValue)],
+    positional: &[TemplateValue],
     next_positional: &mut usize,
-) -> Option<Value> {
+) -> Option<TemplateValue> {
     if name.is_empty() {
         let value = positional.get(*next_positional).cloned();
         *next_positional += 1;
@@ -209,8 +213,8 @@ fn field_value(
 
 fn filled_field(
     field: &str,
-    named: &[(&str, Value)],
-    positional: &[Value],
+    named: &[(&str, TemplateValue)],
+    positional: &[TemplateValue],
     next_positional: &mut usize,
 ) -> String {
     let (head, spec) = field.split_once(SPEC_SEPARATOR).unwrap_or((field, ""));
@@ -220,13 +224,13 @@ fn filled_field(
     };
     let spec = fill(spec, named, positional);
     if conversion == crate::text::label_keys::R {
-        return formatted(&Value::Text(value.repr()), &spec);
+        return formatted(&TemplateValue::Text(value.repr()), &spec);
     }
     formatted(&value, &spec)
 }
 
 /// A value by a format specification: [[fill]align][sign][0][width][.precision][type].
-fn formatted(value: &Value, spec: &str) -> String {
+fn formatted(value: &TemplateValue, spec: &str) -> String {
     if spec.is_empty() {
         return value.shown();
     }
@@ -271,7 +275,7 @@ fn formatted(value: &Value, spec: &str) -> String {
     }
     let kind = characters.get(place).copied();
     let body = unsigned_text(value, kind, precision);
-    let numeric = !matches!(value, Value::Text(_));
+    let numeric = !matches!(value, TemplateValue::Text(_));
     let align = align.unwrap_or(if numeric { ALIGN_RIGHT } else { ALIGN_LEFT });
     let padding = Padding { width, fill_character, align };
     padding.around(sign_text(value, sign), &body)
@@ -279,29 +283,29 @@ fn formatted(value: &Value, spec: &str) -> String {
 
 /// A value's text without its sign: a number's size, to the places a precision gives, or a text as it is. A whole
 /// number takes a precision only where the spec's kind is fixed point.
-fn unsigned_text(value: &Value, kind: Option<char>, precision: Option<usize>) -> String {
+fn unsigned_text(value: &TemplateValue, kind: Option<char>, precision: Option<usize>) -> String {
     match value {
-        Value::Float(float) => match precision {
+        TemplateValue::Float(float) => match precision {
             Some(places) => format!("{:.*}", places, float.abs()),
             None => shortest_float(float.abs()),
         },
-        Value::Whole(whole) => match precision {
+        TemplateValue::Whole(whole) => match precision {
             Some(places) if kind == Some(FIXED_POINT) => {
                 format!("{:.*}", places, (*whole as f64).abs())
             }
             _ => whole.unsigned_abs().to_string(),
         },
-        Value::Text(text) => text.clone(),
-        Value::Shown { shown, .. } => shown.clone(),
+        TemplateValue::Text(text) => text.clone(),
+        TemplateValue::Shown { shown, .. } => shown.clone(),
     }
 }
 
 /// The sign a value is shown with: a negative number's minus, or what the spec's sign asks of any other value.
-fn sign_text(value: &Value, sign: Option<char>) -> &'static str {
+fn sign_text(value: &TemplateValue, sign: Option<char>) -> &'static str {
     let is_negative = match value {
-        Value::Whole(whole) => *whole < 0,
-        Value::Float(float) => *float < 0.0,
-        Value::Text(_) | Value::Shown { .. } => false,
+        TemplateValue::Whole(whole) => *whole < 0,
+        TemplateValue::Float(float) => *float < 0.0,
+        TemplateValue::Text(_) | TemplateValue::Shown { .. } => false,
     };
     if is_negative {
         return "-";

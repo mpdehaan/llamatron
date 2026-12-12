@@ -4,8 +4,8 @@
 //! Every step of a clip plays in the clip's scale: the first step, for which the render roots the scale at the step's
 //! octave, and each step after, which reads the scale the render kept.
 
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_engine::sound::Sound;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_engine::sound::Playable;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 
@@ -15,9 +15,9 @@ const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";
 const MAJOR_SCALE_FROM_ITS_ROOT: [i64; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
 
 /// A note's MIDI number, or nothing for a sound that is not one note.
-fn midi_of(sound: &Sound) -> Option<i64> {
+fn midi_of(sound: &Playable) -> Option<i64> {
     match sound {
-        Sound::Note(note) => Some(note.midi),
+        Playable::Note(note) => Some(note.midi),
         _ => None,
     }
 }
@@ -26,8 +26,7 @@ fn midi_of(sound: &Sound) -> Option<i64> {
 fn every_step_of_a_clip_plays_in_the_clips_scale() {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
-    let seed = 7;
-    let realizer = SongRealizer::new(&setlist, song, Some(seed));
+    let realizer = SongRealizer::new(&setlist, song, Some(TEST_SEED));
     let grid = realizer.render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(test_names::LEAD).expect("the first scene's clip");
     let played: Vec<i64> = clip.sounds.iter().filter_map(midi_of).collect();

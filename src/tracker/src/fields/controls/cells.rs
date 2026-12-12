@@ -4,13 +4,13 @@
 //! A row with several settings side by side.
 
 use crate::fields::controls::{
-    cell_style, cell_under_cursor, cells_keys, label_style, pad_right, Control, DrawOptions,
+    cell_style, cell_under_cursor, cells_keys, label_style, pad_right, DrawOptions, FieldControl,
     RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, padded, Style};
+use crate::screen::drawing::{cursor_text, padded, Styles};
 
 const CELL_GAP: &str = "  ";
 
@@ -19,8 +19,8 @@ pub(crate) struct CellsControl {
     pub(crate) cells: Vec<Field>,
 }
 
-impl Control for CellsControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for CellsControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
@@ -33,9 +33,9 @@ impl Control for CellsControl {
         for (at, cell) in self.cells.iter().enumerate() {
             line.append(&padded(cell.value()), cell_style(cell_with_cursor == Some(at)));
             if cell.opens_picker() {
-                line.append(marks::MSG_PICKER_MARK, Style::DIM);
+                line.append(marks::MSG_PICKER_MARK, Styles::DIM);
             }
-            line.append(CELL_GAP, Style::PLAIN);
+            line.append(CELL_GAP, Styles::PLAIN);
         }
         vec![line]
     }

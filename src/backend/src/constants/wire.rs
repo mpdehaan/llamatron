@@ -5,7 +5,7 @@
 //! plays, how a tempo is carried, the instruments a port holds, and the name the backend gives the system's MIDI.
 
 /// The name the backend's MIDI client and its ports go by on systems without CoreMIDI.
-pub const LLAMATRON: &str = "llamatron";
+pub(crate) const LLAMATRON: &str = "llamatron";
 
 /// The kinds of event the built-in engine plays: what the WAV export sends it and what the sender makes of MIDI.
 pub mod event {
@@ -23,7 +23,7 @@ pub mod event {
     /// Playback of an instrument starting from silence, and stopping: its LFOs run only between, and On play ones start
     /// from zero.
     pub const PLAY_STARTED: i64 = 8;
-    pub const PLAY_STOPPED: i64 = 9;
+    pub(crate) const PLAY_STOPPED: i64 = 9;
 }
 
 /// What a tempo's two parts are counted in: fine steps to a coarse one, and tenths of a quarter note a minute.

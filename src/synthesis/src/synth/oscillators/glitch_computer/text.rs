@@ -4,27 +4,29 @@
 //! The texts of Glitch Computer.
 
 use super::tones::{DRIVER_COUNT, TONE_COUNT};
+use crate::constants::spec;
 
-pub const MSG_GLITCH_COMPUTER_NAME: &str = "Glitch Computer";
-pub const MSG_TONE: &str = "Tone";
-pub const MSG_DRIVEN_BY: &str = "Driven by";
-pub const MSG_DRIVEN_BY_OFF: &str = "Off";
-pub const MSG_TONE_NAMES: [&str; TONE_COUNT] = [
-    "A  Square",
-    "B  Stumbling",
-    "C  Broken",
-    "D  Engine",
-    "E  Gargle",
-    "F  Coarse gargle",
-    "G  Data",
-    "H  Static",
-    "I  Coarse static",
-    "J  Noise",
+pub(crate) const MSG_GLITCH_COMPUTER_NAME: &str = "Glitch Computer";
+pub(crate) const MSG_TONE: &str = "Tone";
+pub(crate) const MSG_DRIVEN_BY: &str = "Driven by";
+pub(crate) const MSG_DRIVEN_BY_OFF: &str = "Off";
+/// The tones' names beside the words the file writes, and the drivers', Off first and then the tones.
+pub(crate) const MSG_TONE_NAMES: [(&str, &str); TONE_COUNT] = [
+    (spec::TONE_A, "A  Square"),
+    (spec::TONE_B, "B  Stumbling"),
+    (spec::TONE_C, "C  Broken"),
+    (spec::TONE_D, "D  Engine"),
+    (spec::TONE_E, "E  Gargle"),
+    (spec::TONE_F, "F  Coarse gargle"),
+    (spec::TONE_G, "G  Data"),
+    (spec::TONE_H, "H  Static"),
+    (spec::TONE_I, "I  Coarse static"),
+    (spec::TONE_J, "J  Noise"),
 ];
-pub static MSG_DRIVEN_BY_NAMES: [&str; DRIVER_COUNT] = with_off_first();
+pub(crate) static MSG_DRIVEN_BY_NAMES: [(&str, &str); DRIVER_COUNT] = with_off_first();
 
-const fn with_off_first() -> [&'static str; DRIVER_COUNT] {
-    let mut names = [MSG_DRIVEN_BY_OFF; DRIVER_COUNT];
+const fn with_off_first() -> [(&'static str, &'static str); DRIVER_COUNT] {
+    let mut names = [(spec::OFF, MSG_DRIVEN_BY_OFF); DRIVER_COUNT];
     let mut index = 0;
     while index < TONE_COUNT {
         names[index + 1] = MSG_TONE_NAMES[index];
@@ -32,3 +34,6 @@ const fn with_off_first() -> [&'static str; DRIVER_COUNT] {
     }
     names
 }
+/// What the type offers the Mod Matrix to move, as its Moves picker names it.
+pub(crate) const MSG_TONE_OFFER: &str = "Osc / Tone";
+pub(crate) const MSG_DRIVEN_BY_OFFER: &str = "Osc / Driven by";

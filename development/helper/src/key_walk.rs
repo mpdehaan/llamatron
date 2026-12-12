@@ -12,11 +12,10 @@ use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::keys::shown::KeyItem;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
-use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
 use llamatron_tracker::screen::constants::styles;
 use llamatron_tracker::screen::style::Style;
 use llamatron_tracker::screen::text::Text;
-use llamatron_tracker::widgets::geometry::{Area, Size};
+use llamatron_tracker::widgets::geometry::{Size, WidgetArea};
 
 /// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
 /// style, the room after a line's text in the background alone.
@@ -53,7 +52,7 @@ fn composed_from(screen: Vec<Text>, width: usize, height: usize) -> DrawnScreen 
 
 /// One place a walk of the program reached: the keys that reach it from the main screen, the page on top, its screen, and,
 /// where a key there panicked, what the panic said.
-pub(super) struct Explored {
+pub(super) struct ExploredPlace {
     pub(super) keys: Vec<String>,
     pub(super) page: String,
     /// What the cursor was on there, as the page says it.
@@ -65,21 +64,23 @@ pub(super) struct Explored {
     /// place was the first of its kind; none for the places after.
     pub(super) bindings: Vec<(String, Vec<String>)>,
     pub(super) screen: Vec<Vec<(String, String)>>,
+    /// Whether anything played there, silently: a key that starts playing acts even where the screen stays as it was.
+    pub(super) is_playing: bool,
     /// The top layer's own lines: a dialog's box, apart from the page it lies over, or else the whole screen's text.
     pub(super) layer: Vec<String>,
     /// The area a widget of the page reported the cursor on, where one did and no dialog stood over the page.
-    pub(super) cursor: Option<Area>,
+    pub(super) cursor: Option<WidgetArea>,
     pub(super) panic: Option<String>,
 }
 
 /// Every binding a place offered that did nothing there, each a line saying where: every key of it pressed left the
 /// screen as it was, status line and unsaved mark included, so that the legend offered a key that does nothing where the
 /// cursor is (`UX.md`'s `G2`).
-pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
+pub(super) fn inert_bindings(explored: &[ExploredPlace]) -> Vec<String> {
     let screens: ScreensByPath<'_> = explored
         .iter()
         .filter(|place| place.panic.is_none())
-        .map(|place| (place.keys.as_slice(), &place.screen))
+        .map(|place| (place.keys.as_slice(), (&place.screen, place.is_playing)))
         .collect();
     let mut found = Vec::new();
     for place in explored {
@@ -102,11 +103,11 @@ pub(super) fn inert_bindings(explored: &[Explored]) -> Vec<String> {
 
 /// A drawn screen: its lines, each a run of segments of text and style.
 type DrawnScreen = Vec<Vec<(String, String)>>;
-/// Each place's screen by the keys that reach it.
-type ScreensByPath<'a> = std::collections::HashMap<&'a [String], &'a DrawnScreen>;
+/// Each place's screen, and whether anything played there, by the keys that reach it.
+type ScreensByPath<'a> = std::collections::HashMap<&'a [String], (&'a DrawnScreen, bool)>;
 
-/// Whether every key of a binding, pressed at a place, left the screen as it was there; false where a key's place was
-/// not walked, as a key that panicked is not.
+/// Whether every key of a binding, pressed at a place, left the screen as it was there and started nothing playing;
+/// false where a key's place was not walked, as a key that panicked is not.
 fn does_nothing(screens: &ScreensByPath<'_>, path: &[String], keys: &[String]) -> bool {
     let Some(before) = screens.get(path) else {
         return false;
@@ -162,18 +163,17 @@ pub(super) fn explore(
     folder: &std::path::Path,
     width: usize,
     height: usize,
-) -> Result<Vec<Explored>, String> {
+) -> Result<Vec<ExploredPlace>, String> {
     let text =
         std::fs::read_to_string(set).map_err(|problem| format!("{}: {problem}", set.display()))?;
     let name = set.file_name().unwrap_or_default().to_os_string();
-    SENDING_ALLOWED.store(false, std::sync::atomic::Ordering::SeqCst);
     let walker = Walker {
         text: &text,
         folder,
         name: &name,
         size: Size { width, height },
     };
-    let mut walked = Walked::default();
+    let mut walked = WalkResult::default();
     let mut level: Vec<Vec<String>> = vec![Vec::new()];
     while !level.is_empty() && walked.explored.len() < MOST_PLACES {
         let mut next = Vec::new();
@@ -196,7 +196,7 @@ struct Walker<'a> {
 impl Walker<'_> {
     /// Every place a step of the walk reaches, side by side, a thread for each core, each with a copy of the set of its
     /// own.
-    fn reach_level(&self, level: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+    fn reach_level(&self, level: &[Vec<String>]) -> Vec<(Vec<String>, ReachOutcome)> {
         let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
         let chunk = level.len().div_ceil(threads);
         std::thread::scope(|scope| {
@@ -213,7 +213,7 @@ impl Walker<'_> {
     }
 
     /// The places one worker reaches, by the keys of each, in a copy of the set of its own.
-    fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, Reached)> {
+    fn reach_all(&self, worker: usize, paths: &[Vec<String>]) -> Vec<(Vec<String>, ReachOutcome)> {
         let folder = named(
             crate::constants::name_templates::TOUR_WALKER_FOLDER,
             &[(fill::NUMBER, worker.to_string().into())],
@@ -229,41 +229,47 @@ impl Walker<'_> {
 
 /// What a walk has found: every place, the kinds of place seen, each of which has its keys tried once.
 #[derive(Default)]
-struct Walked {
-    explored: Vec<Explored>,
+struct WalkResult {
+    explored: Vec<ExploredPlace>,
     seen: std::collections::HashSet<Vec<String>>,
 }
 
-impl Walked {
+impl WalkResult {
     /// Record what a place's keys came to, and give the places a step deeper to walk from it, if its kind is new; a set
     /// refused ends the walk.
-    fn record(&mut self, path: Vec<String>, place: Reached) -> Result<Vec<Vec<String>>, String> {
+    fn record(
+        &mut self,
+        path: Vec<String>,
+        place: ReachOutcome,
+    ) -> Result<Vec<Vec<String>>, String> {
         let place = match place {
-            Reached::Refused(problem) => return Err(problem),
-            Reached::Panicked(said) => {
-                self.explored.push(Explored {
+            ReachOutcome::Refused(problem) => return Err(problem),
+            ReachOutcome::Panicked(said) => {
+                self.explored.push(ExploredPlace {
                     keys: path,
                     page: String::new(),
                     kind: String::new(),
                     offered: Vec::new(),
                     bindings: Vec::new(),
                     screen: Vec::new(),
+                    is_playing: false,
                     layer: Vec::new(),
                     cursor: None,
                     panic: Some(said),
                 });
                 return Ok(Vec::new());
             }
-            Reached::Place(place) => place,
+            ReachOutcome::Place(place) => place,
         };
         let is_new = !self.seen.contains(&place.kind);
-        self.explored.push(Explored {
+        self.explored.push(ExploredPlace {
             keys: path.clone(),
             page: place.page,
             kind: place.kind[1].clone(),
             offered: if is_new { place.shown } else { Vec::new() },
             bindings: if is_new { place.bindings } else { Vec::new() },
             screen: place.screen,
+            is_playing: place.is_playing,
             layer: place.layer,
             cursor: place.cursor,
             panic: None,
@@ -302,18 +308,20 @@ fn top_layer(tracker: &Tracker, screen: &[Vec<(String, String)>], width: usize) 
 
 /// What pressing a place's keys from the main screen came to: the place, with its page, screen, kind and the keys it offers;
 /// the set refused; or a panic, with what it said.
-enum Reached {
+enum ReachOutcome {
     Place(PlaceSeen),
     Refused(String),
     Panicked(String),
 }
 
-/// A place reached: its page, its screen and top layer, its kind, the keys to press there, and the keys it shows.
+/// A place reached: its page, its screen, whether anything plays there, its top layer, its kind, the keys to press there,
+/// and the keys it shows.
 struct PlaceSeen {
     page: String,
     screen: Vec<Vec<(String, String)>>,
+    is_playing: bool,
     layer: Vec<String>,
-    cursor: Option<Area>,
+    cursor: Option<WidgetArea>,
     kind: Vec<String>,
     offered: Vec<String>,
     shown: Vec<(String, String)>,
@@ -322,10 +330,10 @@ struct PlaceSeen {
 
 /// Rebuild a place at a screen's size: the set written afresh to its copy, opened, and the keys pressed from the main
 /// screen.
-fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Reached {
+fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> ReachOutcome {
     let Size { width, height } = size;
     let reached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(
-        || -> Result<Reached, String> {
+        || -> Result<ReachOutcome, String> {
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
             let document = Document::open(copy)?;
             let mut tracker = Tracker::new(document);
@@ -367,9 +375,10 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             } else {
                 screen
             };
-            Ok(Reached::Place(PlaceSeen {
+            Ok(ReachOutcome::Place(PlaceSeen {
                 page: tracker.top().name().to_string(),
                 screen,
+                is_playing: tracker.is_playing(),
                 layer,
                 cursor,
                 kind,
@@ -381,8 +390,8 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
     ));
     match reached {
         Ok(Ok(place)) => place,
-        Ok(Err(problem)) => Reached::Refused(problem),
-        Err(panic) => Reached::Panicked(
+        Ok(Err(problem)) => ReachOutcome::Refused(problem),
+        Err(panic) => ReachOutcome::Panicked(
             panic
                 .downcast_ref::<String>()
                 .cloned()

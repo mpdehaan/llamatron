@@ -5,28 +5,27 @@
 //! 6 dB an octave as the classic hi-fi tone control does, or firmly at 12 dB. At its defaults it is that tone control,
 //! at 100 Hz and 10 kHz.
 
-pub mod constants;
+pub(crate) mod constants;
 mod gentle;
 mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
-pub use self::settings::{ShelfBand, ShelfEqEffect};
-pub use self::sound::*;
-use crate::constants::spec;
+pub(crate) use self::settings::{ShelfBand, ShelfEqEffect};
+pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::effects::knobs::Knob;
+use crate::effects::{text as shared, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 15;
@@ -44,28 +43,28 @@ const SLOPE_START: i64 = 6;
 const FIRM_SLOPE: i64 = 12;
 
 /// A shelf's gain, up to its most either way.
-const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<Whole> {
-    keys::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
+const fn gain(name: &'static str, label: &'static str) -> Setting<WholeKind> {
+    declared::shelf(name, label, MOST_DECIBELS, STEPS_A_DECIBEL).short(text::MSG_GAIN_SHOWN)
 }
 
 /// A shelf's slope, gentle or firm.
-const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<Step> {
-    keys::steps(name, label, &SLOPES, shown::slope)
-        .starting(SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN)
+const fn slope(name: &'static str, label: &'static str) -> Setting<ListedNumberKind> {
+    declared::steps(name, label, &SLOPES, shown::slope)
+        .defaulting_to(SLOPE_START)
+        .short(shared::MSG_SLOPE_SHOWN)
 }
 
-pub static LOW_FREQ: SettingDeclaration<Step> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_GAIN: SettingDeclaration<Whole> =
+pub(crate) static LOW_FREQ: Setting<ListedNumberKind> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static LOW_GAIN: Setting<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub static LOW_SLOPE: SettingDeclaration<Step> =
+pub(crate) static LOW_SLOPE: Setting<ListedNumberKind> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub static HIGH_FREQ: SettingDeclaration<Step> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_GAIN: SettingDeclaration<Whole> =
+pub(crate) static HIGH_FREQ: Setting<ListedNumberKind> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static HIGH_GAIN: Setting<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub static HIGH_SLOPE: SettingDeclaration<Step> =
+pub(crate) static HIGH_SLOPE: Setting<ListedNumberKind> =
     slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.
@@ -73,24 +72,23 @@ const LOW_BAND: ShelfBand = ShelfBand { frequency: &LOW_FREQ, gain: &LOW_GAIN, s
 const HIGH_BAND: ShelfBand =
     ShelfBand { frequency: &HIGH_FREQ, gain: &HIGH_GAIN, slope: &HIGH_SLOPE };
 
-pub const ENTRY: Entry = Entry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            spec::BLOCK_LOW_FREQ,
-            spec::BLOCK_LOW_GAIN,
-            spec::BLOCK_HIGH_FREQ,
-            spec::BLOCK_HIGH_GAIN,
+            Knob::LowFreq.offer(),
+            Knob::LowGain.offer(),
+            Knob::HighFreq.offer(),
+            Knob::HighGain.offer(),
         ],
     },
     mix: None,
-    editor: Editor::of::<ShelfEqEffect>(),
+    editor: SavedObjectAccess::of::<ShelfEqEffect>(),
     compiled,
-    names: ShelfEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::ShelfEq(Box::new(ShelfEq::compiled(&ShelfEqEffect::from_data(data), rate)))
 }

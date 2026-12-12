@@ -3,43 +3,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
-pub mod preset;
+pub(crate) mod part_config;
 mod settings;
+pub(crate) mod text;
+
+use llamatron_core::editing::edited::SavedObjectAccess;
 
 pub use self::settings::DrumOscillators;
-use super::drum_voice::{
-    CHOKE, CLAP_MODEL, KICK_MODEL, KNOBS, MACHINE, OVERLAP, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
-};
-use super::text;
+use super::{untuned, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
-use crate::{Condition, Layout, LayoutItem, Part};
+use crate::Part;
 
-pub static DRUM: Part = Part {
+pub(crate) static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: text::MSG_DRUM_NAME,
-    settings: &[
-        &MACHINE,
-        &KICK_MODEL,
-        &SNARE_MODEL,
-        &CLAP_MODEL,
-        &RIM_MODEL,
-        &TOM_MODEL,
-        &CHOKE,
-        &OVERLAP,
-        &KNOBS,
-    ],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&MACHINE),
-        LayoutItem::When(Condition::Is(spec::MACHINE, spec::KICK), &KICK_MODEL),
-        LayoutItem::When(Condition::Is(spec::MACHINE, spec::SNARE), &SNARE_MODEL),
-        LayoutItem::When(Condition::Is(spec::MACHINE, spec::CLAP), &CLAP_MODEL),
-        LayoutItem::When(Condition::Is(spec::MACHINE, spec::RIM), &RIM_MODEL),
-        LayoutItem::When(Condition::Is(spec::MACHINE, spec::TOM), &TOM_MODEL),
-        LayoutItem::Setting(&CHOKE),
-        LayoutItem::Setting(&OVERLAP),
-        LayoutItem::Setting(&KNOBS),
-    ]),
-    starts_on: &[],
-    offers: super::ONE_OSCILLATOR,
+    offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: DRUM.name,
+    part: &DRUM,
+    build: |_spec, _rate| CompiledOscillators::Silent,
+    tuning: untuned,
+    editor: SavedObjectAccess::of::<DrumOscillators>(),
+    plays: Polyphony::Hits,
+    range: Suitability::Drum,
+    glide: GlideSupport::Never,
+    part_config: Some(&part_config::PART_CONFIG),
+    voices: None,
 };

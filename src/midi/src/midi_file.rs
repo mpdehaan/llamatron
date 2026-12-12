@@ -38,4 +38,4 @@ pub const TICKS_PER_BEAT_PLACE: usize = 4;
 /// The microseconds of a second, which a file's tempo counts a quarter note in, and the tempo a file plays at until it
 /// sets one, half a second a quarter note.
 pub const MICROSECONDS_A_SECOND: f64 = 1e6;
-pub const DEFAULT_TEMPO: i64 = 500_000;
+pub const STARTING_TEMPO: i64 = 500_000;

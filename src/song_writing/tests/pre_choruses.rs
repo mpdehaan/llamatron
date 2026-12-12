@@ -7,19 +7,21 @@
 //! arrives at once. Each of its five plans climbs to its last note, which no note passes, with either way of stopping;
 //! the long rising notes are one note a bar, each higher.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::chorus_methods::stock::StockWriter;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::pre_chorus_tune::{
-    written_pre_chorus_tune, CellSource, PreChorusChoices, PreChorusEnding, PreChorusFrame,
-    PreChorusPlan, PRE_CHORUS_BARS, PRE_CHORUS_PLANS,
+    written_pre_chorus_tune, CellSource, PreChorusChoices, PreChorusEnding, PreChorusInputs,
+    PreChorusPlan, PRE_CHORUS_BARS,
 };
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
@@ -40,7 +42,7 @@ fn songs_with_a_pre_chorus() -> Vec<Chart> {
         .filter_map(|name| presets_of(ROCK, name))
         .collect();
     for subgenre in styles {
-        charts.extend(SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))));
+        charts.extend(SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))));
     }
     charts.retain(|chart| chart.pre_chorus.is_some());
     assert!(!charts.is_empty(), "some song has a pre-chorus");
@@ -84,7 +86,7 @@ fn last_pre_chorus_chord(chart: &Chart) -> Option<Numeral> {
     chart
         .sections
         .iter()
-        .find(|section| section.part == Part::PreChorus)
+        .find(|section| section.part == SectionKind::PreChorus)
         .and_then(|section| section.chords.last().copied())
 }
 
@@ -123,9 +125,9 @@ fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
     let (Some(verse), Some(chorus)) = (chart.verse.as_ref(), chart.chorus.as_ref()) else {
         return None;
     };
-    let section = chart.sections.iter().find(|section| section.part == Part::PreChorus)?;
+    let section = chart.sections.iter().find(|section| section.part == SectionKind::PreChorus)?;
     let writer = StockWriter::on(KeyScale::Major);
-    let frame = PreChorusFrame {
+    let frame = PreChorusInputs {
         writer: &writer,
         chords: &section.chords[..PRE_CHORUS_BARS],
         verse,
@@ -140,7 +142,7 @@ fn written_to(choices: PreChorusChoices, seed: i128) -> Option<Vec<TuneNote>> {
 #[test]
 fn every_plan_climbs_to_its_last_note_with_either_ending() {
     let seed = 7;
-    for plan in PRE_CHORUS_PLANS {
+    for plan in PreChorusPlan::ALL.iter().copied() {
         for ending in ENDINGS {
             let choices = PreChorusChoices { plan, cell: CellSource::New, ending };
             let notes =

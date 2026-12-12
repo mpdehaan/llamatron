@@ -6,8 +6,8 @@
 use llamatron_model::objects::clip::ClipSlot;
 
 use super::grid_cursor::{GridColumn, GridRow};
-use super::{ArrangePage, Place};
-use crate::keys::stepping::Direction;
+use super::{ArrangeColumn, ArrangePage};
+use crate::keys::stepping::ArrowDirection;
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -15,21 +15,21 @@ impl ArrangePage {
         app.document.song().shown_tracks().into_iter().map(|(name, _)| name.clone()).collect()
     }
 
-    pub(super) fn places(app: &App) -> Vec<Place> {
+    pub(super) fn places(app: &App) -> Vec<ArrangeColumn> {
         let melodic = app.document.song().melodic_count();
         let names = Self::tracks(app);
         let (main, drums) = names.split_at(melodic);
         let mut places = Vec::new();
-        places.extend(main.iter().cloned().map(Place::Track));
-        places.push(Place::Add { drum: false });
-        places.extend(drums.iter().cloned().map(Place::Track));
-        places.push(Place::Add { drum: true });
+        places.extend(main.iter().cloned().map(ArrangeColumn::Track));
+        places.push(ArrangeColumn::Add { drum: false });
+        places.extend(drums.iter().cloned().map(ArrangeColumn::Track));
+        places.push(ArrangeColumn::Add { drum: true });
         places
     }
 
     pub(super) fn track_at(app: &App, place: usize) -> Option<String> {
         match Self::places(app).into_iter().nth(place) {
-            Some(Place::Track(name)) => Some(name),
+            Some(ArrangeColumn::Track(name)) => Some(name),
             _ => None,
         }
     }
@@ -39,7 +39,7 @@ impl ArrangePage {
     }
 
     pub(super) fn place_of(app: &App, track: &str) -> Option<usize> {
-        Self::places(app).iter().position(|place| *place == Place::Track(track.to_string()))
+        Self::places(app).iter().position(|place| *place == ArrangeColumn::Track(track.to_string()))
     }
 
     /// The place after the main tracks and their +.
@@ -49,7 +49,7 @@ impl ArrangePage {
 
     pub(super) fn plus_under_cursor(&self, app: &App) -> Option<bool> {
         match Self::places(app).into_iter().nth(self.cursor.place()?) {
-            Some(Place::Add { drum }) => Some(drum),
+            Some(ArrangeColumn::Add { drum }) => Some(drum),
             _ => None,
         }
     }
@@ -100,7 +100,7 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn move_cursor(&mut self, app: &App, direction: Direction) {
+    pub(super) fn move_cursor(&mut self, app: &App, direction: ArrowDirection) {
         let step = direction.step();
         if direction.is_vertical() {
             self.cursor.row = self.cursor.row.stepped(Self::scene_count(app), step);

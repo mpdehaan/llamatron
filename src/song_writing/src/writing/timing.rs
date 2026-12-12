@@ -4,11 +4,12 @@
 //! Where a player sits against the beat, played through the Timing generator: every eighth pushed early or laid back
 //! by a share of a step, as the player's type says, or for each drum track as its drummer's feel says.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::constants::generators::TIMING;
-use llamatron_model::objects::generators::timing::{TimingPart, TimingSettings};
+use llamatron_model::objects::generators::timing::{set_part_steps, TimingPart};
 use llamatron_model::objects::generators::GeneratorSettings;
 
-use crate::band::PlayerType;
+use crate::band::MemberType;
 use crate::drums::{DrumFeel, DrumTrack};
 
 /// The length of each step of a Timing row: an eighth, so that the one step of the row covers every eighth.
@@ -27,15 +28,15 @@ pub enum Lean {
     Behind(i64),
 }
 
-impl PlayerType {
+impl MemberType {
     /// Where the type sits against the beat, or None for one who plays on it.
     pub fn lean(self) -> Option<Lean> {
         match self {
-            PlayerType::Anchors => None,
-            PlayerType::Busy => Some(Lean::Ahead(PUSHED)),
-            PlayerType::ShowsOff => Some(Lean::Ahead(SHOWN_OFF)),
-            PlayerType::Melodic => Some(Lean::Behind(LAID_BACK)),
-            PlayerType::LeavesMostOut => Some(Lean::Behind(WELL_BACK)),
+            MemberType::Anchors => None,
+            MemberType::Busy => Some(Lean::Ahead(PUSHED)),
+            MemberType::ShowsOff => Some(Lean::Ahead(SHOWN_OFF)),
+            MemberType::Melodic => Some(Lean::Behind(LAID_BACK)),
+            MemberType::LeavesMostOut => Some(Lean::Behind(WELL_BACK)),
         }
     }
 }
@@ -49,7 +50,7 @@ const MOST_SHARE: i64 = 50;
 
 /// The lean of a drum track whose drummer plays with a feel, at a tempo: the feel's milliseconds as a share of an
 /// eighth there, so that a song made at that tempo sounds as measured; None for a drummer on the beat.
-pub fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
+pub(crate) fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
     let offset = feel.offset_of(track);
     let eighth = MILLISECONDS_IN_A_MINUTE / tempo.max(1) as f64 / EIGHTHS_IN_A_BEAT;
     let share = ((offset.abs() / eighth * PERCENT).round() as i64).min(MOST_SHARE);
@@ -64,15 +65,15 @@ pub fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
 }
 
 /// The Timing that plays a lean on every eighth, or None where Timing is not offered.
-pub fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
+pub(crate) fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
     let mut timing = GeneratorSettings::of_kind(TIMING)?;
     let (part, share) = match lean {
         Lean::Ahead(share) => (TimingPart::Rush, share),
         Lean::Behind(share) => (TimingPart::Drag, share),
     };
     let every_eighth = vec![true];
-    timing.set_part_steps(part, Some(every_eighth)).ok()?;
-    timing.set_part_step(part, Some(EIGHTH.to_string())).ok()?;
-    timing.set_part_percent(part, Some(share)).ok()?;
+    set_part_steps(&mut timing, part, Some(every_eighth)).ok()?;
+    timing.set(part.step(), Some(EIGHTH.to_string())).ok()?;
+    timing.set(part.percent()?, Some(share)).ok()?;
     Some(timing)
 }

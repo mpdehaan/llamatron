@@ -10,10 +10,10 @@ use super::one_pole::OnePoleHighpass;
 const TREBLE: ShelfCorners = ShelfCorners { zero_hertz: 1_000.0, pole_hertz: 1_600.0 };
 const BASS_HERTZ: f64 = 90.0;
 
-pub struct Ear {
+pub(crate) struct Ear {
     treble: FirstOrderShelf,
     bass: OnePoleHighpass,
-    pub power: f64,
+    pub(crate) power: f64,
 }
 
 /// How fast a loudness match follows the sound, and the power under which it waits.
@@ -22,7 +22,7 @@ const LEAST_FOLLOWED_POWER: f64 = 1e-7;
 
 /// What keeps a part's output as loud as its input, by the ear's weighting, following the sound slowly enough that the
 /// part's own quick changes of level are still heard.
-pub struct LoudnessMatch {
+pub(crate) struct LoudnessMatch {
     share: f64,
     before: Ear,
     after: Ear,
@@ -35,7 +35,7 @@ pub struct LoudnessMatch {
 impl LoudnessMatch {
     /// A match that starts at a gain and never goes past another. Its gain follows the ratio of the two powers, which
     /// after a sudden loud passage settles in a fraction of the time the powers do.
-    pub fn new(rate: f64, starting_gain: f64, most_gain: f64) -> LoudnessMatch {
+    pub(crate) fn new(rate: f64, starting_gain: f64, most_gain: f64) -> LoudnessMatch {
         LoudnessMatch {
             share: 1.0 - (-1.0 / (FOLLOWING_SECONDS * rate)).exp(),
             before: Ear::new(rate),
@@ -48,7 +48,7 @@ impl LoudnessMatch {
 
     /// The part's output scaled to the input's loudness.
     #[inline]
-    pub fn process(&mut self, before: f64, after: f64) -> f64 {
+    pub(crate) fn process(&mut self, before: f64, after: f64) -> f64 {
         self.before.hear(before, self.share);
         self.after.hear(after, self.share);
         if self.before.power > LEAST_FOLLOWED_POWER && self.after.power > LEAST_FOLLOWED_POWER {
@@ -63,7 +63,7 @@ impl LoudnessMatch {
 }
 
 impl Ear {
-    pub fn new(rate: f64) -> Ear {
+    pub(crate) fn new(rate: f64) -> Ear {
         Ear {
             treble: FirstOrderShelf::new(TREBLE, rate),
             bass: OnePoleHighpass::new(BASS_HERTZ, rate),
@@ -73,7 +73,7 @@ impl Ear {
 
     /// The power follows each sample's by a share of the way.
     #[inline]
-    pub fn hear(&mut self, sample: f64, share: f64) {
+    pub(crate) fn hear(&mut self, sample: f64, share: f64) {
         let weighted = self.bass.process(self.treble.process(sample));
         self.power = flushed(self.power + (weighted * weighted - self.power) * share);
     }

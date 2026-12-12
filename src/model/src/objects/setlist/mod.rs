@@ -6,39 +6,50 @@
 //! the order of the generator kinds' names, the chains, grooves, instruments, and the songs last. Each section is read in that
 //! order, so that each can name what the ones before it hold.
 
-pub mod rows;
+mod generator_order;
+mod list_actions;
+pub(crate) mod settings;
+#[cfg(test)]
+mod tests;
+pub mod uses;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::value::Value;
+use llamatron_core::editing::described::{HasLayout, HasSettings};
+use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::constants::file_format::{
-    FileLayout, Section, SetlistSetting, OPEN_GENERATOR_TYPES, VISUALIZER_NAMES,
+use self::generator_order::order_step;
+pub use self::list_actions::UsedItemDeletion;
+pub use self::settings::{
+    AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DEFAULT_STEP_SIZE,
+    DESCRIPTION, GENERATOR_ORDER, HIDDEN_VISUALIZERS, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME,
+    STEP_SIZE, TITLE, VERSION, VISUALIZER,
 };
-use crate::file::layout::{as_object_layout, GENERATORS_OF_UNKNOWN_KIND};
+use crate::constants::problem_keys;
+use crate::file::constants::file_format::{FileLayout, SetSectionWords};
+use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
-use crate::objects::fracturing::Fracturing;
-use crate::objects::generators::{generator_setting_table, GeneratorSettings};
-use crate::objects::holder::{in_table, passed_over, Holder, SongFileError};
-use crate::objects::instrument::Instrument;
-use crate::objects::instrument_keys::HoldingTrack;
+use crate::objects::choices::visualizer::Visualizer;
+use crate::objects::fracturing::PatternCopies;
+use crate::objects::generators::GeneratorSettings;
+use crate::objects::instrument::{Instrument, InstrumentContext};
+use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{Chain, Groove, NamedScale};
-use crate::objects::named_list::{copy_named, move_named, sort_named};
+use crate::objects::named_list::{copy_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
-use crate::objects::pattern::Pattern;
+use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
-use crate::objects::song::{sensible_visualizer, Song};
-use crate::objects::track_kind::TrackKind;
-use crate::schema::tables::defaults;
+use crate::objects::song::Song;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::tables::limits::MAX_STEP_SIZE;
-use crate::schema::tables::settings::{Described, SETLIST, TEXT_DESCRIBED};
-use crate::schema::validation::{written_length, Context, InvalidValue};
+use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
 /// An item of one of the set's sections.
@@ -67,9 +78,9 @@ impl Item {
 
 /// A section: its name, and its items by name in order, or None where the file leaves it out.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NamedItems {
-    pub section: &'static str,
-    pub items: Option<Vec<(String, Item)>>,
+pub(crate) struct NamedItems {
+    pub(crate) section: &'static str,
+    pub(crate) items: Option<Vec<(String, Item)>>,
 }
 
 impl NamedItems {
@@ -84,31 +95,54 @@ impl NamedItems {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Setlist {
-    settings: Holder,
+    settings: Settings,
     sections: Vec<NamedItems>,
 }
 
+/// A refusal of a set file's data, with where in the file it was.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SongFileError {
+    pub message: String,
+}
+
+impl SongFileError {
+    /// A value refused at a place in the file.
+    pub(crate) fn at(place: &str, problem: RefusalWithNearest) -> SongFileError {
+        let problem = problem.refusal.into_message();
+        let fields = [(problem_keys::WHERE, place.into()), (problem_keys::PROBLEM, problem.into())];
+        SongFileError { message: named(errors::ERR_AT, &fields) }
+    }
+
+    pub(crate) fn plain(message: String) -> SongFileError {
+        SongFileError { message }
+    }
+}
+
 /// The set's sections, in the order a file writes them.
-pub fn setlist_sections() -> Vec<&'static str> {
-    let mut sections = vec![Section::SCALES, Section::PATTERNS];
+pub(crate) fn setlist_sections() -> Vec<&'static str> {
+    let mut sections = vec![SetSectionWords::SCALES, SetSectionWords::PATTERNS];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
-    sections.extend([Section::CHAINS, Section::GROOVES, Section::SONGS]);
+    sections.extend([SetSectionWords::CHAINS, SetSectionWords::GROOVES, SetSectionWords::SONGS]);
     sections
+}
+
+/// The sections of the set's generators and chains, in the order a file writes them.
+pub fn generator_sections() -> impl Iterator<Item = &'static str> {
+    GENERATOR_REGISTRY.iter().map(|entry| entry.section).chain([SetSectionWords::CHAINS])
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
-/// Hidden visualizers made sensible: the modes named, in the modes' order, or nothing for none.
-fn sensible_hidden_visualizers(value: Option<&Data>) -> Option<Data> {
-    let names = value.and_then(Data::as_list).unwrap_or(&[]).to_vec();
-    let kept: Vec<Data> = VISUALIZER_NAMES
-        .iter()
-        .map(|name| Data::text(name))
-        .filter(|name| names.contains(name))
-        .collect();
-    (!kept.is_empty()).then_some(Data::List(kept))
+/// The set's settings read from a file's data, its hidden visualizers put in the visualizers' order and its Generators
+/// page's order keeping only the steps it can name.
+fn settings_read(data: &Data) -> Result<Settings, Refusal> {
+    let mut set = Setlist::of(Setlist::layout().settings_of(data));
+    let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
+    set.set(&GENERATOR_ORDER, order)?;
+    set.set_hidden_visualizers(set.own(&HIDDEN_VISUALIZERS))?;
+    Ok(set.settings)
 }
 
 /// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
@@ -168,27 +202,9 @@ impl Setlist {
             return Err(SongFileError::plain(errors::ERR_NOT_A_SETLIST.to_string()));
         }
         let sections = setlist_sections();
-        let data = passed_over(&data, &|name| {
-            in_table(SETLIST, name)
-                || sections.contains(&name)
-                || name == OPEN_GENERATOR_TYPES
-                || name == GENERATORS_OF_UNKNOWN_KIND
-        });
-        let mut settings = Holder::read(SETLIST, &data, None, &[]);
-        settings.put(
-            SetlistSetting::VISUALIZER,
-            sensible_visualizer(settings.get(SetlistSetting::VISUALIZER).cloned()),
-        );
-        settings.put(
-            SetlistSetting::HIDDEN_VISUALIZERS,
-            sensible_hidden_visualizers(settings.get(SetlistSetting::HIDDEN_VISUALIZERS)),
-        );
-        settings.put(
-            SetlistSetting::GENERATOR_ORDER,
-            sensible_generator_order(settings.get(SetlistSetting::GENERATOR_ORDER)),
-        );
         let mut setlist = Setlist {
-            settings,
+            settings: settings_read(&data)
+                .map_err(|refusal| SongFileError::plain(refusal.into_message()))?,
             sections: sections.iter().map(|section| NamedItems { section, items: None }).collect(),
         };
         for place in 0..sections.len() {
@@ -196,7 +212,7 @@ impl Setlist {
             let Some(held) = data.get(section) else {
                 continue;
             };
-            if section == Section::GROOVES {
+            if section == SetSectionWords::GROOVES {
                 checked_groove_names(held).map_err(|(name, problem)| {
                     SongFileError::at(&setlist.place(section, &name), problem)
                 })?;
@@ -218,26 +234,22 @@ impl Setlist {
         format!("{section} ({name})")
     }
 
-    fn read_item(&self, section: &str, data: &Data) -> Result<Item, InvalidValue> {
+    fn read_item(&self, section: &str, data: &Data) -> Result<Item, RefusalWithNearest> {
         Ok(match section {
-            Section::SCALES => Item::Scale(NamedScale::from_data(data)?),
-            Section::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
-            Section::CHAINS => Item::Chain(Chain::from_data(data)?),
-            Section::GROOVES => Item::Groove(Groove::from_data(data)?),
-            Section::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
+            SetSectionWords::SCALES => Item::Scale(NamedScale::from_data(data)?),
+            SetSectionWords::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
+            SetSectionWords::CHAINS => Item::Chain(Chain::from_data(data)?),
+            SetSectionWords::GROOVES => Item::Groove(Groove::from_data(data)?),
+            SetSectionWords::SONGS => Item::Song(Box::new(Song::from_data(data, self)?)),
             other => {
-                let table = kind_of_section(other).and_then(generator_setting_table).unwrap_or(&[]);
-                Item::Generator(GeneratorSettings::from_data(table, data)?)
+                let kind = kind_of_section(other).unwrap_or_default();
+                Item::Generator(GeneratorSettings::from_data(kind, data)?)
             }
         })
     }
 
     fn section(&self, section: &str) -> Option<&NamedItems> {
         self.sections.iter().find(|items| items.section == section)
-    }
-
-    fn stored_value(&self, name: &str) -> Option<&Data> {
-        self.settings.get(name)
     }
 
     /// A section's items by name, in order; none for a section the file left out.
@@ -252,9 +264,11 @@ impl Setlist {
     /// The pattern of a name, or an instrument's preview pattern by its key, to change.
     pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
-            return self.instrument_mut(instrument)?.preview_mut();
+            let held = InstrumentOwner::of_key(instrument)?;
+            let track = self.song_mut(held.song)?.track_mut(held.track)?;
+            return track.instrument_mut().preview_mut();
         }
-        match self.item_mut(Section::PATTERNS, name)? {
+        match self.item_mut(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
@@ -270,7 +284,7 @@ impl Setlist {
 
     /// A chain, by its name.
     pub fn chain(&self, name: &str) -> Option<&Chain> {
-        match self.item(Section::CHAINS, name)? {
+        match self.item(SetSectionWords::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
@@ -278,7 +292,7 @@ impl Setlist {
 
     /// A groove of the set's own, by its name; a factory groove is not one.
     pub fn groove(&self, name: &str) -> Option<&Groove> {
-        match self.item(Section::GROOVES, name)? {
+        match self.item(SetSectionWords::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
@@ -286,21 +300,31 @@ impl Setlist {
 
     /// A song, by its name, to change.
     pub fn song_mut(&mut self, name: &str) -> Option<&mut Song> {
-        match self.item_mut(Section::SONGS, name)? {
+        match self.item_mut(SetSectionWords::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
     }
 
-    /// A track's instrument, by its key, to change.
-    pub fn instrument_mut(&mut self, key: &str) -> Option<&mut Instrument> {
-        let held = HoldingTrack::of_key(key)?;
-        self.song_mut(held.song)?.own_instrument_mut(held.track)
+    /// Changes a track's instrument, by its key, through its song's `change_instrument`; nothing where the set has no
+    /// such instrument.
+    pub fn change_instrument(
+        &mut self,
+        key: &str,
+        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        let Some(held) = InstrumentOwner::of_key(key) else {
+            return Ok(());
+        };
+        match self.song_mut(held.song) {
+            Some(song) => song.change_instrument(held.track, change),
+            None => Ok(()),
+        }
     }
 
     /// A scale of the set's own, by its name, to change.
     pub fn named_scale_mut(&mut self, name: &str) -> Option<&mut NamedScale> {
-        match self.item_mut(Section::SCALES, name)? {
+        match self.item_mut(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
@@ -316,7 +340,7 @@ impl Setlist {
 
     /// A chain, by its name, to change.
     pub fn chain_mut(&mut self, name: &str) -> Option<&mut Chain> {
-        match self.item_mut(Section::CHAINS, name)? {
+        match self.item_mut(SetSectionWords::CHAINS, name)? {
             Item::Chain(chain) => Some(chain),
             _ => None,
         }
@@ -324,13 +348,13 @@ impl Setlist {
 
     /// A groove of the set's own, by its name, to change.
     pub fn groove_mut(&mut self, name: &str) -> Option<&mut Groove> {
-        match self.item_mut(Section::GROOVES, name)? {
+        match self.item_mut(SetSectionWords::GROOVES, name)? {
             Item::Groove(groove) => Some(groove),
             _ => None,
         }
     }
 
-    pub fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
+    pub(crate) fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
         let held = self.sections.iter_mut().find(|held| held.section == section)?;
         held.items.as_mut()?.iter_mut().find(|(found, _)| found == name).map(|(_, item)| item)
     }
@@ -360,8 +384,8 @@ impl Setlist {
 
     /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
     pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), Refusal> {
-        let song = Song::at_tempo(tempo);
-        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))
+        let song = Song::at_tempo(tempo)?;
+        self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))
     }
 
     /// Checks every setting that names another item, as reading the set does, after a change that may name one the set
@@ -374,96 +398,101 @@ impl Setlist {
     /// reading the scenes from the top and each scene's tracks in the file's order, keeps it, and every later clip that
     /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
     /// own list stays one pattern there.
-    pub fn fracture(&mut self, song: &str) -> Vec<String> {
-        let taken = self.items(Section::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
-        let mut fracturing = Fracturing::of(taken);
+    pub fn fracture(&mut self, song: &str) -> Result<Vec<String>, Refusal> {
+        let taken =
+            self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+        let mut fracturing = PatternCopies::of(taken);
         if let Some(held) = self.song_mut(song) {
-            held.fracture_clips(&mut fracturing);
+            held.fracture_clips(&mut fracturing)?;
         }
         let copies = fracturing.copies();
         for (old, new) in &copies {
-            self.copy_item(Section::PATTERNS, old, new);
+            self.copy_item(SetSectionWords::PATTERNS, old, new)?;
         }
-        copies.into_iter().map(|(_, new)| new).collect()
+        Ok(copies.into_iter().map(|(_, new)| new).collect())
     }
 
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
     /// Generators page's order and every chain for a generator or a chain, and every song.
-    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) {
+    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             rename_named(items, old, new);
         }
         let rename = Rename { section, old, new };
         if let Some(kind) = rename.step_kind() {
-            self.follow_in_steps(kind, &rename);
+            self.follow_in_steps(kind, &rename)?;
         }
-        for item in self.items_mut(Section::SONGS) {
+        for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
-                song.follow_rename(&rename);
+                song.follow_rename(&rename)?;
             }
         }
+        Ok(())
     }
 
     /// Adds a copy of an item of a section at its end under a new name; a generator's copy comes straight after what it
     /// copies in the Generators page's order, where the set keeps one.
-    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) {
+    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             copy_named(items, name, new);
         }
         let Some(kind) = step_kind(section) else {
-            return;
+            return Ok(());
         };
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
-            let step = |named: &str| Data::Map(vec![(Data::text(kind), Data::text(named))]);
+        self.change_order(|order| {
+            let step = |named: &str| order_step(kind, named);
             order.retain(|each| *each != step(new));
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
                 order.insert(place + 1, step(new));
             }
-        }
+        })
     }
 
-    /// Takes an item out of a section; a generator or a chain goes out of every chain's steps and every song's lists of
-    /// generators as well.
-    pub fn remove_item(&mut self, section: &str, name: &str) {
+    /// Takes an item out of a section; a generator or a chain goes out of the Generators page's order, every chain's
+    /// steps and every song's lists of generators as well.
+    pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
         }
         let Some(kind) = step_kind(section) else {
-            return;
+            return Ok(());
         };
-        for item in self.items_mut(Section::CHAINS) {
+        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)))?;
+        for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.forget_step(kind, name);
             }
         }
-        for item in self.items_mut(Section::SONGS) {
+        for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
-                song.forget_generator(name);
+                song.forget_generator(name)?;
             }
         }
+        Ok(())
     }
 
     /// Renames a track of a song, and every generator of the set that names it follows.
-    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) {
+    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) -> Result<(), Refusal> {
         if let Some(held) = self.song_mut(song) {
-            held.rename_track(old, new);
+            held.rename_track(old, new)?;
         }
-        let rename = Rename { section: Section::TRACKS, old, new };
+        let rename = Rename { section: SetSectionWords::TRACKS, old, new };
         for entry in GENERATOR_REGISTRY {
             for item in self.items_mut(entry.section) {
                 if let Item::Generator(settings) = item {
-                    settings.follow_track_rename(entry.name, &rename);
+                    settings.follow_track_rename(entry.name, &rename)?;
                 }
             }
         }
+        Ok(())
     }
 
     /// The groups the patterns stand in, by name, as many times as patterns name them.
     pub fn pattern_groups(&self) -> Vec<String> {
-        self.items(Section::PATTERNS)
+        self.items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(_, item)| match item {
-                Item::Pattern(pattern) => pattern.group(),
+                Item::Pattern(pattern) => pattern.own(&GROUP),
                 _ => None,
             })
             .collect()
@@ -471,10 +500,10 @@ impl Setlist {
 
     /// Moves every pattern of a group into the group under its new name.
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
-        for item in self.items_mut(Section::PATTERNS) {
+        for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
-                if pattern.group().as_deref() == Some(old) {
-                    pattern.set_group(Some(new));
+                if pattern.own(&GROUP).as_deref() == Some(old) {
+                    pattern.put(&GROUP, Some(new.to_string()));
                 }
             }
         }
@@ -482,17 +511,28 @@ impl Setlist {
 
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
-    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
-        if let Some(Data::List(order)) = self.settings.value_mut(SetlistSetting::GENERATOR_ORDER) {
+    /// Changes the steps of the Generators page's order, where the set keeps one.
+    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) -> Result<(), Refusal> {
+        self.change(&GENERATOR_ORDER, |mut order| {
+            if let Data::List(steps) = &mut order {
+                change(steps);
+            }
+            order
+        })
+    }
+
+    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) -> Result<(), Refusal> {
+        self.change_order(|order| {
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
             }
-        }
-        for item in self.items_mut(Section::CHAINS) {
+        })?;
+        for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.follow_rename(kind, rename);
             }
         }
+        Ok(())
     }
 
     /// A section's items, to change; none for a section the file left out.
@@ -511,7 +551,7 @@ impl Setlist {
         let Some(items) = self.section_items_mut(section) else {
             return false;
         };
-        move_named(items, place, offset)
+        move_in_list(items, place, offset)
     }
 
     /// Sorts a section's items by name for good.
@@ -523,7 +563,9 @@ impl Setlist {
 
     /// The set's data as the objects write it: its settings, then each section the file had.
     pub fn to_data(&self) -> Data {
-        let mut pairs = self.settings.written_without(&self.names_at_default());
+        let named = |(name, value): (&str, Data)| (Data::text(name), value);
+        let mut pairs: Vec<(Data, Data)> =
+            Setlist::layout().written(&self.settings).into_iter().map(named).collect();
         for section in &self.sections {
             if let Some(items) = section.items.as_ref().filter(|items| !items.is_empty()) {
                 pairs.push((
@@ -542,7 +584,7 @@ impl Setlist {
 }
 
 /// Refuse a groove of the set's own named as a factory groove is, before any groove is read, with the name refused.
-fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
+fn checked_groove_names(grooves: &Data) -> Result<(), (String, RefusalWithNearest)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
@@ -551,7 +593,7 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, InvalidValue)> {
                 errors::ERR_FACTORY_GROOVE_NAME,
                 &[(fill::NAME, name.as_str().into()), (fill::NAMES, names.into())],
             );
-            return Err((name, InvalidValue::new(problem)));
+            return Err((name, RefusalWithNearest::new(problem)));
         }
     }
     Ok(())
@@ -563,16 +605,16 @@ pub struct ReadSet {
     pub conversion: crate::file::migrations::Conversion,
 }
 
-impl Context for Setlist {
+impl KnownNames for Setlist {
     fn has_scale(&self, name: &str) -> bool {
-        self.section(Section::SCALES).is_some_and(|items| items.has(name))
+        self.section(SetSectionWords::SCALES).is_some_and(|items| items.has(name))
     }
     fn has_pattern(&self, name: &str) -> bool {
-        self.section(Section::PATTERNS).is_some_and(|items| items.has(name))
+        self.section(SetSectionWords::PATTERNS).is_some_and(|items| items.has(name))
     }
-    fn pattern_kind(&self, name: &str) -> Option<TrackKind> {
-        match self.item(Section::PATTERNS, name)? {
-            Item::Pattern(pattern) => Some(pattern.kind()),
+    fn pattern_kind(&self, name: &str) -> Option<TrackType> {
+        match self.item(SetSectionWords::PATTERNS, name)? {
+            Item::Pattern(pattern) => Some(pattern.get(&TRACK_TYPE)),
             _ => None,
         }
     }
@@ -581,24 +623,21 @@ impl Context for Setlist {
     }
     fn has_groove(&self, name: &str) -> bool {
         FACTORY_GROOVE_NAMES.contains(&name)
-            || self.section(Section::GROOVES).is_some_and(|items| items.has(name))
+            || self.section(SetSectionWords::GROOVES).is_some_and(|items| items.has(name))
     }
     fn has_generator_named(&self, name: &str) -> bool {
-        GENERATOR_REGISTRY
-            .iter()
-            .map(|entry| entry.section)
-            .chain([Section::CHAINS])
+        generator_sections()
             .any(|section| self.section(section).is_some_and(|items| items.has(name)))
     }
 }
 
 impl Setlist {
     pub fn song_names(&self) -> Vec<&str> {
-        self.items(Section::SONGS).iter().map(|(name, _)| name.as_str()).collect()
+        self.items(SetSectionWords::SONGS).iter().map(|(name, _)| name.as_str()).collect()
     }
 
     pub fn song(&self, name: &str) -> Option<&Song> {
-        match self.item(Section::SONGS, name)? {
+        match self.item(SetSectionWords::SONGS, name)? {
             Item::Song(song) => Some(song),
             _ => None,
         }
@@ -609,7 +648,7 @@ impl Setlist {
         if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
             return self.instrument(instrument)?.preview();
         }
-        match self.item(Section::PATTERNS, name)? {
+        match self.item(SetSectionWords::PATTERNS, name)? {
             Item::Pattern(pattern) => Some(pattern),
             _ => None,
         }
@@ -623,7 +662,7 @@ impl Setlist {
         if let Some(instrument) = preview_scale_instrument(name) {
             return self.instrument(instrument)?.preview_scale();
         }
-        match self.item(Section::SCALES, name)? {
+        match self.item(SetSectionWords::SCALES, name)? {
             Item::Scale(scale) => Some(scale),
             _ => None,
         }
@@ -640,37 +679,30 @@ impl Setlist {
 
     /// A track's instrument, by its key.
     pub fn instrument(&self, key: &str) -> Option<&Instrument> {
-        let held = HoldingTrack::of_key(key)?;
+        let held = InstrumentOwner::of_key(key)?;
         let track = self.song(held.song)?.track(held.track)?;
         Some(track.own_instrument())
     }
 
-    /// How long each step of a pattern is, as the set writes it; None where the file leaves it out.
-    pub fn own_step_size(&self) -> Option<String> {
-        self.text(SetlistSetting::STEP_SIZE)
-    }
-
-    /// How long each step of a pattern is, as the File page shows it: the set's own, else the default.
-    pub fn step_size_name(&self) -> String {
-        self.own_step_size().unwrap_or_else(|| defaults::DEFAULT_STEP_SIZE.to_string())
-    }
-
-    pub fn set_step_size(&mut self, size: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::STEP_SIZE, Data::optional_text(size))
-    }
-
-    pub fn step_size(&self) -> Rational {
-        let written = self
-            .stored_value(SetlistSetting::STEP_SIZE)
-            .cloned()
-            .unwrap_or(Data::text(defaults::DEFAULT_STEP_SIZE));
-        written_length(&written, Rational::whole(MAX_STEP_SIZE as i128))
-            .unwrap_or(Rational::new(1, FALLBACK_STEP_DENOMINATOR))
+    /// Where a track's instrument stands, by its key: its song and its track.
+    pub fn instrument_context<'a>(&'a self, key: &'a str) -> Option<InstrumentContext<'a>> {
+        let held = InstrumentOwner::of_key(key)?;
+        Some(InstrumentContext { song: self.song(held.song)?, track: held.track })
     }
 
     /// How long each step of a pattern is: its own step size, or else the set's.
     pub fn pattern_step_size(&self, pattern: &Pattern) -> Rational {
-        pattern.step_size().unwrap_or_else(|| self.step_size())
+        pattern.own(&pattern::STEP_SIZE).unwrap_or_else(|| self.get(&STEP_SIZE))
+    }
+
+    /// The octave a pattern's step plays in where it names none: the set's drum octave for a drum pattern, else its
+    /// octave.
+    pub fn pattern_default_octave(&self, pattern: &Pattern) -> i64 {
+        if pattern.is_drum() {
+            self.get(&DEFAULT_DRUM_OCTAVE)
+        } else {
+            self.get(&DEFAULT_OCTAVE)
+        }
     }
 
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
@@ -678,262 +710,18 @@ impl Setlist {
         Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)
     }
 
-    /// The octave a melodic note is entered in; None where the file leaves it out.
-    pub fn own_default_octave(&self) -> Option<i64> {
-        self.whole(SetlistSetting::DEFAULT_OCTAVE)
-    }
-
-    pub fn default_octave(&self) -> i64 {
-        self.own_default_octave().unwrap_or(defaults::DEFAULT_OCTAVE)
-    }
-
-    pub fn set_default_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_OCTAVE, Data::optional_whole(octave))
-    }
-
-    /// The octave a drum note is entered in; None where the file leaves it out.
-    pub fn own_default_drum_octave(&self) -> Option<i64> {
-        self.whole(SetlistSetting::DEFAULT_DRUM_OCTAVE)
-    }
-
-    pub fn default_drum_octave(&self) -> i64 {
-        self.own_default_drum_octave().unwrap_or(defaults::DEFAULT_DRUM_OCTAVE)
-    }
-
-    pub fn set_default_drum_octave(&mut self, octave: Option<i64>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_DRUM_OCTAVE, Data::optional_whole(octave))
-    }
-
-    pub fn title(&self) -> Option<String> {
-        self.text(SetlistSetting::TITLE)
-    }
-
-    pub fn set_title(&mut self, title: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::TITLE, Data::optional_text(title))
-    }
-
-    pub fn author(&self) -> Option<String> {
-        self.text(SetlistSetting::AUTHOR)
-    }
-
-    pub fn set_author(&mut self, author: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::AUTHOR, Data::optional_text(author))
-    }
-
-    pub fn description(&self) -> Option<String> {
-        self.text(SetlistSetting::DESCRIPTION)
-    }
-
-    pub fn set_description(&mut self, description: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DESCRIPTION, Data::optional_text(description))
-    }
-
-    /// The set's Notes, as one text of lines.
-    pub fn notes(&self) -> Option<String> {
-        self.text(SetlistSetting::NOTES)
-    }
-
-    pub fn set_notes(&mut self, notes: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::NOTES, Data::optional_text(notes))
-    }
-
-    /// Whether a save under another name is kept from the set's own file; None where the file leaves it out.
-    pub fn own_protected(&self) -> Option<bool> {
-        match self.stored_value(SetlistSetting::PROTECTED)? {
-            Data::Bool(flag) => Some(*flag),
-            _ => None,
-        }
-    }
-
-    pub fn is_protected(&self) -> bool {
-        self.own_protected() == Some(true)
-    }
-
-    pub fn set_protected(&mut self, protected: Option<bool>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::PROTECTED, protected.map(Data::Bool))
-    }
-
-    /// How octaves are numbered on the pages; None where the file leaves it out.
-    pub fn own_octave_labels(&self) -> Option<String> {
-        self.text(SetlistSetting::OCTAVE_LABELS)
-    }
-
-    pub fn octave_labels(&self) -> String {
-        self.own_octave_labels().unwrap_or_else(|| defaults::DEFAULT_OCTAVE_LABELS.to_string())
-    }
-
-    pub fn set_octave_labels(&mut self, labels: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::OCTAVE_LABELS, Data::optional_text(labels))
-    }
-
-    /// The visualizer Arrange shows where a song chooses none.
-    pub fn visualizer(&self) -> Option<String> {
-        self.text(SetlistSetting::VISUALIZER)
-    }
-
-    /// Stores a visualizer by its name, or nothing where the name is not a visualizer's.
-    pub fn set_visualizer(&mut self, visualizer: Option<String>) -> Result<(), Refusal> {
-        let known = sensible_visualizer(Data::optional_text(visualizer));
-        self.put(SetlistSetting::VISUALIZER, known)
-    }
-
-    /// The visualizers Arrange leaves out, in the visualizers' own order; None where it leaves out none.
-    pub fn hidden_visualizers(&self) -> Option<Vec<String>> {
-        self.stored_value(SetlistSetting::HIDDEN_VISUALIZERS)
-            .and_then(Data::as_list)
-            .map(|names| names.iter().filter_map(Data::as_text).collect())
-    }
-
-    /// Stores the visualizers to leave out, each a visualizer's name, in the visualizers' own order.
-    pub fn set_hidden_visualizers(&mut self, names: Option<Vec<String>>) -> Result<(), Refusal> {
-        let listed = Data::listed(names);
-        self.put(SetlistSetting::HIDDEN_VISUALIZERS, sensible_hidden_visualizers(listed.as_ref()))
-    }
-
-    /// What a clip does when it ends where it says nothing; None where the file leaves it out.
-    pub fn own_default_follow_action(&self) -> Option<String> {
-        self.text(SetlistSetting::DEFAULT_FOLLOW_ACTION)
-    }
-
-    pub fn default_follow_action(&self) -> String {
-        self.own_default_follow_action()
-            .unwrap_or_else(|| defaults::DEFAULT_FOLLOW_ACTION.to_string())
-    }
-
-    pub fn set_default_follow_action(&mut self, action: Option<String>) -> Result<(), Refusal> {
-        self.put(SetlistSetting::DEFAULT_FOLLOW_ACTION, Data::optional_text(action))
-    }
-
-    fn text(&self, name: &str) -> Option<String> {
-        self.stored_value(name).and_then(Data::as_text)
-    }
-
-    fn whole(&self, name: &str) -> Option<i64> {
-        self.stored_value(name).and_then(Data::as_i64)
-    }
-
-    fn put(&mut self, name: &str, value: Option<Data>) -> Result<(), Refusal> {
-        self.settings.put_checked(name, value).map_err(Refusal::from)
-    }
-}
-
-/// The step size a set falls back on where its own cannot be read, a sixteenth.
-const FALLBACK_STEP_DENOMINATOR: i128 = 16;
-
-/// Every field of the setlist, in the order the enum lists them.
-const EVERY_FIELD: [SetField; 12] = [
-    SetField::Author,
-    SetField::DefaultDrumOctave,
-    SetField::DefaultFollowAction,
-    SetField::DefaultOctave,
-    SetField::Description,
-    SetField::HiddenVisualizers,
-    SetField::Notes,
-    SetField::OctaveLabels,
-    SetField::Protected,
-    SetField::StepSize,
-    SetField::Title,
-    SetField::Visualizer,
-];
-
-/// A typed key for each of the set's settings that the File page shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SetField {
-    Author,
-    DefaultDrumOctave,
-    DefaultFollowAction,
-    DefaultOctave,
-    Description,
-    HiddenVisualizers,
-    Notes,
-    OctaveLabels,
-    Protected,
-    StepSize,
-    Title,
-    Visualizer,
-}
-
-impl SetField {
-    /// The setting's value through the set's own getters and setter.
-    pub fn value(self) -> Value<Setlist> {
-        match self {
-            SetField::Author => Value::held(Setlist::author, Setlist::set_author),
-            SetField::DefaultDrumOctave => Value::of(
-                Setlist::own_default_drum_octave,
-                Setlist::set_default_drum_octave,
-                Setlist::default_drum_octave,
-            ),
-            SetField::DefaultFollowAction => Value::of(
-                Setlist::own_default_follow_action,
-                Setlist::set_default_follow_action,
-                Setlist::default_follow_action,
-            ),
-            SetField::DefaultOctave => Value::of(
-                Setlist::own_default_octave,
-                Setlist::set_default_octave,
-                Setlist::default_octave,
-            ),
-            SetField::Description => Value::held(Setlist::description, Setlist::set_description),
-            SetField::HiddenVisualizers => {
-                Value::held(Setlist::hidden_visualizers, Setlist::set_hidden_visualizers)
-            }
-            SetField::Notes => Value::held(Setlist::notes, Setlist::set_notes),
-            SetField::OctaveLabels => Value::of(
-                Setlist::own_octave_labels,
-                Setlist::set_octave_labels,
-                Setlist::octave_labels,
-            ),
-            SetField::Protected => {
-                Value::of(Setlist::own_protected, Setlist::set_protected, Setlist::is_protected)
-            }
-            SetField::StepSize => {
-                Value::of(Setlist::own_step_size, Setlist::set_step_size, Setlist::step_size_name)
-            }
-            SetField::Title => Value::held(Setlist::title, Setlist::set_title),
-            SetField::Visualizer => Value::held(Setlist::visualizer, Setlist::set_visualizer),
-        }
-    }
-
-    /// What the schema says of the setting: its kind, its limits and its choices.
-    pub fn described(self) -> &'static Described {
-        let name = self.file_name();
-        let found = SETLIST.iter().find(|setting| setting.name == name);
-        found.map_or(&TEXT_DESCRIBED, |setting| &setting.described)
-    }
-
-    fn file_name(self) -> &'static str {
-        match self {
-            SetField::Author => SetlistSetting::AUTHOR,
-            SetField::DefaultDrumOctave => SetlistSetting::DEFAULT_DRUM_OCTAVE,
-            SetField::DefaultFollowAction => SetlistSetting::DEFAULT_FOLLOW_ACTION,
-            SetField::DefaultOctave => SetlistSetting::DEFAULT_OCTAVE,
-            SetField::Description => SetlistSetting::DESCRIPTION,
-            SetField::HiddenVisualizers => SetlistSetting::HIDDEN_VISUALIZERS,
-            SetField::Notes => SetlistSetting::NOTES,
-            SetField::OctaveLabels => SetlistSetting::OCTAVE_LABELS,
-            SetField::Protected => SetlistSetting::PROTECTED,
-            SetField::StepSize => SetlistSetting::STEP_SIZE,
-            SetField::Title => SetlistSetting::TITLE,
-            SetField::Visualizer => SetlistSetting::VISUALIZER,
-        }
-    }
-}
-
-impl Setlist {
-    /// A copy holding only the set's own settings, none of what it holds under it, for working out what
-    /// its settings play: no setting's default depends on what it holds.
-    pub fn with_settings_only(&self) -> Setlist {
-        Setlist { settings: self.settings.clone(), sections: Vec::new() }
-    }
-
-    /// The names in the file of the settings held at the value the object plays with them left out, judged on a copy of
-    /// its settings alone, whose defaults its children do not change.
-    fn names_at_default(&self) -> Vec<&'static str> {
-        let settings_only = self.with_settings_only();
-        EVERY_FIELD
+    /// Stores the visualizers to leave out, each a visualizer's word, in the visualizers' own order; the setting left
+    /// out where they name none.
+    pub(crate) fn set_hidden_visualizers(
+        &mut self,
+        names: Option<Vec<String>>,
+    ) -> Result<(), Refusal> {
+        let names = names.unwrap_or_default();
+        let kept: Vec<String> = Visualizer::ALL
             .iter()
-            .filter(|field| field.value().is_at_default(&settings_only))
-            .map(|field| field.file_name())
-            .collect()
+            .map(|visualizer| visualizer.word().to_string())
+            .filter(|word| names.contains(word))
+            .collect();
+        self.set(&HIDDEN_VISUALIZERS, Some(kept).filter(|kept| !kept.is_empty()))
     }
 }

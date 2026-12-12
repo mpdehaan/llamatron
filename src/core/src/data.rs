@@ -8,7 +8,7 @@
 use llamatron_math::constants::yaml_words;
 use llamatron_math::number::shortest_float_text;
 use llamatron_math::rational::Rational;
-use llamatron_strings::{reprs, Value};
+use llamatron_strings::{reprs, TemplateValue};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Data {
@@ -119,40 +119,9 @@ impl Data {
         }
     }
 
-    /// A setting's text as stored, or nothing.
-    pub fn optional_text(text: Option<String>) -> Option<Data> {
-        text.map(Data::Text)
-    }
-
-    /// A setting's whole number as stored, or nothing.
-    pub fn optional_whole(whole: Option<i64>) -> Option<Data> {
-        whole.map(Data::whole)
-    }
-
-    /// A setting's exact number as stored, or nothing.
-    pub fn optional_exact(exact: Option<Rational>) -> Option<Data> {
-        exact.map(Data::exact)
-    }
-
-    /// A setting's names stored as a list, or nothing when there are none.
-    pub fn listed(names: Option<Vec<String>>) -> Option<Data> {
-        names
-            .filter(|names| !names.is_empty())
-            .map(|names| Data::List(names.into_iter().map(Data::Text).collect()))
-    }
-
     /// A mapping of text keys to values, in the order given.
     pub fn map_of(pairs: Vec<(&str, Data)>) -> Data {
         Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())
-    }
-
-    /// A whole or a decimal number as a decimal, or None for anything else.
-    pub fn as_f64(&self) -> Option<f64> {
-        match self {
-            Data::Whole(whole) => Some(*whole as f64),
-            Data::Float(float) => Some(*float),
-            _ => None,
-        }
     }
 
     /// Set a mapping's value under a text key, in place where the key is there, at the end where it is not.
@@ -164,6 +133,15 @@ impl Data {
             {
                 Some(pair) => pair.1 = value,
                 None => pairs.push((Data::text(key), value)),
+            }
+        }
+    }
+
+    /// Set each of another mapping's values under its text key, as set does.
+    pub fn set_all(&mut self, other: &Data) {
+        for (key, value) in other.as_map().into_iter().flatten() {
+            if let Data::Text(key) = key {
+                self.set(key, value.clone());
             }
         }
     }
@@ -244,14 +222,16 @@ impl From<&str> for Data {
     }
 }
 
-impl From<&Data> for Value {
+impl From<&Data> for TemplateValue {
     /// A value for a message, which a template writes as str() or, with !r, as repr() writes it.
-    fn from(data: &Data) -> Value {
+    fn from(data: &Data) -> TemplateValue {
         match data {
-            Data::Whole(whole) => Value::Whole(*whole as i64),
-            Data::Float(float) => Value::Float(*float),
-            Data::Text(text) => Value::Text(text.clone()),
-            other => Value::Shown { shown: other.as_written(), repr: other.single_quoted() },
+            Data::Whole(whole) => TemplateValue::Whole(*whole as i64),
+            Data::Float(float) => TemplateValue::Float(*float),
+            Data::Text(text) => TemplateValue::Text(text.clone()),
+            other => {
+                TemplateValue::Shown { shown: other.as_written(), repr: other.single_quoted() }
+            }
         }
     }
 }

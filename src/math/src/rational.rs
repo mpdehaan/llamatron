@@ -11,7 +11,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
-use crate::constants::characters;
+use crate::constants::{characters, units};
 
 /// A double's layout, by IEEE 754: its sign's place, its fraction's bits and its exponent's mask and bias; and the power
 /// of two a subnormal's fraction stands over.
@@ -28,7 +28,7 @@ const DECIMAL: i128 = characters::DECIMAL_RADIX as i128;
 
 /// Why a text is not a number.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NotANumber(pub String);
+pub struct NumberTextError(pub String);
 
 /// An exact fraction, always in lowest terms with a positive denominator, so that two equal values are equal fields:
 /// every length and time of the music is one, never a float.
@@ -76,8 +76,6 @@ fn divided(value: i128, divisor: i128) -> i128 {
 impl Rational {
     /// Nothing, 0/1.
     pub const ZERO: Rational = Rational { numerator: 0, denominator: 1 };
-    /// One whole, 1/1.
-    pub const ONE: Rational = Rational { numerator: 1, denominator: 1 };
 
     /// A numerator over a denominator, which must not be zero.
     pub fn new(numerator: i128, denominator: i128) -> Rational {
@@ -175,6 +173,11 @@ impl Rational {
         }
     }
 
+    /// A percentage of it, such as a scene's tempo of its song's.
+    pub fn percent_of(self, percent: Rational) -> Rational {
+        self * percent / Rational::whole(units::PERCENT.into())
+    }
+
     /// Its size without its sign.
     pub fn abs(&self) -> Rational {
         Rational { numerator: self.numerator.abs(), denominator: self.denominator }
@@ -207,9 +210,9 @@ impl Rational {
     }
 
     /// Read a written number as Python's Fraction reads text: a whole number, `5/16`, or a decimal such as `0.25` or `1e-3`.
-    pub fn parse(text: &str) -> Result<Rational, NotANumber> {
+    pub fn parse(text: &str) -> Result<Rational, NumberTextError> {
         let trimmed = text.trim();
-        let refused = || NotANumber(text.to_string());
+        let refused = || NumberTextError(text.to_string());
         if let Some((top, bottom)) = trimmed.split_once(characters::FRACTION_SLASH) {
             let numerator: i128 = top.trim().parse().map_err(|_| refused())?;
             let denominator: i128 = bottom.trim().parse().map_err(|_| refused())?;
@@ -395,13 +398,13 @@ mod tests {
         let three = 3;
         let wide_third = Rational::new(wide, three);
         assert_eq!(Rational::new(wide * three, three), Rational::whole(wide));
-        assert_eq!(wide_third * Rational::new(three, wide), Rational::ONE);
+        assert_eq!(wide_third * Rational::new(three, wide), Rational::new(three, three));
         assert_eq!(wide_third + wide_third + wide_third, Rational::whole(wide));
         // The same sums and products in 64 bits.
         let small = 80;
         let small_third = Rational::new(small, three);
         assert_eq!(Rational::new(small * three, three), Rational::whole(small));
-        assert_eq!(small_third * Rational::new(three, small), Rational::ONE);
+        assert_eq!(small_third * Rational::new(three, small), Rational::new(three, three));
         assert_eq!(small_third + small_third + small_third, Rational::whole(small));
         assert_eq!(small_third + Rational::ZERO, small_third);
         assert_eq!(Rational::ZERO + small_third, small_third);

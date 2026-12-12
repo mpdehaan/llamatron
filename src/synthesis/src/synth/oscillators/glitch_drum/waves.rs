@@ -28,23 +28,23 @@ const BIT_PATTERNS: [&[u8]; WAVE_COUNT] = [
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Source {
+pub(crate) enum WaveSource {
     Waves,
     Pulses,
     Bits,
     Folds,
 }
 
-impl Source {
+impl WaveSource {
     fn value(self, wave: usize, phase: f64) -> f64 {
         match self {
-            Source::Waves => plain_wave(wave, phase),
-            Source::Pulses => sign(phase < PULSE_WIDTHS[wave]),
-            Source::Bits => {
+            WaveSource::Waves => plain_wave(wave, phase),
+            WaveSource::Pulses => sign(phase < PULSE_WIDTHS[wave]),
+            WaveSource::Bits => {
                 let bits = BIT_PATTERNS[wave];
                 sign(bits[(phase * bits.len() as f64) as usize] == 1)
             }
-            Source::Folds => (FRAC_PI_2 * FOLD_GAINS[wave] * (TAU * phase).sin()).sin(),
+            WaveSource::Folds => (FRAC_PI_2 * FOLD_GAINS[wave] * (TAU * phase).sin()).sin(),
         }
     }
 }
@@ -73,7 +73,7 @@ struct Integral {
 }
 
 impl Integral {
-    fn of(source: Source, wave: usize) -> Integral {
+    fn of(source: WaveSource, wave: usize) -> Integral {
         let phase_of = |point: usize| (point as f64 + HALF_CYCLE) / POINTS as f64;
         let values: Vec<f64> =
             (0..POINTS).map(|point| source.value(wave, phase_of(point))).collect();
@@ -97,21 +97,21 @@ impl Integral {
 }
 
 /// The four waves of a source.
-pub struct SourceWaves {
+pub(crate) struct SourceWaves {
     integrals: Vec<Integral>,
 }
 
 static SOURCES: OnceLock<Vec<SourceWaves>> = OnceLock::new();
 
 impl SourceWaves {
-    pub fn of(source: Source) -> &'static SourceWaves {
+    pub(crate) fn of(source: WaveSource) -> &'static SourceWaves {
         let sources = SOURCES.get_or_init(SourceWaves::build_all);
         &sources[source as usize]
     }
 
     fn build_all() -> Vec<SourceWaves> {
-        let sources: [Source; SOURCE_COUNT] =
-            [Source::Waves, Source::Pulses, Source::Bits, Source::Folds];
+        let sources: [WaveSource; SOURCE_COUNT] =
+            [WaveSource::Waves, WaveSource::Pulses, WaveSource::Bits, WaveSource::Folds];
         let built = sources.iter().map(|source| SourceWaves {
             integrals: (0..WAVE_COUNT).map(|wave| Integral::of(*source, wave)).collect(),
         });
@@ -120,7 +120,7 @@ impl SourceWaves {
 
     /// The average from one position to another, in cycles, at a place from the first wave to the last.
     #[inline]
-    pub fn average(&self, morph: f64, span: Span) -> f64 {
+    pub(crate) fn average(&self, morph: f64, span: Span) -> f64 {
         let place = morph * (WAVE_COUNT - 1) as f64;
         let index = (place as usize).min(LAST_PAIR);
         let share = place - index as f64;
@@ -136,7 +136,7 @@ impl SourceWaves {
 
 /// From one position to another, in cycles.
 #[derive(Clone, Copy)]
-pub struct Span {
-    pub from: f64,
-    pub to: f64,
+pub(crate) struct Span {
+    pub(crate) from: f64,
+    pub(crate) to: f64,
 }

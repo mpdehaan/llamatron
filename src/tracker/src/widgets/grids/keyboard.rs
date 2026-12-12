@@ -12,10 +12,9 @@ use llamatron_strings::utils::pairs::lookup;
 use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::tables::choices::doubled_notes::{doubled_notes, DoubledNotes};
-use crate::widgets::geometry::Size;
+use crate::tables::choices::doubled_notes::{doubled_notes, DoubleChoice};
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
@@ -32,24 +31,24 @@ const NAMES_ROW: usize = 2;
 const HALVES: i64 = units::HALVES as i64;
 
 /// `chord` holds key numbers that count up from the lowest C.
-pub struct Keyboard {
-    pub root: String,
-    pub half_steps: Vec<i64>,
-    pub chord: Vec<i64>,
+pub(crate) struct Keyboard {
+    pub(crate) root: String,
+    pub(crate) half_steps: Vec<i64>,
+    pub(crate) chord: Vec<i64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum KeyKind {
+pub(crate) enum KeyKind {
     Chord,
     Scale,
     Outside,
 }
 
-pub type KeyRow = Vec<(String, Option<KeyKind>)>;
+pub(crate) type KeyRow = Vec<(String, Option<KeyKind>)>;
 
 const KEY_COUNT: i64 = OCTAVES as i64 * HALF_STEPS_PER_OCTAVE;
 
-pub fn chord_keys(
+pub(crate) fn chord_keys(
     note_names: &[String],
     inversion: Option<usize>,
     doubling: Option<&str>,
@@ -87,7 +86,7 @@ pub fn chord_keys(
 }
 
 fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
-    let Some(&DoubledNotes { first, last, octaves, .. }) = doubled_notes(doubling) else {
+    let Some(&DoubleChoice { first, last, octaves, .. }) = doubled_notes(doubling) else {
         return keys.to_vec();
     };
     let mut by_pitch = keys.to_vec();
@@ -108,7 +107,7 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
     all_keys
 }
 
-pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
+pub(crate) fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
     let keyboard = Keyboard {
         root: SHARP_NAMES[pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize].to_string(),
         half_steps: Vec::new(),
@@ -227,7 +226,7 @@ impl Keyboard {
         characters.into_iter().collect::<String>().trim_end().to_string()
     }
 
-    pub fn plain_rows(&self) -> Vec<KeyRow> {
+    pub(crate) fn plain_rows(&self) -> Vec<KeyRow> {
         [self.black_row(), self.white_row(), self.names_row()]
             .into_iter()
             .map(|line| vec![(line, None)])
@@ -254,7 +253,7 @@ impl Keyboard {
         (text.to_string(), Some(kind))
     }
 
-    pub fn rows(&self) -> Vec<KeyRow> {
+    pub(crate) fn rows(&self) -> Vec<KeyRow> {
         let mut black: KeyRow = vec![(" ".repeat(WHITE_ROW_INDENT + BLACK_KEY_SHIFT), None)];
         let mut white: KeyRow = vec![(" ".repeat(WHITE_ROW_INDENT), None)];
         for octave in 0..OCTAVES as i64 {
@@ -273,8 +272,8 @@ impl Keyboard {
     }
 }
 
-pub struct KeyboardView {
-    pub rows: Vec<KeyRow>,
+pub(crate) struct KeyboardView {
+    pub(crate) rows: Vec<KeyRow>,
 }
 
 impl KeyboardView {
@@ -287,21 +286,16 @@ impl KeyboardView {
     }
 }
 
-fn key_role(kind: Option<KeyKind>) -> Role {
+fn key_role(kind: Option<KeyKind>) -> TextRole {
     match kind {
-        Some(KeyKind::Chord) => Role::ChordKey,
-        Some(KeyKind::Scale) => Role::ScaleKey,
-        Some(KeyKind::Outside) => Role::OutsideKey,
-        None => Role::Plain,
+        Some(KeyKind::Chord) => TextRole::ChordKey,
+        Some(KeyKind::Scale) => TextRole::ScaleKey,
+        Some(KeyKind::Outside) => TextRole::OutsideKey,
+        None => TextRole::Plain,
     }
 }
 
 impl Widget for KeyboardView {
-    fn measure(&self, _width: usize) -> Size {
-        let widest = self.rows.iter().map(|row| Self::line(row).cell_len()).max();
-        Size { width: widest.unwrap_or(0), height: self.rows.len() }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         self.rows.iter().map(Self::line).collect()
     }
@@ -320,22 +314,14 @@ mod tests {
         Keyboard { root: SHARP_NAMES[0].to_string(), half_steps: major_steps, chord: triad }
     }
 
-    fn widest(view: &KeyboardView) -> usize {
-        let any_width = 0;
-        let lines = view.draw(any_width, &mut Map::default());
-        lines.iter().map(Text::cell_len).max().unwrap_or(0)
-    }
-
     #[test]
-    fn a_keyboard_is_three_lines_as_wide_as_it_measures() {
+    fn a_keyboard_is_three_lines() {
         let keyboard = c_major_with_triad();
         let any_width = 0;
         let lines = 3;
         for rows in [keyboard.plain_rows(), keyboard.rows()] {
             let view = KeyboardView { rows };
-            let size = view.measure(any_width);
-            assert_eq!(size.height, lines);
-            assert_eq!(size.width, widest(&view));
+            assert_eq!(view.draw(any_width, &mut Map::default()).len(), lines);
         }
     }
 
@@ -348,11 +334,11 @@ mod tests {
             let lines = view.draw(any_width, &mut Map::default());
             lines.iter().flat_map(Text::segments).map(|segment| segment.style).collect()
         };
-        let role = |role: Role| Style::parse(style_of(role));
+        let role = |role: TextRole| Style::parse(style_of(role));
         let by_kind = styles(keyboard.rows());
-        assert!(by_kind.contains(&role(Role::ChordKey)));
-        assert!(by_kind.contains(&role(Role::ScaleKey)));
+        assert!(by_kind.contains(&role(TextRole::ChordKey)));
+        assert!(by_kind.contains(&role(TextRole::ScaleKey)));
         let plain = styles(keyboard.plain_rows());
-        assert!(plain.iter().all(|style| *style == role(Role::Plain)));
+        assert!(plain.iter().all(|style| *style == role(TextRole::Plain)));
     }
 }

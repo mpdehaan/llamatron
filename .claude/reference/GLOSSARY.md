@@ -22,7 +22,7 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | scene, track | a row and a column of Arrange | `Scene`, `Track`. Rendered, a `ClipRow` and a `ClipColumn` |
 | clip | a clip on Arrange | `ClipSlot` is what a track plays in a scene, as the file stores it. `Clip` is the finished notes in the grid. Messages always say clip |
 | pattern | a pattern, shared by every song | `Pattern` |
-| LPG, low-pass gate | the type "Low-pass gate", which the Filter and the Amp both offer: one part that is both a filter and the amp's envelope, opened by what its Trigger field chooses. Always "low-pass gate" or "LPG" in full when speaking to the user, never "gate" alone, which reads as how long a note sounds | `low_pass_gate`, `GatePart`, `IN_FILTER` and `IN_AMP` |
+| LPG, low-pass gate | the type "Low-pass gate", which the Filter and the Amp both offer: one part that is both a filter and the amp's envelope, opened by what its Trigger field chooses. Always "low-pass gate" or "LPG" in full when speaking to the user, never "gate" alone, which reads as how long a note sounds | `low_pass_gate`, `CompiledGate`, `IN_FILTER` and `IN_AMP` |
 | gate, gate length | how long a note sounds, a step's Gate; and the Trigger choice "Gate", holding the low-pass gate open while the key is held. Never the low-pass gate | `gate` of a step |
 | toggle, toggle light | a toggle, drawn `▣` on and `□` off, such as To Amp and To Filter at the foot of Env 1's and Env 2's columns. Always "toggle" when speaking to the user; "light" never means a toggle, nor what opens a low-pass gate, which is its Trigger | `Field::toggle`, `Write::Connection` |
 | Structured | the song wizard that knows song structure (genres, sections, players), the original design | the song wizard; nothing in the Rust yet |
@@ -58,20 +58,20 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/TRACKER.md`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
-| a picker | a dialog with a list of choices | `ChoiceDialog`, `GridChoiceDialog` |
+| a picker | a dialog with a list of choices | `PickerDialog`, `GridPickerDialog` |
 | a settings page, a list page | a page of fields, and a page of rows with a `+` row at the bottom | `FieldPage` with `Field` and `Button`, and `ListPage` |
 | protected | the Protected toggle on the File/Global page | `protected`, `file_is_protected` |
 | the demos, the examples | the sets in `examples/` | every set in `examples/` |
 | the ideas files | the `*_IDEAS.md` files of `../llamatron_designs/`, one a topic | |
 | the support folder | nothing on screen: `development/scripts/`, the folder of development tools and scripts | `development/scripts/` |
-| follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowAction`, `ClipSlotSetting::FOLLOW_ACTION`, `follow_action_field` |
-| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneSetting::LAUNCH_TOGETHER`, `Scene::launches_together` |
-| an instrument, a device | a track's Instrument side, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `TrackSetting::INSTRUMENT`, `Song::plays_in_real_time` |
+| follow action, advance | Follow action on the clip page, "With Scene", "Next" or "Off", and Default follow action on the File/Global page | `FollowActionWords`, `ClipSlotWords::FOLLOW_ACTION`, `follow_action_field` |
+| launch together, advance together | Launch together on the Scene page, and `┆` after a scene's name on Arrange when off | `SceneWords::LAUNCH_TOGETHER`, `Scene::launches_together` |
+| an instrument, a device | a track's Instrument side, with its Device and Channel; a song plays in real time once a track's instrument can sound | `Instrument`, `TrackWords::INSTRUMENT`, `Song::plays_in_real_time` |
 | the sender | nothing on screen: the backend's thread that sends every event of real-time playback at its moment | `daemon::sending`, `sender` |
-| the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `Score` |
+| the player | nothing on screen: what launches scenes and clips and follows the follow actions | `Player`, on a `PlayableSong` |
 | the Realizer | nothing on screen: the part of llamatron that plays a song into clips, draws the draws and tests the statements as it evaluates the patterns and the other objects | `SongRealizer`, with a `ClipSlotPlayer` and a `PatternPlayer` for each clip |
 | the transport | nothing on screen: the tracker's side of real-time playback, which every page asks what plays | `Transport`, `app::transport` |
 | play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage::play_song`, `play_scene`, `Transport::play_clips`, `stop_all`, `stop_clip`, `on_corner` |
 | listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons | `listen`, `listen_to_pattern` in `src/tracker/src/pages/listening/mod.rs` |
 | the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` | `Style::PLAYING`, `Style::SOUNDING`, `LengthBar`, `MSG_PLAYING_CLOCK` |
-| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `Engine::silence` |
+| silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `AudioEngine::silence` |

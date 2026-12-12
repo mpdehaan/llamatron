@@ -8,60 +8,61 @@ mod edits;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::song;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
-use crate::document::history::Renames;
-use crate::document::uses::uses_of;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
-use crate::page_core::page::{clock_from_rational, Identity, Named};
+use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
 use crate::pages::list_page::{
-    chosen_tab, ItemWords, ListKeyEntry, Listing, Row, SharedKey, TabbedListing,
+    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, TabbedListing,
 };
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::open_pattern;
-use crate::playback::realtime::preview::ListenedPattern;
+use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Style};
+use crate::screen::drawing::{Align, Styles};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
     TableColumn {
-        heading: labels::Column::SELECT_PATTERN,
+        heading: labels::ColumnHeadings::SELECT_PATTERN,
         width: None,
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TYPE,
+        heading: labels::ColumnHeadings::TYPE,
         width: Some(labels::MSG_NORMAL_KIND_COLUMN.len()),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::STEPS,
+        heading: labels::ColumnHeadings::STEPS,
         width: Some(5),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::TIME,
+        heading: labels::ColumnHeadings::TIME,
         width: Some(6),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::USED,
+        heading: labels::ColumnHeadings::USED,
         width: Some(4),
         align: Align::Right,
         picks: false,
@@ -71,8 +72,6 @@ const COLUMNS: [TableColumn<'static>; 5] = [
 /// Empty, because no pattern has an empty name.
 const BUTTON_ROW: &str = "";
 
-const PATTERN_KEYS: [SharedKey; 3] = [SharedKey::Rename, SharedKey::Copy, SharedKey::Delete];
-
 #[derive(Clone, Debug, PartialEq)]
 enum PatternTab {
     Group(String),
@@ -81,14 +80,13 @@ enum PatternTab {
 }
 
 #[derive(Default)]
-pub struct PatternsPage {
+pub(crate) struct PatternsPage {
     new_groups: Rc<RefCell<Vec<String>>>,
-    requested_row: Option<String>,
 }
 
 fn group_of(item: &Item) -> Option<String> {
     match item {
-        Item::Pattern(pattern) => pattern.group(),
+        Item::Pattern(pattern) => pattern.own(&GROUP),
         _ => None,
     }
 }
@@ -98,7 +96,7 @@ impl PatternsPage {
         let mut groups: Vec<String> = app
             .document
             .setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(_, item)| group_of(item))
             .collect();
@@ -113,16 +111,13 @@ impl PatternsPage {
     }
 
     fn patterns_in(&self, app: &App, group: Option<&str>) -> Vec<String> {
-        let mut names: Vec<String> = app
-            .document
+        app.document
             .setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter(|(_, item)| group_of(item).as_deref() == group)
             .map(|(name, _)| name.clone())
-            .collect();
-        names.sort_by_key(|name| name_order(name));
-        names
+            .collect()
     }
 
     fn pattern_tabs(&self, app: &App) -> Vec<PatternTab> {
@@ -151,22 +146,22 @@ impl PatternsPage {
         tabs[place].clone()
     }
 
-    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<Row> {
+    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let song = app.document.song();
-        let tempo = song.tempo();
+        let tempo = song.get(&song::TEMPO);
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
             let Some(pattern) = setlist.pattern(&name) else {
                 continue;
             };
-            let kind = match pattern.kind() {
-                TrackKind::Normal => labels::MSG_NORMAL_KIND_COLUMN,
-                TrackKind::Drum => labels::MSG_DRUM_KIND_COLUMN,
-                TrackKind::Kit => labels::MSG_KIT_KIND_COLUMN,
+            let kind = match pattern.get(&TRACK_TYPE) {
+                TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
+                TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
+                TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
             };
             let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-            let uses = uses_of(setlist, Section::PATTERNS, &name).len();
+            let uses = uses_of(setlist, SetSectionWords::PATTERNS, &name).len();
             let cells = vec![
                 name.clone(),
                 kind.to_string(),
@@ -174,7 +169,7 @@ impl PatternsPage {
                 clock_from_rational(seconds),
                 uses.to_string(),
             ];
-            rows.push(Row::new(name, cells));
+            rows.push(ListRow::new(name, cells));
         }
         rows
     }
@@ -186,7 +181,7 @@ impl PatternsPage {
     }
 
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
-        app.document.setlist().pattern(name).and_then(Pattern::group)
+        app.document.setlist().pattern(name).and_then(|pattern| pattern.own(&GROUP))
     }
 
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {
@@ -230,7 +225,7 @@ impl PatternsPage {
     }
 
     fn listen(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let listened = ListenedPattern { pattern: row?.to_string(), opened_track: None };
+        let listened = PatternToHear { pattern: row?.to_string(), opened_track: None };
         listen_to_pattern(app, &listened);
         None
     }
@@ -303,7 +298,7 @@ static TAB_KEY_ENTRIES: &[ListKeyEntry<PatternsPage>] = &[
     },
 ];
 
-impl Named for PatternsPage {
+impl HasKeyClass for PatternsPage {
     fn name(&self) -> &'static str {
         Keys::CLASS.name
     }
@@ -320,16 +315,6 @@ impl Identity for PatternsPage {
 
     fn theme(&self) -> Option<Color> {
         Some(themes::PATTERNS)
-    }
-
-    fn follow_renames(&mut self, renames: &Renames) {
-        if !renames.made_here {
-            return;
-        }
-        let renamed = renames.named.iter().find(|(section, _, _)| section == Section::PATTERNS);
-        if let Some((_, _, new)) = renamed {
-            self.requested_row = Some(new.clone());
-        }
     }
 }
 
@@ -348,50 +333,41 @@ impl TabbedListing for PatternsPage {
     }
 }
 
-impl Listing for PatternsPage {
+impl ListPageContent for PatternsPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         match self.chosen(app) {
             PatternTab::New => {
-                vec![Row::new(BUTTON_ROW.to_string(), Self::one_cell(labels::MSG_NEW_GROUP_BUTTON))]
+                vec![ListRow::new(
+                    BUTTON_ROW.to_string(),
+                    Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
+                )]
             }
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push(Row::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
+                rows.push(ListRow::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
                 rows
             }
         }
     }
 
-    fn can_add(&self) -> bool {
-        false
-    }
-
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
-            section: Section::PATTERNS,
-            rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT,
-            what: legends::MSG_PATTERN_WHAT,
+            section: SetSectionWords::PATTERNS,
+            rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT.to_string(),
+            what: legends::MSG_PATTERN_WHAT.to_string(),
         })
-    }
-
-    fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
-        if row == BUTTON_ROW {
-            &[]
-        } else {
-            &PATTERN_KEYS
-        }
     }
 
     fn row_style(&self, _app: &App, row: &str) -> String {
         if row == BUTTON_ROW {
             themes::text_style(themes::PATTERNS)
         } else {
-            Style::PLAIN.to_string()
+            Styles::PLAIN.to_string()
         }
     }
 
@@ -399,7 +375,7 @@ impl Listing for PatternsPage {
         KEY_ENTRIES
     }
 
-    fn every_row(&self, app: &App) -> Vec<Row> {
+    fn every_row(&self, app: &App) -> Vec<ListRow> {
         let mut rows = Vec::new();
         for tab in self.pattern_tabs(app) {
             match tab {
@@ -413,17 +389,13 @@ impl Listing for PatternsPage {
 
     fn row_kind(&self, app: &App, row: &str) -> String {
         if row != BUTTON_ROW {
-            return file_format::ClipSlotSetting::PATTERN.to_string();
+            return file_format::ClipSlotWords::PATTERN.to_string();
         }
         if self.chosen(app) == PatternTab::New {
             "new group".to_string()
         } else {
             pages::NEW_ROW_PLACE.to_string()
         }
-    }
-
-    fn requested_row(&mut self) -> Option<String> {
-        self.requested_row.take()
     }
 }
 

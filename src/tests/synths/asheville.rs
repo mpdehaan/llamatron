@@ -4,14 +4,13 @@
 //! Asheville, played as the tracker writes its sound: its drift makes oscillators in tune beat, and its oscillators
 //! are moved one by one.
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
+    FileLayout, InstrumentWords, ScaleWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
-use llamatron_synthesis::constants::spec::{DRIFT, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec::{DRIFT, ENVELOPES, LFOS, OSCILLATORS};
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_tests::sounds::{list, settings};
 use llamatron_tests::test_names;
@@ -66,10 +65,9 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
             (spec::RELEASE, whole(short_release_ms)),
         ]);
         sound(&[
-            (SoundSetting::ENGINE, text(spec::ASHEVILLE)),
             (OSCILLATORS, sound(&oscillators)),
             (ENVELOPES, list(vec![held, typed(spec::NONE), typed(spec::NONE)])),
-            (SoundSetting::FILTER, typed(spec::NONE)),
+            (SoundWords::FILTER, typed(spec::NONE)),
         ])
     };
     let swing = |drift: i128| {
@@ -93,24 +91,22 @@ fn ashevilles_drift_makes_oscillators_in_tune_beat() {
 fn ashevilles_oscillators_are_moved_one_by_one() {
     let (amount, lfo) = (30, "lfo1");
     let asheville = |destination: &str, amount: i128| {
-        let oscillator = |on: bool| settings(&[(file_format::LfoSetting::ON, Data::Bool(on))]);
+        let oscillator = |on: bool| settings(&[(file_format::LfoWords::ON, Data::Bool(on))]);
         let sound = settings(&[
-            (SoundSetting::ENGINE, Data::text(spec::ASHEVILLE)),
             (
                 OSCILLATORS,
                 settings(&[
-                    (ScaleSetting::TYPE, Data::text(spec::ASHEVILLE)),
+                    (ScaleWords::TYPE, Data::text(spec::ASHEVILLE)),
                     (OSCILLATORS, Data::List(vec![oscillator(true), oscillator(true)])),
                 ]),
             ),
-            (LFOS, Data::List(vec![settings(&[(file_format::LfoSetting::ON, Data::Bool(true))])])),
+            (LFOS, Data::List(vec![settings(&[(file_format::LfoWords::ON, Data::Bool(true))])])),
             (spec::MATRIX, Data::List(vec![route(lfo, destination, amount)])),
         ]);
         let instrument = settings(&[
             (FileLayout::NAME, Data::text(test_names::TRIED)),
-            (FileLayout::KIND, Data::text(TrackSetting::BUILT_IN)),
-            (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-            (InstrumentSetting::SOUND, sound),
+            (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+            (InstrumentWords::SOUND, sound),
         ]);
         played(&Instrument::from_data(&instrument).expect("the scenario's instrument is valid"))
     };

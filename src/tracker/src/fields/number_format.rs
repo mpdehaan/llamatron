@@ -4,11 +4,11 @@
 //! A whole number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into
 //! the row's text, or with its sign.
 
-use llamatron_core::editing::format::{Format, MeasureField, MeasureKind, Numbering, Sign};
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{shown, Value};
+use llamatron_strings::{shown, TemplateValue};
 
 use crate::document::settings::{exact_text, shown_octave};
 use crate::fields::gauges::hertz_text;
@@ -17,19 +17,19 @@ use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
 pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
-    shown_measured(format, Measured { held, measured: None }, setlist)
+    shown_measured(format, ReadoutNumber { held, measured: None }, setlist)
 }
 
 /// A number the object holds, and the measure its row works out beside it, where it has one.
 #[derive(Clone, Copy)]
-pub(crate) struct Measured {
-    pub held: i64,
-    pub measured: Option<f64>,
+pub(crate) struct ReadoutNumber {
+    pub(crate) held: i64,
+    pub(crate) measured: Option<f64>,
 }
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
 /// as its format says, with its measure beside it, or with its sign.
-pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlist) -> String {
+pub(crate) fn shown_measured(format: &Format, number: ReadoutNumber, setlist: &Setlist) -> String {
     let shown = numbered(format, number.held, setlist);
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
         return zero.to_string();
@@ -51,52 +51,80 @@ pub(crate) fn shown_measured(format: &Format, number: Measured, setlist: &Setlis
 /// worked out, in hertz or kilohertz, the whole number the format lists at the number's place, or the name of the note
 /// the number is; None where there is none to show.
 fn measure_value(
-    measure: MeasureField,
+    measure: ReadoutField,
     shown: i64,
-    number: Measured,
+    number: ReadoutNumber,
     setlist: &Setlist,
-) -> Option<(&'static str, Value)> {
-    let value: Value = match measure.kind {
-        MeasureKind::Hertz => hertz_text(number.measured?).into(),
-        MeasureKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
-        MeasureKind::NoteName => note_name(setlist, shown).into(),
+) -> Option<(&'static str, TemplateValue)> {
+    let value: TemplateValue = match measure.kind {
+        ReadoutKind::Hertz => hertz_text(number.measured?).into(),
+        ReadoutKind::Exact => exact_text(Rational::from_float(number.measured?)).into(),
+        ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
+        ReadoutKind::NoteName => note_name(setlist, shown).into(),
     };
     Some((measure.field, value))
 }
 
 /// A number divided as its format says, such as tenths shown to a tenth.
-fn divided(format: &Format, number: i64) -> Value {
+fn divided(format: &Format, number: i64) -> TemplateValue {
     match format.divisor() {
         1 => number.into(),
         divisor => (number as f64 / divisor as f64).into(),
     }
 }
 
-/// A value as the field shows it: a whole number as its format shows it, an exact one in full filled into the format's
-/// text; None for a value that is not a number.
-pub(crate) fn shown_value(format: &Format, value: &Plain, setlist: &Setlist) -> Option<String> {
+/// A value as the field shows it, with the measure its row works out beside it: a whole number as its format shows it,
+/// an exact one filled into the format's text; None for a value that is not a number.
+pub(crate) fn shown_value(
+    format: &Format,
+    value: &PlainValue,
+    measured: Option<f64>,
+    setlist: &Setlist,
+) -> Option<String> {
     match value {
-        Plain::Whole(whole) => Some(shown_number(format, *whole, setlist)),
-        Plain::Exact(exact) => Some(shown_exact(format, *exact)),
+        PlainValue::Whole(whole) => {
+            Some(shown_measured(format, ReadoutNumber { held: *whole, measured }, setlist))
+        }
+        PlainValue::Exact(exact) => Some(shown_exact(format, *exact, measured, setlist)),
         _ => None,
     }
 }
 
-/// An exact number shown in full, filled into the format's text where it has one.
-fn shown_exact(format: &Format, exact: Rational) -> String {
-    let text = exact_text(exact);
-    match format.template() {
-        Some(template) => named(template.text, &[(template.field, text.as_str().into())]),
-        None => text,
-    }
+/// An exact number, whole as it is and to two places where it is not, filled into the format's text with its measure
+/// beside it where the format has one.
+fn shown_exact(
+    format: &Format,
+    exact: Rational,
+    measured: Option<f64>,
+    setlist: &Setlist,
+) -> String {
+    let text = if exact.is_whole() {
+        exact.numerator().to_string()
+    } else {
+        named(marks::MSG_FRACTION_SHOWN, &[(fill::NUMBER, exact.to_float().into())])
+    };
+    let Some(template) = format.template() else {
+        return text;
+    };
+    let mut fields = vec![(template.field, text.as_str().into())];
+    let number = ReadoutNumber { held: whole_number(exact), measured };
+    fields.extend(
+        format.measure().and_then(|field| measure_value(field, number.held, number, setlist)),
+    );
+    named(template.text, &fields)
 }
 
-/// The whole number a field steps from for a value: an exact one down to the whole number below it; None for a value that is not
-/// a number.
-pub(crate) fn whole_part(value: &Plain) -> Option<i64> {
+/// The whole number nearest an exact one, a half going up, as a field steps from it.
+fn whole_number(exact: Rational) -> i64 {
+    exact.to_float().round() as i64
+}
+
+/// The whole number a field steps from for a value: an exact one to the nearest whole number; None for a value that is
+/// not a number.
+pub(crate) fn whole_part(value: &PlainValue) -> Option<i64> {
     match value {
-        Plain::Whole(whole) => Some(*whole),
-        Plain::Exact(exact) => i64::try_from(exact.floor()).ok(),
+        PlainValue::Whole(whole) => Some(*whole),
+        PlainValue::Exact(exact) => Some(whole_number(*exact)),
         _ => None,
     }
 }
@@ -106,6 +134,15 @@ pub(crate) fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => held,
         Numbering::Octave => shown_octave(setlist, held),
+    }
+}
+
+/// A typed text as the object holds it: a whole number typed in the field's numbering in the object's, any other text
+/// as typed.
+pub(crate) fn held_text(format: &Format, text: &str, setlist: &Setlist) -> String {
+    match (format.numbering(), text.parse::<i64>()) {
+        (Numbering::Octave, Ok(number)) => held_number(format, number, setlist).to_string(),
+        _ => text.to_string(),
     }
 }
 

@@ -3,19 +3,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Reconfigure dialog and its edits, which change a pattern's settings or load another pattern over it.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{Section, DIRECTIONS};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
+use llamatron_model::objects::pattern::{
+    Pattern, DIRECTION, MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH, SCALE_LENGTH, STEP_SIZE,
+    TIME_SIGNATURE,
+};
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};
 
 use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::constants::pages;
-use crate::dialogs::{typed_length, ChoiceDialog, Pick};
+use crate::dialogs::{typed_length, PickerDialog, PickerOption};
 use crate::document::settings::sorted_names;
 use crate::music::patterns::{scales_of_pattern, shown_pattern_name};
 use crate::prelude::*;
@@ -30,7 +35,7 @@ enum Reconfiguration {
     ScaleLength,
 }
 
-pub fn reconfigure(app: &mut App, target: &PatternTarget) {
+pub(crate) fn reconfigure(app: &mut App, target: &PatternTarget) {
     let mut actions = vec![
         (Reconfiguration::LoadOver, legends::MSG_LOAD_OVER_WHAT),
         (Reconfiguration::StepSize, legends::MSG_STEP_SIZE_WHAT),
@@ -40,10 +45,10 @@ pub fn reconfigure(app: &mut App, target: &PatternTarget) {
     if !target.kind.is_drum() {
         actions.push((Reconfiguration::ScaleLength, legends::MSG_SCALE_LENGTH_WHAT));
     }
-    let picks = actions.iter().map(|(action, option)| Pick::of(option, *action)).collect();
+    let picks = actions.iter().map(|(action, option)| PickerOption::of(option, *action)).collect();
     let target = target.clone();
     let first = 0;
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_RECONFIGURE_TITLE,
         picks,
         first,
@@ -66,7 +71,7 @@ pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
     let names: Vec<String> = app
         .document
         .setlist()
-        .items(Section::PATTERNS)
+        .items(SetSectionWords::PATTERNS)
         .iter()
         .map(|(each, _)| each.clone())
         .filter(|each| each != name)
@@ -79,12 +84,12 @@ fn has_notes(app: &App, name: &str) -> bool {
 }
 
 /// Asks which pattern of the same kind to load over a pattern.
-pub fn load_over(app: &mut App, target: &PatternTarget) {
+pub(crate) fn load_over(app: &mut App, target: &PatternTarget) {
     let mut others = other_pattern_names(app, &target.name);
     let setlist = app.document.setlist();
     let is_of_kind = |name: &str| {
         let other = setlist.pattern(name);
-        other.is_some_and(|other| other.kind() == target.kind)
+        other.is_some_and(|other| other.get(&TRACK_TYPE) == target.kind)
     };
     others.retain(|name| is_of_kind(name));
     if others.is_empty() {
@@ -95,9 +100,9 @@ pub fn load_over(app: &mut App, target: &PatternTarget) {
     let shown = shown_pattern_name(&name);
     let title = named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
     let first = 0;
-    let picks = Pick::names(&others);
+    let picks = PickerOption::names(&others);
     let dialog =
-        ChoiceDialog::running(&title, picks, first, move |app: &mut App, other: &String| {
+        PickerDialog::running(&title, picks, first, move |app: &mut App, other: &String| {
             confirm_load_over(app, &name, other);
         });
     app.show_dialog(Box::new(dialog));
@@ -140,7 +145,7 @@ struct LengthPrompt<'a> {
 fn ask_length(
     app: &mut App,
     prompt: LengthPrompt<'_>,
-    then: impl Fn(&mut App, Option<String>) + 'static,
+    then: impl Fn(&mut App, Option<Rational>) + 'static,
 ) {
     let LengthPrompt { title, current, most } = prompt;
     ask_text(app, title, current, move |app, text| {
@@ -149,14 +154,15 @@ fn ask_length(
             return;
         }
         if let Some(length) = typed_length(app, text, most) {
-            then(app, Some(length.to_string()));
+            then(app, Some(length));
         }
     });
 }
 
 fn ask_step_size(app: &mut App, name: &str) {
     let pattern = app.document.setlist().pattern(name);
-    let current = pattern.and_then(Pattern::own_step_size).unwrap_or_default();
+    let current = pattern.and_then(|pattern| pattern.own(&STEP_SIZE));
+    let current = current.map(|size| size.to_string()).unwrap_or_default();
     let name = name.to_string();
     let prompt = LengthPrompt {
         title: messages::MSG_STEP_SIZE_PROMPT,
@@ -165,21 +171,22 @@ fn ask_step_size(app: &mut App, name: &str) {
     };
     ask_length(app, prompt, move |app, length| {
         change_pattern(app, &name, |pattern| {
-            pattern.set_step_size(length).map_err(Refusal::into_message)
+            pattern.set(&STEP_SIZE, length).map_err(Refusal::into_message)
         });
     });
 }
 
 fn ask_time_signature(app: &mut App, name: &str) {
     let pattern = app.document.setlist().pattern(name);
-    let current = pattern.and_then(Pattern::own_time_signature).unwrap_or_default();
+    let current = pattern.and_then(|pattern| pattern.own(&TIME_SIGNATURE));
+    let current = current.map(|signature| signature.to_text()).unwrap_or_default();
     let name = name.to_string();
     ask_text(app, messages::MSG_TIME_SIGNATURE_PROMPT, &current, move |app, text| {
         let text = text.trim();
         let value = if text.is_empty() {
             None
-        } else if TimeSignature::from_text(text).is_ok() {
-            Some(text.to_string())
+        } else if let Ok(signature) = TimeSignature::from_text(text) {
+            Some(signature)
         } else {
             use llamatron_model::values::tables::time_signature::{
                 MAX_BEATS, MIN_BEATS, UNITS_LISTED,
@@ -196,18 +203,15 @@ fn ask_time_signature(app: &mut App, name: &str) {
             return;
         };
         change_pattern(app, &name, |pattern| {
-            pattern.set_time_signature(value).map_err(Refusal::into_message)
+            pattern.set(&TIME_SIGNATURE, value).map_err(Refusal::into_message)
         });
     });
 }
 
 fn direction_choices() -> Vec<String> {
-    let rows: Vec<(String, &str)> = DIRECTIONS
+    let rows: Vec<(String, &str)> = StepDirection::ALL
         .iter()
-        .map(|name| {
-            let said = StepDirection::description_of(name).unwrap_or_default();
-            (as_words(name), said)
-        })
+        .map(|direction| (as_words(direction.word()), direction.description()))
         .collect();
     let widest = rows.iter().map(|(name, _)| cell_width(name)).max().unwrap_or(0);
     rows.iter()
@@ -224,26 +228,23 @@ fn direction_choices() -> Vec<String> {
 }
 
 fn pick_direction(app: &mut App, name: &str) {
-    let current = app
-        .document
-        .setlist()
-        .pattern(name)
-        .and_then(Pattern::direction)
-        .unwrap_or_else(|| DIRECTIONS[0].to_string());
-    let index = DIRECTIONS.iter().position(|each| *each == current).unwrap_or(0);
+    let pattern = app.document.setlist().pattern(name);
+    let current = pattern.map_or(DIRECTION.default_value(), |pattern| pattern.get(&DIRECTION));
+    let index = current.place();
     let name = name.to_string();
     let mut picks = Vec::new();
-    for (shown, direction) in direction_choices().iter().zip(DIRECTIONS) {
-        picks.push(Pick::of(shown, *direction));
+    for (shown, direction) in direction_choices().iter().zip(StepDirection::ALL) {
+        picks.push(PickerOption::of(shown, *direction));
     }
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_PLAY_DIRECTION_TITLE,
         picks,
         index,
-        move |app: &mut App, direction: &&'static str| {
+        move |app: &mut App, direction: &StepDirection| {
+            // The direction a pattern plays when it leaves it out is left out, as a file never writes it.
+            let chosen = Some(*direction).filter(|chosen| *chosen != DIRECTION.default_value());
             change_pattern(app, &name, |pattern| {
-                pattern.set_direction(direction);
-                Ok(())
+                pattern.set(&DIRECTION, chosen).map_err(Refusal::into_message)
             });
         },
     );
@@ -252,24 +253,25 @@ fn pick_direction(app: &mut App, name: &str) {
 
 fn pick_scale_length(app: &mut App, name: &str) {
     let lengths: Vec<i64> = (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).collect();
-    let current = app.document.setlist().pattern(name).and_then(Pattern::scale_length);
+    let pattern = app.document.setlist().pattern(name);
+    let current = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
     let index = current
         .and_then(|current| lengths.iter().position(|length| *length == current))
         .map_or(0, |index| index + 1);
     let any_length: Option<i64> = None;
-    let mut picks = vec![Pick::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
+    let mut picks = vec![PickerOption::of(marks::MSG_ANY_SCALE_LENGTH, any_length)];
     for length in &lengths {
-        picks.push(Pick::of(&length.to_string(), Some(*length)));
+        picks.push(PickerOption::of(&length.to_string(), Some(*length)));
     }
     let name = name.to_string();
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         messages::MSG_SCALE_LENGTH_TITLE,
         picks,
         index,
         move |app: &mut App, length: &Option<i64>| {
             let length = *length;
             change_pattern(app, &name, |pattern| {
-                pattern.set_scale_length(length).map_err(Refusal::into_message)
+                pattern.set(&SCALE_LENGTH, length).map_err(Refusal::into_message)
             });
         },
     );

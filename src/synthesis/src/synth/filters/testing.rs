@@ -19,8 +19,8 @@ pub(crate) const QUIET_LEVEL: f64 = 0.1;
 /// The level of the tones the tests' spectra are read from, half of full scale.
 pub(crate) const TONE_LEVEL: f64 = 0.5;
 
-pub(crate) fn moved(octaves: f64) -> FilterMoves {
-    FilterMoves { octaves, ..FilterMoves::default() }
+pub(crate) fn moved(octaves: f64) -> FilterModulation {
+    FilterModulation { octaves, ..FilterModulation::default() }
 }
 
 /// A filter of a kind as a set holds it, at a cutoff in hertz with shares given as their percentages, its envelope
@@ -39,24 +39,27 @@ pub(crate) fn filter_data(kind: &str, cutoff: f64, shares: &[(&str, f64)]) -> Da
 }
 
 /// A filter of a kind at a Resonance, at the tried cutoff.
-pub(crate) fn part(kind: &str, resonance: f64) -> FilterPart {
+pub(crate) fn part(kind: &str, resonance: f64) -> CompiledFilter {
     let data = filter_data(kind, TRIED_CUTOFF, &[(spec::RESONANCE, resonance)]);
-    FilterPart::compiled(&data, RATE).unwrap()
+    CompiledFilter::compiled(&data, RATE).unwrap()
 }
 
 /// A filter of a kind at a Resonance, a Drive and a cutoff.
-pub(crate) fn part_at(kind: &str, resonance: f64, drive: f64, cutoff: f64) -> FilterPart {
+pub(crate) fn part_at(kind: &str, resonance: f64, drive: f64, cutoff: f64) -> CompiledFilter {
     let shares = [(spec::RESONANCE, resonance), (spec::DRIVE, drive)];
-    FilterPart::compiled(&filter_data(kind, cutoff, &shares), RATE).unwrap()
+    CompiledFilter::compiled(&filter_data(kind, cutoff, &shares), RATE).unwrap()
 }
 
 /// How loud a quiet sine at a frequency comes out of a filter once it has settled, as a share of how loud it went in.
-pub(crate) fn loudness(filter: &FilterPart, frequency: f64) -> f64 {
+pub(crate) fn loudness(filter: &CompiledFilter, frequency: f64) -> f64 {
     let mut state = FilterState::default();
     let mut peak: f64 = 0.0;
     for place in 0..SECOND {
-        let out =
-            filter.process(&mut state, sine(frequency, QUIET_LEVEL, place), FilterMoves::default());
+        let out = filter.process(
+            &mut state,
+            sine(frequency, QUIET_LEVEL, place),
+            FilterModulation::default(),
+        );
         if place > HALF_SECOND {
             peak = peak.max(out.abs());
         }
@@ -83,7 +86,7 @@ pub(crate) const SLOW_SWEEP: (f64, f64) = (3.0, 1.5);
 pub(crate) const AUDIO_SWEEP: (f64, f64) = (220.0, 0.7);
 
 /// A saw at a level through a filter for a quarter of a second, its cutoff swept slowly and at audio rate.
-pub(crate) fn swept_saw(filter: &FilterPart, level: f64) -> Vec<f64> {
+pub(crate) fn swept_saw(filter: &CompiledFilter, level: f64) -> Vec<f64> {
     let mut state = FilterState::default();
     let (slow_hertz, slow_octaves) = SLOW_SWEEP;
     let (audio_hertz, audio_octaves) = AUDIO_SWEEP;
@@ -97,7 +100,7 @@ pub(crate) fn swept_saw(filter: &FilterPart, level: f64) -> Vec<f64> {
 }
 
 /// A filter of a kind at every measured setting.
-pub(crate) fn measured_filters(kind: &str) -> Vec<FilterPart> {
+pub(crate) fn measured_filters(kind: &str) -> Vec<CompiledFilter> {
     let mut filters = Vec::new();
     for cutoff in MEASURED_CUTOFFS {
         for resonance in MEASURED_RESONANCES {
@@ -114,7 +117,7 @@ pub(crate) fn measured_filters(kind: &str) -> Vec<FilterPart> {
 /// renders it more exactly. The settings are rendered side by side, one thread a setting.
 pub(crate) fn largest_difference(
     kind: &str,
-    reference: impl Fn(&FilterPart, f64) -> Vec<f64> + Sync,
+    reference: impl Fn(&CompiledFilter, f64) -> Vec<f64> + Sync,
 ) -> f64 {
     let filters = measured_filters(kind);
     let reference = &reference;
@@ -132,8 +135,8 @@ pub(crate) fn largest_difference(
 
 /// The largest a filter at one setting strays from its reference render, over the measured levels.
 pub(crate) fn largest_at(
-    filter: &FilterPart,
-    reference: &impl Fn(&FilterPart, f64) -> Vec<f64>,
+    filter: &CompiledFilter,
+    reference: &impl Fn(&CompiledFilter, f64) -> Vec<f64>,
 ) -> f64 {
     let mut largest = f64::NEG_INFINITY;
     for level in MEASURED_LEVELS {

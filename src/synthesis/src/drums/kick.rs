@@ -4,8 +4,8 @@
 //! The sine kick: a resonator swept down, its harmonics, click and noise by Color, driven at the top.
 
 use super::{
-    click, clip, length, noise_burst, NoiseBurst, Phase, Strike, SECOND_HARMONIC, T60,
-    THIRD_HARMONIC,
+    click, clip, length, noise_burst, DrumHitInputs, NoiseBurst, PhaseAccumulator, SECOND_HARMONIC,
+    T60, THIRD_HARMONIC,
 };
 use crate::dsp::{Random, HALF, OCTAVE, SQUARED};
 
@@ -34,14 +34,14 @@ const KICK_NOISE_HERTZ: f64 = 3000.0;
 const KICK_MOST_DRIVE: f64 = 19.0;
 
 /// The sine kick: a sine swept down from above its pitch, its harmonics, click and noise brought in by Color.
-pub(super) fn kick(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn kick(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let f0 = KICK_LOWEST_HERTZ * OCTAVE.powf(KICK_OCTAVES * strike.pitch) * strike.tuning;
     let decay = KICK_SHORTEST_DECAY * KICK_DECAY_SPAN.powf(strike.decay);
     let drop = KICK_MOST_DROP * strike.sweep.powf(KICK_DROP_CURVE);
     let tau = KICK_QUICKEST_DROP + KICK_DROP_TIME_SPAN * strike.sweep.powi(SQUARED);
     let harmonics = ((strike.color - KICK_HARMONICS_FROM) / KICK_HARMONICS_SPAN).max(0.0);
-    let mut phase = Phase::new(rate);
+    let mut phase = PhaseAccumulator::new(rate);
     let mut body: Vec<f64> = (0..length(decay, rate))
         .map(|place| {
             let t = place as f64 / rate;

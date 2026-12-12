@@ -6,23 +6,20 @@
 
 use std::collections::HashSet;
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_backend::constants::wire::event;
-use llamatron_backend::daemon::{HitStore, Struck};
-use llamatron_backend::engine::{Engine, Event};
+use llamatron_backend::daemon::{DrumHitRequest, HitStore};
+use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited as _, Editor, RowKey, ShownRow};
-use llamatron_core::editing::facts::Facts;
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, ShownRow};
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
-use llamatron_synthesis::constants::file_format::{KitVoiceSetting, SoundSetting};
+use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
+use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
 use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::playback::sound_spec::synth_spec;
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;
@@ -42,17 +39,17 @@ const SILENT: f32 = 1e-4;
 
 /// What is heard on each side.
 #[derive(PartialEq)]
-struct Heard {
+struct KitStereoSamples {
     left: Vec<f32>,
     right: Vec<f32>,
 }
 
 fn a_kit() -> Data {
-    settings(&[(SoundSetting::ENGINE, Data::text(spec::KIT))])
+    settings(&[(OSCILLATORS, settings(&[(spec::TYPE, Data::text(spec::KIT))]))])
 }
 
 /// The editor of a kit's voice, which stores a value through one of the voice's rows.
-const VOICE: Editor = Editor::of::<KitVoiceSettings>();
+const VOICE: SavedObjectAccess = SavedObjectAccess::of::<KitVoiceSettings>();
 
 /// A kit's sound with a voice's data changed, the voice replaced in the kit.
 fn with_voice(
@@ -77,32 +74,31 @@ fn with_setting(sound: &Data, voice: usize, key: &str, value: Data) -> Data {
 }
 
 /// A kit's sound with a value stored through a row of a voice; None where the voice refuses it.
-fn with_row(sound: &Data, voice: usize, key: RowKey, value: &Plain) -> Option<Data> {
-    with_voice(sound, voice, |data| (VOICE.store)(&data, key, value).ok())
+fn with_row(sound: &Data, voice: usize, key: RowIndex, value: &PlainValue) -> Option<Data> {
+    with_voice(sound, voice, |data| (VOICE.store)(&data, &Data::Null, key, value).ok())
 }
 
 /// The rows a voice of a kit's sound shows, as it stands.
 fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
     let held = Sound::of(&built_in(sound.clone()));
     let data = Kit::of(&held.part(OSCILLATORS)).voice(voice).map(|voice| voice.to_data());
-    let columns = (VOICE.columns)(&data.unwrap_or(Data::Null));
-    columns.into_iter().flat_map(|column| column.rows).collect()
+    shown_rows(&VOICE, &data.unwrap_or(Data::Null))
 }
 
 /// What a kit plays of notes, each a moment and a MIDI note.
-fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
-    let written = synth_spec(&Sound::of(&built_in(sound.clone())), DRUMS_FROM);
+fn heard(sound: &Data, notes: &[(f64, i64)]) -> KitStereoSamples {
+    let written = sent_spec(&built_in(sound.clone()));
     let patch = Box::new(Patch::compiled(&written, RATE));
     let mut hits = HitStore::default();
     let instrument = 0;
     hits.set_instrument(instrument, &patch);
     let no_bin = None;
-    let mut engine = Engine::new(RATE, no_bin);
+    let mut engine = AudioEngine::new(RATE, no_bin);
     engine.set_instrument(instrument, patch);
     for (seconds, note) in notes {
         let pitch = *note as f64;
-        let struck = Struck { instrument, pitch, velocity: VELOCITY };
-        engine.schedule(Event {
+        let struck = DrumHitRequest { instrument, pitch, velocity: VELOCITY };
+        engine.schedule(EngineEvent {
             sample: (seconds * RATE) as i64,
             order: 0,
             kind: event::NOTE_ON,
@@ -112,7 +108,8 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
             hit: hits.hit(&struck, RATE),
         });
     }
-    let mut heard = Heard { left: vec![0.0; FRAMES * CHUNKS], right: vec![0.0; FRAMES * CHUNKS] };
+    let mut heard =
+        KitStereoSamples { left: vec![0.0; FRAMES * CHUNKS], right: vec![0.0; FRAMES * CHUNKS] };
     let chunks = heard.left.chunks_mut(FRAMES).zip(heard.right.chunks_mut(FRAMES));
     for (place, (left, right)) in chunks.enumerate() {
         engine.render((place * FRAMES) as i64, left, right);
@@ -121,7 +118,7 @@ fn heard(sound: &Data, notes: &[(f64, i64)]) -> Heard {
 }
 
 /// The kick twice and then the snare, which stops the kick where the two are of one choke group.
-fn kick_kick_snare(sound: &Data) -> Heard {
+fn kick_kick_snare(sound: &Data) -> KitStereoSamples {
     let notes = [(FIRST, GmDrum::KICK), (SECOND, GmDrum::KICK), (THIRD, GmDrum::SNARE)];
     heard(sound, &notes)
 }
@@ -144,20 +141,6 @@ fn kit_for_hearing() -> Data {
     with_setting(&sound, KICK, spec::KNOBS, Data::List(long.map(Data::Whole).to_vec()))
 }
 
-/// The values a row is moved to: each of its choices, the ends of its range, or a switch turned the other way.
-fn moved(facts: &Facts) -> Vec<Plain> {
-    if let Some(choices) = &facts.choices {
-        return choices.iter().map(|choice| choice.value.clone()).collect();
-    }
-    if let Some((lowest, highest)) = facts.range {
-        return vec![Plain::Whole(lowest), Plain::Whole(highest)];
-    }
-    match facts.played {
-        Plain::Flag(on) => vec![Plain::Flag(!on)],
-        _ => Vec::new(),
-    }
-}
-
 /// Every row of a voice, under the first machine that shows it, changes what the kit plays.
 #[test]
 fn every_setting_of_a_voice_changes_the_kit() {
@@ -175,7 +158,7 @@ fn every_setting_of_a_voice_changes_the_kit() {
         );
         let before = kick_kick_snare(&sound);
         for row in voice_rows(&sound, KICK).into_iter().filter(|row| tried.insert(row.key)) {
-            let heard_otherwise = |value: &Plain| {
+            let heard_otherwise = |value: &PlainValue| {
                 with_row(&sound, KICK, row.key, value)
                     .is_some_and(|changed| kick_kick_snare(&changed) != before)
             };
@@ -213,7 +196,7 @@ fn a_closed_hat_stops_an_open_one_and_leaves_the_kick() {
     let open = heard(&kit, &[(FIRST, GmDrum::OPEN_HAT)]);
     let choked = heard(&kit, &[(FIRST, GmDrum::OPEN_HAT), closed]);
     let alone = heard(&kit, &[closed]);
-    let left_of_open_hat = |played: &Heard| {
+    let left_of_open_hat = |played: &KitStereoSamples| {
         let mut difference = Vec::new();
         for (sample, other) in played.left[after..].iter().zip(&alone.left[after..]) {
             difference.push(sample - other);
@@ -242,14 +225,15 @@ fn brightness(samples: &[f32]) -> f64 {
     change / power.max(f64::MIN_POSITIVE)
 }
 
-/// A sound of an engine, with a low-pass filter far down its range in the Filter slot where asked.
+/// A sound of a type of drum oscillators, with a low-pass filter far down its range in the Filter slot where
+/// asked.
 fn drums_of(engine: &str, filter: Option<&str>) -> Data {
     let dark_cutoff = 300;
-    let mut pairs = vec![(SoundSetting::ENGINE, Data::text(engine))];
+    let mut pairs = vec![(OSCILLATORS, settings(&[(spec::TYPE, Data::text(engine))]))];
     if let Some(kind) = filter {
         let filtered =
             settings(&[(spec::TYPE, Data::text(kind)), (spec::CUTOFF, Data::Whole(dark_cutoff))]);
-        pairs.push((SoundSetting::FILTER, filtered));
+        pairs.push((SoundWords::FILTER, filtered));
     }
     settings(&pairs)
 }
@@ -283,7 +267,7 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
     let none = settings(&[(spec::TYPE, Data::text(spec::NONE))]);
     let plain = drums_of(spec::DRUM, None);
     let enveloped = [
-        (SoundSetting::ENGINE, Data::text(spec::DRUM)),
+        (OSCILLATORS, settings(&[(spec::TYPE, Data::text(spec::DRUM))])),
         (ENVELOPES, Data::List(vec![envelope, none.clone(), none])),
     ];
     let whole = heard(&plain, &[(FIRST, GmDrum::KICK)]);
@@ -299,8 +283,8 @@ fn a_drums_first_envelope_cuts_its_hit_short() {
 #[test]
 fn a_kits_amp_colors_the_whole_kit_at_once() {
     let driven_amp = settings(&[(spec::TYPE, Data::text(spec::TRANSISTOR))]);
-    let driven =
-        settings(&[(SoundSetting::ENGINE, Data::text(spec::KIT)), (spec::AMP, driven_amp)]);
+    let kit = settings(&[(spec::TYPE, Data::text(spec::KIT))]);
+    let driven = settings(&[(OSCILLATORS, kit), (spec::AMP, driven_amp)]);
     let kick = [(FIRST, GmDrum::KICK)];
     let snare = [(FIRST, GmDrum::SNARE)];
     let both = [(FIRST, GmDrum::KICK), (FIRST, GmDrum::SNARE)];
@@ -323,7 +307,7 @@ fn a_kits_amp_colors_the_whole_kit_at_once() {
 #[test]
 fn a_voice_panned_to_a_side_is_heard_there_alone() {
     let hard_left = -50;
-    let panned = with_setting(&a_kit(), KICK, KitVoiceSetting::PAN, Data::Whole(hard_left));
+    let panned = with_setting(&a_kit(), KICK, KitVoiceWords::PAN, Data::Whole(hard_left));
     let kick = heard(&panned, &[(FIRST, GmDrum::KICK)]);
     assert!(loudest(&kick.right) < SILENT);
     assert!(loudest(&kick.left) > SILENT);

@@ -51,7 +51,7 @@ scales:
 patterns:
   - name: kick_snare
     steps: 8
-    drum: true
+    track_type: drum
     group: drums
     step_size: 1/8
     degree: [C, ~, D, ~, C, ~, D, ~]
@@ -59,7 +59,7 @@ patterns:
     velocity: [120, ~, 110, ~, 112, ~, 110, ~]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]
@@ -103,11 +103,11 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 67 } }
-      - { name: pedals, groove: 8th swing 58, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: pads, groove: swing 62, instrument: { device: "*FluidSynth", gm_sound: 17 } }
-      - { name: drums, drum: true, groove: false, instrument: { device: "*FluidSynth" } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: drums } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { name: pedals, groove: 8th swing 58, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: pads, groove: swing 62, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { name: drums, track_type: drum, groove: false, instrument: { sound_engine: fluidsynth } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: drums } }
 
     scenes:
       - name: The shuffle

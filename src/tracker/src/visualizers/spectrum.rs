@@ -14,13 +14,13 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::choices::constants::visualizers;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
-use super::{FrameClock, FrameInput, Mode, MAX_VELOCITY};
+use super::{FrameClock, FrameInput, VisualizerDrawing, MAX_VELOCITY};
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizers::SPECTRUM;
+pub(crate) const OPTION: &str = visualizers::SPECTRUM;
 
 /// The bars: each this many columns wide with a gap after it, and the pitches they span, low to high.
 const BAR_COLUMNS: usize = 2;
@@ -70,7 +70,7 @@ fn gradient_color(height: f64) -> Color {
 }
 
 /// Bars of bands of pitches, rising with the notes heard and falling after, with caps that hang and drop.
-pub struct Spectrum {
+pub(crate) struct Spectrum {
     levels: Vec<f64>,
     targets: Vec<f64>,
     caps: Vec<f64>,
@@ -79,7 +79,7 @@ pub struct Spectrum {
 }
 
 impl Spectrum {
-    pub fn new() -> Spectrum {
+    pub(crate) fn new() -> Spectrum {
         let mut spectrum = Spectrum {
             levels: Vec::new(),
             targets: Vec::new(),
@@ -191,7 +191,7 @@ impl Default for Spectrum {
     }
 }
 
-impl Mode for Spectrum {
+impl VisualizerDrawing for Spectrum {
     fn option(&self) -> &'static str {
         OPTION
     }

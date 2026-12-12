@@ -2,42 +2,47 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The low-pass gate's settings as an object, written once for both places it stands in: what lights it and a flash's
-//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and SettingDeclaration track, and its
+//! length, what it shuts, the sound it is fed and a ping's length, its Resonance, Open cutoff and Key track, and its
 //! cell's Response, Memory, Age and Stability. Each place says its type's name and its own choices of what lights the
 //! gate and what it shuts.
 
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_core::units::{seconds_from_tenths, share};
 use llamatron_strings::synths;
 
 use super::{
-    GateLight, GateMode, GatePart, GateSettings, GateSignal, AGE, GATE_KEY_TRACK, GATE_MODE,
+    CompiledGate, GateMode, GateSignal, GateTrigger, GateValues, AGE, GATE_KEY_TRACK, GATE_MODE,
     GATE_MODE_IN_AMP, GATE_RESONANCE, IN_AMP, IN_FILTER, MEMORY, OPEN, PING_TIME, RESPONSE, SIGNAL,
     STABILITY, TRIGGER, TRIGGER_IN_AMP, TRIGGER_TIME,
 };
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 
-impl Word for GateLight {
-    const ALL: &'static [GateLight] =
-        &[GateLight::Flash, GateLight::Key, GateLight::Env1, GateLight::Env2, GateLight::Env3];
+impl ClosedSet for GateTrigger {
+    const ALL: &'static [GateTrigger] = &[
+        GateTrigger::Flash,
+        GateTrigger::Key,
+        GateTrigger::Env1,
+        GateTrigger::Env2,
+        GateTrigger::Env3,
+    ];
     const WORDS: &'static [&'static str] =
         &[spec::TRIGGER, spec::GATE, spec::ENV1, spec::ENV2, spec::ENV3];
 }
 
-impl Word for GateMode {
+impl ClosedSet for GateMode {
     const ALL: &'static [GateMode] = &[GateMode::Both, GateMode::Lowpass, GateMode::Vca];
     const WORDS: &'static [&'static str] = &[spec::BOTH, spec::LOWPASS, spec::VCA];
 }
 
-impl Word for GateSignal {
+impl ClosedSet for GateSignal {
     const ALL: &'static [GateSignal] =
         &[GateSignal::Oscillator, GateSignal::Ping, GateSignal::Both];
     const WORDS: &'static [&'static str] = &[spec::OSCILLATOR, spec::PING, spec::BOTH];
@@ -45,55 +50,55 @@ impl Word for GateSignal {
 
 /// The place a gate stands in: its type's name there, its choices of what lights it and what it shuts, and the tab its
 /// settings are drawn on.
-pub trait GatePlace: Clone + std::fmt::Debug + PartialEq + 'static {
+pub(crate) trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>>;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>>;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>>;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>>;
     const TAB: &'static str;
 }
 
 /// The Filter's place, where the gate is the filter and the Amp still follows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct InFilter;
+pub(crate) struct InFilter;
 
-impl GatePlace for InFilter {
+impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>> = &TRIGGER;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>> = &GATE_MODE;
     const TAB: &'static str = synths::MSG_FILTER_TAB;
 }
 
 /// The Amp's place, where the gate is the note's last stage.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct InAmp;
+pub(crate) struct InAmp;
 
-impl GatePlace for InAmp {
+impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
-    const TRIGGER: &'static SettingDeclaration<Choice<GateLight>> = &TRIGGER_IN_AMP;
-    const GATE_MODE: &'static SettingDeclaration<Choice<GateMode>> = &GATE_MODE_IN_AMP;
+    const TRIGGER: &'static Setting<ChoiceKind<GateTrigger, NamedWords>> = &TRIGGER_IN_AMP;
+    const GATE_MODE: &'static Setting<ChoiceKind<GateMode, NamedWords>> = &GATE_MODE_IN_AMP;
     const TAB: &'static str = synths::MSG_AMP_TAB;
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LowPassGate<P: GatePlace> {
+pub(crate) struct LowPassGate<P: GatePosition> {
     settings: Settings,
     place: PhantomData<P>,
 }
 
 /// The gate in the Filter's place, and in the Amp's.
-pub type GateInFilter = LowPassGate<InFilter>;
-pub type GateInAmp = LowPassGate<InAmp>;
+pub(crate) type GateInFilter = LowPassGate<InFilter>;
+pub(crate) type GateInAmp = LowPassGate<InAmp>;
 
-impl<P: GatePlace> LowPassGate<P> {
+impl<P: GatePosition> LowPassGate<P> {
     /// Its cell's Response as a share, which the Clean amp beside a gate in the Amp's place opens along.
-    pub fn response_share(&self) -> f64 {
+    pub(crate) fn response_share(&self) -> f64 {
         share(self.get(&RESPONSE))
     }
 
     /// The gate as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> GatePart {
-        let settings = GateSettings {
-            light: self.get(P::TRIGGER),
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledGate {
+        let settings = GateValues {
+            trigger: self.get(P::TRIGGER),
             mode: self.get(P::GATE_MODE),
             signal: self.get(&SIGNAL),
             resonance: share(self.get(&GATE_RESONANCE)),
@@ -106,12 +111,12 @@ impl<P: GatePlace> LowPassGate<P> {
             open: self.get(&OPEN) as f64,
             key_track: share(self.get(&GATE_KEY_TRACK)),
         };
-        GatePart::of(settings, rate)
+        CompiledGate::of(settings, rate)
     }
 
     /// Whether a flash lights it, so that a flash's length acts.
     fn is_flashed(&self) -> bool {
-        self.get(P::TRIGGER) == GateLight::Flash
+        self.get(P::TRIGGER) == GateTrigger::Flash
     }
 
     /// Whether a ping is in its Signal, so that a ping's length acts.
@@ -120,7 +125,7 @@ impl<P: GatePlace> LowPassGate<P> {
     }
 }
 
-impl<P: GatePlace> Described for LowPassGate<P> {
+impl<P: GatePosition> HasSettings for LowPassGate<P> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -128,27 +133,29 @@ impl<P: GatePlace> Described for LowPassGate<P> {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<P: GatePosition> HasLayout for LowPassGate<P> {
     fn of(settings: Settings) -> LowPassGate<P> {
         LowPassGate { settings, place: PhantomData }
     }
 
-    fn layout() -> Layout<LowPassGate<P>> {
-        Layout::column(
+    fn layout() -> ObjectLayout<LowPassGate<P>> {
+        ObjectLayout::column(
             P::TAB,
             vec![
-                Entry::of(P::TRIGGER),
-                Entry::of(&TRIGGER_TIME).when(LowPassGate::is_flashed),
-                Entry::of(P::GATE_MODE),
-                Entry::of(&SIGNAL),
-                Entry::of(&PING_TIME).when(LowPassGate::is_pinged),
-                Entry::of(&GATE_RESONANCE),
-                Entry::of(&OPEN),
-                Entry::of(&GATE_KEY_TRACK),
-                Entry::of(&RESPONSE),
-                Entry::of(&MEMORY),
-                Entry::of(&AGE),
-                Entry::of(&STABILITY),
+                ObjectSetting::of(P::TRIGGER),
+                ObjectSetting::of(&TRIGGER_TIME).when(LowPassGate::is_flashed),
+                ObjectSetting::of(P::GATE_MODE),
+                ObjectSetting::of(&SIGNAL),
+                ObjectSetting::of(&PING_TIME).when(LowPassGate::is_pinged),
+                ObjectSetting::of(&GATE_RESONANCE),
+                ObjectSetting::of(&OPEN),
+                ObjectSetting::of(&GATE_KEY_TRACK),
+                ObjectSetting::of(&RESPONSE),
+                ObjectSetting::of(&MEMORY),
+                ObjectSetting::of(&AGE),
+                ObjectSetting::of(&STABILITY),
             ],
         )
     }

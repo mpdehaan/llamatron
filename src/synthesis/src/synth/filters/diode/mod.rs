@@ -5,18 +5,19 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::DiodeFilter;
-pub use self::sound::*;
-use super::text;
+pub(crate) use self::settings::DiodeFilter;
+pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::synth::circuit::Circuit;
+use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
-use crate::{keys, Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
 /// How much harder Drive pushes the Diode than the other filters.
 const DIODE_PUSH: f64 = 1.5;
@@ -25,21 +26,18 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-pub static CIRCUIT: SettingDeclaration<Choice<Circuit>> = SettingDeclaration::new(
+pub(crate) static CIRCUIT: Setting<ChoiceKind<CircuitRevision>> = Setting::new(
     part_values::CIRCUIT,
-    text::MSG_CIRCUIT,
-    Choice::named(text::MSG_CIRCUITS),
+    synth_text::MSG_CIRCUIT,
+    ChoiceKind::named(text::MSG_CIRCUITS),
 )
-.starting(Circuit::Stock);
-pub static FILTER_FM: SettingDeclaration<Whole> =
-    keys::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
+.defaulting_to(CircuitRevision::Stock);
+pub(crate) static FILTER_FM: Setting<WholeKind> =
+    declared::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
 
-pub static DIODE: Part = Part {
+pub(crate) static DIODE: Part = Part {
     name: spec::DIODE,
     shown_name: text::MSG_DIODE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

@@ -13,28 +13,30 @@ use llamatron_backend::constants::wav::STEREO;
 use llamatron_backend::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, SCENE_STARTED, TEMPO_COARSE, TEMPO_FINE,
 };
-use llamatron_backend::daemon::{render, AnswerCallback};
-use llamatron_backend::protocol::answers::{BackendAnswer, Failure};
-use llamatron_backend::protocol::offline::{RenderRequest, ScheduledMidi, ScheduledNote};
-use llamatron_backend::protocol::FluidSettings;
+use llamatron_backend::daemon::{render, OnBackendAnswer};
+use llamatron_backend::protocol::answers::{BackendAnswer, BackendError};
+use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMidi};
+use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::error::RenderError;
-use llamatron_engine::realizer::grid::Grid;
+use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
 use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
-use llamatron_model::file::constants::file_format::TrackSetting;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
+use llamatron_model::objects::track;
 use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 use crate::constants::environment;
 use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::{fluidsynth_library, FLUIDSYNTH_GAIN};
-use crate::playback::realtime::timeline::{tempo_parts, Route};
+use crate::playback::realtime::timeline::{tempo_parts, TrackOutput};
 use crate::playback::realtime::transport::{fluid_channels, fluidsynth_port, routes};
 use crate::playback::sound_spec::{mixers_spec, synth_spec};
 use crate::prelude::*;
@@ -65,19 +67,19 @@ const FLOAT_BYTES: usize = 4;
 const RATE_BYTES: usize = 4;
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
-pub fn fluidsynth_path() -> Option<PathBuf> {
+pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
     if let Some(found) = HOMEBREW_FLUIDSYNTHS.iter().map(PathBuf::from).find(|path| path.is_file())
     {
         return Some(found);
     }
+    // The program's name, as Homebrew's places end in it.
+    let program = HOMEBREW_FLUIDSYNTHS.first().and_then(|place| Path::new(place).file_name())?;
     let path = std::env::var_os(environment::PATH)?;
-    std::env::split_paths(&path)
-        .map(|folder| folder.join(llamatron_model::objects::choices::constants::pages::FLUIDSYNTH))
-        .find(|path| path.is_file())
+    std::env::split_paths(&path).map(|folder| folder.join(program)).find(|path| path.is_file())
 }
 
 /// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
-pub fn soundfont_path() -> PathBuf {
+pub(crate) fn soundfont_path() -> PathBuf {
     chosen_soundfont(
         std::env::var_os(environment::LLAMATRON_SOUNDFONT),
         std::env::var_os(environment::HOME),
@@ -101,7 +103,7 @@ pub fn fluidsynth_installed() -> bool {
 }
 
 /// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
-pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), String> {
+pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(), String> {
     let setlist = document.setlist();
     let instrument_of = |track: &str| instrument_of(document, track);
     let sounding: Vec<&str> = grid
@@ -121,10 +123,10 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         let Some(instrument) = instrument_of(track) else {
             continue;
         };
-        if instrument.kind() != TrackSetting::BUILT_IN {
+        if instrument.get(&SOUND_ENGINE) != SoundEngine::Synth {
             continue;
         }
-        let spec = synth_spec(&Sound::of(instrument), drums_from);
+        let spec = synth_spec(instrument, drums_from).map_err(Refusal::into_message)?;
         if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
             built_in.push((spec, timed));
         }
@@ -142,10 +144,11 @@ pub fn export(document: &Document, grid: &Grid, path: &Path) -> Result<(), Strin
         None
     };
     let song_seconds = song_seconds(grid).map_err(refusal)?;
+    let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
     let song = OfflineSong {
         built_in,
         fluid,
-        mixers: mixers_spec(document.song(), &fluid_channels(document.song(), &routes)),
+        mixers: mixers.map_err(Refusal::into_message)?,
         seconds: song_seconds + TAIL_SECONDS,
     };
     let scratch = Scratch::new()?;
@@ -202,7 +205,7 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
     let song = document.song();
     song.track_names()
         .into_iter()
-        .filter(|track| song.track(track).is_some_and(|held| !held.is_muted()))
+        .filter(|name| song.track(name).is_some_and(|held| !held.get(&track::MUTE)))
         .filter(|track| passes(document, track))
         .map(str::to_string)
         .collect()
@@ -210,7 +213,8 @@ fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool
 
 /// Whether a track's instrument is one of the built-in synths.
 fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
-    instrument_of(document, track).is_some_and(|held| held.kind() == TrackSetting::BUILT_IN)
+    instrument_of(document, track)
+        .is_some_and(|played| played.get(&SOUND_ENGINE) == SoundEngine::Synth)
 }
 
 /// Which parts of a WAV export sound: the FluidSynth tracks, where there are any and FluidSynth is installed, and the
@@ -281,7 +285,7 @@ struct OfflineSong {
 /// FluidSynth's library, which the renderer loads, and the MIDI its tracks send it, in the order it plays.
 struct FluidPart {
     library: PathBuf,
-    midi: Vec<ScheduledMidi>,
+    midi: Vec<TimedMidi>,
 }
 
 /// Why a WAV export with FluidSynth tracks cannot play them.
@@ -298,7 +302,7 @@ fn offline_requests(song: &OfflineSong, path: &Path) -> Vec<RenderRequest> {
         requests.push(RenderRequest::Notes(offline_notes(number, timed)));
     }
     if let Some(fluid) = &song.fluid {
-        requests.push(RenderRequest::SoundFont(FluidSettings {
+        requests.push(RenderRequest::SoundFont(FluidSetup {
             library: fluid.library.display().to_string(),
             soundfont: soundfont_path().display().to_string(),
             gain: FLUIDSYNTH_GAIN,
@@ -324,7 +328,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
     drop(to_renderer);
     let answers = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let kept = answers.clone();
-    let callback: AnswerCallback = std::sync::Arc::new(move |answer: BackendAnswer| {
+    let callback: OnBackendAnswer = std::sync::Arc::new(move |answer: BackendAnswer| {
         if let Ok(mut kept) = kept.lock() {
             kept.push(answer);
         }
@@ -343,7 +347,7 @@ fn render_offline(song: &OfflineSong, path: &Path) -> Result<(), String> {
 }
 
 /// The failure an answer of the renderer reports, or None for an answer that reports none.
-fn failure_of(answer: &BackendAnswer) -> Option<&Failure> {
+fn failure_of(answer: &BackendAnswer) -> Option<&BackendError> {
     match answer {
         BackendAnswer::Failed(failure) => Some(failure),
         _ => None,
@@ -361,44 +365,25 @@ enum MidiOrder {
     NoteOn,
 }
 
-/// One MIDI message for FluidSynth, timed in seconds from the song's start.
-struct TimedMidi {
-    seconds: f64,
-    status: u8,
-    first: i64,
-    second: i64,
-}
-
-impl TimedMidi {
-    /// Where the message stands among the messages of its moment.
-    fn order(&self) -> MidiOrder {
-        match self.status & KIND_MASK {
+impl MidiOrder {
+    /// Where a message stands among the messages of its moment.
+    fn of(message: &TimedMidi) -> MidiOrder {
+        match message.status & KIND_MASK {
             NOTE_OFF_STATUS => MidiOrder::NoteOff,
             NOTE_ON_STATUS => MidiOrder::NoteOn,
             PROGRAM_CHANGE => MidiOrder::Program,
-            _ if self.first == i64::from(ALL_NOTES_OFF) => MidiOrder::Ending,
+            _ if message.first == ALL_NOTES_OFF => MidiOrder::Ending,
             _ => MidiOrder::Control,
-        }
-    }
-
-    /// The message as the renderer takes it: seconds, status and two data bytes, each held to a byte's range.
-    fn to_scheduled(&self) -> ScheduledMidi {
-        let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
-        ScheduledMidi {
-            seconds: self.seconds,
-            status: self.status,
-            first: byte(self.first),
-            second: byte(self.second),
         }
     }
 }
 
 /// The FluidSynth tracks' MIDI, on the channels their routes give them, in the order it plays.
 fn fluid_midi(
-    grid: &Grid,
+    grid: &ExportedSong,
     tracks: &[String],
-    routes: &[(String, Route)],
-) -> Result<Vec<ScheduledMidi>, String> {
+    routes: &[(String, TrackOutput)],
+) -> Result<Vec<TimedMidi>, String> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
     for (track, route) in routes {
@@ -410,20 +395,22 @@ fn fluid_midi(
         }
     }
     midi.sort_by(|one, other| {
-        one.seconds.total_cmp(&other.seconds).then(one.order().cmp(&other.order()))
+        one.seconds.total_cmp(&other.seconds).then(MidiOrder::of(one).cmp(&MidiOrder::of(other)))
     });
-    Ok(midi.iter().map(TimedMidi::to_scheduled).collect())
+    Ok(midi)
 }
 
 /// One FluidSynth track's MIDI, as playing the song sends it: its program and pan at each clip's start, its notes and
 /// CCs, and every note ended where a clip ends.
-fn track_midi(route: &Route, timed: &TimedTrack) -> Vec<TimedMidi> {
+fn track_midi(route: &TrackOutput, timed: &TimedTrack) -> Vec<TimedMidi> {
     let channel = u8::try_from(route.channel).unwrap_or(0) & CHANNEL_MASK;
+    // Each data byte is held to a byte's range, as the renderer takes it.
+    let byte = |value: i64| value.clamp(0, i64::from(u8::MAX)) as u8;
     let at = |seconds: f64, kind: u8, first: i64, second: i64| TimedMidi {
         seconds,
         status: kind | channel,
-        first,
-        second,
+        first: byte(first),
+        second: byte(second),
     };
     let mut midi = Vec::new();
     for start in &timed.scene_starts {

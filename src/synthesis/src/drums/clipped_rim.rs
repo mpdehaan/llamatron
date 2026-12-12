@@ -4,7 +4,7 @@
 //! The clipped rim: three struck tones into a pair of diodes, whose clipping is the crack, then a high-pass.
 
 use super::circuit::{brought_down, faster};
-use super::{length, Phase, Strike};
+use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::{Biquad, HALF};
 
 /// Each tone's pitch as a multiple of the lowest, and how quickly it falls.
@@ -26,13 +26,13 @@ const LOW_Q: f64 = 1.58;
 
 // The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
 // our own.
-pub(super) fn clipped_rim(strike: &Strike) -> Vec<f64> {
+pub(super) fn clipped_rim(strike: &DrumHitInputs) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
     let tuned = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let factor = SHORTEST_FACTOR * DECAY_SPAN.powf(strike.decay);
     let push = LEAST_PUSH + PUSH_SPAN.powf(strike.shape) * (HALF + HALF * strike.hardness);
-    let mut phases = TONES.map(|_| Phase::new(rate));
+    let mut phases = TONES.map(|_| PhaseAccumulator::new(rate));
     let mut low = Biquad::high_pass(LOW_HERTZ, LOW_Q, rate);
     let seconds = TONES[0].1 * factor * TIMES;
     let mut body = Vec::new();

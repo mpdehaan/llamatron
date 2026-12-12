@@ -5,14 +5,14 @@
 
 use llamatron_exporters::constants::export_kinds;
 
-use super::{ChoiceDialog, Pick};
+use super::{PickerDialog, PickerOption};
 use crate::keybindings::{ExportDialog as ExportKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, fit, marked_row, Style};
+use crate::screen::drawing::{cursor_mark, fit, marked_row, Styles};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 
 /// In the order of MSG_EXPORT_CATEGORIES, whose last category, PDF, is not offered.
@@ -20,24 +20,24 @@ const CATEGORIES: [Option<&str>; 3] = [Some(export_kinds::ABLETON), None, Some(e
 const MIDI_KINDS: [&str; 4] =
     [export_kinds::STEMS, export_kinds::MIDI, export_kinds::CLIPTREE, export_kinds::GM];
 
-pub(super) type ThenExport = Box<dyn FnMut(&mut App, &'static str)>;
+pub(super) type OnExportChoice = Box<dyn FnMut(&mut App, &'static str)>;
 
-pub struct ExportDialog {
-    list: ChoiceDialog,
+pub(crate) struct ExportDialog {
+    list: PickerDialog,
     flyout_open: bool,
     flyout_row: usize,
-    then: ThenExport,
+    then: OnExportChoice,
 }
 
 impl ExportDialog {
-    pub fn new(title: &str, then: ThenExport) -> ExportDialog {
+    pub(crate) fn new(title: &str, then: OnExportChoice) -> ExportDialog {
         let categories = labels::MSG_EXPORT_CATEGORIES
             .iter()
             .take(CATEGORIES.len())
-            .map(|label| Pick::name(label))
+            .map(|label| PickerOption::name(label))
             .collect();
         ExportDialog {
-            list: ChoiceDialog::answering(title, categories, 0),
+            list: PickerDialog::answering(title, categories, 0),
             flyout_open: false,
             flyout_row: 0,
             then,
@@ -69,17 +69,17 @@ impl ExportDialog {
         }
         let mut lines = vec![Text::styled(
             &fit(&format!("{}{}", cursor_mark(false), labels::MSG_MIDI_EXPORT_HEADING), width),
-            Style::DIM,
+            Styles::DIM,
         )];
         for (place, text) in labels::MSG_MIDI_EXPORT_CHOICES.iter().enumerate() {
             let here = place == self.flyout_row;
-            lines.push(marked_row(here, text, width, Style::PLAIN));
+            lines.push(marked_row(here, text, width, Styles::PLAIN));
         }
         Some(lines)
     }
 }
 
-impl Named for ExportDialog {
+impl HasKeyClass for ExportDialog {
     fn name(&self) -> &'static str {
         "ExportDialog"
     }

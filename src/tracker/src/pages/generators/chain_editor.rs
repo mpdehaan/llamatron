@@ -3,45 +3,46 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
-use llamatron_model::file::constants::file_format::{Section, CHAIN_KIND};
+use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
-use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::rename::NameQuestion;
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generators_page::{
-    editor_of, label_of, listed_kinds, new_generator, GeneratorChosen,
+    editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
-use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, Listing, Row, SharedKey};
+use crate::pages::list_page::{
+    anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, RowSource,
+};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_ANY_GENERATOR,
+    heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
     picks: false,
 }];
 const FIRST_REPEAT: usize = 2;
 
-pub struct ChainEditor {
-    pub name: String,
+pub(crate) struct ChainEditor {
+    pub(crate) name: String,
 }
 
 /// Numbers a generator that the chain repeats, from its second step on.
-pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
+pub(crate) fn step_texts(steps: &[(String, String)]) -> Vec<String> {
     let mut seen: Vec<(&(String, String), usize)> = Vec::new();
     let mut shown = Vec::new();
     for step in steps {
@@ -62,18 +63,11 @@ pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
 }
 
 impl ChainEditor {
-    fn steps(&self, app: &App) -> Vec<(String, String)> {
-        match app.document.setlist().chain(&self.name) {
-            Some(chain) => chain.steps().to_vec(),
-            _ => Vec::new(),
-        }
-    }
-
     fn change_chain(&self, app: &mut App, change: impl FnOnce(&mut Chain)) {
         change_chain(app, &self.name, change);
     }
 
-    fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<GeneratorChosen>) {
+    fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<OnGeneratorChosen>) {
         let setlist = app.document.setlist();
         let mut generators: Vec<(String, String)> = Vec::new();
         for entry in GENERATOR_REGISTRY.iter() {
@@ -83,13 +77,14 @@ impl ChainEditor {
         }
         generators.sort_by_key(|(_, name)| name_order(name));
         let new_generator_choice: Option<(String, String)> = None;
-        let mut picks = vec![Pick::of(messages::MSG_NEW_GENERATOR_CHOICE, new_generator_choice)];
+        let mut picks =
+            vec![PickerOption::of(messages::MSG_NEW_GENERATOR_CHOICE, new_generator_choice)];
         for (kind, name) in generators {
             let shown = step_text(&kind, &name, None);
-            picks.push(Pick::of(&shown, Some((kind, name))));
+            picks.push(PickerOption::of(&shown, Some((kind, name))));
         }
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             title,
             picks,
             first,
@@ -124,7 +119,7 @@ fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
     }
 }
 
-fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
+fn make_generator(app: &mut App, then: std::rc::Rc<OnGeneratorChosen>) {
     let kinds = listed_kinds().into_iter().filter(|(kind, _, _)| *kind != CHAIN_KIND).collect();
     new_generator(
         app,
@@ -136,7 +131,7 @@ fn make_generator(app: &mut App, then: std::rc::Rc<GeneratorChosen>) {
     );
 }
 
-impl Named for ChainEditor {
+impl HasKeyClass for ChainEditor {
     fn name(&self) -> &'static str {
         "ChainEditor"
     }
@@ -148,12 +143,12 @@ impl Named for ChainEditor {
 
 impl Identity for ChainEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::CHAINS;
+        let section = SetSectionWords::CHAINS;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::CHAINS, &self.name)
+        named_exists(app, SetSectionWords::CHAINS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -170,35 +165,31 @@ impl Identity for ChainEditor {
     }
 }
 
-impl Listing for ChainEditor {
+impl ListPageContent for ChainEditor {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let Some(chain) = app.document.setlist().chain(&self.name) else {
             return Vec::new();
         };
         step_texts(chain.steps())
             .into_iter()
             .enumerate()
-            .map(|(place, text)| Row::new(place.to_string(), vec![text]))
+            .map(|(place, text)| ListRow::new(place.to_string(), vec![text]))
             .collect()
     }
 
-    fn carries_rows(&self) -> bool {
-        true
+    fn row_source(&self) -> RowSource {
+        RowSource::Places
     }
 
-    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
-        let offset = step.offset();
-        if !(0..self.steps(app).len() as i64).contains(&(place as i64 + offset)) {
-            return false;
-        }
-        self.change_chain(app, |chain| {
-            chain.move_step(place, offset);
-        });
-        true
+    fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
+        let name = &self.name;
+        app.document.change_set_where(|setlist| {
+            setlist.chain_mut(name).is_some_and(|chain| chain.move_step(place, step.offset()))
+        })
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -208,10 +199,6 @@ impl Listing for ChainEditor {
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         self.add_step(app);
         None
-    }
-
-    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
-        &[SharedKey::Move]
     }
 }
 
@@ -266,7 +253,7 @@ impl ChainEditor {
 
     fn rename(&mut self, app: &mut App, _row: Option<&str>) -> Option<String> {
         let prompt = messages::MSG_RENAME_CHAIN_PROMPT;
-        ask_rename(app, Section::CHAINS, &self.name, prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::CHAINS, &self.name, prompt).ask(app);
         None
     }
 }

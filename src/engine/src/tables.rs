@@ -54,14 +54,14 @@ pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
 
 /// What a step's Dot row makes of its gate: dotted or a triplet.
 #[derive(Clone, Copy, Debug)]
-pub enum GateDot {
+pub(crate) enum GateDot {
     Dotted,
     Triplet,
 }
 
 impl GateDot {
     /// The Dot a Dot row's symbol names, or None for a symbol that is none of a Dot row's.
-    pub fn named(symbol: &str) -> Option<GateDot> {
+    pub(crate) fn named(symbol: &str) -> Option<GateDot> {
         match symbol {
             file_format::GateModifier::DOTTED => Some(GateDot::Dotted),
             file_format::GateModifier::TRIPLET => Some(GateDot::Triplet),
@@ -70,7 +70,7 @@ impl GateDot {
     }
 
     /// What the Dot multiplies a step's gate by.
-    pub fn multiplier(self) -> Rational {
+    pub(crate) fn multiplier(self) -> Rational {
         match self {
             GateDot::Dotted => Rational::new(DOTTED.0, DOTTED.1),
             GateDot::Triplet => Rational::new(TRIPLET.0, TRIPLET.1),
@@ -86,19 +86,19 @@ pub fn gate_modifier(symbol: &str) -> Option<Rational> {
 /// The notes a Double row plays again: a slice of the notes by pitch, from first, counted back from the top where it is
 /// below zero, to last, None for to the end; and the octaves away it plays them.
 #[derive(Clone, Copy, Debug)]
-pub struct DoubledNotes {
-    pub first: isize,
-    pub last: Option<isize>,
-    pub octaves: i64,
+pub(crate) struct DoubledNotes {
+    pub(crate) first: isize,
+    pub(crate) last: Option<isize>,
+    pub(crate) octaves: i64,
 }
 
 /// The notes a Double row's symbol plays again, or None for a symbol that is none of a Double row's.
-pub fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
+pub(crate) fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
     let (first, last, octaves) = match symbol {
-        file_format::Doubling::LOW_UP => (0, Some(1), 1),
-        file_format::Doubling::ALL_UP => (0, None, 1),
-        file_format::Doubling::ALL_DOWN => (0, None, -1),
-        file_format::Doubling::TOP_DOWN => (-1, None, -1),
+        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
+        file_format::DoublingWords::ALL_UP => (0, None, 1),
+        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
+        file_format::DoublingWords::TOP_DOWN => (-1, None, -1),
         _ => return None,
     };
     Some(DoubledNotes { first, last, octaves })

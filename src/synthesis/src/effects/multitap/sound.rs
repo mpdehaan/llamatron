@@ -12,21 +12,23 @@
 
 use std::f64::consts::PI;
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet as _;
 
 use super::bucket_brigade::{BucketBrigade, Design};
-use super::settings::{DelayMode, MultiTapEffect, TapKeys, TimeChange};
+use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 use super::{
-    DARKNESS, DELAY_DIVISIONS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC,
-    TAPS, TIME_CHANGE, TONE, WOW,
+    DARKNESS, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MODE, NOISE, SYNC, TAPS,
+    TIME_CHANGE, TONE, WOW,
 };
 use crate::dsp::{
     flushed, FIRST_TEMPO, HIGHEST_SHARE, MILLISECONDS_A_SECOND, PERCENT, SECONDS_A_MINUTE,
 };
 use crate::effects::sides::Side;
+use crate::synth::speeds;
 
 /// The taps, and the longest time a tap reaches, in seconds: a bar of 4/4 at 60 quarter notes a minute.
-pub const TAP_COUNT: usize = 4;
+pub(crate) const TAP_COUNT: usize = 4;
 /// The 4-point Hermite interpolation's points, the farthest's place past the sample read, and its coefficients:
 /// half, the near point's two and a half, the far point's two, and the cube's one and a half.
 const HERMITE_POINTS: usize = 4;
@@ -59,13 +61,6 @@ const GLIDE_SECONDS: f64 = 0.15;
 enum TapTime {
     Quarters(f64),
     Seconds(f64),
-}
-
-/// How a changed time is reached: by crossfading to a new read head, or by sliding the read head there.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Change {
-    Fade,
-    Glide,
 }
 
 /// One tap: its time, whether it sounds, its level, where it reads now in samples behind the write head, and while a
@@ -110,7 +105,7 @@ impl OnePole {
 
 /// MultiTap: the line, made ahead and never grown while it plays, its mask and where it writes next; the taps; which tap
 /// feeds back and how much; the loop's darkening low pass and its low cut; and how a changed time is reached.
-pub struct MultiTap {
+pub(crate) struct MultiTap {
     line: Vec<f32>,
     mask: usize,
     write: usize,
@@ -119,7 +114,7 @@ pub struct MultiTap {
     feedback: f64,
     tone: OnePole,
     low_cut: OnePole,
-    change: Change,
+    change: TimeChange,
     glide_share: f64,
     rate: f64,
     analog: Option<Box<BucketBrigade>>,
@@ -128,20 +123,14 @@ pub struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
 fn feedback_tap(effect: &MultiTapEffect) -> usize {
-    let tap = effect.get(&FEEDBACK_FROM).parse::<usize>().unwrap_or(TAP_COUNT);
-    tap.clamp(1, TAP_COUNT) - 1
+    effect.get(&FEEDBACK_FROM).place()
 }
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any
 /// other's in milliseconds.
-fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapKeys, synced: bool) {
+fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapSettings, synced: bool) {
     tap.time = if synced {
-        let division = effect.get(&keys.division);
-        let quarters = DELAY_DIVISIONS
-            .iter()
-            .find(|(name, _)| *name == division)
-            .map_or(1.0, |(_, quarters)| *quarters);
-        TapTime::Quarters(quarters)
+        TapTime::Quarters(speeds::quarters_in(effect.get(&keys.division)))
     } else {
         TapTime::Seconds(effect.get(&keys.ms) as f64 / MILLISECONDS_A_SECOND)
     };
@@ -152,7 +141,7 @@ fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapKeys, synced: bool
 impl MultiTap {
     /// MultiTap from its object: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
-    pub fn compiled(effect: &MultiTapEffect, rate: f64) -> MultiTap {
+    pub(crate) fn compiled(effect: &MultiTapEffect, rate: f64) -> MultiTap {
         let mut taps = [Tap {
             time: TapTime::Seconds(0.0),
             on: true,
@@ -169,10 +158,6 @@ impl MultiTap {
             read_tap(tap, effect, keys, synced);
         }
         let length = ((LONGEST_DELAY_SECONDS * rate) as usize + HERMITE_POINTS).next_power_of_two();
-        let change = match effect.get(&TIME_CHANGE) {
-            TimeChange::Glide => Change::Glide,
-            TimeChange::Fade => Change::Fade,
-        };
         let mut delay = MultiTap {
             line: vec![0.0; length],
             mask: length - 1,
@@ -182,7 +167,7 @@ impl MultiTap {
             feedback: (effect.get(&FEEDBACK) as f64 / PERCENT).clamp(0.0, MOST_FEEDBACK),
             tone: OnePole::new(effect.get(&TONE) as f64, rate),
             low_cut: OnePole::new(effect.get(&LOW_CUT) as f64, rate),
-            change,
+            change: effect.get(&TIME_CHANGE),
             glide_share: 1.0 - (-1.0 / (GLIDE_SECONDS * rate)).exp(),
             rate,
             analog: None,
@@ -232,7 +217,7 @@ impl MultiTap {
     }
 
     /// The song's tempo now, in quarter notes a minute: each synced tap moves to its new time, by Fade or Glide.
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         let targets = self.targets(tempo);
         if let Some(device) = &mut self.analog {
             let longest = targets.iter().copied().fold(SHORTEST_DELAY, f64::max);
@@ -245,9 +230,9 @@ impl MultiTap {
                 continue;
             }
             match change {
-                Change::Glide => tap.target = target,
-                Change::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
-                Change::Fade => start_fade(tap, target, rate),
+                TimeChange::Glide => tap.target = target,
+                TimeChange::Fade if tap.fade < 1.0 => tap.waiting = Some(target),
+                TimeChange::Fade => start_fade(tap, target, rate),
             }
         }
     }
@@ -286,7 +271,7 @@ impl MultiTap {
     /// One sample: the sounding taps' sum; the chosen tap, if it sounds, fed back through the low cut and the tone with
     /// the sample into the line; and each tap's read head moved on toward its time.
     #[inline]
-    pub fn process(&mut self, dry: f64) -> f64 {
+    pub(crate) fn process(&mut self, dry: f64) -> f64 {
         if let Some(device) = &mut self.analog {
             let (wet, fed) = device.process(dry + self.looped);
             let darkened = self.tone.low(fed);
@@ -312,9 +297,9 @@ impl MultiTap {
         let (change, glide_share, rate) = (self.change, self.glide_share, self.rate);
         for tap in self.taps.iter_mut() {
             match change {
-                Change::Glide => tap.behind += (tap.target - tap.behind) * glide_share,
-                Change::Fade if tap.fade < 1.0 => fade_on(tap, rate),
-                Change::Fade => {}
+                TimeChange::Glide => tap.behind += (tap.target - tap.behind) * glide_share,
+                TimeChange::Fade if tap.fade < 1.0 => fade_on(tap, rate),
+                TimeChange::Fade => {}
             }
         }
         wet
@@ -322,7 +307,7 @@ impl MultiTap {
 
     /// How many samples the delay keeps sounding after its input falls silent: its longest sounding tap, repeated through
     /// the feedback until the echoes have fallen 120 dB, never past the line's length a few times over.
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         let longest = self
             .taps
             .iter()
@@ -339,13 +324,13 @@ impl MultiTap {
     /// Back to rest: the line and the loop's filters silent.
     /// Play one side of a stereo sound: in the Analog mode, the device's parts are that side's; the Digital mode has
     /// no parts to differ.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         if let Some(device) = &mut self.analog {
             device.place_on(side);
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.line.fill(0.0);
         self.looped = 0.0;
         if let Some(device) = &mut self.analog {
@@ -384,7 +369,7 @@ mod tests {
     use std::f64::consts::TAU;
 
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::constants::spec;

@@ -4,16 +4,14 @@
 //! Makes the rows view's edits in the pattern, and asks for a row's value.
 
 use llamatron_core::data::Data;
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
-use llamatron_model::schema::tables::pattern_rows::row_label;
-use llamatron_strings::errors;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
 
 use super::PatternEditor;
-use crate::dialogs::{typed_integer, typed_length, Answer, ChoiceDialog, Pick, PromptDialog, Then};
+use crate::dialogs::{typed_length, IntegerRange, PickerDialog, PickerOption, PromptDialog};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
 use crate::page_core::typed_digits::Digit;
-use crate::pages::pattern::rows_view::{RowEdit, RowKey, RowName, StatementQuestion};
+use crate::pages::pattern::rows_view::{RowEdit, RowKeyPress, RowName, StatementQuestion};
 use crate::prelude::*;
 
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
@@ -28,7 +26,7 @@ fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
     app.document.change_set(|setlist| {
         if let Some(pattern) = setlist.pattern_mut(name) {
             if let Err(problem) = pattern.set_statement(kind, step, statement.as_ref()) {
-                refusal = Some(problem.message);
+                refusal = Some(problem.refusal.into_message());
             }
         }
     });
@@ -48,7 +46,7 @@ fn write_value(app: &mut App, at: &StepValue<'_>, value: Option<Data>) {
     app.document.change_set(|setlist| {
         if let Some(pattern) = setlist.pattern_mut(at.pattern) {
             if let Err(problem) = pattern.set_value(at.row, at.step, value) {
-                refusal = Some(problem.message);
+                refusal = Some(problem.refusal.into_message());
             }
         }
     });
@@ -89,7 +87,7 @@ impl PatternEditor {
                 return;
             }
             let typed = self.rows.typed.text().to_string();
-            rows.edit(name, step, &RowKey { item, key, typed: &typed })
+            rows.edit(name, step, &RowKeyPress { item, key, typed: &typed })
         };
         self.apply_row_edit(app, step, edit);
     }
@@ -107,15 +105,17 @@ impl PatternEditor {
             let (writes, clear, statement) = (edit.writes, edit.clear_sound, edit.statement);
             self.change_pattern(app, |pattern| {
                 if clear {
-                    pattern.clear_sound(step).map_err(|problem| problem.message)?;
+                    pattern.clear_sound(step).map_err(|problem| problem.refusal.into_message())?;
                 }
                 for (row, value) in writes {
-                    pattern.set_value(&row, step, value).map_err(|problem| problem.message)?;
+                    pattern
+                        .set_value(&row, step, value)
+                        .map_err(|problem| problem.refusal.into_message())?;
                 }
                 if let Some((kind, statement)) = statement {
                     pattern
                         .set_statement(kind, step, statement.as_ref())
-                        .map_err(|problem| problem.message)?;
+                        .map_err(|problem| problem.refusal.into_message())?;
                 }
                 Ok(())
             });
@@ -141,46 +141,27 @@ impl PatternEditor {
             self.ask_statement(app, step, &statement);
             return;
         }
-        let (title, shown, then): (String, String, Then) = match question {
+        let prompt = match question {
             RowQuestion::Chord { .. } | RowQuestion::Statement(_) => return,
             RowQuestion::Number { row, title, value, lowest, highest } => {
-                let label = row_label(&row).to_string();
-                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                    let Answer::Typed(text) = answer else {
+                let range = IntegerRange::of_row(row_label(&row), lowest, highest);
+                PromptDialog::new(&title, &value.to_string()).then(move |app, text| {
+                    let Some(number) = range.typed(app, text) else {
                         return;
                     };
-                    let Some(number) = typed_integer(app, text) else {
-                        return;
-                    };
-                    if !(lowest..=highest).contains(&number) {
-                        let words = [
-                            (fill::ROW, label.as_str().into()),
-                            (fill::LOW, lowest.into()),
-                            (fill::HIGH, highest.into()),
-                        ];
-                        app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
-                        return;
-                    }
                     let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::whole(number)));
-                });
-                (title, value.to_string(), then)
+                })
             }
-            RowQuestion::Length { row, title, value, most } => {
-                let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                    let Answer::Typed(text) = answer else {
-                        return;
-                    };
+            RowQuestion::Length { row, title, value, most } => PromptDialog::new(&title, &value)
+                .then(move |app, text| {
                     let Some(length) = typed_length(app, text, most) else {
                         return;
                     };
                     let at = StepValue { pattern: &name, row: &row, step };
                     write_value(app, &at, Some(Data::text(&length.to_string())));
-                });
-                (title, value, then)
-            }
+                }),
         };
-        let prompt = PromptDialog::new(&title, &shown).then(then);
         app.show_dialog(Box::new(prompt));
     }
 
@@ -188,35 +169,24 @@ impl PatternEditor {
         let name = self.name.clone();
         let change = question.change.clone();
         let Some(choices) = question.choices.clone() else {
-            let label = question.title.clone();
-            let then: Then = Box::new(move |app: &mut App, answer: &Answer| {
-                let Answer::Typed(text) = answer else {
+            let range =
+                IntegerRange::of_row(&question.title, -MAX_STATEMENT_NUMBER, MAX_STATEMENT_NUMBER);
+            let then = move |app: &mut App, text: &str| {
+                let Some(number) = range.typed(app, text) else {
                     return;
                 };
-                let Some(number) = typed_integer(app, text) else {
-                    return;
-                };
-                if number.abs() > MAX_STATEMENT_NUMBER {
-                    let words = [
-                        (fill::ROW, label.as_str().into()),
-                        (fill::LOW, (-MAX_STATEMENT_NUMBER).into()),
-                        (fill::HIGH, MAX_STATEMENT_NUMBER.into()),
-                    ];
-                    app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
-                    return;
-                }
                 let edit = change.with_value(Some(Data::whole(number)));
                 write_statement(app, &name, step, edit);
-            });
+            };
             let prompt = PromptDialog::new(&question.title, &question.current_text()).then(then);
             app.show_dialog(Box::new(prompt));
             return;
         };
         let mut picks = Vec::new();
         for (shown, choice) in question.shown_choices().iter().zip(choices) {
-            picks.push(Pick::of(shown, choice));
+            picks.push(PickerOption::of(shown, choice));
         }
-        let picker = ChoiceDialog::running(
+        let picker = PickerDialog::running(
             &question.title,
             picks,
             question.current_place(),

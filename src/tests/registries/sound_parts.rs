@@ -1,36 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker's choices and the backend's registries agree both ways: every type, effect, shape, source and
+//! The tracker's choices and the backend's registries agree both ways: every type, effect, source and
 //! destination the Instrument page offers is written into a sound's spec as a name its registry holds, so that nothing
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
 
 use std::collections::BTreeSet;
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
-use llamatron_synthesis::constants::file_format::{
-    SoundSetting, LFO_SHAPES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
-};
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
-use llamatron_synthesis::drums::machines::MACHINES;
-use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
-use llamatron_synthesis::synth::sound::VOICE_PARTS;
-use llamatron_synthesis::synth::{
-    amp, envelopes, filters, matrix, modulators as lfos, oscillators,
-};
-use llamatron_synthesis::{effects, Control};
-use llamatron_tests::sounds::{built_in, list, setting_control, settings, DRUMS_FROM};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
+use llamatron_synthesis::effects;
+use llamatron_synthesis::synth::oscillators::Suitability;
+use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
+use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
+use llamatron_tests::sounds::{built_in, list, sent_spec, settings};
 use llamatron_tests::test_names;
-use llamatron_tracker::playback::instrument_sound::Sound;
-use llamatron_tracker::playback::sound_spec::synth_spec;
-use llamatron_tracker::tables::sounds::offered_types;
 
 /// The spec the tracker writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {
-    synth_spec(&Sound::of(&built_in(sound)), DRUMS_FROM)
+    sent_spec(&built_in(sound))
 }
 
 /// How many envelope slots a sound has.
@@ -57,7 +48,7 @@ fn written_type(spec: &Data, part: &str) -> String {
 fn registered(part: &str) -> BTreeSet<&'static str> {
     match part {
         OSCILLATORS => oscillators::REGISTRY.iter().map(|entry| entry.name).collect(),
-        SoundSetting::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
+        SoundWords::FILTER => filters::REGISTRY.iter().map(|entry| entry.name).collect(),
         spec::AMP => amp::REGISTRY.iter().map(|entry| entry.name).collect(),
         envelope if envelope.starts_with(test_names::ENV) => {
             envelopes::REGISTRY.iter().map(|entry| entry.name).collect()
@@ -66,18 +57,17 @@ fn registered(part: &str) -> BTreeSet<&'static str> {
     }
 }
 
-/// The sound of the basic engine with a part set to a type, the other envelope slots ADSRs.
+/// The sound of Basic with a part set to a type, the other envelope slots ADSRs.
 fn sound_with(part: &str, kind: &str) -> Data {
     let typed = |name: &str| settings(&[(spec::TYPE, Data::text(name))]);
-    let engine = (SoundSetting::ENGINE, Data::text(spec::BASIC));
     if let Some(slot) = part.strip_prefix(test_names::ENV) {
         let place: usize = slot.parse::<usize>().expect("an envelope slot's number") - 1;
         let slots = (0..ENVELOPE_SLOTS)
             .map(|number| typed(if number == place { kind } else { spec::ADSR }))
             .collect();
-        return settings(&[engine, (ENVELOPES, list(slots))]);
+        return settings(&[(ENVELOPES, list(slots))]);
     }
-    settings(&[engine, (part, typed(kind))])
+    settings(&[(part, typed(kind))])
 }
 
 /// Which registry a part's types are held in: the three envelope slots share one.
@@ -97,7 +87,7 @@ fn every_part_type_offered_is_registered_and_every_registered_type_is_offered() 
         std::collections::BTreeMap::new();
     for part in VOICE_PARTS {
         let registry = registered(part);
-        for (kind, _) in offered_types(part) {
+        for (kind, _) in offered_types(part, Suitability::Any) {
             let name = written_type(&spec_of(sound_with(part, kind)), part);
             assert!(
                 registry.contains(name.as_str()),
@@ -128,10 +118,7 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
     assert_eq!(offered.len(), effects::REGISTRY.len() + 1, "every registered effect is offered");
     for name in offered.iter().filter(|name| **name != spec::NONE) {
         let effect = settings(&[(EFFECT, Data::text(name))]);
-        let written_spec = spec_of(settings(&[
-            (SoundSetting::ENGINE, Data::text(spec::BASIC)),
-            (EFFECTS, list(vec![effect])),
-        ]));
+        let written_spec = spec_of(settings(&[(EFFECTS, list(vec![effect]))]));
         let written = written_spec
             .get(EFFECTS)
             .and_then(Data::as_list)
@@ -139,57 +126,5 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
             .and_then(|block| block.get(EFFECT))
             .and_then(Data::as_str);
         assert_eq!(written, Some(*name), "the effect {name} is written as itself");
-    }
-}
-
-/// Every LFO shape the file names is registered, and every registered shape is one the file names.
-#[test]
-fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered() {
-    let offered: BTreeSet<&str> = LFO_SHAPES.iter().copied().collect();
-    let registered: BTreeSet<&str> = lfos::SHAPES.iter().map(|choice| choice.name).collect();
-    assert_eq!(offered, registered);
-}
-
-/// Every Mod Matrix source and destination the file names is registered, and every registered one is one the file
-/// names.
-#[test]
-fn every_matrix_source_and_destination_offered_is_registered_and_every_registered_one_is_offered() {
-    let sources: BTreeSet<&str> =
-        MATRIX_SOURCES.iter().copied().filter(|name| *name != spec::NONE).collect();
-    let registered_sources: BTreeSet<&str> =
-        matrix::SOURCES.iter().map(|choice| choice.name).collect();
-    assert_eq!(sources, registered_sources);
-    let destinations: BTreeSet<&str> =
-        MATRIX_DESTINATIONS.iter().copied().filter(|name| *name != spec::NONE).collect();
-    let registered_destinations: BTreeSet<&str> = matrix::DESTINATIONS
-        .iter()
-        .map(|choice| choice.name)
-        .chain(matrix::RATE_DESTINATIONS.iter().copied())
-        .chain(matrix::WEIGHT_DESTINATIONS.iter().flatten().copied())
-        .chain(KNOB_DESTINATIONS.iter().flatten().copied())
-        .collect();
-    assert_eq!(destinations, registered_destinations);
-}
-
-/// The choices of one of MechaDrum's settings.
-fn offered_by_mechadrum(key: &str) -> Vec<&'static str> {
-    match setting_control(spec::DRUM, key) {
-        Some(Control::Choice { choices, .. }) => choices.to_vec(),
-        _ => Vec::new(),
-    }
-}
-
-/// MechaDrum offers every machine there is, and each machine's models in the order they are in.
-#[test]
-fn mechadrum_offers_every_machine_and_every_model() {
-    let machines: BTreeSet<&str> = MACHINES.iter().map(|machine| machine.name).collect();
-    let offered: BTreeSet<&str> = offered_by_mechadrum(spec::MACHINE).into_iter().collect();
-    assert_eq!(offered, machines);
-    for machine in MACHINES {
-        let models: Vec<&str> = machine.models.iter().map(|model| model.name).collect();
-        match machine.model_key {
-            Some(key) => assert_eq!(offered_by_mechadrum(key), models, "{}", machine.name),
-            None => assert_eq!(models.len(), 1, "{}", machine.name),
-        }
     }
 }

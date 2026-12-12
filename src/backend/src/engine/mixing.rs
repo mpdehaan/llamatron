@@ -6,12 +6,12 @@
 use llamatron_synthesis::dsp::MOST_FRAMES;
 
 use super::voices::is_busy;
-use super::{Engine, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
+use super::{AudioEngine, Sharing, Trash, FEWEST_SHARED, SHARED_FOR_SECONDS, SHARED_FROM_SHARE};
 use crate::constants::wire::event::NOTE_ON;
 use crate::fluid::FLUID_CHANNELS;
-use crate::instrument::patch::Worked;
+use crate::instrument::patch::BlockOutcome;
 
-impl Engine {
+impl AudioEngine {
     /// The mix of the chunk starting at a sample into its two channels, every event due in it begun on its sample, each
     /// channel made safe.
     pub fn render(&mut self, start: i64, left: &mut [f32], right: &mut [f32]) {
@@ -136,9 +136,9 @@ impl Engine {
                 continue;
             };
             match patch.worked {
-                Worked::Silent => {}
-                Worked::RanAway => self.recover(number),
-                Worked::Sounded => {
+                BlockOutcome::Silent => {}
+                BlockOutcome::RanAway => self.recover(number),
+                BlockOutcome::Sounded => {
                     let sides = (&patch.buffer[..frames], &patch.right_buffer()[..frames]);
                     self.mixers.add(sides, patch.placing);
                 }

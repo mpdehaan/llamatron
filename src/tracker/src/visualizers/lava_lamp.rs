@@ -30,7 +30,7 @@ use super::warp::rotozoomed;
 use super::{FrameInput, HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizers::LAVA_LAMP;
+pub(crate) const OPTION: &str = visualizers::LAVA_LAMP;
 
 /// How much finer the simulation is than the big pixels, each way, and the color steps the big pixels are rounded to.
 const SUPERSAMPLE: usize = 2;
@@ -109,7 +109,7 @@ struct Blob {
 }
 
 /// Drifting blobs of color, one for each track that plays, rippling the water they float in.
-pub struct LavaLamp {
+pub(crate) struct LavaLamp {
     rows: usize,
     columns: usize,
     water: NumberGrid,
@@ -121,7 +121,7 @@ pub struct LavaLamp {
 }
 
 impl LavaLamp {
-    pub fn new() -> LavaLamp {
+    pub(crate) fn new() -> LavaLamp {
         LavaLamp {
             rows: 0,
             columns: 0,

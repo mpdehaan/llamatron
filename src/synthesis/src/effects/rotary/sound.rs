@@ -6,14 +6,14 @@
 
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, TAU};
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::RotaryEffect;
 use super::{constants, ACCELERATION, BALANCE, DISTANCE, DRIVE, DRUM_SPEED, SPEED, WIDTH};
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::oversample::Halfband;
-use crate::dsp::resample::Sides;
-use crate::dsp::saturation::{Averaged, SmoothTanh, SOFT_LIMIT};
+use crate::dsp::resample::StereoPair;
+use crate::dsp::saturation::{AntialiasedCurve, SmoothTanh, SOFT_LIMIT};
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::dsp::{Biquad, Random, DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};
 
@@ -82,11 +82,11 @@ struct RotorSpec {
 }
 
 impl RotorSpec {
-    fn turns_a_second(&self, speed: Speed) -> f64 {
+    fn turns_a_second(&self, speed: RotorSpeed) -> f64 {
         match speed {
-            Speed::Stop => 0.0,
-            Speed::Slow => self.slow_rpm / SECONDS_A_MINUTE,
-            Speed::Fast => self.fast_rpm / SECONDS_A_MINUTE,
+            RotorSpeed::Stop => 0.0,
+            RotorSpeed::Slow => self.slow_rpm / SECONDS_A_MINUTE,
+            RotorSpeed::Fast => self.fast_rpm / SECONDS_A_MINUTE,
         }
     }
 }
@@ -170,16 +170,16 @@ const DECAY_DECIBELS: f64 = 60.0;
 /// once a turn on a quiet floor, as the measured horn's is (Smith et al., DAFx 2002, Figure 8), not a sine; its
 /// brightness narrows by a higher power, so that its highs fall away faster than its lows as it turns, as its beam
 /// narrows with pitch. A drum, too large a mouth for its wavelengths, throbs: a wide lobe, darker as it turns away.
-struct Aim {
+struct RotorDirectivity {
     away_level: f64,
     level_power: i32,
     away_hertz: f64,
     brightness_power: i32,
 }
-const HORN_AIM: Aim =
-    Aim { away_level: 0.4, level_power: 2, away_hertz: 2_500.0, brightness_power: 4 };
-const DRUM_AIM: Aim =
-    Aim { away_level: 0.55, level_power: 1, away_hertz: 400.0, brightness_power: 1 };
+const HORN_AIM: RotorDirectivity =
+    RotorDirectivity { away_level: 0.4, level_power: 2, away_hertz: 2_500.0, brightness_power: 4 };
+const DRUM_AIM: RotorDirectivity =
+    RotorDirectivity { away_level: 0.55, level_power: 1, away_hertz: 400.0, brightness_power: 1 };
 /// The share of the horn's sound that leaks from its driver straight out, turned with nothing, about 20 dB down, which
 /// keeps something steady in the image while the horn faces away.
 const HORN_LEAK: f64 = 0.1;
@@ -222,7 +222,7 @@ const GEOMETRY_GLIDE_SECONDS: f64 = 0.05;
 const CONTROL_SAMPLES: usize = 8;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Speed {
+enum RotorSpeed {
     Stop,
     Slow,
     Fast,
@@ -237,7 +237,7 @@ enum DirectRead {
 
 /// What the drum's speed does: the horn's, slow whatever the horn does, or stopped.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum DrumSpeed {
+pub(crate) enum DrumSpeed {
     WithHorn,
     Slow,
     Stopped,
@@ -245,38 +245,38 @@ pub enum DrumSpeed {
 
 impl DrumSpeed {
     /// The drum's speed when the horn's is the one given.
-    fn of(self, horn: Speed) -> Speed {
+    fn of(self, horn: RotorSpeed) -> RotorSpeed {
         match self {
             DrumSpeed::WithHorn => horn,
-            DrumSpeed::Slow => Speed::Slow,
-            DrumSpeed::Stopped => Speed::Stop,
+            DrumSpeed::Slow => RotorSpeed::Slow,
+            DrumSpeed::Stopped => RotorSpeed::Stop,
         }
     }
 }
 
-impl Speed {
+impl RotorSpeed {
     /// The speed at a place from 0 to 1, which is cut into three equal regions.
-    fn at(place: f64) -> Speed {
+    fn at(place: f64) -> RotorSpeed {
         if place < SLOW_FROM {
-            Speed::Stop
+            RotorSpeed::Stop
         } else if place < FAST_FROM {
-            Speed::Slow
+            RotorSpeed::Slow
         } else {
-            Speed::Fast
+            RotorSpeed::Fast
         }
     }
 }
 
-pub struct Rotary {
-    speed: Speed,
+pub(crate) struct Rotary {
+    speed: RotorSpeed,
     drum_speed: DrumSpeed,
     /// The setting's place, from 0 to 1, before anything moves it.
     set_place: f64,
     amplifier: Amplifier,
-    crossover: Split,
-    horn_voice: Voicing,
-    woofer_voice: Voicing,
-    aimed: Split,
+    crossover: Crossover,
+    horn_voice: DriverResponse,
+    woofer_voice: DriverResponse,
+    aimed: Crossover,
     /// What the drum is too small to aim, as late as the drum's own sound is.
     around: DelayLine,
     around_delay: f64,
@@ -291,7 +291,7 @@ pub struct Rotary {
 }
 
 /// A split into two bands, 12 dB an octave, sharing the octave round its point.
-struct Split {
+struct Crossover {
     low: [Biquad; SPLIT_SECTIONS],
     high: [Biquad; SPLIT_SECTIONS],
 }
@@ -301,9 +301,9 @@ struct Bands {
     high: f64,
 }
 
-impl Split {
-    fn new(hertz: f64, rate: f64) -> Split {
-        Split {
+impl Crossover {
+    fn new(hertz: f64, rate: f64) -> Crossover {
+        Crossover {
             low: SPLIT_QUALITIES.map(|quality| Biquad::low_pass(hertz, quality, rate)),
             high: SPLIT_QUALITIES.map(|quality| Biquad::high_pass(hertz, quality, rate)),
         }
@@ -328,13 +328,13 @@ impl Split {
 }
 
 /// A driver's own voice: the sections its sound passes, in order.
-struct Voicing {
+struct DriverResponse {
     sections: Vec<Biquad>,
 }
 
-impl Voicing {
+impl DriverResponse {
     /// The horn's voice: its low cut, its peaks, its steep top.
-    fn horn(rate: f64) -> Voicing {
+    fn horn(rate: f64) -> DriverResponse {
         let mut sections = vec![Biquad::high_pass(HORN_LOW_CUT_HERTZ, FRAC_1_SQRT_2, rate)];
         sections.extend(HORN_RESONANCES.iter().map(|peak| peak.section(rate)));
         sections.extend(
@@ -342,17 +342,17 @@ impl Voicing {
                 .iter()
                 .map(|quality| Biquad::low_pass(HORN_TOP_HERTZ, *quality, rate)),
         );
-        Voicing { sections }
+        DriverResponse { sections }
     }
 
     /// The woofer's voice: its top, falling fast above the crossover's octave, and the box's resonance.
-    fn woofer(rate: f64) -> Voicing {
+    fn woofer(rate: f64) -> DriverResponse {
         let mut sections: Vec<Biquad> = HORN_TOP_QUALITIES
             .iter()
             .map(|quality| Biquad::low_pass(WOOFER_TOP_HERTZ, *quality, rate))
             .collect();
         sections.push(BOX_RESONANCE.section(rate));
-        Voicing { sections }
+        DriverResponse { sections }
     }
 
     fn reset(&mut self) {
@@ -387,7 +387,7 @@ struct Amplifier {
     make_up: Smoother,
     halfband: Halfband,
     preamp: SmoothTanh,
-    power: Averaged,
+    power: AntialiasedCurve,
     tilt_low: f64,
     tilt_share: f64,
     /// How loaded the supply is, from 0 to 1, and the push-pull stage's headroom it leaves.
@@ -418,7 +418,7 @@ struct Path {
 }
 
 /// A microphone's hearing of one rotor.
-struct Hearing {
+struct MicPickup {
     /// The microphone's angle, gliding at the control rate when Width moves, and which way round it hears the walls.
     angle: Smoother,
     side: WallOrder,
@@ -433,7 +433,7 @@ struct Hearing {
 
 struct Rotor {
     spec: &'static RotorSpec,
-    aim: &'static Aim,
+    aim: &'static RotorDirectivity,
     /// How far away the microphones are, gliding at the control rate when Distance moves.
     distance: Smoother,
     line: DelayLine,
@@ -445,8 +445,8 @@ struct Rotor {
     wander: f64,
     random: Random,
     until_worked_out: usize,
-    left: Hearing,
-    right: Hearing,
+    left: MicPickup,
+    right: MicPickup,
     shades: Shades,
     rate: f64,
 }
@@ -520,7 +520,7 @@ impl Cabinet {
 
     /// One sample of each side in; the box's two decorrelated sides out.
     #[inline]
-    fn process(&mut self, input: Sides) -> Sides {
+    fn process(&mut self, input: StereoPair) -> StereoPair {
         let out: [f64; BOX_LINES] =
             std::array::from_fn(|index| self.lines[index].read(self.lengths[index]));
         let [first, second, third, fourth] = out;
@@ -540,13 +540,16 @@ impl Cabinet {
             self.lines[index].push(fed[index] * self.feeds[index] + back);
         }
         // Two lines a side, each of the feed's power, halved in power to stay at it.
-        Sides { left: (first - third) * FRAC_1_SQRT_2, right: (second - fourth) * FRAC_1_SQRT_2 }
+        StereoPair {
+            left: (first - third) * FRAC_1_SQRT_2,
+            right: (second - fourth) * FRAC_1_SQRT_2,
+        }
     }
 }
 
 impl Rotary {
     /// The Rotary from its object, at a sample rate.
-    pub fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
+    pub(crate) fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
         let share = |percent: i64| percent as f64 / PERCENT;
         let distance_share = share(effect.get(&DISTANCE)).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
@@ -559,7 +562,7 @@ impl Rotary {
         let balance = share(effect.get(&BALANCE)) * BALANCE_DECIBELS / 2.0;
         let drive = share(effect.get(&DRIVE)).clamp(0.0, 1.0);
         let set_place = effect.get(&SPEED) as f64 / constants::FAST as f64;
-        let speed = Speed::at(set_place);
+        let speed = RotorSpeed::at(set_place);
         let drum_speed = effect.get(&DRUM_SPEED);
         let acceleration_middle = 0.5;
         let acceleration = share(effect.get(&ACCELERATION)).clamp(0.0, 1.0);
@@ -580,10 +583,10 @@ impl Rotary {
             drum_speed,
             set_place,
             amplifier: Amplifier::new(drive, rate),
-            crossover: Split::new(CROSSOVER_HERTZ, rate),
-            horn_voice: Voicing::horn(rate),
-            woofer_voice: Voicing::woofer(rate),
-            aimed: Split::new(AIMED_HERTZ, rate),
+            crossover: Crossover::new(CROSSOVER_HERTZ, rate),
+            horn_voice: DriverResponse::horn(rate),
+            woofer_voice: DriverResponse::woofer(rate),
+            aimed: Crossover::new(AIMED_HERTZ, rate),
             around: DelayLine::new((LONGEST_SECONDS * rate) as usize),
             around_delay: DRUM.radius / SPEED_OF_SOUND * rate + LEAST_DELAY,
             horn,
@@ -604,15 +607,15 @@ impl Rotary {
     }
 
     /// Pick the speed at its setting's place, moved by a share of the whole.
-    pub fn move_speed(&mut self, moved: f64) {
-        self.speed = Speed::at(self.set_place + moved);
+    pub(crate) fn move_speed(&mut self, moved: f64) {
+        self.speed = RotorSpeed::at(self.set_place + moved);
     }
 
     /// Go on from where the Rotary an edit replaces is, so that a setting moved while it sounds makes no click: its rotors'
     /// turns, its delays' and filters' contents and its cabinet's taken over whole, since the old one is thrown away
     /// after, so that nothing is made or copied; and every value a setting moves gliding from the old one's place to its
     /// own.
-    pub fn carry(&mut self, from: &mut Rotary) {
+    pub(crate) fn carry(&mut self, from: &mut Rotary) {
         std::mem::swap(&mut self.crossover, &mut from.crossover);
         std::mem::swap(&mut self.horn_voice, &mut from.horn_voice);
         std::mem::swap(&mut self.woofer_voice, &mut from.woofer_voice);
@@ -628,7 +631,7 @@ impl Rotary {
     }
 
     /// How many samples the rotors take to reach their speed, so that they go on changing speed in silence.
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         let horn = self.horn.settling_seconds(self.speed) * self.horn.rate;
         let drum_speed = self.drum_speed.of(self.speed);
         let drum = self.drum.settling_seconds(drum_speed) * self.drum.rate;
@@ -637,14 +640,14 @@ impl Rotary {
 
     /// Make each rotor a unit of its own by a number, such as the instrument's: its speeds a little off the book's, its
     /// wander and ripple its own, and, unless it starts stopped, where it starts in its turn.
-    pub fn seed(&mut self, number: u64) {
-        let starts_stopped = self.speed == Speed::Stop;
+    pub(crate) fn seed(&mut self, number: u64) {
+        let starts_stopped = self.speed == RotorSpeed::Stop;
         self.horn.seed(number, starts_stopped);
-        let drum_stopped = self.drum_speed.of(self.speed) == Speed::Stop;
+        let drum_stopped = self.drum_speed.of(self.speed) == RotorSpeed::Stop;
         self.drum.seed(number.wrapping_add(1), drum_stopped);
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.amplifier.reset();
         self.crossover.reset();
         self.horn_voice.reset();
@@ -657,7 +660,7 @@ impl Rotary {
     }
 
     #[inline]
-    pub fn process(&mut self, input: Sides) -> Sides {
+    pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
         let amplified = self.amplifier.process((input.left + input.right) / 2.0);
         let halves = self.crossover.process(amplified);
         let woofer = self.woofer_voice.process(halves.low);
@@ -672,13 +675,13 @@ impl Rotary {
         self.drum_level.advance();
         self.diffuse_share.advance();
         let (horn_level, drum_level) = (self.horn_level.value(), self.drum_level.value());
-        let near = Sides {
+        let near = StereoPair {
             left: (horn.left + leak) * horn_level + (drum.left + around) * drum_level,
             right: (horn.right + leak) * horn_level + (drum.right + around) * drum_level,
         };
         let diffuse = self.cabinet.process(near);
         let diffuse_share = self.diffuse_share.value();
-        Sides {
+        StereoPair {
             left: near.left + diffuse.left * diffuse_share,
             right: near.right + diffuse.right * diffuse_share,
         }
@@ -696,7 +699,7 @@ impl Amplifier {
             make_up: Smoother::at((1.0 + drive * drive).sqrt() / drive, GLIDE_SECONDS, rate),
             halfband: Halfband::default(),
             preamp: SmoothTanh::default(),
-            power: Averaged::default(),
+            power: AntialiasedCurve::default(),
             tilt_low: 0.0,
             tilt_share: one_pole_share(TILT_HERTZ, inner_rate),
             sag: 0.0,
@@ -711,7 +714,7 @@ impl Amplifier {
     fn reset(&mut self) {
         self.halfband = Halfband::default();
         self.preamp = SmoothTanh::default();
-        self.power = Averaged::default();
+        self.power = AntialiasedCurve::default();
         self.tilt_low = 0.0;
         self.sag = 0.0;
         self.headroom = 1.0;
@@ -767,7 +770,7 @@ impl Amplifier {
 impl Rotor {
     fn new(
         spec: &'static RotorSpec,
-        aim: &'static Aim,
+        aim: &'static RotorDirectivity,
         microphones: Microphones,
         rate: f64,
     ) -> Rotor {
@@ -784,12 +787,12 @@ impl Rotor {
             wander: 0.0,
             random: Random::new(0),
             until_worked_out: 0,
-            left: Hearing::new(
+            left: MicPickup::new(
                 Smoother::at(-microphones.angle, GEOMETRY_GLIDE_SECONDS, control_rate),
                 WallOrder::Mirrored,
                 spec.direct_read,
             ),
-            right: Hearing::new(
+            right: MicPickup::new(
                 Smoother::at(microphones.angle, GEOMETRY_GLIDE_SECONDS, control_rate),
                 WallOrder::AsMeasured,
                 spec.direct_read,
@@ -829,7 +832,7 @@ impl Rotor {
     }
 
     #[inline]
-    fn process(&mut self, input: f64, speed: Speed) -> Sides {
+    fn process(&mut self, input: f64, speed: RotorSpeed) -> StereoPair {
         if self.until_worked_out == 0 {
             self.turn(speed);
             self.glide_microphones();
@@ -838,14 +841,14 @@ impl Rotor {
         }
         self.until_worked_out -= 1;
         self.line.push(input);
-        Sides {
+        StereoPair {
             left: self.left.hear(&self.line, &self.shades),
             right: self.right.hear(&self.line, &self.shades),
         }
     }
 
     /// The speed the rotor heads for: the book's, made its own by the unit's speed and its wander.
-    fn target(&self, speed: Speed) -> f64 {
+    fn target(&self, speed: RotorSpeed) -> f64 {
         self.spec.turns_a_second(speed) * self.unit_speed * (1.0 + self.wander)
     }
 
@@ -871,10 +874,10 @@ impl Rotor {
         self.turns_a_second == 0.0 && self.angle == REST_ANGLE
     }
 
-    fn settling_seconds(&self, speed: Speed) -> f64 {
+    fn settling_seconds(&self, speed: RotorSpeed) -> f64 {
         let target = self.target(speed);
         let apart = (target - self.turns_a_second).abs();
-        let stopping = speed == Speed::Stop && !self.is_at_rest();
+        let stopping = speed == RotorSpeed::Stop && !self.is_at_rest();
         if apart < SETTLED_TURNS && !stopping {
             return 0.0;
         }
@@ -921,7 +924,7 @@ impl Rotor {
     /// Turn the rotor, which takes its time to change speed: no faster than its torque allows, then easing in; its
     /// speed wandering a little and rippling once a turn, more while it changes speed; a stopping rotor coasting, then
     /// creeping round to rest facing forward.
-    fn turn(&mut self, speed: Speed) {
+    fn turn(&mut self, speed: RotorSpeed) {
         let passed = CONTROL_SAMPLES as f64 / self.rate;
         self.wander += WANDER_STEP * self.random.normal() - WANDER_PULL * self.wander;
         let target = self.target(speed);
@@ -933,7 +936,7 @@ impl Rotor {
         if (target - self.turns_a_second).abs() < SETTLED_TURNS {
             self.turns_a_second = target;
         }
-        if speed == Speed::Stop && self.turns_a_second <= CREEP_TURNS {
+        if speed == RotorSpeed::Stop && self.turns_a_second <= CREEP_TURNS {
             self.creep_to_rest(passed);
             return;
         }
@@ -958,7 +961,7 @@ impl Rotor {
     }
 
     fn work_out(&mut self) {
-        let scene = Scene {
+        let scene = RotorPosition {
             spec: self.spec,
             aim: self.aim,
             distance: self.distance.value(),
@@ -971,15 +974,15 @@ impl Rotor {
 }
 
 /// Where a rotor is now.
-struct Scene {
+struct RotorPosition {
     spec: &'static RotorSpec,
-    aim: &'static Aim,
+    aim: &'static RotorDirectivity,
     distance: f64,
     angle: f64,
     rate: f64,
 }
 
-impl Scene {
+impl RotorPosition {
     /// How far a point at a radius on the rotor is from a microphone at an angle.
     fn distance_at(&self, angle: f64, radius: f64) -> f64 {
         let distance = self.distance;
@@ -1024,9 +1027,9 @@ impl Scene {
     }
 }
 
-impl Hearing {
-    fn new(angle: Smoother, side: WallOrder, direct_read: DirectRead) -> Hearing {
-        Hearing {
+impl MicPickup {
+    fn new(angle: Smoother, side: WallOrder, direct_read: DirectRead) -> MicPickup {
+        MicPickup {
             angle,
             side,
             direct: Path::default(),
@@ -1038,7 +1041,7 @@ impl Hearing {
         }
     }
 
-    fn work_out(&mut self, scene: &Scene) {
+    fn work_out(&mut self, scene: &RotorPosition) {
         let angle = self.angle.value();
         self.direct.head_for(scene.delay_to(angle), scene.level_at(angle));
         self.brightness = scene.brightness_at(angle);
@@ -1054,7 +1057,7 @@ impl Hearing {
 
     /// Go on from the hearing an edit replaces: its paths where they stand, its filters' states, and its angle gliding
     /// from the other's.
-    fn carry(&mut self, from: &Hearing) {
+    fn carry(&mut self, from: &MicPickup) {
         self.angle.carry(&from.angle);
         self.direct = from.direct;
         self.reflected = from.reflected;
@@ -1146,13 +1149,13 @@ fn time_share(seconds: f64, rate: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::dsp::spectrum::{harmonic_decibels, stray_decibels};
     use crate::dsp::testing::{decibels, rms, sine, RATE, SECOND, TENTH_SECOND};
     use crate::effects::rotary::ENTRY;
-    use crate::synth::testing::{settings_nudged, Nudged};
+    use crate::synth::testing::{settings_nudged, NudgedSetting};
 
     const TONE_HERTZ: f64 = 2_000.0;
     const TONES: [f64; 6] = [300.0, 440.0, 600.0, 1_200.0, 2_000.0, 3_000.0];
@@ -1178,7 +1181,7 @@ mod tests {
         let half = 0.5;
         for place in 0..seconds * SECOND {
             let sample = sine(TONE_HERTZ, half, place);
-            let sides = Sides { left: sample, right: sample };
+            let sides = StereoPair { left: sample, right: sample };
             let out = rotary.process(sides);
             left.push(out.left as f32);
             right.push(out.right as f32);
@@ -1205,7 +1208,7 @@ mod tests {
         assert!(stopped.drum.turns_a_second > 1.0);
         let tail = stopped.tail_samples();
         for _ in 0..tail + SECOND {
-            let _ = stopped.process(Sides::default());
+            let _ = stopped.process(StereoPair::default());
         }
         assert_eq!(stopped.horn.turns_a_second, 0.0);
         assert_eq!(stopped.drum.turns_a_second, 0.0);
@@ -1231,7 +1234,7 @@ mod tests {
         // A delay that grows by a share of a sample a sample lowers the pitch by that share.
         let mut most_bent: f64 = 0.0;
         for _ in 0..SECOND {
-            let _ = rotary.process(Sides::default());
+            let _ = rotary.process(StereoPair::default());
             most_bent = most_bent.max(rotary.horn.left.direct.delay_step.abs());
         }
         let (least, most) = (0.02, 0.028);
@@ -1240,7 +1243,7 @@ mod tests {
 
     /// Which rotors a test hears: both, or one alone.
     #[derive(Clone, Copy)]
-    enum Heard {
+    enum RotorSelection {
         Both,
         HornAlone,
         /// The horn's direct sound alone, without its reflections or the cabinet's diffuse sound: its beam.
@@ -1250,18 +1253,18 @@ mod tests {
 
     /// A held tone's level, in decibels, in each fortieth of a second as the rotors turn at the slow speed, heard through
     /// both rotors or one alone.
-    fn levels_of_tone(hertz: f64, heard: Heard) -> Vec<f64> {
+    fn levels_of_tone(hertz: f64, heard: RotorSelection) -> Vec<f64> {
         let mut rotary = rotary(&[]);
         let silent = || Smoother::at(0.0, GLIDE_SECONDS, RATE);
         match heard {
-            Heard::Both => {}
-            Heard::HornAlone => rotary.drum_level = silent(),
-            Heard::HornBeam => {
+            RotorSelection::Both => {}
+            RotorSelection::HornAlone => rotary.drum_level = silent(),
+            RotorSelection::HornBeam => {
                 rotary.drum_level = silent();
                 rotary.horn.shades.reflected = silent();
                 rotary.diffuse_share = silent();
             }
-            Heard::DrumAlone => rotary.horn_level = silent(),
+            RotorSelection::DrumAlone => rotary.horn_level = silent(),
         }
         let seconds = 3;
         let piece = 1_200;
@@ -1269,7 +1272,7 @@ mod tests {
         let left: Vec<f32> = (0..seconds * SECOND)
             .map(|place| sine(hertz, half, place))
             .map(|sample| {
-                let sides = Sides { left: sample, right: sample };
+                let sides = StereoPair { left: sample, right: sample };
                 rotary.process(sides).left as f32
             })
             .collect();
@@ -1291,7 +1294,7 @@ mod tests {
         let (low, high) = (1_000.0, 5_000.0);
         let further = 6.0;
         let swing = |hertz: f64| {
-            let levels = levels_of_tone(hertz, Heard::HornBeam);
+            let levels = levels_of_tone(hertz, RotorSelection::HornBeam);
             let (least, most) =
                 levels.iter().fold((f64::MAX, f64::MIN), |(l, m), v| (l.min(*v), m.max(*v)));
             most - least
@@ -1308,7 +1311,7 @@ mod tests {
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for place in 0..2 * SECOND {
             let sample = sine(hertz, half, place);
-            let out = rotary.process(Sides { left: sample, right: sample });
+            let out = rotary.process(StereoPair { left: sample, right: sample });
             left.push(out.left as f32);
             right.push(out.right as f32);
         }
@@ -1337,11 +1340,11 @@ mod tests {
         let mut rotary = rotary(&[(constants::SPEED, constants::FAST.into())]);
         let settled_seconds = 6;
         for _ in 0..settled_seconds * SECOND {
-            let _ = rotary.process(Sides::default());
+            let _ = rotary.process(StereoPair::default());
         }
         let mut most_bent: f64 = 0.0;
         for _ in 0..SECOND {
-            let _ = rotary.process(Sides::default());
+            let _ = rotary.process(StereoPair::default());
             most_bent = most_bent.max(rotary.drum.left.direct.delay_step.abs());
         }
         let cents_an_octave = 1_200.0;
@@ -1364,9 +1367,9 @@ mod tests {
     fn no_tone_is_cancelled_as_the_rotors_turn() {
         let (average_reach, deep, longest_share) = (3.0, 12.0, 0.1);
         for hertz in TONES {
-            let together = levels_of_tone(hertz, Heard::Both);
-            let horn = levels_of_tone(hertz, Heard::HornAlone);
-            let drum = levels_of_tone(hertz, Heard::DrumAlone);
+            let together = levels_of_tone(hertz, RotorSelection::Both);
+            let horn = levels_of_tone(hertz, RotorSelection::HornAlone);
+            let drum = levels_of_tone(hertz, RotorSelection::DrumAlone);
             let apart: Vec<f64> =
                 horn.iter().zip(&drum).map(|(one, other)| power_sum(*one, *other)).collect();
             let fall = average_power(&apart) - average_power(&together);
@@ -1389,7 +1392,7 @@ mod tests {
         let left: Vec<f32> = (0..SECOND)
             .map(|place| {
                 let sample = sine(hertz, half, place);
-                let sides = Sides { left: sample, right: sample };
+                let sides = StereoPair { left: sample, right: sample };
                 rotary.process(sides).left as f32
             })
             .collect();
@@ -1467,7 +1470,7 @@ mod tests {
         let mut left = Vec::new();
         for place in 0..SECOND {
             let sample = sine(hertz, half, place);
-            let out = cabinet.process(Sides { left: sample, right: sample });
+            let out = cabinet.process(StereoPair { left: sample, right: sample });
             left.push(out.left as f32);
         }
         let tone = half * FRAC_1_SQRT_2;
@@ -1496,7 +1499,7 @@ mod tests {
         let mut heard = Vec::new();
         for place in 0..SECOND {
             let sample = if place < burst { sine(hertz, half, place) } else { 0.0 };
-            let out = rotary.process(Sides { left: sample, right: sample });
+            let out = rotary.process(StereoPair { left: sample, right: sample });
             heard.push(out.left as f32);
         }
         let start = burst + (after_seconds * RATE) as usize;
@@ -1549,7 +1552,7 @@ mod tests {
 
     /// Half a second of a held tone's left side through a Rotary whose setting is nudged, by the edit that builds it
     /// anew, some samples before the end.
-    fn held_tone_through_an_edit(nudged: &Nudged, after: usize) -> Vec<f64> {
+    fn held_tone_through_an_edit(nudged: &NudgedSetting, after: usize) -> Vec<f64> {
         let (hertz, half) = (220.0, 0.5);
         let mut playing = rotary(&[]);
         let value = nudged.value.clone().into_data().unwrap_or(Data::Null);
@@ -1561,7 +1564,7 @@ mod tests {
                 moved.carry(&mut playing);
             }
             let sample = sine(hertz, half, place);
-            let sides = Sides { left: sample, right: sample };
+            let sides = StereoPair { left: sample, right: sample };
             let out = if place < edit { playing.process(sides) } else { moved.process(sides) };
             left.push(out.left);
         }
@@ -1591,7 +1594,7 @@ mod tests {
     /// Run silence through a Rotary for some seconds, turning its rotors.
     fn run(rotary: &mut Rotary, seconds: f64) {
         for _ in 0..(seconds * RATE) as usize {
-            let _ = rotary.process(Sides::default());
+            let _ = rotary.process(StereoPair::default());
         }
     }
 
@@ -1688,11 +1691,11 @@ mod tests {
             rotary.move_speed(value / top);
             rotary.speed
         };
-        assert_eq!(speed_at(0.0), Speed::Stop);
-        assert_eq!(speed_at(last_stop), Speed::Stop);
-        assert_eq!(speed_at(first_slow), Speed::Slow);
-        assert_eq!(speed_at(last_slow), Speed::Slow);
-        assert_eq!(speed_at(first_fast), Speed::Fast);
-        assert_eq!(speed_at(top), Speed::Fast);
+        assert_eq!(speed_at(0.0), RotorSpeed::Stop);
+        assert_eq!(speed_at(last_stop), RotorSpeed::Stop);
+        assert_eq!(speed_at(first_slow), RotorSpeed::Slow);
+        assert_eq!(speed_at(last_slow), RotorSpeed::Slow);
+        assert_eq!(speed_at(first_fast), RotorSpeed::Fast);
+        assert_eq!(speed_at(top), RotorSpeed::Fast);
     }
 }

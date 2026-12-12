@@ -3,6 +3,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names this crate's modules share, each group in a file of its own.
 
-pub mod spec;
 pub mod wav;
 pub mod wire;

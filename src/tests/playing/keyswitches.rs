@@ -6,8 +6,8 @@
 //! before the clip; none from a slot with no note or an instrument through FluidSynth; carried by the MIDI file and real
 //! time to a MIDI port, and left out of the General MIDI file.
 
-use llamatron_engine::realizer::grid::Grid;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::grid::ExportedSong;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::keyswitch_events;
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
@@ -15,22 +15,21 @@ use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
-use llamatron_tracker::playback::realtime::timeline::{song_timeline, Route};
+use llamatron_tracker::playback::realtime::timeline::{song_timeline, TrackOutput};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
 const SUSTAIN_NOTE: i64 = 24;
 const STACCATO_NOTE: i64 = 25;
-const SEED: i64 = 7;
 
 /// The scenario's song, rendered.
-fn keyswitched() -> Grid {
+fn keyswitched() -> ExportedSong {
     let setlist = read_set("playing/keyswitched.yml");
     let song = setlist.song(spec::SONG).expect("the song");
-    SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders")
+    SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders")
 }
 
 /// The keyswitch notes a track's clip sends: start, end and note.
-fn switches(grid: &Grid, track: &str) -> Vec<(Rational, Rational, i64)> {
+fn switches(grid: &ExportedSong, track: &str) -> Vec<(Rational, Rational, i64)> {
     let clip =
         &grid.rows[0].clips.iter().find(|(name, _)| name == track).expect("the track's clip").1;
     let length = Rational::whole(1);
@@ -89,7 +88,7 @@ fn the_midi_file_carries_keyswitches_and_the_general_midi_file_leaves_them_out()
 #[test]
 fn real_time_sends_a_port_the_keyswitch_before_its_note() {
     let grid = keyswitched();
-    let taking_keyswitches = Route {
+    let taking_keyswitches = TrackOutput {
         port: "a port".to_string(),
         channel: 0,
         program: None,
@@ -98,7 +97,7 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         sound: None,
         early: 0.0,
     };
-    let taking_none = Route { keyswitches: false, ..taking_keyswitches.clone() };
+    let taking_none = TrackOutput { keyswitches: false, ..taking_keyswitches.clone() };
     let events = song_timeline(
         &grid,
         &[

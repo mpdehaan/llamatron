@@ -6,7 +6,7 @@
 //! make-up stage after the network that colors gently.
 
 mod adaptors;
-pub mod constants;
+pub(crate) mod constants;
 mod network;
 mod settings;
 mod sound;
@@ -16,65 +16,68 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::ProgramEqEffect;
-pub use self::sound::*;
+pub(crate) use self::settings::ProgramEqEffect;
+pub(crate) use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
-use crate::constants::spec;
-use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, FULL_PERCENT};
+use crate::effects::knobs::Knob;
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The place the bandwidth starts on, its middle.
 const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
 
-pub static LOW_FREQ: SettingDeclaration<Step> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_BOOST: SettingDeclaration<Whole> =
-    keys::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0).short(text::MSG_BOOST_SHOWN);
-pub static LOW_ATTEN: SettingDeclaration<Whole> =
-    keys::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0).short(text::MSG_ATTEN_SHOWN);
-pub static HIGH_FREQ: SettingDeclaration<Step> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_BOOST: SettingDeclaration<Whole> =
-    keys::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
+pub(crate) static LOW_FREQ: Setting<ListedNumberKind> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static LOW_BOOST: Setting<WholeKind> =
+    declared::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);
-pub static BANDWIDTH: SettingDeclaration<Whole> =
-    keys::percent(constants::BANDWIDTH, text::MSG_BANDWIDTH_LABEL, BANDWIDTH_MIDDLE)
-        .short(text::MSG_BANDWIDTH_SHOWN);
-pub static HIGH_ATTEN: SettingDeclaration<Whole> =
-    keys::percent(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, 0)
+pub(crate) static LOW_ATTEN: Setting<WholeKind> =
+    declared::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0)
         .short(text::MSG_ATTEN_SHOWN);
-pub static SHELF: SettingDeclaration<Step> =
+pub(crate) static HIGH_FREQ: Setting<ListedNumberKind> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static HIGH_BOOST: Setting<WholeKind> =
+    declared::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
+        .short(text::MSG_BOOST_SHOWN);
+pub(crate) static BANDWIDTH: Setting<WholeKind> =
+    declared::percent(constants::BANDWIDTH, text::MSG_BANDWIDTH_LABEL, BANDWIDTH_MIDDLE)
+        .short(text::MSG_BANDWIDTH_SHOWN);
+pub(crate) static HIGH_ATTEN: Setting<WholeKind> =
+    declared::percent(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, 0)
+        .short(text::MSG_ATTEN_SHOWN);
+pub(crate) static SHELF: Setting<ListedNumberKind> =
     SHELF_STEPS.key(constants::SHELF, text::MSG_SHELF_LABEL).short(text::MSG_SHELF_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
+pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: Entry = Entry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers {
+    offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            spec::BLOCK_LOW_FREQ,
-            spec::BLOCK_LOW_BOOST,
-            spec::BLOCK_LOW_ATTEN,
-            spec::BLOCK_HIGH_FREQ,
-            spec::BLOCK_HIGH_BOOST,
-            spec::BLOCK_BANDWIDTH,
-            spec::BLOCK_HIGH_ATTEN,
-            spec::BLOCK_SHELF,
+            Knob::LowFreq.offer(),
+            Knob::LowBoost.offer(),
+            Knob::LowAtten.offer(),
+            Knob::HighFreq.offer(),
+            Knob::HighBoost.offer(),
+            Knob::Bandwidth.offer(),
+            Knob::HighAtten.offer(),
+            Knob::Shelf.offer(),
         ],
     },
     mix: Some(&MIX),
-    editor: Editor::of::<ProgramEqEffect>(),
+    editor: SavedObjectAccess::of::<ProgramEqEffect>(),
     compiled,
-    names: ProgramEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::ProgramEq(Box::new(ProgramEq::compiled(&ProgramEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::ProgramEq(Box::new(ProgramEq::compiled(
+        &ProgramEqEffect::from_data(data),
+        rate,
+    )))
 }

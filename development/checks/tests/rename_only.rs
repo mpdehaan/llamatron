@@ -8,15 +8,15 @@ use llamatron_checks::rename_only::is_rename_only;
 
 /// The samples, each a function before a change and after it: getters renamed with a line break moved, a number and
 /// a text changed, and the logic changed.
-const RENAMED: Sample = Sample {
+const RENAMED: RenameSample = RenameSample {
     before: "tests/data/rename_only_renamed_before.rs",
     after: "tests/data/rename_only_renamed_after.rs",
 };
-const VALUE_CHANGED: Sample = Sample {
+const VALUE_CHANGED: RenameSample = RenameSample {
     before: "tests/data/rename_only_value_before.rs",
     after: "tests/data/rename_only_value_after.rs",
 };
-const LOGIC_CHANGED: Sample = Sample {
+const LOGIC_CHANGED: RenameSample = RenameSample {
     before: "tests/data/rename_only_logic_before.rs",
     after: "tests/data/rename_only_logic_after.rs",
 };
@@ -24,7 +24,7 @@ const LOGIC_CHANGED: Sample = Sample {
 const SAMPLE_READS: &str = "the sample reads";
 
 /// A sample's two files, by their paths in the crate.
-struct Sample {
+struct RenameSample {
     before: &'static str,
     after: &'static str,
 }
@@ -37,7 +37,7 @@ fn file_lines(file: &str) -> std::io::Result<Vec<String>> {
 }
 
 /// Whether a sample's change, from its file before to its file after, only renames.
-fn sample_is_rename_only(sample: &Sample) -> std::io::Result<bool> {
+fn sample_is_rename_only(sample: &RenameSample) -> std::io::Result<bool> {
     let before = file_lines(sample.before)?;
     let after = file_lines(sample.after)?;
     Ok(is_rename_only(&before, &after))

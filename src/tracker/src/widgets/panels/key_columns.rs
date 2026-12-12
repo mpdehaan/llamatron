@@ -6,15 +6,15 @@
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 
-pub struct KeyColumns<'a> {
-    pub keys: &'a [KeyItem],
-    pub columns: usize,
+pub(crate) struct KeyColumns<'a> {
+    pub(crate) keys: &'a [KeyItem],
+    pub(crate) columns: usize,
 }
 
 impl KeyColumns<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let rows = self.keys.len().div_ceil(self.columns);
         let column_width = width / self.columns;
         (0..rows).map(|row| self.row_line(row, rows, column_width)).collect()
@@ -33,11 +33,11 @@ impl KeyColumns<'_> {
 
 fn key_cell(item: &KeyItem, width: usize) -> Text {
     let mut cell = Text::default();
-    cell.append(&format!("{SPACE}{}{SPACE}", item.label), style_of(Role::Key));
-    cell.append(&format!("{SPACE}{}", item.what), style_of(Role::Plain));
+    cell.append(&format!("{SPACE}{}{SPACE}", item.label), style_of(TextRole::Key));
+    cell.append(&format!("{SPACE}{}", item.what), style_of(TextRole::Plain));
     let mut cell = cell.slice(0, width.min(cell.cell_len()));
     let padding = width.saturating_sub(cell.cell_len());
-    cell.append(&SPACE.repeat(padding), style_of(Role::Plain));
+    cell.append(&SPACE.repeat(padding), style_of(TextRole::Plain));
     cell
 }
 

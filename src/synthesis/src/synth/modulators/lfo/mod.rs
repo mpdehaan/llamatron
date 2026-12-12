@@ -6,121 +6,85 @@
 //! Restart says.
 
 mod settings;
+pub(crate) mod text;
 
-pub use self::settings::LfoModulator;
-use super::{constants, text, ON};
-use crate::constants::file_format::{LFO_RESTARTS, LFO_SHAPES};
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
+use llamatron_core::editing::kinds::listed_word::ListedWordKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+use llamatron_strings::text::fill;
+
+pub(crate) use self::settings::LfoModulator;
+use super::{constants, text as shared, LfoRestart};
 use crate::constants::spec;
-use crate::synth::constants::part_values;
-use crate::synth::speeds as speed;
-use crate::{Condition, Control, Layout, LayoutItem, Offers, Part, Preset, Read, Setting};
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
+use crate::synth::{speeds as speed, text as synth_text};
+use crate::{declared, MatrixOffers, Part, Unit};
 
-pub static SHAPE: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SHAPE),
-    ..Setting::new(
-        spec::SHAPE,
-        text::MSG_SHAPE,
-        Control::choice(LFO_SHAPES, &text::MSG_SHAPE_NAMES),
-        Preset::Text(spec::SINE),
-    )
-};
-pub static SYNC: Setting =
-    Setting { shown: Some(text::MSG_SHORT_SYNC), ..Setting::off(spec::SYNC, text::MSG_SYNC) };
-pub static SPEED: Setting = Setting {
-    shown: Some(text::MSG_SHORT_SPEED),
-    ..Setting::new(
-        spec::SPEED,
-        text::MSG_SPEED,
-        Control::choice(speed::SPEED_NAMES, &text::MSG_SPEED_NAMES),
-        Preset::Text(speed::DEFAULT_SPEED),
-    )
-};
-pub static DIVISION: Setting = Setting {
-    shown: Some(text::MSG_SHORT_RATE),
-    ..Setting::new(
-        spec::DIVISION,
-        text::MSG_DIVISION,
-        Control::choice(speed::DIVISIONS, &text::MSG_DIVISION_NAMES),
-        Preset::Text(speed::DEFAULT_DIVISION),
-    )
-};
-pub static RATE: Setting = Setting {
-    shown: Some(text::MSG_SHORT_RATE),
-    ..Setting::new(
-        spec::RATE_PERCENT,
-        text::MSG_RATE,
-        Control::Rate { speed: spec::SPEED },
-        Preset::Whole(DEFAULT_RATE_PERCENT),
-    )
-};
-pub static RATIO: Setting = Setting {
-    shown: Some(text::MSG_SHORT_RATE),
-    ..Setting::new(
-        spec::RATIO,
-        text::MSG_RATIO,
-        Control::choice(speed::RATIOS, &text::MSG_RATIO_NAMES),
-        Preset::Text(speed::DEFAULT_RATIO),
-    )
-};
-pub static KEY: Setting =
-    Setting { shown: Some(text::MSG_SHORT_KEY), ..Setting::off(spec::KEY, text::MSG_KEY) };
-pub static FADE_IN: Setting = Setting {
-    shown: Some(text::MSG_SHORT_FADE_IN),
-    read: Read::Seconds,
-    ..Setting::new(
-        spec::FADE_IN,
-        text::MSG_FADE_IN,
-        Control::TimeOrOff { highest: 10_000, off: text::MSG_FADE_IN_OFF },
-        Preset::Whole(0),
-    )
-};
-pub static RESTART: Setting = Setting {
-    shown: Some(text::MSG_SHORT_RESTART),
-    ..Setting::new(
-        spec::RESTART,
-        text::MSG_RESTART,
-        Control::choice(LFO_RESTARTS, &text::MSG_RESTART_NAMES),
-        Preset::Text(spec::ON_PLAY),
-    )
-};
-/// A new LFO's Rate, in percent across its Speed's span.
-const DEFAULT_RATE_PERCENT: i64 = 74;
+/// The longest an LFO fades in, in milliseconds.
+const LONGEST_FADE_IN: i64 = 10_000;
 
-/// Free, the LFO runs at a Speed; synced, at a division of the beat.
-const FREE: Condition = Condition::Off(spec::SYNC);
-const SYNCED: Condition = Condition::On(spec::SYNC);
-/// At audio rate a free LFO may follow the key, running at a ratio to the note in place of its Rate.
-const AT_AUDIO_RATE: Condition = Condition::Is(spec::SPEED, part_values::VERY_HIGH);
-const FOLLOWS_THE_KEY: Condition = Condition::All(&[FREE, AT_AUDIO_RATE, Condition::On(spec::KEY)]);
-const AT_ITS_RATE: Condition = Condition::All(&[
-    FREE,
-    Condition::Any(&[
-        Condition::IsNot(spec::SPEED, part_values::VERY_HIGH),
-        Condition::Off(spec::KEY),
-    ]),
-]);
+pub(crate) static SHAPE: Setting<ListedWordKind> =
+    Setting::new(spec::SHAPE, text::MSG_SHAPE, ListedWordKind::built(super::shape_names))
+        .short(synth_text::MSG_SHORT_SHAPE);
+pub(crate) static SYNC: Setting<FlagKind> =
+    Setting::new(spec::SYNC, text::MSG_SYNC, FlagKind).short(text::MSG_SHORT_SYNC);
+pub(crate) static SPEED: Setting<ChoiceKind<speed::LfoSpeed>> =
+    Setting::new(spec::SPEED, text::MSG_SPEED, ChoiceKind::named(shared::MSG_SPEED_NAMES))
+        .defaulting_to(speed::DEFAULT_SPEED)
+        .short(synth_text::MSG_SHORT_SPEED);
+/// The division of the beat a synced LFO's cycle lasts, in whole notes.
+pub(crate) static DIVISION: Setting<ListedRationalKind> = Setting::new(
+    spec::DIVISION,
+    text::MSG_DIVISION,
+    ListedRationalKind::read_by(
+        ListedWordKind::named(shared::MSG_DIVISION_NAMES),
+        speed::division_of,
+    ),
+)
+.defaulting_to(speed::DEFAULT_DIVISION)
+.short(synth_text::MSG_SHORT_RATE);
+/// The Rate, in percent across its Speed's span, shown with the hertz it gives there.
+pub(crate) static RATE: Setting<WholeKind> =
+    declared::lfo_rate(spec::RATE_PERCENT, shared::MSG_RATE).short(synth_text::MSG_SHORT_RATE);
+/// A Key LFO's rate as a ratio to the note's frequency.
+pub(crate) static RATIO: Setting<ListedRationalKind> = Setting::new(
+    spec::RATIO,
+    shared::MSG_RATIO,
+    ListedRationalKind::read_by(ListedWordKind::as_written(speed::RATIOS), speed::ratio_of),
+)
+.defaulting_to(speed::DEFAULT_RATIO)
+.short(synth_text::MSG_SHORT_RATE);
+pub(crate) static KEY: Setting<FlagKind> =
+    Setting::new(spec::KEY, shared::MSG_KEY, FlagKind).short(text::MSG_SHORT_KEY);
+/// How long its depth takes to rise after a note, in milliseconds, none shown as off.
+pub(crate) static FADE_IN: Setting<WholeKind> =
+    declared::milliseconds(spec::FADE_IN, text::MSG_FADE_IN, (0, LONGEST_FADE_IN))
+        .shown_as(
+            Format::filled(Unit::Milliseconds.template(), fill::NUMBER)
+                .with_zero(Some(text::MSG_FADE_IN_OFF)),
+        )
+        .short(text::MSG_SHORT_FADE_IN);
+pub(crate) static RESTART: Setting<ChoiceKind<LfoRestart>> =
+    Setting::new(spec::RESTART, text::MSG_RESTART, ChoiceKind::named(text::MSG_RESTART_NAMES))
+        .defaulting_to(LfoRestart::OnPlay)
+        .short(text::MSG_SHORT_RESTART);
 
-pub static LFO: Part = Part {
+pub(crate) static LFO: Part = Part {
     name: spec::LFO,
     shown_name: text::MSG_LFO_NAME,
-    settings: &[&SHAPE, &SYNC, &SPEED, &DIVISION, &RATE, &RATIO, &KEY, &FADE_IN, &RESTART, &ON],
-    layout: Layout::Items(&[
-        LayoutItem::Setting(&SHAPE),
-        LayoutItem::Setting(&SYNC),
-        LayoutItem::When(FREE, &SPEED),
-        // The Rate's place holds a length of the beat when synced, a ratio to the note when following the key, and
-        // a Rate across the Speed otherwise.
-        LayoutItem::When(SYNCED, &DIVISION),
-        LayoutItem::When(AT_ITS_RATE, &RATE),
-        LayoutItem::When(FOLLOWS_THE_KEY, &RATIO),
-        LayoutItem::When(Condition::All(&[FREE, AT_AUDIO_RATE]), &KEY),
-        LayoutItem::Setting(&FADE_IN),
-        LayoutItem::Setting(&RESTART),
-        // The switch stands last, under the settings it turns on.
-        LayoutItem::Setting(&ON),
-    ]),
-    starts_on: &[],
     // The LFO's value to read, and its rate to move.
-    offers: Offers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
+    offers: MatrixOffers {
+        sources: &[SourceOffer::new(constants::SLOT_ITSELF, text::MSG_SLOT_ITSELF, Source::Lfo(0))],
+        destinations: &[DestinationOffer::new(
+            constants::RATE,
+            text::MSG_RATE_OFFER,
+            Destination::Rate(0),
+        )],
+    },
     unhooks: &[],
 };

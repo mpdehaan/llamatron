@@ -5,12 +5,14 @@
 //! kind's default is left out, and a setting another kind shares by name keeps its own kind's meaning.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::SetlistSetting;
-use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::SetlistWords;
+use llamatron_model::objects::choices::musician::NoteLength;
+use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators::{
     ARP, AS_WRITTEN, MUSICIAN, ORDER,
 };
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::generators::musician::NOTES;
 use llamatron_model::objects::generators::GeneratorSettings;
 
 /// Whether saved settings write a setting by its name in the file.
@@ -21,18 +23,18 @@ fn writes(settings: &GeneratorSettings, name: &str) -> bool {
 #[test]
 fn an_arps_order_at_its_default_is_left_out_and_any_other_is_written() {
     let mut arp = GeneratorSettings::of_kind(ARP).expect("an Arp");
-    arp.set_order(Some(ArpOrder::Up)).expect("the order");
+    arp.set(&arp::ORDER, Some(ArpOrder::Up)).expect("the order");
     assert!(!writes(&arp, ORDER));
-    assert_eq!(arp.order(), ArpOrder::Up);
-    arp.set_order(Some(ArpOrder::Down)).expect("another order");
+    assert_eq!(arp.get(&arp::ORDER), ArpOrder::Up);
+    arp.set(&arp::ORDER, Some(ArpOrder::Down)).expect("another order");
     assert!(writes(&arp, ORDER));
 }
 
 #[test]
 fn a_musicians_notes_written_as_the_phrasings_default_are_still_written() {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician.set_notes(Some(AS_WRITTEN.to_string())).expect("as written");
+    musician.set(&NOTES, Some(NoteLength::AsWritten)).expect("as written");
     let saved = musician.to_data();
-    let notes = saved.get(SetlistSetting::NOTES).map(Data::as_written);
+    let notes = saved.get(SetlistWords::NOTES).map(Data::as_written);
     assert_eq!(notes.as_deref(), Some(AS_WRITTEN));
 }

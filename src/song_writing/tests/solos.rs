@@ -9,7 +9,8 @@
 
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
-use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::solo::SoloStyle;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -34,15 +35,17 @@ fn solos() -> Vec<(Chart, Section)> {
     let mut found = Vec::new();
     for subgenre in SUBGENRES {
         for seed in SEEDS {
-            let chart = Chart::write(&Choices::new(subgenre, seed));
+            let chart = Chart::write(&WizardChoices::new(subgenre, seed));
             let solos: Vec<Section> = chart
                 .sections
                 .iter()
-                .filter(|section| section.part == Part::Solo)
+                .filter(|section| section.part == SectionKind::Solo)
                 .cloned()
                 .collect();
             found.extend(
-                solos.into_iter().map(|solo| (Chart::write(&Choices::new(subgenre, seed)), solo)),
+                solos
+                    .into_iter()
+                    .map(|solo| (Chart::write(&WizardChoices::new(subgenre, seed)), solo)),
             );
         }
     }

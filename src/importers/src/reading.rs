@@ -28,59 +28,59 @@ const TWO_DATA_BYTES: usize = 2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PartNote {
     pub start: Rational,
-    pub end: Rational,
+    pub(crate) end: Rational,
     pub pitch: i64,
     pub velocity: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HeardControl {
-    pub time: Rational,
-    pub number: i64,
-    pub value: i64,
+    pub(crate) time: Rational,
+    pub(crate) number: i64,
+    pub(crate) value: i64,
 }
 
 #[derive(Clone, Debug)]
 pub struct MidiPart {
     pub name: String,
-    pub channel: i64,
+    pub(crate) channel: i64,
     pub notes: Vec<PartNote>,
-    pub controls: Vec<HeardControl>,
-    pub program: Option<i64>,
+    pub(crate) controls: Vec<HeardControl>,
+    pub(crate) program: Option<i64>,
 }
 
 impl MidiPart {
-    pub fn is_drums(&self) -> bool {
+    pub(crate) fn is_drums(&self) -> bool {
         self.channel == i64::from(DRUM_CHANNEL)
     }
 }
 
 /// Something the file sets from a time on.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Change<T> {
-    pub time: Rational,
-    pub value: T,
+pub(crate) struct TimedFileChange<T> {
+    pub(crate) time: Rational,
+    pub(crate) value: T,
 }
 
 #[derive(Clone, Debug)]
 pub struct MidiContents {
     pub parts: Vec<MidiPart>,
-    pub tempos: Vec<Change<i64>>,
-    pub time_signatures: Vec<Change<(i64, i64)>>,
-    pub keys: Vec<Change<String>>,
-    pub unended: i64,
-    pub left_out: i64,
-    pub controls_without_notes: i64,
+    pub(crate) tempos: Vec<TimedFileChange<i64>>,
+    pub(crate) time_signatures: Vec<TimedFileChange<(i64, i64)>>,
+    pub(crate) keys: Vec<TimedFileChange<String>>,
+    pub(crate) unended: i64,
+    pub(crate) left_out: i64,
+    pub(crate) controls_without_notes: i64,
 }
 
 impl MidiContents {
-    pub fn note_count(&self) -> usize {
+    pub(crate) fn note_count(&self) -> usize {
         self.parts.iter().map(|part| part.notes.len()).sum()
     }
 }
 
 /// The notes a channel and pitch has started and not yet ended, each its start and velocity.
-type Held = ((i64, i64), Vec<(Rational, i64)>);
+type OpenNotes = ((i64, i64), Vec<(Rational, i64)>);
 
 /// A message as the reader takes it from a track.
 enum Message {
@@ -98,7 +98,7 @@ enum Message {
 
 /// What is wrong with a file that is no MIDI file this reads.
 #[derive(Debug)]
-pub struct NotMidi(pub String);
+pub struct MidiFileError(pub String);
 
 struct Bytes<'b> {
     data: &'b [u8],
@@ -106,33 +106,33 @@ struct Bytes<'b> {
 }
 
 impl Bytes<'_> {
-    fn byte(&mut self) -> Result<u8, NotMidi> {
+    fn byte(&mut self) -> Result<u8, MidiFileError> {
         let byte = *self
             .data
             .get(self.place)
-            .ok_or_else(|| NotMidi(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
+            .ok_or_else(|| MidiFileError(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
         self.place += 1;
         Ok(byte)
     }
 
-    fn take(&mut self, count: usize) -> Result<&[u8], NotMidi> {
+    fn take(&mut self, count: usize) -> Result<&[u8], MidiFileError> {
         let end = self.place + count;
         let taken = self
             .data
             .get(self.place..end)
-            .ok_or_else(|| NotMidi(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
+            .ok_or_else(|| MidiFileError(errors::ERR_MIDI_FILE_ENDS_EARLY.to_string()))?;
         self.place = end;
         Ok(taken)
     }
 
     /// A chunk's length, its four bytes big-endian.
-    fn chunk_length(&mut self) -> Result<usize, NotMidi> {
+    fn chunk_length(&mut self) -> Result<usize, MidiFileError> {
         let mut length = [0; midi_file::CHUNK_LENGTH_BYTES];
         length.copy_from_slice(self.take(midi_file::CHUNK_LENGTH_BYTES)?);
         Ok(u32::from_be_bytes(length) as usize)
     }
 
-    fn variable(&mut self) -> Result<u64, NotMidi> {
+    fn variable(&mut self) -> Result<u64, MidiFileError> {
         let mut value = 0u64;
         loop {
             let byte = self.byte()?;
@@ -161,7 +161,7 @@ fn key_name(sharps: i8, minor: u8) -> String {
 }
 
 /// A track's messages, each with the ticks since the one before.
-fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
+fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, MidiFileError> {
     let mut bytes = Bytes { data, place: 0 };
     let mut messages = Vec::new();
     let mut running: Option<u8> = None;
@@ -170,7 +170,7 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
         let mut status = bytes.byte()?;
         if status < STATUS_BIT {
             status = running
-                .ok_or_else(|| NotMidi(errors::ERR_MIDI_RUNNING_STATUS_ALONE.to_string()))?;
+                .ok_or_else(|| MidiFileError(errors::ERR_MIDI_RUNNING_STATUS_ALONE.to_string()))?;
             bytes.place -= 1;
         }
         let clip = |byte: u8| (byte.min(DATA_TOP)) as i64;
@@ -254,12 +254,15 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, NotMidi> {
 
 /// Changes in time order, none repeating the one before, starting at the song's start with the default where the file set
 /// nothing there.
-fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T) -> Vec<Change<T>> {
+fn from_the_start<T: Clone + PartialEq>(
+    mut changes: Vec<TimedFileChange<T>>,
+    default: T,
+) -> Vec<TimedFileChange<T>> {
     changes.sort_by_key(|change| change.time);
     if changes.first().is_none_or(|change| change.time != Rational::ZERO) {
-        changes.insert(0, Change { time: Rational::ZERO, value: default });
+        changes.insert(0, TimedFileChange { time: Rational::ZERO, value: default });
     }
-    let mut kept: Vec<Change<T>> = Vec::new();
+    let mut kept: Vec<TimedFileChange<T>> = Vec::new();
     for change in changes {
         match kept.last_mut() {
             Some(last) if last.time == change.time => *last = change,
@@ -272,7 +275,7 @@ fn from_the_start<T: Clone + PartialEq>(mut changes: Vec<Change<T>>, default: T)
 
 /// End every note still held at a track's end, each a note to the end where it started before it; how many there were.
 fn end_held_notes(
-    held: &[Held],
+    held: &[OpenNotes],
     end: Rational,
     notes_by_channel: &mut Vec<(i64, Vec<PartNote>)>,
 ) -> i64 {
@@ -309,10 +312,10 @@ fn parts_of_track(
 }
 
 /// What a MIDI file's bytes hold: a part for each channel of each track that plays notes.
-pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
+pub fn read_midi(data: &[u8]) -> Result<MidiContents, MidiFileError> {
     let mut bytes = Bytes { data, place: 0 };
     if bytes.take(midi_file::CHUNK_ID_BYTES)? != midi_file::HEADER_CHUNK {
-        return Err(NotMidi(errors::ERR_MIDI_HEADER_NOT_FOUND.to_string()));
+        return Err(MidiFileError(errors::ERR_MIDI_HEADER_NOT_FOUND.to_string()));
     }
     let length = bytes.chunk_length()?;
     let header = bytes.take(length)?.to_vec();
@@ -348,8 +351,8 @@ pub fn read_midi(data: &[u8]) -> Result<MidiContents, NotMidi> {
             part.program = lookup(&programs_in_file, &part.channel).copied();
         }
     }
-    contents.keys.sort_by_key(|change: &Change<String>| change.time);
-    contents.tempos = from_the_start(contents.tempos, midi_file::DEFAULT_TEMPO);
+    contents.keys.sort_by_key(|change: &TimedFileChange<String>| change.time);
+    contents.tempos = from_the_start(contents.tempos, midi_file::STARTING_TEMPO);
     contents.time_signatures = from_the_start(contents.time_signatures, (COMMON_TIME, COMMON_TIME));
     Ok(contents)
 }
@@ -369,11 +372,11 @@ fn read_track(
     chunk: &[u8],
     whole_notes: &dyn Fn(u64) -> Rational,
     reading: &mut FileReading,
-) -> Result<(), NotMidi> {
+) -> Result<(), MidiFileError> {
     let FileReading { contents, programs: programs_in_file, next_number: numbered } = reading;
     let mut tick = 0u64;
     let mut track_name: Option<String> = None;
-    let mut held: Vec<Held> = Vec::new();
+    let mut held: Vec<OpenNotes> = Vec::new();
     let mut notes_by_channel: Vec<(i64, Vec<PartNote>)> = Vec::new();
     let mut controls_by_channel: Vec<(i64, Vec<HeardControl>)> = Vec::new();
     let mut programs: Vec<(i64, i64)> = Vec::new();
@@ -385,11 +388,11 @@ fn read_track(
                 track_name =
                     Some(text.trim_matches(|character| " \t:".contains(character)).to_string());
             }
-            Message::Tempo(tempo) => contents.tempos.push(Change { time, value: tempo }),
+            Message::Tempo(tempo) => contents.tempos.push(TimedFileChange { time, value: tempo }),
             Message::TimeSignature(beats, unit) => {
-                contents.time_signatures.push(Change { time, value: (beats, unit) });
+                contents.time_signatures.push(TimedFileChange { time, value: (beats, unit) });
             }
-            Message::Key(key) => contents.keys.push(Change { time, value: key }),
+            Message::Key(key) => contents.keys.push(TimedFileChange { time, value: key }),
             Message::LeftOut => contents.left_out += 1,
             Message::Program(channel, program) => {
                 put_first(&mut programs, channel, program);
@@ -436,7 +439,7 @@ fn read_track(
 }
 
 /// What a list of changes in time order sets at a time: the last change at or before it.
-pub fn value_at<T: Clone>(changes: &[Change<T>], time: Rational) -> T {
+pub(crate) fn value_at<T: Clone>(changes: &[TimedFileChange<T>], time: Rational) -> T {
     let mut value = changes[0].value.clone();
     for change in changes {
         if change.time > time {

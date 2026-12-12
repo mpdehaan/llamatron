@@ -13,7 +13,7 @@ use llamatron_model::objects::song::Song;
 use llamatron_strings::{cli, errors};
 
 use crate::document::Document;
-use crate::main::launch::Launch;
+use crate::main::launch::StartupOptions;
 use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
@@ -45,7 +45,7 @@ struct TakeRoutes {
 impl TakeRoutes {
     /// The routes a launch names for a song, out of the first port whose name holds `--midi-port`'s text: each track on
     /// a channel of its own in the song's order unless `--track-assign` lists them; None where the launch names no port.
-    fn of_launch(launch: &Launch, song: &Song) -> Result<Option<TakeRoutes>, String> {
+    fn of_launch(launch: &StartupOptions, song: &Song) -> Result<Option<TakeRoutes>, String> {
         let Some(text) = &launch.midi_port else {
             return match launch.track_assign {
                 Some(_) => Err(errors::ERR_ROUTES_NEED_PORT.to_string()),
@@ -69,9 +69,10 @@ impl TakeRoutes {
         for (track, channel) in names.into_iter().zip(&self.channels) {
             let instrument =
                 Instrument::through_port(&self.port, *channel).map_err(Refusal::into_message)?;
-            if let Some(own) = song.own_instrument_mut(&track) {
+            song.change_instrument(&track, |own| {
                 *own = instrument;
-            }
+                Ok(())
+            })?;
             routed.push(RoutedTrack { track, channel: *channel });
         }
         Ok(routed)
@@ -125,9 +126,9 @@ fn port_holding(text: &str) -> Result<String, String> {
 
 /// Reroute a document's song for the take a launch names, for the take alone, handing back the lines that say which
 /// port it plays out of and which channel each track plays on; nothing where the launch names no port.
-pub fn reroute_take(
+pub(crate) fn reroute_take(
     document: &mut Document,
-    launch: &Launch,
+    launch: &StartupOptions,
 ) -> Result<Option<Vec<String>>, String> {
     let Some(routes) = TakeRoutes::of_launch(launch, document.song())? else {
         return Ok(None);
@@ -141,7 +142,7 @@ pub fn reroute_take(
 
 /// The lines `--list-routes` prints for the set at a path: the port the take a launch names plays out of, and which
 /// channel each track plays on; refused where the launch names no port, or the take would be refused.
-pub fn route_lines(path: &Path, launch: &Launch) -> Result<Vec<String>, String> {
+pub fn route_lines(path: &Path, launch: &StartupOptions) -> Result<Vec<String>, String> {
     let mut document = Document::open_with_note(path)?.document;
     let lines = reroute_take(&mut document, launch)?;
     lines.ok_or_else(|| errors::ERR_ROUTES_NEED_PORT.to_string())
@@ -149,6 +150,8 @@ pub fn route_lines(path: &Path, launch: &Launch) -> Result<Vec<String>, String> 
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_model::objects::instrument::{CHANNEL, DEVICE};
     use llamatron_model::objects::setlist::Setlist;
 
     use super::*;
@@ -194,7 +197,7 @@ mod tests {
         assert!(routed.is_ok(), "{routed:?}");
         for (track, channel) in [(BASS, BASS_CHANNEL), (LEAD, LEAD_CHANNEL)] {
             let instrument = song.track_instrument(track).expect("the track's instrument");
-            let played = (instrument.device(), instrument.channel());
+            let played = (instrument.own(&DEVICE), instrument.own(&CHANNEL));
             assert_eq!(played, (Some(PORT.to_string()), Some(channel)), "{track}");
         }
     }

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the Chord dialog.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::named_choice::shown_name_or_word;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{messages, shown};
 
@@ -19,7 +19,7 @@ use crate::music::chord_text::in_title_case;
 use crate::page_core::page::Keyed;
 use crate::prelude::*;
 use crate::screen::drawing::{
-    cursor_mark, cursor_text, fit, marked_row, Style, PICKED_MARK, SELECTED_MARK,
+    cursor_mark, cursor_text, fit, marked_row, Styles, PICKED_MARK, SELECTED_MARK,
 };
 use crate::screen::text::cell_width;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
@@ -70,11 +70,14 @@ impl ChordDialog {
             QUALITY_LIST => self.options.quality_names[index].clone(),
             INVERSION_LIST => self.options.inversions[index]
                 .map_or(marks::MSG_NONE_SHOWN.to_string(), |inversion| inversion.to_string()),
-            DOUBLE_LIST => self.doublings[index]
-                .as_deref()
-                .map_or(marks::MSG_NONE_SHOWN.to_string(), |doubling| {
-                    shown_name_or_word::<NoteDoubling>(doubling).to_string()
-                }),
+            DOUBLE_LIST => self.doublings[index].as_deref().map_or(
+                marks::MSG_NONE_SHOWN.to_string(),
+                |doubling| {
+                    NoteDoubling::from_word(doubling)
+                        .map_or(doubling, |value| value.shown_name())
+                        .to_string()
+                },
+            ),
             TENSION_LIST => {
                 let tension = TENSIONS[index].0;
                 let mark = if self.picked.iter().any(|each| each == tension) {
@@ -106,15 +109,15 @@ impl ChordDialog {
         let text = self.row_text(list, index);
         if index != self.chosen_rows[list] {
             let away = false;
-            return marked_row(away, &text, width, Style::PLAIN);
+            return marked_row(away, &text, width, Styles::PLAIN);
         }
         let (mark, style) = if list == self.list {
-            (SELECTED_MARK, Style::CURSOR_HERE)
+            (SELECTED_MARK, Styles::CURSOR_HERE)
         } else {
-            (PICKED_MARK, Style::CURSOR)
+            (PICKED_MARK, Styles::CURSOR)
         };
         let mut line = Text::default();
-        line.append(mark, Style::CURSOR);
+        line.append(mark, Styles::CURSOR);
         line.append(&fit(&text, width.saturating_sub(cell_width(mark))), style);
         line
     }
@@ -123,19 +126,19 @@ impl ChordDialog {
         let mut line = Text::default();
         for (index, list) in self.lists.iter().enumerate() {
             let heading = match *list {
-                QUALITY_LIST => labels::Column::SELECT_QUALITY,
-                INVERSION_LIST => labels::Column::INVERSION,
-                DOUBLE_LIST => labels::Column::DOUBLE,
-                TENSION_LIST => labels::Column::TENSIONS,
-                _ => labels::Column::BORROW_SCALE,
+                QUALITY_LIST => labels::ColumnHeadings::SELECT_QUALITY,
+                INVERSION_LIST => labels::ColumnHeadings::INVERSION,
+                DOUBLE_LIST => labels::ColumnHeadings::DOUBLE,
+                TENSION_LIST => labels::ColumnHeadings::TENSIONS,
+                _ => labels::ColumnHeadings::BORROW_SCALE,
             };
             let text = fit(
                 &format!("{}{heading}", " ".repeat(cell_width(cursor_mark(false)))),
                 LIST_WIDTHS[*list],
             );
-            line.append(&text, if *list == self.list { Style::BOLD } else { Style::DIM });
+            line.append(&text, if *list == self.list { Styles::BOLD } else { Styles::DIM });
             if index < self.lists.len() - 1 {
-                line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
+                line.append(&" ".repeat(LIST_GAP), Styles::PLAIN);
             }
         }
         line
@@ -157,7 +160,7 @@ impl ChordDialog {
             .map(|list| Legend { keys: &self.list_keys(*list) }.lines(width).len())
             .max()
             .unwrap_or(0);
-        pad_to_height(Legend { keys: &self.list_keys(self.list) }.lines(width), most)
+        Legend { keys: &self.list_keys(self.list) }.padded_lines(width, most)
     }
 
     pub(super) fn preferred_width(&self) -> usize {
@@ -216,7 +219,7 @@ impl ChordDialog {
             for (index, column) in columns.iter().enumerate() {
                 line.append_text(&column[row]);
                 if index < columns.len() - 1 {
-                    line.append(&" ".repeat(LIST_GAP), Style::PLAIN);
+                    line.append(&" ".repeat(LIST_GAP), Styles::PLAIN);
                 }
             }
             lines.push(line);
@@ -232,14 +235,14 @@ impl ChordDialog {
         let mut lines = vec![
             Text::styled(
                 &named(marks::MSG_FLYOUT_TITLE, &[(fill::NAME, name.into())]),
-                Style::BOLD,
+                Styles::BOLD,
             ),
             Text::default(),
         ];
         for (index, kind) in kinds.iter().enumerate() {
             let here = index == self.flyout_row;
             let mut line = cursor_text(here);
-            line.append(&scale_type_name(kind), if here { Style::BOLD } else { Style::PLAIN });
+            line.append(&scale_type_name(kind), if here { Styles::BOLD } else { Styles::PLAIN });
             lines.push(line);
         }
         // Keeps the sentences level with those of the dialog under the flyout.

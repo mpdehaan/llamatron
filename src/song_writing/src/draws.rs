@@ -10,7 +10,7 @@ use crate::constants::wizard::{SourceWord, SEED_JOIN};
 
 /// A source a song draws from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Source {
+pub(crate) enum DrawSource {
     Tempo,
     Key,
     Scale,
@@ -36,57 +36,57 @@ pub enum Source {
     KeyChange,
 }
 
-impl Source {
+impl DrawSource {
     /// The word the source is seeded by.
     fn word(self) -> &'static str {
         match self {
-            Source::Tempo => SourceWord::TEMPO,
-            Source::Key => SourceWord::KEY,
-            Source::Scale => SourceWord::SCALE,
-            Source::Form => SourceWord::FORM,
-            Source::Kind => SourceWord::KIND,
-            Source::Riff => SourceWord::RIFF,
-            Source::VerseLoop => SourceWord::VERSE_LOOP,
-            Source::PreChorusLoop => SourceWord::PRE_CHORUS_LOOP,
-            Source::PreChorusChance => SourceWord::PRE_CHORUS_CHANCE,
-            Source::DrumDrop => SourceWord::DRUM_DROP,
-            Source::ChorusLoop => SourceWord::CHORUS_LOOP,
-            Source::BridgeLoop => SourceWord::BRIDGE_LOOP,
-            Source::PreChorusTune => SourceWord::PRE_CHORUS_TUNE,
-            Source::BridgeTune => SourceWord::BRIDGE_TUNE,
-            Source::SoloLine => SourceWord::SOLO_LINE,
-            Source::VerseReturns => SourceWord::VERSE_RETURNS,
-            Source::KeyChange => SourceWord::KEY_CHANGE,
-            Source::HookRhythm => SourceWord::HOOK_RHYTHM,
-            Source::HookPitches => SourceWord::HOOK_PITCHES,
-            Source::HookPick => SourceWord::HOOK_PICK,
-            Source::ChorusTune => SourceWord::CHORUS_TUNE,
-            Source::ChorusLines => SourceWord::CHORUS_LINES,
-            Source::VerseTune => SourceWord::VERSE_TUNE,
+            DrawSource::Tempo => SourceWord::TEMPO,
+            DrawSource::Key => SourceWord::KEY,
+            DrawSource::Scale => SourceWord::SCALE,
+            DrawSource::Form => SourceWord::FORM,
+            DrawSource::Kind => SourceWord::KIND,
+            DrawSource::Riff => SourceWord::RIFF,
+            DrawSource::VerseLoop => SourceWord::VERSE_LOOP,
+            DrawSource::PreChorusLoop => SourceWord::PRE_CHORUS_LOOP,
+            DrawSource::PreChorusChance => SourceWord::PRE_CHORUS_CHANCE,
+            DrawSource::DrumDrop => SourceWord::DRUM_DROP,
+            DrawSource::ChorusLoop => SourceWord::CHORUS_LOOP,
+            DrawSource::BridgeLoop => SourceWord::BRIDGE_LOOP,
+            DrawSource::PreChorusTune => SourceWord::PRE_CHORUS_TUNE,
+            DrawSource::BridgeTune => SourceWord::BRIDGE_TUNE,
+            DrawSource::SoloLine => SourceWord::SOLO_LINE,
+            DrawSource::VerseReturns => SourceWord::VERSE_RETURNS,
+            DrawSource::KeyChange => SourceWord::KEY_CHANGE,
+            DrawSource::HookRhythm => SourceWord::HOOK_RHYTHM,
+            DrawSource::HookPitches => SourceWord::HOOK_PITCHES,
+            DrawSource::HookPick => SourceWord::HOOK_PICK,
+            DrawSource::ChorusTune => SourceWord::CHORUS_TUNE,
+            DrawSource::ChorusLines => SourceWord::CHORUS_LINES,
+            DrawSource::VerseTune => SourceWord::VERSE_TUNE,
         }
     }
 }
 
 /// The song's seed, from which each source's generator is made.
 #[derive(Clone, Copy, Debug)]
-pub struct Draws {
+pub(crate) struct SeededPicks {
     seed: i64,
 }
 
-impl Draws {
-    pub fn new(seed: i64) -> Draws {
-        Draws { seed }
+impl SeededPicks {
+    pub(crate) fn new(seed: i64) -> SeededPicks {
+        SeededPicks { seed }
     }
 
     /// A generator for one source, the same for the same seed and source every time.
-    pub fn from(&self, source: Source) -> MersenneTwister {
+    pub(crate) fn from(&self, source: DrawSource) -> MersenneTwister {
         let text = [self.seed.to_string().as_str(), source.word()].join(SEED_JOIN);
         MersenneTwister::new(Seed::Text(&text))
     }
 
     /// A generator for one source in a take of its node: the first take is the source's own generator, and each later
     /// take another, the same for the same seed, source and take every time.
-    pub fn from_take(&self, source: Source, take: u32) -> MersenneTwister {
+    pub(crate) fn for_take(&self, source: DrawSource, take: u32) -> MersenneTwister {
         if take == 0 {
             return self.from(source);
         }

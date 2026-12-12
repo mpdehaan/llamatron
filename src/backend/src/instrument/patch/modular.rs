@@ -5,30 +5,30 @@
 //! the Mod Matrix an instrument's notes play through.
 
 use llamatron_synthesis::dsp::Random;
-use llamatron_synthesis::effects::knobs::KnobMoves;
-use llamatron_synthesis::synth::amp::{AmpPart, AmpState, Opening};
-use llamatron_synthesis::synth::envelopes::{EnvelopeMemory, EnvelopePart, ENVELOPE_COUNT};
-use llamatron_synthesis::synth::filters::{FilterMoves, FilterPart, FilterState};
-use llamatron_synthesis::synth::low_pass_gate::GatePart;
+use llamatron_synthesis::effects::knobs::KnobModulation;
+use llamatron_synthesis::synth::amp::{AmpLevel, AmpState, CompiledAmp};
+use llamatron_synthesis::synth::envelopes::{CompiledEnvelope, EnvelopeMemory, ENVELOPE_COUNT};
+use llamatron_synthesis::synth::filters::{CompiledFilter, FilterModulation, FilterState};
+use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::ModMatrix;
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
-use llamatron_synthesis::synth::oscillators::OscillatorPart;
+use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 
 use crate::instrument::patch::voice::GATE_COUNT;
 
 /// A voice of parts.
-pub struct Modular {
-    pub(super) oscillator: OscillatorPart,
-    pub(super) envelopes: [EnvelopePart; ENVELOPE_COUNT],
+pub(crate) struct PartsVoice {
+    pub(super) oscillator: CompiledOscillators,
+    pub(super) envelopes: [CompiledEnvelope; ENVELOPE_COUNT],
     pub(super) memory: [EnvelopeMemory; ENVELOPE_COUNT],
-    pub(super) filter: Option<FilterPart>,
+    pub(super) filter: Option<CompiledFilter>,
     /// A low-pass gate in the Filter's place, followed by the Amp, and one in the Amp's place, the voice's last stage.
-    pub(super) gates: [Option<GatePart>; GATE_COUNT],
+    pub(super) gates: [Option<CompiledGate>; GATE_COUNT],
     /// What each gate's own cell remembers of the notes before, as the envelopes' memories do.
     pub(super) gate_memory: [EnvelopeMemory; GATE_COUNT],
     /// The Amp the voice ends in, which Env 1 opens (amp.rs), unless a low-pass gate stands in its place.
-    pub(super) amp: AmpPart,
+    pub(super) amp: CompiledAmp,
     /// Whether the Amp acts once on everything the notes summed, after the shared filter, as a kit's does, each note
     /// then only scaled by its level; and the Amp's memory on each side there.
     pub(super) amp_on_whole: bool,
@@ -53,7 +53,7 @@ pub struct Modular {
     /// take for the chunk ahead, a Snail belonging to the whole instrument.
     pub(super) noted_weights: [[f64; WEIGHTED_COUNT]; LFO_COUNT],
     /// What the newest note's routes moved each effect block's knobs by at the end of its last chunk.
-    pub(super) noted_knobs: KnobMoves,
+    pub(super) noted_knobs: KnobModulation,
     /// The oscillators' own tuning in cents, an engine of one oscillator's Detune and Fine together.
     pub(super) tuning_cents: f64,
     pub(super) reads_env3: bool,
@@ -62,14 +62,14 @@ pub struct Modular {
     pub(super) random: Random,
 }
 
-impl Modular {
+impl PartsVoice {
     /// Filter a chunk that every note was summed into, where the notes share one filter.
     pub(super) fn filter_shared(&self, state: &mut FilterState, buffer: &mut [f32]) {
         let (Some(filter), false) = (&self.filter, self.own_filter) else {
             return;
         };
         for (place, sample) in buffer.iter_mut().enumerate() {
-            let moves = FilterMoves {
+            let moves = FilterModulation {
                 octaves: self.shared_octaves[place],
                 resonance: self.shared_resonance[place],
             };
@@ -80,7 +80,7 @@ impl Modular {
 
     /// A note through its Amp: on a kit, scaled only by its opening, the Amp's own sound acting on the whole kit.
     #[inline]
-    pub(super) fn voice_amp(&self, state: &mut AmpState, wave: f64, opening: Opening) -> f64 {
+    pub(super) fn voice_amp(&self, state: &mut AmpState, wave: f64, opening: AmpLevel) -> f64 {
         if self.amp_on_whole {
             return wave * opening.level * opening.moved;
         }
@@ -92,7 +92,7 @@ impl Modular {
         if !self.amp_on_whole {
             return;
         }
-        let open = Opening { level: 1.0, moved: 1.0 };
+        let open = AmpLevel { level: 1.0, moved: 1.0 };
         for sample in buffer.iter_mut() {
             *sample = self.amp.process(state, f64::from(*sample), open) as f32;
         }

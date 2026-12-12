@@ -4,10 +4,14 @@
 //! The SID chip's oscillator: its triangle, saw, pulse and noise through the chip's own converter, Ring and Sync from a
 //! second oscillator, each a switch of its own as on the chip, and its arpeggio.
 
-use super::settings::SidSettings;
+use llamatron_core::editing::described::HasSettings;
+
+use super::arpeggio::steps;
+use super::settings::SidOscillators;
+use super::{ARPEGGIO, INTERVAL, PULSE_WIDTH, RING_ON, SYNC_ON, WAVE};
 use crate::dsp::PERCENT;
 use crate::synth::oscillators::{
-    blep, frequency_of, read, tables, wrapped, OscillatorPart, OscillatorState, SampledNote,
+    blep, frequency_of, read, tables, wrapped, CompiledOscillators, OscillatorState, SampledNote,
     SidWave, FRAMES_PER_SECOND, MOST_STEP, NARROWEST, SID_NOISE_STEPS_PER_CYCLE, TABLE_SIZE,
     WIDEST,
 };
@@ -17,25 +21,29 @@ const HALF_CYCLE: f64 = 0.5;
 const FULL_JUMP: f64 = 2.0;
 
 /// The SID's oscillator from its settings, its pulse width a share of a cycle.
-pub fn compiled(settings: &SidSettings, rate: f64) -> OscillatorPart {
+pub(crate) fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillators {
     let (chip_saw, triangle) = tables::sid_wave_tables(rate);
-    OscillatorPart::Sid {
-        wave: settings.wave(),
+    CompiledOscillators::Sid {
+        wave: settings.get(&WAVE),
         chip_saw,
         triangle,
         noise: tables::sid_noise(),
-        pulse_width: settings.pulse_width() as f64 / PERCENT,
-        ring: settings.is_ring_on(),
-        sync: settings.is_sync_on(),
-        interval: settings.interval() as f64,
-        arpeggio: settings.arpeggio().iter().map(|step| *step as f64).collect(),
+        pulse_width: settings.get(&PULSE_WIDTH) as f64 / PERCENT,
+        ring: settings.get(&RING_ON),
+        sync: settings.get(&SYNC_ON),
+        interval: settings.get(&INTERVAL) as f64,
+        arpeggio: steps(&settings.get(&ARPEGGIO))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|step| step as f64)
+            .collect(),
     }
 }
 
-impl OscillatorPart {
+impl CompiledOscillators {
     pub(crate) fn sid_sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
         let SampledNote { pitch, seconds, moves, rate } = note;
-        let OscillatorPart::Sid {
+        let CompiledOscillators::Sid {
             wave,
             chip_saw,
             triangle,

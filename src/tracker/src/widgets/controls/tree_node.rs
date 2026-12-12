@@ -8,14 +8,12 @@
 use crate::prelude::*;
 use crate::screen::drawing::{fit, fit_aligned, Align, INDENT, PICKED_MARK, SELECTED_MARK, SPACE};
 use crate::screen::text::{cell_width, padded};
-use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 /// The cells every node of a tree takes, its cursor's mark included.
-pub const TREE_WIDTH: usize = 25;
+pub(crate) const TREE_WIDTH: usize = 25;
 /// The cells a node's name takes beside its figures, its count's cells, and the cells of its Energy bar.
 const NAME_CELLS: usize = 11;
 const COUNT_CELLS: usize = 3;
@@ -25,7 +23,7 @@ const STEPS_A_CELL: i64 = 2;
 
 /// Whether a node holds nodes, and whether they show under it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Branch {
+pub(crate) enum Branch {
     Leaf,
     Open,
     Closed,
@@ -33,7 +31,7 @@ pub enum Branch {
 
 /// Where a node stands to the cursor: under it, the node whose panel shows while the cursor is elsewhere, or neither.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Focus {
+pub(crate) enum Focus {
     Cursor,
     Chosen,
     Neither,
@@ -41,7 +39,7 @@ pub enum Focus {
 
 impl Focus {
     /// The focus of a row that may be under the cursor and may be the chosen one; the cursor wins.
-    pub fn of(has_cursor: bool, is_chosen: bool) -> Focus {
+    pub(crate) fn of(has_cursor: bool, is_chosen: bool) -> Focus {
         if has_cursor {
             return Focus::Cursor;
         }
@@ -55,7 +53,7 @@ impl Focus {
 
 /// Whether the node is being carried in Move mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Carried {
+pub(crate) enum Carried {
     Yes,
     No,
 }
@@ -63,43 +61,43 @@ pub enum Carried {
 /// What a node sums up beside its name: a count, such as a section's bars, and a level from 1 to 10, such as its
 /// Energy, drawn as a bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NodeFigures {
-    pub count: usize,
-    pub level: i64,
+pub(crate) struct NodeFigures {
+    pub(crate) count: usize,
+    pub(crate) level: i64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TreeNode {
-    pub name: String,
-    pub depth: usize,
-    pub branch: Branch,
-    pub figures: Option<NodeFigures>,
-    pub focus: Focus,
-    pub carried: Carried,
+pub(crate) struct TreeNode {
+    pub(crate) name: String,
+    pub(crate) depth: usize,
+    pub(crate) branch: Branch,
+    pub(crate) figures: Option<NodeFigures>,
+    pub(crate) focus: Focus,
+    pub(crate) carried: Carried,
 }
 
 /// The mark before a row of a list whose chosen row's settings stand beside it: the cursor's, the chosen row's while
 /// the cursor is elsewhere, or none.
-pub fn chosen_mark(focus: Focus) -> Text {
+pub(crate) fn chosen_mark(focus: Focus) -> Text {
     match focus {
-        Focus::Cursor => Text::styled(SELECTED_MARK, style_of(Role::Cursor)),
-        Focus::Chosen => Text::styled(PICKED_MARK, style_of(Role::Cursor)),
+        Focus::Cursor => Text::styled(SELECTED_MARK, style_of(TextRole::Cursor)),
+        Focus::Chosen => Text::styled(PICKED_MARK, style_of(TextRole::Cursor)),
         Focus::Neither => Text::plain(INDENT),
     }
 }
 
 /// The style of a chosen row's name: the cursor's color for the chosen row, bold under the cursor.
-pub fn chosen_name_style(focus: Focus) -> &'static str {
+pub(crate) fn chosen_name_style(focus: Focus) -> &'static str {
     match focus {
-        Focus::Cursor => style_of(Role::Chosen),
-        Focus::Chosen => style_of(Role::Cursor),
-        Focus::Neither => style_of(Role::Plain),
+        Focus::Cursor => style_of(TextRole::Chosen),
+        Focus::Chosen => style_of(TextRole::Cursor),
+        Focus::Neither => style_of(TextRole::Plain),
     }
 }
 
 /// A level drawn in a bar of five cells, each two steps, an odd level ending in a half cell, so that every level from
 /// 1 to 10 is drawn exactly.
-pub fn energy_bar(level: i64) -> String {
+pub(crate) fn energy_bar(level: i64) -> String {
     let level = level.clamp(0, ENERGY_CELLS * STEPS_A_CELL);
     let full = level / STEPS_A_CELL;
     let half = level % STEPS_A_CELL;
@@ -145,27 +143,27 @@ impl TreeNode {
     }
 
     /// The node's line, exactly the tree's width.
-    pub fn line(&self) -> Text {
+    pub(crate) fn line(&self) -> Text {
         let mut line = match self.carried {
             Carried::No => chosen_mark(self.focus),
             Carried::Yes => carried_mark(),
         };
-        line.append(&INDENT.repeat(self.depth), style_of(Role::Plain));
-        line.append(self.branch_mark(), style_of(Role::Heading));
+        line.append(&INDENT.repeat(self.depth), style_of(TextRole::Plain));
+        line.append(self.branch_mark(), style_of(TextRole::Heading));
         let room = self.name_room(line.cell_len());
         line.append(&self.shown_name(room), chosen_name_style(self.focus));
-        line.append(&self.figures_text(), style_of(Role::Value));
+        line.append(&self.figures_text(), style_of(TextRole::Value));
         line.truncate(TREE_WIDTH);
         let short = TREE_WIDTH.saturating_sub(line.cell_len());
-        line.append(&SPACE.repeat(short), style_of(Role::Plain));
+        line.append(&SPACE.repeat(short), style_of(TextRole::Plain));
         line
     }
 }
 
 /// A carried row's mark: the cursor's, its space given to the opening bracket.
 fn carried_mark() -> Text {
-    let mut mark = Text::styled(SELECTED_MARK.trim_end(), style_of(Role::Cursor));
-    mark.append(marks::MSG_MOVING_OPEN, style_of(Role::Plain));
+    let mut mark = Text::styled(SELECTED_MARK.trim_end(), style_of(TextRole::Cursor));
+    mark.append(marks::MSG_MOVING_OPEN, style_of(TextRole::Plain));
     mark
 }
 
@@ -178,10 +176,6 @@ fn carried_name(fitted: &str, room: usize) -> String {
 }
 
 impl Widget for TreeNode {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.line().text()).measure(width)
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line()]
     }
@@ -235,7 +229,6 @@ mod tests {
         ];
         for each in nodes {
             assert_eq!(each.line().cell_len(), TREE_WIDTH, "{:?}", each.line().text());
-            assert_eq!(each.measure(TREE_WIDTH).width, TREE_WIDTH);
         }
     }
 

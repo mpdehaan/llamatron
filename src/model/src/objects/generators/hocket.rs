@@ -1,27 +1,29 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Hocket generator's settings: the track whose notes it deals out among the tracks that play it.
+//! The Hocket generator's settings, each declared once and reached through its declaration (`hocket.own(&SOURCE)`): the
+//! track whose notes it deals out among the tracks that play it; and its layout, in its file's order.
 
-use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::setting::Setting;
 
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::GeneratorSettings;
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+};
 
-/// A Hocket's settings, through its generator's settings.
-pub trait HocketSettings {
-    /// The track whose notes the Hocket deals out; None where it names none.
-    fn source(&self) -> Option<String>;
-    fn set_source(&mut self, track: Option<String>) -> Result<(), Refusal>;
-}
+pub const MSG_LABEL: &str = "Hocket";
+pub const MSG_CAPTION_WORD: &str = "hocket";
+pub const MSG_CHANGED_WORD: &str = "Hocket";
+pub const MSG_SOURCE_TRACK_LABEL: &str = "Source track";
 
-impl HocketSettings for GeneratorSettings {
-    fn source(&self) -> Option<String> {
-        self.written_text(generators::SOURCE)
-    }
+/// The track whose notes the Hocket deals out; left out, none.
+pub static SOURCE: Setting<TypedTextKind> =
+    Setting::optional(generators::SOURCE, MSG_SOURCE_TRACK_LABEL, TypedTextKind);
 
-    fn set_source(&mut self, track: Option<String>) -> Result<(), Refusal> {
-        self.put(generators::SOURCE, Data::optional_text(track))
-    }
+/// A Hocket's settings in its file's order, its page showing all but Enabled.
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
+    let entries = vec![enabled_entry(), ObjectSetting::of(&SOURCE), ObjectSetting::of(&RESTART)];
+    ObjectLayout::filed(entries).tab(MSG_LABEL, vec![(None, vec![SOURCE.id(), RESTART.id()])])
 }

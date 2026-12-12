@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Cuts a scene, a track or a clip on Arrange, and pastes it.
 
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
-use super::{move_scene_to, scene_name, ArrangePage, Cut, CutTarget, Place};
+use super::{move_scene_to, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
+use crate::fields::settings_target::SceneRef;
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -20,7 +22,7 @@ impl ArrangePage {
                 messages::MSG_CUT_SCENE,
                 &[(
                     fill::NAME,
-                    scene_name(&app.document.song().scenes()[row], row).as_str().into(),
+                    SceneRef { index: row }.name_in(app.document.song()).as_str().into(),
                 )],
             ),
             CutTarget::Track => {
@@ -32,7 +34,7 @@ impl ArrangePage {
                 named(messages::MSG_CUT_CLIP, &[(fill::NAME, clip.as_str().into())])
             }
         };
-        self.cut = Some(Cut { what, row, track });
+        self.cut = Some(CutClipboard { what, row, track });
         app.say(&name);
     }
 
@@ -48,7 +50,7 @@ impl ArrangePage {
             CutTarget::Track => {
                 let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
-                    Some(Place::Track(name)) if Self::is_drum_track(app, &name) == drum => {
+                    Some(ArrangeColumn::Track(name)) if Self::is_drum_track(app, &name) == drum => {
                         Some(name)
                     }
                     _ => None,
@@ -104,15 +106,15 @@ impl ArrangePage {
         let ((from_row, from_track), (to_row, to_track)) = (from, to);
         let circles =
             |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
-        let grab = Self::clip(app, from_row, from_track).and_then(ClipSlot::grab_track);
+        let grab =
+            Self::clip(app, from_row, from_track).and_then(|clip| clip.own(&clip::GRAB_TRACK));
         let dropped = grab.filter(|grab| circles(grab));
         let clears = dropped.is_some();
         let (from_track, to_track) = (from_track.to_string(), to_track.to_string());
         Self::change_song(app, |song| {
             if let Some(mut clip) = song.take_clip(from_row, &from_track) {
                 if clears {
-                    // Taking a grab out is always allowed.
-                    let _ = clip.set_grab_track(None);
+                    clip.leave_out(&clip::GRAB_TRACK);
                 }
                 song.put_clip(to_row, &to_track, clip);
             }

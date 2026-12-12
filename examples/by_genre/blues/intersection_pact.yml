@@ -59,7 +59,7 @@ scales:
 patterns:
   - name: foot
     steps: 16
-    drum: true
+    track_type: drum
     group: foot
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -164,10 +164,10 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: foot, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 26 } }
-      - { name: slide, instrument: { kind: other_track, track: guitar } }
-      - { name: voice, instrument: { device: "*FluidSynth", gm_sound: 23 } }
+      - { name: foot, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { name: slide, instrument: { sound_engine: other_track, track: guitar } }
+      - { name: voice, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
 
     scenes:
       - name: turnaround

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Widgets that show or change one thing, such as a button, a gauge or a label.
 
-pub mod button;
-pub mod from_above;
-pub mod horizontal_gauge;
-pub mod label;
-pub mod list_cursor;
-pub mod section_heading;
-pub mod setting;
-pub mod toggle_mark;
-pub mod tree_node;
-pub mod vertical_gauge;
+pub(crate) mod button;
+pub(crate) mod from_above;
+pub(crate) mod horizontal_gauge;
+pub(crate) mod label;
+pub(crate) mod list_cursor;
+pub(crate) mod section_heading;
+pub(crate) mod setting;
+pub(crate) mod toggle_mark;
+pub(crate) mod tree_node;
+pub(crate) mod vertical_gauge;

@@ -6,66 +6,66 @@
 use crate::keys::constants::keys;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step {
+pub(crate) enum StepWay {
     Back,
     Forward,
 }
 
-impl Step {
-    pub fn offset(self) -> i64 {
+impl StepWay {
+    pub(crate) fn offset(self) -> i64 {
         match self {
-            Step::Back => -1,
-            Step::Forward => 1,
+            StepWay::Back => -1,
+            StepWay::Forward => 1,
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Direction {
+pub(crate) enum ArrowDirection {
     Up,
     Down,
     Left,
     Right,
 }
 
-impl Direction {
-    pub fn of_key(key: &str) -> Option<Direction> {
+impl ArrowDirection {
+    pub(crate) fn of_key(key: &str) -> Option<ArrowDirection> {
         match key {
-            keys::UP => Some(Direction::Up),
-            keys::DOWN => Some(Direction::Down),
-            keys::LEFT => Some(Direction::Left),
-            keys::RIGHT => Some(Direction::Right),
+            keys::UP => Some(ArrowDirection::Up),
+            keys::DOWN => Some(ArrowDirection::Down),
+            keys::LEFT => Some(ArrowDirection::Left),
+            keys::RIGHT => Some(ArrowDirection::Right),
             _ => None,
         }
     }
 
-    pub fn is_vertical(self) -> bool {
-        matches!(self, Direction::Up | Direction::Down)
+    pub(crate) fn is_vertical(self) -> bool {
+        matches!(self, ArrowDirection::Up | ArrowDirection::Down)
     }
 
-    pub fn step(self) -> Step {
+    pub(crate) fn step(self) -> StepWay {
         match self {
-            Direction::Up | Direction::Left => Step::Back,
-            Direction::Down | Direction::Right => Step::Forward,
+            ArrowDirection::Up | ArrowDirection::Left => StepWay::Back,
+            ArrowDirection::Down | ArrowDirection::Right => StepWay::Forward,
         }
     }
 }
 
 /// Returns Right for a key that is not an arrow.
-pub fn arrow_direction(key: &str) -> Direction {
-    Direction::of_key(key).unwrap_or(Direction::Right)
+pub(crate) fn arrow_direction(key: &str) -> ArrowDirection {
+    ArrowDirection::of_key(key).unwrap_or(ArrowDirection::Right)
 }
 
 /// Returns Forward for a key that is not an arrow.
-pub fn arrow_step(key: &str) -> Step {
-    Direction::of_key(key).map_or(Step::Forward, Direction::step)
+pub(crate) fn arrow_step(key: &str) -> StepWay {
+    ArrowDirection::of_key(key).map_or(StepWay::Forward, ArrowDirection::step)
 }
 
-pub fn stepped_place(place: usize, count: usize, step: Step) -> usize {
+pub(crate) fn stepped_place(place: usize, count: usize, step: StepWay) -> usize {
     offset_place(place, count, step.offset())
 }
 
-pub fn offset_place(place: usize, count: usize, offset: i64) -> usize {
+pub(crate) fn offset_place(place: usize, count: usize, offset: i64) -> usize {
     let last = count.saturating_sub(1);
     let moved = place.saturating_add_signed(offset as isize);
     moved.min(last)
@@ -92,18 +92,18 @@ mod tests {
         let count = 3;
         let first = 0;
         let last = count - 1;
-        assert_eq!(stepped_place(first, count, Step::Back), first);
-        assert_eq!(stepped_place(last, count, Step::Forward), last);
-        assert_eq!(stepped_place(first, count, Step::Forward), first + 1);
-        assert_eq!(stepped_place(last, count, Step::Back), last - 1);
+        assert_eq!(stepped_place(first, count, StepWay::Back), first);
+        assert_eq!(stepped_place(last, count, StepWay::Forward), last);
+        assert_eq!(stepped_place(first, count, StepWay::Forward), first + 1);
+        assert_eq!(stepped_place(last, count, StepWay::Back), last - 1);
     }
 
     #[test]
     fn an_empty_list_keeps_the_first_place() {
         let empty = 0;
         let first = 0;
-        assert_eq!(stepped_place(first, empty, Step::Back), first);
-        assert_eq!(stepped_place(first, empty, Step::Forward), first);
+        assert_eq!(stepped_place(first, empty, StepWay::Back), first);
+        assert_eq!(stepped_place(first, empty, StepWay::Forward), first);
     }
 
     #[test]
@@ -111,22 +111,22 @@ mod tests {
         let count = 2;
         let past = 5;
         let last = count - 1;
-        assert_eq!(stepped_place(past, count, Step::Back), last);
-        assert_eq!(stepped_place(past, count, Step::Forward), last);
+        assert_eq!(stepped_place(past, count, StepWay::Back), last);
+        assert_eq!(stepped_place(past, count, StepWay::Forward), last);
     }
 
     #[test]
     fn each_arrow_is_a_direction_and_its_step() {
         let arrows = [
-            (keys::UP, Direction::Up, Step::Back),
-            (keys::DOWN, Direction::Down, Step::Forward),
-            (keys::LEFT, Direction::Left, Step::Back),
-            (keys::RIGHT, Direction::Right, Step::Forward),
+            (keys::UP, ArrowDirection::Up, StepWay::Back),
+            (keys::DOWN, ArrowDirection::Down, StepWay::Forward),
+            (keys::LEFT, ArrowDirection::Left, StepWay::Back),
+            (keys::RIGHT, ArrowDirection::Right, StepWay::Forward),
         ];
         for (key, direction, step) in arrows {
-            assert_eq!(Direction::of_key(key), Some(direction));
+            assert_eq!(ArrowDirection::of_key(key), Some(direction));
             assert_eq!(direction.step(), step);
         }
-        assert_eq!(Direction::of_key(keys::ENTER), None);
+        assert_eq!(ArrowDirection::of_key(keys::ENTER), None);
     }
 }

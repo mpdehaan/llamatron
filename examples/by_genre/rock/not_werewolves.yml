@@ -57,7 +57,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~]
@@ -65,7 +65,7 @@ patterns:
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, 108, ~, 108, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -73,7 +73,7 @@ patterns:
     velocity: [~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, 108, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -82,7 +82,7 @@ patterns:
     velocity: [76, ~, 70, ~, 76, ~, 70, ~, 76, ~, 70, ~, 76, ~, 70, ~]
   - name: crash
     steps: 16
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -215,15 +215,15 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: left hand, instrument: { device: "*FluidSynth", gm_sound: 4 } }
-      - { name: left chords, instrument: { kind: other_track, track: left hand } }
-      - { name: right hand, instrument: { kind: other_track, track: left hand } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: left hand, instrument: { sound_engine: fluidsynth, gm_sound: 4 } }
+      - { name: left chords, instrument: { sound_engine: other_track, track: left hand } }
+      - { name: right hand, instrument: { sound_engine: other_track, track: left hand } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
 
     scenes:
       - name: saloon

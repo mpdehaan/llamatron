@@ -20,7 +20,7 @@ enum Operand {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Statement {
+pub(crate) struct Statement {
     register: usize,
     operator: String,
     value: Option<Operand>,
@@ -76,7 +76,7 @@ fn compared(comparison: &str, first: i64, second: i64) -> bool {
 impl Statement {
     /// The statement a step's parts make in the order they are written, a part left out None, or None where they name no
     /// draw or make no whole statement.
-    pub fn of(parts: &[Option<&Data>]) -> Option<Statement> {
+    pub(crate) fn of(parts: &[Option<&Data>]) -> Option<Statement> {
         let register = draw_place(parts[0]?.as_str()?)?;
         let operator = parts.get(1).copied().flatten()?.as_written();
         let present = |place: usize| parts.get(place).copied().flatten();
@@ -130,7 +130,7 @@ impl Statement {
     }
 
     /// Whether the statement holds for the draws' values.
-    pub fn is_true(&self, values: &Values) -> bool {
+    pub(crate) fn is_true(&self, values: &Values) -> bool {
         let held = values[self.register];
         if PARITY.contains(&self.operator.as_str()) {
             return (held.rem_euclid(PARITY_DIVISOR) != 0)
@@ -158,7 +158,7 @@ impl Statement {
     }
 
     /// The draws the statement reads, by their places, in the draws' order.
-    pub fn draws_read(&self) -> Vec<usize> {
+    pub(crate) fn draws_read(&self) -> Vec<usize> {
         let mut read = vec![self.register];
         for operand in [&self.value, &self.against] {
             if let Some(Operand::Draw(place)) = operand {

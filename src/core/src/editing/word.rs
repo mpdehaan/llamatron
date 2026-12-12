@@ -4,7 +4,7 @@
 //! A closed set of values a choice is one of, each written in a file as its word.
 
 /// A closed set of values, each written in the file as its word, in the order of its table.
-pub trait Word: Copy + PartialEq + 'static {
+pub trait ClosedSet: Copy + PartialEq + 'static {
     const ALL: &'static [Self];
     /// Each value's word, at the value's place in ALL.
     const WORDS: &'static [&'static str];

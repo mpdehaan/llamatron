@@ -6,11 +6,11 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::bump::Bump;
 use super::hiss::Hiss;
-use super::magnetic::Magnetic;
+use super::magnetic::Magnetization;
 use super::settings::{TapeEffect, TapeSpeed};
 use super::wear::Wear;
 use super::{ASPERITY, BUMP, DRIVE, DROPOUTS, HISS, MIX, SPEED, WEAR};
@@ -43,7 +43,7 @@ const SENSITIVITY_SPREAD_DECIBELS: f64 = 0.3;
 const AZIMUTH_SECONDS: f64 = 3e-6;
 
 /// What a tape's speed decides.
-pub(super) struct Machine {
+pub(super) struct TapeSpeedValues {
     /// The treble's lift before the tape, undone after it.
     treble: ShelfCorners,
     /// Where the play head's losses have taken half the power.
@@ -54,19 +54,19 @@ pub(super) struct Machine {
 
 // The bump scales with the speed, as a wavelength at the head does. The equalization's corners are near the standards'
 // time constants of 70, 35 and 17.5 microseconds.
-pub(super) const SLOW: Machine = Machine {
+pub(super) const SLOW: TapeSpeedValues = TapeSpeedValues {
     treble: ShelfCorners { zero_hertz: 2_300.0, pole_hertz: 11_000.0 },
     top_hertz: 13_000.0,
     bump_hertz: 34.0,
     asperity: 0.03,
 };
-pub(super) const MIDDLE: Machine = Machine {
+pub(super) const MIDDLE: TapeSpeedValues = TapeSpeedValues {
     treble: ShelfCorners { zero_hertz: 3_600.0, pole_hertz: 13_000.0 },
     top_hertz: 24_000.0,
     bump_hertz: 56.0,
     asperity: 0.02,
 };
-pub(super) const FAST: Machine = Machine {
+pub(super) const FAST: TapeSpeedValues = TapeSpeedValues {
     treble: ShelfCorners { zero_hertz: 7_000.0, pole_hertz: 18_000.0 },
     top_hertz: 60_000.0,
     bump_hertz: 98.0,
@@ -80,7 +80,7 @@ pub(super) struct TapeSide {
     treble: FirstOrderShelf,
     treble_undone: FirstOrderShelf,
     blocker: OnePoleHighpass,
-    magnetic: Magnetic,
+    magnetic: Magnetization,
     outer: Halfband,
     earlier: Halfband,
     matched: LoudnessMatch,
@@ -91,7 +91,7 @@ pub(super) struct TapeSide {
     wear: Wear,
     hiss: Hiss,
     /// The plain sound that Mix needs, or none if only the tape is heard.
-    plain: Option<Plain>,
+    plain: Option<DelayedDry>,
     /// The track's own parts: the drive and top the page sets, from which a side's are spread, its sensitivity as a
     /// gain, and its head's azimuth as a share of a sample by which it is late, with the sample before.
     set_drive: f64,
@@ -105,14 +105,14 @@ pub(super) struct TapeSide {
 
 /// What came out, and what went in as late as it.
 #[derive(Clone, Copy)]
-pub struct TapeSample {
-    pub wet: f64,
-    pub dry: f64,
+pub(crate) struct TapeSample {
+    pub(crate) wet: f64,
+    pub(crate) dry: f64,
 }
 
 /// The sound with only the oversampling's delay.
 #[derive(Default)]
-struct Plain {
+struct DelayedDry {
     outer: Halfband,
     earlier: Halfband,
 }
@@ -141,7 +141,7 @@ impl TapeSide {
             treble: FirstOrderShelf::new(machine.treble, rate),
             treble_undone: FirstOrderShelf::new(machine.treble.turned_round(), rate),
             blocker: OnePoleHighpass::new(DC_HERTZ, rate),
-            magnetic: Magnetic::new(),
+            magnetic: Magnetization::new(),
             outer: Halfband::default(),
             earlier: Halfband::default(),
             matched: LoudnessMatch::new(rate, 1.0, MOST_MATCH),
@@ -159,7 +159,7 @@ impl TapeSide {
                 rate,
             ),
             hiss: Hiss::new(share(effect.get(&HISS)).clamp(0.0, 1.0), rate),
-            plain: (share(effect.get(&MIX)) < 1.0).then(Plain::default),
+            plain: (share(effect.get(&MIX)) < 1.0).then(DelayedDry::default),
             set_drive: DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE),
             top_hertz: machine.top_hertz,
             sensitivity: 1.0,
@@ -202,7 +202,7 @@ impl TapeSide {
         self.outer = Halfband::default();
         self.earlier = Halfband::default();
         if let Some(plain) = self.plain.as_mut() {
-            *plain = Plain::default();
+            *plain = DelayedDry::default();
         }
         self.bump.reset();
         self.top = 0.0;
@@ -252,7 +252,7 @@ impl TapeSide {
     }
 }
 
-impl Plain {
+impl DelayedDry {
     #[inline]
     fn process(&mut self, input: f64) -> f64 {
         let (first, second) = self.outer.up(input);

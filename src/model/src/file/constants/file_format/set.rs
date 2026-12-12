@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set: its sections, its own settings, how octaves are labeled, and the file's layout.
 
-pub struct Section;
+pub struct SetSectionWords;
 
-impl Section {
+impl SetSectionWords {
     pub const SCALES: &'static str = "scales";
     pub const PATTERNS: &'static str = "patterns";
     pub const TRACKS: &'static str = "tracks";
@@ -16,9 +16,9 @@ impl Section {
     pub const SCENES: &'static str = "scenes";
 }
 
-pub struct SetlistSetting;
+pub struct SetlistWords;
 
-impl SetlistSetting {
+impl SetlistWords {
     pub const VERSION: &'static str = "version";
     pub const TITLE: &'static str = "title";
     pub const AUTHOR: &'static str = "author";
@@ -38,14 +38,12 @@ impl SetlistSetting {
 
 pub const OPEN_GENERATOR_TYPES: &str = "open_generator_types";
 
-pub struct OctaveLabels;
+pub struct OctaveLabelsWords;
 
-impl OctaveLabels {
+impl OctaveLabelsWords {
     pub const LIVE: &'static str = "live";
     pub const LLAMATRON: &'static str = "llamatron";
 }
-
-pub static OCTAVE_LABEL_CHOICES: &[&str] = &["live", "llamatron"];
 
 pub const LIVE_OCTAVE_OFFSET: i64 = 2;
 
@@ -55,7 +53,7 @@ impl FileLayout {
     pub const NAME: &'static str = "name";
     pub const KIND: &'static str = "kind";
     pub const GENERATORS: &'static str = "generators";
-    pub const CHAIN: &'static str = "chain";
+    pub(crate) const CHAIN: &'static str = "chain";
     pub const CLIPS: &'static str = "clips";
     pub const TRACK: &'static str = "track";
 }

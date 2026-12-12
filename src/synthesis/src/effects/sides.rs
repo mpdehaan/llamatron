@@ -8,7 +8,7 @@ use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
 /// The side an effect's parts play: the middle of a sound that is still mono, or one side of a stereo one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Side {
+pub(crate) enum Side {
     #[default]
     Middle,
     Left,
@@ -21,7 +21,7 @@ const RIGHT_SEED: u64 = 1;
 impl Side {
     /// The side's share of a part's spread: the left half the spread above the page's setting and the right half
     /// below, so that their average is the page's sound; the middle none.
-    pub fn share(self) -> f64 {
+    pub(crate) fn share(self) -> f64 {
         let half = 0.5;
         match self {
             Side::Middle => 0.0,
@@ -31,17 +31,17 @@ impl Side {
     }
 
     /// A part's value on this side, spread by a fraction of it, such as a corner's 2%.
-    pub fn spread(self, value: f64, fraction: f64) -> f64 {
+    pub(crate) fn spread(self, value: f64, fraction: f64) -> f64 {
         value * (1.0 + self.share() * fraction)
     }
 
     /// A level on this side, spread by some decibels, as a gain.
-    pub fn spread_level(self, decibels: f64) -> f64 {
+    pub(crate) fn spread_level(self, decibels: f64) -> f64 {
         DECIBEL_BASE.powf(self.share() * decibels / DECIBELS_A_DECADE)
     }
 
     /// What its noises' seeds are moved by.
-    pub fn seed_offset(self) -> u64 {
+    pub(crate) fn seed_offset(self) -> u64 {
         match self {
             Side::Right => RIGHT_SEED,
             Side::Middle | Side::Left => 0,

@@ -97,3 +97,7 @@ See [Chip Fall](envelopes/CHIP_FALL.md).
 
 Env 2 and Env 3 can be Off. With Env 2 off and the filter set to (none), the
 oscillator is heard as it is.
+
+Env 1 can be Off only on a drum, which shapes each hit with its own envelope.
+A drum's Env 1 is Off by default. On any other synth Env 1 ends each note, so
+it always has a type.

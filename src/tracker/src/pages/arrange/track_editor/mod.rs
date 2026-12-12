@@ -3,36 +3,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a track.
 
-use llamatron_core::editing::described::Described as _;
-use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_model::file::constants::file_format::{Section, CC_ROWS};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track::{Track, TrackField};
-use llamatron_model::schema::tables::limits::CC_LANES;
+use llamatron_model::objects::track::Track;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
-use crate::fields::field::{Clearing, Edit, Field, NumberField};
-use crate::fields::field_page::{FormKeyEntry, Sides};
-use crate::fields::settings_target::{GeneratorHolder, TrackRef};
-use crate::fields::tab_box::{Tab, TabColumn};
-use crate::fields::{layout, ColumnLayout, NameLayout, PageLayout, SettingsPage};
+use crate::fields::field_page::{FormKeyEntry, PageSides};
+use crate::fields::settings_target::{GeneratorOwner, TrackRef};
+use crate::fields::tab_box::FieldTab;
+use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{editing_caption, follow_name, named_exists, Identity, Named};
-use crate::pages::arrange::arrange_tabs::{self, built_in_kinds, tab_label_of};
+use crate::page_core::page::{editing_caption, follow_name, named_exists, HasKeyClass, Identity};
+use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 const MAX_LISTED_CLIPS: usize = 3;
 
-pub struct TrackEditor {
-    pub name: String,
+pub(crate) struct TrackEditor {
+    pub(crate) name: String,
 }
 
 impl TrackEditor {
@@ -40,35 +37,13 @@ impl TrackEditor {
         app.document.song().track(&self.name)
     }
 
-    fn cc_tab(&self, track: &Track) -> Tab {
-        let lanes = track.cc_numbers().unwrap_or_default();
-        let fields = (0..CC_ROWS.len())
-            .map(|lane| {
-                let number = lanes.get(lane).copied().flatten();
-                let shown =
-                    number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| number.to_string());
-                let field = Field::number(NumberField {
-                    label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
-                    number,
-                    lowest: Some(MIN_CC_NUMBER),
-                    highest: Some(MAX_CC_NUMBER),
-                    shown: Some(shown),
-                    ..NumberField::default()
-                })
-                .with_clear(Clearing::Clear);
-                with_cc_handlers(field, &self.name, lane)
-            })
-            .collect();
-        Tab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
-    }
-
-    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<Tab> {
+    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<FieldTab> {
         let generator_ref = GeneratorRef::BuiltIn {
-            holder: GeneratorHolder::Track(TrackRef::named(&self.name)),
+            holder: GeneratorOwner::Track(TrackRef::named(&self.name)),
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
+        let mut tab = generator_ref.declared_tab(app)?;
         let word = tab_label_of(kind).to_lowercase();
         let song = app.document.song();
         let mut overriding = Vec::new();
@@ -76,7 +51,7 @@ impl TrackEditor {
             let Some(clip) = scene.clip_slot(&self.name) else {
                 continue;
             };
-            if arrange_tabs::is_built_in_on(clip.built_in(kind)) {
+            if is_built_in_on(clip.built_in(kind)) {
                 let name = scene.own(&scene::NAME).unwrap_or_else(|| {
                     named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
                 });
@@ -114,7 +89,7 @@ impl TrackEditor {
     }
 }
 
-impl Named for TrackEditor {
+impl HasKeyClass for TrackEditor {
     fn name(&self) -> &'static str {
         "TrackEditor"
     }
@@ -126,19 +101,16 @@ impl Named for TrackEditor {
 
 impl Identity for TrackEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::TRACKS;
+        let section = SetSectionWords::TRACKS;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::TRACKS, &self.name)
+        named_exists(app, SetSectionWords::TRACKS, &self.name)
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        vec![
-            labels::Crumb::ARRANGE.to_string(),
-            named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, self.name.as_str().into())]),
-        ]
+    fn crumbs(&self, app: &App) -> Vec<String> {
+        GeneratorOwner::Track(self.target()).crumbs(app)
     }
 
     fn caption(&self, _app: &App) -> Option<String> {
@@ -162,25 +134,18 @@ impl SettingsPage for TrackEditor {
         let Some(track) = self.track(app) else {
             return PageLayout::default();
         };
-        let settings = layout::TabLayout::Columns {
-            label: labels::MSG_TRACK_SETTINGS_TAB,
-            columns: vec![routing_column(), notes_column()],
-        };
-        let mut tabs = vec![settings, layout::TabLayout::Custom(self.cc_tab(track))];
+        let mut tabs: Vec<_> = Track::placed().into_iter().map(layout::TabLayout::placed).collect();
         // The generators after a gap from the track's own settings.
-        let generator_tabs = built_in_kinds(track.kind())
+        let generator_tabs = built_in_kinds(track.get(&TRACK_TYPE))
             .into_iter()
             .filter_map(|kind| self.built_in_tab(app, kind));
         for (place, tab) in generator_tabs.enumerate() {
             let tab = if place == 0 { tab.after_gap() } else { tab };
             tabs.push(layout::TabLayout::Custom(tab));
         }
-        let holder = GeneratorHolder::Track(self.target());
-        let crumbs = self.crumbs(app);
-        let generators = arrange_tabs::generators_tab(app, &holder, crumbs);
-        tabs.push(layout::TabLayout::Custom(generators));
+        tabs.push(layout::TabLayout::placed(scene::chains_tab()));
         let name = NameLayout::Listed {
-            section: Section::TRACKS,
+            section: SetSectionWords::TRACKS,
             name: self.name.clone(),
             prompt: messages::MSG_RENAME_TRACK_PROMPT,
         };
@@ -188,14 +153,14 @@ impl SettingsPage for TrackEditor {
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
-        vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Style::DIM)]
+        vec![Text::styled(messages::MSG_TRANSPOSE_NOTE, Styles::DIM)]
     }
 
     fn own_keys(&self) -> &'static [FormKeyEntry<Self>] {
         OWN_KEYS
     }
 
-    fn sides(&self, app: &App) -> Option<Sides> {
+    fn sides(&self, app: &App) -> Option<PageSides> {
         track_sides(app, &self.name, TrackSide::Track)
     }
 
@@ -211,66 +176,6 @@ static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
         open_side(app, &page.name, TrackSide::Instrument, SideCursor::InSide);
     },
 }];
-
-fn routing_column() -> ColumnLayout<TrackField> {
-    let fields = vec![
-        layout::FieldLayout::new(TrackField::Drum),
-        layout::FieldLayout::new(TrackField::Mute),
-        layout::FieldLayout::new(TrackField::Groove),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_ROUTING_HEADING), fields }
-}
-
-fn notes_column() -> ColumnLayout<TrackField> {
-    let fields = vec![
-        layout::FieldLayout::new(TrackField::Transpose),
-        layout::FieldLayout::new(TrackField::LowestOctave),
-        layout::FieldLayout::new(TrackField::HighestOctave),
-        layout::FieldLayout::new(TrackField::DefaultVelocity),
-        layout::FieldLayout::new(TrackField::Accent),
-        layout::FieldLayout::new(TrackField::Velocity),
-    ];
-    ColumnLayout { heading: Some(labels::MSG_NOTES_HEADING), fields }
-}
-
-/// A track's CC numbers with one lane's set or cleared; None where no lane sends a number.
-fn set_cc_lane(
-    written: Option<Vec<Option<i64>>>,
-    lane: usize,
-    number: Option<i64>,
-) -> Option<Vec<Option<i64>>> {
-    let mut lanes = written.unwrap_or_default();
-    lanes.resize(CC_LANES, None);
-    lanes[lane] = number;
-    lanes.iter().any(Option::is_some).then_some(lanes)
-}
-
-fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
-    let written = app.document.song().track(track).and_then(Track::cc_numbers);
-    let lanes = set_cc_lane(written, lane, number);
-    let song_name = app.document.current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        let held = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
-        if let Some(held) = held {
-            // The lanes hold numbers the CC fields allow, so the track's check passes them.
-            let _ = held.set_cc_numbers(lanes);
-        }
-    });
-}
-
-fn with_cc_handlers(field: Field, track: &str, lane: usize) -> Field {
-    let changed = track.to_string();
-    let cleared = track.to_string();
-    field
-        .on_change(move |app, change| change_cc_lane(app, &changed, lane, change))
-        .on_clear(move |app| write_cc_lane(app, &cleared, lane, None))
-}
-
-fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Edit) {
-    if let Edit::Number(number) = change {
-        write_cc_lane(app, track, lane, Some(*number));
-    }
-}
 
 #[cfg(test)]
 mod tests;

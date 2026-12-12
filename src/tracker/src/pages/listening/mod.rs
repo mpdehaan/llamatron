@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays a pattern, an instrument or a clip on its own, to listen to it.
 
-use llamatron_model::objects::instrument_keys::instrument_label;
+use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_strings::{errors, legends, messages};
 
@@ -12,16 +12,16 @@ use crate::document::listened_instrument::instrument_key;
 use crate::fields::field::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::{ListenedPattern, PatternPreview};
+use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ListenKey {
+pub(crate) enum ListenKey {
     Listen,
     Stop,
 }
 
-pub fn listen_button(key: ListenKey) -> Field {
+pub(crate) fn listen_button(key: ListenKey) -> Field {
     let listen =
         ButtonFace { name: labels::MSG_LISTEN_LABEL, enter_what: legends::MSG_LISTEN_WHAT };
     let stop = ButtonFace {
@@ -34,7 +34,7 @@ pub fn listen_button(key: ListenKey) -> Field {
     }
 }
 
-pub fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
+pub(crate) fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
     if let Some(instrument) = preview_instrument(pattern) {
         return instrument_listen_key(app, instrument);
     }
@@ -45,7 +45,7 @@ pub fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
     }
 }
 
-pub fn listen_to_pattern(app: &mut App, listened: &ListenedPattern) {
+pub(crate) fn listen_to_pattern(app: &mut App, listened: &PatternToHear) {
     let pattern = listened.pattern.as_str();
     if let Some(instrument) = preview_instrument(pattern) {
         let instrument = instrument.to_string();
@@ -71,7 +71,7 @@ pub fn listen_to_pattern(app: &mut App, listened: &ListenedPattern) {
     app.say(&message);
 }
 
-pub fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
+pub(crate) fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
     if app.preview.playing_instrument() == Some(instrument) {
         ListenKey::Stop
     } else {
@@ -79,7 +79,7 @@ pub fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
     }
 }
 
-pub fn listen_to_instrument(app: &mut App, instrument: &str) {
+pub(crate) fn listen_to_instrument(app: &mut App, instrument: &str) {
     if let Some(refusal) = PatternPreview::instrument_refusal(&app.document, instrument) {
         app.refuse(&refusal);
         return;
@@ -94,12 +94,12 @@ pub fn listen_to_instrument(app: &mut App, instrument: &str) {
     ));
 }
 
-pub fn stop_listening_to_pattern(app: &mut App) {
+pub(crate) fn stop_listening_to_pattern(app: &mut App) {
     app.preview.stop();
     app.say(messages::MSG_STOPPED);
 }
 
-pub fn is_listening(app: &App, index: usize, track: &str) -> bool {
+pub(crate) fn is_listening(app: &App, index: usize, track: &str) -> bool {
     app.transport.is_clip_playing(index, track)
 }
 
@@ -110,7 +110,7 @@ fn clip_refusal(app: &App, track: &str) -> Option<String> {
     PatternPreview::instrument_refusal(document, &key)
 }
 
-pub fn listen(app: &mut App, index: usize, track: &str, name: &str) {
+pub(crate) fn listen(app: &mut App, index: usize, track: &str, name: &str) {
     if let Some(refusal) = clip_refusal(app, track) {
         app.refuse(&refusal);
         return;
@@ -130,12 +130,12 @@ fn looping_launch(index: usize, track: &str) -> ClipLaunch {
     ClipLaunch { scene: index, tracks: vec![track.to_string()], forever: true }
 }
 
-pub fn is_previewing(app: &App) -> bool {
+pub(crate) fn is_previewing(app: &App) -> bool {
     app.preview.playing().is_some() || app.transport.is_previewing()
 }
 
 /// Does not stop a song that plays from Arrange.
-pub fn stop_every_preview(app: &mut App) {
+pub(crate) fn stop_every_preview(app: &mut App) {
     if app.preview.playing().is_some() {
         app.preview.stop();
     }
@@ -144,13 +144,13 @@ pub fn stop_every_preview(app: &mut App) {
     }
 }
 
-pub fn stop_listening(app: &mut App) {
+pub(crate) fn stop_listening(app: &mut App) {
     app.preview.stop();
     app.transport.stop_all();
     app.say(messages::MSG_STOPPED);
 }
 
-pub fn sounding_step(app: &App, pattern: &str) -> Option<usize> {
+pub(crate) fn sounding_step(app: &App, pattern: &str) -> Option<usize> {
     app.preview.playing_step(pattern).or_else(|| app.transport.playing_step(&app.document, pattern))
 }
 

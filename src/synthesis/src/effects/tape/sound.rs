@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Tape: its machine for each side, and the tape's movement.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;
 use super::side::{TapeSample, TapeSide};
 use super::{FLUTTER, HISS, STEREO, WOW};
-use crate::dsp::resample::Sides;
-use crate::dsp::tape_transport::{Movement, Sway, Transports, STUDIO_REEL};
+use crate::dsp::resample::StereoPair;
+use crate::dsp::tape_transport::{MotionAmounts, Sway, Transports, STUDIO_REEL};
 use crate::dsp::PERCENT;
 use crate::effects::sides::Side;
 
 /// How long the movement's delay is heard after the sound.
 const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 
-pub struct Tape {
+pub(crate) struct Tape {
     left: TapeSide,
     right: TapeSide,
     transports: Option<Transports>,
@@ -33,19 +33,19 @@ enum TapeSides {
 }
 
 /// What came out on both sides, and what went in as late as it.
-pub struct TapeStereo {
-    pub wet: Sides,
-    pub dry: Sides,
+pub(crate) struct TapeStereo {
+    pub(crate) wet: StereoPair,
+    pub(crate) dry: StereoPair,
 }
 
 impl Tape {
     /// Tape from its object, at a sample rate.
-    pub fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
+    pub(crate) fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
         let of = |percent: i64| percent as f64 / PERCENT;
-        let movement = Movement {
+        let movement = MotionAmounts {
             wow: of(effect.get(&WOW)).clamp(0.0, 1.0),
             flutter: of(effect.get(&FLUTTER)).clamp(0.0, 1.0),
-            ..Movement::default()
+            ..MotionAmounts::default()
         };
         let moves = movement.wow > 0.0 || movement.flutter > 0.0;
         let hisses = of(effect.get(&HISS)) > 0.0;
@@ -66,16 +66,16 @@ impl Tape {
         }
     }
 
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         self.sides == TapeSides::Two
     }
 
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         (self.tail_seconds * self.rate) as usize
     }
 
     /// Each track's noises are its own; the tape's wow and flutter are the one tape's, which both tracks share.
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.left.seed(number);
         self.right.seed(number);
         if let Some(transports) = self.transports.as_mut() {
@@ -85,13 +85,13 @@ impl Tape {
 
     /// Play one side of a stereo sound, as a tape whose Stereo is off does after a stereo effect: its one track's
     /// parts and noises are that side's.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         if self.sides == TapeSides::One {
             self.left.place_on(side);
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.left.reset();
         self.right.reset();
         if let Some(transports) = self.transports.as_mut() {
@@ -101,7 +101,7 @@ impl Tape {
 
     /// One side, as a mono sound plays.
     #[inline]
-    pub fn process(&mut self, input: f64) -> TapeSample {
+    pub(crate) fn process(&mut self, input: f64) -> TapeSample {
         let mut sample = self.left.process(input);
         if let Some(transports) = self.transports.as_mut() {
             sample.wet = transports.process(sample.wet);
@@ -110,14 +110,14 @@ impl Tape {
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: Sides) -> TapeStereo {
+    pub(crate) fn process_sides(&mut self, input: StereoPair) -> TapeStereo {
         let left = self.left.process(input.left);
         let right = self.right.process(input.right);
-        let mut wet = Sides { left: left.wet, right: right.wet };
+        let mut wet = StereoPair { left: left.wet, right: right.wet };
         if let Some(transports) = self.transports.as_mut() {
             wet = transports.process_sides(wet);
         }
-        let dry = Sides { left: left.dry, right: right.dry };
+        let dry = StereoPair { left: left.dry, right: right.dry };
         TapeStereo { wet, dry }
     }
 }
@@ -125,7 +125,7 @@ impl Tape {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::super::bump::Bump;
     use super::super::constants;
@@ -248,7 +248,7 @@ mod tests {
         let (mut apart, hertz, half): (f64, f64, f64) = (0.0, 300.0, 0.5);
         for place in 0..SECOND {
             let sample = sine(hertz, half, place);
-            let out = tape.process_sides(Sides { left: sample, right: sample });
+            let out = tape.process_sides(StereoPair { left: sample, right: sample });
             apart = apart.max((out.wet.left - out.wet.right).abs());
         }
         let least = 0.001;

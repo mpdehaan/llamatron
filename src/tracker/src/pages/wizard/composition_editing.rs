@@ -7,14 +7,16 @@
 //! the notes, where a person changed them, are kept as the node's own, written by hand, which the wizard never
 //! rewrites. A choice or Another Take that would rewrite notes written by hand first asks, and YES gives them up.
 
+use std::convert::Infallible;
 use std::rc::Rc;
 
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_tune::CHORUS_TUNE_BARS;
-use llamatron_song_writing::composition::{Composition, TuneNode};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::pre_chorus_tune::PRE_CHORUS_BARS;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -22,9 +24,9 @@ use llamatron_song_writing::writing::tune::tune_of_pattern;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
 use llamatron_strings::{errors, legends, messages};
 
-use super::state::ChartOf;
+use super::state::ChartPurpose;
 use super::SharedState;
-use crate::dialogs::{Answer, ConfirmDialog, MessageDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::pages::pattern::open_pattern;
@@ -32,11 +34,11 @@ use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 /// A change of the Composition tab's choices, kept so that a question can make it once answered.
-pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition)>;
+pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition) -> Result<(), Refusal>>;
 
 /// The notes being edited: the node, the kind of section whose tune the pattern editor has open, the pattern's name in
 /// the draft, and its notes as they were opened.
-pub(super) struct Editing {
+pub(super) struct TuneEdit {
     node: TuneNode,
     pattern: String,
     before: Vec<TuneNote>,
@@ -54,7 +56,7 @@ fn node_name(node: TuneNode) -> String {
 }
 
 /// Edit Notes on a node whose tune is heard in the sections of a part.
-pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Part) -> Field {
+pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: SectionKind) -> Field {
     let pressed = state.clone();
     Field::bracketed_button(labels::MSG_WIZARD_EDIT_NOTES_BUTTON, legends::MSG_EDIT_NOTES_WHAT)
         .on_press(move |app| edit_notes(app, &pressed, node, part))
@@ -62,7 +64,7 @@ pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Part)
 
 /// Opens the pattern editor on the tune of the first section of a part, in a draft of the set with the song the wizard
 /// would make.
-fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
+fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionKind) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -70,7 +72,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
     let (name, choices, chart) = {
         let mut state = state.borrow_mut();
         let name = state.song_name(app.document.setlist());
-        (name, state.choices().clone(), state.chart(ChartOf::Chosen))
+        (name, state.choices().clone(), state.chart(ChartPurpose::Chosen))
     };
     let draft = make_song(app.document.setlist(), &choices, &name)
         .and_then(|setlist| tune_in_draft(setlist, &name, scene_of(&chart, part)));
@@ -82,13 +84,13 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: Part) {
             return;
         }
     };
-    state.borrow_mut().set_editing(Some(Editing { node, pattern: pattern.clone(), before }));
+    state.borrow_mut().set_editing(Some(TuneEdit { node, pattern: pattern.clone(), before }));
     app.open_draft(document);
     app.show_page(open_pattern(&pattern));
 }
 
 /// The scene of the first section of a part, the made song holding a scene a section.
-fn scene_of(chart: &Chart, part: Part) -> usize {
+fn scene_of(chart: &Chart, part: SectionKind) -> usize {
     chart.sections.iter().position(|section| section.part == part).unwrap_or(0)
 }
 
@@ -129,10 +131,13 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
         app.say(&said);
         return;
     }
-    let chart = state.borrow_mut().chart(ChartOf::Chosen);
+    let chart = state.borrow_mut().chart(ChartPurpose::Chosen);
     let kept = kept_notes(&chart, editing.node, &read);
     let node = editing.node;
-    state.borrow_mut().change_composition(|composition| composition.set_by_hand(node, Some(kept)));
+    let Ok(()) = state.borrow_mut().change_composition(|composition| {
+        composition.set_by_hand(node, Some(kept));
+        Ok::<_, Infallible>(())
+    });
     let said = named(messages::MSG_WIZARD_NOTES_KEPT, &[(fill::WHAT, what.as_str().into())]);
     app.say(&said);
 }
@@ -162,36 +167,42 @@ fn kept_notes(chart: &Chart, node: TuneNode, read: &[TuneNote]) -> Vec<TuneNote>
         .collect()
 }
 
-/// Makes a change of the Composition tab's choices that rewrites a node: at once where the node's notes are the
-/// wizard's; where they were written by hand, after a question, YES giving them up.
+/// Makes a change of the Composition tab's choices that rewrites a node, where it rewrites one: at once where the
+/// node's notes are the wizard's; where they were written by hand, after a question, YES giving them up.
 pub(super) fn change_rewriting(
     app: &mut App,
     state: &SharedState,
-    node: TuneNode,
+    node: Option<TuneNode>,
     change: CompositionChange,
 ) {
-    let by_hand = state.borrow().choices().composition().by_hand(node).is_some();
-    if !by_hand {
-        state.borrow_mut().change_composition(|composition| change(composition));
+    let by_hand = |node: &TuneNode| state.borrow().choices().composition().by_hand(*node).is_some();
+    let Some(node) = node.filter(by_hand) else {
+        let changed = state.borrow_mut().change_composition(|composition| change(composition));
+        app.taken(changed);
         return;
-    }
+    };
     let what = node_name(node);
     let question =
         named(messages::MSG_WIZARD_REWRITE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let answered = state.clone();
-    let confirm = ConfirmDialog::new(&question, Vec::new(), OpensOn::No, TitleKind::Confirm)
-        .then(Box::new(move |_: &mut App, _: &Answer| rewrite(&answered, node, &change)));
+    let confirm = ConfirmDialog::new(&question, Vec::new(), DefaultAnswer::No, TitleKind::Confirm)
+        .then(move |app: &mut App| rewrite(app, &answered, node, &change));
     app.show_dialog(Box::new(confirm));
 }
 
 /// A node's notes written by hand given up, and the change made.
-fn rewrite(state: &SharedState, node: TuneNode, change: &CompositionChange) {
-    state
+fn rewrite(app: &mut App, state: &SharedState, node: TuneNode, change: &CompositionChange) {
+    let changed = state
         .borrow_mut()
         .change_composition(|composition| given_up_and_changed(composition, node, change));
+    app.taken(changed);
 }
 
-fn given_up_and_changed(composition: &mut Composition, node: TuneNode, change: &CompositionChange) {
+fn given_up_and_changed(
+    composition: &mut Composition,
+    node: TuneNode,
+    change: &CompositionChange,
+) -> Result<(), Refusal> {
     composition.set_by_hand(node, None);
-    change(composition);
+    change(composition)
 }

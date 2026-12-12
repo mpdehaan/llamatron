@@ -6,11 +6,15 @@
 //! chords another plays, with the player's own touch. Every note is one the clip wrote, moved to the chord, left out, held,
 //! shortened, struck again or made louder or softer; nothing is drawn by chance but a loose player's loudness.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::MusicianSettings;
+use llamatron_model::objects::choices::musician::{
+    AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
+};
+use llamatron_model::objects::generators::musician::{
+    self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYED, PLAYER, PLAYS, RANGE,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
@@ -18,35 +22,33 @@ use crate::chord_source::ChordSource;
 use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::chords::{follow, resolve_degree};
-use crate::generators::parts::{parts_of, Part};
-use crate::generators::GeneratorPlace;
-use crate::sound::Sound;
+use crate::generators::parts::{parts_of, ClipEvent};
+use crate::generators::GeneratorContext;
+use crate::sound::Playable;
 use crate::tune_source::TuneSource;
 use crate::units::HALVES;
 
-/// The bassist's range, in MIDI numbers; how much softer a softer form plays, in velocity; every second beat being a
-/// backbeat; and an octave's semitones, by which a part moves lower or higher.
-const BASS_RANGE: (i64, i64) = (28, 55);
+/// How much softer a softer form plays, in velocity; every second beat being a backbeat; and an octave's semitones, by
+/// which a part moves lower or higher.
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
 
-/// Each player's range, lowest and highest note, how it gives way to the tune and how it plays its notes where its
-/// settings leave that out; and a player's range that none names.
-const PLAYERS: [(&str, (i64, i64), &str, &str); 12] = [
-    (generators::BACKING_PIANO, (36, 96), generators::SOME, generators::AS_WRITTEN),
-    (generators::BACKING_ORGAN, (36, 84), generators::SOME, generators::HELD),
-    (generators::BACKING_SYNTH, (36, 96), generators::SOME, generators::HELD),
-    (generators::LEAD_GUITARIST, (52, 88), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::LEAD_ORGAN, (48, 91), generators::PLAYS_IN_THE_GAPS, generators::HELD),
-    (generators::LEAD_PIANO, (48, 100), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::LEAD_SYNTH, (48, 100), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::ANSWERING_PLAYER, (48, 88), generators::PLAYS_IN_THE_GAPS, generators::AS_WRITTEN),
-    (generators::BACKUP_SINGERS, (48, 79), generators::SOME, generators::HELD),
-    (generators::HORN_SECTION, (46, 82), generators::SOME, generators::SHORT),
-    (generators::STRING_SECTION, (36, 96), generators::SOME, generators::HELD),
-    (generators::RHYTHM_GUITARIST, (40, 76), generators::SOME, generators::AS_WRITTEN),
+/// Each pitched player's range, lowest and highest note, in MIDI numbers.
+const PLAYER_RANGES: [(BandPlayer, (i64, i64)); 13] = [
+    (BandPlayer::Bassist, (28, 55)),
+    (BandPlayer::BackingPiano, (36, 96)),
+    (BandPlayer::BackingOrgan, (36, 84)),
+    (BandPlayer::BackingSynth, (36, 96)),
+    (BandPlayer::LeadGuitarist, (52, 88)),
+    (BandPlayer::LeadOrgan, (48, 91)),
+    (BandPlayer::LeadPiano, (48, 100)),
+    (BandPlayer::LeadSynth, (48, 100)),
+    (BandPlayer::AnsweringPlayer, (48, 88)),
+    (BandPlayer::BackupSingers, (48, 79)),
+    (BandPlayer::HornSection, (46, 82)),
+    (BandPlayer::StringSection, (36, 96)),
+    (BandPlayer::RhythmGuitarist, (40, 76)),
 ];
-const DEFAULT_RANGE: (i64, i64) = (40, 76);
 /// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
 /// a light part leaves a note, a quarter and an eighth; the strikes a long note is struck again in; how much softer a
 /// player who gives way some, or often, plays; each strike's length, an eighth; how much louder a note leaned on plays;
@@ -68,90 +70,71 @@ const EVERY_OTHER: i128 = 2;
 /// The stages a part is played through, in order.
 const STAGES: usize = 7;
 
-/// An instrument's player: the pitches it can play, None for a drum, and how it gives way and plays its notes when its
-/// settings leave that out.
-struct Instrument {
-    range: Option<(i64, i64)>,
-    gives_way: &'static str,
-    notes: &'static str,
-}
-
-fn instrument(name: &str) -> Instrument {
-    let (range, gives_way, notes) = match name {
-        generators::BASSIST => (Some(BASS_RANGE), generators::NONE, generators::AS_WRITTEN),
-        generators::DRUMMER | generators::PERCUSSIONIST => {
-            (None, generators::NONE, generators::AS_WRITTEN)
-        }
-        _ => match PLAYERS.iter().find(|(player, ..)| *player == name) {
-            Some((_, range, gives_way, notes)) => (Some(*range), *gives_way, *notes),
-            None => (Some(DEFAULT_RANGE), generators::SOME, generators::AS_WRITTEN),
-        },
-    };
-    Instrument { range, gives_way, notes }
+/// The pitches a Musician's player can play, lowest and highest; None for a player of drums.
+fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
+    let player = settings.get(&PLAYER);
+    PLAYER_RANGES.iter().find(|(each, _)| *each == player).map(|(_, range)| *range)
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
 /// when the tune sounds on another track.
-pub struct Surroundings {
-    pub section: Option<String>,
-    pub chords: Option<ChordSource>,
-    pub tune: Option<TuneSource>,
+pub(crate) struct MusicianContext {
+    pub(crate) section: Option<String>,
+    pub(crate) chords: Option<ChordSource>,
+    pub(crate) tune: Option<TuneSource>,
 }
 
 /// One stage of how a musician plays a part: what it does to the parts that are notes as it reaches them.
-type Stage = fn(&Musician, &mut [Part], &[usize]);
+type MusicianPass = fn(&Musician, &mut [ClipEvent], &[usize]);
 
-pub struct Musician {
-    instrument: Instrument,
+pub(crate) struct Musician {
+    pitches: Option<(i64, i64)>,
     bar: Rational,
     beat: Rational,
-    surroundings: Surroundings,
-    activity: String,
+    surroundings: MusicianContext,
+    activity: Activity,
     loudness: i64,
     looseness: i64,
-    gives_way: String,
-    accents: String,
-    notes: String,
-    range: String,
+    gives_way: GivingWay,
+    accents: AccentedBeats,
+    notes: NoteLength,
+    range: PlayingRange,
     plays: bool,
-    form: String,
+    form: SectionForm,
     seed: Option<i128>,
 }
 
 impl Musician {
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
-        place: &GeneratorPlace,
-        surroundings: Surroundings,
+        place: &GeneratorContext,
+        surroundings: MusicianContext,
     ) -> Musician {
-        let GeneratorPlace { bar, beat, seed } = *place;
-        let player = instrument(&settings.player_name());
-        let section = surroundings.section.as_deref();
-        let plays = section.is_none_or(|section| settings.plays_in_section(section));
-        let form = section.map_or_else(
-            || generators::WHOLE.to_string(),
-            |section| settings.played_in_section(section),
-        );
+        let GeneratorContext { bar, beat, seed } = *place;
+        let kind = surroundings.section.as_deref();
+        let section = kind.map(|kind| settings_of::section(settings, kind));
+        let plays = section.as_ref().is_none_or(|section| section.get(&PLAYS));
+        let form = section.map_or(SectionForm::Whole, |section| section.get(&PLAYED));
         Musician {
-            gives_way: settings.own_gives_way().unwrap_or_else(|| player.gives_way.to_string()),
-            notes: settings.own_notes().unwrap_or_else(|| player.notes.to_string()),
-            instrument: player,
+            gives_way: settings_of::gives_way(settings),
+            notes: settings_of::note_length(settings),
+            pitches: pitches_of(settings),
             bar,
             beat,
             surroundings,
-            activity: settings.activity(),
-            loudness: settings.loudness(),
-            looseness: settings.looseness(),
-            accents: settings.accents(),
-            range: settings.range(),
+            activity: settings.get(&ACTIVITY),
+            loudness: settings.get(&LOUDNESS),
+            looseness: settings.get(&LOOSENESS),
+            accents: settings.get(&ACCENTS),
+            range: settings.get(&RANGE),
             plays,
             form,
             seed,
         }
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
-        let finished = |sounds: Vec<Sound>| Clip {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+        let finished = |sounds: Vec<Playable>| Clip {
             sounds,
             time_signature: None,
             looping: true,
@@ -162,10 +145,10 @@ impl Musician {
             for part in parts.iter_mut().filter(|part| part.is_note()) {
                 part.silence();
             }
-            return Ok(finished(parts.iter().flat_map(Part::sounds).collect()));
+            return Ok(finished(parts.iter().flat_map(ClipEvent::sounds).collect()));
         }
         let mut clip = clip.clone();
-        if let (Some(_), Some(chords)) = (self.instrument.range, &self.surroundings.chords) {
+        if let (Some(_), Some(chords)) = (self.pitches, &self.surroundings.chords) {
             clip = follow(&clip, Some(chords))?;
         }
         let mut settled = Vec::new();
@@ -174,7 +157,7 @@ impl Musician {
         }
         let mut parts = parts_of(&settled);
         // Each stage plays the parts that are notes as it reaches them, so that a note an earlier stage silenced is a rest to it.
-        let stages: [Stage; STAGES] = [
+        let stages: [MusicianPass; STAGES] = [
             Musician::play_form,
             Musician::play_activity,
             Musician::give_way,
@@ -188,32 +171,32 @@ impl Musician {
                 (0..parts.len()).filter(|place| parts[*place].is_note()).collect();
             stage(self, &mut parts, &notes);
         }
-        Ok(finished(parts.iter().flat_map(Part::sounds).collect()))
+        Ok(finished(parts.iter().flat_map(ClipEvent::sounds).collect()))
     }
 
-    fn in_bar(&self, part: &Part) -> Rational {
+    fn in_bar(&self, part: &ClipEvent) -> Rational {
         part.start - Rational::whole((part.start / self.bar).floor()) * self.bar
     }
 
-    fn on_grid(&self, part: &Part, grid: Rational) -> bool {
+    fn on_grid(&self, part: &ClipEvent, grid: Rational) -> bool {
         (self.in_bar(part) / grid).is_whole()
     }
 
     /// The part played as a kind of section asks: softer, thinned to the beats, its head alone, muted, or as hits.
-    fn play_form(&self, parts: &mut [Part], notes: &[usize]) {
+    fn play_form(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         for place in notes {
             let part = &mut parts[*place];
-            match self.form.as_str() {
-                generators::SOFTER => part.louder_by(-SOFTER_BY),
-                generators::THINNED if !self.on_grid(part, self.beat) => part.silence(),
-                generators::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
+            match self.form {
+                SectionForm::Softer => part.louder_by(-SOFTER_BY),
+                SectionForm::Thinned if !self.on_grid(part, self.beat) => part.silence(),
+                SectionForm::HeadOnly if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
                     part.silence();
                 }
-                generators::MUTED => {
+                SectionForm::Muted => {
                     part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));
                     part.louder_by(-MUTED_SOFTER);
                 }
-                generators::HITS => {
+                SectionForm::Hits => {
                     if self.on_grid(part, self.bar) {
                         part.heard = part.heard.min(Rational::new(1, HIT_DIVISOR));
                     } else {
@@ -226,25 +209,24 @@ impl Musician {
     }
 
     /// Fewer of the part's notes, or its long notes struck again.
-    fn play_activity(&self, parts: &mut [Part], notes: &[usize]) {
+    fn play_activity(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         for place in notes {
             let part = &mut parts[*place];
-            match self.activity.as_str() {
-                generators::SPARSE | generators::LIGHT => {
+            match self.activity {
+                Activity::Sparse | Activity::Light => {
                     let half_bar = self.bar / Rational::whole(HALVES);
-                    let grid = if self.activity == generators::SPARSE
-                        && (half_bar / self.beat).is_whole()
-                    {
-                        half_bar
-                    } else {
-                        self.beat
-                    };
+                    let grid =
+                        if self.activity == Activity::Sparse && (half_bar / self.beat).is_whole() {
+                            half_bar
+                        } else {
+                            self.beat
+                        };
                     if part.heard < self.beat && !self.on_grid(part, grid) {
                         part.silence();
                     }
                 }
-                generators::BUSY | generators::VERY_BUSY => {
-                    let longest = if self.activity == generators::BUSY {
+                Activity::Busy | Activity::VeryBusy => {
+                    let longest = if self.activity == Activity::Busy {
                         Rational::new(1, BUSY_DIVISOR)
                     } else {
                         Rational::new(1, LIGHT_DIVISOR)
@@ -253,17 +235,17 @@ impl Musician {
                         part.strikes = STRUCK_AGAIN;
                     }
                 }
-                _ => {}
+                Activity::AsWritten => {}
             }
         }
     }
 
     /// Room made for the tune while it sounds on another track.
-    fn give_way(&self, parts: &mut [Part], notes: &[usize]) {
+    fn give_way(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         let Some(tune) = &self.surroundings.tune else {
             return;
         };
-        if self.gives_way == generators::NONE {
+        if self.gives_way == GivingWay::None {
             return;
         }
         for place in notes {
@@ -271,16 +253,16 @@ impl Musician {
             if !tune.sounds_at(part.start) {
                 continue;
             }
-            if self.gives_way == generators::PLAYS_IN_THE_GAPS {
+            if self.gives_way == GivingWay::PlaysInTheGaps {
                 part.silence();
                 continue;
             }
-            part.louder_by(if self.gives_way == generators::SOME {
+            part.louder_by(if self.gives_way == GivingWay::Some {
                 -GIVES_WAY_SOME_SOFTER
             } else {
                 -GIVES_WAY_OFTEN_SOFTER
             });
-            if self.gives_way == generators::OFTEN
+            if self.gives_way == GivingWay::Often
                 && part.heard < self.beat
                 && !self.on_grid(part, self.beat)
             {
@@ -290,8 +272,8 @@ impl Musician {
     }
 
     /// Each note held until the next starts, or cut short.
-    fn hold_notes(&self, parts: &mut [Part], notes: &[usize]) {
-        if self.notes == generators::HELD {
+    fn hold_notes(&self, parts: &mut [ClipEvent], notes: &[usize]) {
+        if self.notes == NoteLength::Held {
             for pair in notes.windows(PAIR) {
                 let after = parts[pair[1]].start;
                 let part = &mut parts[pair[0]];
@@ -299,7 +281,7 @@ impl Musician {
                     part.heard = part.heard.max(after - part.start);
                 }
             }
-        } else if self.notes == generators::SHORT {
+        } else if self.notes == NoteLength::Short {
             for place in notes {
                 let part = &mut parts[*place];
                 part.heard = part
@@ -310,19 +292,19 @@ impl Musician {
     }
 
     /// The notes the musician leans on played louder.
-    fn lean_on(&self, parts: &mut [Part], notes: &[usize]) {
-        if self.accents == generators::NONE {
+    fn lean_on(&self, parts: &mut [ClipEvent], notes: &[usize]) {
+        if self.accents == AccentedBeats::None {
             return;
         }
         for place in notes {
             let in_bar = self.in_bar(&parts[*place]);
             let on_beat = (in_bar / self.beat).is_whole();
-            let leaned = match self.accents.as_str() {
-                generators::DOWNBEAT => in_bar == Rational::ZERO,
-                file_format::ReadyBar::BACKBEAT => {
+            let leaned = match self.accents {
+                AccentedBeats::Downbeat => in_bar == Rational::ZERO,
+                AccentedBeats::Backbeat => {
                     on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1
                 }
-                _ => !on_beat,
+                AccentedBeats::Offbeats | AccentedBeats::None => !on_beat,
             };
             if leaned {
                 parts[*place].louder_by(LEANED_LOUDER);
@@ -331,14 +313,14 @@ impl Musician {
     }
 
     /// The part moved an octave lower or higher, each note then brought by octaves inside what the instrument plays.
-    fn play_in_range(&self, parts: &mut [Part], notes: &[usize]) {
-        let Some((lowest, highest)) = self.instrument.range else {
+    fn play_in_range(&self, parts: &mut [ClipEvent], notes: &[usize]) {
+        let Some((lowest, highest)) = self.pitches else {
             return;
         };
-        let shift = match self.range.as_str() {
-            generators::LOW => -HALF_STEPS_PER_OCTAVE,
-            generators::HIGH => HALF_STEPS_PER_OCTAVE,
-            _ => return,
+        let shift = match self.range {
+            PlayingRange::Low => -HALF_STEPS_PER_OCTAVE,
+            PlayingRange::High => HALF_STEPS_PER_OCTAVE,
+            PlayingRange::AsWritten => return,
         };
         for place in notes {
             let part = &mut parts[*place];
@@ -360,7 +342,7 @@ impl Musician {
     }
 
     /// Every note louder or softer by the musician's loudness, a loose one's each a little more by chance from the seed.
-    fn play_loud(&self, parts: &mut [Part], notes: &[usize]) {
+    fn play_loud(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         let mut dice = match self.seed {
             Some(seed) => MersenneTwister::new(Seed::Whole(seed)),
             None => MersenneTwister::unseeded(),

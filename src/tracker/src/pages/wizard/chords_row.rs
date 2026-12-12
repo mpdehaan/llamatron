@@ -6,10 +6,12 @@
 //! step through them; a chord chosen plays at that bar in every section of the kind, and Bksp gives the bar back to
 //! the subgenre, whose chords a cell says it shows.
 
-use llamatron_music_theory::constants::scales::ScaleKind;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::numeral::Numeral;
-use llamatron_song_writing::chart::{Chart, Part};
-use llamatron_song_writing::own_chords::CHORD_CHOICES;
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::own_chords::{BarChord, CHORDS};
 use llamatron_strings::legends;
 
 use super::SharedState;
@@ -22,22 +24,30 @@ use crate::prelude::*;
 #[derive(Clone)]
 struct ChordBar {
     state: SharedState,
-    part: Part,
+    part: SectionKind,
     bar: usize,
 }
 
 impl ChordBar {
-    fn choose(&self, edit: &Edit, texts: &[String]) {
+    fn choose(&self, app: &mut App, edit: &Edit, texts: &[String]) {
         let Edit::Choice(chosen) = edit else { return };
         let picked = texts.iter().position(|text| text == chosen);
-        let chord = picked.and_then(|place| CHORD_CHOICES.get(place)).copied();
+        let chord = picked.and_then(|place| BarChord::ALL.get(place)).copied();
         if chord.is_some() {
-            self.state.borrow_mut().set_chord(self.part, self.bar, chord);
+            self.set(app, chord);
         }
     }
 
-    fn give_back(&self) {
-        self.state.borrow_mut().set_chord(self.part, self.bar, None);
+    fn give_back(&self, app: &mut App) {
+        self.set(app, None);
+    }
+
+    /// The bar's chord for every section of its kind, or None to give the bar back to the subgenre; a refusal is said
+    /// on the status line.
+    fn set(&self, app: &mut App, chord: Option<BarChord>) {
+        let changed =
+            self.state.borrow_mut().change(|choices| choices.set_chord(self.part, self.bar, chord));
+        app.taken(changed);
     }
 }
 
@@ -53,24 +63,24 @@ impl ChordTexts {
         let shape = frame.shape();
         let scale = ChordScale::new(frame.key, &frame.scale_kind());
         let numerals: Vec<String> =
-            CHORD_CHOICES.iter().map(|chord| wizard_numeral(*chord, shape)).collect();
-        let names = CHORD_CHOICES
+            BarChord::ALL.iter().map(|choice| wizard_numeral(choice.numeral(), shape)).collect();
+        let names = BarChord::ALL
             .iter()
             .zip(&numerals)
-            .map(|(chord, numeral)| chord_name(*chord, numeral, scale.as_ref()))
+            .map(|(choice, numeral)| chord_name(choice.numeral(), numeral, scale.as_ref()))
             .collect();
         ChordTexts { numerals, names }
     }
 
     fn numeral_of(&self, chord: Numeral) -> &str {
-        let place = CHORD_CHOICES.iter().position(|each| *each == chord).unwrap_or(0);
-        self.numerals.get(place).map_or("", String::as_str)
+        let place = BarChord::of(chord).map(BarChord::place);
+        place.and_then(|place| self.numerals.get(place)).map_or("", String::as_str)
     }
 }
 
 /// A chord as its picker lists it: its numeral, and its chord spelled in the song's key.
 fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> String {
-    let kind = chord.chord_scale().map(|_| ScaleKind::MINOR);
+    let kind = chord.chord_scale().map(|_| ScaleTypeWords::MINOR);
     let spelled = ChordInWords::of_degree(scale.cloned(), chord.degree(), kind).name();
     named(
         labels::MSG_WIZARD_CHORD_CHOICE,
@@ -82,7 +92,7 @@ fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> Stri
 pub(super) fn chords_field(state: &SharedState, chart: &Chart, place: usize) -> Option<Field> {
     let section = chart.sections.get(place)?;
     let texts = ChordTexts::of(chart);
-    let own = state.borrow().choices().chords().of(section.part).to_vec();
+    let own = state.borrow().choices().chords().of(section.part).get(&CHORDS);
     let cells = section
         .chords
         .iter()
@@ -110,8 +120,8 @@ fn chord_cell(bar: &ChordBar, texts: &ChordTexts, chord: Numeral, is_own: bool) 
         current: texts.numeral_of(chord),
         ..ChoiceField::default()
     })
-    .on_change(move |_, edit| chosen.choose(edit, &numerals))
-    .on_clear(move |_| cleared.give_back());
+    .on_change(move |app, edit| chosen.choose(app, edit, &numerals))
+    .on_clear(move |app| cleared.give_back(app));
     if is_own {
         field.with_clear(Clearing::Reset)
     } else {

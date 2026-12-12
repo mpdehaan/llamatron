@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The render steps: the timelines, the clips and the songs rendered, and the MIDI and Live exports.
 
+use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_strings::characters;
 
 use super::players::{is_tempo_message, made_up_routes};
-use super::RENDER_SEED;
 use crate::digests::sha512_hex;
 
 /// Every song of a set rendered from one seed and laid out as real-time playback's timeline, an event a line.
@@ -19,8 +19,9 @@ pub(super) fn timelines(
             continue;
         };
         texts.push(format!("song {name}"));
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
-            .render()?;
+        let grid =
+            llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
+                .render()?;
         let routes = made_up_routes(&song.track_names());
         for event in llamatron_tracker::playback::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
@@ -78,8 +79,9 @@ pub(super) fn rendered_songs(
             continue;
         };
         texts.push(format!("song {name}"));
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
-            .render()?;
+        let grid =
+            llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
+                .render()?;
         let mut lines = Vec::new();
         for (place, row) in grid.rows.iter().enumerate() {
             let tempo = row
@@ -116,8 +118,9 @@ pub(super) fn exported_midi(
         let Some(song) = setlist.song(name) else {
             continue;
         };
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
-            .render()?;
+        let grid =
+            llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
+                .render()?;
         let base = format!("{stem}_{name}");
         let mut files = midi::clip_tree(&grid, &base)?;
         files.push(midi::song_file(&grid, &base, midi::SongFileKind::Plain)?);
@@ -144,8 +147,9 @@ pub(super) fn exported_live(
         let Some(song) = setlist.song(name) else {
             continue;
         };
-        let grid = llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(RENDER_SEED))
-            .render()?;
+        let grid =
+            llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
+                .render()?;
         match llamatron_exporters::live::live_set(
             &grid,
             llamatron_exporters::live::DEFAULT_TEMPLATE,

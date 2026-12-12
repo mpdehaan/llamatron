@@ -3,33 +3,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic's oscillator: one plain wave, made every sample from its phase, its jumps smoothed by polyBLEPs.
 
-use super::settings::BasicSettings;
-use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE, TENTHS_A_CENT};
+use llamatron_core::editing::described::HasSettings;
+
+use super::settings::BasicOscillators;
+use super::{DETUNE, FINE, LEVEL, WAVEFORM};
+use crate::dsp::{OCTAVE, PERCENT, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::{
-    blep, frequency_of, OscillatorPart, OscillatorState, Partial, SampledNote, Waveform,
-    A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP, NARROWEST,
-    PULSE_MIDDLE, WIDEST,
+    blep, detuning, frequency_of, CompiledOscillators, DetunedWave, OscillatorState, SampledNote,
+    Waveform, A_FREQUENCY, HIGHEST_PITCH, LOWEST_PITCH, MIDDLE_A, MOST_OSCILLATORS, MOST_STEP,
+    NARROWEST, PULSE_MIDDLE, WIDEST,
 };
 /// The cents of an octave.
 const CENTS_AN_OCTAVE: f64 = 1200.0;
 
 /// Basic's oscillator from its settings: each oscillator it plays its Wave, Detune, Fine and Level, one off sounding
 /// nothing.
-pub fn compiled(settings: &BasicSettings) -> OscillatorPart {
+pub(crate) fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
     let mut partials = Vec::new();
     for oscillator in settings.played() {
-        let Some(waveform) = oscillator.wave().waveform() else {
+        let Some(waveform) = oscillator.get(&WAVEFORM).waveform() else {
             continue;
         };
-        let cents = oscillator.detune() as f64 + oscillator.fine() as f64 / TENTHS_A_CENT;
-        let level = oscillator.level() as f64 / PERCENT;
-        partials.push(Partial { waveform, cents, level });
+        let cents = detuning::cents_of(oscillator.get(&DETUNE), oscillator.get(&FINE));
+        let level = oscillator.get(&LEVEL) as f64 / PERCENT;
+        partials.push(DetunedWave { waveform, cents, level });
     }
-    OscillatorPart::Basic { partials }
+    CompiledOscillators::Basic { partials }
 }
 
 pub(crate) fn basic_sample(
-    partials: &[Partial],
+    partials: &[DetunedWave],
     state: &mut OscillatorState,
     note: SampledNote,
 ) -> f64 {

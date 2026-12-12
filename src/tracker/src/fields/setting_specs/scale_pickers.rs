@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Pickers for a scale's root and kind.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::scales;
@@ -13,14 +15,11 @@ use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
 use crate::music::scales::scale_notes;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridCell, GridPage};
+use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
 
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
     match app.document.setlist().named_scale(scale) {
-        Some(found) => (
-            found.root().as_str().unwrap_or("").to_string(),
-            found.kind().as_str().unwrap_or("").to_string(),
-        ),
+        Some(found) => (found.get(&ROOT), found.get(&KIND)),
         None => (String::new(), String::new()),
     }
 }
@@ -33,46 +32,46 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
             &[(
                 labels::MSG_SCALE_GROUP_MODES,
                 &[
-                    file_format::Quality::MAJOR,
-                    scales::ScaleKind::IONIAN,
-                    scales::ScaleKind::DORIAN,
-                    scales::ScaleKind::PHRYGIAN,
-                    scales::ScaleKind::LYDIAN,
-                    scales::ScaleKind::MIXOLYDIAN,
-                    file_format::NamedProgression::MINOR,
-                    scales::ScaleKind::AEOLIAN,
-                    scales::ScaleKind::NATURAL_MINOR,
-                    scales::ScaleKind::LOCRIAN,
+                    file_format::ChordQualityWords::MAJOR,
+                    scales::ScaleTypeWords::IONIAN,
+                    scales::ScaleTypeWords::DORIAN,
+                    scales::ScaleTypeWords::PHRYGIAN,
+                    scales::ScaleTypeWords::LYDIAN,
+                    scales::ScaleTypeWords::MIXOLYDIAN,
+                    file_format::NamedProgressionWords::MINOR,
+                    scales::ScaleTypeWords::AEOLIAN,
+                    scales::ScaleTypeWords::NATURAL_MINOR,
+                    scales::ScaleTypeWords::LOCRIAN,
                 ],
             )],
             &[
                 (
                     labels::MSG_SCALE_GROUP_MINOR_AND_MAJOR,
                     &[
-                        scales::ScaleKind::HARMONIC_MINOR,
-                        scales::ScaleKind::MELODIC_MINOR,
-                        scales::ScaleKind::HARMONIC_MAJOR,
+                        scales::ScaleTypeWords::HARMONIC_MINOR,
+                        scales::ScaleTypeWords::MELODIC_MINOR,
+                        scales::ScaleTypeWords::HARMONIC_MAJOR,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_SYMMETRIC,
                     &[
-                        scales::ScaleKind::CHROMATIC,
-                        scales::ScaleKind::WHOLE_TONE,
-                        scales::ScaleKind::WHOLE_HALF_DIMINISHED,
-                        scales::ScaleKind::HALF_WHOLE_DIMINISHED,
-                        file_format::Quality::AUGMENTED,
+                        scales::ScaleTypeWords::CHROMATIC,
+                        scales::ScaleTypeWords::WHOLE_TONE,
+                        scales::ScaleTypeWords::WHOLE_HALF_DIMINISHED,
+                        scales::ScaleTypeWords::HALF_WHOLE_DIMINISHED,
+                        file_format::ChordQualityWords::AUGMENTED,
                     ],
                 ),
             ],
             &[(
                 labels::MSG_SCALE_GROUP_PENTATONIC_AND_BLUES,
                 &[
-                    scales::ScaleKind::MAJOR_PENTATONIC,
-                    scales::ScaleKind::MINOR_PENTATONIC,
-                    scales::ScaleKind::BLUES,
-                    scales::ScaleKind::MAJOR_BLUES,
-                    scales::ScaleKind::EGYPTIAN,
+                    scales::ScaleTypeWords::MAJOR_PENTATONIC,
+                    scales::ScaleTypeWords::MINOR_PENTATONIC,
+                    scales::ScaleTypeWords::BLUES,
+                    scales::ScaleTypeWords::MAJOR_BLUES,
+                    scales::ScaleTypeWords::EGYPTIAN,
                 ],
             )],
         ],
@@ -84,53 +83,57 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
                 (
                     labels::MSG_SCALE_GROUP_MELODIC_MINOR,
                     &[
-                        scales::ScaleKind::MELODIC_MINOR,
-                        scales::ScaleKind::DORIAN_FLAT2,
-                        scales::ScaleKind::LYDIAN_AUGMENTED,
-                        scales::ScaleKind::LYDIAN_DOMINANT,
-                        scales::ScaleKind::MIXOLYDIAN_FLAT6,
-                        scales::ScaleKind::LOCRIAN_NATURAL2,
-                        scales::ScaleKind::ALTERED,
+                        scales::ScaleTypeWords::MELODIC_MINOR,
+                        scales::ScaleTypeWords::DORIAN_FLAT2,
+                        scales::ScaleTypeWords::LYDIAN_AUGMENTED,
+                        scales::ScaleTypeWords::LYDIAN_DOMINANT,
+                        scales::ScaleTypeWords::MIXOLYDIAN_FLAT6,
+                        scales::ScaleTypeWords::LOCRIAN_NATURAL2,
+                        scales::ScaleTypeWords::ALTERED,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_JAZZ,
                     &[
-                        scales::ScaleKind::BEBOP_DOMINANT,
-                        scales::ScaleKind::BEBOP_MAJOR,
-                        scales::ScaleKind::PROMETHEUS,
+                        scales::ScaleTypeWords::BEBOP_DOMINANT,
+                        scales::ScaleTypeWords::BEBOP_MAJOR,
+                        scales::ScaleTypeWords::PROMETHEUS,
                     ],
                 ),
             ],
             &[(
                 labels::MSG_SCALE_GROUP_MIDDLE_EAST_AND_EUROPE,
                 &[
-                    scales::ScaleKind::PHRYGIAN_DOMINANT,
-                    scales::ScaleKind::DOUBLE_HARMONIC,
-                    scales::ScaleKind::HUNGARIAN_MINOR,
-                    scales::ScaleKind::HUNGARIAN_MAJOR,
-                    scales::ScaleKind::UKRAINIAN_DORIAN,
-                    scales::ScaleKind::PERSIAN,
-                    scales::ScaleKind::NEAPOLITAN_MINOR,
-                    scales::ScaleKind::NEAPOLITAN_MAJOR,
-                    scales::ScaleKind::ENIGMATIC,
+                    scales::ScaleTypeWords::PHRYGIAN_DOMINANT,
+                    scales::ScaleTypeWords::DOUBLE_HARMONIC,
+                    scales::ScaleTypeWords::HUNGARIAN_MINOR,
+                    scales::ScaleTypeWords::HUNGARIAN_MAJOR,
+                    scales::ScaleTypeWords::UKRAINIAN_DORIAN,
+                    scales::ScaleTypeWords::PERSIAN,
+                    scales::ScaleTypeWords::NEAPOLITAN_MINOR,
+                    scales::ScaleTypeWords::NEAPOLITAN_MAJOR,
+                    scales::ScaleTypeWords::ENIGMATIC,
                 ],
             )],
             &[
                 (
                     labels::MSG_SCALE_GROUP_EAST_ASIA,
                     &[
-                        scales::ScaleKind::HIRAJOSHI,
-                        scales::ScaleKind::IN_SEN,
-                        scales::ScaleKind::IWATO,
-                        scales::ScaleKind::KUMOI,
-                        scales::ScaleKind::YO,
-                        scales::ScaleKind::RYUKYU,
+                        scales::ScaleTypeWords::HIRAJOSHI,
+                        scales::ScaleTypeWords::IN_SEN,
+                        scales::ScaleTypeWords::IWATO,
+                        scales::ScaleTypeWords::KUMOI,
+                        scales::ScaleTypeWords::YO,
+                        scales::ScaleTypeWords::RYUKYU,
                     ],
                 ),
                 (
                     labels::MSG_SCALE_GROUP_INDIA,
-                    &[scales::ScaleKind::TODI, scales::ScaleKind::MARWA, scales::ScaleKind::PURVI],
+                    &[
+                        scales::ScaleTypeWords::TODI,
+                        scales::ScaleTypeWords::MARWA,
+                        scales::ScaleTypeWords::PURVI,
+                    ],
                 ),
             ],
         ],
@@ -141,13 +144,13 @@ fn root_index(name: &str) -> Option<usize> {
     ROOT_NAMES.iter().position(|root| *root == name)
 }
 
-fn root_keyboard() -> Vec<Vec<GridCell>> {
+fn root_keyboard() -> Vec<Vec<GridPickerCell>> {
     let mut sharps = Vec::new();
     let mut flats = Vec::new();
     for (sharp, flat) in SHARP_NAMES.iter().zip(FLAT_NAMES) {
-        sharps.push(root_index(sharp).map_or(GridCell::Gap, GridCell::Choice));
+        sharps.push(root_index(sharp).map_or(GridPickerCell::Gap, GridPickerCell::Choice));
         let flat_index = if flat == sharp { None } else { root_index(flat) };
-        flats.push(flat_index.map_or(GridCell::Gap, GridCell::Choice));
+        flats.push(flat_index.map_or(GridPickerCell::Gap, GridPickerCell::Choice));
     }
     vec![sharps, flats]
 }
@@ -160,7 +163,7 @@ pub(crate) fn root_picker(root: &str) -> Question {
         options: names.clone(),
         current: root_index(root).unwrap_or(0),
         choices: names,
-        pages: vec![GridPage::unnamed(grid)],
+        pages: vec![GridPickerPage::unnamed(grid)],
         details: None,
     }
 }
@@ -207,7 +210,7 @@ pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
         for groups in *columns {
             indexed_columns.push(column_indexes(groups, &kinds));
         }
-        pages.push(GridPage::named(page, grouped_grid(&indexed_columns)));
+        pages.push(GridPickerPage::named(page, grouped_grid(&indexed_columns)));
     }
     Question::Grid {
         title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),

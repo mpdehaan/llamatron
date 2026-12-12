@@ -4,14 +4,14 @@
 //! The ADSR's settings as an object: its Attack and the attack's curve, Hold, Decay, Snap, Sustain and Release.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, share};
 
-use super::{compiled, Shape, Stages, DECAY, HOLD, SNAP, SUSTAIN};
+use super::{compiled, EnvelopeStages, Stages, DECAY, HOLD, SNAP, SUSTAIN};
 use crate::constants::spec;
-use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart, ATTACK, ATTACK_CURVE, RELEASE};
+use crate::registry::part_heading;
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct AdsrEnvelope {
@@ -20,7 +20,7 @@ pub struct AdsrEnvelope {
 
 impl AdsrEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         let stages = Stages {
             attack: seconds(self.get(&ATTACK)),
             curve: self.get(&ATTACK_CURVE) as f64,
@@ -30,11 +30,11 @@ impl AdsrEnvelope {
             sustain: share(self.get(&SUSTAIN)),
             release: seconds(self.get(&RELEASE)),
         };
-        compiled(stages, Shape::EveryStage)
+        compiled(stages, EnvelopeStages::EveryStage)
     }
 }
 
-impl Described for AdsrEnvelope {
+impl HasSettings for AdsrEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -42,20 +42,22 @@ impl Described for AdsrEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for AdsrEnvelope {
     fn of(settings: Settings) -> AdsrEnvelope {
         AdsrEnvelope { settings }
     }
 
-    fn layout() -> Layout<AdsrEnvelope> {
+    fn layout() -> ObjectLayout<AdsrEnvelope> {
         envelope_layout(vec![
-            Entry::of(&ATTACK),
-            Entry::of(&ATTACK_CURVE),
-            Entry::of(&HOLD),
-            Entry::of(&DECAY),
-            Entry::of(&SNAP),
-            Entry::of(&SUSTAIN),
-            Entry::of(&RELEASE),
+            ObjectSetting::of(&ATTACK),
+            ObjectSetting::of(&ATTACK_CURVE),
+            ObjectSetting::of(&HOLD),
+            ObjectSetting::of(&DECAY),
+            ObjectSetting::of(&SNAP),
+            ObjectSetting::of(&SUSTAIN),
+            ObjectSetting::of(&RELEASE),
         ])
     }
 

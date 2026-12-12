@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use llamatron_checks::{
     import_groups, lint_limits, named_values, object_privacy, page_drawing, retired_names,
-    shared_keys, touched_functions, unused_items,
+    setting_keys, shared_keys, sound_outputs, touched_functions, type_names, unused_items,
 };
 use llamatron_exporters::constants::export_kinds;
 use llamatron_model::objects::generators::constants::generators;
@@ -22,8 +22,9 @@ use crate::text::{
     MSG_CHECK_IMPORT_GROUPS, MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS,
     MSG_CHECK_NAMED_VALUES, MSG_CHECK_NAMED_VALUES_ARGUMENTS, MSG_CHECK_OBJECT_PRIVACY,
     MSG_CHECK_PAGE_DRAWING, MSG_CHECK_PAGE_DRAWING_ARGUMENTS, MSG_CHECK_RETIRED_NAMES,
-    MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SHARED_KEYS, MSG_CHECK_SHELL_COMMAND,
-    MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
+    MSG_CHECK_SCREENS, MSG_CHECK_SCREENS_ARGUMENTS, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHARED_KEYS,
+    MSG_CHECK_SHELL_COMMAND, MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD,
+    MSG_CHECK_TOUCHED_FUNCTIONS, MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL,
     MSG_COMPARE_ALL_ARGUMENTS, MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS,
     MSG_GENERATE_KEYMAP, MSG_GENERATE_KEYMAP_ARGUMENTS, MSG_GENERATE_SCREENSHOTS,
     MSG_GENERATE_SCREENSHOTS_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
@@ -197,6 +198,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         check_screens,
     ),
     Subcommand::reader(
+        subcommands::CHECK_SETTING_KEYS,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_SETTING_KEYS,
+        setting_keys::run,
+    ),
+    Subcommand::reader(
         subcommands::CHECK_SHARED_KEYS,
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_SHARED_KEYS,
@@ -206,6 +213,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         subcommands::CHECK_SHELL_COMMAND,
         MSG_CHECK_SHELL_COMMAND,
         shell_command::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_SOUND_OUTPUTS,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_SOUND_OUTPUTS,
+        sound_outputs::run,
     ),
     Subcommand::hook(
         subcommands::CHECK_STALE_BUILD,
@@ -217,6 +230,12 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_FILES_ARGUMENTS,
         MSG_CHECK_TOUCHED_FUNCTIONS,
         touched_functions::run,
+    ),
+    Subcommand::reader(
+        subcommands::CHECK_TYPE_NAMES,
+        MSG_FILES_ARGUMENTS,
+        MSG_CHECK_TYPE_NAMES,
+        type_names::run,
     ),
     Subcommand::reader(
         subcommands::CHECK_UNUSED_ITEMS,
@@ -275,9 +294,11 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
     ),
 ];
 
-/// The sets the screens' test and the key map walk, which together hold every kind of page.
-const WALKED_SETS: [&str; 5] = [
+/// The sets the screens' test and the key map walk, which together hold every kind of page: a walk goes down a list only
+/// while each row is of a kind not seen before, so one set lists a chain straight after a generator of another kind.
+const WALKED_SETS: [&str; 6] = [
     "examples/learning/15_complex_gifts_chain.yml",
+    "examples/learning/14_bolero_swell.yml",
     "examples/learning/06_chord_progression_generator.yml",
     "examples/learning/21_guitarify.yml",
     "examples/by_genre/electronic/minimal_techno.yml",

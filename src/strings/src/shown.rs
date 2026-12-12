@@ -5,7 +5,7 @@
 //! here once, by a function that takes the value by its type.
 
 use crate::spoken::as_words;
-use crate::template::{named, Value};
+use crate::template::{named, TemplateValue};
 use crate::text::{fill, labels, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
@@ -44,9 +44,9 @@ pub fn frequency(step: i64) -> String {
         return hertz(step);
     }
     let kilohertz = if step % HERTZ_A_KILOHERTZ == 0 {
-        Value::Whole(step / HERTZ_A_KILOHERTZ)
+        TemplateValue::Whole(step / HERTZ_A_KILOHERTZ)
     } else {
-        Value::Float(step as f64 / HERTZ_A_KILOHERTZ as f64)
+        TemplateValue::Float(step as f64 / HERTZ_A_KILOHERTZ as f64)
     };
     named(synths::MSG_STEP_KILOHERTZ_SHOWN, &[(fill::NUMBER, kilohertz)])
 }

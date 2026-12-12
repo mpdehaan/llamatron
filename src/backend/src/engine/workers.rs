@@ -23,11 +23,11 @@ use crate::instrument::patch::Patch;
 const CLOSED: usize = usize::MAX / 2;
 
 /// A place on the board, holding an instrument while it is worked out.
-type Place = Mutex<Option<Box<Patch>>>;
+type WorkSlot = Mutex<Option<Box<Patch>>>;
 
 /// What the engine and its helpers share: the instruments handed out and the block they are worked out for.
 struct Board {
-    places: Vec<Place>,
+    places: Vec<WorkSlot>,
     /// How many places hold an instrument this block, the next one to take, and how many are done.
     count: AtomicUsize,
     next: AtomicUsize,
@@ -84,20 +84,20 @@ impl Board {
 }
 
 /// The pool of helper threads and the board they work from.
-pub struct Workers {
+pub(crate) struct Workers {
     board: Arc<Board>,
     helpers: Vec<JoinHandle<()>>,
 }
 
 impl Workers {
     /// A pool for an engine: a helper for each core the system reports but one, and a place for each instrument.
-    pub fn new(places: usize) -> Workers {
+    pub(crate) fn new(places: usize) -> Workers {
         let cores = thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
         Workers::with_helpers(places, cores.saturating_sub(1))
     }
 
     /// A pool of a number of helpers, none for one thread alone.
-    pub fn with_helpers(places: usize, helpers: usize) -> Workers {
+    pub(crate) fn with_helpers(places: usize, helpers: usize) -> Workers {
         let board = Arc::new(Board {
             places: (0..places).map(|_| Mutex::new(None)).collect(),
             count: AtomicUsize::new(0),
@@ -119,12 +119,12 @@ impl Workers {
     }
 
     /// How many helpers there are besides the engine's own thread.
-    pub fn helpers(&self) -> usize {
+    pub(crate) fn helpers(&self) -> usize {
         self.helpers.len()
     }
 
     /// Put an instrument on the board's next place for this block, or hand it back where every place is taken.
-    pub fn hand_out(&self, patch: Box<Patch>) -> Result<(), Box<Patch>> {
+    pub(crate) fn hand_out(&self, patch: Box<Patch>) -> Result<(), Box<Patch>> {
         let at = self.board.count.load(Ordering::Relaxed);
         let Some(mut place) = self.board.place(at) else {
             return Err(patch);
@@ -136,7 +136,7 @@ impl Workers {
 
     /// Work out every instrument handed out, from a sample for some frames: the helpers woken, as many as the
     /// instruments less one, the engine's own thread taking instruments too, and every instrument done on return.
-    pub fn work_out(&self, start: i64, frames: usize) {
+    pub(crate) fn work_out(&self, start: i64, frames: usize) {
         let count = self.board.count.load(Ordering::Relaxed);
         self.board.start.store(start, Ordering::Release);
         self.board.frames.store(frames, Ordering::Release);
@@ -157,7 +157,7 @@ impl Workers {
 
     /// Take back the instrument on a place of the board, in the order they were handed out, the board emptied after
     /// the last.
-    pub fn take_back(&self, at: usize) -> Option<Box<Patch>> {
+    pub(crate) fn take_back(&self, at: usize) -> Option<Box<Patch>> {
         let patch = self.board.place(at)?.take();
         if at + 1 >= self.board.count.load(Ordering::Relaxed) {
             self.board.count.store(0, Ordering::Relaxed);

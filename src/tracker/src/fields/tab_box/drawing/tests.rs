@@ -7,7 +7,7 @@ use llamatron_model::file::constants::file_format;
 
 use super::*;
 use crate::constants::characters;
-use crate::fields::field::Field;
+use crate::fields::field::{ChoiceField, Field};
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{BoxCharacters as Box, INDENT};
 use crate::screen::text::Segment;
@@ -18,7 +18,7 @@ fn tall_box(fields: usize) -> TabBox {
     let label = "Many";
     TabBox {
         label: label.to_string(),
-        tabs: vec![Tab::new(label, vec![TabColumn::new(None, toggles)])],
+        tabs: vec![FieldTab::new(label, vec![TabColumn::new(None, toggles)])],
     }
 }
 
@@ -34,7 +34,7 @@ fn a_box_cut_to_fit_keeps_its_bottom_edge_and_the_cursor_in_sight() {
     let row_count = box_rows(&options, &tab_box, wide) - BLANK_LINES_UNDER;
     let mut first_row = 0;
     for field in 0..fields {
-        let window = BoxWindow { max_rows, first_row };
+        let window = VisibleRows { max_rows, first_row };
         let view = BoxView {
             chosen: 0,
             cursor: Some(BoxCursor::Field(field)),
@@ -71,7 +71,7 @@ fn a_boxed_column_cut_to_fit_has_both_its_edges_and_the_cursor_in_sight() {
     let options = DrawOptions { cell: 0, open: &|_| false };
     let mut first_row = 0;
     for field in 0..fields {
-        let window = BoxWindow { max_rows, first_row };
+        let window = VisibleRows { max_rows, first_row };
         let view = BoxView {
             chosen: 0,
             cursor: Some(BoxCursor::Field(field)),
@@ -104,7 +104,7 @@ fn a_joined_column_stands_inside_the_box_before_it() {
     };
     let mut joined = boxed_column(joined_label);
     joined.joined = true;
-    let tab = Tab::new("FX", vec![boxed_column(first), boxed_column(second), joined]);
+    let tab = FieldTab::new("FX", vec![boxed_column(first), boxed_column(second), joined]);
     let tab_box = TabBox { label: tab.label.clone(), tabs: vec![tab] };
     let options = DrawOptions { cell: 0, open: &|_| false };
     let view = BoxView { chosen: 0, cursor: None, width: wide, window: None };
@@ -136,7 +136,7 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
     joined.boxed = true;
     joined.joined = true;
     joined.blank_lines_above = 1;
-    let tab = Tab::new("FX", vec![first, joined]);
+    let tab = FieldTab::new("FX", vec![first, joined]);
     let tab_box = TabBox { label: tab.label.clone(), tabs: vec![tab.clone()] };
     let options = DrawOptions { cell: 0, open: &|_| false };
     let low_field_index = 1;
@@ -159,13 +159,55 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
     assert_eq!(low_place.line, high_place.line);
 }
 
+/// A tab of two columns: a choice of names, showing one of them, and a field of text beside it.
+fn choice_beside_a_field(current: &str, names: &[&str]) -> TabBox {
+    let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+    let choice = Field::choice(ChoiceField {
+        label: "Restart",
+        choices: names.clone(),
+        unavailable: Vec::new(),
+        names: Some(names),
+        current,
+        shown: None,
+        leaves_out: None,
+    });
+    let beside = Field::text("Beside", "", "");
+    let columns = vec![TabColumn::new(None, vec![choice]), TabColumn::new(None, vec![beside])];
+    TabBox { label: "Two".to_string(), tabs: vec![FieldTab::new("Two", columns)] }
+}
+
+/// Where the column beside a column of choices starts, the choice showing one of its names, in a box of a width.
+fn beside_at(current: &str, names: &[&str], wide: usize) -> Option<usize> {
+    let options = DrawOptions { cell: 0, open: &|_| false };
+    let view = BoxView { chosen: 0, cursor: None, width: wide, window: None };
+    let tab_box = choice_beside_a_field(current, names);
+    let lines: Vec<String> =
+        draw_tab_box(&options, &tab_box, &view).lines.iter().map(Text::text).collect();
+    lines.iter().find_map(|line| line.find("Beside"))
+}
+
+#[test]
+fn a_column_of_choices_keeps_the_width_of_its_longest_so_the_column_beside_it_stays() {
+    let (short, long, wide) = ("every clip", "on every new scene", 80);
+    assert!(beside_at(short, &[short, long], wide).is_some());
+    assert_eq!(beside_at(short, &[short, long], wide), beside_at(long, &[short, long], wide));
+}
+
+#[test]
+fn a_column_whose_longest_choice_would_not_fit_the_smallest_screen_takes_the_width_it_shows() {
+    let (short, wide) = ("every clip", 120);
+    let long = "a choice so long that this column and the next no longer fit in 80";
+    let fixed = beside_at(long, &[short, long], wide);
+    assert!(beside_at(short, &[short, long], wide) < fixed, "{fixed:?}");
+}
+
 #[test]
 fn a_box_with_room_is_drawn_whole() {
     let (fields, wide) = (4, 80);
     let tab_box = tall_box(fields);
     let options = DrawOptions { cell: 0, open: &|_| false };
     let whole = box_rows(&options, &tab_box, wide);
-    let window = BoxWindow { max_rows: whole + 1, first_row: 0 };
+    let window = VisibleRows { max_rows: whole + 1, first_row: 0 };
     let view = BoxView { chosen: 0, cursor: None, width: wide, window: Some(window) };
     let drawn = draw_tab_box(&options, &tab_box, &view);
     assert_eq!(drawn.lines.len(), BOX_FRAME_LINES + whole);
@@ -177,7 +219,7 @@ fn a_boxed_column_dims_its_edges_but_not_its_fields() {
     let label = "LFO 1";
     let mut column = TabColumn::new(None, vec![Field::toggle(label, false)]);
     column.boxed = true;
-    let tab = Tab::new("LFOs", vec![column]);
+    let tab = FieldTab::new("LFOs", vec![column]);
     let options = DrawOptions { cell: 0, open: &|_| false };
     let wide = 80;
     let drawn = draw_columns(&options, &tab, wide, None);
@@ -225,12 +267,13 @@ fn tree_box(nodes: usize, panel_fields: usize) -> TabBox {
         &crate::keybindings::WizardPage::CLASS,
         &crate::keybindings::WizardPage::TAB_PAGES,
     )];
-    let tab = Tab::new(label, vec![TabColumn::tree(tree), TabColumn::panel("PANEL", settings)])
-        .with_foot(foot);
+    let tab =
+        FieldTab::new(label, vec![TabColumn::tree(tree), TabColumn::panel("PANEL", settings)])
+            .with_foot(foot);
     TabBox { label: label.to_string(), tabs: vec![tab] }
 }
 
-fn draw_tree_box(tab_box: &TabBox, cursor: usize, window: Option<BoxWindow>) -> DrawnBox {
+fn draw_tree_box(tab_box: &TabBox, cursor: usize, window: Option<VisibleRows>) -> BoxImage {
     let options = DrawOptions { cell: 0, open: &|_| false };
     let view = BoxView {
         chosen: 0,
@@ -277,7 +320,7 @@ fn a_scrolled_tree_keeps_its_cursor_in_sight_and_its_rule_joins_the_top_edge() {
     let (nodes, settings, max_rows) = (20, 2, 6);
     let tab_box = tree_box(nodes, settings);
     let last = nodes - 1;
-    let window = BoxWindow { max_rows, first_row: 0 };
+    let window = VisibleRows { max_rows, first_row: 0 };
     let drawn = draw_tree_box(&tab_box, last, Some(window));
     let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();
     let cursor = drawn.cursor_line.expect("the cursor's line");
@@ -295,8 +338,9 @@ fn a_rule_under_an_open_tab_ends_short_of_the_tabs_opening() {
     let tree_tab = tab_box.tabs.remove(0);
     let before =
         [labels::MSG_WIZARD_GENRE_TAB, labels::MSG_WIZARD_FORM_TAB, labels::MSG_WIZARD_BAND_TAB]
-            .map(|label| Tab::new(label, Vec::new()));
-    let wide = Tab { label: "A tab wide enough to stand over the rule".to_string(), ..tree_tab };
+            .map(|label| FieldTab::new(label, Vec::new()));
+    let wide =
+        FieldTab { label: "A tab wide enough to stand over the rule".to_string(), ..tree_tab };
     tab_box.tabs = before.into_iter().chain([wide]).collect();
     let options = DrawOptions { cell: 0, open: &|_| false };
     let view = BoxView {
@@ -331,7 +375,7 @@ fn a_child_node_stands_indented_under_the_node_before_it() {
 fn the_foot_says_its_keys_on_the_last_line_even_when_the_box_is_cut() {
     let (nodes, settings, max_rows) = (20, 2, 6);
     let tab_box = tree_box(nodes, settings);
-    let window = BoxWindow { max_rows, first_row: 0 };
+    let window = VisibleRows { max_rows, first_row: 0 };
     for window in [None, Some(window)] {
         let drawn = draw_tree_box(&tab_box, 0, window);
         let lines: Vec<String> = drawn.lines.iter().map(Text::text).collect();

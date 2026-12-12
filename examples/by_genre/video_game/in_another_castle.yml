@@ -67,7 +67,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -75,7 +75,7 @@ patterns:
     velocity: [92, ~, ~, ~, ~, ~, ~, ~, 92, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -83,7 +83,7 @@ patterns:
     velocity: [~, ~, ~, ~, 84, ~, ~, ~, ~, ~, ~, ~, 84, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, F, F, ~, F, F, F, ~, F, F, F, ~, F, F]
@@ -92,7 +92,7 @@ patterns:
     velocity: [62, ~, 52, 49, 56, ~, 52, 49, 59, ~, 52, 49, 56, ~, 52, 49]
   - name: click
     steps: 16
-    drum: true
+    track_type: drum
     group: click
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, C, ~]
@@ -101,7 +101,7 @@ patterns:
     velocity: [~, ~, ~, ~, 58, ~, ~, ~, ~, ~, ~, ~, 58, ~, 54, ~]
   - name: timpani
     steps: 16
-    drum: true
+    track_type: drum
     group: timpani
     step_size: 1/16
     degree: [A, ~, ~, A, ~, ~, A, ~, A, ~, ~, A, ~, ~, A, A]
@@ -109,7 +109,7 @@ patterns:
     velocity: [96, ~, ~, 96, ~, ~, 96, ~, 96, ~, ~, 96, ~, ~, 96, 96]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -312,27 +312,27 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: click, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: timpani, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 81 } }
-      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 81 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 37 } }
-      - { name: riff high, instrument: { device: "*FluidSynth", gm_sound: 13 } }
-      - { name: creep, instrument: { device: "*FluidSynth", gm_sound: 8 } }
-      - { name: box, instrument: { device: "*FluidSynth", gm_sound: 11 } }
-      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: waltz bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 20 } }
-      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
-      - { name: menace, instrument: { device: "*FluidSynth", gm_sound: 58 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 62 } }
-      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 15 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: click, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: timpani, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 37 } }
+      - { name: riff high, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { name: creep, instrument: { sound_engine: fluidsynth, gm_sound: 8 } }
+      - { name: box, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: waltz bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 20 } }
+      - { name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
+      - { name: menace, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
 
     scenes:
       - name: start

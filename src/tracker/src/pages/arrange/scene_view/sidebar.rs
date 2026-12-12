@@ -16,7 +16,7 @@ use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::themes::text_style;
-use crate::widgets::panels::inset_window::cut_line;
+use crate::widgets::panels::inset_window::{cut_line, LineEnd};
 
 pub(super) fn track_label(name: &str, place: usize) -> String {
     named(
@@ -27,14 +27,6 @@ pub(super) fn track_label(name: &str, place: usize) -> String {
 
 pub(super) fn cut_text(text: &str, width: usize) -> String {
     text.chars().take(width).collect()
-}
-
-fn length_text(length: Rational) -> String {
-    if length.denominator() == 1 {
-        length.numerator().to_string()
-    } else {
-        format!("{}/{}", length.numerator(), length.denominator())
-    }
 }
 
 impl SceneView {
@@ -76,8 +68,7 @@ impl SceneView {
         while shown.len() < height {
             shown.push(Text::default());
         }
-        let pad = true;
-        shown.iter().map(|line| cut_line(line, SIDEBAR_COLUMNS, pad)).collect()
+        shown.iter().map(|line| cut_line(line, SIDEBAR_COLUMNS, LineEnd::Padded)).collect()
     }
 
     pub(super) fn text_under_cursor(&self, app: &App, notes: &SceneNotes) -> String {
@@ -93,7 +84,7 @@ impl SceneView {
                         (fill::TRACK, notes.names[note.track].as_str().into()),
                         (fill::NUMBER, (note.track + 1).into()),
                         (fill::NOTE, self.note_name(app, note.pitch).as_str().into()),
-                        (fill::LENGTH, length_text(note.end - note.start).as_str().into()),
+                        (fill::LENGTH, (note.end - note.start).to_string().as_str().into()),
                     ],
                 );
                 if note.marked {

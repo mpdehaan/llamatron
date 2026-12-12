@@ -8,32 +8,32 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 
 /// One choice and its weight among the list's.
-pub struct Share<T: 'static> {
+pub struct Weighted<T: 'static> {
     pub value: T,
     pub weight: f64,
 }
 
 /// A choice and its weight, as a subgenre's file writes it.
-pub const fn share<T>(value: T, weight: f64) -> Share<T> {
-    Share { value, weight }
+pub(crate) const fn share<T>(value: T, weight: f64) -> Weighted<T> {
+    Weighted { value, weight }
 }
 
 /// Choices with their weights. A subgenre's list is never empty, which its tests hold.
-pub struct Shares<T: 'static> {
-    entries: &'static [Share<T>],
+pub struct WeightedChoices<T: 'static> {
+    entries: &'static [Weighted<T>],
 }
 
-impl<T> Shares<T> {
-    pub const fn new(entries: &'static [Share<T>]) -> Shares<T> {
-        Shares { entries }
+impl<T> WeightedChoices<T> {
+    pub(crate) const fn new(entries: &'static [Weighted<T>]) -> WeightedChoices<T> {
+        WeightedChoices { entries }
     }
 
-    pub fn entries(&self) -> &'static [Share<T>] {
+    pub fn entries(&self) -> &'static [Weighted<T>] {
         self.entries
     }
 
     /// One choice, drawn by weight.
-    pub fn draw(&self, generator: &mut MersenneTwister) -> &'static T {
+    pub(crate) fn draw(&self, generator: &mut MersenneTwister) -> &'static T {
         let weights: Vec<f64> = self.entries.iter().map(|share| share.weight).collect();
         let drawn = generator.choices_places(weights.len(), Some(&weights), 1);
         let place = drawn.first().copied().unwrap_or(0);
@@ -42,7 +42,7 @@ impl<T> Shares<T> {
 
     /// One choice drawn by its weight times how well it fits, so that a choice that fits better is likelier and every
     /// choice stays possible; the same as a plain draw where every choice fits alike.
-    pub fn draw_by_fit(
+    pub(crate) fn draw_by_fit(
         &self,
         fit: impl Fn(&T) -> f64,
         generator: &mut MersenneTwister,
@@ -55,12 +55,12 @@ impl<T> Shares<T> {
     }
 
     /// One choice drawn by weight from those allowed; None where none is.
-    pub fn draw_among(
+    pub(crate) fn draw_among(
         &self,
         is_allowed: impl Fn(&T) -> bool,
         generator: &mut MersenneTwister,
     ) -> Option<&'static T> {
-        let allowed: Vec<&'static Share<T>> =
+        let allowed: Vec<&'static Weighted<T>> =
             self.entries.iter().filter(|share| is_allowed(&share.value)).collect();
         let weights: Vec<f64> = allowed.iter().map(|share| share.weight).collect();
         if weights.is_empty() {

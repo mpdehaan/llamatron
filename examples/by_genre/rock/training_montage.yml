@@ -59,7 +59,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -67,7 +67,7 @@ patterns:
     velocity: [112, ~, ~, ~, ~, ~, 112, ~, 112, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 128
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, D, D, D]
@@ -75,7 +75,7 @@ patterns:
     velocity: [~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, ~, ~, ~, ~, ~, ~, ~, 118, 118, 118, 118]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -84,7 +84,7 @@ patterns:
     velocity: [82, ~, 56, ~, 82, ~, 56, ~, 82, ~, 56, ~, 82, ~, 56, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -161,17 +161,17 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: pedal, instrument: { device: "*FluidSynth", gm_sound: 29 } }
-      - { name: hits, instrument: { device: "*FluidSynth", gm_sound: 31 } }
-      - { name: solo, instrument: { kind: other_track, track: hits } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 91 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: gang, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: pedal, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
+      - { name: hits, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { name: solo, instrument: { sound_engine: other_track, track: hits } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 91 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: gang, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
 
     scenes:
       - name: pulse

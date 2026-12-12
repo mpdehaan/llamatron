@@ -3,26 +3,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits the current song's settings.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::objects::song::SongField;
+use llamatron_model::objects::song::Song;
 use llamatron_strings::messages;
 
-use crate::fields::settings_target::CurrentSong;
-use crate::fields::{
-    field, ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, SettingsPage, TabLayout,
-};
+use crate::fields::settings_target::SongRef;
+use crate::fields::{field, ButtonLayout, NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, SongPage as Keys};
 use crate::music::lengths::Lengths;
-use crate::page_core::page::{editing_caption, Duration, Identity, Named};
+use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::playback::exporting::export;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
-pub struct SongPage;
+pub(crate) struct SongPage;
 
-impl Named for SongPage {
+impl HasKeyClass for SongPage {
     fn name(&self) -> &'static str {
         "SongPage"
     }
@@ -46,45 +43,25 @@ impl Identity for SongPage {
         Some(themes::SONGS)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let document = &app.document;
-        Duration::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
+        ReportedTime::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
     }
 }
 
 impl SettingsPage for SongPage {
-    type Target = CurrentSong;
+    type Target = SongRef;
 
-    fn target(&self) -> CurrentSong {
-        CurrentSong
+    fn target(&self) -> SongRef {
+        SongRef
     }
 
-    fn layout(&self, app: &App) -> PageLayout<CurrentSong> {
+    fn layout(&self, app: &App) -> PageLayout<SongRef> {
         let name = NameLayout::Listed {
-            section: Section::SONGS,
+            section: SetSectionWords::SONGS,
             name: app.document.current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
-        // The settings that change the music stand apart from those that describe it.
-        let musical = ColumnLayout {
-            heading: None,
-            fields: vec![
-                FieldLayout::new(SongField::Tempo),
-                FieldLayout::new(SongField::TimeSignature),
-                FieldLayout::new(SongField::EntrySize),
-                FieldLayout::new(SongField::Scale),
-                FieldLayout::new(SongField::Groove),
-                FieldLayout::new(SongField::LiveResponsiveness),
-                FieldLayout::new(SongField::PreviewInstrument),
-                FieldLayout::new(SongField::Visualizer),
-            ],
-        };
-        let descriptive = ColumnLayout {
-            heading: None,
-            fields: vec![FieldLayout::new(SongField::Genre), FieldLayout::new(SongField::Subgenre)],
-        };
-        let song =
-            TabLayout::Columns { label: labels::MSG_SONG_TAB, columns: vec![musical, descriptive] };
         let export_button = ButtonLayout {
             face: field::Field::button(
                 labels::PageName::EXPORT,
@@ -95,7 +72,7 @@ impl SettingsPage for SongPage {
         };
         PageLayout {
             name: Some(name),
-            tabs: vec![song],
+            tabs: Song::placed().into_iter().map(TabLayout::placed).collect(),
             buttons: vec![export_button],
             ..PageLayout::default()
         }

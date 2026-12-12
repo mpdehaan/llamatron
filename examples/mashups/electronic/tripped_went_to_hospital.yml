@@ -47,7 +47,7 @@ scales:
 patterns:
   - name: kick 1
     steps: 64
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~]
@@ -55,7 +55,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~]
   - name: snare 1
     steps: 64
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~]
@@ -63,7 +63,7 @@ patterns:
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~]
   - name: hat 1
     steps: 64
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -72,7 +72,7 @@ patterns:
     velocity: [70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~]
   - name: rim 1
     steps: 64
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -99,7 +99,7 @@ patterns:
     tie: [false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true]
   - name: kick 2
     steps: 64
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -107,7 +107,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: snare 2
     steps: 64
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, D]
@@ -115,7 +115,7 @@ patterns:
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, 106]
   - name: rim 2
     steps: 64
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -124,7 +124,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: crash 1
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -183,7 +183,7 @@ patterns:
     tie: [false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, true, true]
   - name: kick 3
     steps: 128
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -191,7 +191,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: snare 3
     steps: 128
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, D]
@@ -199,7 +199,7 @@ patterns:
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, 106]
   - name: hat 2
     steps: 128
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -208,7 +208,7 @@ patterns:
     velocity: [70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~]
   - name: rim 3
     steps: 128
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -217,7 +217,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: crash 2
     steps: 128
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -277,7 +277,7 @@ patterns:
     tie: [false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, true, false, true, true, true, true, true, false, false]
   - name: kick 4
     steps: 96
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -285,7 +285,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: rim 4
     steps: 96
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -294,7 +294,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~]
   - name: crash 3
     steps: 96
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -320,7 +320,7 @@ patterns:
     tie: [false, true, true, true, true, true, false, false, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true, false, true, false, true, true, true, false, false, false, true, true, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]
   - name: kick 5
     steps: 128
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -328,7 +328,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: snare 4
     steps: 128
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, D]
@@ -336,7 +336,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, 106]
   - name: hat 3
     steps: 128
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, F]
@@ -345,7 +345,7 @@ patterns:
     velocity: [70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, 46]
   - name: rim 5
     steps: 128
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -354,7 +354,7 @@ patterns:
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~]
   - name: kick 6
     steps: 32
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~]
@@ -362,7 +362,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~]
   - name: snare 5
     steps: 32
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~]
@@ -370,7 +370,7 @@ patterns:
     velocity: [~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, ~, 62, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, ~, 106, ~, 106, ~]
   - name: hat 4
     steps: 32
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -379,7 +379,7 @@ patterns:
     velocity: [70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~, 70, ~]
   - name: rim 6
     steps: 32
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -388,7 +388,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: crash 4
     steps: 32
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -405,7 +405,7 @@ patterns:
     tie: [false, true, true, true, true, true, false, false, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true, false, true, false, true, true, true, false, false, false, true, true, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]
   - name: kick 7
     steps: 64
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~]
@@ -413,7 +413,7 @@ patterns:
     velocity: [106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, 106, ~, ~, 106, ~, ~, ~, ~, ~, ~, 106, ~, ~, ~, ~, ~]
   - name: snare 6
     steps: 64
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~]
@@ -429,16 +429,16 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 60 } }
-      - { name: vibes, instrument: { device: "*FluidSynth", gm_sound: 12 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5, sound: { effects: [{ effect: tape, mix: 30 }, { effect: wow_flutter, mix: 30 }] } } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: rim, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 60 } }
+      - { name: vibes, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5, sound: { effects: [{ effect: tape, mix: 30 }, { effect: wow_flutter, mix: 30 }] } } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
 
     scenes:
       - name: the break

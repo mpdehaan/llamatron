@@ -4,7 +4,7 @@
 //! The even clap: four bright bursts at set moments, and a dark tail that swells in.
 
 use super::circuit::{brought_down, faster, NOISE_GAIN};
-use super::{length, Strike, HIGHEST_SHARE};
+use super::{length, DrumHitInputs, HIGHEST_SHARE};
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q};
 
 const BURSTS: [f64; 4] = [0.0, 0.0098, 0.0215, 0.0314];
@@ -36,7 +36,7 @@ fn bursts_level(seconds: f64, spacing: f64) -> f64 {
 
 // The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
 // our own.
-pub(super) fn even_clap(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn even_clap(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
     let center =

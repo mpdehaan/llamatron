@@ -5,28 +5,27 @@
 //! length, the sweep's Pace, Direction and Step, and its Detune and Fine.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 
-use super::{CHIP_VOICE, DUTY, NOISE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
+use super::{CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Written};
-use crate::synth::oscillators::chip::{Duty, NoiseLength, SweepDirection};
-use crate::synth::oscillators::detuning::Detuning;
+use crate::registry::part_heading;
+use crate::synth::oscillators::chip::{DUTY, NOISE};
 use crate::synth::oscillators::{
-    column, oscillators_tab, ChipVoice, OscillatorPart, OscillatorSettings,
+    detuning, oscillators_layout, ChipChannel, CompiledOscillators, OscillatorSettings,
 };
 
-impl Word for ChipVoice {
-    const ALL: &'static [ChipVoice] = &[ChipVoice::Pulse, ChipVoice::Wave, ChipVoice::Noise];
+impl ClosedSet for ChipChannel {
+    const ALL: &'static [ChipChannel] =
+        &[ChipChannel::Pulse, ChipChannel::Wave, ChipChannel::Noise];
     const WORDS: &'static [&'static str] = &[spec::PULSE, spec::WAVE, spec::NOISE];
 }
 
 /// The shapes the wave channel's table is drawn in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WaveShape {
+pub(crate) enum WaveShape {
     Triangle,
     Saw,
     Square,
@@ -34,7 +33,7 @@ pub enum WaveShape {
     Organ,
 }
 
-impl Word for WaveShape {
+impl ClosedSet for WaveShape {
     const ALL: &'static [WaveShape] = &[
         WaveShape::Triangle,
         WaveShape::Saw,
@@ -47,173 +46,52 @@ impl Word for WaveShape {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PocketSettings {
-    chip_voice: Chosen<ChipVoice>,
-    duty: Chosen<Duty>,
-    wave_shape: Chosen<WaveShape>,
-    noise: Chosen<NoiseLength>,
-    sweep_pace: Whole,
-    sweep_direction: Chosen<SweepDirection>,
-    sweep_step: Whole,
-    detuning: Detuning,
+pub(crate) struct PocketOscillators {
+    settings: Settings,
 }
 
-impl PocketSettings {
-    pub fn chip_voice(&self) -> ChipVoice {
-        self.chip_voice.played()
+impl HasSettings for PocketOscillators {
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
-    pub fn set_chip_voice(&mut self, voice: Option<ChipVoice>) -> Result<(), Refusal> {
-        self.chip_voice.set(voice)
-    }
-
-    pub fn duty(&self) -> Duty {
-        self.duty.played()
-    }
-
-    pub fn set_duty(&mut self, duty: Option<Duty>) -> Result<(), Refusal> {
-        self.duty.set(duty)
-    }
-
-    pub fn wave_shape(&self) -> WaveShape {
-        self.wave_shape.played()
-    }
-
-    pub fn set_wave_shape(&mut self, shape: Option<WaveShape>) -> Result<(), Refusal> {
-        self.wave_shape.set(shape)
-    }
-
-    pub fn noise(&self) -> NoiseLength {
-        self.noise.played()
-    }
-
-    pub fn set_noise(&mut self, length: Option<NoiseLength>) -> Result<(), Refusal> {
-        self.noise.set(length)
-    }
-
-    /// How many of the chip's sweep ticks pass between steps of the sweep, 0 holding the pitch.
-    pub fn sweep_pace(&self) -> i64 {
-        self.sweep_pace.played()
-    }
-
-    pub fn set_sweep_pace(&mut self, ticks: Option<i64>) -> Result<(), Refusal> {
-        self.sweep_pace.set(ticks)
-    }
-
-    pub fn sweep_direction(&self) -> SweepDirection {
-        self.sweep_direction.played()
-    }
-
-    pub fn set_sweep_direction(
-        &mut self,
-        direction: Option<SweepDirection>,
-    ) -> Result<(), Refusal> {
-        self.sweep_direction.set(direction)
-    }
-
-    /// The shift of the chip's period register each step of the sweep moves it by.
-    pub fn sweep_step(&self) -> i64 {
-        self.sweep_step.played()
-    }
-
-    pub fn set_sweep_step(&mut self, shift: Option<i64>) -> Result<(), Refusal> {
-        self.sweep_step.set(shift)
-    }
-
-    pub fn detuning(&self) -> &Detuning {
-        &self.detuning
-    }
-
-    pub fn detuning_mut(&mut self) -> &mut Detuning {
-        &mut self.detuning
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
     }
 }
 
-impl Edited for PocketSettings {
-    fn from_data(data: &Data) -> PocketSettings {
-        PocketSettings {
-            chip_voice: Chosen::read(&CHIP_VOICE, data),
-            duty: Chosen::read(&DUTY, data),
-            wave_shape: Chosen::read(&WAVE_SHAPE, data),
-            noise: Chosen::read(&NOISE, data),
-            sweep_pace: Whole::read(&SWEEP_PACE, data),
-            sweep_direction: Chosen::read(&SWEEP_DIRECTION, data),
-            sweep_step: Whole::read(&SWEEP_STEP, data),
-            detuning: Detuning::read(data),
-        }
+impl HasLayout for PocketOscillators {
+    fn of(settings: Settings) -> PocketOscillators {
+        PocketOscillators { settings }
     }
 
-    fn to_data(&self) -> Data {
-        let mut written = Written::new();
-        self.chip_voice.write(&mut written);
-        self.duty.write(&mut written);
-        self.wave_shape.write(&mut written);
-        self.noise.write(&mut written);
-        self.sweep_pace.write(&mut written);
-        self.sweep_direction.write(&mut written);
-        self.sweep_step.write(&mut written);
-        self.detuning.write(&mut written);
-        part_data(spec::POCKET, written)
-    }
-
-    fn tabs(&self) -> Vec<Tab<PocketSettings, ()>> {
-        type Pocket = PocketSettings;
-        let mut rows = vec![
-            self.chip_voice.row(|pocket: &Pocket| &pocket.chip_voice, Pocket::set_chip_voice),
-            self.duty.row(|pocket: &Pocket| &pocket.duty, Pocket::set_duty),
-            self.wave_shape.row(|pocket: &Pocket| &pocket.wave_shape, Pocket::set_wave_shape),
-            self.noise.row(|pocket: &Pocket| &pocket.noise, Pocket::set_noise),
-            self.sweep_pace.row(|pocket: &Pocket| &pocket.sweep_pace, Pocket::set_sweep_pace),
-            self.sweep_direction
-                .row(|pocket: &Pocket| &pocket.sweep_direction, Pocket::set_sweep_direction),
-            self.sweep_step.row(|pocket: &Pocket| &pocket.sweep_step, Pocket::set_sweep_step),
+    /// One column: its Voice, Duty, Wave shape and Noise, its sweep's Pace, Direction and Step, then its Detune and
+    /// Fine.
+    fn layout() -> ObjectLayout<PocketOscillators> {
+        let mut entries = vec![
+            ObjectSetting::of(&CHIP_VOICE),
+            ObjectSetting::of(&DUTY),
+            ObjectSetting::of(&WAVE_SHAPE),
+            ObjectSetting::of(&NOISE),
+            ObjectSetting::of(&SWEEP_PACE),
+            ObjectSetting::of(&SWEEP_DIRECTION),
+            ObjectSetting::of(&SWEEP_STEP),
         ];
-        rows.extend(self.detuning.rows(Pocket::detuning, Pocket::detuning_mut));
-        oscillators_tab(vec![column(None, rows)])
+        entries.extend(detuning::entries());
+        oscillators_layout(entries)
+    }
+
+    fn heading() -> Vec<(&'static str, Data)> {
+        part_heading(spec::POCKET)
     }
 }
 
-impl OscillatorSettings for PocketSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for PocketOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
     }
 
     fn tuning_cents(&self) -> f64 {
-        self.detuning.cents()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
-
-    #[test]
-    fn the_pockets_settings_come_back_from_their_data_with_defaults_left_out() {
-        let (pace, cents) = (5, -12);
-        let swept_up = part_of(
-            spec::POCKET,
-            &[
-                (spec::DUTY, Data::text(crate::constants::file_format::Duty::HALF)),
-                (spec::SWEEP_PACE, Data::whole(pace)),
-                (
-                    spec::SWEEP_DIRECTION,
-                    Data::text(crate::constants::file_format::ChipDirection::UP),
-                ),
-                (spec::DETUNE, Data::whole(cents)),
-            ],
-        );
-        a_round_trip_keeps_what_is_set::<PocketSettings>(&swept_up);
-        let defaults = part_of(spec::POCKET, &[(spec::CHIP_VOICE, Data::text(spec::PULSE))]);
-        assert_eq!(PocketSettings::from_data(&defaults).to_data(), part_of(spec::POCKET, &[]));
-    }
-
-    #[test]
-    fn the_pockets_sweep_refuses_a_pace_past_its_slowest() {
-        let mut pocket = PocketSettings::from_data(&part_of(spec::POCKET, &[]));
-        let (slowest, past_it) = (7, 8);
-        assert!(pocket.set_sweep_pace(Some(slowest)).is_ok());
-        assert!(pocket.set_sweep_pace(Some(past_it)).is_err());
-        assert_eq!(pocket.sweep_pace(), slowest);
+        detuning::cents(self)
     }
 }

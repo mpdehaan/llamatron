@@ -5,7 +5,7 @@
 //! firm slope is steeper, its frequencies step and sweep, and a changed slope glides.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::gentle::{circuit_power, End};
 use super::*;

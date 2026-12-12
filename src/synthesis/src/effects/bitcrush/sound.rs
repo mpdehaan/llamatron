@@ -5,7 +5,7 @@
 //! its step smoothed, then rounded to a converter's codes for its Bits, with triangular dither before the rounding when
 //! asked.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::BitcrushEffect;
 use super::{BITS, DITHER, RATE};
@@ -31,7 +31,7 @@ fn dither_noise(state: &mut u64) -> f64 {
 }
 
 /// Bitcrush's settings and what it keeps from sample to sample.
-pub struct Bitcrush {
+pub(crate) struct Bitcrush {
     /// Half the converter's codes, 0 for no rounding.
     levels: f64,
     /// Whether triangular noise of one code each way is added before the rounding, and its seeded state.
@@ -49,7 +49,7 @@ pub struct Bitcrush {
 
 impl Bitcrush {
     /// Bitcrush from its object: its Bits, Dither and Rate in hertz, at a sample rate.
-    pub fn compiled(effect: &BitcrushEffect, rate: f64) -> Bitcrush {
+    pub(crate) fn compiled(effect: &BitcrushEffect, rate: f64) -> Bitcrush {
         let bits = effect.get(&BITS) as f64;
         let hold_rate = effect.get(&RATE) as f64;
         Bitcrush {
@@ -68,7 +68,7 @@ impl Bitcrush {
     /// hold's step is smoothed, as `BITCRUSHING.md` 3.5 says: rounded after the hold, the smoothing's in-between values
     /// would snap back onto the codes and the aliasing return at low Bits. With no Rate, each sample is rounded.
     #[inline]
-    pub fn process(&mut self, dry: f64) -> f64 {
+    pub(crate) fn process(&mut self, dry: f64) -> f64 {
         if self.step <= 0.0 {
             return self.rounded(dry);
         }
@@ -111,7 +111,7 @@ impl Bitcrush {
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.phase = 0.0;
         self.held = 0.0;
         self.previous = 0.0;
@@ -119,7 +119,7 @@ impl Bitcrush {
     }
 
     /// Play one side of a stereo sound: both sides are crushed alike, but each side's dither is its own noise.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         self.noise = DITHER_SEED.wrapping_add(side.seed_offset());
     }
 }

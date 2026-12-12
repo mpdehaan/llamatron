@@ -5,7 +5,7 @@
 
 use crate::prelude::*;
 
-pub fn toggle_mark(on: bool) -> &'static str {
+pub(crate) fn toggle_mark(on: bool) -> &'static str {
     if on {
         marks::MSG_TOGGLE_ON
     } else {

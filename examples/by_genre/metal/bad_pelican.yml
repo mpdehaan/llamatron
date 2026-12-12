@@ -65,7 +65,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~]
@@ -73,7 +73,7 @@ patterns:
     velocity: [110, ~, ~, ~, ~, ~, ~, ~, 110, ~, 110, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -81,7 +81,7 @@ patterns:
     velocity: [~, ~, ~, ~, 116, ~, ~, ~, ~, ~, ~, ~, 116, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -90,7 +90,7 @@ patterns:
     velocity: [86, ~, 54, ~, 80, ~, 54, ~, 83, ~, 54, ~, 80, ~, 54, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -99,7 +99,7 @@ patterns:
     velocity: [108, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: kick fast
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -107,7 +107,7 @@ patterns:
     velocity: [110, ~, ~, ~, 110, ~, ~, ~, 110, ~, ~, ~, 110, ~, ~, ~]
   - name: toms
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, ~, A, ~, A, A, A, ~, A, ~, A, A, A, A]
@@ -115,7 +115,7 @@ patterns:
     velocity: [96, ~, 96, ~, 96, ~, 96, 96, 96, ~, 96, ~, 96, 96, 96, 96]
   - name: toms high
     steps: 16
-    drum: true
+    track_type: drum
     group: toms high
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, D, ~]
@@ -256,19 +256,19 @@ songs:
     genre: Metal
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: toms high, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 35 } }
-      - { name: guitar 1, instrument: { device: "*FluidSynth", gm_sound: 31 } }
-      - { name: guitar 2, instrument: { kind: other_track, track: guitar 1 } }
-      - { name: rhythm, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: clean, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: toms high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
+      - { name: guitar 1, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { name: guitar 2, instrument: { sound_engine: other_track, track: guitar 1 } }
+      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: clean, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
     scenes:
       - name: gallop

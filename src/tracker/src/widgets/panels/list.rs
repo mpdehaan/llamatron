@@ -4,20 +4,20 @@
 //! Draws the headings and rows of a list page.
 
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, fit_aligned, Style};
+use crate::screen::drawing::{cursor_text, fit_aligned, Styles, SELECTED_MARK};
 use crate::screen::text::cell_width;
 use crate::widgets::panels::table::TableColumn;
 
 const MARK_AND_GAPS: usize = 3;
 const MIN_NAME_WIDTH: usize = 8;
 
-pub struct ListTable<'a> {
-    pub columns: &'a [TableColumn<'static>],
-    pub widths: Vec<usize>,
+pub(crate) struct ListTable<'a> {
+    pub(crate) columns: &'a [TableColumn<'static>],
+    pub(crate) widths: Vec<usize>,
 }
 
 impl<'a> ListTable<'a> {
-    pub fn across(
+    pub(crate) fn across(
         columns: &'a [TableColumn<'static>],
         name_width: Option<usize>,
         width: usize,
@@ -33,37 +33,35 @@ impl<'a> ListTable<'a> {
         ListTable { columns, widths }
     }
 
-    pub fn heading_lines(&self) -> Vec<Text> {
+    pub(crate) fn heading_lines(&self) -> Vec<Text> {
         let headings: Vec<String> =
             self.columns.iter().map(|column| column.heading.to_string()).collect();
         let selected = false;
-        vec![self.row(&headings, Style::BOLD, selected), Text::default()]
+        vec![self.row(&headings, Styles::BOLD, selected), Text::default()]
     }
 
-    pub fn row(&self, values: &[String], style: &str, selected: bool) -> Text {
+    pub(crate) fn row(&self, values: &[String], style: &str, selected: bool) -> Text {
         let mut line = Text::styled("", style);
         line.append_text(&cursor_text(selected));
         for ((value, width), column) in values.iter().zip(&self.widths).zip(self.columns) {
-            line.append(&format!("{} ", fit_aligned(value, *width, column.align)), Style::PLAIN);
+            line.append(&format!("{} ", fit_aligned(value, *width, column.align)), Styles::PLAIN);
         }
         line
     }
 
     /// Draws the row being moved. The name's brackets replace spaces so that nothing shifts.
-    pub fn moving_row(&self, values: &[String], style: &str) -> Text {
-        let selected = true;
-        let mark = cursor_mark(selected);
+    pub(crate) fn moving_row(&self, values: &[String], style: &str) -> Text {
         let mut line = Text::styled("", style);
-        line.append(mark.trim_end(), Style::CURSOR);
-        line.append(marks::MSG_MOVING_OPEN, Style::PLAIN);
+        line.append(SELECTED_MARK.trim_end(), Styles::CURSOR);
+        line.append(marks::MSG_MOVING_OPEN, Styles::PLAIN);
         let cells = values.iter().zip(&self.widths).zip(self.columns);
         for (column, ((value, width), place)) in cells.enumerate() {
             let shown = fit_aligned(value, *width, place.align);
             if column > 0 {
-                line.append(&format!("{shown} "), Style::PLAIN);
+                line.append(&format!("{shown} "), Styles::PLAIN);
                 continue;
             }
-            line.append(&close_after_name(&shown, *width), Style::BOLD);
+            line.append(&close_after_name(&shown, *width), Styles::BOLD);
         }
         line
     }
@@ -100,12 +98,12 @@ mod tests {
         let uses = 3;
         let values = vec![name.to_string(), uses.to_string()];
         let not_selected = false;
-        let row = table.row(&values, Style::PLAIN, not_selected);
+        let row = table.row(&values, Styles::PLAIN, not_selected);
         let headings = table.heading_lines();
         let heading_and_blank = 2;
         assert_eq!(headings.len(), heading_and_blank);
         assert_eq!(row.cell_len(), headings[0].cell_len());
-        let moving_row = table.moving_row(&values, Style::PLAIN);
+        let moving_row = table.moving_row(&values, Styles::PLAIN);
         assert_eq!(moving_row.cell_len(), row.cell_len());
         assert!(moving_row.text().contains(marks::MSG_MOVING_OPEN));
         assert!(moving_row.text().contains(marks::MSG_MOVING_CLOSE));

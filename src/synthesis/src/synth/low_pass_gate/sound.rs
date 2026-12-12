@@ -17,10 +17,9 @@
 use std::f64::consts::LN_10;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{GateInAmp, GateInFilter};
-use crate::constants::spec;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{
     flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
@@ -28,8 +27,8 @@ use crate::dsp::{
 use crate::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use crate::synth::photocell::{self, Cell, CellSettings, Lit};
-use crate::values::word;
+use crate::synth::filters::FILTER_TYPE;
+use crate::synth::photocell::{self, CellLighting, Photocell, PhotocellSettings};
 
 /// The cell's light as conductance: how sharply it opens with the lamp's brightness, its resistance lit and dark, and the
 /// divider it makes the loudness with.
@@ -50,17 +49,10 @@ const CELLS: f64 = 2.0;
 
 /// How the gate shapes the sound: loudness, cutoff, or both.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateMode {
+pub(crate) enum GateMode {
     Vca,
     Lowpass,
     Both,
-}
-
-/// What lights the gate: its own cell, struck or held, or an envelope's level by its place.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateTrigger {
-    Cell,
-    Envelope(usize),
 }
 
 /// How hard a note starts on the gate, from 0 to 1, and when, in seconds on the voice clock.
@@ -92,9 +84,9 @@ pub struct GateState {
 }
 
 /// A low-pass gate as a patch compiles it.
-pub struct GatePart {
-    pub mode: GateMode,
-    pub trigger: GateTrigger,
+pub struct CompiledGate {
+    pub(crate) mode: GateMode,
+    pub(crate) trigger: GateTrigger,
     damping: f64,
     open: f64,
     key_track: f64,
@@ -103,15 +95,16 @@ pub struct GatePart {
     ping_samples: f64,
     rate: f64,
     /// The gate's own vactrol, answering a flash or a held lamp.
-    cell: Cell,
+    cell: Photocell,
     /// How far a sample moves the light toward a brighter or a dimmer envelope: the cell's rise and its fall.
     rise_share: f64,
     fall_share: f64,
 }
 
-/// What lights a gate, as its Trigger names it: a flash at each note, the key held, or an envelope's level.
+/// What lights a gate, as its Trigger names it: its own cell, by a flash at each note or held while the key is, or an
+/// envelope's level.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateLight {
+pub(crate) enum GateTrigger {
     Flash,
     Key,
     Env1,
@@ -119,29 +112,29 @@ pub enum GateLight {
     Env3,
 }
 
-impl GateLight {
-    /// What lights the gate as its sound reads it: its own cell, or an envelope by its place.
-    fn trigger(self) -> GateTrigger {
+impl GateTrigger {
+    /// The place of the envelope that lights the gate, or None where its own cell does.
+    fn envelope(self) -> Option<usize> {
         match self {
-            GateLight::Flash | GateLight::Key => GateTrigger::Cell,
-            GateLight::Env1 => GateTrigger::Envelope(ENV1_PLACE),
-            GateLight::Env2 => GateTrigger::Envelope(ENV2_PLACE),
-            GateLight::Env3 => GateTrigger::Envelope(ENV3_PLACE),
+            GateTrigger::Flash | GateTrigger::Key => None,
+            GateTrigger::Env1 => Some(ENV1_PLACE),
+            GateTrigger::Env2 => Some(ENV2_PLACE),
+            GateTrigger::Env3 => Some(ENV3_PLACE),
         }
     }
 
     /// How the gate's own cell is lit: held while the key is on Gate, else struck by a flash.
-    fn lit(self) -> Lit {
+    fn lit(self) -> CellLighting {
         match self {
-            GateLight::Key => Lit::WhileHeld,
-            _ => Lit::ByFlash,
+            GateTrigger::Key => CellLighting::WhileHeld,
+            _ => CellLighting::ByFlash,
         }
     }
 }
 
 /// The sound a gate is fed: the oscillators, a ping at each note, or both.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateSignal {
+pub(crate) enum GateSignal {
     Oscillator,
     Ping,
     Both,
@@ -151,26 +144,27 @@ pub enum GateSignal {
 /// sound it is fed, its resonance, Response, Age, Stability and Memory as shares, its flash and ping in seconds, and
 /// its open cutoff in hertz with its key tracking as a share.
 #[derive(Clone, Copy, Debug)]
-pub struct GateSettings {
-    pub light: GateLight,
-    pub mode: GateMode,
-    pub signal: GateSignal,
-    pub resonance: f64,
-    pub response: f64,
-    pub age: f64,
-    pub stability: f64,
-    pub memory: f64,
-    pub flash: f64,
-    pub ping: f64,
-    pub open: f64,
-    pub key_track: f64,
+pub(crate) struct GateValues {
+    pub(crate) trigger: GateTrigger,
+    pub(crate) mode: GateMode,
+    pub(crate) signal: GateSignal,
+    pub(crate) resonance: f64,
+    pub(crate) response: f64,
+    pub(crate) age: f64,
+    pub(crate) stability: f64,
+    pub(crate) memory: f64,
+    pub(crate) flash: f64,
+    pub(crate) ping: f64,
+    pub(crate) open: f64,
+    pub(crate) key_track: f64,
 }
 
-impl GatePart {
+impl CompiledGate {
     /// A gate from its spec, as the place it stands in reads it, or None for a spec of another type.
-    pub fn compiled(spec: &Data, rate: f64) -> Option<GatePart> {
-        // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
-        match word(spec, spec::TYPE, spec::NONE) {
+    pub fn compiled(spec: &Data, rate: f64) -> Option<CompiledGate> {
+        // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's; a part naming no
+        // type, as the Filter's type reads it, is no gate in either.
+        match FILTER_TYPE.value_in(spec).as_str() {
             named if named == super::IN_FILTER.name => {
                 Some(GateInFilter::from_data(spec).compiled(rate))
             }
@@ -180,23 +174,23 @@ impl GatePart {
     }
 
     /// A gate from its settings as its sound reads them, at a sample rate.
-    pub fn of(settings: GateSettings, rate: f64) -> GatePart {
+    pub(crate) fn of(settings: GateValues, rate: f64) -> CompiledGate {
         let resonance = settings.resonance.clamp(0.0, 1.0);
         let (rise, fall) = photocell::cell_times(settings.response, settings.age);
         let (rested_rise, rested_fall) = photocell::rested_times(settings.response);
         // The gate's own cell is struck by a flash as long as its Trigger time, or held while the key is on Gate.
-        let cell = Cell::of(&CellSettings {
+        let cell = Photocell::of(&PhotocellSettings {
             rise: rested_rise,
             fall: rested_fall,
             age: settings.age,
             stability: settings.stability,
             memory: settings.memory,
-            lit: settings.light.lit(),
+            lit: settings.trigger.lit(),
             flash: settings.flash,
         });
-        GatePart {
+        CompiledGate {
             mode: settings.mode,
-            trigger: settings.light.trigger(),
+            trigger: settings.trigger,
             damping: 1.0 / (LEAST_GATE_Q + resonance * (MOST_GATE_Q - LEAST_GATE_Q)),
             open: settings.open,
             key_track: settings.key_track,
@@ -212,12 +206,12 @@ impl GatePart {
 
     /// Whether an envelope, by its place, lights this gate, so that the voice works it out.
     pub fn reads_envelope(&self, place: usize) -> bool {
-        self.trigger == GateTrigger::Envelope(place)
+        self.trigger.envelope() == Some(place)
     }
 
     /// Start a note on the gate: its cell struck from what the instrument's gate remembers, its filter left as it was.
     pub fn start(&self, state: &mut GateState, memory: &mut EnvelopeMemory, start: GateStart) {
-        if self.trigger == GateTrigger::Cell {
+        if self.trigger.envelope().is_none() {
             state.cell = self.cell.start(memory, start.velocity, start.seconds);
         }
         state.light = 0.0;
@@ -232,13 +226,13 @@ impl GatePart {
         note: NoteTime,
         envelopes: &[f64; ENVELOPE_COUNT],
     ) -> f64 {
-        match self.trigger {
-            GateTrigger::Cell => {
+        match self.trigger.envelope() {
+            None => {
                 let level = self.cell.level(&mut state.cell, note);
                 state.cell.last = level;
                 level
             }
-            GateTrigger::Envelope(place) => {
+            Some(place) => {
                 let target = envelopes[place];
                 let share = if target > state.light { self.rise_share } else { self.fall_share };
                 state.light += (target - state.light) * share;
@@ -249,9 +243,9 @@ impl GatePart {
 
     /// Whether the gate has closed for good: its own cell gone dark, or its envelope done and its light faded after it.
     pub fn is_done(&self, state: &GateState, envelopes_done: &[bool; ENVELOPE_COUNT]) -> bool {
-        match self.trigger {
-            GateTrigger::Cell => state.cell.done,
-            GateTrigger::Envelope(place) => envelopes_done[place] && state.light < DARK_LIGHT,
+        match self.trigger.envelope() {
+            None => state.cell.done,
+            Some(place) => envelopes_done[place] && state.light < DARK_LIGHT,
         }
     }
 
@@ -309,6 +303,7 @@ fn gain(conductance: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::cutoff::exactly;
     use crate::dsp::testing::{difference_decibels, saw, sine, QUARTER_SECOND, RATE, SECOND};
     use crate::synth::envelopes::{ENV1_PLACE, ENV2_PLACE};
@@ -319,10 +314,10 @@ mod tests {
     const OPENED: f64 = 0.5;
 
     /// A gate in the Amp's place, which offers every Mode, written as a set holds it.
-    fn gate(pairs: &[(&str, Data)]) -> GatePart {
+    fn gate(pairs: &[(&str, Data)]) -> CompiledGate {
         let mut all = vec![(spec::TYPE.into(), crate::synth::low_pass_gate::IN_AMP.name.into())];
         all.extend(pairs.iter().map(|(key, value)| (Data::from(*key), value.clone())));
-        GatePart::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
+        CompiledGate::compiled(&Data::Map(all), RATE).expect("a low-pass gate")
     }
 
     /// A gate on its own Trigger flashes its cell at the note, opens, then closes for good by itself, with no envelope.

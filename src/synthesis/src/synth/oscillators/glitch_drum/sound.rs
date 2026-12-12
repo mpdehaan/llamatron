@@ -5,21 +5,24 @@
 
 use std::f64::consts::{FRAC_2_PI, FRAC_PI_2};
 
-use super::settings::{GlitchDrumSettings, Mode};
+use llamatron_core::editing::described::HasSettings;
+
+use super::settings::{GlitchDrumMode, GlitchDrumOscillators};
 use super::waves::{SourceWaves, Span};
 use super::{
-    LONGEST_BEND_MS, LONGEST_DECAY_MS, LONGEST_HOLD_MS, MOST_BEND, SHORTEST_BEND_MS,
-    SHORTEST_DECAY_MS,
+    ATTACK, BEND, BEND_TIME, CURVE, DECAY, FOLD, HARMONICS, HOLD, LONGEST_BEND_MS,
+    LONGEST_DECAY_MS, LONGEST_HOLD_MS, MODE, MORPH, MOST_BEND, SHORTEST_BEND_MS, SHORTEST_DECAY_MS,
+    SOURCE, SPREAD,
 };
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA, MILLISECONDS_A_SECOND, PERCENT};
-use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
+use crate::synth::oscillators::grain::{self, moved_choice, GrainState, GRAIN};
 use crate::synth::oscillators::{
-    frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,
+    frequency_of, type_move, CompiledOscillators, OscillatorModulation, OscillatorState, MOST_STEP,
 };
 
 /// A low G, about 49 Hz.
-pub const PERCUSSION_PITCH: f64 = 31.0;
+pub(crate) const PERCUSSION_PITCH: f64 = 31.0;
 const TONES: usize = 6;
 const OVERSAMPLING: usize = 2;
 const LEVEL: f64 = 0.95;
@@ -55,7 +58,7 @@ const JOIN_SECONDS: f64 = 0.002;
 const TIME_OCTAVES: f64 = 4.0;
 
 pub struct GlitchDrum {
-    mode: Mode,
+    mode: GlitchDrumMode,
     waves: &'static SourceWaves,
     harmonics: f64,
     spread: f64,
@@ -72,7 +75,7 @@ pub struct GlitchDrum {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct GlitchDrumState {
+pub(crate) struct GlitchDrumState {
     positions: [f64; TONES],
     last_values: [f64; TONES],
     seconds: f64,
@@ -87,30 +90,30 @@ pub struct GlitchDrumState {
 }
 
 /// Glitch1 from its settings, its shares as fractions and its times in seconds.
-pub fn compiled(settings: &GlitchDrumSettings, rate: f64) -> OscillatorPart {
+pub(crate) fn compiled(settings: &GlitchDrumOscillators, rate: f64) -> CompiledOscillators {
     let share = |percent: i64| percent as f64 / PERCENT;
     let seconds = |milliseconds: i64| milliseconds as f64 / MILLISECONDS_A_SECOND;
-    OscillatorPart::GlitchDrum(Box::new(GlitchDrum {
-        mode: settings.mode(),
-        waves: SourceWaves::of(settings.source()),
-        harmonics: share(settings.harmonics()),
-        spread: share(settings.spread()),
-        morph: share(settings.morph()),
-        fold: share(settings.fold()),
-        attack: share(settings.attack()),
-        hold: seconds(settings.hold()),
-        decay: seconds(settings.decay()),
-        curve: share(settings.curve()),
-        bend: settings.bend() as f64,
-        bend_time: seconds(settings.bend_time()),
-        grain: grain::choice_of(settings.grain()),
+    CompiledOscillators::GlitchDrum(Box::new(GlitchDrum {
+        mode: settings.get(&MODE),
+        waves: SourceWaves::of(settings.get(&SOURCE)),
+        harmonics: share(settings.get(&HARMONICS)),
+        spread: share(settings.get(&SPREAD)),
+        morph: share(settings.get(&MORPH)),
+        fold: share(settings.get(&FOLD)),
+        attack: share(settings.get(&ATTACK)),
+        hold: seconds(settings.get(&HOLD)),
+        decay: seconds(settings.get(&DECAY)),
+        curve: share(settings.get(&CURVE)),
+        bend: settings.get(&BEND) as f64,
+        bend_time: seconds(settings.get(&BEND_TIME)),
+        grain: grain::choice_of(settings.get(&GRAIN)),
         rate,
     }))
 }
 
 /// What the gauges are at one sample, with the Mod Matrix added, and times in seconds.
 #[derive(Clone, Copy)]
-struct Gauges {
+struct ControlValues {
     harmonics: f64,
     spread: f64,
     morph: f64,
@@ -123,7 +126,7 @@ struct Gauges {
     bend_time: f64,
 }
 
-impl Gauges {
+impl ControlValues {
     fn attack_seconds(&self) -> f64 {
         let slow = ((self.attack - SLOW_START) / (1.0 - SLOW_START)).clamp(0.0, 1.0);
         SHORTEST_ATTACK * (LONGEST_ATTACK / SHORTEST_ATTACK).powf(slow)
@@ -176,7 +179,7 @@ impl Gauges {
 
 impl GlitchDrum {
     /// Starts the hit again, and lets what was sounding fade quickly.
-    pub fn strike(&self, state: &mut OscillatorState) {
+    pub(crate) fn strike(&self, state: &mut OscillatorState) {
         let state = &mut state.glitch_drum;
         *state = GlitchDrumState {
             noise: GOLDEN_GAMMA,
@@ -186,7 +189,7 @@ impl GlitchDrum {
         };
     }
 
-    fn gauges(&self, moves: &Moves) -> Gauges {
+    fn gauges(&self, moves: &OscillatorModulation) -> ControlValues {
         let of_type = &moves.of_type;
         let share = |base: f64, index: usize| (base + of_type[index]).clamp(0.0, 1.0);
         let time = |base: f64, index: usize, lowest: i64, highest: i64| {
@@ -198,7 +201,7 @@ impl GlitchDrum {
         };
         let most_bend = MOST_BEND as f64;
         let bend = self.bend + of_type[type_move::BEND] * most_bend;
-        Gauges {
+        ControlValues {
             harmonics: share(self.harmonics, type_move::HARMONICS),
             spread: share(self.spread, type_move::SPREAD),
             morph: share(self.morph, type_move::MORPH),
@@ -219,7 +222,12 @@ impl GlitchDrum {
 
     /// One sample, and whether the hit is over.
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, pitch: f64, moves: Moves) -> (f64, bool) {
+    pub(crate) fn sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        moves: OscillatorModulation,
+    ) -> (f64, bool) {
         let state = &mut state.glitch_drum;
         let gauges = self.gauges(&moves);
         let seconds = state.seconds;
@@ -244,15 +252,15 @@ impl GlitchDrum {
 
     /// How far the note is bent up, in semitones.
     #[inline]
-    fn bent(&self, gauges: &Gauges, seconds: f64) -> f64 {
+    fn bent(&self, gauges: &ControlValues, seconds: f64) -> f64 {
         let pop = gauges.pop() * POP_SEMITONES * (-seconds / POP_SECONDS).exp();
-        if self.mode != Mode::Bent {
+        if self.mode != GlitchDrumMode::Bent {
             return pop;
         }
         pop + gauges.bend * (-seconds / (gauges.bend_time * BEND_SHARE)).exp()
     }
 
-    fn tones(&self, gauges: &Gauges, seconds: f64) -> Tones {
+    fn tones(&self, gauges: &ControlValues, seconds: f64) -> Tones {
         let mut tones = Tones { morph: gauges.morph, ..Tones::default() };
         let mut whole = 0.0;
         for index in 0..TONES {
@@ -274,7 +282,7 @@ impl GlitchDrum {
         for index in 0..TONES {
             let from = state.positions[index];
             let mut to = from + (step * tones.ratios[index]).min(MOST_STEP);
-            if self.mode == Mode::Metal {
+            if self.mode == GlitchDrumMode::Metal {
                 let neighbor = (index + 1) % TONES;
                 to += METAL_PUSH * step * (1.0 + TONES as f64) * state.last_values[neighbor];
             }
@@ -282,7 +290,7 @@ impl GlitchDrum {
                 to = from + SHORTEST_DISTANCE;
             }
             state.positions[index] = to - to.floor();
-            let is_heard = tones.levels[index] > 0.0 || self.mode == Mode::Metal;
+            let is_heard = tones.levels[index] > 0.0 || self.mode == GlitchDrumMode::Metal;
             if !is_heard {
                 continue;
             }
@@ -303,7 +311,7 @@ struct Tones {
 }
 
 #[inline]
-fn noise_sample(state: &mut GlitchDrumState, gauges: &Gauges, seconds: f64) -> f64 {
+fn noise_sample(state: &mut GlitchDrumState, gauges: &ControlValues, seconds: f64) -> f64 {
     let amount = gauges.noise();
     if amount == 0.0 {
         return 0.0;

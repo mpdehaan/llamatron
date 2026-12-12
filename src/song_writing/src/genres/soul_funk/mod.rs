@@ -5,16 +5,16 @@
 //! the chord loops several of them share. Where the template gives a progression no chorus of its own, the chorus
 //! plays the progression itself.
 
-pub mod disco;
-pub mod funk;
-pub mod new_orleans;
-pub mod sixties_soul;
-pub mod soul_ballad;
-pub mod southern_soul;
+pub(crate) mod disco;
+pub(crate) mod funk;
+pub(crate) mod new_orleans;
+pub(crate) mod sixties_soul;
+pub(crate) mod soul_ballad;
+pub(crate) mod southern_soul;
 
 use llamatron_music_theory::numeral::{I, II, III, IV, V, VI};
 
-use crate::shares::{share, Share};
+use crate::shares::{share, Weighted};
 use crate::subgenre::ChordLoop;
 
 /// The retired template's "two chord vamp".
@@ -36,4 +36,4 @@ pub(crate) const CIRCLE_BRIDGE: ChordLoop = &[IV, IV, III, VI];
 pub(crate) const TWELVE_BAR: ChordLoop = &[I, I, I, I, IV, IV, I, I, V, IV, I, V];
 
 /// A pre-chorus where a person adds one, since the template's forms have none: the four chord, then the five.
-pub(crate) static PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
+pub(crate) static PRE_CHORUS: [Weighted<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];

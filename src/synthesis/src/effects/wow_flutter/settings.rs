@@ -5,28 +5,30 @@
 //! sides sway apart, and its block's Mix.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{constants, CATCHES, DRIFT, FLUTTER, MACHINE, MIX, SCRAPE, STEREO, UNEVEN, WOW};
-use crate::dsp::tape_transport::{Machine, Movement, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL};
-use crate::settings::part_heading;
+use crate::dsp::tape_transport::{
+    MotionAmounts, TransportRates, CASSETTE, HOME_REEL, PORTABLE, STUDIO_REEL,
+};
+use crate::registry::part_heading;
 use crate::FULL_PERCENT;
 
 /// The tape machine whose transport sways the sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TapeMachine {
+pub(crate) enum TapeMachine {
     StudioReel,
     HomeReel,
     Cassette,
     Portable,
 }
 
-impl Word for TapeMachine {
+impl ClosedSet for TapeMachine {
     const ALL: &'static [TapeMachine] = &[
         TapeMachine::StudioReel,
         TapeMachine::HomeReel,
@@ -39,7 +41,7 @@ impl Word for TapeMachine {
 
 impl TapeMachine {
     /// How the machine's transport moves its tape.
-    pub fn transport(self) -> &'static Machine {
+    pub(crate) fn transport(self) -> &'static TransportRates {
         match self {
             TapeMachine::StudioReel => &STUDIO_REEL,
             TapeMachine::HomeReel => &HOME_REEL,
@@ -50,17 +52,16 @@ impl TapeMachine {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct WowFlutterEffect {
+pub(crate) struct WowFlutterEffect {
     settings: Settings,
 }
 
 impl WowFlutterEffect {
     /// How much each of its movements sways the tape, each a share from 0 to 1.
-    pub fn movement(&self) -> Movement {
-        let share = |key: &SettingDeclaration<Whole>| {
-            (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0)
-        };
-        Movement {
+    pub(crate) fn movement(&self) -> MotionAmounts {
+        let share =
+            |key: &Setting<WholeKind>| (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0);
+        MotionAmounts {
             wow: share(&WOW),
             flutter: share(&FLUTTER),
             uneven: share(&UNEVEN),
@@ -71,7 +72,7 @@ impl WowFlutterEffect {
     }
 }
 
-impl Described for WowFlutterEffect {
+impl HasSettings for WowFlutterEffect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -79,24 +80,26 @@ impl Described for WowFlutterEffect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for WowFlutterEffect {
     fn of(settings: Settings) -> WowFlutterEffect {
         WowFlutterEffect { settings }
     }
 
-    fn layout() -> Layout<WowFlutterEffect> {
+    fn layout() -> ObjectLayout<WowFlutterEffect> {
         let entries = vec![
-            Entry::of(&MACHINE),
-            Entry::of(&WOW),
-            Entry::of(&FLUTTER),
-            Entry::of(&UNEVEN),
-            Entry::of(&DRIFT),
-            Entry::of(&SCRAPE),
-            Entry::of(&CATCHES),
-            Entry::of(&STEREO),
-            Entry::of(&MIX),
+            ObjectSetting::of(&MACHINE),
+            ObjectSetting::of(&WOW),
+            ObjectSetting::of(&FLUTTER),
+            ObjectSetting::of(&UNEVEN),
+            ObjectSetting::of(&DRIFT),
+            ObjectSetting::of(&SCRAPE),
+            ObjectSetting::of(&CATCHES),
+            ObjectSetting::of(&STEREO),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

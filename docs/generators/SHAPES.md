@@ -20,7 +20,8 @@ same shapes in several places, add a Shapes generator to a chain.
 
 Each shape has Start, End, Over and Then, described in
 [Generators](../GENERATORS.md#shapes). `Space` or `ENTER` opens a shape's
-section, which is closed by default.
+section, which is closed by default. Restart stands above the sections and is
+always shown.
 
 | Shape | What it changes | Range |
 | --- | --- | --- |

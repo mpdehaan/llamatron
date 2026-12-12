@@ -44,7 +44,7 @@ scales:
 patterns:
   - name: rim
     steps: 16
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -53,7 +53,7 @@ patterns:
     velocity: [~, ~, ~, ~, 62, ~, ~, ~, ~, ~, ~, ~, 62, ~, ~, ~]
   - name: shaker
     steps: 16
-    drum: true
+    track_type: drum
     group: shaker
     step_size: 1/16
     degree: [A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~]
@@ -62,7 +62,7 @@ patterns:
     velocity: [58, ~, 34, ~, 52, ~, 34, ~, 55, ~, 34, ~, 52, ~, 34, ~]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -132,14 +132,14 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: rim, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: shaker, drum: true, instrument: { kind: other_track, track: rim } }
-      - { name: kick, drum: true, velocity: 85, instrument: { kind: other_track, track: rim } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 25 } }
-      - { name: guitar 2, instrument: { kind: other_track, track: guitar } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 74 } }
-      - { name: answer, instrument: { kind: other_track, track: lead } }
+      - { name: rim, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: rim } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: rim } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 25 } }
+      - { name: guitar 2, instrument: { sound_engine: other_track, track: guitar } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { name: answer, instrument: { sound_engine: other_track, track: lead } }
 
     scenes:
       - name: theme

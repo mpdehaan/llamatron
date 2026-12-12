@@ -3,18 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::track::Track;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
-use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
+use llamatron_model::objects::setlist::{self, Item};
+use llamatron_model::objects::song;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::messages;
 
-use super::grid_cursor::GridCursor;
+use super::grid_cursor::ArrangeGridCursor;
 use super::ArrangePage;
-use crate::dialogs::{Answer, ChoiceDialog, ConfirmDialog, OpensOn, Pick};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
 use crate::document::settings::sorted_names;
 use crate::document::Document;
@@ -26,14 +27,14 @@ use crate::widgets::panels::dialog::TitleKind;
 
 const COPY_PATTERNS_CHOICE: usize = 1;
 
-type PatternsCallback = dyn Fn(&mut App, bool);
+type OnPatternsChosen = dyn Fn(&mut App, bool);
 
-pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<PatternsCallback>) {
+pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<OnPatternsChosen>) {
     let mut picks = Vec::new();
     for (place, choice) in labels::MSG_COPY_PATTERNS_CHOICES.iter().enumerate() {
-        picks.push(Pick::of(choice, place == COPY_PATTERNS_CHOICE));
+        picks.push(PickerOption::of(choice, place == COPY_PATTERNS_CHOICE));
     }
-    let dialog = ChoiceDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
+    let dialog = PickerDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
         then(app, *copies);
     });
     app.show_dialog(Box::new(dialog));
@@ -45,17 +46,20 @@ pub(super) fn confirm_delete(
     lines: Vec<String>,
     then: Box<dyn Fn(&mut App) -> bool>,
 ) {
-    let dialog = ConfirmDialog::new(question, lines, OpensOn::Yes, TitleKind::Delete).then(
-        Box::new(move |app: &mut App, _: &Answer| {
+    let dialog = ConfirmDialog::new(question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
+        move |app: &mut App| {
             then(app);
-        }),
+        },
     );
     app.show_dialog(Box::new(dialog));
 }
 
-pub fn new_pattern_steps(app: &App) -> i64 {
-    let bar =
-        app.document.song().time_signature().bar_length() / app.document.setlist().step_size();
+/// The steps a new pattern has where a bar is not a whole number of steps.
+const NEW_PATTERN_STEPS: i64 = 16;
+
+pub(crate) fn new_pattern_steps(app: &App) -> i64 {
+    let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
+        / app.document.setlist().get(&setlist::STEP_SIZE);
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {
@@ -67,16 +71,16 @@ pub(super) fn ask_fracture(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_FRACTURE_TITLE,
         Vec::new(),
-        OpensOn::Yes,
+        DefaultAnswer::Yes,
         TitleKind::Confirm,
     )
-    .then(Box::new(|app: &mut App, _: &Answer| match app.document.fracture() {
+    .then(|app: &mut App| match app.document.fracture() {
         Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
         Ok(copies) => {
             app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
         }
         Err(problem) => app.refuse(&problem),
-    }));
+    });
     app.show_dialog(Box::new(dialog));
 }
 
@@ -89,16 +93,18 @@ pub(super) enum AfterNewPattern {
 
 /// Puts a clip of a new blank pattern in a scene's cell, and gives back the pattern's name.
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
-    let name = app.document.new_name(Section::PATTERNS, track);
+    let name = app.document.new_name(SetSectionWords::PATTERNS, track);
     let song = app.document.song();
-    let kind = song.track(track).map_or(TrackKind::Normal, Track::kind);
+    let kind = song.track_type(track);
     let steps = new_pattern_steps(app);
     let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
         return None;
     }
-    if !ArrangePage::edited(app, |document| document.put_clip(row, track, ClipSlot::playing(&name)))
-    {
+    let put = |document: &mut Document| {
+        document.put_clip(row, track, ClipSlot::playing(&name).map_err(Refusal::into_message)?)
+    };
+    if !ArrangePage::edited(app, put) {
         return None;
     }
     if !kind.is_drum() {
@@ -110,8 +116,8 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
                 if let Some(held) = setlist.pattern_mut(&pattern) {
-                    // The length is held within the scale lengths a pattern takes.
-                    let _ = held.set_scale_length(Some(length));
+                    // The program's own value, the length of the pattern's scale, so a refusal is not guarded against.
+                    let _ = held.set(&SCALE_LENGTH, Some(length));
                 }
             });
         }
@@ -136,7 +142,7 @@ impl ArrangePage {
     }
 
     pub(super) fn put_cursor_at(&mut self, row: &str) {
-        self.cursor = GridCursor::from_text(row).unwrap_or(self.cursor);
+        self.cursor = ArrangeGridCursor::from_text(row).unwrap_or(self.cursor);
     }
 
     pub(super) fn edited(
@@ -158,26 +164,27 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let kind = Self::kind_of_track(app, &track);
+        let kind = app.document.song().track_type(&track);
         let patterns = sorted_names(
             &app.document
                 .setlist()
-                .items(Section::PATTERNS)
+                .items(SetSectionWords::PATTERNS)
                 .iter()
                 .filter(
-                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.kind() == kind),
+                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.get(&TRACK_TYPE) == kind),
                 )
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
         );
         let new_pattern_choice: Option<String> = None;
-        let mut picks = vec![Pick::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
+        let mut picks =
+            vec![PickerOption::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
         for pattern in &patterns {
-            picks.push(Pick::of(pattern, Some(pattern.clone())));
+            picks.push(PickerOption::of(pattern, Some(pattern.clone())));
         }
         let crumbs = self.crumbs(app);
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_PATTERN_FOR_CLIP_TITLE,
             picks,
             first,
@@ -193,8 +200,10 @@ impl ArrangePage {
                     }
                     return;
                 };
-                let clip = ClipSlot::playing(pattern);
-                ArrangePage::edited(app, |document| document.put_clip(row, &track, clip));
+                ArrangePage::edited(app, |document| {
+                    let clip = ClipSlot::playing(pattern).map_err(Refusal::into_message)?;
+                    document.put_clip(row, &track, clip)
+                });
             },
         );
         app.show_dialog(Box::new(dialog));
@@ -203,8 +212,8 @@ impl ArrangePage {
     /// Whether a clip's patterns are of a track's kind.
     pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
         let pattern = app.document.setlist().pattern(&clip.first_pattern_name());
-        let kind = Self::kind_of_track(app, track);
-        pattern.is_none_or(|pattern| pattern.kind() == kind)
+        let kind = app.document.song().track_type(track);
+        pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == kind)
     }
 
     pub(super) fn paste_clip(&self, app: &mut App) {
@@ -218,12 +227,11 @@ impl ArrangePage {
             return;
         }
         let mut clip = copied.clone();
-        let grab = clip.grab_track();
+        let grab = clip.own(&clip::GRAB_TRACK);
         let dropped =
             grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
-            // Taking a grab out is always allowed.
-            let _ = clip.set_grab_track(None);
+            clip.leave_out(&clip::GRAB_TRACK);
         }
         if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
             if let Some(other) = dropped {

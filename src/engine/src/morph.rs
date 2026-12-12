@@ -7,35 +7,35 @@
 //! and the clip's outside, each side's lanes carried across the edges.
 
 use llamatron_math::Rational;
-use llamatron_model::objects::clip::constants::morph_styles;
+use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 
-use crate::clip::{Clip, Control};
+use crate::clip::{Clip, ControlChange};
 use crate::error::{refused, Rendered};
-use crate::sound::Sound;
+use crate::sound::Playable;
 use crate::units::HALVES;
 
 const AMOUNT_PRECISION: i128 = 1_000_000;
 const ALL_OF_THE_TARGET: i128 = 100;
 
-pub struct Blend<'c> {
-    pub target: &'c Clip,
-    pub amount: Rational,
-    pub mode: String,
+pub(crate) struct Blend<'c> {
+    pub(crate) target: &'c Clip,
+    pub(crate) amount: Rational,
+    pub(crate) mode: MorphStyle,
 }
 
 impl Blend<'_> {
     /// Where the target plays in the result, from start to end.
-    pub fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
+    pub(crate) fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
         let total = clip.total_length()?;
         let share = total * self.amount.limit_denominator(AMOUNT_PRECISION)
             / Rational::whole(ALL_OF_THE_TARGET);
         let half = Rational::whole(HALVES);
-        let (start, end) = match self.mode.as_str() {
-            morph_styles::LEFT => (Rational::ZERO, share),
-            morph_styles::RIGHT => (total - share, total),
-            _ => ((total - share) / half, (total + share) / half),
+        let (start, end) = match self.mode {
+            MorphStyle::Left => (Rational::ZERO, share),
+            MorphStyle::Right => (total - share, total),
+            MorphStyle::Middle => ((total - share) / half, (total + share) / half),
         };
         let mut edges = vec![Rational::ZERO, total];
         let mut now = Rational::ZERO;
@@ -54,7 +54,7 @@ impl Blend<'_> {
     }
 
     /// The clip's sounds moved towards the target, which lasts as long.
-    pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Sound>> {
+    pub(crate) fn sounds(&self, clip: &Clip) -> Rendered<Vec<Playable>> {
         let total = clip.total_length()?;
         let other = self.target.total_length()?;
         if other != total {
@@ -96,16 +96,16 @@ fn closest(edges: &[Rational], time: Rational) -> Rational {
 
 /// The CC values of a morph: the target's from start to end and the source's elsewhere, each side's lanes holding across
 /// the edges what they would hold there.
-pub fn morph_controls(
+pub(crate) fn morph_controls(
     source: &Clip,
     target: &Clip,
     start: Rational,
     end: Rational,
-) -> Rendered<Vec<Control>> {
+) -> Rendered<Vec<ControlChange>> {
     if end <= start {
         return Ok(source.controls.clone());
     }
-    let mut result: Vec<Control> =
+    let mut result: Vec<ControlChange> =
         source.controls.iter().filter(|control| control.time < start).copied().collect();
     result.extend(carried_to(target, start));
     result.extend(
@@ -119,8 +119,8 @@ pub fn morph_controls(
 }
 
 /// The values a clip's lanes held just before a time, sent again at that time, each lane in the order it was first sent.
-fn carried_to(clip: &Clip, time: Rational) -> Vec<Control> {
-    let mut latest: Vec<Control> = Vec::new();
+fn carried_to(clip: &Clip, time: Rational) -> Vec<ControlChange> {
+    let mut latest: Vec<ControlChange> = Vec::new();
     for control in clip.controls.iter().filter(|control| control.time <= time) {
         match latest.iter_mut().find(|found| found.number == control.number) {
             Some(found) => *found = *control,
@@ -130,6 +130,6 @@ fn carried_to(clip: &Clip, time: Rational) -> Vec<Control> {
     latest
         .into_iter()
         .filter(|control| control.time < time)
-        .map(|control| Control { time, ..control })
+        .map(|control| ControlChange { time, ..control })
         .collect()
 }

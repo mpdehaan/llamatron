@@ -4,13 +4,13 @@
 //! Tests the Instrument side of a kit.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::{InstrumentSetting, SectionKind};
+use llamatron_model::file::constants::file_format::{InstrumentWords, SectionKindWords};
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
-use llamatron_synthesis::constants::file_format::{DrumMachine, KitVoiceSetting};
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use llamatron_synthesis::constants::spec::{self, DRUMS};
-use llamatron_synthesis::synth::oscillators::text::{MSG_LEVEL, MSG_NOTE};
+use llamatron_synthesis::synth::oscillators::kit::text::{MSG_LEVEL, MSG_NOTE};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,
@@ -37,7 +37,7 @@ const SNARE_VOICE: usize = 2;
 
 /// The Oscillators tab of the drums track's kit, with the cursor on its first voice.
 fn kit() -> Tracker {
-    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS);
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS);
     press(&mut tracker, &KitGrid::INSTRUMENT);
     tracker.process_requests();
     go_down_to(&mut tracker, KICK);
@@ -48,7 +48,7 @@ fn kit() -> Tracker {
 fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
     let song = tracker.app.document.song();
     let data = song.track(DRUMS)?.own_instrument().to_data();
-    let oscillators = data.get(InstrumentSetting::SOUND)?.get(spec::OSCILLATORS)?.clone();
+    let oscillators = data.get(InstrumentWords::SOUND)?.get(spec::OSCILLATORS)?.clone();
     let voice = oscillators.get(spec::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
     voice.get(key).cloned()
 }
@@ -76,7 +76,7 @@ fn a_voices_settings_are_changed_in_the_columns_beside_it() {
     assert_eq!(model, Some(Data::text(spec::GATED)));
     go_right_to(&mut tracker, PAN);
     press(&mut tracker, &ValueField::LESS);
-    let pan = snare_setting(&tracker, KitVoiceSetting::PAN);
+    let pan = snare_setting(&tracker, KitVoiceWords::PAN);
     assert_eq!(pan, Some(Data::Whole(-1)));
 }
 
@@ -89,7 +89,7 @@ fn a_voices_level_steps_by_one_and_its_note_shows_its_name_with_its_number() {
     press(&mut tracker, &ValueField::MORE);
     let stepped = snare_setting(&tracker, spec::LEVEL).and_then(|level| level.as_i64());
     assert_eq!(stepped, level.map(|level| level + 1));
-    let note = snare_setting(&tracker, KitVoiceSetting::NOTE).and_then(|note| note.as_i64());
+    let note = snare_setting(&tracker, KitVoiceWords::NOTE).and_then(|note| note.as_i64());
     let shown = note.map(|note| note_text(tracker.app.document.setlist(), note));
     assert_eq!(Screen::of(&tracker).value_beside(MSG_NOTE), shown);
 }
@@ -106,7 +106,7 @@ fn a_voice_is_renamed_and_its_row_in_the_pattern_with_it() {
         tracker.press(&letter.to_string());
     }
     tracker.press(keys::ENTER);
-    let name = snare_setting(&tracker, KitVoiceSetting::NAME);
+    let name = snare_setting(&tracker, KitVoiceWords::NAME);
     assert_eq!(name, Some(Data::text(FOO)));
     press(&mut tracker, &ValueField::CLEAR);
     assert!(Screen::of(&tracker).shows(SNARE));
@@ -157,7 +157,7 @@ fn a_kit_pattern_is_loaded_over_the_preview_pattern() {
 #[test]
 fn only_patterns_of_the_instruments_kind_are_loaded_over_its_preview() {
     let mut tracker = Scenario::DRUMS_FIRST.on_arrange();
-    let kick = DrumMachine::KICK;
+    let kick = test_names::KICK;
     let page = track_page(&tracker.app, kick, TrackSide::Instrument, SideCursor::InSide);
     tracker.app.show_page(page);
     tracker.process_requests();

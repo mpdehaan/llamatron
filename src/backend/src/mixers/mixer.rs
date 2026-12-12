@@ -2,21 +2,18 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
-use llamatron_core::data::Data;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{CHARACTER, VOLUME};
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
-use llamatron_synthesis::synth::amp::{self, AmpPart, AmpState, Opening};
-use llamatron_synthesis::values::{field, list, number};
+use llamatron_synthesis::mixers::MixerChannel;
+use llamatron_synthesis::synth::amp::{self, AmpLevel, AmpState, CompiledAmp};
 
 use crate::constants::wav::STEREO;
 
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
-const OPEN: Opening = Opening { level: 1.0, moved: 1.0 };
+const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0 };
 
-pub struct Mixer {
-    character: AmpPart,
+pub(crate) struct Mixer {
+    character: CompiledAmp,
     sides: [AmpState; STEREO],
     effects: EffectChain,
     volume: f64,
@@ -25,17 +22,13 @@ pub struct Mixer {
 }
 
 impl Mixer {
-    /// A mixer from its spec: its Volume from 0 to 1, its Character as an Amp's spec, and its effects; a missing spec is
-    /// a mixer that changes nothing.
-    pub fn compiled(spec: Option<&Data>, rate: f64) -> Mixer {
-        let empty = Data::Null;
-        let spec = spec.unwrap_or(&empty);
-        let character = field(spec, CHARACTER).unwrap_or(&empty);
+    /// A song's mixer as it plays: its level, its Character and its effect blocks.
+    pub(crate) fn compiled(mixer: &MixerChannel, rate: f64) -> Mixer {
         Mixer {
-            character: amp::compiled(character),
+            character: amp::compiled(&mixer.character()),
             sides: [AmpState::default(); STEREO],
-            effects: EffectChain::compiled(list(spec, spec::EFFECTS), ChainInput::Stereo, rate),
-            volume: number(spec, VOLUME, 1.0).clamp(0.0, 1.0),
+            effects: EffectChain::compiled(&mixer.playing_blocks(), ChainInput::Stereo, rate),
+            volume: mixer.level(),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
         }
@@ -70,16 +63,16 @@ impl Mixer {
         }
     }
 
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.effects.seed(number);
     }
 
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.effects.set_tempo(tempo);
     }
 }
 
-fn shape(character: &AmpPart, state: &mut AmpState, samples: &mut [f32]) {
+fn shape(character: &CompiledAmp, state: &mut AmpState, samples: &mut [f32]) {
     for sample in samples.iter_mut() {
         *sample = character.process(state, *sample as f64, OPEN) as f32;
     }

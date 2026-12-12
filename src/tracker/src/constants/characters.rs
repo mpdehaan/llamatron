@@ -6,9 +6,9 @@
 //! digits with.
 
 /// The dash between a date's year, month and day.
-pub const DATE_SEPARATOR: char = '-';
-pub const HOME_MARK: char = '~';
+pub(crate) const DATE_SEPARATOR: char = '-';
+pub(crate) const HOME_MARK: char = '~';
 /// The mark before a color written in hexadecimal, such as #ff8800.
-pub const HEX_COLOR_MARK: char = '#';
+pub(crate) const HEX_COLOR_MARK: char = '#';
 /// The mark at the end of a text cut short to fit.
-pub const ELLIPSIS: char = '…';
+pub(crate) const ELLIPSIS: char = '…';

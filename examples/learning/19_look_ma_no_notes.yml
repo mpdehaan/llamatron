@@ -103,21 +103,21 @@ patterns:
     grab: [true, true, true, true]
   - name: kick
     steps: 4
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/4
     degree: [C, ~, ~, C]
     octave: [3, ~, ~, 3]
   - name: snare
     steps: 4
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/4
     degree: [~, D, ~, D]
     octave: [~, 3, ~, 3]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]
@@ -136,13 +136,13 @@ songs:
       AD: { slots: [0, 2, 4, 5, 4, 2, 4, 2, 0, 2, 0] }
 
     tracks:
-      - { name: organ, instrument: { device: "*FluidSynth", gm_sound: 17 } }
-      - { name: bass, transpose: -7, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: piano, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: lead, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: lead, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
 
     scenes:
       - name: intro

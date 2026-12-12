@@ -1,27 +1,25 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! When a generator starts its run over, named as a page shows it.
+//! When a generator starts its run over, a closed set, and the name a page shows each by.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::labels;
 
-use crate::file::constants::file_format::Restart;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::GeneratorRestart;
 
-impl NamedChoice for Restart {
-    fn every() -> &'static [Restart] {
-        &[Restart::EveryClip, Restart::OnNewScene, Restart::WholeSong]
-    }
-
-    fn word(self) -> &'static str {
-        Restart::word(self)
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            Restart::EveryClip => labels::MSG_EVERY_CLIP_RESTART,
-            Restart::OnNewScene => labels::MSG_ON_NEW_SCENE_RESTART,
-            Restart::WholeSong => labels::MSG_WHOLE_SONG_RESTART,
-        }
-    }
+impl ClosedSet for GeneratorRestart {
+    const ALL: &'static [GeneratorRestart] = &GeneratorRestart::ALL;
+    const WORDS: &'static [&'static str] = &[
+        GeneratorRestart::EveryClip.word(),
+        GeneratorRestart::OnNewScene.word(),
+        GeneratorRestart::WholeSong.word(),
+    ];
 }
+
+/// Each Restart's word and the name a page shows it by.
+pub(crate) static GENERATOR_RESTART_NAMES: &[(&str, &str)] = &[
+    (GeneratorRestart::EveryClip.word(), labels::MSG_EVERY_CLIP_RESTART),
+    (GeneratorRestart::OnNewScene.word(), labels::MSG_ON_NEW_SCENE_RESTART),
+    (GeneratorRestart::WholeSong.word(), labels::MSG_WHOLE_SONG_RESTART),
+];

@@ -7,15 +7,17 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::error::RenderError;
 use llamatron_exporters::constants::export_kinds;
 use llamatron_exporters::live::{live_set, zipped, DEFAULT_TEMPLATE};
 use llamatron_exporters::midi::{clip_tree, song_file, stems, SongFileKind};
-use llamatron_model::file::constants::file_format::{InstrumentKind, Row};
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::clip;
+use llamatron_model::objects::setlist::uses::scene_label;
 use llamatron_strings::{errors, messages, names};
 
-use crate::dialogs::{Answer, ConfirmDialog, ExportDialog, MessageDialog, OpensOn};
-use crate::document::uses::scene_label;
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, ExportDialog, MessageDialog};
 use crate::document::Document;
 use crate::page_core::everywhere::save_as;
 use crate::playback::wav::{fluidsynth_installed, fluidsynth_tracks};
@@ -29,7 +31,7 @@ const STEM_DIGITS: usize = 3;
 const LOOP_ERRORS_SHOWN: usize = 10;
 
 /// Ask which kind of export to write for the current song, and write it; a set with no file is saved first.
-pub fn export(app: &mut App) {
+pub(crate) fn export(app: &mut App) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -45,14 +47,14 @@ pub fn export(app: &mut App) {
         let question = ConfirmDialog::new(
             messages::MSG_SAVE_BEFORE_EXPORT_TITLE,
             lines,
-            OpensOn::Yes,
+            DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &Answer| {
+        .then(move |app: &mut App| {
             if asked.take().is_some() {
                 save_as(app, Some(Box::new(choose_export)));
             }
-        }));
+        });
         app.show_dialog(Box::new(question));
         return;
     }
@@ -82,11 +84,13 @@ fn export_chosen(app: &mut App, kind: &'static str) {
             &[(fill::TRACKS, silent.join(messages::MSG_LIST_JOIN).as_str().into())],
         ));
     }
-    let question =
-        ConfirmDialog::new(messages::MSG_WAV_EXPORT_TITLE, lines, OpensOn::Yes, TitleKind::Confirm)
-            .then(Box::new(move |app: &mut App, _: &Answer| {
-                export_as(app, kind);
-            }));
+    let question = ConfirmDialog::new(
+        messages::MSG_WAV_EXPORT_TITLE,
+        lines,
+        DefaultAnswer::Yes,
+        TitleKind::Confirm,
+    )
+    .then(move |app: &mut App| export_as(app, kind));
     app.show_dialog(Box::new(question));
 }
 
@@ -109,13 +113,13 @@ fn export_as(app: &mut App, kind: &'static str) {
         let question = ConfirmDialog::new(
             messages::MSG_REPLACE_EXPORT_TITLE,
             lines,
-            OpensOn::Yes,
+            DefaultAnswer::Yes,
             TitleKind::Confirm,
         )
-        .then(Box::new(move |app: &mut App, _: &Answer| {
+        .then(move |app: &mut App| {
             app.session.confirmed_overwrites.push(path.clone());
             write_export(app, kind);
-        }));
+        });
         app.show_dialog(Box::new(question));
         return;
     }
@@ -151,7 +155,7 @@ fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
 /// The kinds of export, by the names the command line takes.
 pub const EXPORT_KINDS: [&str; 6] = [
     export_kinds::ABLETON,
-    InstrumentKind::MIDI,
+    export_kinds::MIDI,
     export_kinds::STEMS,
     export_kinds::CLIPTREE,
     export_kinds::GM,
@@ -175,7 +179,7 @@ pub fn export_song(
     if song.track_names().is_empty() || song.scenes().is_empty() {
         return Err(errors::ERR_NOTHING_TO_EXPORT.to_string());
     }
-    let grid = document.rendered()?;
+    let grid = document.rendered(None)?;
     let name = document.export_name();
     for earlier in earlier_files(kind, directory, &name) {
         std::fs::remove_file(&earlier)
@@ -196,7 +200,7 @@ pub fn export_song(
             )]
         }
         export_kinds::STEMS => stems(&grid, &name).map_err(refused)?,
-        InstrumentKind::MIDI => {
+        export_kinds::MIDI => {
             vec![song_file(&grid, &name, SongFileKind::Plain).map_err(refused)?]
         }
         export_kinds::CLIPTREE => clip_tree(&grid, &name).map_err(refused)?,
@@ -322,13 +326,13 @@ fn label_of(kind: &str) -> &'static str {
 
 /// The lines of the loop errors dialog: each scene in which every clip loops and no step can stop its clip, so that the
 /// scene would never end, or nothing when every scene can end.
-pub fn loop_error_lines(app: &App) -> Vec<String> {
+pub(crate) fn loop_error_lines(app: &App) -> Vec<String> {
     let setlist = app.document.setlist();
     let song = app.document.song();
     let can_stop = |pattern: &str| {
         setlist
             .pattern(pattern)
-            .and_then(|pattern| pattern.row(Row::STOP_C1))
+            .and_then(|pattern| pattern.row(PatternRowWords::STOP_C1))
             .is_some_and(|steps| steps.iter().any(|step| !step.is_null()))
     };
     let mut scenes = Vec::new();
@@ -337,9 +341,9 @@ pub fn loop_error_lines(app: &App) -> Vec<String> {
             continue;
         }
         let stops = scene.track_names().iter().any(|track| {
-            scene
-                .clip_slot(track)
-                .is_some_and(|clip| clip.pattern_names().iter().any(|pattern| can_stop(pattern)))
+            scene.clip_slot(track).is_some_and(|clip| {
+                clip.get(&clip::PATTERNS).iter().any(|pattern| can_stop(pattern))
+            })
         });
         if !stops {
             scenes.push(scene_label(place + 1, scene));

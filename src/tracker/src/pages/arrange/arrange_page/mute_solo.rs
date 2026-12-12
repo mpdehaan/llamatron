@@ -4,8 +4,8 @@
 //! Mutes and solos Arrange's tracks. Only one track is soloed at a time.
 
 use llamatron_core::data::Data;
-use llamatron_model::objects::track::Track;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::track;
 
 use super::ArrangePage;
 use crate::fields::setting_specs::track::store_mute;
@@ -13,23 +13,18 @@ use crate::fields::settings_target::TrackRef;
 use crate::prelude::*;
 
 impl ArrangePage {
-    pub(super) fn kind_of_track(app: &App, track: &str) -> TrackKind {
-        let held = app.document.song().track(track);
-        held.map_or(TrackKind::Normal, Track::kind)
-    }
-
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {
-        Self::kind_of_track(app, track).is_drum()
+        app.document.song().track_type(track).is_drum()
     }
 
     /// Whether a track is muted, by its name.
     pub(super) fn is_muted(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(Track::is_muted)
+        app.document.song().track(track).is_some_and(|held| held.get(&track::MUTE))
     }
 
     /// Whether a track is soloed, by its name.
     pub(super) fn is_soloed(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(Track::is_soloed)
+        app.document.song().track(track).is_some_and(|held| held.get(&track::SOLO))
     }
 
     pub(super) fn is_silenced(app: &App, track: &str) -> bool {
@@ -53,8 +48,8 @@ impl ArrangePage {
                 // The solo switch is set where the track is soloed, and taken out where it is not.
                 let solo = Some(on).filter(|soloed| *soloed);
                 if let Some(held) = song.track_mut(name) {
-                    // Soloed or not, a track's solo switch takes either.
-                    let _ = held.set_solo(solo);
+                    // The program's own value, soloed or not, so a refusal is not guarded against.
+                    let _ = held.set(&track::SOLO, solo);
                 }
             }
         });

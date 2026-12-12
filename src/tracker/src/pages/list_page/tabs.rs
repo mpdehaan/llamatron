@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list page with tabs above its list. Its search covers every tab.
 
-use super::{CursorMark, ListKeyEntry, ListPage, Listing};
+use super::{longest_legend, CursorMark, ListKeyEntry, ListPage, ListPageContent};
 use crate::constants::pages;
 use crate::fields::tab_box::TAB_ROW_LINES;
 use crate::keybindings::{KeyClass, ListPage as Keys, Shared as SharedBindings, TabBar as TabKeys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
+use crate::page_core::page::{legend_lines, HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
@@ -18,17 +18,17 @@ use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName};
 const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
 
-pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
+pub(crate) fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
     let held = app.session.chosen_tabs.get(page);
     let chosen = tabs.iter().find(|tab| Some(*tab) == held);
     chosen.or(tabs.first()).cloned().unwrap_or_default()
 }
 
-pub fn choose_tab(app: &mut App, page: &str, label: &str) {
+pub(crate) fn choose_tab(app: &mut App, page: &str, label: &str) {
     app.session.chosen_tabs.insert(page.to_string(), label.to_string());
 }
 
-pub trait TabbedListing: Listing {
+pub(crate) trait TabbedListing: ListPageContent {
     fn tabs(&self, app: &App) -> Vec<String>;
 
     fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]
@@ -38,17 +38,17 @@ pub trait TabbedListing: Listing {
     fn tab_of(&self, app: &App, row: &str) -> String;
 }
 
-pub struct TabbedListPage<L: TabbedListing> {
+pub(crate) struct TabbedListPage<L: TabbedListing> {
     list: ListPage<L>,
     on_tabs: bool,
 }
 
 impl<L: TabbedListing> TabbedListPage<L> {
-    pub fn new(listing: L) -> TabbedListPage<L> {
+    pub(crate) fn new(listing: L) -> TabbedListPage<L> {
         TabbedListPage { list: ListPage::new(listing), on_tabs: false }
     }
 
-    fn step_tab(&mut self, app: &mut App, step: Step) {
+    fn step_tab(&mut self, app: &mut App, step: StepWay) {
         let tabs = self.list.listing.tabs(app);
         let page = self.name();
         let chosen = chosen_tab(app, page, &tabs);
@@ -98,7 +98,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
 
     fn leave_tabs_down(&mut self, app: &App, key: &str) {
         let matches = self.list.matches(app);
-        if arrow_step(key) == Step::Forward && !matches.is_empty() {
+        if arrow_step(key) == StepWay::Forward && !matches.is_empty() {
             self.on_tabs = false;
             self.list.list.set_row(matches[0]);
         }
@@ -122,7 +122,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
             self.step_tab(app, item.step_of(key));
         } else if item.is(&Keys::SELECT)
             && self.list.on_first_row(app)
-            && arrow_step(key) == Step::Back
+            && arrow_step(key) == StepWay::Back
         {
             self.on_tabs = true;
         } else {
@@ -164,7 +164,7 @@ impl<L: TabbedListing> TabbedListPage<L> {
     }
 }
 
-impl<L: TabbedListing> Named for TabbedListPage<L> {
+impl<L: TabbedListing> HasKeyClass for TabbedListPage<L> {
     fn name(&self) -> &'static str {
         self.list.name()
     }
@@ -175,8 +175,24 @@ impl<L: TabbedListing> Named for TabbedListPage<L> {
 }
 
 impl<L: TabbedListing> Keyed for TabbedListPage<L> {
+    /// The legend keeps the most lines it took on every tab opened at this width, since a tab's rows can be read only
+    /// while it is open.
     fn lay_out(&mut self, app: &App, screen: Size) {
-        self.list.lay_out(app, screen);
+        let counted = self.list.legend_counted;
+        let count = self.list.clamp_cursor(app, screen.width);
+        if counted == Some(count) {
+            return;
+        }
+        let same_width = counted.is_some_and(|counted| counted.width == count.width);
+        let before = if same_width { self.list.legend_lines } else { 0 };
+        let on_tabs = self.on_tabs;
+        self.on_tabs = true;
+        let on_tab_row = legend_lines(&*self, app, screen.width);
+        self.on_tabs = false;
+        let in_list = longest_legend(self, |page| &mut page.list, app, count);
+        self.on_tabs = on_tabs;
+        self.list.legend_lines = before.max(on_tab_row).max(in_list);
+        self.list.legend_counted = Some(count);
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
@@ -220,12 +236,12 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
         self.list.go_to_row(app, row);
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let place =
             if self.on_tabs { pages::TABS.to_string() } else { self.list.cursor_place(app) };
         let mut map = Map::default();
         map.mark_place(&place);
-        Drawn { lines: self.body_lines(app, Size { width, height }), map }
+        PageImage { lines: self.body_lines(app, Size { width, height }), map }
     }
 
     fn identity(&self) -> &dyn Identity {
@@ -234,5 +250,9 @@ impl<L: TabbedListing> Page for TabbedListPage<L> {
 
     fn identity_mut(&mut self) -> &mut dyn Identity {
         self.list.identity_mut()
+    }
+
+    fn reserved_legend_lines(&self) -> usize {
+        self.list.reserved_legend_lines()
     }
 }

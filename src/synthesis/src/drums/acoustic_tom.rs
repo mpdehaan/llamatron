@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The acoustic tom: a struck circular membrane's modes.
 
-use super::{length, Phase, Strike, HIGHEST_SHARE, T60};
+use super::{length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
 use crate::dsp::{self, band_pass_pair, Random, SQUARED};
 
 /// A struck circular membrane: its modes at the Bessel ratios, each rung by where it is struck (Shape, from the center to
@@ -34,7 +34,7 @@ const MEMBRANE_RATIOS: [f64; 10] =
 /// The modes a strike at the center rings, those with no diameter of rest.
 const CENTER_MODES: [f64; 3] = [1.000, 2.296, 3.600];
 
-pub(super) fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn acoustic_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let f0 = TOM_LOWEST_HERTZ
         * (TOM_HIGHEST_HERTZ / TOM_LOWEST_HERTZ).powf(strike.pitch)
@@ -54,7 +54,7 @@ pub(super) fn acoustic_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
         let amplitude = (center * (1.0 - strike.shape) + strike.shape)
             / (1.0 + (frequency * width * 2.0).powi(SQUARED));
         let mode_decay = decay / (1.0 + TOM_HIGHER_FADE * (ratio - 1.0));
-        let mut phase = Phase::new(rate);
+        let mut phase = PhaseAccumulator::new(rate);
         for (place, sample) in body.iter_mut().enumerate() {
             let t = place as f64 / rate;
             let glide =

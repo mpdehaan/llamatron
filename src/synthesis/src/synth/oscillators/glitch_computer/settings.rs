@@ -4,21 +4,20 @@
 //! Glitch Computer's settings as an object: its Tone, the tone it is Driven by, and its Grain.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::tones::{DRIVERS, LETTERS};
 use super::{DRIVEN_BY, TONE};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Written};
+use crate::registry::part_heading;
 use crate::synth::oscillators::grain::GRAIN;
-use crate::synth::oscillators::{column, oscillators_tab, OscillatorPart, OscillatorSettings};
+use crate::synth::oscillators::{oscillators_layout, CompiledOscillators, OscillatorSettings};
 
 /// The tones, from a square to noise, by their letters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tone {
+pub(crate) enum GlitchTone {
     A,
     B,
     C,
@@ -31,15 +30,25 @@ pub enum Tone {
     J,
 }
 
-impl Word for Tone {
-    const ALL: &'static [Tone] =
-        &[Tone::A, Tone::B, Tone::C, Tone::D, Tone::E, Tone::F, Tone::G, Tone::H, Tone::I, Tone::J];
+impl ClosedSet for GlitchTone {
+    const ALL: &'static [GlitchTone] = &[
+        GlitchTone::A,
+        GlitchTone::B,
+        GlitchTone::C,
+        GlitchTone::D,
+        GlitchTone::E,
+        GlitchTone::F,
+        GlitchTone::G,
+        GlitchTone::H,
+        GlitchTone::I,
+        GlitchTone::J,
+    ];
     const WORDS: &'static [&'static str] = &LETTERS;
 }
 
 /// The tone that drives the register, by its letter, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Driver {
+pub(crate) enum Driver {
     Off,
     A,
     B,
@@ -53,7 +62,7 @@ pub enum Driver {
     J,
 }
 
-impl Word for Driver {
+impl ClosedSet for Driver {
     const ALL: &'static [Driver] = &[
         Driver::Off,
         Driver::A,
@@ -71,103 +80,41 @@ impl Word for Driver {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GlitchComputerSettings {
-    tone: Chosen<Tone>,
-    driven_by: Chosen<Driver>,
-    grain: Whole,
+pub(crate) struct GlitchComputerOscillators {
+    settings: Settings,
 }
 
-impl GlitchComputerSettings {
-    pub fn tone(&self) -> Tone {
-        self.tone.played()
+impl HasSettings for GlitchComputerOscillators {
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
-    pub fn set_tone(&mut self, tone: Option<Tone>) -> Result<(), Refusal> {
-        self.tone.set(tone)
-    }
-
-    pub fn driven_by(&self) -> Driver {
-        self.driven_by.played()
-    }
-
-    pub fn set_driven_by(&mut self, driver: Option<Driver>) -> Result<(), Refusal> {
-        self.driven_by.set(driver)
-    }
-
-    /// The Grain's steps a cycle, 0 for none.
-    pub fn grain(&self) -> i64 {
-        self.grain.played()
-    }
-
-    pub fn set_grain(&mut self, steps: Option<i64>) -> Result<(), Refusal> {
-        self.grain.set(steps)
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
     }
 }
 
-impl Edited for GlitchComputerSettings {
-    fn from_data(data: &Data) -> GlitchComputerSettings {
-        GlitchComputerSettings {
-            tone: Chosen::read(&TONE, data),
-            driven_by: Chosen::read(&DRIVEN_BY, data),
-            grain: Whole::read(&GRAIN, data),
-        }
+impl HasLayout for GlitchComputerOscillators {
+    fn of(settings: Settings) -> GlitchComputerOscillators {
+        GlitchComputerOscillators { settings }
     }
 
-    fn to_data(&self) -> Data {
-        let mut written = Written::new();
-        self.tone.write(&mut written);
-        self.driven_by.write(&mut written);
-        self.grain.write(&mut written);
-        part_data(spec::GLITCH_COMPUTER, written)
+    /// One column: its Tone, Driven by and Grain.
+    fn layout() -> ObjectLayout<GlitchComputerOscillators> {
+        oscillators_layout(vec![
+            ObjectSetting::of(&TONE),
+            ObjectSetting::of(&DRIVEN_BY),
+            ObjectSetting::of(&GRAIN),
+        ])
     }
 
-    fn tabs(&self) -> Vec<Tab<GlitchComputerSettings, ()>> {
-        type Computer = GlitchComputerSettings;
-        let rows = vec![
-            self.tone.row(|computer: &Computer| &computer.tone, Computer::set_tone),
-            self.driven_by.row(|computer: &Computer| &computer.driven_by, Computer::set_driven_by),
-            self.grain.row(|computer: &Computer| &computer.grain, Computer::set_grain),
-        ];
-        oscillators_tab(vec![column(None, rows)])
+    fn heading() -> Vec<(&'static str, Data)> {
+        part_heading(spec::GLITCH_COMPUTER)
     }
 }
 
-impl OscillatorSettings for GlitchComputerSettings {
-    fn compiled(&self, rate: f64) -> OscillatorPart {
+impl OscillatorSettings for GlitchComputerOscillators {
+    fn compiled(&self, rate: f64) -> CompiledOscillators {
         super::compiled(self, rate)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
-
-    #[test]
-    fn glitch_computers_settings_come_back_from_their_data_with_defaults_left_out() {
-        let coarse = 32;
-        let driven = part_of(
-            spec::GLITCH_COMPUTER,
-            &[
-                (spec::TONE, Data::text(spec::TONE_A)),
-                (spec::DRIVEN_BY, Data::text(spec::TONE_J)),
-                (spec::GRAIN, Data::whole(coarse)),
-            ],
-        );
-        a_round_trip_keeps_what_is_set::<GlitchComputerSettings>(&driven);
-        let defaults = part_of(spec::GLITCH_COMPUTER, &[(spec::TONE, Data::text(spec::TONE_D))]);
-        assert_eq!(
-            GlitchComputerSettings::from_data(&defaults).to_data(),
-            part_of(spec::GLITCH_COMPUTER, &[])
-        );
-    }
-
-    #[test]
-    fn glitch_computers_grain_refuses_a_number_it_does_not_offer() {
-        let mut computer = GlitchComputerSettings::from_data(&part_of(spec::GLITCH_COMPUTER, &[]));
-        let (offered, not_offered) = (64, 65);
-        assert!(computer.set_grain(Some(offered)).is_ok());
-        assert!(computer.set_grain(Some(not_offered)).is_err());
-        assert_eq!(computer.grain(), offered);
     }
 }

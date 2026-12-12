@@ -3,16 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a clip.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::clip::{ClipField, ClipSlot};
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_strings::{messages, names};
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_strings::messages;
 
-use crate::dialogs::{Answer, ChoiceDialog, Pick, PromptDialog};
+use crate::dialogs::rename::NameQuestion;
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::document::clips::NewClipPattern;
 use crate::document::history::Renames;
 use crate::document::settings::sorted_names;
@@ -21,33 +23,33 @@ use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
 use crate::fields::setting_specs::clip::patterns_of_same_kind;
-use crate::fields::settings_target::{ClipRef, GeneratorHolder};
+use crate::fields::settings_target::{ClipRef, GeneratorOwner};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
     PageLayout, SettingsPage, SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::page::{clock, editing_caption, follow_name, Duration, Identity, Named};
-use crate::pages::arrange::arrange_page::new_pattern_steps;
-use crate::pages::arrange::arrange_tabs::{
-    self, built_in_kinds, is_built_in_on, tab_label_of, VelocityTab,
+use crate::page_core::page::{
+    clock, editing_caption, follow_name, HasKeyClass, Identity, ReportedTime,
 };
+use crate::pages::arrange::arrange_page::new_pattern_steps;
+use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
-pub struct ClipPage {
+pub(crate) struct ClipPage {
     index: usize,
     track: String,
     moving: MoveModeState,
 }
 
 impl ClipPage {
-    pub fn new(index: usize, track: String) -> ClipPage {
+    pub(crate) fn new(index: usize, track: String) -> ClipPage {
         ClipPage { index, track, moving: MoveModeState::default() }
     }
 
@@ -57,7 +59,7 @@ impl ClipPage {
 }
 
 const PATTERNS: NameList<ClipRef> = NameList {
-    setting: ClipField::Patterns,
+    setting: clip::PATTERNS.id(),
     label: labels::MSG_PATTERNS_LABEL,
     add: ask_to_add,
     open: open_pattern,
@@ -77,29 +79,20 @@ impl SettingsPage for ClipPage {
         let Some(clip) = target.clip_in(song) else {
             return PageLayout::default();
         };
-        let holder = GeneratorHolder::Clip(target.clone());
+        let holder = GeneratorOwner::Clip(target.clone());
         let kind = holder.track_kind(song);
         let mut columns = vec![order_column(clip, kind)];
         columns.extend(playing_column(kind));
-        let settings = TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, columns };
-        let velocity = VelocityTab {
-            document: &app.document,
-            target: &target,
-            above: Some(target.scene_ref()),
-        };
-        let mut tabs = vec![
-            settings,
-            TabLayout::Custom(velocity.build()),
-            TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
-            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
-        ];
+        let settings =
+            TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, top: Vec::new(), columns };
+        let mut tabs = vec![settings];
+        tabs.extend(ClipSlot::placed().into_iter().map(TabLayout::placed));
         for kind in built_in_kinds(kind) {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
-        let crumbs = self.crumbs(app);
-        tabs.push(TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)));
+        tabs.push(TabLayout::placed(scene::chains_tab()));
         PageLayout {
-            name: Some(NameLayout::Setting(ClipField::Name)),
+            name: Some(NameLayout::Setting(clip::NAME.id())),
             list: Some(PATTERNS),
             tabs,
             buttons: vec![self.listen_button(app)],
@@ -118,14 +111,14 @@ impl SettingsPage for ClipPage {
             messages::MSG_CLIP_LENGTH_NOTE,
             &[(fill::LENGTH, length.as_str().into()), (fill::SCENE, scene_length.as_str().into())],
         );
-        let mut lines = vec![Text::styled(&length_note, Style::DIM)];
-        if clip.loops() {
-            lines.push(Text::styled(messages::MSG_LOOP_NOTE, Style::DIM));
-        } else if clip.repeat() == 1 {
-            lines.push(Text::styled(messages::MSG_MORPH_HINT_NOTE, Style::DIM));
+        let mut lines = vec![Text::styled(&length_note, Styles::DIM)];
+        if clip.get(&clip::LOOP) {
+            lines.push(Text::styled(messages::MSG_LOOP_NOTE, Styles::DIM));
+        } else if clip.get(&clip::REPEAT) == 1 {
+            lines.push(Text::styled(messages::MSG_MORPH_HINT_NOTE, Styles::DIM));
         }
         if grabs_without_grab_steps(app, clip) {
-            lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Style::DIM));
+            lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Styles::DIM));
         }
         lines.extend(problem_line(&lengths, self.index, width));
         lines
@@ -173,43 +166,43 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
 ];
 
 /// A kit's hits have no notes between two patterns to morph through.
-fn order_column(clip: &ClipSlot, track: TrackKind) -> ColumnLayout<ClipField> {
+fn order_column(clip: &ClipSlot, track: TrackType) -> ColumnLayout<SettingId> {
     let mut fields = vec![
-        FieldLayout::new(ClipField::PatternOrder),
-        FieldLayout::new(ClipField::Direction),
-        FieldLayout::new(ClipField::Repeat),
-        FieldLayout::new(ClipField::Loop),
+        FieldLayout::new(clip::PATTERN_ORDER.id()),
+        FieldLayout::new(clip::DIRECTION.id()),
+        FieldLayout::new(clip::REPEAT.id()),
+        FieldLayout::new(clip::LOOP.id()),
     ];
-    let repeats = clip.repeat() > 1 && track != TrackKind::Kit;
+    let repeats = clip.get(&clip::REPEAT) > 1 && track != TrackType::Kit;
     if repeats {
-        fields.push(FieldLayout::new(ClipField::MorphTo));
+        fields.push(FieldLayout::new(clip::MORPH_TO.id()));
     }
-    if repeats && clip.morph_to().is_some() {
-        fields.push(FieldLayout::new(ClipField::MorphStyle));
+    if repeats && clip.own(&clip::MORPH_TO).is_some() {
+        fields.push(FieldLayout::new(clip::MORPH_STYLE.id()));
     }
-    fields.push(FieldLayout::new(ClipField::FollowAction));
+    fields.push(FieldLayout::new(clip::FOLLOW_ACTION.id()));
     ColumnLayout { heading: Some(labels::MSG_ORDER_HEADING), fields }
 }
 
 /// A kit pattern has no scale and no step that grabs a note.
-fn playing_column(track: TrackKind) -> Option<ColumnLayout<ClipField>> {
-    if track == TrackKind::Kit {
+fn playing_column(track: TrackType) -> Option<ColumnLayout<SettingId>> {
+    if track == TrackType::Kit {
         return None;
     }
     Some(ColumnLayout {
         heading: Some(labels::MSG_PLAYING_HEADING),
-        fields: vec![FieldLayout::new(ClipField::Scale), FieldLayout::new(ClipField::GrabTrack)],
+        fields: vec![FieldLayout::new(clip::SCALE.id()), FieldLayout::new(clip::GRAB_TRACK.id())],
     })
 }
 
 impl ClipPage {
-    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::Tab> {
+    fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::FieldTab> {
         let generator_ref = GeneratorRef::BuiltIn {
-            holder: GeneratorHolder::Clip(self.target()),
+            holder: GeneratorOwner::Clip(self.target()),
             kind,
             opener_crumbs: self.crumbs(app),
         };
-        let mut tab = arrange_tabs::built_in_tab(app, &generator_ref, kind)?;
+        let mut tab = generator_ref.declared_tab(app)?;
         let song = app.document.song();
         let own = self.target().clip_in(song).and_then(|clip| clip.built_in(kind));
         let track = self.target().track_ref();
@@ -231,35 +224,20 @@ impl ClipPage {
 }
 
 fn has_grab_steps(pattern: &Pattern) -> bool {
-    let steps = pattern.row(file_format::Row::GRAB);
+    let steps = pattern.row(file_format::PatternRowWords::GRAB);
     steps.is_some_and(|steps| steps.iter().any(|step| step.is_true()))
 }
 
 fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
-    if clip.grab_track().is_none() {
+    if clip.own(&clip::GRAB_TRACK).is_none() {
         return false;
     }
     let setlist = app.document.setlist();
     let grabbing = |name: &String| setlist.pattern(name).is_some_and(has_grab_steps);
-    !clip.pattern_names().iter().any(grabbing)
+    !clip.get(&clip::PATTERNS).iter().any(grabbing)
 }
 
-fn scene_name(app: &App, index: usize) -> String {
-    let scene = app.document.song().scenes().get(index);
-    let own = scene.and_then(|scene| scene.own(&scene::NAME));
-    own.unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
-}
-
-fn crumbs_of(app: &App, clip: &ClipRef) -> Vec<String> {
-    let scene = scene_name(app, clip.scene);
-    let crumb = named(
-        labels::MSG_CLIP_CRUMB,
-        &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, clip.track.as_str().into())],
-    );
-    vec![labels::Crumb::ARRANGE.to_string(), crumb]
-}
-
-impl Named for ClipPage {
+impl HasKeyClass for ClipPage {
     fn name(&self) -> &'static str {
         "ClipPage"
     }
@@ -272,7 +250,7 @@ impl Named for ClipPage {
 impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &Renames) {
         self.index = renames.scene_index(self.index);
-        follow_name(&mut self.track, Section::TRACKS, renames);
+        follow_name(&mut self.track, SetSectionWords::TRACKS, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
@@ -280,11 +258,11 @@ impl Identity for ClipPage {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        crumbs_of(app, &self.target())
+        GeneratorOwner::Clip(self.target()).crumbs(app)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let scene = scene_name(app, self.index);
+        let scene = self.target().scene_ref().name_in(app.document.song());
         let name = named(
             labels::MSG_CLIP_CAPTION_NAME,
             &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, self.track.as_str().into())],
@@ -297,9 +275,9 @@ impl Identity for ClipPage {
         Some(themes::FROM_ARRANGE)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
-        Duration::Seconds(lengths.clip_seconds(self.index, &self.track))
+        ReportedTime::Seconds(lengths.clip_seconds(self.index, &self.track))
     }
 }
 
@@ -314,11 +292,11 @@ fn listen_or_stop(app: &mut App, clip: &ClipRef) {
 }
 
 fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
-    let names = listed_names(app, clip, ClipField::Patterns);
+    let names = listed_names(app, clip, clip::PATTERNS.id());
     let Some(name) = names.get(place) else {
         return;
     };
-    let crumbs = crumbs_of(app, clip);
+    let crumbs = GeneratorOwner::Clip(clip.clone()).crumbs(app);
     app.show_page(open_clip_pattern(name, crumbs, &clip.track));
 }
 
@@ -337,11 +315,11 @@ const PATTERN_SOURCES: [PatternSource; 2] = [PatternSource::Existing, PatternSou
 fn ask_to_add(app: &mut App, clip: &ClipRef) {
     let mut picks = Vec::new();
     for (shown, added) in labels::MSG_ADD_PATTERN_CHOICES.iter().zip(PATTERN_SOURCES) {
-        picks.push(Pick::of(shown, added));
+        picks.push(PickerOption::of(shown, added));
     }
     let clip = clip.clone();
     let first = 0;
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
         picks,
         first,
@@ -357,9 +335,9 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
     let names = sorted_names(&patterns_of_same_kind(app, clip));
     let first = 0;
     let clip = clip.clone();
-    let dialog = ChoiceDialog::running(
+    let dialog = PickerDialog::running(
         labels::MSG_ADD_PATTERN_TITLE,
-        Pick::names(&names),
+        PickerOption::names(&names),
         first,
         move |app: &mut App, name: &String| add_named(app, &clip, name),
     );
@@ -367,36 +345,27 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
 }
 
 fn ask_new_name(app: &mut App, clip: &ClipRef) {
-    let suggested = app.document.new_name(Section::PATTERNS, &clip.track);
+    let suggested = app.document.new_name(SetSectionWords::PATTERNS, &clip.track);
+    let taken = app.document.names_taken(SetSectionWords::PATTERNS);
     let clip = clip.clone();
-    let prompt = PromptDialog::new(messages::MSG_NEW_PATTERN_PROMPT, &suggested);
-    let dialog = prompt.then(Box::new(move |app: &mut App, answer: &Answer| {
-        add_new_typed(app, &clip, answer);
-    }));
-    app.show_dialog(Box::new(dialog));
-}
-
-fn add_new_typed(app: &mut App, clip: &ClipRef, answer: &Answer) {
-    if let Answer::Typed(text) = answer {
-        add_new(app, clip, text.trim());
-    }
+    let title = messages::MSG_NEW_PATTERN_PROMPT;
+    NameQuestion::naming(title, &suggested, taken, move |app, name| add_new(app, &clip, name))
+        .ask(app);
 }
 
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
-    app.document.add_clip_pattern(clip.scene, &clip.track, name);
+    if let Err(refusal) = app.document.add_clip_pattern(clip.scene, &clip.track, name) {
+        app.refuse(&refusal);
+    }
 }
 
 fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
-    let removed = app.document.remove_clip_pattern(clip.scene, &clip.track, place);
-    if let Err(refusal) = removed {
-        app.refuse(refusal);
+    if let Err(refusal) = app.document.remove_clip_pattern(clip.scene, &clip.track, place) {
+        app.refuse(&refusal);
     }
 }
 
 fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
-    if name.is_empty() {
-        return;
-    }
     let new = NewClipPattern { name, steps: new_pattern_steps(app) };
     let added = app.document.add_new_clip_pattern(clip.scene, &clip.track, &new);
     if let Err(problem) = added {

@@ -4,28 +4,31 @@
 //! Giving every clip of a song patterns of its own: the first clip to play a pattern keeps it, and every later clip that
 //! plays it plays a copy, named as a duplicate is. The set makes the copies once every clip has its names.
 
-use crate::objects::clip::ClipSlot;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
+
+use crate::objects::clip::{ClipSlot, PATTERNS};
 use crate::objects::naming::copy_name;
 
 /// The names taken so far, the patterns a clip has played, and the copies to make, each the pattern copied and the
 /// copy's name.
-pub(crate) struct Fracturing {
+pub(crate) struct PatternCopies {
     taken: Vec<String>,
     seen: Vec<String>,
     copies: Vec<(String, String)>,
 }
 
-impl Fracturing {
+impl PatternCopies {
     /// Starts with the names of the set's patterns taken.
-    pub(crate) fn of(taken: Vec<String>) -> Fracturing {
-        Fracturing { taken, seen: Vec::new(), copies: Vec::new() }
+    pub(crate) fn of(taken: Vec<String>) -> PatternCopies {
+        PatternCopies { taken, seen: Vec::new(), copies: Vec::new() }
     }
 
     /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
     /// in its own list staying one.
-    pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) {
+    pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) -> Result<(), Refusal> {
         let mut own: Vec<(String, String)> = Vec::new();
-        for name in clip.pattern_names() {
+        for name in clip.get(&PATTERNS) {
             if own.iter().any(|(old, _)| *old == name) {
                 continue;
             }
@@ -36,7 +39,7 @@ impl Fracturing {
         let renamed = |name: &str| {
             own.iter().find(|(old, _)| old == name).map_or(name.to_string(), |(_, new)| new.clone())
         };
-        clip.play_renamed_patterns(&renamed);
+        clip.play_renamed_patterns(&renamed)
     }
 
     /// The copies to make, each the pattern copied and the copy's name, in the order the clips asked for them.

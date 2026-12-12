@@ -3,18 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Grooves page, which lists the factory grooves and the set's own.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_core::editing::refusal::Refusal;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
+use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_strings::{legends, messages, names};
 
 use crate::document::named::is_factory_groove;
-use crate::document::uses::uses_of;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
-use crate::page_core::page::{Identity, Named};
-use crate::pages::list_page::{ItemWords, ListKeyEntry, Listing, Row, SharedKey, ALL_SHARED_KEYS};
+use crate::page_core::page::{HasKeyClass, Identity};
+use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::prelude::*;
@@ -26,33 +27,38 @@ const NEW_GROOVE_CELL_COUNT: usize = 16;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
     TableColumn {
-        heading: labels::Column::SELECT_GROOVE,
+        heading: labels::ColumnHeadings::SELECT_GROOVE,
         width: None,
         align: Align::Left,
         picks: false,
     },
-    TableColumn { heading: labels::Column::FROM, width: Some(9), align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::Column::CELLS,
+        heading: labels::ColumnHeadings::FROM,
+        width: Some(9),
+        align: Align::Left,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::ColumnHeadings::CELLS,
         width: Some(40),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::CELL,
+        heading: labels::ColumnHeadings::CELL,
         width: Some(5),
         align: Align::Right,
         picks: false,
     },
     TableColumn {
-        heading: labels::Column::USED,
+        heading: labels::ColumnHeadings::USED,
         width: Some(4),
         align: Align::Right,
         picks: false,
     },
 ];
 
-pub fn numbers_text(numbers: &[Option<i64>]) -> String {
+pub(crate) fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
         .iter()
         .map(|number| {
@@ -62,9 +68,9 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
         .join(marks::MSG_NUMBER_ROW_GAP)
 }
 
-pub struct GroovesPage;
+pub(crate) struct GroovesPage;
 
-impl Named for GroovesPage {
+impl HasKeyClass for GroovesPage {
     fn name(&self) -> &'static str {
         "GroovesPage"
     }
@@ -84,12 +90,12 @@ impl Identity for GroovesPage {
     }
 }
 
-impl Listing for GroovesPage {
+impl ListPageContent for GroovesPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         let mut rows = Vec::new();
         for name in groove_names(app) {
@@ -99,8 +105,8 @@ impl Listing for GroovesPage {
             } else {
                 marks::MSG_OWN_GROOVE_SHOWN
             };
-            let uses = uses_of(setlist, Section::GROOVES, &name).len();
-            rows.push(Row::new(
+            let uses = uses_of(setlist, SetSectionWords::GROOVES, &name).len();
+            rows.push(ListRow::new(
                 name.clone(),
                 vec![name, source.to_string(), numbers_text(&cells), length, uses.to_string()],
             ));
@@ -110,9 +116,9 @@ impl Listing for GroovesPage {
 
     fn named(&self) -> Option<ItemWords> {
         Some(ItemWords {
-            section: Section::GROOVES,
-            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT,
-            what: legends::MSG_GROOVE_WHAT,
+            section: SetSectionWords::GROOVES,
+            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT.to_string(),
+            what: legends::MSG_GROOVE_WHAT.to_string(),
         })
     }
 
@@ -121,25 +127,22 @@ impl Listing for GroovesPage {
     }
 
     fn add_new(&mut self, app: &mut App) -> Option<String> {
-        Some(add_groove(app))
-    }
-
-    fn shared_keys(&self, _app: &App, row: &str) -> &'static [SharedKey] {
-        if is_factory_groove(row) {
-            &[SharedKey::Copy]
-        } else {
-            &ALL_SHARED_KEYS
-        }
+        add_groove(app)
     }
 }
 
-fn add_groove(app: &mut App) -> String {
+fn add_groove(app: &mut App) -> Option<String> {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
-    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT);
-    // The name is made free among the grooves, so the set takes it.
-    let _ = app.document.add_item(Section::GROOVES, &name, Item::Groove(groove));
+    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(Refusal::into_message);
+    let added = groove.and_then(|groove| {
+        app.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))
+    });
+    if let Err(problem) = added {
+        app.refuse(&problem);
+        return None;
+    }
     open_groove(app, &name);
-    name
+    Some(name)
 }
 
 fn open_groove(app: &mut App, name: &str) {
@@ -192,13 +195,13 @@ mod tests {
         let mut tracker = Scenario::ONE_CLIP.on_grooves();
         press(&mut tracker, &Keys::ADD);
         tracker.app.go_back();
-        let grooves = tracker.app.document.setlist().items(Section::GROOVES);
+        let grooves = tracker.app.document.setlist().items(SetSectionWords::GROOVES);
         let own = grooves.first().map(|(name, _)| name.clone()).expect("the groove added");
         go_to(&mut tracker, &[own.as_str()]);
         press(&mut tracker, &Keys::RENAME);
         type_name(&mut tracker, &own, BUILT_IN);
         let refused = named(errors::ERR_NAME_IN_USE, &[(fill::NAME, BUILT_IN.into())]);
         assert_eq!(Screen::of(&tracker).status(), refused);
-        assert!(tracker.app.document.setlist().item(Section::GROOVES, &own).is_some());
+        assert!(tracker.app.document.setlist().item(SetSectionWords::GROOVES, &own).is_some());
     }
 }

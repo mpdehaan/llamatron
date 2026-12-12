@@ -20,10 +20,10 @@ const SOFT_VELOCITY: i64 = 80;
 const GHOST_VELOCITY: i64 = 40;
 const MUTED_VELOCITY: i64 = 94;
 /// How long a muted note sounds, as a pattern's Gate row writes it: a sixteenth, half an eighth.
-pub const MUTED_GATE: &str = "1/16";
+pub(crate) const MUTED_GATE: &str = "1/16";
 
 impl Touch {
-    pub fn velocity(self) -> i64 {
+    pub(crate) fn velocity(self) -> i64 {
         match self {
             Touch::Accent => ACCENT_VELOCITY,
             Touch::Plain => PLAIN_VELOCITY,
@@ -33,18 +33,18 @@ impl Touch {
         }
     }
 
-    pub fn is_muted(self) -> bool {
+    pub(crate) fn is_muted(self) -> bool {
         self == Touch::Muted
     }
 }
 
 /// A drum's bar, each step struck with a touch or left silent: eight eighths, or the steps of the subgenre's grid where
 /// it is written on the grid itself.
-pub type Beats = &'static [Option<Touch>];
+pub type TouchBar = &'static [Option<Touch>];
 
 /// The marks a drum bar is written with in a subgenre's file: loud, plain, soft, a ghost note, and silent.
-pub const L: Option<Touch> = Some(Touch::Accent);
-pub const P: Option<Touch> = Some(Touch::Plain);
-pub const S: Option<Touch> = Some(Touch::Soft);
-pub const G: Option<Touch> = Some(Touch::Ghost);
-pub const N: Option<Touch> = None;
+pub(crate) const L: Option<Touch> = Some(Touch::Accent);
+pub(crate) const P: Option<Touch> = Some(Touch::Plain);
+pub(crate) const S: Option<Touch> = Some(Touch::Soft);
+pub(crate) const G: Option<Touch> = Some(Touch::Ghost);
+pub(crate) const N: Option<Touch> = None;

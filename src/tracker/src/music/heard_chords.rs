@@ -10,10 +10,11 @@ use llamatron_engine::units::{
     PERFECT_FIFTH, TRITONE,
 };
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{ChordSymbol, Quality, INTERVAL_CHORDS};
+use llamatron_model::file::constants::file_format::{
+    ChordQualityWords, ChordSymbol, INTERVAL_CHORDS,
+};
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -48,7 +49,7 @@ pub struct BeatChord {
     pub start: Rational,
     pub name: String,
     pub numeral: String,
-    pub root: i64,
+    pub(crate) root: i64,
 }
 
 /// Times are in whole notes.
@@ -144,15 +145,15 @@ fn find_chord(
 fn shape_quality(shape: &[i64]) -> &'static str {
     if shape.contains(&MINOR_THIRD) {
         return if shape.contains(&DIMINISHED_FIFTH) && !shape.contains(&(AUGMENTED_FIFTH - 1)) {
-            Quality::DIMINISHED
+            ChordQualityWords::DIMINISHED
         } else {
-            Quality::MINOR
+            ChordQualityWords::MINOR
         };
     }
     if shape.contains(&AUGMENTED_FIFTH) && !shape.contains(&(AUGMENTED_FIFTH - 1)) {
-        Quality::AUGMENTED
+        ChordQualityWords::AUGMENTED
     } else {
-        Quality::MAJOR
+        ChordQualityWords::MAJOR
     }
 }
 
@@ -253,11 +254,11 @@ fn applied_chord(root: i64, symbol: &str, scale: Option<&ChordScale>) -> Option<
     }
     let degree = scale.shape.iter().position(|step| *step == target)?;
     let quality = shape_quality(&degree_triad(&scale.shape, degree));
-    if quality != Quality::MAJOR && quality != Quality::MINOR {
+    if quality != ChordQualityWords::MAJOR && quality != ChordQualityWords::MINOR {
         return None;
     }
     let mut target_numeral = ROMAN_NUMERALS[degree].to_string();
-    if quality == Quality::MINOR {
+    if quality == ChordQualityWords::MINOR {
         target_numeral = target_numeral.to_lowercase();
     }
     Some(AppliedChord {
@@ -349,7 +350,7 @@ fn root_numeral(root: i64, symbol: &str, scale: &ChordScale) -> String {
     let degree = shape.iter().position(|step| *step == above).unwrap_or(0);
     let quality = shape_quality(&symbol_shape(symbol));
     let mut numeral = ROMAN_NUMERALS[degree % ROMAN_NUMERALS.len()].to_string();
-    if quality == Quality::MINOR || quality == Quality::DIMINISHED {
+    if quality == ChordQualityWords::MINOR || quality == ChordQualityWords::DIMINISHED {
         numeral = numeral.to_lowercase();
     }
     let mark = quality_mark(quality);

@@ -5,33 +5,43 @@
 //! columns its rows show in, each row's facts, and a value stored through the object's setter back into the
 //! instrument's sound; and the columns of a voice part's tab drawn from them.
 
+use std::rc::Rc;
+
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Edited as _, Editor, RowKey, ShownColumn, ShownRow};
-use llamatron_core::editing::facts::Facts;
-use llamatron_core::editing::plain::Plain;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::{
+    RowIndex, SavedObject as _, SavedObjectAccess, ShownColumn, ShownRow,
+};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Line;
+use llamatron_core::editing::row::CellLine;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::settings::Described;
-use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
+use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
+use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
-use llamatron_synthesis::synth::oscillators::{self, Plays};
+use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+use llamatron_synthesis::synth::sound::block::{EffectBlock, EFFECT};
+use llamatron_synthesis::synth::sound::list_item::SoundListItem;
+use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
+use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, sound};
 
-use super::mixer_ref::MixerRef;
-use super::values::{part_label, text};
-use super::wiring::{Wiring, Write};
+use super::reset::ResetTarget;
+use super::values::part_label;
+use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::constants::spec::BYPASS;
 use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{EditedSet, FieldLabels, InstrumentRef, SettingsTarget};
+use crate::fields::settings_target::{change_set, EditScope, FieldLabels, SettingsTarget};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
+use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// A kit voice's gauges are narrow, so that its settings fit beside the list of voices at 80 columns.
 const KIT_GAUGE_CELLS: usize = 8;
@@ -51,24 +61,9 @@ pub(super) fn kit_of(sound: &Sound) -> Kit {
     Kit::of(&sound.part(OSCILLATORS))
 }
 
-/// An effect block with its effect's settings replaced by an effect's data: the block keeps its own Effect choice and
-/// Bypass, which are the block's and not the effect's, and takes every setting of the effect's data but its type.
-fn effect_block(sound: &Sound, number: usize, effect: &Data) -> Data {
-    let block = sound.item(EFFECTS, number);
-    let own =
-        [EFFECT, BYPASS].into_iter().filter_map(|name| Some((name, block.get(name)?.clone())));
-    let mut pairs: Vec<(&str, Data)> = own.collect();
-    if let Data::Map(settings) = effect {
-        let named =
-            settings.iter().filter_map(|(name, value)| Some((name.as_str()?, value.clone())));
-        pairs.extend(named.filter(|(name, _)| *name != spec::TYPE));
-    }
-    Data::map_of(pairs)
-}
-
 /// Whether the sound plays a kit in place of its oscillators.
 pub(super) fn plays_a_kit(sound: &Sound) -> bool {
-    oscillators::plays_of(&sound.part(OSCILLATORS)) == Plays::Kit
+    oscillators::plays_of(&sound.part(OSCILLATORS)) == Polyphony::Kit
 }
 
 impl VoicePlace {
@@ -77,9 +72,11 @@ impl VoicePlace {
     fn kind(self, sound: &Sound) -> String {
         match self {
             VoicePlace::Part(part) => sound.part_type(part),
-            VoicePlace::Item { list: LFOS, number } => text(&sound.lfo_setting(number, spec::TYPE)),
+            VoicePlace::Item { list: LFOS, number } => {
+                sound.synth().list_item::<ModulatorSlot>(number).get(&MODULATOR)
+            }
             VoicePlace::Item { list: EFFECTS, number } => {
-                text(&sound.item(EFFECTS, number).get(EFFECT).cloned().unwrap_or(Data::Null))
+                sound.synth().list_item::<EffectBlock>(number).get(&EFFECT)
             }
             VoicePlace::Item { list, .. } => list.to_string(),
             VoicePlace::KitVoice { .. } => KIT_VOICES.to_string(),
@@ -87,12 +84,12 @@ impl VoicePlace {
     }
 
     /// The editor of the type the sound holds in this place; None where that type is edited by its description.
-    fn editor(self, sound: &Sound) -> Option<Editor> {
+    fn editor(self, sound: &Sound) -> Option<SavedObjectAccess> {
         let slot = match self {
             VoicePlace::Part(part) => part,
             VoicePlace::Item { list, .. } => list,
             VoicePlace::KitVoice { .. } => {
-                return plays_a_kit(sound).then(Editor::of::<KitVoiceSettings>);
+                return plays_a_kit(sound).then(SavedObjectAccess::of::<KitVoiceSettings>);
             }
         };
         sound::editor(slot, &self.kind(sound))
@@ -114,7 +111,8 @@ impl VoicePlace {
         match self {
             VoicePlace::Part(slot) => sound.with_part(slot, part),
             VoicePlace::Item { list: EFFECTS, number } => {
-                sound.with_item(EFFECTS, number, effect_block(sound, number, &part))
+                let block = sound.synth().list_item::<EffectBlock>(number);
+                sound.with_item(EFFECTS, number, block.with_effect_settings(&part).item_data())
             }
             VoicePlace::Item { list, number } => sound.with_item(list, number, part),
             VoicePlace::KitVoice { number } => {
@@ -125,18 +123,18 @@ impl VoicePlace {
         }
     }
 
-    /// The write whose reset puts the part in this place back as its type starts.
-    fn reset(self) -> Write {
+    /// What the reset key puts back as its type starts: the part in this place.
+    fn reset(self) -> ResetTarget {
         match self {
-            VoicePlace::Part(part) => Write::PartType(part),
-            VoicePlace::Item { list, number } => Write::Item(list, number, spec::TYPE),
-            VoicePlace::KitVoice { number } => Write::VoiceName(number),
+            VoicePlace::Part(part) => ResetTarget::Part(part),
+            VoicePlace::Item { list, number } => ResetTarget::Slot(list, number),
+            VoicePlace::KitVoice { number } => ResetTarget::Voice(number),
         }
     }
 
     /// A setting's full label in this place: after its part's name, or filled with its item's number and, for a row in
     /// a line of cells, the line's place.
-    fn label_in(self, label: &str, line: Option<Line>) -> String {
+    fn label_in(self, label: &str, line: Option<CellLine>) -> String {
         let number = match self {
             VoicePlace::Part(part) => return part_label(part, label),
             VoicePlace::Item { number, .. } | VoicePlace::KitVoice { number } => number,
@@ -151,7 +149,7 @@ impl VoicePlace {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::pages::set) enum SoundOwner {
     Instrument(String),
-    Mixer(MixerRef),
+    Mixer(MixerPlace),
 }
 
 impl SoundOwner {
@@ -159,59 +157,162 @@ impl SoundOwner {
     fn sound(&self, setlist: &Setlist, song: &str) -> Option<Sound> {
         match self {
             SoundOwner::Instrument(name) => Some(Sound::of(setlist.instrument(name)?)),
-            SoundOwner::Mixer(mixer) => Some(mixer.sound_in(setlist.song(song)?)),
+            SoundOwner::Mixer(place) => {
+                Some(Sound::of_synth(setlist.song(song)?.mixer(*place).sound()))
+            }
         }
     }
 
-    fn sound_in(&self, document: &Document) -> Option<Sound> {
+    pub(in crate::pages::set) fn sound_in(&self, document: &Document) -> Option<Sound> {
         self.sound(document.setlist(), document.current_song_name())
+    }
+
+    /// Stores a sound changed through its parts' setters as the owner's, or says why the owner refused it.
+    fn store_in(&self, edited: &mut EditScope<'_>, sound: &Data) -> Result<(), String> {
+        let sound = SynthSound::from_data(sound);
+        match self {
+            SoundOwner::Instrument(name) => edited
+                .setlist
+                .change_instrument(name, |instrument| instrument.set(&SOUND, Some(sound))),
+            SoundOwner::Mixer(place) => {
+                if let Some(song) = edited.song() {
+                    song.set_mixer(*place, &song.mixer(*place).with_sound(&sound));
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Stores the sound a change of the owner's makes, in one step that undo takes back whole; the change's or the
+    /// owner's refusal is said on the status line, and nothing changes.
+    pub(super) fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(Sound) -> Option<Result<Data, Refusal>>,
+    ) {
+        change_set(app, |edited| {
+            let Some(sound) = self.sound(edited.setlist, edited.song) else { return Ok(()) };
+            match change(sound) {
+                Some(Ok(changed)) => self.store_in(edited, &changed),
+                Some(Err(refusal)) => Err(refusal.into_message()),
+                None => Ok(()),
+            }
+        });
+    }
+}
+
+/// An item of one of an instrument's or a mixer's sound's lists, such as an effect block or a Mod Matrix route, by its
+/// number from 1, as its object's rows edit it.
+pub(super) struct SoundItemRef<I: SoundListItem> {
+    owner: SoundOwner,
+    number: usize,
+    /// Where the item's rows stand in the sound the page draws, worked out once for all its fields.
+    context: Rc<I::Context>,
+}
+
+impl<I: SoundListItem> Clone for SoundItemRef<I> {
+    fn clone(&self) -> SoundItemRef<I> {
+        let context = Rc::clone(&self.context);
+        SoundItemRef { owner: self.owner.clone(), number: self.number, context }
+    }
+}
+
+impl<I: SoundListItem> SoundItemRef<I> {
+    /// An item of a sound its owner holds.
+    pub(super) fn new(owner: SoundOwner, number: usize, sound: &Sound) -> SoundItemRef<I> {
+        SoundItemRef { owner, number, context: Rc::new(I::context(sound.synth())) }
+    }
+
+    /// The item's object, as its owner's sound holds it.
+    fn item(&self, document: &Document) -> Option<I> {
+        Some(self.owner.sound_in(document)?.synth().list_item(self.number))
+    }
+}
+
+impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
+    type SettingId = SettingId;
+
+    fn setting_specs(&self) -> &'static [SettingSpec<SoundItemRef<I>>] {
+        &[]
+    }
+
+    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
+        I::row(setting)?.value.own(&self.item(document)?).into_data()
+    }
+
+    fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
+        let Some(row) = I::row(setting) else { return };
+        self.owner.change(app, |sound| {
+            let held: I = sound.synth().list_item(self.number);
+            let mut item = held.clone();
+            let stored = row.value.store(&mut item, &PlainValue::of(value.as_ref()));
+            let changed = stored.map(|()| sound.with_item(I::LIST, self.number, item.item_data()));
+            // An item left as it was is not written, so that the sound gains no empty item before it.
+            (changed.is_err() || item != held).then_some(changed)
+        });
+    }
+
+    fn exists(&self, document: &Document) -> bool {
+        self.owner.sound_in(document).is_some()
+    }
+
+    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        let item = self.item(document)?;
+        Some(ResolvedRow::of(&I::row(setting)?, &item, &self.context, &item))
+    }
+
+    /// An item's field is labeled with the item's number, and shows its short label where it has one.
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
+        let label = named(facts.label, &[(fill::NUMBER, self.number.into())]);
+        let shown = facts.short_label.map_or_else(|| label.clone(), str::to_string);
+        Some(FieldLabels { full: label, shown })
     }
 }
 
 /// A part of the voice of an instrument's or a mixer's sound, by the place it stands in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::pages::set) struct VoicePartRef {
-    pub owner: SoundOwner,
-    pub place: VoicePlace,
+    pub(crate) owner: SoundOwner,
+    pub(crate) place: VoicePlace,
 }
 
-/// A voice part as its type's editor edits it: the owner's sound, the editor, and the part's data.
-struct Edited {
+/// A voice part as its type's editor edits it: the owner's sound, the editor, the part's data, and what the part stands
+/// on, its engine's part config's part of its type.
+struct EditedVoicePart {
     sound: Sound,
-    editor: Editor,
+    editor: SavedObjectAccess,
     part: Data,
+    starts: Data,
 }
 
 impl VoicePartRef {
     /// The part's editor and data, as its owner's sound holds them; None where its type is edited by its description.
-    fn edited(&self, sound: Option<Sound>) -> Option<Edited> {
+    fn edited(&self, sound: Option<Sound>) -> Option<EditedVoicePart> {
         let sound = sound?;
         let editor = self.place.editor(&sound)?;
         let part = self.place.data(&sound);
-        Some(Edited { sound, editor, part })
+        let starts = match self.place {
+            VoicePlace::Part(slot) => sound.synth().part_starts(slot),
+            VoicePlace::Item { .. } | VoicePlace::KitVoice { .. } => Data::Null,
+        };
+        Some(EditedVoicePart { sound, editor, part, starts })
     }
 
     /// The columns the part's rows show in, as the part stands.
     pub(super) fn columns(&self, document: &Document) -> Vec<ShownColumn> {
         let edited = self.edited(self.owner.sound_in(document));
-        edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part))
-    }
-
-    /// The key of the row that shows the part's setting of a file key, where its type's object shows one.
-    pub(super) fn row_key(&self, document: &Document, key: &str) -> Option<RowKey> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.facts.setting == Some(key)).map(|row| row.key)
+        edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
     }
 
     /// A line of cells as one field: its label filled with the item's number and the line's place, and the shorter
     /// label its column shows.
-    fn line_field(&self, line: Line, cells: Vec<Field>) -> Field {
+    fn line_field(&self, line: CellLine, cells: Vec<Field>) -> Field {
         let label = self.place.label_in(line.label, Some(line));
         let shown = named(line.short_label, &[(fill::TAP, line.place.into())]);
         Field::with_cells(&label, cells).with_label_override(&shown)
     }
 
-    fn facts(&self, document: &Document, key: RowKey) -> Option<Facts> {
+    fn facts(&self, document: &Document, key: RowIndex) -> Option<ResolvedRow> {
         let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
     }
@@ -220,76 +321,42 @@ impl VoicePartRef {
     /// where the owner has no such part.
     fn stored(
         &self,
-        sound: Option<Sound>,
-        key: RowKey,
+        sound: Sound,
+        key: RowIndex,
         value: Option<&Data>,
     ) -> Option<Result<Data, Refusal>> {
-        let Edited { sound, editor, part } = self.edited(sound)?;
-        let stored = (editor.store)(&part, key, &Plain::of(value));
+        let EditedVoicePart { sound, editor, part, starts } = self.edited(Some(sound))?;
+        let stored = (editor.store)(&part, &starts, key, &PlainValue::of(value));
         Some(stored.map(|part| self.place.with(&sound, part)))
     }
 }
 
 impl SettingsTarget for VoicePartRef {
-    type Key = RowKey;
+    type SettingId = RowIndex;
 
     fn setting_specs(&self) -> &'static [SettingSpec<VoicePartRef>] {
         &[]
     }
 
-    fn stored_value(&self, document: &Document, setting: RowKey) -> Option<Data> {
+    fn stored_value(&self, document: &Document, setting: RowIndex) -> Option<Data> {
         self.facts(document, setting)?.own.into_data()
     }
 
-    fn write_in(&self, edited: &mut EditedSet<'_>, setting: RowKey, value: Option<Data>) {
-        let owned = self.owner.sound(edited.setlist, edited.song);
-        let Some(Ok(sound)) = self.stored(owned, setting, value.as_ref()) else {
-            return;
-        };
-        // The sound is the owner's own, changed through its part's setter, which checked the value.
-        match &self.owner {
-            SoundOwner::Instrument(name) => {
-                if let Some(instrument) = edited.setlist.instrument_mut(name) {
-                    let _ = instrument.set_sound(Some(sound));
-                }
-            }
-            SoundOwner::Mixer(mixer) => {
-                if let Some(song) = edited.song() {
-                    mixer.store_sound_in(song, &sound);
-                }
-            }
-        }
-    }
-
-    /// Stores a value through the part's setter, or shows why it refused it.
-    fn write(&self, app: &mut App, setting: RowKey, value: Option<Data>) {
-        match self.stored(self.owner.sound_in(&app.document), setting, value.as_ref()) {
-            Some(Ok(sound)) => match &self.owner {
-                SoundOwner::Instrument(name) => {
-                    InstrumentRef { name: name.clone() }.write_sound(app, Some(sound));
-                }
-                SoundOwner::Mixer(mixer) => mixer.store_sound(app, &sound),
-            },
-            Some(Err(refusal)) => app.refuse(&refusal.into_message()),
-            None => {}
-        }
+    fn write(&self, app: &mut App, setting: RowIndex, value: Option<Data>) {
+        self.owner.change(app, |sound| self.stored(sound, setting, value.as_ref()));
     }
 
     fn exists(&self, document: &Document) -> bool {
         self.owner.sound_in(document).is_some()
     }
 
-    fn described(&self, _setting: RowKey) -> Option<&'static Described> {
-        None
-    }
-
-    fn row_facts(&self, document: &Document, setting: RowKey) -> Option<RowFacts> {
-        self.facts(document, setting).map(RowFacts::from)
+    fn row_facts(&self, document: &Document, setting: RowIndex) -> Option<ResolvedRow> {
+        self.facts(document, setting)
     }
 
     /// A field is labeled by its part, or by its item's number where it is one of several, and its column shows its
     /// short label.
-    fn field_labels(&self, facts: &RowFacts) -> Option<FieldLabels> {
+    fn field_labels(&self, facts: &ResolvedRow) -> Option<FieldLabels> {
         let full = match facts.number {
             Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
             None => self.place.label_in(facts.label, facts.line),
@@ -298,8 +365,9 @@ impl SettingsTarget for VoicePartRef {
         Some(FieldLabels { full, shown })
     }
 
-    fn gauge_cells(&self) -> Option<usize> {
-        matches!(self.place, VoicePlace::KitVoice { .. }).then_some(KIT_GAUGE_CELLS)
+    fn gauge_layout(&self, _facts: &ResolvedRow) -> Option<GaugeLayout> {
+        let is_kit_voice = matches!(self.place, VoicePlace::KitVoice { .. });
+        is_kit_voice.then_some(GaugeLayout::InARow(KIT_GAUGE_CELLS))
     }
 }
 
@@ -341,24 +409,17 @@ impl InstrumentEditor {
     }
 
     /// The fields of the Amp a mixer's Character holds open, as its type's object describes them: those of its settings
-    /// that act on a mixer, all but its Response.
-    pub(in crate::pages::set) fn held_open_fields(
-        app: &App,
-        wiring: &mut Wiring,
-        mixer: MixerRef,
-    ) -> Vec<Field> {
+    /// that act on a mixer, as its type's registry entry lists them.
+    pub(in crate::pages::set) fn held_open_fields(app: &App, mixer: MixerPlace) -> Vec<Field> {
         let target =
             VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
-        let kind = mixer.sound(app).part_type(spec::AMP);
-        let held_open = amp::held_open_names(&kind);
+        let kind = app.document.song().mixer(mixer).sound().part_type(spec::AMP);
+        let held_open = amp::held_open(&kind);
         let context = TargetContext { app, target: &target };
         let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);
-        let acting =
-            rows.filter(|row| row.facts.setting.is_some_and(|name| held_open.contains(&name)));
-        let fields = acting.map(|row| {
-            wiring.with_reset(Write::PartType(spec::AMP), setting_field(row.key, &context))
-        });
-        fields.collect()
+        let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
+        let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
+        acting.map(|row| setting_field(row.key, &context)).collect()
     }
 
     /// Every field of a voice part's settings as its type's object describes them, its columns one after another, for
@@ -388,7 +449,7 @@ impl InstrumentEditor {
         let mut fields = Vec::new();
         let mut rows = column.rows.iter().peekable();
         while let Some(row) = rows.next() {
-            let field = wiring.with_reset(reset, setting_field(row.key, context));
+            let field = wiring.with_reset(Some(reset), setting_field(row.key, context));
             let Some(line) = row.facts.line else {
                 fields.push(field);
                 continue;
@@ -399,7 +460,9 @@ impl InstrumentEditor {
             while let Some(next) = rows.next_if(in_line) {
                 let width = next.facts.line.map_or(0, |next| next.width);
                 cells.push(
-                    wiring.with_reset(reset, setting_field(next.key, context)).pad_value(width),
+                    wiring
+                        .with_reset(Some(reset), setting_field(next.key, context))
+                        .pad_value(width),
                 );
             }
             fields.push(context.target.line_field(line, cells));

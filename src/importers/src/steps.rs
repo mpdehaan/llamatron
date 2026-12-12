@@ -10,10 +10,10 @@
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::BASS_NOTES;
-use llamatron_model::schema::tables::limits::MAX_GATE;
+use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
 
 use crate::keys::{degree_of, drum_note_of, MusicalKey};
-use crate::voices::{Played, Voice};
+use crate::voices::{ImportedLine, ImportedLineEvent};
 
 const SCALE_DEGREES: i64 = 7;
 const ROUNDING: f64 = 0.5;
@@ -23,52 +23,52 @@ const EVEN: i64 = 2;
 
 /// What a step's degree row holds: a scale degree, or for a drum the letter of its note.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum StepDegree {
+pub(crate) enum StepDegree {
     Number(i64),
     Letter(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct NoteStep {
-    pub degree: StepDegree,
-    pub accidental: Option<&'static str>,
-    pub octave: i64,
-    pub chord: Option<&'static str>,
-    pub gate: Option<Rational>,
-    pub velocity: i64,
-    pub inversion: i64,
-    pub glide: bool,
-    pub doubling: Option<&'static str>,
-    pub omission: Option<&'static str>,
-    pub bass: Option<&'static str>,
-    pub bass_octave: bool,
-    pub tension: Option<&'static str>,
+pub(crate) struct NoteStep {
+    pub(crate) degree: StepDegree,
+    pub(crate) accidental: Option<&'static str>,
+    pub(crate) octave: i64,
+    pub(crate) chord: Option<&'static str>,
+    pub(crate) gate: Option<Rational>,
+    pub(crate) velocity: i64,
+    pub(crate) inversion: i64,
+    pub(crate) glide: bool,
+    pub(crate) doubling: Option<&'static str>,
+    pub(crate) omission: Option<&'static str>,
+    pub(crate) bass: Option<&'static str>,
+    pub(crate) bass_octave: bool,
+    pub(crate) tension: Option<&'static str>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum Step {
+pub(crate) enum Step {
     Note(Box<NoteStep>),
     Tied,
 }
 
 /// A pass's CC values at one step: each lane's value or None, and whether they slide to the next.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ControlStep {
-    pub values: Vec<Option<i64>>,
-    pub slide: bool,
+pub(crate) struct ControlStep {
+    pub(crate) values: Vec<Option<i64>>,
+    pub(crate) slide: bool,
 }
 
-pub type Steps = Vec<Option<Step>>;
-pub type ControlSteps = Vec<Option<ControlStep>>;
+pub(crate) type ImportedSteps = Vec<Option<Step>>;
+pub(crate) type ControlSteps = Vec<Option<ControlStep>>;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SceneSteps {
-    pub steps: Steps,
-    pub gated: Vec<(i64, Rational)>,
-    pub lanes: Vec<Vec<Option<i64>>>,
-    pub changes: bool,
-    pub lengths_changed: i64,
-    pub too_low: i64,
+pub(crate) struct SceneSteps {
+    pub(crate) steps: ImportedSteps,
+    pub(crate) gated: Vec<(i64, Rational)>,
+    pub(crate) lanes: Vec<Vec<Option<i64>>>,
+    pub(crate) changes: bool,
+    pub(crate) lengths_changed: i64,
+    pub(crate) too_low: i64,
 }
 
 fn rational_floor(value: Rational) -> i64 {
@@ -77,10 +77,10 @@ fn rational_floor(value: Rational) -> i64 {
 
 /// The steps a scene plays of a voice: from its first step to the step it ends before, each so long.
 #[derive(Clone, Copy)]
-pub struct SceneSpan {
-    pub start: i64,
-    pub end: i64,
-    pub step_size: Rational,
+pub(crate) struct SceneSpan {
+    pub(crate) start: i64,
+    pub(crate) end: i64,
+    pub(crate) step_size: Rational,
 }
 
 impl SceneSpan {
@@ -91,14 +91,14 @@ impl SceneSpan {
 }
 
 /// A note as a step writes it: its degree, its sharp or flat, and its octave.
-struct WrittenNote {
+struct StoredNote {
     degree: StepDegree,
     accidental: Option<&'static str>,
     octave: i64,
 }
 
 /// A voice's steps over a scene's span, in a key.
-pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
+pub(crate) fn scene_steps(voice: &ImportedLine, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
     let SceneSpan { start, end, step_size } = span;
     let mut steps = held_on_steps(voice, span);
     let mut gated = Vec::new();
@@ -109,10 +109,10 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
         let written =
             if voice.drum {
                 let (letter, accidental, octave) = drum_note_of(played.pitches[0]);
-                Some(WrittenNote { degree: StepDegree::Letter(letter), accidental, octave })
+                Some(StoredNote { degree: StepDegree::Letter(letter), accidental, octave })
             } else {
                 degree_of(played.written_pitch(), key).map(|(degree, accidental, octave)| {
-                    WrittenNote { degree: StepDegree::Number(degree), accidental, octave }
+                    StoredNote { degree: StepDegree::Number(degree), accidental, octave }
                 })
             };
         let Some(written) = written else {
@@ -147,12 +147,12 @@ pub fn scene_steps(voice: &Voice, span: SceneSpan, key: &MusicalKey) -> SceneSte
 }
 
 fn note_step(
-    played: &Played,
-    written: WrittenNote,
+    played: &ImportedLineEvent,
+    written: StoredNote,
     gate: Option<Rational>,
     bass: Option<&'static str>,
 ) -> Step {
-    let WrittenNote { degree, accidental, octave } = written;
+    let StoredNote { degree, accidental, octave } = written;
     Step::Note(Box::new(NoteStep {
         degree,
         accidental,
@@ -171,7 +171,7 @@ fn note_step(
 }
 
 /// A chord's Bass as a scale note some steps above its root, off it by its sharp or flat, or None where it has none.
-fn bass_note_of(played: &Played, key: &MusicalKey) -> Option<&'static str> {
+fn bass_note_of(played: &ImportedLineEvent, key: &MusicalKey) -> Option<&'static str> {
     let bass = played.bass?;
     let (root_degree, _, _) = degree_of(played.written_pitch(), key)?;
     let (bass_degree, bass_accidental, _) = degree_of(bass, key)?;
@@ -189,9 +189,9 @@ fn bass_note_of(played: &Played, key: &MusicalKey) -> Option<&'static str> {
 }
 
 /// The steps a note carried into a scene from before holds, as ties.
-fn held_on_steps(voice: &Voice, span: SceneSpan) -> Steps {
+fn held_on_steps(voice: &ImportedLine, span: SceneSpan) -> ImportedSteps {
     let SceneSpan { start, end, step_size } = span;
-    let mut steps: Steps = vec![None; (end - start) as usize];
+    let mut steps: ImportedSteps = vec![None; (end - start) as usize];
     if let Some(carried) = voice.carried_into(span.time_of(start)) {
         let reach = ((carried.end / step_size).ceil() as i64).min(end) - start;
         for tied in 0..reach.max(0) {
@@ -209,7 +209,7 @@ fn lane_changes(values: &[Option<i64>], before: Option<i64>) -> bool {
 }
 
 /// The value of a CC number in force just before a time.
-fn value_before(voice: &Voice, number: i64, time: Rational) -> Option<i64> {
+fn value_before(voice: &ImportedLine, number: i64, time: Rational) -> Option<i64> {
     let mut value = None;
     for control in &voice.controls {
         if control.time >= time {
@@ -222,7 +222,7 @@ fn value_before(voice: &Voice, number: i64, time: Rational) -> Option<i64> {
     value
 }
 
-fn lane_values(voice: &Voice, number: i64, span: SceneSpan) -> Vec<Option<i64>> {
+fn lane_values(voice: &ImportedLine, number: i64, span: SceneSpan) -> Vec<Option<i64>> {
     let sent: Vec<_> = voice.controls.iter().filter(|control| control.number == number).collect();
     (span.start..span.end)
         .map(|step| {
@@ -409,7 +409,11 @@ struct PlacedControl {
 const SLIDE_STEP: (i128, i128) = (1, 64);
 
 /// How many of a voice's CC messages from start to end a pattern's CC steps don't send where and as the file does.
-pub fn controls_between_steps(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+pub(crate) fn controls_between_steps(
+    voice: &ImportedLine,
+    span: SceneSpan,
+    controls: &ControlSteps,
+) -> i64 {
     let step_size = span.step_size;
     let length = controls.len() as i128;
     let begin = span.time_of(span.start);
@@ -433,7 +437,7 @@ pub fn controls_between_steps(voice: &Voice, span: SceneSpan, controls: &Control
     count + slides_astray(voice, span, controls)
 }
 
-fn slides_astray(voice: &Voice, span: SceneSpan, controls: &ControlSteps) -> i64 {
+fn slides_astray(voice: &ImportedLine, span: SceneSpan, controls: &ControlSteps) -> i64 {
     let SceneSpan { start, end, .. } = span;
     let length = controls.len();
     let held: Vec<(Vec<Rational>, Vec<i64>)> = voice
@@ -490,7 +494,7 @@ fn pass_slides(controls: &ControlSteps, span: SceneSpan, pass_start: i64) -> Vec
 }
 
 /// How far the file's CC values stray from what a scene's steps send, the most of any message.
-pub fn control_error(voice: &Voice, span: SceneSpan, found: &SceneSteps) -> i64 {
+pub(crate) fn control_error(voice: &ImportedLine, span: SceneSpan, found: &SceneSteps) -> i64 {
     let begin = span.time_of(span.start);
     let finish = span.time_of(span.end);
     let mut error = 0;
@@ -535,7 +539,7 @@ fn on_a_slide(controls: &ControlSteps, sent: &PlacedControl, step_size: Rational
     slide.value_at(time) == value
 }
 
-fn leading_ties_cleared(steps: &[Option<Step>]) -> Steps {
+fn leading_ties_cleared(steps: &[Option<Step>]) -> ImportedSteps {
     let mut cleared = steps.to_vec();
     for step in cleared.iter_mut() {
         if *step != Some(Step::Tied) {
@@ -554,11 +558,11 @@ fn gate_crosses_a_pass(gated: &[(i64, Rational)], length: i64) -> bool {
 
 /// The shortest pattern the steps repeat, its CC steps, and how many times it plays: every pass but the first the same
 /// steps, the first the same with the ties at its start left empty, and no gate running past a pass's end.
-pub fn repeated_pattern(
+pub(crate) fn repeated_pattern(
     steps: &[Option<Step>],
     gated: &[(i64, Rational)],
     lanes: &[Vec<Option<i64>>],
-) -> ((Steps, ControlSteps), i64) {
+) -> ((ImportedSteps, ControlSteps), i64) {
     let count = steps.len();
     for length in 1..=count {
         if !count.is_multiple_of(length) || gate_crosses_a_pass(gated, length as i64) {

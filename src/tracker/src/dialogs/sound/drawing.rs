@@ -8,9 +8,9 @@ use llamatron_strings::shown;
 use crate::dialogs::sound::SoundDialog;
 use crate::keybindings::{Binding, SoundDialog as SoundKeys};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, marked_row, Style, SPACE};
+use crate::screen::drawing::{fit, marked_row, Styles, SPACE};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::center_item;
@@ -65,7 +65,7 @@ impl SoundDialog {
     }
 
     fn row_line(text: &str, selected: bool, width: usize) -> Text {
-        let style = if selected { Style::BOLD } else { Style::PLAIN };
+        let style = if selected { Styles::BOLD } else { Styles::PLAIN };
         marked_row(selected, text, width, style)
     }
 
@@ -73,7 +73,7 @@ impl SoundDialog {
         while lines.len() < rows {
             lines.push(Text::default());
         }
-        lines.push(Text::styled(&self.refusal, Style::REFUSAL));
+        lines.push(Text::styled(&self.refusal, Styles::REFUSAL));
         lines
     }
 
@@ -96,7 +96,7 @@ impl SoundDialog {
             let mut lines = Vec::new();
             if !typed.is_empty() {
                 let shown = named(marks::MSG_SEARCH_SHOWN, &[(fill::TEXT, typed.as_str().into())]);
-                lines.push(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Style::DIM));
+                lines.push(Text::styled(&fit(&format!("{SPACE}{shown}"), width), Styles::DIM));
             }
             let shown: Vec<Text> = Self::visible_rows(&rows, at, VISIBLE_SOUNDS)
                 .iter()
@@ -123,7 +123,7 @@ impl SoundDialog {
             .iter()
             .map(|(place, row)| Self::row_line(row, *place == self.flyout_row, width))
             .collect();
-        let mut lines = vec![Text::styled(name, Style::BOLD), Text::default()];
+        let mut lines = vec![Text::styled(name, Styles::BOLD), Text::default()];
         lines.extend(self.pad_rows(shown, VISIBLE_SOUNDS));
         lines.push(Text::default());
         let keys = in_order(self.class(), self.keys(app));

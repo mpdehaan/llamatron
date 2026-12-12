@@ -86,14 +86,14 @@ patterns:
     tie: [false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false, false, true, true, false]
   - name: kick
     steps: 8
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/8
     degree: [C, ~, ~, C, C, ~, ~, ~]
     octave: [3, ~, ~, 3, 3, ~, ~, ~]
   - name: snare
     steps: 8
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/8
     degree: [~, ~, D, ~, ~, ~, D, ~]
@@ -101,7 +101,7 @@ patterns:
     velocity: [~, ~, 84, ~, ~, ~, 90, ~]
   - name: hats
     steps: 8
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [F, F, F, F, F, F, F, F]
@@ -116,12 +116,12 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 54 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 54 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
 
     scenes:
       - name: as written

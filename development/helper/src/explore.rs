@@ -6,6 +6,8 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
+use llamatron_tracker::widgets::geometry::Size;
+
 use super::MISUSED;
 use crate::constants::commands;
 
@@ -16,13 +18,6 @@ pub(super) const EXPLORE_COLUMNS: usize = 80;
 pub(super) const EXPLORE_ROWS: usize = 24;
 const WIDE_COLUMNS: usize = 160;
 const WIDE_ROWS: usize = 50;
-
-/// A screen's size in cells.
-#[derive(Clone, Copy)]
-struct Size {
-    width: usize,
-    height: usize,
-}
 
 /// Every place a walk of the program reaches on each set named, at a size, or why a set could not be walked.
 fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, String> {
@@ -41,7 +36,7 @@ fn walked(sets: &[&str], folder: &std::path::Path, size: Size) -> Result<Walk, S
 /// What a walk of the sets found: every place, and each binding a place offered that did nothing there.
 #[derive(Default)]
 struct Walk {
-    places: Vec<crate::key_walk::Explored>,
+    places: Vec<crate::key_walk::ExploredPlace>,
     inert: Vec<String>,
 }
 
@@ -93,7 +88,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
             None => pages.push((place.page.clone(), 1)),
         }
     }
-    let panics: Vec<&crate::key_walk::Explored> = explored
+    let panics: Vec<&crate::key_walk::ExploredPlace> = explored
         .iter()
         .filter(|place| place.panic.is_some())
         .collect();
@@ -150,7 +145,7 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
 
 /// Report every kind of layout problem the walk's screens at a size show, once for each page, kind of place and problem,
 /// with the keys that reach it and where on the screen it is; return how many it reported.
-fn layout_report(explored: &[crate::key_walk::Explored], size: Size) -> usize {
+fn layout_report(explored: &[crate::key_walk::ExploredPlace], size: Size) -> usize {
     let mut seen = std::collections::HashSet::new();
     for place in explored {
         let lines: Vec<String> = place

@@ -24,8 +24,8 @@ pub const RATE_AT: usize = 12;
 pub const BITS_AT: usize = 22;
 /// The sample formats: whole numbers, and floats.
 pub const PCM_FORMAT: u16 = 1;
-pub const FLOAT_FORMAT: u16 = 3;
+pub(crate) const FLOAT_FORMAT: u16 = 3;
 /// A byte's bits, and the bits of a 16-bit whole sample and of a 32-bit float one.
-pub const BITS_A_BYTE: u16 = 8;
+pub(crate) const BITS_A_BYTE: u16 = 8;
 pub const PCM_BITS: u16 = 16;
 pub const FLOAT_BITS: u16 = 32;

@@ -4,16 +4,16 @@
 //! The pop subgenres the song wizard writes, read from the retired sixties pop template, a file each, and the chord
 //! loops several of them share, each named for the template's progression and the kind of section it serves.
 
-pub mod baroque;
-pub mod big_studio;
-pub mod bubblegum;
-pub mod folk_pop;
-pub mod soul_pop;
-pub mod sunshine;
+pub(crate) mod baroque;
+pub(crate) mod big_studio;
+pub(crate) mod bubblegum;
+pub(crate) mod folk_pop;
+pub(crate) mod soul_pop;
+pub(crate) mod sunshine;
 
 use llamatron_music_theory::numeral::{FLAT_VII, I, II, III, IV, V, VI};
 
-use crate::shares::{share, Share};
+use crate::shares::{share, Weighted};
 use crate::subgenre::ChordLoop;
 
 /// The retired template's "doo-wop".
@@ -47,5 +47,5 @@ pub(crate) const STEPPING_UP_BRIDGE: ChordLoop = &[II, V, II, V];
 
 /// A pre-chorus where a person adds one, since the template's forms have none: the four chord or the two, then the
 /// five.
-pub(crate) static PRE_CHORUS: [Share<ChordLoop>; 2] =
+pub(crate) static PRE_CHORUS: [Weighted<ChordLoop>; 2] =
     [share(&[IV, IV, V, V], 60.0), share(&[II, II, V, V], 40.0)];

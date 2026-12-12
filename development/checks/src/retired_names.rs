@@ -38,11 +38,11 @@ const SPEAKS_OF_IT: &str = "a comment speaks of the retired program or names one
 
 /// The names of a file that hold the retired word, by line.
 #[derive(Default)]
-struct Names {
+struct RetiredNameFinder {
     found: Vec<usize>,
 }
 
-impl<'tree> Visit<'tree> for Names {
+impl<'tree> Visit<'tree> for RetiredNameFinder {
     fn visit_ident(&mut self, name: &'tree Ident) {
         if name
             .to_string()
@@ -92,7 +92,7 @@ fn places_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
     let tree =
         syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut names = Names::default();
+    let mut names = RetiredNameFinder::default();
     names.visit_file(&tree);
     let mut found: Vec<(usize, &'static str)> = names
         .found

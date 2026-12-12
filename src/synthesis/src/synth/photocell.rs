@@ -8,7 +8,7 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use crate::constants::spec;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
@@ -53,7 +53,7 @@ const TIRED_SLOWER: f64 = 1.0;
 const RESPONSE_CELLS: [(f64, f64, f64); 4] =
     [(0.0, 0.0025, 0.035), (0.33, 0.005, 0.08), (SLOW_RESPONSE, 0.012, 0.25), (1.0, 0.02, 0.6)];
 /// The Response of a slow cell, the vactrol's default: two thirds of the way from fast to lazy.
-pub const SLOW_RESPONSE: f64 = 0.67;
+pub(crate) const SLOW_RESPONSE: f64 = 0.67;
 
 /// The pairs of uniform draws a hit takes; Box and Muller's -2 under the root; and the two places past the ends by which a
 /// draw's whole range is divided, so that it never reaches 0 or 1.
@@ -63,33 +63,33 @@ const PAST_BOTH_ENDS: f64 = 2.0;
 
 /// How a cell is lit: while the key is held, or by a flash as long as its time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lit {
+pub(crate) enum CellLighting {
     WhileHeld,
     ByFlash,
 }
 
 /// A Trigger's choices: a flash, or the key held as a gate.
-impl Word for Lit {
-    const ALL: &'static [Lit] = &[Lit::ByFlash, Lit::WhileHeld];
+impl ClosedSet for CellLighting {
+    const ALL: &'static [CellLighting] = &[CellLighting::ByFlash, CellLighting::WhileHeld];
     const WORDS: &'static [&'static str] = &[spec::TRIGGER, spec::GATE];
 }
 
 /// What a cell is set to: its rise and fall in seconds as a rested, new cell's, its age and stability from 0 to 1, its
 /// memory's share, how it is lit, and a flash's length in seconds.
 #[derive(Clone, Copy, Debug)]
-pub struct CellSettings {
-    pub rise: f64,
-    pub fall: f64,
-    pub age: f64,
-    pub stability: f64,
-    pub memory: f64,
-    pub lit: Lit,
-    pub flash: f64,
+pub(crate) struct PhotocellSettings {
+    pub(crate) rise: f64,
+    pub(crate) fall: f64,
+    pub(crate) age: f64,
+    pub(crate) stability: f64,
+    pub(crate) memory: f64,
+    pub(crate) lit: CellLighting,
+    pub(crate) flash: f64,
 }
 
 /// A cell as a note's light plays it.
 #[derive(Clone, Copy, Debug)]
-pub struct Cell {
+pub struct Photocell {
     rise: f64,
     fall: f64,
     gated: bool,
@@ -102,14 +102,14 @@ pub struct Cell {
 }
 
 /// A cell's rise and fall in seconds at a Response from 0 (fast) to 1 (lazy), slowed by its Age, as an old cell is.
-pub fn cell_times(response: f64, age: f64) -> (f64, f64) {
+pub(crate) fn cell_times(response: f64, age: f64) -> (f64, f64) {
     let (rise, fall) = rested_times(response);
     aged_times(rise, fall, age)
 }
 
 /// A new, rested cell's rise and fall in seconds at a Response from 0 (fast) to 1 (lazy), each moving evenly in its
 /// logarithm between the two cells it lies between.
-pub fn rested_times(response: f64) -> (f64, f64) {
+pub(crate) fn rested_times(response: f64) -> (f64, f64) {
     let response = response.clamp(0.0, 1.0);
     let after = RESPONSE_CELLS
         .iter()
@@ -123,27 +123,27 @@ pub fn rested_times(response: f64) -> (f64, f64) {
 }
 
 /// A rise and a fall in seconds, kept from clicking and slowed by an Age, as an old cell is.
-pub fn aged_times(rise: f64, fall: f64, age: f64) -> (f64, f64) {
+pub(crate) fn aged_times(rise: f64, fall: f64, age: f64) -> (f64, f64) {
     let rise = rise.max(SHORTEST_ATTACK) * (1.0 + AGE_SLOWER_RISE * age);
     let fall = fall.max(SHORTEST_CELL_FALL) * (1.0 + AGE_LONGER_FALL * age);
     (rise, fall)
 }
 
-impl Cell {
+impl Photocell {
     /// A cell from its settings: its rise and fall slowed by its Age, its light dimmed by it, its memory, and how far
     /// from steady each strike and the room's warmth move it.
-    pub fn of(settings: &CellSettings) -> Cell {
+    pub(crate) fn of(settings: &PhotocellSettings) -> Photocell {
         let age = settings.age;
         let light = 1.0 - AGE_DIMMING * age;
         let (rise, fall) = aged_times(settings.rise, settings.fall, age);
         let unstable = 1.0 - settings.stability;
         let (gated, width) = match settings.lit {
-            Lit::WhileHeld => (true, settings.flash),
-            Lit::ByFlash => (false, settings.flash),
+            CellLighting::WhileHeld => (true, settings.flash),
+            CellLighting::ByFlash => (false, settings.flash),
         };
         let full =
             if gated { 1.0 } else { 1.0 - (-width / (rise * light.powf(-RISE_POWER))).exp() };
-        Cell {
+        Photocell {
             rise,
             fall,
             gated,
@@ -163,7 +163,12 @@ impl Cell {
     /// Start a note's light, from what the instrument's cell remembers, seconds being the note's start on the voice
     /// clock: the cell's light as this note strikes it, its rise and fall moved by the strike, the room and the cell's
     /// tiredness.
-    pub fn start(&self, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) -> EnvelopeState {
+    pub(crate) fn start(
+        &self,
+        memory: &mut EnvelopeMemory,
+        velocity: f64,
+        seconds: f64,
+    ) -> EnvelopeState {
         let mut state = EnvelopeState::default();
         // The cell's light as this note strikes it: the last note's, risen and fallen to now. A gated note still
         // held is taken as lit until now.
@@ -208,7 +213,7 @@ impl Cell {
 
     /// The cell's light at a time into its note, as a share of full; marks the state done once it has fallen silent.
     #[inline]
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let lit = if self.gated { note.released.unwrap_or(f64::INFINITY) } else { self.width };
         let rising = |age: f64| {
             state.drive + (state.start_level - state.drive) * (-age.min(lit) / state.rise).exp()

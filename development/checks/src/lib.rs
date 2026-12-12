@@ -5,7 +5,7 @@
 //! adds.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 
 use crate::rename_only::is_rename_only;
 
@@ -15,32 +15,35 @@ pub mod lint_limits;
 pub mod named_values;
 pub mod object_privacy;
 pub mod page_drawing;
-pub mod parent_imports;
+pub(crate) mod parent_imports;
 pub mod preludes;
 pub mod rename_only;
 pub mod retired_names;
-pub mod rust_names;
+pub(crate) mod rust_names;
+pub mod setting_keys;
 pub mod shared_keys;
+pub mod sound_outputs;
 pub mod touched_functions;
+pub mod type_names;
 pub mod unused_items;
 
 /// The folders of Rust the checks read, and a change's lines are read in: the program's crates and the development
 /// tools' crates.
-pub const RUST_FOLDERS: [&str; 2] = [rust_names::SRC, rust_names::DEVELOPMENT];
+pub(crate) const RUST_FOLDERS: [&str; 2] = [rust_names::SRC, rust_names::DEVELOPMENT];
 /// A Rust file's suffix.
-pub const RUST_SUFFIX: &str = ".rs";
+pub(crate) const RUST_SUFFIX: &str = ".rs";
 /// The build's own folder, which no check reads.
-pub const BUILT: &str = "/target/";
+pub(crate) const BUILT: &str = "/target/";
 /// The checks' samples, which hold what each check must find and so are passed over when the program is checked.
-pub const SAMPLES: &str = "development/checks/tests/data/";
+pub(crate) const SAMPLES: &str = "development/checks/tests/data/";
 /// What a check says of a file it cannot read.
-pub const UNREADABLE: &str = "cannot be read";
+pub(crate) const UNREADABLE: &str = "cannot be read";
 /// What a check says of a file it cannot parse.
-pub const UNPARSED: &str = "cannot be parsed";
+pub(crate) const UNPARSED: &str = "cannot be parsed";
 /// The exit code of a check that reported something, which the commit check reads.
 pub const REPORTED: u8 = 1;
 /// The exit code of a check that failed to run.
-pub const FAILED: u8 = 2;
+pub(crate) const FAILED: u8 = 2;
 /// The git commands a change is read by: its diff from the last commit with no lines of context, and the files git does
 /// not track yet, leaving out what it ignores; and how a diff marks a file, its hunks and its added lines.
 const DIFF_ARGUMENTS: [&str; 6] = [
@@ -145,7 +148,7 @@ fn lines_added_by(hunks: &[&Hunk]) -> BTreeMap<String, Option<BTreeSet<usize>>> 
 
 /// The lines of the source the working tree adds to the last commit, by file; a file git does not track yet is read
 /// whole, as None.
-pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
+pub(crate) fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
     let hunks = diff_hunks();
     let every: Vec<&Hunk> = hunks.iter().collect();
     lines_added_by(&every)
@@ -153,7 +156,7 @@ pub fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
 
 /// The added lines that change what a function is, by file: those of every hunk but the ones that only rename or
 /// move a line break, which leave a function as it was (CLAUDE.md, S2).
-pub fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
+pub(crate) fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
     let hunks = diff_hunks();
     let changing = hunks
         .iter()
@@ -186,7 +189,7 @@ const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
 const TEST_FILE_ENDINGS: [&str; 2] = ["tests.rs", "/testing.rs"];
 
 /// Whether a file holds only tests or what only tests use.
-pub fn is_test_file(path: &str) -> bool {
+pub(crate) fn is_test_file(path: &str) -> bool {
     let in_folder = TEST_FOLDERS.iter().any(|folder| path.contains(folder));
     in_folder
         || TEST_FILE_ENDINGS
@@ -195,7 +198,7 @@ pub fn is_test_file(path: &str) -> bool {
 }
 
 /// Whether an item is compiled only for the tests, a `#[cfg(test)]` module above all.
-pub fn is_test_only(attributes: &[syn::Attribute]) -> bool {
+pub(crate) fn is_test_only(attributes: &[syn::Attribute]) -> bool {
     attributes.iter().any(|attribute| {
         attribute.path().is_ident(rust_names::CFG)
             && attribute
@@ -204,8 +207,61 @@ pub fn is_test_only(attributes: &[syn::Attribute]) -> bool {
     })
 }
 
+/// A Rust file's syntax tree, or why the file cannot be read or parsed.
+pub(crate) fn read_tree(path: &str) -> Result<syn::File, String> {
+    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
+    syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))
+}
+
+/// Whether every file a check was given could be read and parsed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SourceReading {
+    Whole,
+    SomeUnreadable,
+}
+
+/// The syntax trees of the files, each with its path, and whether every file could be read, each problem printed.
+pub(crate) fn read_trees(paths: &[String]) -> (Vec<(&str, syn::File)>, SourceReading) {
+    let mut trees = Vec::new();
+    let mut reading = SourceReading::Whole;
+    for path in paths {
+        match read_tree(path) {
+            Ok(tree) => trees.push((path.as_str(), tree)),
+            Err(problem) => {
+                eprintln!("{problem}");
+                reading = SourceReading::SomeUnreadable;
+            }
+        }
+    }
+    (trees, reading)
+}
+
+/// How a check ends: failed where a file could not be read, reported where its report says anything, else clean.
+pub(crate) fn exit_code(report: &[String], reading: SourceReading) -> ExitCode {
+    if reading == SourceReading::SomeUnreadable {
+        ExitCode::from(FAILED)
+    } else if !report.is_empty() {
+        ExitCode::from(REPORTED)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// The files a reader of the program's own code reads: those named, or else every Rust file of `src/` that holds no
+/// tests and is not built.
+pub(crate) fn program_files(named: &[String]) -> Vec<String> {
+    if !named.is_empty() {
+        return named.to_vec();
+    }
+    let mut every = Vec::new();
+    every_file(std::path::Path::new(rust_names::SRC), &mut every);
+    every
+        .retain(|path| path.ends_with(RUST_SUFFIX) && !path.contains(BUILT) && !is_test_file(path));
+    every
+}
+
 /// Every file of the folders of Rust the checks read.
-pub fn every_rust_file() -> Vec<String> {
+pub(crate) fn every_rust_file() -> Vec<String> {
     let mut files = Vec::new();
     for folder in RUST_FOLDERS {
         every_file(std::path::Path::new(folder), &mut files);
@@ -214,7 +270,7 @@ pub fn every_rust_file() -> Vec<String> {
 }
 
 /// Every file under a folder and its folders, the build's output left out.
-pub fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
+pub(crate) fn every_file(folder: &std::path::Path, files: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };

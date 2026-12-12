@@ -3,91 +3,114 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Names of the Rust language and its tools that the commit check's readers look for: macros, crate roots, lints and methods.
 
-pub const ALLOC: &str = "alloc";
-pub const ASSERT: &str = "assert";
-pub const ASSERT_EQ: &str = "assert_eq";
-pub const ASSERT_NE: &str = "assert_ne";
-pub const CHARS: &str = "chars";
-pub const CORE: &str = "core";
-pub const COUNT: &str = "count";
-pub const CRATE: &str = "crate";
-pub const DEBUG_ASSERT: &str = "debug_assert";
-pub const DEBUG_ASSERT_EQ: &str = "debug_assert_eq";
-pub const DEBUG_ASSERT_NE: &str = "debug_assert_ne";
-pub const DIFF: &str = "diff";
-pub const EPRINT: &str = "eprint";
-pub const EPRINTLN: &str = "eprintln";
-pub const EXCESSIVE_NESTING: &str = "excessive_nesting";
-pub const EXPECT: &str = "expect";
-pub const EXPECT_ERR: &str = "expect_err";
-pub const FN_PARAMS_EXCESSIVE_BOOLS: &str = "fn_params_excessive_bools";
-pub const FORMAT: &str = "format";
-pub const CFG: &str = "cfg";
-pub const FROZEN_TREE: &str = "py_legacy";
-pub const RETIRED_LANGUAGE_WORD: &str = "python";
-pub const TEST: &str = "test";
-pub const TEST_NAMES: &str = "test_names";
-pub const GIT: &str = "git";
-pub const LIB_FILE: &str = "lib.rs";
-pub const MAIN: &str = "main";
-pub const MAIN_FILE: &str = "main.rs";
-pub const MATCHES: &str = "matches";
-pub const MOD_FILE: &str = "mod.rs";
-pub const NEW: &str = "new";
-pub const PANIC: &str = "panic";
-pub const PRINT: &str = "print";
-pub const PRINTLN: &str = "println";
-pub const PUSH: &str = "push";
-pub const SELF: &str = "self";
-pub const SET: &str = "set";
-pub const SET_WRITTEN: &str = "set_written";
-pub const SHOW: &str = "show";
-pub const SRC: &str = "src";
-pub const DEVELOPMENT: &str = "development";
-pub const RUST_EXTENSION: &str = "rs";
-pub const STD: &str = "std";
-pub const STORE: &str = "store";
-pub const STORED_VALUE: &str = "stored_value";
-pub const SUFFIX_DOT: char = '.';
-pub const SUPER: &str = "super";
-pub const SWAP: &str = "swap";
-pub const TARGET: &str = "target";
-pub const TODO: &str = "todo";
-pub const TOO_MANY_ARGUMENTS: &str = "too_many_arguments";
-pub const UNIMPLEMENTED: &str = "unimplemented";
-pub const UNREACHABLE: &str = "unreachable";
-pub const VEC: &str = "vec";
-pub const WRITE: &str = "write";
-pub const WRITELN: &str = "writeln";
-pub const ALL: &str = "all";
-pub const ANY: &str = "any";
-pub const CLONED: &str = "cloned";
-pub const COPIED: &str = "copied";
-pub const ENUMERATE: &str = "enumerate";
-pub const FILTER: &str = "filter";
-pub const FIND: &str = "find";
-pub const FIND_MAP: &str = "find_map";
-pub const INTO_ITER: &str = "into_iter";
-pub const ITER: &str = "iter";
-pub const ITER_MUT: &str = "iter_mut";
-pub const KEYS: &str = "keys";
-pub const LINES: &str = "lines";
-pub const POSITION: &str = "position";
-pub const REV: &str = "rev";
-pub const RPOSITION: &str = "rposition";
-pub const VALUES: &str = "values";
+pub(crate) const ALLOC: &str = "alloc";
+pub(crate) const ASSERT: &str = "assert";
+pub(crate) const ASSERT_EQ: &str = "assert_eq";
+pub(crate) const ASSERT_NE: &str = "assert_ne";
+pub(crate) const CHARS: &str = "chars";
+pub(crate) const CORE: &str = "core";
+/// The libraries that open the sound card and MIDI ports.
+pub(crate) const CPAL: &str = "cpal";
+pub(crate) const COREMIDI: &str = "coremidi";
+pub(crate) const MIDIR: &str = "midir";
+pub(crate) const COUNT: &str = "count";
+pub(crate) const CRATE: &str = "crate";
+pub(crate) const DEBUG_ASSERT: &str = "debug_assert";
+pub(crate) const DEBUG_ASSERT_EQ: &str = "debug_assert_eq";
+pub(crate) const DEBUG_ASSERT_NE: &str = "debug_assert_ne";
+pub(crate) const DIFF: &str = "diff";
+pub(crate) const EPRINT: &str = "eprint";
+pub(crate) const EPRINTLN: &str = "eprintln";
+pub(crate) const EXCESSIVE_NESTING: &str = "excessive_nesting";
+pub(crate) const EXPECT: &str = "expect";
+pub(crate) const EXPECT_ERR: &str = "expect_err";
+pub(crate) const FN_PARAMS_EXCESSIVE_BOOLS: &str = "fn_params_excessive_bools";
+pub(crate) const FORMAT: &str = "format";
+pub(crate) const CFG: &str = "cfg";
+pub(crate) const FROZEN_TREE: &str = "py_legacy";
+pub(crate) const RETIRED_LANGUAGE_WORD: &str = "python";
+pub(crate) const TEST: &str = "test";
+pub(crate) const TEST_NAMES: &str = "test_names";
+pub(crate) const GIT: &str = "git";
+pub(crate) const LIB_FILE: &str = "lib.rs";
+pub(crate) const MAIN: &str = "main";
+pub(crate) const MAIN_FILE: &str = "main.rs";
+pub(crate) const MATCHES: &str = "matches";
+pub(crate) const MOD_FILE: &str = "mod.rs";
+pub(crate) const NEW: &str = "new";
+pub(crate) const PANIC: &str = "panic";
+pub(crate) const PRINT: &str = "print";
+pub(crate) const PRINTLN: &str = "println";
+pub(crate) const PUSH: &str = "push";
+pub(crate) const SELF: &str = "self";
+pub(crate) const SET: &str = "set";
+pub(crate) const SHOW: &str = "show";
+pub(crate) const SRC: &str = "src";
+pub(crate) const DEVELOPMENT: &str = "development";
+pub(crate) const RUST_EXTENSION: &str = "rs";
+pub(crate) const STD: &str = "std";
+pub(crate) const STORE: &str = "store";
+pub(crate) const SUFFIX_DOT: char = '.';
+pub(crate) const SUPER: &str = "super";
+pub(crate) const SWAP: &str = "swap";
+pub(crate) const TARGET: &str = "target";
+pub(crate) const TODO: &str = "todo";
+pub(crate) const TOO_MANY_ARGUMENTS: &str = "too_many_arguments";
+pub(crate) const UNIMPLEMENTED: &str = "unimplemented";
+pub(crate) const UNREACHABLE: &str = "unreachable";
+pub(crate) const VEC: &str = "vec";
+pub(crate) const WRITE: &str = "write";
+pub(crate) const WRITELN: &str = "writeln";
+pub(crate) const ALL: &str = "all";
+pub(crate) const ANY: &str = "any";
+pub(crate) const CLONED: &str = "cloned";
+pub(crate) const COPIED: &str = "copied";
+pub(crate) const ENUMERATE: &str = "enumerate";
+pub(crate) const FILTER: &str = "filter";
+pub(crate) const FIND: &str = "find";
+pub(crate) const FIND_MAP: &str = "find_map";
+pub(crate) const INTO_ITER: &str = "into_iter";
+pub(crate) const ITER: &str = "iter";
+pub(crate) const ITER_MUT: &str = "iter_mut";
+pub(crate) const KEYS: &str = "keys";
+pub(crate) const LINES: &str = "lines";
+pub(crate) const POSITION: &str = "position";
+pub(crate) const REV: &str = "rev";
+pub(crate) const RPOSITION: &str = "rposition";
+pub(crate) const VALUES: &str = "values";
 
 /// The methods that start a walk over a data structure.
-pub const WALK_STARTS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, VALUES, KEYS, CHARS, LINES];
+pub(crate) const WALK_STARTS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, VALUES, KEYS, CHARS, LINES];
 /// The steps of a chain that search or test, each asking a question of what is walked.
-pub const ASKING_STEPS: [&str; 7] = [FIND, FIND_MAP, POSITION, RPOSITION, ANY, ALL, FILTER];
+pub(crate) const ASKING_STEPS: [&str; 7] = [FIND, FIND_MAP, POSITION, RPOSITION, ANY, ALL, FILTER];
 /// The steps that only start a walk or pass it on, doing no work of their own.
-pub const PASSING_STEPS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, COPIED, CLONED, REV, ENUMERATE];
+pub(crate) const PASSING_STEPS: [&str; 7] =
+    [ITER, ITER_MUT, INTO_ITER, COPIED, CLONED, REV, ENUMERATE];
 
 /// The words of Rust that are no names, with the two variants of an option, which code reads as it reads keywords.
-pub const KEYWORDS: [&str; 40] = [
+pub(crate) const KEYWORDS: [&str; 40] = [
     "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
     "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub",
     "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type",
     "unsafe", "use", "where", "while", "None", "Some",
 ];
+
+/// The program's own methods and modules the readers of its settings and pages look for.
+pub(crate) const SETTINGS: &str = "settings";
+pub(crate) const SETTINGS_MUT: &str = "settings_mut";
+pub(crate) const GET: &str = "get";
+pub(crate) const OWN: &str = "own";
+pub(crate) const HELD: &str = "held";
+pub(crate) const CHANGE: &str = "change";
+pub(crate) const NAME: &str = "name";
+pub(crate) const ID: &str = "id";
+pub(crate) const OPTIONAL: &str = "optional";
+pub(crate) const DEFAULTING_TO: &str = "defaulting_to";
+pub(crate) const NUMBER: &str = "number";
+pub(crate) const CHOICE: &str = "choice";
+pub(crate) const TOGGLE: &str = "toggle";
+pub(crate) const TOGGLE_FROM: &str = "toggle_from";
+pub(crate) const PICKER: &str = "picker";
+pub(crate) const STEPPED_PICKER: &str = "stepped_picker";
+pub(crate) const TEXT: &str = "text";
+pub(crate) const GAUGES: &str = "gauges";

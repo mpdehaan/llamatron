@@ -3,20 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
 
-pub const HIGHEST: &str = "highest";
-pub const KIND: &str = "kind";
-pub const LOWEST: &str = "lowest";
-pub const NAME: &str = "name";
-pub const NOTE: &str = "note";
-pub const PERCUSSION: &str = "percussion";
+pub(crate) const NAME: &str = "name";
 pub const SONG: &str = "song";
-pub const SOURCE_CC: &str = "source_cc";
-pub const VALUE: &str = "value";
-pub const VIA_CC: &str = "via_cc";
-
-/// Whether a mixer, read as a sound by the mixers page, is silent.
-pub const MUTE: &str = "mute";
-
-/// Whether an effect block is bypassed: its sound flows on to the next block untouched.
-pub const BYPASS: &str = "bypass";
-pub const WHAT: &str = "what";
+pub(crate) const WHAT: &str = "what";

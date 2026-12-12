@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a clip's cell on Arrange.
 
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::clip::settings::DEFAULT_REPEAT;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_strings::shown;
 
 use super::{
-    ArrangePage, GridDrawing, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE, FRAME_MARGIN,
-    FRAME_SIDES, LINES_UNDER_A_SCENE, PLAY_BUTTON_WIDTH,
+    ArrangeGridDrawing, ArrangePage, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE,
+    FRAME_MARGIN, FRAME_SIDES, LINES_UNDER_A_SCENE, PLAY_BUTTON_WIDTH,
 };
-use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
+use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
 use crate::prelude::*;
 use crate::screen::drawing::fit;
@@ -29,20 +30,20 @@ pub(super) struct ClipCell<'a> {
 fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     let name = clip.display_name();
     let mut shown = String::new();
-    if clip.direction().is_some() {
+    if clip.own(&clip::DIRECTION).is_some() {
         shown.push_str(marks::MSG_DIRECTION_MARK);
     }
-    if clip.grab_track().is_some() {
+    if clip.own(&clip::GRAB_TRACK).is_some() {
         shown.push_str(marks::MSG_GRAB_MARK);
     }
-    if clip.morph_to().is_some() {
+    if clip.own(&clip::MORPH_TO).is_some() {
         shown.push_str(marks::MSG_MORPH_MARK);
     }
-    if clip.loops() {
+    if clip.get(&clip::LOOP) {
         shown.push_str(marks::MSG_LOOP_MARK);
     }
-    if clip.repeat() > DEFAULT_REPEAT {
-        let repeat = repeats_left.unwrap_or_else(|| clip.repeat());
+    if clip.get(&clip::REPEAT) > DEFAULT_REPEAT {
+        let repeat = repeats_left.unwrap_or_else(|| clip.get(&clip::REPEAT));
         shown.push_str(&shown::repeat_mark(repeat));
     }
     if shown.is_empty() {
@@ -58,11 +59,11 @@ fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
 impl ArrangePage {
     pub(super) fn draw_clip(
         &self,
-        grid: GridDrawing<'_>,
+        grid: ArrangeGridDrawing<'_>,
         lines: &mut [Vec<Piece>],
         at: ClipCell<'_>,
     ) {
-        let GridDrawing { app, layout, lengths, .. } = grid;
+        let ArrangeGridDrawing { app, layout, lengths, .. } = grid;
         let ClipCell { index, place, track, clip } = at;
         let count = lines.len();
         let real_time = Self::real_time_on(app);
@@ -86,7 +87,7 @@ impl ArrangePage {
         } else {
             (LengthBar { width: width - FRAME_SIDES, hatched: false }, column + 1)
         };
-        let text = if clip.loops() {
+        let text = if clip.get(&clip::LOOP) {
             match clip_played {
                 None => bar.full(),
                 Some(_) => bar.draw_played(total, total, clip_played),
@@ -101,7 +102,7 @@ impl ArrangePage {
             let details =
                 layout.clip_details.get(&(index, track.clone())).cloned().unwrap_or_default();
             let end = count - LINES_UNDER_A_SCENE;
-            let drawn = DetailsDrawn {
+            let drawn = DetailsImage {
                 details: &details,
                 column: column + indent,
                 cursor_here: here,

@@ -8,7 +8,6 @@ use llamatron_strings::synths;
 
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -52,7 +51,7 @@ pub(crate) fn gauge_origin(lowest: i64, highest: i64) -> f64 {
 /// Where a gauge stands, which decides its width: a field's gauge is always GAUGE_CELLS wide, so that every gauge of a
 /// page lines up; a gauge in a row of cells, and a bare gauge, as wide as the row gives it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GaugeLayout {
+pub(crate) enum GaugeLayout {
     Field,
     InARow(usize),
     Bare(usize),
@@ -60,7 +59,7 @@ pub enum GaugeLayout {
 
 impl GaugeLayout {
     /// How many cells the gauge's bar takes.
-    pub fn cells(self) -> usize {
+    pub(crate) fn cells(self) -> usize {
         match self {
             GaugeLayout::Field => GAUGE_CELLS,
             GaugeLayout::InARow(cells) | GaugeLayout::Bare(cells) => cells,
@@ -69,16 +68,16 @@ impl GaugeLayout {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct TextGauge<'a> {
+pub(crate) struct TextGauge<'a> {
     /// Where the bar fills from.
-    pub origin: f64,
-    pub share: f64,
-    pub value: &'a str,
-    pub layout: GaugeLayout,
+    pub(crate) origin: f64,
+    pub(crate) share: f64,
+    pub(crate) value: &'a str,
+    pub(crate) layout: GaugeLayout,
 }
 
 impl TextGauge<'_> {
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         let bar = gauge_bar(self.origin, self.share, self.layout.cells());
         let template = match self.layout {
             GaugeLayout::Field => synths::MSG_SOUND_GAUGE,
@@ -90,23 +89,18 @@ impl TextGauge<'_> {
 }
 
 impl Widget for TextGauge<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(&self.shown()).draw(width, map)
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct HorizontalGauge<'a> {
-    pub number: i64,
-    pub lowest: i64,
-    pub highest: i64,
-    pub unit: &'a str,
-    pub growth: Growth,
-    pub divisor: i64,
+pub(crate) struct HorizontalGauge<'a> {
+    pub(crate) number: i64,
+    pub(crate) lowest: i64,
+    pub(crate) highest: i64,
+    pub(crate) unit: &'a str,
+    pub(crate) growth: Growth,
 }
 
 impl HorizontalGauge<'_> {
@@ -121,14 +115,10 @@ impl HorizontalGauge<'_> {
     }
 
     fn value(&self) -> String {
-        if self.divisor == 1 {
-            return named(self.unit, &[(fill::NUMBER, self.number.into())]);
-        }
-        let divided = self.number as f64 / self.divisor as f64;
-        named(self.unit, &[(fill::NUMBER, divided.into())])
+        named(self.unit, &[(fill::NUMBER, self.number.into())])
     }
 
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         let value = self.value();
         let text_gauge = TextGauge {
             origin: gauge_origin(self.lowest, self.highest),
@@ -141,10 +131,6 @@ impl HorizontalGauge<'_> {
 }
 
 impl Widget for HorizontalGauge<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(&self.shown()).draw(width, map)
     }
@@ -169,7 +155,6 @@ mod tests {
                 highest: ends,
                 unit: synths::MSG_SOUND_PERCENT_SHOWN,
                 growth: Growth::Even,
-                divisor: 1,
             };
             gauge.shown()
         };
@@ -216,7 +201,6 @@ mod tests {
             highest,
             unit: synths::MSG_SOUND_PERCENT_SHOWN,
             growth: Growth::Even,
-            divisor: 1,
         };
         assert_eq!(full_cells(&gauge.shown()), half);
         let empty = HorizontalGauge { number: 0, ..gauge.clone() };
@@ -236,7 +220,6 @@ mod tests {
             highest,
             unit: synths::MSG_MILLISECONDS_SHOWN,
             growth: Growth::Even,
-            divisor: 1,
         };
         let logarithmic = HorizontalGauge { growth: Growth::Logarithmic, ..even.clone() };
         assert!(full_cells(&logarithmic.shown()) > full_cells(&even.shown()));

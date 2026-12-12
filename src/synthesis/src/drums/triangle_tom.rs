@@ -4,7 +4,7 @@
 //! The triangle tom: three rounded triangles locked together, nearly square as they begin, the lowest swelling in.
 
 use super::circuit::{brought_down, faster, rounded_triangle, NOISE_GAIN};
-use super::{length, Phase, Strike};
+use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::{Biquad, Random, BUTTERWORTH_Q, HALF};
 
 const LOWEST_HERTZ: f64 = 60.0;
@@ -33,15 +33,15 @@ const MOST_NOISE: f64 = 0.8;
 
 // The circuit's times and levels are from model909's write-up of the 1983 machine's circuits (DMDaudio, MIT); the recipe is
 // our own.
-pub(super) fn triangle_tom(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn triangle_tom(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let strike = faster(strike);
     let rate = strike.rate;
     let pitch = LOWEST_HERTZ * PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let time = SHORTEST_FALL * FALL_SPAN.powf(strike.decay);
     let noisy = MOST_NOISE * strike.color * (HALF + HALF * strike.hardness) * NOISE_GAIN;
-    let mut lower = Phase::new(rate);
-    let mut middle = Phase::new(rate);
-    let mut upper = Phase::new(rate);
+    let mut lower = PhaseAccumulator::new(rate);
+    let mut middle = PhaseAccumulator::new(rate);
+    let mut upper = PhaseAccumulator::new(rate);
     let mut dull = Biquad::low_pass(NOISE_HERTZ, BUTTERWORTH_Q, rate);
     let mut body = Vec::new();
     for place in 0..length(time * TIMES, rate) {

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks a question that is answered with YES or NO.
 
-use super::{message_lines, Answer, Then};
+use super::message_lines;
 use crate::keybindings::{Binding, ConfirmDialog as ConfirmKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
@@ -15,30 +15,33 @@ use crate::widgets::{PressOutcome, Widget};
 const YES: usize = 0;
 const NO: usize = 1;
 
-pub struct ConfirmDialog {
+pub(crate) struct ConfirmDialog {
     title: String,
     messages: Vec<String>,
     asks: TitleKind,
     buttons: ButtonRow,
-    then: Option<Then>,
+    then: Option<OnYes>,
 }
 
+/// What a YES does.
+type OnYes = Box<dyn FnMut(&mut App)>;
+
 #[derive(Clone, Copy, PartialEq)]
-pub enum OpensOn {
+pub(crate) enum DefaultAnswer {
     Yes,
     No,
 }
 
 impl ConfirmDialog {
-    pub fn new(
+    pub(crate) fn new(
         title: &str,
         messages: Vec<String>,
-        opens_on: OpensOn,
+        opens_on: DefaultAnswer,
         asks: TitleKind,
     ) -> ConfirmDialog {
         let choice = match opens_on {
-            OpensOn::Yes => YES,
-            OpensOn::No => NO,
+            DefaultAnswer::Yes => YES,
+            DefaultAnswer::No => NO,
         };
         ConfirmDialog {
             title: title.to_string(),
@@ -49,9 +52,9 @@ impl ConfirmDialog {
         }
     }
 
-    pub fn then(mut self, then: Then) -> ConfirmDialog {
-        self.then = Some(then);
-        self
+    /// `then` runs when the question is answered YES.
+    pub(crate) fn then(self, then: impl FnMut(&mut App) + 'static) -> ConfirmDialog {
+        ConfirmDialog { then: Some(Box::new(then)), ..self }
     }
 
     fn bind(binding: &'static Binding) -> KeyItem {
@@ -59,7 +62,7 @@ impl ConfirmDialog {
     }
 }
 
-impl Named for ConfirmDialog {
+impl HasKeyClass for ConfirmDialog {
     fn name(&self) -> &'static str {
         "ConfirmDialog"
     }
@@ -88,10 +91,8 @@ impl Keyed for ConfirmDialog {
         if chosen != YES {
             return;
         }
-        let answer = Answer::Yes;
-        match self.then.as_mut() {
-            Some(then) => then(app, &answer),
-            None => app.answer(answer),
+        if let Some(then) = self.then.as_mut() {
+            then(app);
         }
     }
 }

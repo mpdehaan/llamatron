@@ -3,22 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds generators, songs, scales and grooves to the set.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_importers::writing::{add_imported, ImportedSong};
-use llamatron_model::file::constants::file_format::{Quality, Section};
-use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings};
+use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
+use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song::{NewTrack, Song};
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
+use llamatron_model::objects::song::{self, NewTrack, Song};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, names};
 
-use crate::document::new_instrument::new_instrument;
 use crate::document::Document;
 use crate::prelude::*;
 
@@ -30,15 +29,15 @@ fn new_generator(section: &str) -> Option<GeneratorSettings> {
     let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)?;
     let mut settings = GeneratorSettings::of_kind(entry.name)?;
     if section == generators::ARPS {
-        settings.set_order(Some(ArpOrder::Up)).ok()?;
+        settings.set(&arp::ORDER, Some(ArpOrder::Up)).ok()?;
     }
     Some(settings)
 }
 
 impl Document {
     /// Adds a new chain, or a new generator of a section's kind at its defaults, a new Arp playing up.
-    pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
-        let item = if section == Section::CHAINS {
+    pub(crate) fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
+        let item = if section == SetSectionWords::CHAINS {
             Item::Chain(Chain::default())
         } else {
             let Some(settings) = new_generator(section) else {
@@ -52,13 +51,17 @@ impl Document {
 
     /// Adds an item to a section of the set, as one step of its history; refused where an item of the section has
     /// the name.
-    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
+    pub(crate) fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
         self.add_items(section, vec![(name.to_string(), item)])
     }
 
     /// Adds items to a section of the set, all as one step of its history; refused, adding none, where an item of
     /// the section has one of the names.
-    pub fn add_items(&mut self, section: &str, items: Vec<(String, Item)>) -> Result<(), String> {
+    pub(crate) fn add_items(
+        &mut self,
+        section: &str,
+        items: Vec<(String, Item)>,
+    ) -> Result<(), String> {
         let mut changed = self.setlist().clone();
         for (name, item) in items {
             changed.add_item(section, &name, item).map_err(Refusal::into_message)?;
@@ -69,32 +72,31 @@ impl Document {
 
     /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
     /// scene, and turns to it.
-    pub fn add_song(&mut self, name: &str) -> Result<(), String> {
-        let scale = self.names_of(Section::SCALES).first().cloned();
-        let instrument = Instrument::from_data(&new_instrument(TrackKind::Normal))
-            .map_err(|problem| problem.message)?;
+    pub(crate) fn add_song(&mut self, name: &str) -> Result<(), String> {
+        let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
+        let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
-        let mut song = Song::blank(DEFAULT_TEMPO, &scene);
-        song.set_scale(scale).map_err(Refusal::into_message)?;
+        let mut song = Song::blank(&scene);
+        song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
-        let track = NewTrack { name: &main, place: None, kind: TrackKind::Normal };
+        let track = NewTrack { name: &main, place: None, kind: TrackType::Normal };
         song.add_track(&track, instrument);
-        self.add_item(Section::SONGS, name, Item::Song(Box::new(song)))?;
+        self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);
         Ok(())
     }
 
-    pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
+    pub(crate) fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
         let setlist = add_imported(self.setlist(), imported)?;
         self.change_set(|held| *held = setlist);
         self.select_song(&imported.name);
         Ok(())
     }
 
-    pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
-        let scale =
-            NamedScale::of(NEW_SCALE_ROOT, Quality::MAJOR).map_err(|problem| problem.message)?;
-        self.add_item(Section::SCALES, name, Item::Scale(scale))
+    pub(crate) fn add_scale(&mut self, name: &str) -> Result<(), String> {
+        let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
+            .map_err(|problem| problem.refusal.into_message())?;
+        self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
     }
 }
 

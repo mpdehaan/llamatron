@@ -9,14 +9,14 @@ use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum QuitAnswer {
+pub(crate) enum QuitAnswer {
     WithoutSaving,
     SaveFirst,
 }
@@ -24,15 +24,15 @@ pub enum QuitAnswer {
 const BUTTONS: [Option<QuitAnswer>; 3] =
     [Some(QuitAnswer::WithoutSaving), Some(QuitAnswer::SaveFirst), None];
 
-pub(super) type ThenQuit = Box<dyn FnMut(&mut App, QuitAnswer)>;
+pub(super) type OnQuitAnswer = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
-pub struct QuitDialog {
+pub(crate) struct QuitDialog {
     choice: usize,
-    then: ThenQuit,
+    then: OnQuitAnswer,
 }
 
 impl QuitDialog {
-    pub fn new(then: ThenQuit) -> QuitDialog {
+    pub(crate) fn new(then: OnQuitAnswer) -> QuitDialog {
         QuitDialog { choice: 0, then }
     }
 
@@ -44,7 +44,7 @@ impl QuitDialog {
     }
 }
 
-impl Named for QuitDialog {
+impl HasKeyClass for QuitDialog {
     fn name(&self) -> &'static str {
         "QuitDialog"
     }

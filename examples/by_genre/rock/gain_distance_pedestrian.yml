@@ -59,7 +59,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, C, ~, ~, C, ~, ~, ~, C, ~, C, ~, ~, ~]
@@ -67,7 +67,7 @@ patterns:
     velocity: [108, ~, ~, 108, ~, ~, 108, ~, ~, ~, 108, ~, 108, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D]
@@ -75,7 +75,7 @@ patterns:
     velocity: [~, ~, ~, ~, 110, ~, ~, 46, ~, 46, ~, ~, 110, ~, ~, 46]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, ~, ~]
@@ -84,7 +84,7 @@ patterns:
     velocity: [76, ~, 70, ~, 76, ~, 70, ~, 76, ~, 70, ~, 76, ~, ~, ~]
   - name: open
     steps: 16
-    drum: true
+    track_type: drum
     group: open
     step_size: 1/16
     degree: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, A, ~]
@@ -93,7 +93,7 @@ patterns:
     velocity: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 86, ~]
   - name: tamb
     steps: 16
-    drum: true
+    track_type: drum
     group: tamb
     step_size: 1/16
     degree: [F, ~, F, F, F, ~, F, F, F, ~, F, F, F, ~, F, F]
@@ -102,7 +102,7 @@ patterns:
     velocity: [68, ~, 62, 57, 68, ~, 62, 57, 68, ~, 62, 57, 68, ~, 62, 57]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -208,20 +208,20 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 30 } }
-      - { name: scratch, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: slide, instrument: { kind: other_track, track: guitar } }
-      - { name: second slide, instrument: { kind: other_track, track: guitar } }
-      - { name: solo, instrument: { kind: other_track, track: guitar } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { name: scratch, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: slide, instrument: { sound_engine: other_track, track: guitar } }
+      - { name: second slide, instrument: { sound_engine: other_track, track: guitar } }
+      - { name: solo, instrument: { sound_engine: other_track, track: guitar } }
 
     scenes:
       - name: riff

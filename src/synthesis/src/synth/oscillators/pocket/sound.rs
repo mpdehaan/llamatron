@@ -4,44 +4,49 @@
 //! The handheld chip's oscillator: its pulse of four duties, its wave channel, its noise from a shift register, and
 //! its frequency sweep.
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 
-use super::settings::PocketSettings;
+use super::settings::PocketOscillators;
+use super::{CHIP_VOICE, SWEEP_DIRECTION, SWEEP_PACE, SWEEP_STEP, WAVE_SHAPE};
 use crate::dsp::{OCTAVE, SEMITONES_AN_OCTAVE};
-use crate::synth::oscillators::chip::{NoiseLength, SweepDirection};
+use crate::synth::oscillators::chip::{NoiseLength, SweepDirection, DUTY, NOISE};
 use crate::synth::oscillators::{
-    frequency_of, read, tables, wrapped, ChipVoice, OscillatorPart, OscillatorState, SampledNote,
-    CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE, PERIODS,
-    SWEEP_TICKS, TABLE_SIZE,
+    frequency_of, read, tables, wrapped, ChipChannel, CompiledOscillators, OscillatorState,
+    SampledNote, CHIP_CLOCK, HIGHEST_PITCH, LONGEST_PERIOD, LOWEST_PITCH, NOISE_STEPS_PER_CYCLE,
+    PERIODS, SWEEP_TICKS, TABLE_SIZE,
 };
 
 /// The handheld chip's oscillator from its settings.
-pub fn compiled(settings: &PocketSettings, rate: f64) -> OscillatorPart {
-    let (tables, noise) = match settings.chip_voice() {
-        ChipVoice::Pulse => (Some(tables::duty_tables(settings.duty().share(), rate)), None),
-        ChipVoice::Wave => (Some(tables::shape_tables(settings.wave_shape().word(), rate)), None),
-        ChipVoice::Noise => {
-            let is_short = settings.noise() == NoiseLength::Short;
+pub(crate) fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscillators {
+    let (tables, noise) = match settings.get(&CHIP_VOICE) {
+        ChipChannel::Pulse => (Some(tables::duty_tables(settings.get(&DUTY).share(), rate)), None),
+        ChipChannel::Wave => {
+            (Some(tables::shape_tables(settings.get(&WAVE_SHAPE).word(), rate)), None)
+        }
+        ChipChannel::Noise => {
+            let is_short = settings.get(&NOISE) == NoiseLength::Short;
             (None, Some(tables::shift_register_noise(is_short)))
         }
     };
-    OscillatorPart::Pocket {
+    CompiledOscillators::Pocket {
         tables,
         noise,
-        sweep_pace: settings.sweep_pace(),
-        sweep_up: settings.sweep_direction() == SweepDirection::Up,
-        sweep_step: settings.sweep_step(),
+        sweep_pace: settings.get(&SWEEP_PACE),
+        sweep_up: settings.get(&SWEEP_DIRECTION) == SweepDirection::Up,
+        sweep_step: settings.get(&SWEEP_STEP),
     }
 }
 
-impl OscillatorPart {
+impl CompiledOscillators {
     pub(crate) fn pocket_sample(
         &self,
         state: &mut OscillatorState,
         note: SampledNote,
     ) -> (f64, bool) {
         let SampledNote { seconds, moves, rate, .. } = note;
-        let OscillatorPart::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } = self
+        let CompiledOscillators::Pocket { tables, noise, sweep_pace, sweep_up, sweep_step, .. } =
+            self
         else {
             return (0.0, false);
         };

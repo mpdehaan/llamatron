@@ -114,7 +114,7 @@ patterns:
     grab: [false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     degree: [C, ~, ~, ~, ~, ~, ~, C, ~, ~, C, ~, ~, ~, ~, ~]
     octave: [3, ~, ~, ~, ~, ~, ~, 3, ~, ~, 3, ~, ~, ~, ~, ~]
@@ -122,7 +122,7 @@ patterns:
     probability: [~, ~, ~, ~, ~, ~, ~, 50, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D]
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, 3]
@@ -131,7 +131,7 @@ patterns:
     ratchet: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, 2]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
     accidental: ["#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#", "#"]
@@ -184,14 +184,14 @@ songs:
       AD: { slots: [8, 16, 24, 32] }
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: pad, cc: [74, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 90 } }
-      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 10 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
-      - { name: echo, transpose: 7, instrument: { device: "*FluidSynth", gm_sound: 12 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { name: pad, cc: [74, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 10 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { name: echo, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
 
     scenes:
       - name: dawn

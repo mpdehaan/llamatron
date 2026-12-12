@@ -12,18 +12,17 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::TiltEqEffect;
-pub use self::sound::*;
-use crate::constants::spec;
+pub(crate) use self::settings::TiltEqEffect;
+pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
-use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::effects::knobs::Knob;
+use crate::effects::{CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// How far Tilt tips either end, in decibels, and how many of its steps make a decibel.
 const MOST_DECIBELS: i64 = 6;
@@ -33,22 +32,21 @@ const STEPS_A_DECIBEL: i64 = 2;
 const PIVOT_STEPS: FrequencySteps =
     FrequencySteps { hertz: &[250, 500, 1_000, 2_000], start: 1_000 };
 
-pub static TILT: SettingDeclaration<Whole> =
-    keys::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
+pub(crate) static TILT: Setting<WholeKind> =
+    declared::shelf(constants::TILT, text::MSG_TILT_LABEL, MOST_DECIBELS, STEPS_A_DECIBEL)
         .short(text::MSG_TILT_SHOWN);
-pub static PIVOT: SettingDeclaration<Step> =
+pub(crate) static PIVOT: Setting<ListedNumberKind> =
     PIVOT_STEPS.key(constants::PIVOT, text::MSG_PIVOT_LABEL).short(text::MSG_PIVOT_SHOWN);
 
-pub const ENTRY: Entry = Entry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
+    offers: MatrixOffers { sources: &[], destinations: &[Knob::Tilt.offer(), Knob::Pivot.offer()] },
     mix: None,
-    editor: Editor::of::<TiltEqEffect>(),
+    editor: SavedObjectAccess::of::<TiltEqEffect>(),
     compiled,
-    names: TiltEqEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::TiltEq(Box::new(TiltEq::compiled(&TiltEqEffect::from_data(data), rate)))
 }

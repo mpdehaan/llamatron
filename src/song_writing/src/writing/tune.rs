@@ -7,11 +7,12 @@
 //! a sixteenth or finer only where the tune needs it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::validation::InvalidValue;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::tune::{
     eighths, step_of, TuneNote, TICKS_IN_AN_EIGHTH, TICKS_IN_A_SIXTEENTH,
     TICKS_IN_A_TRIPLET_EIGHTH, TICKS_IN_A_TRIPLET_SIXTEENTH,
@@ -43,10 +44,10 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
     let steps = (section.bars() * TICKS_IN_A_BAR / ticks) as i64;
     let step_size = Rational::new(ticks as i128, TICKS_IN_A_WHOLE_NOTE as i128);
     let group = Some(MSG_WIZARD_TUNE_TRACK);
-    let mut pattern = Pattern::blank(steps, group, TrackKind::Normal, step_size)
-        .map_err(|problem| problem.message)?;
+    let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)
+        .map_err(|problem| problem.refusal.into_message())?;
     for note in &section.tune {
-        write_note(&mut pattern, note, ticks).map_err(|problem| problem.message)?;
+        write_note(&mut pattern, note, ticks).map_err(|problem| problem.refusal.into_message())?;
     }
     Ok(pattern)
 }
@@ -56,9 +57,9 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
 /// through the tied steps after it. A degree the pattern holds as something other than a whole number is passed over.
 pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
     let ticks = pattern_step_ticks(pattern);
-    let degrees = pattern.row(Row::DEGREE).unwrap_or(&[]);
-    let octaves = pattern.row(Row::OCTAVE).unwrap_or(&[]);
-    let ties = pattern.row(Row::TIE).unwrap_or(&[]);
+    let degrees = pattern.row(PatternRowWords::DEGREE).unwrap_or(&[]);
+    let octaves = pattern.row(PatternRowWords::OCTAVE).unwrap_or(&[]);
+    let ties = pattern.row(PatternRowWords::TIE).unwrap_or(&[]);
     let mut octave = TUNE_OCTAVE;
     let mut notes = Vec::new();
     for (step, degree) in degrees.iter().enumerate() {
@@ -79,7 +80,7 @@ pub fn tune_of_pattern(pattern: &Pattern) -> Vec<TuneNote> {
 
 /// The ticks of a pattern's step, an eighth where the pattern gives none.
 fn pattern_step_ticks(pattern: &Pattern) -> usize {
-    let Some(size) = pattern.step_size() else {
+    let Some(size) = pattern.own(&STEP_SIZE) else {
         return TICKS_IN_AN_EIGHTH;
     };
     let ticks = size * Rational::from(TICKS_IN_A_WHOLE_NOTE as i128);
@@ -97,14 +98,18 @@ fn is_on_steps(tune: &[TuneNote], ticks: usize) -> bool {
 }
 
 /// Set a note's first step and tie the steps it lasts through, on a step of some ticks.
-fn write_note(pattern: &mut Pattern, note: &TuneNote, ticks: usize) -> Result<(), InvalidValue> {
+fn write_note(
+    pattern: &mut Pattern,
+    note: &TuneNote,
+    ticks: usize,
+) -> Result<(), RefusalWithNearest> {
     let velocity = if note.length >= LONG_FROM { LONG_NOTE } else { SHORT_NOTE };
     let first = note.start / ticks;
-    pattern.set_value(Row::DEGREE, first, Some(Data::whole(note.degree())))?;
-    pattern.set_value(Row::OCTAVE, first, Some(Data::whole(note.octave())))?;
-    pattern.set_value(Row::VELOCITY, first, Some(Data::whole(velocity)))?;
+    pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(note.degree())))?;
+    pattern.set_value(PatternRowWords::OCTAVE, first, Some(Data::whole(note.octave())))?;
+    pattern.set_value(PatternRowWords::VELOCITY, first, Some(Data::whole(velocity)))?;
     for held in first + 1..note.end() / ticks {
-        pattern.set_value(Row::TIE, held, Some(Data::Bool(true)))?;
+        pattern.set_value(PatternRowWords::TIE, held, Some(Data::Bool(true)))?;
     }
     Ok(())
 }

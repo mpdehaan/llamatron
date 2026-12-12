@@ -1,133 +1,239 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that an object's settings stay inside it (CLAUDE.md, OB8): no object of the model offers a
-//! public door that reads or writes a setting by its name, and no file outside the model goes through such a door.
+//! The check that an object's settings are reached only through their declarations (CLAUDE.md, "Objects"), in every
+//! crate of `src/`: no object with settings offers a getter or setter of its own whose whole body reads or stores one
+//! setting, and no code outside the settings library reaches a setting by its word in the file, through the store's
+//! value under a word, a change of a value in place, or a declaration's word.
 //!
-//! Run with no arguments, it reads every Rust file of `src/` and `development/`; with files named, each of them. It
-//! prints each door it finds, and fails where it prints any.
+//! Run with no arguments, it reads every Rust file of `src/` but the tests; with files named, each of them. It prints
+//! each place it finds, and fails where it prints any.
 
+use std::collections::BTreeSet;
 use std::process::ExitCode;
 
+use syn::punctuated::Punctuated;
 use syn::visit::Visit;
-use syn::{ExprMethodCall, ImplItem, ItemImpl, Visibility};
-
-use crate::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+use syn::{
+    Expr, ExprMethodCall, ImplItem, ImplItemFn, ItemFn, ItemImpl, ItemMod, Macro, Stmt, Token,
+    Type, Visibility,
 };
 
-/// The model's crate, whose objects' own files hold their doors: from the top folder, or deeper, as a test's sample of
-/// the model stands.
-const MODEL: &str = "src/model/";
-const MODEL_INSIDE: &str = "/src/model/";
-/// The objects whose settings are still read and written by name: a generator's settings.
-/// The files outside the model that still use a generator's by-name doors.
-/// The arguments of each door: a read takes the setting's name, a write its name and its data. A method of the same
-/// name that takes other arguments, such as the settings library's read of a page's target, is not a door.
-const READ_ARGUMENTS: usize = 1;
-const WRITE_ARGUMENTS: usize = 2;
-/// What a report says.
-const OFFERS_A_DOOR: &str =
-    "an object offers a public door to its settings by name: give it typed getters and setters";
-const USES_A_DOOR: &str =
-    "a setting is read or written by its name: use the object's typed getter or setter";
+use crate::{exit_code, is_test_only, program_files, read_trees, rust_names};
 
-/// The doors a file offers or goes through, by line.
-struct Doors {
-    in_model: bool,
+/// The trait of an object holding its settings in a store, and the store's field and the methods that give it.
+const HAS_SETTINGS: &str = "HasSettings";
+const STORE_FIELD: &str = rust_names::SETTINGS;
+const STORE_METHODS: [&str; 2] = [rust_names::SETTINGS, rust_names::SETTINGS_MUT];
+/// The three ways an object reaches one setting through its declaration.
+const SETTING_METHODS: [&str; 3] = [rust_names::GET, rust_names::OWN, rust_names::SET];
+/// The store's value under a word, and its change of a value in place, by their names and counts of arguments; and a
+/// declaration's word.
+const HELD: (&str, usize) = (rust_names::HELD, 1);
+const CHANGE: (&str, usize) = (rust_names::CHANGE, 2);
+const WORD: &str = rust_names::NAME;
+/// A setting's id, whose word a declaration's id also gives.
+const ID: &str = rust_names::ID;
+/// The settings library, whose own code reaches a setting's value by its word for every object.
+const SETTINGS_LIBRARY: &str = "src/core/src/editing/";
+/// What a report says.
+const NAMED_ACCESSOR: &str =
+    "a getter or setter of its own only reads or stores one setting: reach it through its declaration";
+const BY_WORD: &str =
+    "a setting is reached by its word in the file: reach it through its declaration";
+
+/// The places a file reaches a setting other than through its declaration, by line.
+struct SettingReach<'a> {
+    with_settings: &'a BTreeSet<String>,
+    is_library: bool,
     found: Vec<(usize, &'static str)>,
 }
 
-/// Whether a method is a door, by its name and its count of arguments.
-fn is_door(name: &str, arguments: usize) -> bool {
-    (name == rust_names::STORED_VALUE && arguments == READ_ARGUMENTS)
-        || (name == rust_names::SET_WRITTEN && arguments == WRITE_ARGUMENTS)
+/// The name of a type as an impl block names it, its path's last part.
+fn type_name(written: &Type) -> Option<String> {
+    let Type::Path(path) = written else {
+        return None;
+    };
+    path.path
+        .segments
+        .last()
+        .map(|segment| segment.ident.to_string())
 }
 
-/// The line of each public door an impl block offers.
-fn offered_doors(implemented: &ItemImpl) -> Vec<usize> {
-    let mut lines = Vec::new();
-    for item in &implemented.items {
-        let ImplItem::Fn(function) = item else {
-            continue;
-        };
-        let name = function.sig.ident.to_string();
-        let is_public = !matches!(function.vis, Visibility::Inherited);
-        let takes = function.sig.inputs.len().saturating_sub(1);
-        if is_public && is_door(&name, takes) {
-            lines.push(function.sig.ident.span().start().line);
+/// Whether an expression is the object or its store: `self`, `self.settings`, `self.settings()`.
+fn is_object_or_store(receiver: &Expr) -> bool {
+    match receiver {
+        Expr::Path(path) => path.path.is_ident(rust_names::SELF),
+        Expr::Field(field) => is_store(receiver) && is_object_or_store(&field.base),
+        Expr::MethodCall(call) => is_store(receiver) && is_object_or_store(&call.receiver),
+        _ => false,
+    }
+}
+
+/// Whether an expression names a store of settings: a field or a local named for it, or a method that gives it.
+fn is_store(receiver: &Expr) -> bool {
+    match receiver {
+        Expr::Field(field) => {
+            matches!(&field.member, syn::Member::Named(name) if name == STORE_FIELD)
+        }
+        Expr::Path(path) => path.path.is_ident(STORE_FIELD),
+        Expr::MethodCall(call) => STORE_METHODS.iter().any(|method| call.method == method),
+        _ => false,
+    }
+}
+
+/// Whether a function's whole body reads or stores one setting through its declaration.
+fn only_reaches_one_setting(function: &ImplItemFn) -> bool {
+    let [Stmt::Expr(Expr::MethodCall(call), None)] = function.block.stmts.as_slice() else {
+        return false;
+    };
+    let reaches = SETTING_METHODS.iter().any(|method| call.method == method);
+    let declared = matches!(call.args.first(), Some(Expr::Reference(_)));
+    reaches && declared && is_object_or_store(&call.receiver)
+}
+
+/// Whether a name is a constant's or a static's, written in capitals.
+fn is_constant_name(name: &str) -> bool {
+    name.chars().any(|character| character.is_ascii_uppercase())
+        && name.chars().all(|character| {
+            character.is_ascii_uppercase() || character.is_ascii_digit() || character == '_'
+        })
+}
+
+/// Whether an expression is a declared setting, or its id: a static named in capitals, as `GROOVE` or
+/// `scene::GROOVE.id()`.
+fn is_declaration(receiver: &Expr) -> bool {
+    match receiver {
+        Expr::Path(path) => path
+            .path
+            .segments
+            .last()
+            .is_some_and(|segment| is_constant_name(&segment.ident.to_string())),
+        Expr::MethodCall(call) => {
+            call.method == ID && call.args.is_empty() && is_declaration(&call.receiver)
+        }
+        _ => false,
+    }
+}
+
+/// Whether a method call reaches a setting by its word.
+fn is_by_word(call: &ExprMethodCall) -> bool {
+    let arguments = call.args.len();
+    let is_store_call = [HELD, CHANGE]
+        .iter()
+        .any(|(name, count)| call.method == name && arguments == *count);
+    let is_word = call.method == WORD && arguments == 0 && is_declaration(&call.receiver);
+    (is_store_call && is_store(&call.receiver)) || is_word
+}
+
+impl<'tree> Visit<'tree> for SettingReach<'_> {
+    fn visit_item_mod(&mut self, module: &'tree ItemMod) {
+        if !is_test_only(&module.attrs) {
+            syn::visit::visit_item_mod(self, module);
         }
     }
-    lines
-}
 
-impl<'tree> Visit<'tree> for Doors {
+    /// A test, which may build its data by words, as in a file of tests its crate compiles only for them.
+    fn visit_item_fn(&mut self, function: &'tree ItemFn) {
+        let is_test = function
+            .attrs
+            .iter()
+            .any(|attribute| attribute.path().is_ident(rust_names::TEST));
+        if !is_test {
+            syn::visit::visit_item_fn(self, function);
+        }
+    }
+
     fn visit_item_impl(&mut self, implemented: &'tree ItemImpl) {
-        if self.in_model {
-            let offered = offered_doors(implemented);
-            self.found
-                .extend(offered.into_iter().map(|line| (line, OFFERS_A_DOOR)));
+        let holds_settings =
+            type_name(&implemented.self_ty).is_some_and(|name| self.with_settings.contains(&name));
+        if implemented.trait_.is_none() && holds_settings {
+            for item in &implemented.items {
+                let ImplItem::Fn(function) = item else {
+                    continue;
+                };
+                let is_offered = !matches!(function.vis, Visibility::Inherited);
+                if is_offered && only_reaches_one_setting(function) {
+                    self.found
+                        .push((function.sig.ident.span().start().line, NAMED_ACCESSOR));
+                }
+            }
         }
         syn::visit::visit_item_impl(self, implemented);
     }
 
+    /// A list's items, which a macro's tokens hide from the walk, are read as the expressions they are.
+    fn visit_macro(&mut self, called: &'tree Macro) {
+        if !called.path.is_ident(rust_names::VEC) {
+            return;
+        }
+        let Ok(items) = called.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
+        else {
+            return;
+        };
+        for item in &items {
+            self.visit_expr(item);
+        }
+    }
+
     fn visit_expr_method_call(&mut self, call: &'tree ExprMethodCall) {
-        let name = call.method.to_string();
-        if !self.in_model && is_door(&name, call.args.len()) {
-            self.found
-                .push((call.method.span().start().line, USES_A_DOOR));
+        if !self.is_library && is_by_word(call) {
+            self.found.push((call.method.span().start().line, BY_WORD));
         }
         syn::visit::visit_expr_method_call(self, call);
     }
 }
 
-/// Each door a file offers or goes through, by line, or why the file cannot be read.
-fn doors_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut doors = Doors {
-        in_model: path.starts_with(MODEL) || path.contains(MODEL_INSIDE),
-        found: Vec::new(),
-    };
-    doors.visit_file(&tree);
-    doors.found.sort_unstable();
-    Ok(doors.found)
-}
-
-/// Whether the check reads a file: a Rust file that is not a sample.
-fn is_read(path: &str) -> bool {
-    path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES)
-}
-
-/// Report every door outside its object, and fail where there is one or a file cannot be read.
-pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
-    let named: Vec<String> = arguments.to_vec();
-    let files = if named.is_empty() {
-        every_rust_file()
-    } else {
-        named
-    };
-    let (mut reported, mut unreadable) = (false, false);
-    for path in files.iter().filter(|path| is_read(path)) {
-        match doors_of(path) {
-            Ok(found) => {
-                for (line, why) in found {
-                    report.push(format!("{path}:{line}: {why}"));
-                    reported = true;
-                }
-            }
-            Err(problem) => {
-                eprintln!("{problem}");
-                unreadable = true;
-            }
+/// The types with settings a file's impl blocks name: each type that implements the trait of an object with settings.
+fn types_with_settings(tree: &syn::File) -> Vec<String> {
+    let mut names = Vec::new();
+    for item in &tree.items {
+        let syn::Item::Impl(implemented) = item else {
+            continue;
+        };
+        let implements = implemented
+            .trait_
+            .as_ref()
+            .and_then(|(_, path, _)| path.segments.last())
+            .is_some_and(|segment| segment.ident == HAS_SETTINGS);
+        if implements {
+            names.extend(type_name(&implemented.self_ty));
         }
     }
-    if unreadable {
-        ExitCode::from(FAILED)
-    } else if reported {
-        ExitCode::from(REPORTED)
-    } else {
-        ExitCode::SUCCESS
+    names
+}
+
+/// Report every place a setting is reached other than through its declaration; fail where there is one or a file cannot
+/// be read.
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let files = program_files(arguments);
+    let (trees, reading) = read_trees(&files);
+    let with_settings: BTreeSet<String> = trees
+        .iter()
+        .flat_map(|(_, tree)| types_with_settings(tree))
+        .collect();
+    for (path, tree) in &trees {
+        for (line, why) in places_of(path, tree, &with_settings) {
+            report.push(format!("{path}:{line}: {why}"));
+        }
     }
+    exit_code(report, reading)
+}
+
+/// Each place a file reaches a setting other than through its declaration, by line, once a line.
+fn places_of(
+    path: &str,
+    tree: &syn::File,
+    with_settings: &BTreeSet<String>,
+) -> Vec<(usize, &'static str)> {
+    let mut reach = SettingReach {
+        with_settings,
+        is_library: path.contains(SETTINGS_LIBRARY),
+        found: Vec::new(),
+    };
+    reach.visit_file(tree);
+    reach.found.sort_unstable();
+    // A line reaching one setting by its word twice over, as `settings.held(LEVEL.name())`, is reported once.
+    reach.found.dedup();
+    reach.found
 }

@@ -32,7 +32,7 @@ thread_local! {
 /// A cutoff's ratio after it is moved by a number of octaves: two to their power, by the library's exp2, which is as
 /// quick as a polynomial and exact where a general power is slower.
 #[inline]
-pub fn octaves_ratio(octaves: f64) -> f64 {
+pub(crate) fn octaves_ratio(octaves: f64) -> f64 {
     #[cfg(test)]
     if EXACT.with(Cell::get) {
         return OCTAVE.powf(octaves);
@@ -46,7 +46,7 @@ pub fn octaves_ratio(octaves: f64) -> f64 {
 /// up to the highest cutoff.
 // Lambert's continued fraction of the tangent, a textbook result; its [5/4] convergent.
 #[inline]
-pub fn prewarped(share: f64) -> f64 {
+pub(crate) fn prewarped(share: f64) -> f64 {
     #[cfg(test)]
     if EXACT.with(Cell::get) {
         return (PI * share).tan();

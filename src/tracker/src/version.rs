@@ -12,5 +12,5 @@
 pub const PROGRAM_VERSION: &str = "1.1.23";
 
 /// When the version was last raised, as About says it.
-pub const BUILD_DATE: &str = "2026-12-09";
-pub const BUILD_TIME: &str = "19:20";
+pub(crate) const BUILD_DATE: &str = "2026-12-09";
+pub(crate) const BUILD_TIME: &str = "19:20";

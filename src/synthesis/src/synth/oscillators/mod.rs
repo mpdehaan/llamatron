@@ -15,32 +15,30 @@
 
 pub mod asheville;
 pub mod basic;
-pub mod chip;
-pub mod detuning;
+pub(crate) mod chip;
+pub(crate) mod detuning;
 pub mod drum;
 pub mod drum_voice;
-pub mod glitch_computer;
-pub mod glitch_drum;
-pub mod grain;
+pub(crate) mod glitch_computer;
+pub(crate) mod glitch_drum;
+pub(crate) mod grain;
 pub mod kit;
-pub mod oh3;
-pub mod pocket;
-pub mod power_cart;
-pub mod sid;
-pub mod tables;
+pub(crate) mod offers;
+pub(crate) mod oh3;
+pub(crate) mod pocket;
+pub(crate) mod power_cart;
+pub(crate) mod sid;
+pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
-pub mod ultrasawrus;
+pub(crate) mod ultrasawrus;
 
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::band::Band;
-use llamatron_core::editing::column::Column;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::tab::Tab;
+use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -53,9 +51,9 @@ use crate::dsp::{
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::registry::{self, Registered};
+use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
-use crate::values::word;
-use crate::{Control, Offers, Part, Preset, Setting, Unit};
+use crate::{Part, PartConfig};
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;
@@ -80,15 +78,15 @@ pub fn frequency_of(pitch: f64) -> f64 {
 
 /// A MIDI number's frequency in hertz, equal tempered from A 440, at any pitch, as an oscillator running below hearing
 /// takes it.
-pub fn unclamped_frequency_of(pitch: f64) -> f64 {
+pub(crate) fn unclamped_frequency_of(pitch: f64) -> f64 {
     A_FREQUENCY * OCTAVE.powf((pitch - MIDDLE_A) / SEMITONES_AN_OCTAVE)
 }
 
 /// The lowest and highest pitch any oscillator plays, about 8 Hz and 20 kHz, whatever the pitch envelope, the Mod
 /// Matrix, an audio-rate LFO or a glide asks: a protection of ears and speakers no patch can turn off, so that no
 /// modulation drives an oscillator to a subsonic thump or past hearing.
-pub const LOWEST_PITCH: f64 = 0.0;
-pub const HIGHEST_PITCH: f64 = 135.0;
+pub(crate) const LOWEST_PITCH: f64 = 0.0;
+pub(crate) const HIGHEST_PITCH: f64 = 135.0;
 
 /// A table read at a fractional position, interpolated between its two nearest samples.
 #[inline]
@@ -115,53 +113,53 @@ fn wrapped(position: f64) -> f64 {
 /// What one voice's oscillators keep from sample to sample.
 #[derive(Clone, Copy, Default)]
 pub struct OscillatorState {
-    pub phases: [f64; MOST_OSCILLATORS],
-    pub second_phase: f64,
-    pub period: i64,
-    pub ticks: i64,
-    pub band: usize,
+    pub(crate) phases: [f64; MOST_OSCILLATORS],
+    pub(crate) second_phase: f64,
+    pub(crate) period: i64,
+    pub(crate) ticks: i64,
+    pub(crate) band: usize,
     /// The pitch the read speeds were last worked out for, and those speeds, so that a note whose pitch nothing
     /// moves works out its powers of two once, not every sample.
-    pub speeds_for: f64,
-    pub speeds: [f64; MOST_OSCILLATORS],
+    pub(crate) speeds_for: f64,
+    pub(crate) speeds: [f64; MOST_OSCILLATORS],
     /// Oh3's coupling into its filter, a one-pole high-pass, made as its note begins, or the first time the voice plays
     /// Oh3, where a note began on another oscillator type and its sound changed to Oh3 while it sounded.
-    pub coupling: Option<OnePoleHighpass>,
+    pub(crate) coupling: Option<OnePoleHighpass>,
     /// Asheville: each oscillator's last value, which the Mod Matrix's Osc 1 to Osc 3 sources read; its noise's state;
     /// the mixer's last output, which Feedback loops back; and when the note began after the instrument started, with
     /// the voice's own random number, from which each oscillator's drift is its own.
     pub sides: [f64; OWN_OSCILLATORS],
-    pub noise_state: u64,
-    pub last_out: f64,
+    pub(crate) noise_state: u64,
+    pub(crate) last_out: f64,
     /// Asheville: each oscillator's sub-oscillator's phase.
-    pub sub_phases: [f64; OWN_OSCILLATORS],
+    pub(crate) sub_phases: [f64; OWN_OSCILLATORS],
     /// The SID's synced wave: its phase in cycles, and the share of a jump's smoothing owed to the next sample.
-    pub sync_phase: f64,
-    pub sync_next: f64,
-    pub began: f64,
-    pub random: f64,
+    pub(crate) sync_phase: f64,
+    pub(crate) sync_next: f64,
+    pub(crate) began: f64,
+    pub(crate) random: f64,
     /// Asheville: each oscillator's fast jitter, in cents before Drift scales it, and the seeded noise it is drawn from.
-    pub jitter: [f64; OWN_OSCILLATORS],
-    pub jitter_noise: u64,
-    pub glitch_computer: glitch_computer::GlitchComputerState,
-    pub glitch_drum: glitch_drum::GlitchDrumState,
-    pub ultrasawrus: ultrasawrus::UltrasawrusState,
-    pub power_cart: power_cart::PowerCartState,
+    pub(crate) jitter: [f64; OWN_OSCILLATORS],
+    pub(crate) jitter_noise: u64,
+    pub(crate) glitch_computer: glitch_computer::GlitchComputerState,
+    pub(crate) glitch_drum: glitch_drum::GlitchDrumState,
+    pub(crate) ultrasawrus: ultrasawrus::UltrasawrusState,
+    pub(crate) power_cart: power_cart::PowerCartState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
-pub struct Partial {
+pub struct DetunedWave {
     waveform: Waveform,
     cents: f64,
     level: f64,
 }
 
 /// An oscillator type as its entry builds it.
-pub enum OscillatorPart {
+pub enum CompiledOscillators {
     /// What a type no registry holds plays: nothing.
     Silent,
     Basic {
-        partials: Vec<Partial>,
+        partials: Vec<DetunedWave>,
     },
     Sid {
         wave: SidWave,
@@ -206,41 +204,37 @@ pub enum SidWave {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChipVoice {
+pub(crate) enum ChipChannel {
     Pulse,
     Wave,
     Noise,
 }
 
+/// The oscillators' type, Basic where their data names none.
+pub(crate) static OSCILLATORS_TYPE: PartType = PartType::playing(spec::BASIC);
+
 /// The oscillators a spec describes, built by their registry's entry; a type no entry holds sounds nothing.
-pub fn compiled(spec: &Data, rate: f64) -> OscillatorPart {
-    let named = word(spec, spec::TYPE, spec::BASIC);
-    match registry::entry(REGISTRY, named) {
+pub fn compiled(spec: &Data, rate: f64) -> CompiledOscillators {
+    match registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec)) {
         Some(entry) => (entry.build)(spec, rate),
-        None => OscillatorPart::Silent,
+        None => CompiledOscillators::Silent,
     }
 }
 
 /// How far the oscillators a spec describes move the voice's notes, in cents: an engine of one oscillator, such as the
 /// SID's, is tuned by its Detune and Fine; the engines of several tune each oscillator their own way and have neither.
 pub fn tuning_cents(spec: &Data) -> f64 {
-    let named = word(spec, spec::TYPE, spec::BASIC);
-    registry::entry(REGISTRY, named).map_or(0.0, |entry| (entry.tuning)(spec))
-}
-
-/// How the page edits the oscillators of a type, by the type's name; None for a type its page edits by its
-/// description, such as a drum's.
-pub fn editor(name: &str) -> Option<Editor> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
+    registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec))
+        .map_or(0.0, |entry| (entry.tuning)(spec))
 }
 
 /// How an oscillator type is built: from its spec, at a sample rate.
-pub type Build = fn(&Data, f64) -> OscillatorPart;
+pub(crate) type Build = fn(&Data, f64) -> CompiledOscillators;
 
 /// An oscillator type's settings as an object: read from the part's data and written back, its rows on the page, and
 /// what it compiles into, each setting in the units its file holds, converted here.
-pub trait OscillatorSettings: Edited {
-    fn compiled(&self, rate: f64) -> OscillatorPart;
+pub(crate) trait OscillatorSettings: SavedObject {
+    fn compiled(&self, rate: f64) -> CompiledOscillators;
 
     /// How far the type moves the voice's notes, in cents; none for a type that tunes each oscillator its own way.
     fn tuning_cents(&self) -> f64 {
@@ -249,7 +243,7 @@ pub trait OscillatorSettings: Edited {
 }
 
 /// The oscillators of a type built from a spec, read as the type's object.
-fn built<O: OscillatorSettings>(spec: &Data, rate: f64) -> OscillatorPart {
+fn built<O: OscillatorSettings>(spec: &Data, rate: f64) -> CompiledOscillators {
     O::from_data(spec).compiled(rate)
 }
 
@@ -263,58 +257,37 @@ fn untuned(_spec: &Data) -> f64 {
     0.0
 }
 
-/// The Oscillators tab of a type's page, its columns side by side.
-fn oscillators_tab<O>(columns: Vec<Column<O, ()>>) -> Vec<Tab<O, ()>> {
-    vec![Tab { label: synths::MSG_OSCILLATORS_TAB, bands: vec![Band { columns }] }]
+/// The Oscillators tab of a type's page whose settings stand in one column, headed as the part.
+fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLayout<O> {
+    ObjectLayout::columns(synths::MSG_OSCILLATORS_TAB, vec![(part_column_heading(), entries)])
 }
 
-/// A column of a type's page under a heading, the part's own where it has none.
-fn column<O>(heading: Option<&str>, rows: Vec<Row<O, ()>>) -> Column<O, ()> {
-    let part_heading = lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied().unwrap_or_default();
-    Column { heading: Some(heading.unwrap_or(part_heading).to_string()), groups: vec![rows] }
+/// The heading of a column of a type's page that has none of its own: the part's.
+fn part_column_heading() -> Option<&'static str> {
+    lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
 }
-
-pub static DETUNE: Setting = Setting::new(
-    spec::DETUNE,
-    text::MSG_DETUNE,
-    Control::bounded(-100, 100, text::MSG_DETUNE_UNIT),
-    Preset::Whole(0),
-);
-pub static FINE: Setting = Setting::new(
-    spec::FINE,
-    text::MSG_FINE,
-    Control::gauge(-100, 100, Unit::TenthCents),
-    Preset::Whole(0),
-);
-
-/// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
-/// detune and fine to move.
-pub static ONE_OSCILLATOR: Offers = Offers {
-    sources: &[spec::OSC],
-    destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
-};
 
 /// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says or only ever one, as a
 /// monosynth with no Voices setting does, or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Plays {
+pub enum Polyphony {
     Voices,
     OneVoice,
     Hits,
     Kit,
 }
 
-impl Plays {
+impl Polyphony {
     /// Whether it plays voices of its oscillators, however many.
     pub fn has_voices(self) -> bool {
-        matches!(self, Plays::Voices | Plays::OneVoice)
+        matches!(self, Polyphony::Voices | Polyphony::OneVoice)
     }
 }
 
 /// Where a type sounds best. Only an instrument of one drum offers those for drums, only a kit offers kits, and neither
 /// offers any other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Range {
+pub enum Suitability {
     Any,
     Bass,
     Chords,
@@ -322,25 +295,32 @@ pub enum Range {
     Kit,
 }
 
+impl Suitability {
+    /// Whether it is a drum's: one drum's or a kit's.
+    pub fn is_drum(self) -> bool {
+        matches!(self, Suitability::Drum | Suitability::Kit)
+    }
+}
+
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, whether it offers Glide, and the whole sound an instrument starts with when it plays the type,
-/// where it has one.
-pub struct Entry {
+/// where it sounds best, whether it offers Glide, the whole sound an instrument starts with when it plays the type,
+/// where it has one, and the Voices it starts on, where that is its own and not its part config's.
+pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
-    pub build: Build,
-    pub tuning: fn(&Data) -> f64,
-    /// None for a type its page edits by its description.
-    pub editor: Option<Editor>,
-    pub plays: Plays,
-    pub range: Range,
-    pub glide: GlideSupport,
-    pub preset: Option<&'static Preset>,
+    pub(crate) build: Build,
+    pub(crate) tuning: fn(&Data) -> f64,
+    pub(crate) editor: SavedObjectAccess,
+    pub plays: Polyphony,
+    pub range: Suitability,
+    pub(crate) glide: GlideSupport,
+    pub(crate) part_config: Option<&'static PartConfig>,
+    pub(crate) voices: Option<i64>,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum GlideSupport {
+pub(crate) enum GlideSupport {
     Offered,
     Never,
 }
@@ -350,7 +330,7 @@ pub fn offers_glide(name: &str) -> bool {
     registry::entry(REGISTRY, name).is_some_and(|entry| entry.glide == GlideSupport::Offered)
 }
 
-impl Registered for Entry {
+impl Registered for OscillatorEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -362,166 +342,72 @@ impl Registered for Entry {
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        Some(self.editor)
+    }
 }
 
 /// What a type of oscillators plays, by its name; voices for a name no entry holds.
-pub fn plays(name: &str) -> Plays {
-    registry::entry(REGISTRY, name).map_or(Plays::Voices, |entry| entry.plays)
+pub fn plays(name: &str) -> Polyphony {
+    registry::entry(REGISTRY, name).map_or(Polyphony::Voices, |entry| entry.plays)
 }
 
 /// Where a type sounds best, by its name.
-pub fn range(name: &str) -> Range {
-    registry::entry(REGISTRY, name).map_or(Range::Any, |entry| entry.range)
+pub fn range(name: &str) -> Suitability {
+    registry::entry(REGISTRY, name).map_or(Suitability::Any, |entry| entry.range)
 }
 
-/// The whole sound an instrument starts with when it plays the type of a name, where the type has one.
-pub fn preset(name: &str) -> Option<&'static Preset> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.preset)
+/// Whether a track that takes the types of a range takes the type of a name: a kit's on a kit's track, a drum's on one
+/// drum's, any other on neither's.
+pub fn is_taken(name: &str, takes: Suitability) -> bool {
+    let family = |range: Suitability| match range {
+        Suitability::Bass | Suitability::Chords => Suitability::Any,
+        other => other,
+    };
+    family(range(name)) == family(takes)
+}
+
+/// The first type, in the order its picker offers them, that a track taking the types of a range takes.
+pub fn first_taken(takes: Suitability) -> &'static str {
+    let first = REGISTRY.iter().find(|entry| is_taken(entry.name, takes));
+    first.map_or(basic::BASIC.name, |entry| entry.name)
+}
+
+/// The whole sound an instrument starts with when its oscillators are of the family of the type of a name, where the
+/// type is the first of its family and so has one.
+pub(crate) fn part_config(name: &str) -> Option<&'static PartConfig> {
+    registry::entry(REGISTRY, name).and_then(|entry| entry.part_config)
 }
 
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
-    offers_glide(word(spec, spec::TYPE, spec::BASIC))
+    offers_glide(&OSCILLATORS_TYPE.value_in(spec))
 }
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
-pub fn plays_of(spec: &Data) -> Plays {
-    plays(word(spec, spec::TYPE, spec::BASIC))
+pub fn plays_of(spec: &Data) -> Polyphony {
+    plays(&OSCILLATORS_TYPE.value_in(spec))
 }
 
 /// Every oscillator type, the one list of them, in the order its picker offers them.
-pub static REGISTRY: &[Entry] = &[
-    Entry {
-        name: basic::BASIC.name,
-        part: &basic::BASIC,
-        build: built::<basic::settings::BasicSettings>,
-        tuning: tuned::<basic::settings::BasicSettings>,
-        editor: Some(Editor::of::<basic::settings::BasicSettings>()),
-        plays: Plays::Voices,
-        range: Range::Any,
-        glide: GlideSupport::Offered,
-        preset: Some(&basic::preset::PRESET),
-    },
-    Entry {
-        name: asheville::ASHEVILLE.name,
-        part: &asheville::ASHEVILLE,
-        build: built::<asheville::settings::AshevilleSettings>,
-        tuning: tuned::<asheville::settings::AshevilleSettings>,
-        editor: Some(Editor::of::<asheville::settings::AshevilleSettings>()),
-        plays: Plays::OneVoice,
-        range: Range::Any,
-        glide: GlideSupport::Offered,
-        preset: Some(&asheville::preset::PRESET),
-    },
-    Entry {
-        name: sid::SID.name,
-        part: &sid::SID,
-        build: built::<sid::settings::SidSettings>,
-        tuning: tuned::<sid::settings::SidSettings>,
-        editor: Some(Editor::of::<sid::settings::SidSettings>()),
-        plays: Plays::Voices,
-        range: Range::Any,
-        glide: GlideSupport::Never,
-        preset: Some(&sid::preset::PRESET),
-    },
-    Entry {
-        name: pocket::POCKET.name,
-        part: &pocket::POCKET,
-        build: built::<pocket::settings::PocketSettings>,
-        tuning: tuned::<pocket::settings::PocketSettings>,
-        editor: Some(Editor::of::<pocket::settings::PocketSettings>()),
-        plays: Plays::Voices,
-        range: Range::Any,
-        glide: GlideSupport::Never,
-        preset: Some(&pocket::preset::PRESET),
-    },
-    Entry {
-        name: oh3::ACID.name,
-        part: &oh3::ACID,
-        build: built::<oh3::settings::Oh3Settings>,
-        tuning: tuned::<oh3::settings::Oh3Settings>,
-        editor: Some(Editor::of::<oh3::settings::Oh3Settings>()),
-        plays: Plays::OneVoice,
-        range: Range::Bass,
-        glide: GlideSupport::Offered,
-        preset: Some(&oh3::preset::PRESET),
-    },
-    Entry {
-        name: drum::DRUM.name,
-        part: &drum::DRUM,
-        build: |_spec, _rate| OscillatorPart::Silent,
-        tuning: untuned,
-        editor: Some(Editor::of::<drum::DrumOscillators>()),
-        plays: Plays::Hits,
-        range: Range::Drum,
-        glide: GlideSupport::Never,
-        preset: Some(&drum::preset::PRESET),
-    },
-    Entry {
-        name: kit::KIT.name,
-        part: &kit::KIT,
-        build: |_spec, _rate| OscillatorPart::Silent,
-        tuning: untuned,
-        editor: None,
-        plays: Plays::Kit,
-        range: Range::Kit,
-        glide: GlideSupport::Never,
-        preset: Some(&kit::preset::PRESET),
-    },
-    Entry {
-        name: glitch_computer::GLITCH_COMPUTER.name,
-        part: &glitch_computer::GLITCH_COMPUTER,
-        build: built::<glitch_computer::settings::GlitchComputerSettings>,
-        tuning: tuned::<glitch_computer::settings::GlitchComputerSettings>,
-        editor: Some(Editor::of::<glitch_computer::settings::GlitchComputerSettings>()),
-        plays: Plays::Voices,
-        range: Range::Any,
-        glide: GlideSupport::Never,
-        preset: None,
-    },
-    Entry {
-        name: glitch_drum::GLITCH_DRUM.name,
-        part: &glitch_drum::GLITCH_DRUM,
-        build: built::<glitch_drum::settings::GlitchDrumSettings>,
-        tuning: tuned::<glitch_drum::settings::GlitchDrumSettings>,
-        editor: Some(Editor::of::<glitch_drum::settings::GlitchDrumSettings>()),
-        plays: Plays::Voices,
-        range: Range::Drum,
-        glide: GlideSupport::Never,
-        preset: None,
-    },
-    Entry {
-        name: ultrasawrus::ULTRASAWRUS.name,
-        part: &ultrasawrus::ULTRASAWRUS,
-        build: built::<ultrasawrus::settings::UltrasawrusSettings>,
-        tuning: tuned::<ultrasawrus::settings::UltrasawrusSettings>,
-        editor: Some(Editor::of::<ultrasawrus::settings::UltrasawrusSettings>()),
-        plays: Plays::Voices,
-        range: Range::Chords,
-        glide: GlideSupport::Offered,
-        preset: None,
-    },
-    Entry {
-        name: power_cart::POWER_CART.name,
-        part: &power_cart::POWER_CART,
-        build: built::<power_cart::settings::PowerCartSettings>,
-        tuning: tuned::<power_cart::settings::PowerCartSettings>,
-        editor: Some(Editor::of::<power_cart::settings::PowerCartSettings>()),
-        plays: Plays::Voices,
-        range: Range::Any,
-        glide: GlideSupport::Never,
-        preset: None,
-    },
+pub static REGISTRY: &[OscillatorEntry] = &[
+    basic::ENTRY,
+    asheville::ENTRY,
+    sid::ENTRY,
+    pocket::ENTRY,
+    oh3::ENTRY,
+    drum::ENTRY,
+    kit::ENTRY,
+    glitch_computer::ENTRY,
+    glitch_drum::ENTRY,
+    ultrasawrus::ENTRY,
+    power_cart::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
-}
-
-/// The description of the oscillator type of a name, where one is registered.
-pub fn oscillator(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
 }
 
 /// What mixes a note's random number and an oscillator's place into a seed of their own: the golden ratio as a
@@ -531,7 +417,7 @@ const PHASE_MIX: u64 = crate::dsp::GOLDEN_GAMMA;
 /// Where a free-running oscillator is in its cycle as a note starts, from the note's random number, from -1 to 1, and the
 /// oscillator's place: each oscillator its own draw, unrelated to the others', so that no two start near together more
 /// often than chance would have them.
-pub fn free_phase(random: f64, place: usize) -> f64 {
+pub(crate) fn free_phase(random: f64, place: usize) -> f64 {
     // A SplitMix64 step of the random number's bits and the place, its top 53 bits a share of a cycle.
     let mut bits = random.to_bits() ^ (place as u64 + 1).wrapping_mul(PHASE_MIX);
     bits = (bits ^ (bits >> SPLITMIX_SHIFTS[0])).wrapping_mul(SPLITMIX_MULTIPLIERS[0]);
@@ -543,7 +429,7 @@ pub fn free_phase(random: f64, place: usize) -> f64 {
 /// What moves the oscillators at one sample: semitones of pitch, the Mod Matrix's Detune and Fine among them, a share of
 /// the pulse's width, and semitones added to the SID's Interval.
 #[derive(Clone, Copy, Default)]
-pub struct Moves {
+pub struct OscillatorModulation {
     pub pitch: f64,
     pub width: f64,
     pub interval: f64,
@@ -559,39 +445,33 @@ pub struct Moves {
     pub of_type: [f64; type_move::COUNT],
 }
 
-/// The index in `Moves::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
+/// The index in `OscillatorModulation::of_type` of each setting that the Mod Matrix moves. Only one type sounds in a voice, so the
 /// types share the indexes.
-pub mod type_move {
-    pub const GRAIN: usize = 0;
-    pub const TONE: usize = 1;
-    pub const DRIVEN_BY: usize = 2;
-    pub const FOLD_OVER: usize = 1;
-    pub const BLUR: usize = 2;
-    pub const SHRED: usize = 3;
-    pub const LOW_PASS: usize = 4;
-    pub const ENVELOPE: usize = 5;
-    pub const ENV_MOD: usize = 6;
-    pub const HARMONICS: usize = 1;
-    pub const SPREAD: usize = 2;
-    pub const MORPH: usize = 3;
-    pub const FOLD: usize = 4;
-    pub const ATTACK: usize = 5;
-    pub const HOLD: usize = 6;
-    pub const DECAY: usize = 7;
-    pub const CURVE: usize = 8;
-    pub const BEND: usize = 9;
-    pub const BEND_TIME: usize = 10;
-    pub const OCTAVE_UP: usize = 3;
-    pub const OCTAVE_DOWN: usize = 4;
-    pub const SUB: usize = 5;
-    pub const DRIVE: usize = 6;
-    pub const COUNT: usize = 11;
+pub(crate) mod type_move {
+    pub(crate) const GRAIN: usize = 0;
+    pub(crate) const TONE: usize = 1;
+    pub(crate) const DRIVEN_BY: usize = 2;
+    pub(crate) const HARMONICS: usize = 1;
+    pub(crate) const SPREAD: usize = 2;
+    pub(crate) const MORPH: usize = 3;
+    pub(crate) const FOLD: usize = 4;
+    pub(crate) const ATTACK: usize = 5;
+    pub(crate) const HOLD: usize = 6;
+    pub(crate) const DECAY: usize = 7;
+    pub(crate) const CURVE: usize = 8;
+    pub(crate) const BEND: usize = 9;
+    pub(crate) const BEND_TIME: usize = 10;
+    pub(crate) const OCTAVE_UP: usize = 3;
+    pub(crate) const OCTAVE_DOWN: usize = 4;
+    pub(crate) const SUB: usize = 5;
+    pub(crate) const DRIVE: usize = 6;
+    pub(crate) const COUNT: usize = 11;
 }
 
 /// How many oscillators of Asheville's the Mod Matrix moves one by one.
 pub const OWN_OSCILLATORS: usize = asheville::OSCILLATOR_COUNT;
 /// The most oscillators an engine has, each a phase and a speed of a voice's own.
-pub const MOST_OSCILLATORS: usize = asheville::OSCILLATOR_COUNT;
+pub(crate) const MOST_OSCILLATORS: usize = asheville::OSCILLATOR_COUNT;
 
 /// Whether a pitch sweep starts again as a note's pitch changes: on a note struck, not through a slide.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -600,13 +480,13 @@ pub enum Sweep {
     GoesOn,
 }
 
-impl OscillatorPart {
+impl CompiledOscillators {
     /// Seed what makes the instrument's oscillators a unit of their own by a number, such as the instrument's; only an
     /// oscillator whose parts drift takes one.
     pub fn seed_unit(&mut self, seed: u64) {
         match self {
-            OscillatorPart::Asheville(asheville) => asheville.seed(seed),
-            OscillatorPart::GlitchComputer(computer) => computer.seed(seed),
+            CompiledOscillators::Asheville(asheville) => asheville.seed(seed),
+            CompiledOscillators::GlitchComputer(computer) => computer.seed(seed),
             _ => {}
         }
     }
@@ -614,10 +494,10 @@ impl OscillatorPart {
     /// Ready a voice's state as its note begins.
     pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         *state = OscillatorState::default();
-        if let OscillatorPart::GlitchComputer(computer) = self {
+        if let CompiledOscillators::GlitchComputer(computer) = self {
             computer.begin(state, pitch);
         }
-        if let OscillatorPart::Acid { rate, .. } = self {
+        if let CompiledOscillators::Acid { rate, .. } = self {
             state.coupling = Some(OnePoleHighpass::new(oh3::COUPLING_HIGHPASS_HZ, *rate));
         }
         self.retune(state, pitch, Sweep::Restarts);
@@ -628,14 +508,14 @@ impl OscillatorPart {
     /// struck, as one written to the chip does, and going on through a slide. A type that reads the pitch as it plays
     /// holds nothing of it.
     pub fn retune(&self, state: &mut OscillatorState, pitch: f64, sweep: Sweep) {
-        if let OscillatorPart::Pocket { .. } = self {
+        if let CompiledOscillators::Pocket { .. } = self {
             state.period = ((PERIODS - CHIP_CLOCK / frequency_of(pitch)).round() as i64)
                 .clamp(0, LONGEST_PERIOD);
             if sweep == Sweep::Restarts {
                 state.ticks = 0;
             }
         }
-        if let OscillatorPart::PowerCart(cart) = self {
+        if let CompiledOscillators::PowerCart(cart) = self {
             cart.retune(state, pitch, sweep);
         }
         if sweep == Sweep::Restarts {
@@ -645,20 +525,20 @@ impl OscillatorPart {
 
     /// Fires a type's own envelope.
     fn strike(&self, state: &mut OscillatorState) {
-        if let OscillatorPart::GlitchDrum(drum) = self {
+        if let CompiledOscillators::GlitchDrum(drum) = self {
             drum.strike(state);
         }
     }
 
     /// Whether a note rings past its end, by an envelope of the oscillator's own.
     pub fn rings_out(&self) -> bool {
-        matches!(self, OscillatorPart::GlitchDrum(_))
+        matches!(self, CompiledOscillators::GlitchDrum(_))
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.
     pub fn percussion_pitch(&self) -> Option<f64> {
         match self {
-            OscillatorPart::GlitchDrum(_) => Some(glitch_drum::PERCUSSION_PITCH),
+            CompiledOscillators::GlitchDrum(_) => Some(glitch_drum::PERCUSSION_PITCH),
             _ => None,
         }
     }
@@ -669,20 +549,20 @@ impl OscillatorPart {
         state.random = random;
         state.began = began;
         match self {
-            OscillatorPart::Asheville(asheville) => asheville.begin(state, random),
+            CompiledOscillators::Asheville(asheville) => asheville.begin(state, random),
             // Each of Basic's oscillators runs free, starting the note at a phase of its own: oscillators that all
             // started together would lock, so that a saw and a square in tune add up to one fixed wave, a saw an octave
             // up, rather than mixing.
-            OscillatorPart::Basic { .. } => {
+            CompiledOscillators::Basic { .. } => {
                 for (place, phase) in state.phases.iter_mut().enumerate() {
                     *phase = free_phase(random, place);
                 }
             }
-            OscillatorPart::GlitchComputer(computer) => {
+            CompiledOscillators::GlitchComputer(computer) => {
                 computer.free_run(state, free_phase(random, 0));
             }
-            OscillatorPart::Ultrasawrus(stack) => stack.free_run(state, random),
-            OscillatorPart::PowerCart(cart) => cart.free_run(state, random),
+            CompiledOscillators::Ultrasawrus(stack) => stack.free_run(state, random),
+            CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             _ => {}
         }
     }
@@ -692,11 +572,13 @@ impl OscillatorPart {
     /// fast, as analog-style FM does, reads a table cut low enough not to fold its harmonics back down.
     pub fn choose_band(&self, state: &mut OscillatorState, pitch: f64, reach: f64) {
         let highest_step = match self {
-            OscillatorPart::Sid { arpeggio, .. } => arpeggio.iter().copied().fold(0.0, f64::max),
+            CompiledOscillators::Sid { arpeggio, .. } => {
+                arpeggio.iter().copied().fold(0.0, f64::max)
+            }
             _ => 0.0,
         };
         let frequency = match self {
-            OscillatorPart::Pocket { .. } => {
+            CompiledOscillators::Pocket { .. } => {
                 CHIP_CLOCK / (PERIODS - state.period as f64)
                     * OCTAVE.powf(reach / SEMITONES_AN_OCTAVE)
             }
@@ -708,7 +590,7 @@ impl OscillatorPart {
     /// Whether its left and right differ.
     pub fn is_stereo(&self) -> bool {
         match self {
-            OscillatorPart::Ultrasawrus(stack) => stack.is_stereo(),
+            CompiledOscillators::Ultrasawrus(stack) => stack.is_stereo(),
             _ => false,
         }
     }
@@ -716,7 +598,7 @@ impl OscillatorPart {
     /// How deep a chorus its instrument's notes go through together.
     pub fn chorus(&self) -> Option<ChorusDepth> {
         match self {
-            OscillatorPart::Ultrasawrus(stack) => stack.chorus(),
+            CompiledOscillators::Ultrasawrus(stack) => stack.chorus(),
             _ => None,
         }
     }
@@ -725,29 +607,31 @@ impl OscillatorPart {
     pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> OscillatorSample {
         let SampledNote { pitch, moves, rate, .. } = note;
         match self {
-            OscillatorPart::Basic { partials } => {
+            CompiledOscillators::Basic { partials } => {
                 OscillatorSample::mono(basic::basic_sample(partials, state, note))
             }
-            OscillatorPart::Sid { .. } => OscillatorSample::mono(self.sid_sample(state, note)),
-            OscillatorPart::Pocket { .. } => {
+            CompiledOscillators::Sid { .. } => OscillatorSample::mono(self.sid_sample(state, note)),
+            CompiledOscillators::Pocket { .. } => {
                 OscillatorSample::ending(self.pocket_sample(state, note))
             }
-            OscillatorPart::Acid { tables, tuning, .. } => {
+            CompiledOscillators::Acid { tables, tuning, .. } => {
                 let sounded = pitch + tuning + moves.pitch;
                 OscillatorSample::mono(oh3::acid_sample(tables, state, sounded, rate))
             }
-            OscillatorPart::Asheville(asheville) => {
+            CompiledOscillators::Asheville(asheville) => {
                 OscillatorSample::mono(asheville.sample(state, note))
             }
-            OscillatorPart::GlitchComputer(computer) => {
+            CompiledOscillators::GlitchComputer(computer) => {
                 OscillatorSample::mono(computer.sample(state, pitch, moves))
             }
-            OscillatorPart::GlitchDrum(drum) => {
+            CompiledOscillators::GlitchDrum(drum) => {
                 OscillatorSample::ending(drum.sample(state, pitch, moves))
             }
-            OscillatorPart::Ultrasawrus(stack) => stack.sample(state, pitch, moves),
-            OscillatorPart::PowerCart(cart) => OscillatorSample::ending(cart.sample(state, note)),
-            OscillatorPart::Silent => OscillatorSample::mono(0.0),
+            CompiledOscillators::Ultrasawrus(stack) => stack.sample(state, pitch, moves),
+            CompiledOscillators::PowerCart(cart) => {
+                OscillatorSample::ending(cart.sample(state, note))
+            }
+            CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }
 }
@@ -757,7 +641,7 @@ impl OscillatorPart {
 pub struct SampledNote {
     pub pitch: f64,
     pub seconds: f64,
-    pub moves: Moves,
+    pub moves: OscillatorModulation,
     pub rate: f64,
 }
 
@@ -768,7 +652,7 @@ impl SampledNote {
         SampledNote {
             pitch,
             seconds: 0.0,
-            moves: Moves::default(),
+            moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
         }
     }
@@ -789,12 +673,12 @@ pub struct OscillatorSample {
 
 impl OscillatorSample {
     #[inline]
-    pub fn mono(value: f64) -> OscillatorSample {
+    pub(crate) fn mono(value: f64) -> OscillatorSample {
         OscillatorSample::stereo(value, value)
     }
 
     #[inline]
-    pub fn stereo(left: f64, right: f64) -> OscillatorSample {
+    pub(crate) fn stereo(left: f64, right: f64) -> OscillatorSample {
         OscillatorSample { left, right, is_over: false }
     }
 
@@ -810,6 +694,7 @@ mod tests {
     use super::*;
     use crate::dsp::testing::{RATE, TENTH_SECOND};
     use crate::synth::oscillators::testing::{crossings, played};
+    use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
     /// The most a wave's crossings may stray from its pitch's frequency.
     const CROSSINGS_STRAY: f64 = 2.0;
@@ -897,6 +782,18 @@ mod tests {
             stray: CROSSINGS_STRAY,
         });
         basic.into_iter().chain(pocket).chain(oh3).collect()
+    }
+
+    #[test]
+    fn every_oscillator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits()
+    {
+        // A kit's oscillators show no row of their own: its Kit tab edits its voices, which its own tests try.
+        for entry in REGISTRY.iter().filter(|entry| entry.plays != Polyphony::Kit) {
+            settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+                entry.name,
+                &entry.editor,
+            );
+        }
     }
 
     /// Every type's plain waves play at their note's frequency and within their bounds.

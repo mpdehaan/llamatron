@@ -8,23 +8,23 @@
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::eighths;
 
-use crate::band::PlayerStyle;
+use crate::band::MemberStyle;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare};
 use crate::drums::DrumStyle;
-use crate::energy::{Arc, PartEnergy};
+use crate::energy::{Arc, SectionEnergy};
 use crate::form::Form;
-use crate::grid::Grid;
-use crate::last_chorus::KeyChange;
+use crate::grid::RhythmGrid;
+use crate::last_chorus::LiftAllowed;
 use crate::pre_chorus_tune::PreChorusStyle;
 use crate::riff::RiffStyle;
-use crate::shares::Shares;
+use crate::shares::WeightedChoices;
 use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
 use crate::swing::Swing;
-use crate::verse_tune::Thread;
+use crate::verse_tune::HookBorrowing;
 
 /// The eighth notes of a bar in four, the grid of a drum bar and of every one-bar way of playing.
 pub const EIGHTHS_IN_A_BAR: usize = 8;
@@ -36,7 +36,7 @@ pub type ChordLoop = &'static [Numeral];
 
 /// The slowest and fastest tempos of a style, in beats a minute. Each subgenre's band is judgment, most read from the
 /// retired templates, as each subgenre's file says, until a trait test holds it.
-pub struct TempoBand {
+pub struct TempoLimits {
     pub slowest: i64,
     pub fastest: i64,
 }
@@ -44,56 +44,56 @@ pub struct TempoBand {
 /// The chords of each kind of section in one scale: the loops each draws from, and the chord a section ends on to
 /// lead into a chorus that starts at home.
 pub struct ScaleHarmony {
-    pub scale: KeyScale,
-    pub verse: Shares<ChordLoop>,
-    pub pre_chorus: Shares<ChordLoop>,
-    pub chorus: Shares<ChordLoop>,
-    pub bridge: Shares<ChordLoop>,
-    pub approach: Numeral,
+    pub(crate) scale: KeyScale,
+    pub verse: WeightedChoices<ChordLoop>,
+    pub pre_chorus: WeightedChoices<ChordLoop>,
+    pub chorus: WeightedChoices<ChordLoop>,
+    pub bridge: WeightedChoices<ChordLoop>,
+    pub(crate) approach: Numeral,
 }
 
 /// One subgenre's presets.
 pub struct Subgenre {
     pub genre: &'static str,
     pub name: &'static str,
-    pub tempo: TempoBand,
-    pub keys: Shares<&'static str>,
+    pub tempo: TempoLimits,
+    pub keys: WeightedChoices<&'static str>,
     /// The scales the style's songs are in, each with its chords, shared by how often each is used.
-    pub harmony: Shares<ScaleHarmony>,
+    pub harmony: WeightedChoices<ScaleHarmony>,
     /// The kinds of song the style's songs are, shared by how often each is (WIZ-59.51).
-    pub kinds: Shares<SongKind>,
+    pub kinds: WeightedChoices<SongKind>,
     /// The writer of the style's choruses, and the plans of their lines, shared by how often each is used.
     pub chorus_writer: ChorusWriter,
-    pub chorus_plans: Shares<LinePlan>,
+    pub chorus_plans: WeightedChoices<LinePlan>,
     /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
-    pub refrain_plans: Shares<LinePlan>,
+    pub(crate) refrain_plans: WeightedChoices<LinePlan>,
     /// The plans of the style's verses written against a chorus, and the one thread a verse borrows from the hook.
-    pub verse_plans: Shares<LinePlan>,
-    pub thread: Thread,
+    pub(crate) verse_plans: WeightedChoices<LinePlan>,
+    pub(crate) thread: HookBorrowing,
     /// How the style writes a pre-chorus's tune, where its songs have one.
-    pub pre_chorus_tune: Option<&'static PreChorusStyle>,
+    pub(crate) pre_chorus_tune: Option<&'static PreChorusStyle>,
     /// How strongly the style's chorus stands apart from its verse, and how often a pre-chorus comes before it.
     pub contrast: ContrastStrengths,
     pub pre_chorus_share: PreChorusShare,
     /// The grid its band and drums play on.
-    pub grid: Grid,
+    pub(crate) grid: RhythmGrid,
     /// Whether its songs may rise a whole step for the last chorus.
-    pub key_change: KeyChange,
+    pub(crate) key_change: LiftAllowed,
     /// How much its songs swing.
-    pub swing: Swing,
+    pub(crate) swing: Swing,
     /// How its lead solos.
     pub solo: SoloStyle,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
-    pub twelve_bar_forms: Shares<TwelveBarForm>,
+    pub twelve_bar_forms: WeightedChoices<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).
-    pub riff: Option<RiffStyle>,
-    pub forms: Shares<Form>,
-    pub energy: PartEnergy,
-    pub arcs: Shares<Arc>,
+    pub(crate) riff: Option<RiffStyle>,
+    pub forms: WeightedChoices<Form>,
+    pub(crate) energy: SectionEnergy,
+    pub arcs: WeightedChoices<Arc>,
     pub drums: DrumStyle,
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
     /// the bass (SW11).
-    pub players: &'static [PlayerStyle],
+    pub players: &'static [MemberStyle],
     /// The General MIDI sound that plays the tune, counted from 1.
     pub tune_sound: i64,
 }
@@ -109,7 +109,7 @@ impl Subgenre {
     }
 
     /// The commonest arc of the style.
-    pub fn usual_arc(&self) -> Arc {
+    pub(crate) fn usual_arc(&self) -> Arc {
         self.arcs
             .entries()
             .iter()

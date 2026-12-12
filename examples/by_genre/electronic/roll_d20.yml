@@ -55,7 +55,7 @@ scales:
 patterns:
   - name: timpani dance
     steps: 16
-    drum: true
+    track_type: drum
     group: timpani
     step_size: 1/16
     degree: [A, ~, ~, ~, ~, ~, A, ~, A, ~, ~, ~, ~, ~, ~, ~]
@@ -63,7 +63,7 @@ patterns:
     velocity: [84, ~, ~, ~, ~, ~, 84, ~, 84, ~, ~, ~, ~, ~, ~, ~]
   - name: tamb
     steps: 16
-    drum: true
+    track_type: drum
     group: tamb
     step_size: 1/16
     degree: [~, ~, F, ~, F, ~, ~, ~, F, ~, F, ~, F, ~, F, ~]
@@ -72,7 +72,7 @@ patterns:
     velocity: [~, ~, 58, ~, 62, ~, ~, ~, 65, ~, 58, ~, 62, ~, 58, ~]
   - name: march low
     steps: 16
-    drum: true
+    track_type: drum
     group: timpani
     step_size: 1/16
     degree: [A, ~, ~, ~, A, ~, ~, ~, A, ~, ~, ~, A, ~, A, ~]
@@ -80,7 +80,7 @@ patterns:
     velocity: [96, ~, ~, ~, 96, ~, ~, ~, 96, ~, ~, ~, 96, ~, 96, ~]
   - name: march snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, D, ~, ~, ~, ~, D, ~, D, D]
@@ -88,7 +88,7 @@ patterns:
     velocity: [~, ~, ~, ~, 66, ~, ~, 66, ~, ~, ~, ~, 66, ~, 66, 66]
   - name: battle
     steps: 16
-    drum: true
+    track_type: drum
     group: timpani
     step_size: 1/16
     degree: [A, ~, A, A, A, ~, A, ~, A, ~, A, A, A, ~, A, A]
@@ -96,7 +96,7 @@ patterns:
     velocity: [108, ~, 108, 108, 108, ~, 108, ~, 108, ~, 108, 108, 108, ~, 108, 108]
   - name: battle high
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -104,7 +104,7 @@ patterns:
     velocity: [~, ~, ~, ~, 100, ~, ~, ~, ~, ~, ~, ~, 100, ~, ~, ~]
   - name: battle crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -284,19 +284,19 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: timpani, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: tamb, drum: true, instrument: { kind: other_track, track: timpani } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: timpani } }
-      - { name: toms, drum: true, instrument: { kind: other_track, track: timpani } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: timpani } }
-      - { name: organ, instrument: { kind: built_in, sound: { engine: basic, volume: 28, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: sine }, { waveform: square, level: 30 }] }, envelopes: [{ type: asr, attack: 5, release: 150 }], filter: { type: none } } } }
-      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53, sound: { effects: [{ effect: reverb1, reverb1_program: large_hall, mix: 20 }] } } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: harpsichord, instrument: { device: "*FluidSynth", gm_sound: 7 } }
-      - { name: recorder, instrument: { device: "*FluidSynth", gm_sound: 75 } }
-      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
-      - { name: horn, instrument: { device: "*FluidSynth", gm_sound: 61 } }
-      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 15 } }
+      - { name: timpani, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: timpani } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: timpani } }
+      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: timpani } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: timpani } }
+      - { name: organ, instrument: { sound_engine: built_in, sound: { volume: 28, voices: 4, oscillators: { type: basic, oscillators: [{ waveform: sine }, { waveform: square, level: 30 }] }, envelopes: [{ type: asr, attack: 5, release: 150 }], filter: { type: none } } } }
+      - { name: choir, instrument: { sound_engine: fluidsynth, gm_sound: 53, sound: { effects: [{ effect: reverb1, reverb1_program: large_hall, mix: 20 }] } } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
+      - { name: recorder, instrument: { sound_engine: fluidsynth, gm_sound: 75 } }
+      - { name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
+      - { name: horn, instrument: { sound_engine: fluidsynth, gm_sound: 61 } }
+      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
 
     scenes:
       - name: prologue

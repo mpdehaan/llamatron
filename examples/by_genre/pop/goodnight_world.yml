@@ -54,7 +54,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -62,7 +62,7 @@ patterns:
     velocity: [116, ~, ~, ~, 116, ~, ~, ~, 116, ~, ~, ~, 116, ~, ~, ~]
   - name: clap
     steps: 16
-    drum: true
+    track_type: drum
     group: clap
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -71,7 +71,7 @@ patterns:
     velocity: [~, ~, ~, ~, 108, ~, ~, ~, ~, ~, ~, ~, 108, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -172,16 +172,16 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: riff, instrument: { device: "*FluidSynth", gm_sound: 81 } }
-      - { name: riff high, instrument: { device: "*FluidSynth", gm_sound: 51 } }
-      - { name: pad, instrument: { kind: other_track, track: riff high } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: solo, instrument: { device: "*FluidSynth", gm_sound: 82 } }
-      - { name: choir, instrument: { device: "*FluidSynth", gm_sound: 53 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { name: riff high, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
+      - { name: pad, instrument: { sound_engine: other_track, track: riff high } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: solo, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { name: choir, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
 
     scenes:
       - name: intro

@@ -10,7 +10,7 @@ pub struct Size {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Area {
+pub struct WidgetArea {
     pub left: usize,
     pub top: usize,
     pub size: Size,

@@ -10,7 +10,7 @@ use std::vec::IntoIter;
 
 use llamatron_strings::cli;
 
-use crate::main::launch::Launch;
+use crate::main::launch::StartupOptions;
 use crate::playback::exporting::EXPORT_KINDS;
 use crate::prelude::*;
 use crate::visualizers::ported_modes;
@@ -59,7 +59,7 @@ const OPTION_SEPARATOR: &str = ", ";
 /// What llamatron prints and quits on instead of opening: the MIDI output ports, the visualizers, the routes of a
 /// recording's take, or the sound outputs it can play to.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Listing {
+pub enum PrintRequest {
     MidiPorts,
     Visualizers,
     Routes,
@@ -75,8 +75,8 @@ pub struct CommandLine {
     pub out: Option<PathBuf>,
     pub replace: bool,
     pub template: Option<PathBuf>,
-    pub launch: Launch,
-    pub listing: Option<Listing>,
+    pub launch: StartupOptions,
+    pub listing: Option<PrintRequest>,
 }
 
 /// The words of the command line still to read.
@@ -122,10 +122,10 @@ impl CommandLine {
             MIDI_PORT => self.launch.midi_port = value_after(words),
             TRACK_ASSIGN => self.launch.track_assign = value_after(words),
             SOUND_OUTPUT => self.launch.sound_output = value_after(words),
-            LIST_ROUTES => self.listing = Some(Listing::Routes),
-            LIST_MIDI_PORTS => self.listing = Some(Listing::MidiPorts),
-            LIST_VISUALIZERS => self.listing = Some(Listing::Visualizers),
-            LIST_AUDIO_OUTPUTS => self.listing = Some(Listing::AudioOutputs),
+            LIST_ROUTES => self.listing = Some(PrintRequest::Routes),
+            LIST_MIDI_PORTS => self.listing = Some(PrintRequest::MidiPorts),
+            LIST_VISUALIZERS => self.listing = Some(PrintRequest::Visualizers),
+            LIST_AUDIO_OUTPUTS => self.listing = Some(PrintRequest::AudioOutputs),
             _ => return Err(named(cli::ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())])),
         }
         Ok(())
@@ -148,7 +148,7 @@ impl CommandLine {
                 &[(fill::OPTIONS, exporting.as_str().into())],
             ));
         }
-        let needs_set = self.launch.opens_arrange() || self.listing == Some(Listing::Routes);
+        let needs_set = self.launch.opens_arrange() || self.listing == Some(PrintRequest::Routes);
         if needs_set && self.set.is_none() {
             return Err(cli::ERR_CLI_LAUNCH_NEEDS_SET.to_string());
         }

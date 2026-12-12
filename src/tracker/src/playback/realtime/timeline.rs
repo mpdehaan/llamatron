@@ -10,7 +10,7 @@
 use llamatron_backend::constants::wire::{self, TEMPO_PART};
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::grid::{Grid, GridRow};
+use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
@@ -20,13 +20,13 @@ use crate::playback::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
-pub const NOTE_ON: i64 = llamatron_midi::NOTE_ON as i64;
-pub const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
+pub(crate) const NOTE_ON: i64 = llamatron_midi::NOTE_ON as i64;
+pub(crate) const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
 pub const CONTROL_CHANGE: i64 = llamatron_midi::CONTROL_CHANGE as i64;
-pub const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
+pub(crate) const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
 /// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
 /// in two parts, and playback starting from silence and stopping, in the numbers the timeline reckons in.
-pub const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
+pub(crate) const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
 pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
 pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
 pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
@@ -35,7 +35,7 @@ const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 const MOST_TEMPO_TENTHS: i64 = TEMPO_PART * TEMPO_PART - 1;
 
 /// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
-pub fn tempo_parts(tempo: f64) -> (i64, i64) {
+pub(crate) fn tempo_parts(tempo: f64) -> (i64, i64) {
     let tenths = ((tempo * TEMPO_TENTHS).round() as i64).clamp(0, MOST_TEMPO_TENTHS);
     (tenths / TEMPO_PART, tenths % TEMPO_PART)
 }
@@ -46,7 +46,7 @@ const NO_VELOCITY: i64 = wire::NO_VELOCITY as i64;
 /// value to send first or None, whether keyswitch notes go this way, the built-in sound that plays the track or None for
 /// MIDI, and how many seconds earlier its events are sent, for a device slow to sound.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Route {
+pub struct TrackOutput {
     pub port: String,
     pub channel: i64,
     pub program: Option<i64>,
@@ -67,7 +67,7 @@ pub struct ClipTag {
 /// One event of the timeline: when, in whole notes from the song's start and in seconds, where, what and whose, and
 /// whether it is a keyswitch's.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Playing {
+pub struct TimelineEvent {
     pub whole: Rational,
     pub seconds: f64,
     pub port: String,
@@ -79,7 +79,7 @@ pub struct Playing {
     pub switch: bool,
 }
 
-impl Playing {
+impl TimelineEvent {
     /// What the timeline is ordered by: time, with note offs and program changes first at an instant.
     fn sort_key(&self) -> (Rational, u8) {
         let first = self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE;
@@ -88,13 +88,16 @@ impl Playing {
 }
 
 /// A row's clock, from its tempo and the changes inside it.
-pub fn clock_of(grid: &Grid, row: &GridRow) -> RowClock {
+pub(crate) fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
     RowClock::new(&tempos_in(grid, row))
 }
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
 /// or a muted one is left out.
-pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Playing>> {
+pub fn song_timeline(
+    grid: &ExportedSong,
+    routes: &[(String, TrackOutput)],
+) -> Rendered<Vec<TimelineEvent>> {
     let starts = row_starts(grid)?;
     let mut events = Vec::new();
     let mut scene_seconds = 0.0;
@@ -120,28 +123,28 @@ pub fn song_timeline(grid: &Grid, routes: &[(String, Route)]) -> Rendered<Vec<Pl
         }
         scene_seconds += clock.seconds_at_exact(row.length()?);
     }
-    events.sort_by_key(Playing::sort_key);
+    events.sort_by_key(TimelineEvent::sort_key);
     Ok(events)
 }
 
 /// Where a clip's scene stands: its start in whole notes and in seconds, and the clock its row keeps.
-pub struct ScenePlace<'a> {
-    pub start: Rational,
-    pub seconds: f64,
-    pub clock: &'a RowClock,
+pub(crate) struct ScenePlace<'a> {
+    pub(crate) start: Rational,
+    pub(crate) seconds: f64,
+    pub(crate) clock: &'a RowClock,
 }
 
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
-pub fn clip_timeline(
+pub(crate) fn clip_timeline(
     clip: &FinishedClip,
-    route: &Route,
+    route: &TrackOutput,
     tag: &ClipTag,
     scene: &ScenePlace<'_>,
-) -> Rendered<Vec<Playing>> {
+) -> Rendered<Vec<TimelineEvent>> {
     let ScenePlace { start: scene_start, seconds: scene_seconds, clock } = *scene;
     let sent_from = scene_seconds - route.early;
-    let at = |time: Rational, kind: i64, number: i64, value: i64| Playing {
+    let at = |time: Rational, kind: i64, number: i64, value: i64| TimelineEvent {
         whole: scene_start + time,
         seconds: sent_from + clock.seconds_at_exact(time),
         port: route.port.clone(),
@@ -177,11 +180,11 @@ pub fn clip_timeline(
     // before the notes they change at the same instant.
     if route.keyswitches {
         for switch in keyswitch_events(clip, clip_length) {
-            events.push(Playing {
+            events.push(TimelineEvent {
                 switch: true,
                 ..at(switch.start, NOTE_ON, switch.midi_number, switch.velocity)
             });
-            events.push(Playing {
+            events.push(TimelineEvent {
                 switch: true,
                 ..at(switch.end, NOTE_OFF, switch.midi_number, NO_VELOCITY)
             });

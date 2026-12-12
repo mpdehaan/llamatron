@@ -4,7 +4,7 @@
 //! A kit pattern as a person hears it: the hits of a step sound together, each with its own velocity, accent and chance,
 //! and a saved set has every hit of the set it was saved from.
 
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
@@ -17,7 +17,6 @@ use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
 
 const A_KIT_PATTERN: &str = "playing/a_kit_pattern.yml";
-const SEED: i64 = 7;
 /// The step of the snare's hit, counted from 0, and the velocity its accent makes of it.
 const SNARE_STEP: i128 = 2;
 const KICK_VELOCITY: i64 = 100;
@@ -27,7 +26,8 @@ const ACCENTED_SNARE_VELOCITY: i64 = 90;
 /// Every note a set's MIDI file holds, by its start, its pitch and its velocity, in that order.
 fn exported_notes(setlist: &Setlist) -> Vec<(Rational, i64, i64)> {
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(setlist, song, Some(SEED)).render().expect("the song renders");
+    let grid =
+        SongRealizer::new(setlist, song, Some(TEST_SEED)).render().expect("the song renders");
     let (_, bytes) = song_file(&grid, spec::SONG, SongFileKind::Plain).expect("the file writes");
     let contents = read_midi(&bytes).expect("the file reads back");
     let mut notes = Vec::new();

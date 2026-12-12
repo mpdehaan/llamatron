@@ -10,7 +10,7 @@ use std::io::Read;
 
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::{RenderError, Rendered};
-use llamatron_engine::realizer::grid::{Grid, GridColumn, GridRow};
+use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong, ExportedTrack};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
@@ -126,7 +126,7 @@ fn live_time_signature(signature: &TimeSignature) -> i64 {
 }
 
 /// A song's grid as a Live set's XML, from a template saved by Live 12.
-pub fn live_set(grid: &Grid, template: &[u8]) -> Rendered<Vec<u8>> {
+pub fn live_set(grid: &ExportedSong, template: &[u8]) -> Rendered<Vec<u8>> {
     if grid.rows.is_empty() || grid.columns.is_empty() {
         return refused(errors::ERR_LIVE_SET_NEEDS_SCENES_AND_TRACKS);
     }
@@ -173,7 +173,7 @@ pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
 }
 
 /// A scene's tempo as Live writes it: its own, or the song's where it has none.
-fn scene_tempo(grid: &Grid, row: &GridRow) -> String {
+fn scene_tempo(grid: &ExportedSong, row: &ExportedScene) -> String {
     match row.tempo {
         Some(tempo) => scene_tempo_text(tempo),
         None => song_tempo_text(grid.tempo),
@@ -181,7 +181,7 @@ fn scene_tempo(grid: &Grid, row: &GridRow) -> String {
 }
 
 /// A scene's tempos, each with when it starts inside the scene: its own at its start, then each change.
-fn tempos_in(grid: &Grid, row: &GridRow) -> Vec<(Rational, String)> {
+fn tempos_in(grid: &ExportedSong, row: &ExportedScene) -> Vec<(Rational, String)> {
     let mut tempos = vec![(Rational::ZERO, scene_tempo(grid, row))];
     tempos.extend(row.tempo_changes.iter().map(|(time, tempo)| (*time, scene_tempo_text(*tempo))));
     tempos
@@ -219,7 +219,7 @@ fn envelope_events<'e>(
 }
 
 /// The set's tempo, and, where a scene has a tempo of its own, the tempo's automation in Arrangement View.
-fn set_tempo(grid: &Grid, live_set: &mut Element, starts: &[Rational]) -> Rendered<()> {
+fn set_tempo(grid: &ExportedSong, live_set: &mut Element, starts: &[Rational]) -> Rendered<()> {
     let Some(main_track) = live_set.find_mut(live_xml::MAIN_TRACK) else {
         return lacking(live_xml::MAIN_TRACK);
     };
@@ -251,7 +251,7 @@ fn set_tempo(grid: &Grid, live_set: &mut Element, starts: &[Rational]) -> Render
 }
 
 /// The set's time signature, and its automation's points.
-fn set_time_signature(grid: &Grid, live_set: &mut Element) -> Rendered<()> {
+fn set_time_signature(grid: &ExportedSong, live_set: &mut Element) -> Rendered<()> {
     let Some(main_track) = live_set.find_mut(live_xml::MAIN_TRACK) else {
         return lacking(live_xml::MAIN_TRACK);
     };
@@ -267,7 +267,7 @@ fn set_time_signature(grid: &Grid, live_set: &mut Element) -> Rendered<()> {
 }
 
 /// The set's scenes, the template's first copied for each scene of the song, with its name and tempo.
-fn build_scenes(grid: &Grid, live_set: &mut Element) -> Rendered<()> {
+fn build_scenes(grid: &ExportedSong, live_set: &mut Element) -> Rendered<()> {
     let Some(scenes) = live_set.find_mut(live_xml::SCENES) else {
         return lacking(live_xml::SCENES);
     };
@@ -407,7 +407,7 @@ fn fill_clips(
 /// The set's tracks: the template's first MIDI track copied for each track of the song, with its clips, then the
 /// template's return tracks.
 fn build_tracks(
-    grid: &Grid,
+    grid: &ExportedSong,
     live_set: &mut Element,
     next_shared_id: &mut i64,
     starts: &[Rational],
@@ -462,7 +462,7 @@ fn first_free_id(tracks: &[Element]) -> i64 {
 
 /// A track's names: the one it shows, the song's track's name or a numbered one for a track with no name, and the
 /// one a person gave it.
-fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Rendered<()> {
+fn name_track(track: &mut Element, column: &ExportedTrack, number: usize) -> Rendered<()> {
     let shown = if column.name.is_empty() {
         named(
             crate::constants::name_templates::LIVE_UNNAMED_TRACK,
@@ -476,14 +476,14 @@ fn name_track(track: &mut Element, column: &GridColumn, number: usize) -> Render
 }
 
 /// The clip a track plays in each scene, or None where it plays none.
-fn clips_of<'g>(grid: &'g Grid, track: &str) -> Vec<Option<&'g FinishedClip>> {
+fn clips_of<'g>(grid: &'g ExportedSong, track: &str) -> Vec<Option<&'g FinishedClip>> {
     grid.rows.iter().map(|row| row.clip_of(track)).collect()
 }
 
 /// What every clip of one track is made from: the song's grid, the template's clip, the track's color and its CC
 /// lanes.
 struct ClipTemplate<'t> {
-    grid: &'t Grid,
+    grid: &'t ExportedSong,
     prototype: &'t Element,
     color: &'t str,
     controllers: &'t [Controller],
@@ -518,7 +518,7 @@ fn build_clip(
     };
     // A plugin in Live needs the keyswitch notes in the clip, beside the notes they change.
     let switches = keyswitch_events(clip, length);
-    let key_notes = switches.iter().chain(&notes).map(|note| KeyNote {
+    let key_notes = switches.iter().chain(&notes).map(|note| LiveNote {
         start: note.start,
         end: note.end,
         pitch: note.midi_number,
@@ -590,7 +590,7 @@ fn set_clip_time_signature(element: &mut Element, signature: &TimeSignature) -> 
 /// A note as a Live clip holds it. The fields' order is the order the notes are sorted in: by start, then end, pitch
 /// and velocity.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-struct KeyNote {
+struct LiveNote {
     start: Rational,
     end: Rational,
     pitch: i64,
@@ -598,7 +598,7 @@ struct KeyNote {
 }
 
 /// A clip's notes, in a key track for each pitch, lowest first, each note numbered in the order written.
-fn write_notes(element: &mut Element, mut notes: Vec<KeyNote>) -> Rendered<()> {
+fn write_notes(element: &mut Element, mut notes: Vec<LiveNote>) -> Rendered<()> {
     notes.sort();
     let mut pitches: Vec<i64> = notes.iter().map(|note| note.pitch).collect();
     pitches.sort();

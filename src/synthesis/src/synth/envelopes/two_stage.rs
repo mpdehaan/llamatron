@@ -7,36 +7,36 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::seconds;
 
-use crate::settings::part_heading;
-use crate::synth::envelopes::adsr::{compiled, Shape, Stages};
-use crate::synth::envelopes::{envelope_layout, EnvelopePart, ATTACK, ATTACK_CURVE, RELEASE};
+use crate::registry::part_heading;
+use crate::synth::envelopes::adsr::{compiled, EnvelopeStages, Stages};
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 
 /// What makes a two-stage envelope the AR or the ASR: its type's name, and how it shapes its note.
-pub trait TwoStageKind: Clone + std::fmt::Debug + PartialEq + 'static {
+pub(crate) trait TwoStageKind: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
-    const SHAPE: Shape;
+    const SHAPE: EnvelopeStages;
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct TwoStageEnvelope<K: TwoStageKind> {
+pub(crate) struct TwoStageEnvelope<K: TwoStageKind> {
     settings: Settings,
     kind: PhantomData<K>,
 }
 
 impl<K: TwoStageKind> TwoStageEnvelope<K> {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         let attack = seconds(self.get(&ATTACK));
         let (curve, release) = (self.get(&ATTACK_CURVE) as f64, seconds(self.get(&RELEASE)));
         compiled(Stages::two(attack, curve, release), K::SHAPE)
     }
 }
 
-impl<K: TwoStageKind> Described for TwoStageEnvelope<K> {
+impl<K: TwoStageKind> HasSettings for TwoStageEnvelope<K> {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -44,13 +44,19 @@ impl<K: TwoStageKind> Described for TwoStageEnvelope<K> {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl<K: TwoStageKind> HasLayout for TwoStageEnvelope<K> {
     fn of(settings: Settings) -> TwoStageEnvelope<K> {
         TwoStageEnvelope { settings, kind: PhantomData }
     }
 
-    fn layout() -> Layout<TwoStageEnvelope<K>> {
-        envelope_layout(vec![Entry::of(&ATTACK), Entry::of(&ATTACK_CURVE), Entry::of(&RELEASE)])
+    fn layout() -> ObjectLayout<TwoStageEnvelope<K>> {
+        envelope_layout(vec![
+            ObjectSetting::of(&ATTACK),
+            ObjectSetting::of(&ATTACK_CURVE),
+            ObjectSetting::of(&RELEASE),
+        ])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {
@@ -71,15 +77,12 @@ mod tests {
     fn an_ar_falls_after_its_attack_and_an_asr_holds_full() {
         let (attack, release, sustain) = (10, 100, 30);
         let shaped = |kind: &str| {
-            compiled(
-                &spec(&[
-                    (spec::TYPE, Data::text(kind)),
-                    (spec::ATTACK, Data::whole(attack)),
-                    (spec::RELEASE, Data::whole(release)),
-                    (spec::SUSTAIN, Data::whole(sustain)),
-                ]),
-                0.0,
-            )
+            compiled(&spec(&[
+                (spec::TYPE, Data::text(kind)),
+                (spec::ATTACK, Data::whole(attack)),
+                (spec::RELEASE, Data::whole(release)),
+                (spec::SUSTAIN, Data::whole(sustain)),
+            ]))
         };
         let (ar_levels, ar_done) = play(&shaped(spec::AR), None, 1.0);
         let peak = ar_levels.iter().cloned().fold(0.0_f64, f64::max);

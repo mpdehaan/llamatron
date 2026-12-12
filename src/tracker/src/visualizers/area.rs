@@ -8,8 +8,7 @@
 use std::cell::RefCell;
 
 use crate::prelude::*;
-use crate::visualizers::showing::Showing;
-use crate::widgets::geometry::Size;
+use crate::visualizers::showing::RunningVisualizer;
 use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::overlay;
 use crate::widgets::Widget;
@@ -18,17 +17,13 @@ use crate::widgets::Widget;
 const NAME_ROWS_UP: usize = 2;
 
 /// A visualizer over an area of a page: what it hears from, the visualizer showing, if one is, and the area's height.
-pub struct VisualizerArea<'a> {
-    pub app: &'a App,
-    pub showing: &'a RefCell<Option<Showing>>,
-    pub height: usize,
+pub(crate) struct VisualizerArea<'a> {
+    pub(crate) app: &'a App,
+    pub(crate) showing: &'a RefCell<Option<RunningVisualizer>>,
+    pub(crate) height: usize,
 }
 
 impl Widget for VisualizerArea<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.height }
-    }
-
     /// The frame's lines, the mode's name laid over them while it shows; none where no visualizer shows.
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         let mut held = self.showing.borrow_mut();
@@ -72,9 +67,8 @@ mod tests {
         let area = VisualizerArea { app: &tracker.app, showing: &showing, height };
         assert!(area.draw(width, &mut Map::default()).is_empty());
         for option in ported_modes() {
-            *showing.borrow_mut() = Showing::of(option, &[]);
+            *showing.borrow_mut() = RunningVisualizer::of(option, &[]);
             let lines = area.draw(width, &mut Map::default());
-            assert_eq!(area.measure(width), Size { width, height });
             assert_eq!(lines.len(), height, "{option}");
             let mode = made(option, &[]).expect("every ported mode is made");
             let name = mode.shown_name();

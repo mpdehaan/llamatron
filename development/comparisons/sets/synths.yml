@@ -8,18 +8,18 @@ songs:
     tempo: 120
 
     tracks:
-      - { name: basic, instrument: { kind: built_in, role: normal, sound: { engine: basic } } }
-      - { name: sid, instrument: { kind: built_in, role: normal, sound: { engine: sid } } }
-      - { name: pocket, instrument: { kind: built_in, role: normal, sound: { engine: pocket } } }
-      - { name: oh3, instrument: { kind: built_in, role: normal, sound: { engine: oh3 } } }
-      - { name: asheville, instrument: { kind: built_in, role: normal, sound: { engine: asheville } } }
-      - { name: lead, instrument: { kind: built_in, role: normal, sound: { engine: basic, volume: 60, voices: 4, glide: 40, oscillators: { type: basic, oscillators: [{ waveform: saw, detune: -7 }, { waveform: pulse, detune: 7, level: 80 }, { waveform: sine, level: 50 }] }, envelopes: [{ type: adsr, attack: 5, decay: 300, sustain: 60, release: 200 }, { type: vactrol }, { type: ar, attack: 0, release: 80 }], filter: { type: ladder, cutoff: 1200, resonance: 40, env_amount: 50, key_track: 50 }, lfos: [{ "on": true, shape: triangle, speed: medium, rate_percent: 77, restart: each_note }, { "on": true, shape: sample_and_hold, speed: high, rate_percent: 80, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 2 }, { source: lfo2, via: cc1, destination: cutoff, amount: 30 }, { source: env3, via: none, destination: pulse_width, amount: 25 }], effects: [{ effect: drive, curve: warm, amount: 40, mix: 70 }, { effect: bitcrush, bits: 10, rate: 16000, mix: 40 }] } } }
-      - { name: power cart, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: power_cart } } } }
-      - { name: ultrasawrus, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: ultrasawrus } } } }
-      - { name: glitch computer, instrument: { kind: built_in, role: normal, sound: { engine: basic, oscillators: { type: glitch_computer } } } }
-      - { name: drum, instrument: { kind: built_in, role: percussion, sound: { engine: drum } } }
-      - { name: glitch drum, instrument: { kind: built_in, role: percussion, sound: { engine: drum, oscillators: { type: glitch_drum } } } }
-      - { name: kit, kit: true, instrument: { kind: built_in, role: percussion, sound: { engine: kit } } }
+      - { name: basic, instrument: { sound_engine: built_in } }
+      - { name: sid, instrument: { sound_engine: built_in, sound: { filter_sharing: shared, oscillators: { type: sid }, envelopes: [{ type: sid_adsr }, { type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10 }], filter: { type: none } } } }
+      - { name: pocket, instrument: { sound_engine: built_in, sound: { filter_sharing: shared, oscillators: { type: pocket }, envelopes: [{ type: chip_steps }, { type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10 }], filter: { type: none } } } }
+      - { name: oh3, instrument: { sound_engine: built_in, sound: { glide: 60, oscillators: { type: oh3, acid_wave: saw }, envelopes: [{ type: acid_gate }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }], filter: { type: diode, cutoff: 400, resonance: 70, env_amount: 45, key_track: 0, drive: 0 }, effects: [{ effect: drive, curve: soft, amount: 8 }] } } }
+      - { name: asheville, instrument: { sound_engine: built_in, sound: { oscillators: { type: asheville }, envelopes: [{ type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200 }, { type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300 }, { type: none }], filter: { type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10 }, amp: { type: transistor } } } }
+      - { name: lead, instrument: { sound_engine: built_in, sound: { volume: 60, voices: 4, glide: 40, oscillators: { type: basic, oscillators: [{ waveform: saw, detune: -7 }, { waveform: pulse, detune: 7, level: 80 }, { waveform: sine, level: 50 }] }, envelopes: [{ type: adsr, attack: 5, decay: 300, sustain: 60, release: 200 }, { type: vactrol }, { type: ar, attack: 0, release: 80 }], filter: { type: ladder, cutoff: 1200, resonance: 40, env_amount: 50, key_track: 50 }, lfos: [{ "on": true, shape: triangle, speed: medium, rate_percent: 77, restart: each_note }, { "on": true, shape: sample_and_hold, speed: high, rate_percent: 80, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 2 }, { source: lfo2, via: cc1, destination: cutoff, amount: 30 }, { source: env3, via: none, destination: pulse_width, amount: 25 }], effects: [{ effect: drive, curve: warm, amount: 40, mix: 70 }, { effect: bitcrush, bits: 10, rate: 16000, mix: 40 }] } } }
+      - { name: power cart, instrument: { sound_engine: built_in, sound: { oscillators: { type: power_cart } } } }
+      - { name: ultrasawrus, instrument: { sound_engine: built_in, sound: { oscillators: { type: ultrasawrus } } } }
+      - { name: glitch computer, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_computer } } } }
+      - { name: drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } } }
+      - { name: glitch drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_drum } } } }
+      - { name: kit, track_type: kit, instrument: { sound_engine: built_in, sound: { oscillators: { type: kit } } } }
 
     scenes:
       - name: scene-1

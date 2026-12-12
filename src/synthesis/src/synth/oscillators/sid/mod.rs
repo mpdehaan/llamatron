@@ -3,44 +3,76 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! SID: the home computer chip's voice, its four waves, ring modulation and sync, and an arpeggio of its own.
 
-pub mod arpeggio;
-pub mod preset;
-pub mod settings;
+pub(crate) mod arpeggio;
+pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::word::Word;
-use llamatron_strings::marks;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+use llamatron_strings::{marks, synths};
 
-use self::arpeggio::MOST_INTERVAL;
-pub use self::sound::*;
-use super::{text, SidWave, DETUNE, FINE};
+use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
+pub(crate) use self::sound::*;
+use super::{built, offers, tuned, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability};
 use crate::constants::spec;
-use crate::{Control, Layout, Part, Preset, Setting};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
+use crate::{declared, MatrixOffers, Part};
 
-pub static WAVE: Setting = Setting::new(
-    spec::WAVE,
-    text::MSG_WAVE,
-    Control::choice(SidWave::WORDS, &text::MSG_SID_WAVE_NAMES),
-    Preset::Text(spec::PULSE),
-);
-pub static PULSE_WIDTH: Setting = Setting::percent(spec::PULSE_WIDTH, text::MSG_PULSE_WIDTH, 50);
-pub static RING_ON: Setting = Setting::off(spec::RING_ON, text::MSG_RING_ON);
-pub static SYNC_ON: Setting = Setting::off(spec::SYNC_ON, text::MSG_SYNC_ON);
-pub static INTERVAL: Setting = Setting::new(
+/// The pulse's width it starts on, in percent of a cycle: a square; and the half steps its second oscillator starts
+/// from the first: a fifth.
+const STARTING_PULSE_WIDTH: i64 = 50;
+const STARTING_INTERVAL: i64 = 7;
+
+pub(crate) static WAVE: Setting<ChoiceKind<SidWave>> =
+    Setting::new(spec::WAVE, text::MSG_WAVE, ChoiceKind::named(text::MSG_SID_WAVE_NAMES))
+        .defaulting_to(SidWave::Pulse);
+pub(crate) static PULSE_WIDTH: Setting<WholeKind> =
+    declared::percent(spec::PULSE_WIDTH, text::MSG_PULSE_WIDTH, STARTING_PULSE_WIDTH);
+pub(crate) static RING_ON: Setting<FlagKind> =
+    Setting::new(spec::RING_ON, text::MSG_RING_ON, FlagKind);
+pub(crate) static SYNC_ON: Setting<FlagKind> =
+    Setting::new(spec::SYNC_ON, text::MSG_SYNC_ON, FlagKind);
+pub(crate) static INTERVAL: Setting<WholeKind> = declared::bounded(
     spec::INTERVAL,
     text::MSG_INTERVAL,
-    Control::bounded(-MOST_INTERVAL, MOST_INTERVAL, marks::MSG_SEMITONES_SHOWN),
-    Preset::Whole(7),
-);
-pub static ARPEGGIO: Setting =
-    Setting::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, Control::Arpeggio, Preset::List(&[]));
+    (-MOST_INTERVAL, MOST_INTERVAL),
+    marks::MSG_SEMITONES_SHOWN,
+)
+.defaulting_to(STARTING_INTERVAL);
+pub(crate) static ARPEGGIO: Setting<ArpeggioKind> =
+    Setting::new(spec::ARPEGGIO, text::MSG_ARPEGGIO, ArpeggioKind)
+        .short(synths::MSG_ARPEGGIO_LABEL);
 
-pub static SID: Part = Part {
+pub(crate) static SID: Part = Part {
     name: spec::SID,
     shown_name: text::MSG_SID_NAME,
-    settings: &[&WAVE, &PULSE_WIDTH, &RING_ON, &SYNC_ON, &INTERVAL, &ARPEGGIO, &DETUNE, &FINE],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: super::ONE_OSCILLATOR,
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            offers::PULSE_WIDTH,
+            offers::DETUNE,
+            offers::FINE,
+            DestinationOffer::new(spec::INTERVAL, text::MSG_INTERVAL_OFFER, Destination::Interval),
+        ],
+    },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: SID.name,
+    part: &SID,
+    build: built::<settings::SidOscillators>,
+    tuning: tuned::<settings::SidOscillators>,
+    editor: SavedObjectAccess::of::<settings::SidOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };

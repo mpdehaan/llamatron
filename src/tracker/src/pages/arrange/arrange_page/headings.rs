@@ -3,21 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings of Arrange's tracks and scenes.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_strings::shown;
 
-use super::grid_cursor::GridCursor;
+use super::grid_cursor::ArrangeGridCursor;
 use super::{
-    scene_name, ArrangePage, GridDrawing, Place, BAR_LINE, FIRST_DETAIL_LINE,
+    ArrangeColumn, ArrangeGridDrawing, ArrangePage, BAR_LINE, FIRST_DETAIL_LINE,
     FIRST_TRACK_DETAIL_LINE, FRAME_MARGIN, FRAME_SIDES, LINES_UNDER_A_SCENE, LINES_UNDER_A_TRACK,
     MARK_WIDTH, SCENE_BAR_COLUMN, SCENE_DETAIL_WIDTH, SCENE_LABEL_COLUMN, SCENE_LABEL_WIDTH,
     SCENE_WIDTH, SOUNDING_MARK_WIDTH, TRACK_DETAIL_INDENT,
 };
+use crate::fields::settings_target::SceneRef;
 use crate::music::lengths::Lengths;
 use crate::page_core::page::clock;
-use crate::pages::arrange::arrange_page::drawing::DetailsDrawn;
+use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::prelude::*;
 use crate::screen::drawing::fit;
@@ -33,7 +34,7 @@ struct TrackHeading<'a> {
 impl ArrangePage {
     fn scene_label(&self, app: &App, lengths: &Lengths, index: usize) -> String {
         let scene = &app.document.song().scenes()[index];
-        let mut name = scene_name(scene, index);
+        let mut name = SceneRef { index }.name_in(app.document.song());
         if scene.get(&scene::REPEAT) > DEFAULT_REPEAT {
             name.push(' ');
             name.push_str(&shown::repeat_mark(scene.get(&scene::REPEAT)));
@@ -52,11 +53,11 @@ impl ArrangePage {
 
     fn draw_track_heading(
         &self,
-        grid: GridDrawing<'_>,
+        grid: ArrangeGridDrawing<'_>,
         lines: &mut [Vec<Piece>],
         at: TrackHeading<'_>,
     ) {
-        let GridDrawing { app, layout, .. } = grid;
+        let ArrangeGridDrawing { app, layout, .. } = grid;
         let TrackHeading { place, name } = at;
         let count = lines.len();
         let column = self.cell_column(app, layout, place) + FRAME_MARGIN + 1;
@@ -98,7 +99,7 @@ impl ArrangePage {
         let end = count - LINES_UNDER_A_TRACK;
         let shown_tracks = Self::tracks(app);
         let shown = shown_tracks.iter().position(|track| track == name).unwrap_or(0);
-        let drawn = DetailsDrawn {
+        let drawn = DetailsImage {
             details: &layout.track_details[shown],
             column: column + TRACK_DETAIL_INDENT,
             cursor_here: here,
@@ -107,8 +108,8 @@ impl ArrangePage {
         self.draw_details(app, &mut lines[FIRST_TRACK_DETAIL_LINE..end], drawn);
     }
 
-    pub(super) fn draw_header(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>]) {
-        let GridDrawing { app, layout, window: (first, last), .. } = grid;
+    pub(super) fn draw_header(&self, grid: ArrangeGridDrawing<'_>, lines: &mut [Vec<Piece>]) {
+        let ArrangeGridDrawing { app, layout, window: (first, last), .. } = grid;
         let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(grid);
@@ -126,7 +127,7 @@ impl ArrangePage {
             });
         }
         for place in first..last {
-            if let Some(Place::Track(name)) = places.get(place) {
+            if let Some(ArrangeColumn::Track(name)) = places.get(place) {
                 self.draw_track_heading(grid, lines, TrackHeading { place, name });
             } else {
                 lines[1].push(self.add_track_mark(grid, place));
@@ -145,11 +146,11 @@ impl ArrangePage {
 
     pub(super) fn draw_scene_heading(
         &self,
-        grid: GridDrawing<'_>,
+        grid: ArrangeGridDrawing<'_>,
         lines: &mut [Vec<Piece>],
         index: usize,
     ) {
-        let GridDrawing { app, layout, lengths, .. } = grid;
+        let ArrangeGridDrawing { app, layout, lengths, .. } = grid;
         let count = lines.len();
         lines[1].push(Piece::Text {
             column: SCENE_LABEL_COLUMN,
@@ -158,9 +159,9 @@ impl ArrangePage {
         });
         let open = self.is_cell_open(app, &CellPlace::Scene(index));
         if let Some(layout) = layout.filter(|_| open) {
-            let here = self.cursor == GridCursor::on_name_of_scene(index);
+            let here = self.cursor == ArrangeGridCursor::on_name_of_scene(index);
             let end = count - LINES_UNDER_A_SCENE;
-            let drawn = DetailsDrawn {
+            let drawn = DetailsImage {
                 details: &layout.scene_details[index],
                 column: SCENE_BAR_COLUMN,
                 cursor_here: here,

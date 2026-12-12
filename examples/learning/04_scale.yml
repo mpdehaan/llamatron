@@ -113,7 +113,7 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: scale, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: scale, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
 
     scenes:
       - name: D Major / Ionian

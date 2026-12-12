@@ -6,16 +6,16 @@
 
 use llamatron_math::Rational;
 
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 
 /// A position that lasts no longer than a length.
-pub fn cut_position(position: &Sound, length: Rational) -> Sound {
+pub(crate) fn cut_position(position: &Playable, length: Rational) -> Playable {
     if position.place() <= length {
         return position.clone();
     }
     match position {
-        Sound::Chord { notes, .. } => {
-            Sound::chord(notes.iter().map(|note| cut_note(note, length)).collect())
+        Playable::Chord { notes, .. } => {
+            Playable::chord(notes.iter().map(|note| cut_note(note, length)).collect())
         }
         other => other.with_length(Some(length)),
     }
@@ -29,7 +29,7 @@ fn cut_note(note: &NoteSound, length: Rational) -> NoteSound {
 }
 
 /// Positions that last exactly a length, cutting notes off or adding a final rest.
-pub fn fit_to_length(positions: &[Sound], length: Rational) -> Vec<Sound> {
+pub(crate) fn fit_to_length(positions: &[Playable], length: Rational) -> Vec<Playable> {
     let mut result = Vec::new();
     let mut remaining = length;
     for position in positions {
@@ -40,39 +40,39 @@ pub fn fit_to_length(positions: &[Sound], length: Rational) -> Vec<Sound> {
         remaining = remaining - position.place().min(remaining);
     }
     if remaining > Rational::ZERO {
-        result.push(Sound::Rest(remaining));
+        result.push(Playable::Rest(remaining));
     }
     result
 }
 
 /// The part of a position that starts offset into it and lasts length; the whole position is the position itself.
-pub fn piece_of(position: &Sound, offset: Rational, length: Rational) -> Sound {
+pub(crate) fn piece_of(position: &Playable, offset: Rational, length: Rational) -> Playable {
     let own = position.place();
     if offset == Rational::ZERO && own <= length {
         return position.clone();
     }
     match position {
-        Sound::Rest(_) => Sound::Rest(length),
-        Sound::Held { .. } | Sound::Phrase { .. } => match sound_from(position, offset) {
-            None => Sound::Rest(length),
-            Some(Sound::Held { sound, .. }) => {
-                Sound::Held { length: (own - offset).min(length), sound }
+        Playable::Rest(_) => Playable::Rest(length),
+        Playable::Held { .. } | Playable::Phrase { .. } => match sound_from(position, offset) {
+            None => Playable::Rest(length),
+            Some(Playable::Held { sound, .. }) => {
+                Playable::Held { length: (own - offset).min(length), sound }
             }
-            Some(Sound::Phrase { parts, .. }) => {
-                Sound::Phrase { length: (own - offset).min(length), parts }
+            Some(Playable::Phrase { parts, .. }) => {
+                Playable::Phrase { length: (own - offset).min(length), parts }
             }
-            Some(_) => Sound::Rest(length),
+            Some(_) => Playable::Rest(length),
         },
-        Sound::Chord { notes, .. } => {
+        Playable::Chord { notes, .. } => {
             let pieces: Vec<NoteSound> = notes
                 .iter()
                 .filter(|note| offset < note.length.unwrap_or(Rational::ZERO))
                 .map(|note| note_piece(note, offset, length))
                 .collect();
             if pieces.is_empty() {
-                return Sound::Rest(length);
+                return Playable::Rest(length);
             }
-            Sound::chord(pieces)
+            Playable::chord(pieces)
         }
         other => other.with_length(Some((own - offset).min(length))),
     }
@@ -87,9 +87,9 @@ fn note_piece(note: &NoteSound, offset: Rational, length: Rational) -> NoteSound
 }
 
 /// What is left of a held sound or phrase from offset into it, with its length still the held place's, or None if it's over.
-pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
+pub fn sound_from(held: &Playable, offset: Rational) -> Option<Playable> {
     match held {
-        Sound::Held { length, sound } => {
+        Playable::Held { length, sound } => {
             let longest = notes_of(sound)
                 .iter()
                 .map(|note| note.length.unwrap_or(Rational::ZERO))
@@ -99,9 +99,9 @@ pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
             if piece.is_rest() {
                 return None;
             }
-            Some(Sound::Held { length: *length, sound: Box::new(piece) })
+            Some(Playable::Held { length: *length, sound: Box::new(piece) })
         }
-        Sound::Phrase { length, parts } => {
+        Playable::Phrase { length, parts } => {
             let mut kept = Vec::new();
             let mut start = Rational::ZERO;
             for part in parts {
@@ -118,17 +118,17 @@ pub fn sound_from(held: &Sound, offset: Rational) -> Option<Sound> {
             if kept.is_empty() {
                 return None;
             }
-            Some(Sound::Phrase { length: *length, parts: kept })
+            Some(Playable::Phrase { length: *length, parts: kept })
         }
         _ => None,
     }
 }
 
 /// The notes of a note or chord.
-pub fn notes_of(sound: &Sound) -> Vec<NoteSound> {
+pub(crate) fn notes_of(sound: &Playable) -> Vec<NoteSound> {
     match sound {
-        Sound::Note(note) => vec![*note],
-        Sound::Chord { notes, .. } => notes.clone(),
+        Playable::Note(note) => vec![*note],
+        Playable::Chord { notes, .. } => notes.clone(),
         _ => Vec::new(),
     }
 }

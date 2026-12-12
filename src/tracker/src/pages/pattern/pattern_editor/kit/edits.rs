@@ -3,15 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Changes the hits of a kit pattern, plays a voice, and opens the kit's instrument.
 
-use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_strings::{errors, synths};
 
-use crate::dialogs::{typed_integer, Answer, MessageDialog, PromptDialog};
-use crate::document::listened_instrument::ListenedInstrument;
+use crate::dialogs::{IntegerRange, MessageDialog, PromptDialog};
+use crate::document::listened_instrument::ListenInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::pattern_editor::PatternEditor;
@@ -25,7 +25,7 @@ impl PatternEditor {
         let step = self.cursor_step(app);
         change_pattern(app, &self.name, |pattern| {
             let stored = pattern.set_hit(sound, step, hit);
-            stored.map_err(|problem| problem.message)
+            stored.map_err(|problem| problem.refusal.into_message())
         });
     }
 
@@ -44,7 +44,7 @@ impl PatternEditor {
     pub(in crate::pages::pattern::pattern_editor) fn step_hit(
         &mut self,
         app: &mut App,
-        step: Step,
+        step: StepWay,
     ) {
         let Some(hit) = self.hit(app) else { return };
         let lane = self.stepped_lane();
@@ -74,31 +74,21 @@ impl PatternEditor {
         let name = self.name.clone();
         let sound = self.kit_row(app).sound;
         let step = self.cursor_step(app);
-        let then = move |app: &mut App, answer: &Answer| {
-            let Answer::Typed(text) = answer else {
-                return;
-            };
-            let Some(number) = typed_integer(app, text) else {
-                return;
-            };
+        let then = move |app: &mut App, text: &str| {
             let (lowest, highest) = lane.range();
-            if !(lowest..=highest).contains(&number) {
-                let words = [
-                    (fill::ROW, lane.label().as_str().into()),
-                    (fill::LOW, lowest.into()),
-                    (fill::HIGH, highest.into()),
-                ];
-                app.refuse(&named(errors::ERR_ROW_OUT_OF_RANGE, &words));
+            let Some(number) =
+                IntegerRange::of_row(&lane.label(), lowest, highest).typed(app, text)
+            else {
                 return;
-            }
+            };
             change_pattern(app, &name, |pattern| {
                 let changed = lane.with_number(hit, number);
                 let stored = pattern.set_hit(sound, step, Some(changed));
-                stored.map_err(|problem| problem.message)
+                stored.map_err(|problem| problem.refusal.into_message())
             });
         };
         let number = lane.number(hit).to_string();
-        let prompt = PromptDialog::new(lane.title(), &number).then(Box::new(then));
+        let prompt = PromptDialog::new(lane.title(), &number).then(then);
         app.show_dialog(Box::new(prompt));
     }
 
@@ -122,11 +112,11 @@ impl PatternEditor {
     /// The track whose instrument plays the pattern, if the current song has one.
     fn kit_track(&self, app: &App) -> Option<String> {
         let opened = self.opened_track.as_deref();
-        let ListenedInstrument::Held(key) = app.document.listened_instrument(&self.name, opened)
+        let ListenInstrument::Held(key) = app.document.listened_instrument(&self.name, opened)
         else {
             return None;
         };
-        HoldingTrack::of_key(&key).map(|held| held.track.to_string())
+        InstrumentOwner::of_key(&key).map(|held| held.track.to_string())
     }
 
     /// Whether the instrument has a page to open; a preview pattern was opened from it.

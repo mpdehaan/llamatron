@@ -4,19 +4,20 @@
 //! The tracks FluidSynth plays: an instrument whose Engine is Off plays nothing through the device it keeps, and an
 //! import gives FluidSynth as many melodic tracks as it has channels for.
 
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
-use llamatron_importers::import::{ImportChoices, MidiImport};
+use llamatron_importers::import::MidiImport;
 use llamatron_importers::writing::add_imported;
 use llamatron_midi::MELODIC_CHANNELS;
-use llamatron_model::file::constants::file_format::{InstrumentKind, Section};
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::track::Track;
 use llamatron_tests::read_set;
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::transport::routes;
-
-const SEED: i64 = 7;
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";
 const SILENT_TRACK: &str = "silent melody";
 const IMPORTED: &str = "imported song";
@@ -29,12 +30,12 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
     assert!(routes.iter().all(|(track, _)| track != SILENT_TRACK));
 }
 
-/// The kind of the instrument of a copy of a track, copied as Arrange copies it.
-fn copied_kind(document: &mut Document, track: &str) -> String {
-    let copy = document.copy_named(Section::TRACKS, track).expect("the copy");
+/// The Engine of the instrument of a copy of a track, copied as Arrange copies it.
+fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
+    let copy = document.copy_named(SetSectionWords::TRACKS, track).expect("the copy");
     document.silence_past_fluidsynth(&copy);
-    let held = document.song().track(&copy).map(Track::own_instrument);
-    held.expect("an instrument").kind().to_string()
+    let instrument = document.song().track(&copy).map(Track::own_instrument);
+    instrument.expect("an instrument").get(&SOUND_ENGINE)
 }
 
 #[test]
@@ -42,19 +43,20 @@ fn a_copy_of_a_melodic_track_past_the_last_channel_is_off_and_one_of_a_drum_trac
     let mut document = Document::new(read_set(FULL_SET), None);
     let melodic_track = "melody 2";
     let drum_track = "kick drum";
-    assert_eq!(copied_kind(&mut document, melodic_track), InstrumentKind::OFF);
-    assert_eq!(copied_kind(&mut document, drum_track), InstrumentKind::MIDI);
+    assert_eq!(copied_engine(&mut document, melodic_track), SoundEngine::Off);
+    assert_eq!(copied_engine(&mut document, drum_track), SoundEngine::Fluidsynth);
 }
 
 #[test]
 fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it_can_play() {
     let setlist = read_set(FULL_SET);
     let song = setlist.song(spec::SONG).expect("the song");
-    let grid = SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders");
+    let grid =
+        SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders");
     let (_, bytes) =
         song_file(&grid, spec::SONG, SongFileKind::GeneralMidi).expect("the file writes");
     let import = MidiImport::new(&bytes).expect("the file reads back");
-    let imported = import.imported(&setlist, &ImportChoices::named(IMPORTED));
+    let imported = import.imported(&setlist, &import.choices(IMPORTED));
     let silent_tracks = 1;
     assert_eq!(imported.song.silent, silent_tracks);
     let with_song = add_imported(&setlist, &imported.song).expect("the set takes the song");

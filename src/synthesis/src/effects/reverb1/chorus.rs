@@ -4,7 +4,7 @@
 //! The Chorus program: moving taps of the sound, with nothing fed back.
 
 use super::arithmetic::{word_of, Allotment, LowPass, Memory, Region, Triangle, ONE};
-use super::machine_settings::MachineSettings;
+use super::machine_settings::Reverb1Values;
 use super::programs::HALVES;
 
 const VOICES: usize = 4;
@@ -19,26 +19,26 @@ const FARTHEST: usize = 619;
 /// Each voice's level, in thirty-seconds.
 const VOICE_LEVEL: i32 = 12;
 
-struct Side {
+struct ChorusSide {
     region: Region,
     voices: [Triangle; VOICES],
     treble: LowPass,
 }
 
-pub(super) struct Chorus {
+pub(super) struct Reverb1Chorus {
     memory: Memory,
-    sides: [Side; HALVES],
+    sides: [ChorusSide; HALVES],
     pre_delay: usize,
     swing: i32,
 }
 
-impl Chorus {
-    pub(super) fn new(settings: &MachineSettings) -> Chorus {
+impl Reverb1Chorus {
+    pub(super) fn new(settings: &Reverb1Values) -> Reverb1Chorus {
         let mut allotment = Allotment::default();
         let reach = FARTHEST + SWING_SAMPLES;
-        Chorus {
+        Reverb1Chorus {
             memory: Memory::new(),
-            sides: std::array::from_fn(|index| Side {
+            sides: std::array::from_fn(|index| ChorusSide {
                 region: allotment.region(super::LONGEST_PRE_DELAY, reach),
                 voices: PERIODS[index].map(Triangle::new),
                 treble: LowPass::new(settings.treble),

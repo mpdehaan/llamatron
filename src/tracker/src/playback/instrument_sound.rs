@@ -1,250 +1,69 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An instrument's built-in sound as the instrument page reads it: each setting its own, or its engine's preset's, or its part's type's default.
+//! A built-in sound, an instrument's or a mixer's, as the instrument and mixers pages read and change it, through the
+//! sound's own object.
 
-use llamatron_backend::constants::spec::ENVELOPES;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::MixerSetting;
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::instrument_previews::PreviewKind;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::DEFAULT_PAN;
-use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MAX_PERCENT};
-use llamatron_synthesis::constants::file_format::SoundSetting;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECTS, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::sound::{described, type_default, SOUND_DEFAULTS, VOICE_PARTS};
-use llamatron_synthesis::{Condition, Preset};
+use llamatron_synthesis::synth::sound::SynthSound;
 
-use crate::constants::spec::{MUTE, PERCUSSION};
-use crate::playback::effect_blocks::block_setting;
 use crate::playback::realtime::transport::is_built_in;
 
-/// The envelopes' parts, in the order a sound's list of envelopes holds them.
-pub const ENVELOPE_PARTS: [&str; 3] = [spec::ENV1, spec::ENV2, spec::ENV3];
-
-/// Whether a condition holds of settings that are read by their keys.
-pub fn condition_holds(condition: &Condition, value: &dyn Fn(&str) -> Data) -> bool {
-    let is_on = |key: &str| value(key) != Data::Bool(false);
-    match condition {
-        Condition::On(key) => is_on(key),
-        Condition::Off(key) => !is_on(key),
-        Condition::Is(key, wanted) => value(key).as_str() == Some(wanted),
-        Condition::IsNot(key, wanted) => value(key).as_str() != Some(wanted),
-        Condition::All(conditions) => {
-            conditions.iter().all(|condition| condition_holds(condition, value))
-        }
-        Condition::Any(conditions) => {
-            conditions.iter().any(|condition| condition_holds(condition, value))
-        }
-    }
-}
-
-/// An instrument's sound as it holds it.
+/// A built-in sound as its instrument or mixer holds it.
 pub struct Sound {
-    written: Option<Data>,
-    kind: TrackKind,
-    /// The submixer the instrument plays into, counted from 1, and its pan, 0 to 100.
-    mixer: i64,
-    pan: i64,
+    synth: SynthSound,
 }
 
 impl Sound {
     pub fn of(instrument: &Instrument) -> Sound {
-        let is_percussion = instrument.role().as_deref() == Some(PERCUSSION);
-        Sound {
-            kind: if is_percussion { TrackKind::Drum } else { TrackKind::Normal },
-            written: instrument.sound().filter(|sound| !sound.is_null()).cloned(),
-            mixer: instrument.mixer(),
-            pan: instrument.pan(),
-        }
+        Sound::of_synth(
+            instrument.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null)),
+        )
     }
 
-    /// A song's mixer as the FX and Character settings read it: its Volume, 100% unless it says, whether it is muted,
-    /// its Character in the Amp's place, and its effects.
-    pub fn of_mixer(mixer: Option<&Data>) -> Sound {
-        let stored = |key: &str| mixer.and_then(|mixer| mixer.get(key)).cloned();
-        let volume = stored(MixerSetting::VOLUME).unwrap_or(Data::whole(MAX_PERCENT));
-        let mut parts = vec![(VOLUME, volume)];
-        parts.extend(stored(MixerSetting::MUTE).map(|muted| (MUTE, muted)));
-        parts.extend(stored(MixerSetting::CHARACTER).map(|character| (spec::AMP, character)));
-        parts.extend(stored(MixerSetting::EFFECTS).map(|effects| (EFFECTS, effects)));
-        Sound {
-            written: Some(Data::map_of(parts)),
-            kind: TrackKind::Normal,
-            mixer: FIRST_SUBMIXER,
-            pan: DEFAULT_PAN,
-        }
+    /// A sound as its own object holds it, such as a song's mixer's: its Character in the Amp's place, and its effects.
+    pub(crate) fn of_synth(synth: SynthSound) -> Sound {
+        Sound { synth }
     }
 
-    /// The submixer the instrument plays into, counted from 1.
-    pub fn mixer(&self) -> i64 {
-        self.mixer
-    }
-
-    /// Where the instrument stands between the speakers, 0 left to 100 right.
-    pub fn pan(&self) -> i64 {
-        self.pan
+    /// The sound's own object.
+    pub fn synth(&self) -> &SynthSound {
+        &self.synth
     }
 
     /// What the instrument's starting preview pattern is for.
-    pub fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
+    pub(crate) fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
         if !is_built_in(instrument) {
             return PreviewKind::Melody;
         }
         let kind = self.part_type(OSCILLATORS);
         match oscillators::range(&kind) {
-            oscillators::Range::Drum => PreviewKind::Drum,
-            oscillators::Range::Kit => PreviewKind::Kit,
-            oscillators::Range::Bass => PreviewKind::Bass,
-            oscillators::Range::Chords => PreviewKind::Chords,
-            oscillators::Range::Any => PreviewKind::Melody,
+            oscillators::Suitability::Drum => PreviewKind::Drum,
+            oscillators::Suitability::Kit => PreviewKind::Kit,
+            oscillators::Suitability::Bass => PreviewKind::Bass,
+            oscillators::Suitability::Chords => PreviewKind::Chords,
+            oscillators::Suitability::Any => PreviewKind::Melody,
         }
     }
 
-    /// The sound as an instrument of a kind of track offers it.
-    pub fn for_track(mut self, kind: TrackKind) -> Sound {
-        self.kind = kind;
-        self
-    }
-
-    /// Whether an instrument offers a type of oscillators: one for a kit, for one drum or for neither, as its track is.
-    pub fn offers(&self, oscillators: &str) -> bool {
-        let suited = match oscillators::range(oscillators) {
-            oscillators::Range::Kit => TrackKind::Kit,
-            oscillators::Range::Drum => TrackKind::Drum,
-            oscillators::Range::Any | oscillators::Range::Bass | oscillators::Range::Chords => {
-                TrackKind::Normal
-            }
-        };
-        suited == self.kind
-    }
-
-    fn own(&self, name: &str) -> Option<Data> {
-        self.written.as_ref().and_then(|sound| sound.get(name)).cloned()
-    }
-
-    /// The preset of the sound's oscillators' Type, such as Oh3's for the acid oscillators, which the oscillators'
-    /// registry keeps beside each Type.
-    fn oscillators_preset(&self) -> Option<Preset> {
-        oscillators::preset(&self.part_type(OSCILLATORS)).copied()
-    }
-
-    fn engine_preset(&self) -> Option<Preset> {
-        let engine = self.value(SoundSetting::ENGINE);
-        oscillators::preset(engine.as_str().unwrap_or("")).copied()
-    }
-
-    /// One of the sound's own settings: its own, the default, or its engine's preset's. Voices the sound does not
-    /// set come from its oscillators' Type, since the oscillators are what the instrument plays as: one for a
-    /// monosynth's, such as Asheville's, more for a polysynth's.
-    pub fn value(&self, name: &str) -> Data {
-        if let Some(own) = self.own(name) {
-            return own;
-        }
-        if let Some(default) = SOUND_DEFAULTS.get(name) {
-            return Preset::to_data(default);
-        }
-        if name == spec::VOICES {
-            if let Some(voices) = self.oscillators_voices() {
-                return Preset::to_data(voices);
-            }
-        }
-        self.engine_preset().and_then(|preset| preset.get(name)).map_or(Data::Null, Preset::to_data)
-    }
-
-    fn oscillators_voices(&self) -> Option<Preset> {
-        let of_type = type_default(&self.part_type(OSCILLATORS), spec::VOICES);
-        of_type.or_else(|| self.oscillators_preset()?.get(spec::VOICES))
-    }
-
-    fn preset_part(&self, part: &str) -> Data {
-        self.engine_preset()
-            .and_then(|preset| preset.get(part))
-            .map_or(Data::Map(Vec::new()), Preset::to_data)
-    }
-
-    /// A part as the sound holds it: its own, or its engine's preset's.
+    /// A part as the sound holds it: its own, or its engine's part config's.
     pub fn part(&self, part: &str) -> Data {
-        if let Some(place) = ENVELOPE_PARTS.iter().position(|each| *each == part) {
-            if let Some(envelope) = self
-                .own(ENVELOPES)
-                .as_ref()
-                .and_then(Data::as_list)
-                .and_then(|envelopes| envelopes.get(place))
-            {
-                return envelope.clone();
-            }
-        } else if let Some(own) = self.own(part) {
-            return own;
-        }
-        self.preset_part(part)
+        self.synth.part(part)
     }
 
     pub fn part_type(&self, part: &str) -> String {
-        self.part(part).get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string()
+        self.synth.part_type(part)
     }
 
-    /// One of a part's settings: its own, its preset's where the type is the preset's, or its type's default.
-    pub fn part_value(&self, part: &str, name: &str) -> Data {
-        let stored = self.part(part);
-        if let Some(value) = stored.get(name) {
-            return value.clone();
-        }
-        let kind = stored.get(spec::TYPE).and_then(Data::as_str).unwrap_or("").to_string();
-        let preset = self.preset_part(part);
-        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind.as_str()) {
-            if let Some(value) = preset.get(name) {
-                return value.clone();
-            }
-        }
-        type_default(&kind, name).map_or(Data::Null, Preset::to_data)
-    }
-
-    /// One setting of an effect, by its number from 1: its own, else what its effect starts on where that differs from
-    /// every effect's, else every effect's default.
-    pub fn effect_setting(&self, number: usize, name: &str) -> Data {
-        block_setting(self.value(EFFECTS).as_list(), number, name)
-    }
-
-    /// One setting of a Mod Matrix slot, by its number from 1: its own, else the slot's default.
-    pub fn matrix_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_synthesis::synth::matrix::slot::SLOT;
-        let stored = self
-            .value(spec::MATRIX)
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .and_then(|item| item.get(name))
-            .cloned();
-        stored.unwrap_or_else(|| SLOT.default_of(name).map_or(Data::Null, Preset::to_data))
-    }
-
-    /// One setting of a Modulators slot, by its number from 1: its own, else its type's default, the slot holding an
-    /// LFO unless set.
-    pub fn lfo_setting(&self, number: usize, name: &str) -> Data {
-        use llamatron_synthesis::synth::modulators;
-        let slot = self
-            .value(LFOS)
-            .as_list()
-            .and_then(|items| items.get(number - 1))
-            .cloned()
-            .unwrap_or(Data::Map(Vec::new()));
-        if let Some(stored) = slot.get(name) {
-            return stored.clone();
-        }
-        let kind = slot
-            .get(spec::TYPE)
-            .and_then(Data::as_str)
-            .unwrap_or(modulators::lfo::LFO.name)
-            .to_string();
-        if name == spec::TYPE {
-            return Data::text(&kind);
-        }
-        modulators::modulator(&kind)
-            .and_then(|part| part.default_of(name))
-            .map_or(Data::Null, Preset::to_data)
+    /// An item of one of the sound's lists, by its number from 1, as the sound holds it: an empty mapping for one it
+    /// does not hold.
+    pub(crate) fn item(&self, list: &str, number: usize) -> Data {
+        self.synth.item(list, number)
     }
 }
 
@@ -253,85 +72,37 @@ fn put(map: &mut Data, name: &str, value: Data) {
     if !matches!(map, Data::Map(_)) {
         *map = Data::Map(Vec::new());
     }
-    if let Data::Map(pairs) = map {
-        match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(name)) {
-            Some((_, held)) => *held = value,
-            None => pairs.push((Data::text(name), value)),
-        }
-    }
+    map.set(name, value);
 }
 
 impl Sound {
-    fn written_or_empty(&self) -> Data {
-        self.written.clone().unwrap_or(Data::Map(Vec::new()))
+    /// The sound's data as its own object changes it.
+    fn changed(&self, change: impl FnOnce(&mut SynthSound)) -> Data {
+        let mut sound = self.synth.clone();
+        change(&mut sound);
+        sound.to_data()
     }
 
     /// The sound with one of its own settings changed.
-    /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing
-    /// in its place unhooks it, as the low-pass gate does.
-    pub fn connection_off(&self, key: &str) -> bool {
-        if let Some(own) = self.own(key) {
-            return own.is_true();
-        }
-        VOICE_PARTS.iter().any(|part| self.part_unhooks(part, key))
-    }
-
-    /// Whether a part's type switches a connection off.
-    pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
-        let Some(described) = described(&self.part_type(part)) else {
-            return false;
-        };
-        let holds = |condition: Condition| self.part_condition_holds(&condition, part);
-        described
-            .unhooks
-            .iter()
-            .filter(|unhook| unhook.connection == connection)
-            .any(|unhook| unhook.condition.is_none_or(holds))
-    }
-
-    pub fn part_condition_holds(&self, condition: &Condition, part: &str) -> bool {
-        condition_holds(condition, &|key| self.part_value(part, key))
-    }
-
-    pub fn with_value(&self, name: &str, value: Data) -> Data {
-        let mut sound = self.written_or_empty();
+    pub(crate) fn with_value(&self, name: &str, value: Data) -> Data {
+        let mut sound = self.synth.to_data();
         put(&mut sound, name, value);
         sound
     }
 
     /// The sound with a part replaced whole.
     pub(crate) fn with_part(&self, part: &str, value: Data) -> Data {
-        let mut sound = self.written_or_empty();
-        if ENVELOPE_PARTS.contains(&part) {
-            let envelopes: Vec<Data> = ENVELOPE_PARTS
-                .iter()
-                .map(|each| if *each == part { value.clone() } else { self.part(each) })
-                .collect();
-            put(&mut sound, ENVELOPES, Data::List(envelopes));
-        } else {
-            put(&mut sound, part, value);
-        }
-        sound
-    }
-
-    /// A part as it starts on a type.
-    fn starting_part(&self, part: &str, kind: &str) -> Data {
-        let preset = self.preset_part(part);
-        if preset.get(spec::TYPE).and_then(Data::as_str) == Some(kind) {
-            return preset;
-        }
-        Data::map_of(vec![(spec::TYPE, Data::text(kind))])
+        self.changed(|sound| sound.set_part(part, value))
     }
 
     /// The sound with a part as its type starts.
-    pub fn with_part_reset(&self, part: &str) -> Data {
-        self.with_part(part, self.starting_part(part, &self.part_type(part)))
+    pub(crate) fn with_part_reset(&self, part: &str) -> Data {
+        self.with_part(part, self.synth.starting_part(part, &self.part_type(part)))
     }
 
     /// The sound with an item of one of its lists as its type starts, by its number from 1 and the key of its type.
-    pub fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
-        let items = self.value(list);
-        let mut items = items.as_list().map_or(Vec::new(), <[Data]>::to_vec);
+    pub(crate) fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
+        let mut items = self.synth.items(list);
         if let Some(item) = items.get_mut(number - 1) {
             let kind = item.get(type_key).cloned();
             *item = Data::Map(Vec::new());
@@ -342,18 +113,6 @@ impl Sound {
         self.with_value(list, Data::List(items))
     }
 
-    /// The sound with a part swapped for a type: its engine's preset's part where that is the type, else the type alone.
-    pub fn with_part_type(&self, part: &str, kind: &str) -> Data {
-        let mut sound = self.with_part(part, self.starting_part(part, kind));
-        // A new Type of oscillators plays as that Type does, its Voices back at the Type's own.
-        if part == OSCILLATORS {
-            if let Data::Map(pairs) = &mut sound {
-                pairs.retain(|(key, _)| key.as_str() != Some(spec::VOICES));
-            }
-        }
-        sound
-    }
-
     /// The sound with one setting of a part changed.
     pub fn with_part_value(&self, part: &str, name: &str, value: Data) -> Data {
         let mut stored = self.part(part);
@@ -361,36 +120,15 @@ impl Sound {
         self.with_part(part, stored)
     }
 
-    /// The sound with settings of an item of one of its lists changed at once, as one edit, the items before it made
-    /// empty.
-    /// An item of one of the sound's lists, by its number from 1, as the sound holds it: an empty mapping for one it
-    /// does not hold.
-    pub(crate) fn item(&self, list: &str, number: usize) -> Data {
-        let items = self.value(list);
-        let held = items.as_list().and_then(|items| items.get(number.checked_sub(1)?));
-        held.cloned().unwrap_or_else(|| Data::Map(Vec::new()))
-    }
-
     /// The sound with an item of one of its lists replaced whole, by its number from 1, the list grown with empty
     /// items to reach it.
     pub(crate) fn with_item(&self, list: &str, number: usize, item: Data) -> Data {
-        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
+        let mut items = self.synth.items(list);
         while items.len() < number {
             items.push(Data::Map(Vec::new()));
         }
         if let Some(place) = number.checked_sub(1) {
             items[place] = item;
-        }
-        self.with_value(list, Data::List(items))
-    }
-
-    pub fn with_item_values(&self, list: &str, number: usize, values: &[(&str, Data)]) -> Data {
-        let mut items = self.value(list).as_list().map(<[Data]>::to_vec).unwrap_or_default();
-        while items.len() < number {
-            items.push(Data::Map(Vec::new()));
-        }
-        for (name, value) in values {
-            put(&mut items[number - 1], name, value.clone());
         }
         self.with_value(list, Data::List(items))
     }

@@ -8,7 +8,7 @@
 //!
 //! Runs of one color along a line are one piece of text, since a frame draws thousands of pixels many times a second.
 
-use super::{FrameClock, FrameInput, Mode};
+use super::{FrameClock, FrameInput, VisualizerDrawing};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::drawing::SPACE;
@@ -16,31 +16,31 @@ use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 
 /// How many terminal columns and rows one big pixel takes: a terminal's cell is about twice as tall as it is wide.
-pub const PIXEL_COLUMNS: usize = 2;
-pub const PIXEL_ROWS: usize = 1;
+pub(crate) const PIXEL_COLUMNS: usize = 2;
+pub(crate) const PIXEL_ROWS: usize = 1;
 /// A color's channels, red, green and blue, and the brightest a channel shows.
-pub const CHANNELS: usize = 3;
-pub const CHANNEL_TOP: i32 = 255;
+pub(crate) const CHANNELS: usize = 3;
+pub(crate) const CHANNEL_TOP: i32 = 255;
 
 /// A color as red, green and blue, each from 0 to 255 once limited; whole numbers, so that the modes' arithmetic on
 /// fields of them stays exact and fast.
-pub type Color = [i32; CHANNELS];
+pub(crate) type Color = [i32; CHANNELS];
 
 /// A picture of rows by columns of colors, row by row.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Picture {
-    pub rows: usize,
-    pub columns: usize,
-    pub cells: Vec<Color>,
+pub(crate) struct Picture {
+    pub(crate) rows: usize,
+    pub(crate) columns: usize,
+    pub(crate) cells: Vec<Color>,
 }
 
 impl Picture {
     /// A picture of one color throughout.
-    pub fn filled(rows: usize, columns: usize, color: Color) -> Picture {
+    pub(crate) fn filled(rows: usize, columns: usize, color: Color) -> Picture {
         Picture { rows, columns, cells: vec![color; rows * columns] }
     }
 
-    pub fn get(&self, row: usize, column: usize) -> Color {
+    pub(crate) fn get(&self, row: usize, column: usize) -> Color {
         self.cells[row * self.columns + column]
     }
 
@@ -59,7 +59,7 @@ impl Picture {
     }
 
     /// The picture averaged down by a factor in each direction, every pixel the mean of the fine ones it covers.
-    pub fn derezzed(&self, factor: usize) -> Picture {
+    pub(crate) fn derezzed(&self, factor: usize) -> Picture {
         let rows = self.rows / factor;
         let columns = self.columns / factor;
         let count = (factor * factor) as i32;
@@ -75,7 +75,7 @@ impl Picture {
 
     /// The picture with every channel rounded down to a step of a power of two, so that runs of one color are longer and
     /// the pixels read as a few clean colors.
-    pub fn stepped(mut self, shift: u32) -> Picture {
+    pub(crate) fn stepped(mut self, shift: u32) -> Picture {
         for cell in &mut self.cells {
             *cell = cell.map(|channel| (channel >> shift) << shift);
         }
@@ -84,18 +84,18 @@ impl Picture {
 }
 
 /// How many big pixels fit an area of terminal columns and rows, as (columns, rows).
-pub fn pixel_size(width: usize, height: usize) -> (usize, usize) {
+pub(crate) fn pixel_size(width: usize, height: usize) -> (usize, usize) {
     (width / PIXEL_COLUMNS, height / PIXEL_ROWS)
 }
 
 /// The style that draws a color, on the terminal's own background.
-pub fn color_style(color: Color) -> String {
+pub(crate) fn color_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
     Style::rgb_parts(red.into(), green.into(), blue.into())
 }
 
 /// The style that fills a cell with a color, as its background.
-pub fn filled_style(color: Color) -> String {
+pub(crate) fn filled_style(color: Color) -> String {
     let [red, green, blue] = color.map(|channel| channel.clamp(0, CHANNEL_TOP));
     Style::words_of(&[styles::ON, &Style::rgb_parts(red.into(), green.into(), blue.into())])
 }
@@ -108,7 +108,7 @@ fn append_run(line: &mut Text, run: Option<(Color, usize)>) {
 }
 
 /// The text lines that draw a picture in an area width columns by height rows, any columns left over blank.
-pub fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> {
+pub(crate) fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     for row in 0..picture.rows.min(height / PIXEL_ROWS) {
         let mut line = Text::default();
@@ -136,7 +136,7 @@ pub fn pixel_lines(picture: &Picture, width: usize, height: usize) -> Vec<Text> 
 }
 
 /// A mode that paints big pixels.
-pub trait Painter {
+pub(crate) trait Painter {
     /// The mode's name in a set file.
     const OPTION: &'static str;
 
@@ -148,19 +148,19 @@ pub trait Painter {
 }
 
 /// A painting mode as the visualizer shows it: sized to its area, starting again when the area changes.
-pub struct Painted<P: Painter> {
+pub(crate) struct SizedPainter<P: Painter> {
     painter: P,
     size: Option<(usize, usize)>,
     clock: FrameClock,
 }
 
-impl<P: Painter> Painted<P> {
-    pub fn new(painter: P) -> Painted<P> {
-        Painted { painter, size: None, clock: FrameClock::default() }
+impl<P: Painter> SizedPainter<P> {
+    pub(crate) fn new(painter: P) -> SizedPainter<P> {
+        SizedPainter { painter, size: None, clock: FrameClock::default() }
     }
 }
 
-impl<P: Painter> Mode for Painted<P> {
+impl<P: Painter> VisualizerDrawing for SizedPainter<P> {
     fn option(&self) -> &'static str {
         P::OPTION
     }

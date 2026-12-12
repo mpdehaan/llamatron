@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scale.
 
-use llamatron_model::objects::named::ScaleField;
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_strings::spoken::as_words;
 
-use crate::fields::field::{Field, Steps};
+use crate::fields::field::{ChoiceStepper, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, root_picker};
 use crate::fields::settings_target::ScaleRef;
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
-    SettingSpec { build_with: Some(root_field), ..SettingSpec::hints(ScaleField::Root) },
-    SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(ScaleField::Kind) },
+pub(crate) static SETTINGS: &[SettingSpec<ScaleRef>] = &[
+    SettingSpec { build_with: Some(root_field), ..SettingSpec::hints(ROOT.id()) },
+    SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(KIND.id()) },
 ];
 
 fn root_question(app: &App, scale: &ScaleRef) -> Question {
@@ -25,7 +25,7 @@ fn root_question(app: &App, scale: &ScaleRef) -> Question {
     root_picker(&root)
 }
 
-fn root_steps(app: &App, scale: &ScaleRef) -> Steps {
+fn root_steps(app: &App, scale: &ScaleRef) -> ChoiceStepper {
     let (root, _) = root_and_kind(app, &scale.name);
     let is_flat = FLAT_NAMES.contains(&root.as_str()) && !SHARP_NAMES.contains(&root.as_str());
     let spellings = if is_flat { FLAT_NAMES } else { SHARP_NAMES };
@@ -33,14 +33,14 @@ fn root_steps(app: &App, scale: &ScaleRef) -> Steps {
     for name in spellings {
         names.push(name.to_string());
     }
-    Steps::from(names, &root)
+    ChoiceStepper::from(names, &root)
 }
 
 fn root_field(app: &App, scale: &ScaleRef) -> Field {
     let (root, _) = root_and_kind(app, &scale.name);
     let scale_for_steps = scale.clone();
     let scale_for_question = scale.clone();
-    Field::stepped_picker(ScaleField::Root.row().label, &root)
+    Field::stepped_picker(ROOT.label(), &root)
         .with_steps(move |app| root_steps(app, &scale_for_steps))
         .with_question(move |app| root_question(app, &scale_for_question))
 }
@@ -50,16 +50,16 @@ fn kind_question(app: &App, scale: &ScaleRef) -> Question {
     kind_picker(&root, &kind)
 }
 
-fn kind_steps(app: &App, scale: &ScaleRef) -> Steps {
+fn kind_steps(app: &App, scale: &ScaleRef) -> ChoiceStepper {
     let (_, kind) = root_and_kind(app, &scale.name);
-    Steps::from(ScaleType::file_names(), &kind)
+    ChoiceStepper::from(ScaleType::file_names(), &kind)
 }
 
 fn kind_field(app: &App, scale: &ScaleRef) -> Field {
     let (_, kind) = root_and_kind(app, &scale.name);
     let scale_for_steps = scale.clone();
     let scale_for_question = scale.clone();
-    Field::stepped_picker(ScaleField::Kind.row().label, &as_words(&kind))
+    Field::stepped_picker(KIND.label(), &as_words(&kind))
         .with_steps(move |app| kind_steps(app, &scale_for_steps))
         .with_question(move |app| kind_question(app, &scale_for_question))
 }

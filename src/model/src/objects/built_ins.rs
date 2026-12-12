@@ -7,13 +7,14 @@
 use llamatron_core::data::Data;
 use llamatron_strings::utils::pairs::put;
 
-use crate::objects::generators::{generator_setting_table, GeneratorSettings};
+use crate::objects::generators::GeneratorSettings;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// One kind's settings in a holder's built-in generators; None where the holder builds in no such kind.
 pub(crate) fn built_in_of(built_ins: Option<&Data>, kind: &str) -> Option<GeneratorSettings> {
-    let table = generator_setting_table(kind)?;
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind)?;
     let settings = built_ins?.get(kind)?;
-    Some(GeneratorSettings::of_checked(table, settings))
+    Some(GeneratorSettings::of_checked(entry.name, settings))
 }
 
 /// A holder's built-in generators with one kind's settings stored, or taken out with None; None once no kind is left.

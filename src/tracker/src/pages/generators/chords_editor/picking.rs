@@ -7,16 +7,15 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PROGRESSION_CHORDS;
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
+use llamatron_model::objects::generators::chords::MAX_PROGRESSION_INVERSION;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 
-use super::{ChordsEditor, Rows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
+use super::{ChordsEditor, ProgressionRows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
 use crate::music::chord_text::scale_shape;
-use crate::pages::generators::generator_editor::ROMAN_NUMERALS;
+use crate::pages::generators::progression_field::ROMAN_NUMERALS;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
+use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
 
 fn numeral_half_steps(numeral: &str) -> i64 {
     let (shift, bare_numeral) =
@@ -145,7 +144,7 @@ impl ChordsEditor {
         let shape = scale_shape(Self::scale(app).as_ref());
         let (chords, accidentals) = match_to_scale(&shape, numerals);
         let count = chords.len();
-        let rows = Rows {
+        let rows = ProgressionRows {
             chords,
             accidentals,
             qualities: vec![None; count],
@@ -158,7 +157,7 @@ impl ChordsEditor {
     }
 
     pub(super) fn pick_progression(&self, app: &mut App) {
-        use crate::dialogs::{grouped_grid, GridChoiceDialog, WhenChosen};
+        use crate::dialogs::{grouped_grid, GridPickerDialog, OnChoice};
         use crate::tables::choices::progressions::{NamedProgression, NAMED_PROGRESSIONS};
         let keys: Vec<NamedProgression> =
             NAMED_PROGRESSIONS.iter().flat_map(|column| column.iter().copied()).collect();
@@ -170,9 +169,9 @@ impl ChordsEditor {
         }
         let options = keys.iter().map(|progression| progression.shown.to_string()).collect();
         let details = keys.iter().map(|progression| shown_numerals(progression.numerals)).collect();
-        let pages = vec![GridPage::unnamed(grouped_grid(&columns))];
+        let pages = vec![GridPickerPage::unnamed(grouped_grid(&columns))];
         let first = 0;
-        let grid = GridChoices::new(options, pages, first);
+        let grid = GridPickerChoices::new(options, pages, first);
         let editor = ChordsEditor {
             section: self.section,
             name: self.name.clone(),
@@ -181,11 +180,11 @@ impl ChordsEditor {
         let numerals: Vec<&'static str> =
             keys.iter().map(|progression| progression.numerals).collect();
         let fill = move |app: &mut App, numerals: &&'static str| editor.fill_with(app, numerals);
-        let dialog = GridChoiceDialog::new(
+        let dialog = GridPickerDialog::new(
             messages::MSG_PROGRESSION_PICKER_TITLE,
             grid,
             Some(details),
-            WhenChosen::running(numerals, fill),
+            OnChoice::running(numerals, fill),
         );
         app.show_dialog(Box::new(dialog));
     }

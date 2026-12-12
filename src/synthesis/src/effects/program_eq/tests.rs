@@ -5,7 +5,7 @@
 //! its width, the shelf, and knobs that glide when moved.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
+use llamatron_core::editing::edited::SavedObject;
 
 use super::steps::HIGH_STEPS;
 use super::*;

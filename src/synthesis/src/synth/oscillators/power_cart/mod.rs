@@ -3,88 +3,102 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! PowerCart: one voice of the 1983 home console's sound chip, its pulse, its triangle or its noise.
 
-pub mod settings;
+pub(crate) mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+use llamatron_strings::text::fill;
 use llamatron_strings::{marks, synths};
 
-use self::settings::{CartVoice, Channel};
-pub use self::sound::*;
-use super::chip::{Duty, NoiseLength, SweepDirection};
-use super::{text as shared, DETUNE, FINE};
-use crate::constants::{file_format, spec};
-use crate::{Condition, Control, Layout, Offers, Part, Preset, Setting, Unhook};
+use self::settings::{CartChannel, Channel};
+pub(crate) use self::sound::*;
+use super::chip::SweepDirection;
+use super::{
+    built, offers, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
+use crate::constants::spec;
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
-pub static VOICE: Setting = Setting::new(
-    spec::CHIP_VOICE,
-    text::MSG_VOICE,
-    Control::choice(CartVoice::WORDS, &text::MSG_VOICE_NAMES),
-    Preset::Text(spec::PULSE),
-);
-pub static DUTY: Setting = Setting::new(
-    spec::DUTY,
-    shared::MSG_DUTY,
-    Control::choice(Duty::WORDS, &shared::MSG_POCKET_DUTY_NAMES),
-    Preset::Text(file_format::Duty::QUARTER),
-);
-pub static NOISE: Setting = Setting::new(
-    spec::NOISE,
-    shared::MSG_NOISE,
-    Control::choice(NoiseLength::WORDS, &shared::MSG_POCKET_NOISE_NAMES),
-    Preset::Text(spec::LONG),
-);
-pub static PACE: Setting = Setting::new(
+/// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
+const SLOWEST_PACE: i64 = 8;
+const LARGEST_STEP: i64 = 7;
+const STARTING_STEP: i64 = 3;
+
+pub(crate) static VOICE: Setting<ChoiceKind<CartChannel>> =
+    Setting::new(spec::CHIP_VOICE, text::MSG_VOICE, ChoiceKind::named(text::MSG_VOICE_NAMES))
+        .defaulting_to(CartChannel::Pulse);
+pub(crate) static PACE: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_PACE,
-    text::MSG_PACE,
-    Control::Bounded { lowest: 0, highest: 8, unit: marks::MSG_PACE_SHOWN, zero: Some(spec::HELD) },
-    Preset::Whole(0),
-);
-pub static DIRECTION: Setting = Setting::new(
+    synth_text::MSG_PACE,
+    (0, SLOWEST_PACE),
+    marks::MSG_PACE_SHOWN,
+)
+.shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
+pub(crate) static DIRECTION: Setting<ChoiceKind<SweepDirection>> = Setting::new(
     spec::SWEEP_DIRECTION,
     text::MSG_DIRECTION,
-    Control::choice(SweepDirection::WORDS, &shared::MSG_POCKET_SWEEP_DIRECTION_NAMES),
-    Preset::Text(file_format::ChipDirection::DOWN),
-);
-pub static STEP: Setting = Setting::new(
+    ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
+)
+.defaulting_to(SweepDirection::Down);
+pub(crate) static STEP: Setting<WholeKind> = declared::bounded(
     spec::SWEEP_STEP,
     text::MSG_STEP,
-    Control::bounded(1, 7, synths::MSG_NUMBER_SHOWN),
-    Preset::Whole(3),
-);
-pub static CHANNEL: Setting = Setting::new(
-    spec::CHANNEL,
-    text::MSG_CHANNEL,
-    Control::choice(Channel::WORDS, &text::MSG_CHANNEL_NAMES),
-    Preset::Text(spec::FIRST),
-);
-pub static CHIP_TUNING: Setting = Setting::on(spec::CHIP_TUNING, text::MSG_CHIP_TUNING);
-pub static CONSOLE_TONE: Setting = Setting::on(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE);
+    (1, LARGEST_STEP),
+    synths::MSG_NUMBER_SHOWN,
+)
+.defaulting_to(STARTING_STEP);
+pub(crate) static CHANNEL: Setting<ChoiceKind<Channel>> =
+    Setting::new(spec::CHANNEL, text::MSG_CHANNEL, ChoiceKind::named(text::MSG_CHANNEL_NAMES))
+        .defaulting_to(Channel::First);
+pub(crate) static CHIP_TUNING: Setting<FlagKind> =
+    Setting::new(spec::CHIP_TUNING, text::MSG_CHIP_TUNING, FlagKind).defaulting_to(true);
+pub(crate) static CONSOLE_TONE: Setting<FlagKind> =
+    Setting::new(spec::CONSOLE_TONE, text::MSG_CONSOLE_TONE, FlagKind).defaulting_to(true);
 
-const ON_TRIANGLE: Condition = Condition::Is(spec::CHIP_VOICE, spec::TRIANGLE);
-
-pub static POWER_CART: Part = Part {
+pub(crate) static POWER_CART: Part = Part {
     name: spec::POWER_CART,
     shown_name: text::MSG_POWER_CART_NAME,
-    settings: &[
-        &VOICE,
-        &DUTY,
-        &NOISE,
-        &PACE,
-        &DIRECTION,
-        &STEP,
-        &CHANNEL,
-        &CHIP_TUNING,
-        &CONSOLE_TONE,
-        &DETUNE,
-        &FINE,
-    ],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(1))],
-    offers: Offers {
-        sources: &[spec::OSC],
-        destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
+        destinations: &[offers::PITCH, offers::DETUNE, offers::FINE],
     },
-    unhooks: &[Unhook::when(spec::DISCONNECT_AMP, ON_TRIANGLE)],
+    unhooks: &[],
 };
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: POWER_CART.name,
+    part: &POWER_CART,
+    build: built::<settings::PowerCartOscillators>,
+    tuning: tuned::<settings::PowerCartOscillators>,
+    editor: SavedObjectAccess::of::<settings::PowerCartOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
+};
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+
+    use super::*;
+    use crate::synth::sound::SynthSound;
+    use crate::synth::testing::part_of;
+
+    /// A triangle follows Env 1 as the pulse and the noise do: the sound plays with To Amp on.
+    #[test]
+    fn a_triangle_leaves_env_1_connected_to_the_amp() {
+        let triangle = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(spec::TRIANGLE))]);
+        let sound = SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, triangle)]));
+        assert!(!sound.connection_off(&crate::synth::sound::settings::DISCONNECT_AMP));
+        assert_eq!(sound.played().get(spec::DISCONNECT_AMP), Some(&Data::Bool(false)));
+    }
+}

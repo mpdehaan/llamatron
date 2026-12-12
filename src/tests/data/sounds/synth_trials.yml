@@ -3,262 +3,243 @@
 # the second differing from the first in the one control named.
 trials:
 - name: sid arpeggio
-  before: {engine: sid}
+  before:
+    oscillators: {type: sid}
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
   after:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators:
       type: sid
       arpeggio: [0, 4, 7]
 - name: basic wave
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: saw}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: pulse}
 - name: basic fine
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: saw}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: saw, fine: 35}
 - name: basic detune
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: saw}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: saw, detune: 15}
 - name: basic level
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: square}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
       - {waveform: square, level: 20}
 - name: lfo on
   before:
-    engine: basic
     lfos:
     - {'on': false}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo shape
   before:
-    engine: basic
     lfos:
     - {'on': true, shape: sine}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, shape: square}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: matrix osc
   before:
-    engine: basic
     matrix:
     - {source: osc, via: none, destination: pitch, amount: 0}
   after:
-    engine: basic
     matrix:
     - {source: osc, via: none, destination: pitch, amount: 40}
 - name: matrix asheville osc
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     matrix:
     - {source: osc2, via: none, destination: pitch, amount: 0}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     matrix:
     - {source: osc2, via: none, destination: pitch, amount: 40}
 - name: lfo rate
   before:
-    engine: basic
     lfos:
     - {'on': true, rate_percent: 10}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, rate_percent: 90}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo speed
   before:
-    engine: basic
     lfos:
     - {'on': true, speed: low, rate_percent: 50}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, speed: very_high, rate_percent: 50}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo key
   before:
-    engine: basic
     lfos:
     - {'on': true, speed: very_high, rate_percent: 0, key: false}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, speed: very_high, rate_percent: 0, key: true}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo smooth random
   before:
-    engine: basic
     lfos:
     - {'on': true, shape: sample_and_hold}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, shape: smooth_random}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo fade in
   before:
-    engine: basic
     lfos:
     - {'on': true, fade_in: 0}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, fade_in: 3000}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo sync
   before:
-    engine: basic
     lfos:
     - {'on': true, speed: medium, sync: false}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, sync: true}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: lfo division
   before:
-    engine: basic
     lfos:
     - {'on': true, sync: true, division: 1/4}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, sync: true, division: 1/16}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: matrix polarity
   before:
-    engine: basic
     lfos:
     - {'on': true}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30, polarity: bipolar}
   after:
-    engine: basic
     lfos:
     - {'on': true}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30, polarity: unipolar}
 - name: lfo ratio
   before:
-    engine: basic
     lfos:
     - {'on': true, speed: very_high, key: true, ratio: '1:1'}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true, speed: very_high, key: true, ratio: '3:1'}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
 - name: matrix source
   before:
-    engine: basic
     matrix:
     - {source: env3, via: none, destination: cutoff, amount: 40}
   after:
-    engine: basic
     matrix:
     - {source: velocity, via: none, destination: cutoff, amount: 40}
 - name: matrix via
   before:
-    engine: basic
     matrix:
     - {source: env2, via: none, destination: amp, amount: -40}
   after:
-    engine: basic
     matrix:
     - {source: env2, via: velocity, destination: amp, amount: -40}
 - name: matrix destination
   before:
-    engine: basic
     matrix:
     - {source: env2, via: none, destination: pitch, amount: 40}
   after:
-    engine: basic
     matrix:
     - {source: env2, via: none, destination: resonance, amount: 40}
 - name: matrix amount
   before:
-    engine: basic
     matrix:
     - {source: env2, via: none, destination: pitch, amount: 10}
   after:
-    engine: basic
     matrix:
     - {source: env2, via: none, destination: pitch, amount: 60}
 - name: matrix pulse width
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
@@ -268,7 +249,6 @@ trials:
     matrix:
     - {source: lfo1, via: none, destination: pulse_width, amount: 0}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
@@ -279,32 +259,56 @@ trials:
     - {source: lfo1, via: none, destination: pulse_width, amount: 60}
 - name: sid ring with sync
   before:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: triangle, sync_on: true, interval: 7}
   after:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: triangle, sync_on: true, ring_on: true, interval: 7}
 - name: matrix interval
   before:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: saw, sync_on: true, interval: 7}
     matrix:
     - {source: env2, via: none, destination: interval, amount: 0}
   after:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: saw, sync_on: true, interval: 7}
     matrix:
     - {source: env2, via: none, destination: interval, amount: 60}
 - name: matrix fine
   before:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: saw}
     matrix:
     - {source: lfo1, via: none, destination: fine, amount: 0}
     lfos:
     - {'on': true}
   after:
-    engine: sid
+    filter_sharing: shared
+    envelopes:
+    - {type: sid_adsr}
+    - {type: adsr, attack: 0, hold: 0, decay: 10, snap: 0, sustain: 0, release: 10}
+    filter: {type: none}
     oscillators: {type: sid, wave: saw}
     matrix:
     - {source: lfo1, via: none, destination: fine, amount: 80}
@@ -312,7 +316,6 @@ trials:
     - {'on': true}
 - name: matrix detune
   before:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
@@ -320,7 +323,6 @@ trials:
     matrix:
     - {source: env2, via: none, destination: detune, amount: 0}
   after:
-    engine: basic
     oscillators:
       type: basic
       oscillators:
@@ -329,320 +331,488 @@ trials:
     - {source: env2, via: none, destination: detune, amount: 80}
 - name: filter ladder bass compensation
   before:
-    engine: basic
     filter: {type: ladder, cutoff: 400, resonance: 90, bass_compensation: 100}
   after:
-    engine: basic
     filter: {type: ladder, cutoff: 400, resonance: 90, bass_compensation: 0}
 - name: effect drive
-  before: {engine: basic}
+  before: {}
   after:
-    engine: basic
     effects:
     - {effect: drive, curve: hard, amount: 80}
 - name: effect drive curve
   before:
-    engine: basic
     effects:
     - {effect: drive, curve: soft, amount: 80}
   after:
-    engine: basic
     effects:
     - {effect: drive, curve: fold, amount: 80}
 - name: effect drive mix
   before:
-    engine: basic
     effects:
     - {effect: drive, curve: hard, amount: 80, mix: 100}
   after:
-    engine: basic
     effects:
     - {effect: drive, curve: hard, amount: 80, mix: 20}
 - name: effect bitcrush bits
   before:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 16}
   after:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 3}
 - name: effect bitcrush dither
   before:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 6, dither: false}
   after:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 6, dither: true}
 - name: effect bitcrush rate
   before:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 16, rate: 0}
   after:
-    engine: basic
     effects:
     - {effect: bitcrush, bits: 16, rate: 4000}
 - name: effect shelf eq low gain
   before:
-    engine: basic
     effects:
     - {effect: shelf_eq}
   after:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_low_gain: 24}
 - name: effect shelf eq high gain
   before:
-    engine: basic
     effects:
     - {effect: shelf_eq}
   after:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_high_gain: -24}
 - name: effect shelf eq firm slope
   before:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_low_gain: 24}
   after:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_slope: 12}
 - name: effect shelf eq low freq
   before:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_low_gain: 24}
   after:
-    engine: basic
     effects:
     - {effect: shelf_eq, shelf_low_gain: 24, shelf_low_freq: 300}
 - name: effect program eq low boost and atten
   before:
-    engine: basic
     effects:
     - {effect: program_eq}
   after:
-    engine: basic
     effects:
     - {effect: program_eq, eq_low_boost: 100, eq_low_atten: 100}
 - name: effect program eq high boost
   before:
-    engine: basic
     effects:
     - {effect: program_eq}
   after:
-    engine: basic
     effects:
     - {effect: program_eq, eq_high_boost: 100, eq_high_freq: 4000}
 - name: effect program eq high atten
   before:
-    engine: basic
     effects:
     - {effect: program_eq}
   after:
-    engine: basic
     effects:
     - {effect: program_eq, eq_high_atten: 100, eq_shelf: 5000}
 - name: effect cut filter low cut
   before:
-    engine: basic
     effects:
     - {effect: cut_filter}
   after:
-    engine: basic
     effects:
     - {effect: cut_filter, cut_low_freq: 120}
 - name: effect cut filter high cut
   before:
-    engine: basic
     effects:
     - {effect: cut_filter}
   after:
-    engine: basic
     effects:
     - {effect: cut_filter, cut_high_freq: 10000, cut_high_slope: 24}
 - name: effect tilt eq
   before:
-    engine: basic
     effects:
     - {effect: tilt_eq}
   after:
-    engine: basic
     effects:
     - {effect: tilt_eq, tilt: 12, pivot: 250}
 - name: effect multitap
-  before: {engine: asheville}
+  before:
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap}
 - name: effect multitap sync
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: true}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap1_ms: 90}
 - name: effect multitap tap time
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, tap1_division: 1/16}
 - name: effect multitap tap ms
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap1_ms: 90}
 - name: effect multitap tap level
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, tap1_level: 0}
 - name: effect multitap feedback
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200, feedback: 90}
 - name: effect multitap tone
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200, feedback: 90}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200, feedback: 90, tone: 500}
 - name: effect multitap tap on
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, tap1_on: false}
 - name: effect multitap feedback from
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap1_ms: 120, feedback: 90}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap1_ms: 120, feedback: 90, feedback_from: '1'}
 - name: effect multitap low cut
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200, feedback: 90}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, sync: false, tap4_ms: 200, feedback: 90, low_cut: 2000}
 - name: effect multitap mode
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
 - name: effect multitap darkness
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60, darkness: 100}
 - name: effect multitap noise
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60, noise: 100}
 - name: effect multitap drive
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60, drive: 100}
 - name: effect multitap wow
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60, wow: 100}
 - name: effect multitap flutter
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mode: analog, feedback: 60, flutter: 100}
 - name: effect multitap mix
   before:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap}
   after:
-    engine: asheville
+    oscillators: {type: asheville}
+    envelopes:
+    - {type: adsr, attack: 2, hold: 0, decay: 600, snap: 0, sustain: 80, release: 200}
+    - {type: adsr, attack: 2, hold: 0, decay: 400, snap: 0, sustain: 30, release: 300}
+    - {type: none}
+    filter: {type: ladder, cutoff: 900, resonance: 30, slope: 24, env_amount: 55, key_track: 33, drive: 10}
+    amp: {type: transistor}
     effects:
     - {effect: multitap, mix: 100}
 - name: env2 disconnect filter
   before:
-    engine: basic
     filter: {type: ladder, cutoff: 300, env_amount: 80}
   after:
-    engine: basic
     filter: {type: ladder, cutoff: 300, env_amount: 80}
     disconnect_filter: true
 - name: matrix lfo rate
   before:
-    engine: basic
     lfos:
     - {'on': true}
     - {'on': true}
     matrix:
     - {source: lfo1, via: none, destination: pitch, amount: 30}
   after:
-    engine: basic
     lfos:
     - {'on': true}
     - {'on': true}

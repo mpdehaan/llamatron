@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Estimates how many seconds each scene and clip of the current song lasts.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::estimates::SceneEstimate;
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::objects::scene;
@@ -13,13 +13,13 @@ use llamatron_strings::messages;
 
 use crate::prelude::*;
 
-pub struct Lengths {
+pub(crate) struct Lengths {
     plays: Vec<SceneEstimate>,
     play_ranges: Vec<std::ops::Range<usize>>,
 }
 
 impl Lengths {
-    pub fn estimate(setlist: &Setlist, song: &Song) -> Lengths {
+    pub(crate) fn estimate(setlist: &Setlist, song: &Song) -> Lengths {
         let mut play_ranges = Vec::new();
         let mut start = 0;
         for scene in song.scenes() {
@@ -38,24 +38,24 @@ impl Lengths {
         Some(total)
     }
 
-    pub fn scene_seconds(&self, index: usize) -> Option<f64> {
+    pub(crate) fn scene_seconds(&self, index: usize) -> Option<f64> {
         let play_indexes = self.play_ranges.get(index)?.clone();
         Self::all_or_none(
             play_indexes.map(|play_index| self.plays.get(play_index).and_then(|play| play.seconds)),
         )
     }
 
-    pub fn longest_scene_seconds(&self) -> Option<f64> {
+    pub(crate) fn longest_scene_seconds(&self) -> Option<f64> {
         (0..self.play_ranges.len()).filter_map(|index| self.scene_seconds(index)).reduce(f64::max)
     }
 
     /// The first play only, because the lengths of clips are compared with it.
-    pub fn scene_play_seconds(&self, index: usize) -> Option<f64> {
+    pub(crate) fn scene_play_seconds(&self, index: usize) -> Option<f64> {
         let first = self.play_ranges.get(index)?.start;
         self.plays.get(first).and_then(|play| play.seconds)
     }
 
-    pub fn clip_seconds(&self, index: usize, track: &str) -> Option<f64> {
+    pub(crate) fn clip_seconds(&self, index: usize, track: &str) -> Option<f64> {
         let first = self.play_ranges.get(index)?.start;
         self.plays
             .get(first)?
@@ -65,19 +65,19 @@ impl Lengths {
             .map(|(_, seconds)| *seconds)
     }
 
-    pub fn scene_problem(&self, index: usize) -> Option<String> {
+    pub(crate) fn scene_problem(&self, index: usize) -> Option<String> {
         let play_indexes = self.play_ranges.get(index)?.clone();
         play_indexes
             .filter_map(|play_index| self.plays.get(play_index))
             .find_map(|play| play.problem.clone())
     }
 
-    pub fn song_seconds(&self) -> Option<f64> {
+    pub(crate) fn song_seconds(&self) -> Option<f64> {
         Self::all_or_none(self.plays.iter().map(|play| play.seconds))
     }
 }
 
-pub fn problem_line(lengths: &Lengths, index: usize, width: usize) -> Option<Text> {
+pub(crate) fn problem_line(lengths: &Lengths, index: usize, width: usize) -> Option<Text> {
     let problem = lengths.scene_problem(index)?;
     let mut line = Text::plain(&named(
         messages::MSG_PROBLEM_NOTE,

@@ -10,12 +10,13 @@ use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
 use llamatron_midi::MIDDLE_C;
-use llamatron_model::schema::tables::limits::{CC_LANES, MAX_GATE};
+use llamatron_model::objects::track::settings::CC_LANES;
+use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
 use llamatron_strings::named;
 use llamatron_strings::text::{fill, importing};
 use llamatron_strings::utils::pairs::push_onto;
 
-use crate::chord_naming::{chord_named, Hearing};
+use crate::chord_naming::{chord_named, ChordNamingContext};
 use crate::reading::{HeardControl, MidiPart, PartNote};
 
 /// The first and last letters that tell a part's unnamed voices apart.
@@ -35,7 +36,7 @@ const NEXT_BUT_ONE: usize = 2;
 /// inversion and its root, with its Double, Omit, Bass and Tension; whether it glides into the next, and whether it rings on
 /// under what follows.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Played {
+pub struct ImportedLineEvent {
     pub start: Rational,
     pub end: Rational,
     pub pitches: Vec<i64>,
@@ -52,9 +53,9 @@ pub struct Played {
     pub rings: bool,
 }
 
-impl Played {
-    fn single(note: &PartNote) -> Played {
-        Played {
+impl ImportedLineEvent {
+    fn single(note: &PartNote) -> ImportedLineEvent {
+        ImportedLineEvent {
             start: note.start,
             end: note.end,
             pitches: vec![note.pitch],
@@ -79,24 +80,24 @@ impl Played {
 }
 
 #[derive(Clone, Debug)]
-pub struct Voice {
+pub struct ImportedLine {
     pub name: String,
     pub drum: bool,
-    pub played: Vec<Played>,
+    pub played: Vec<ImportedLineEvent>,
     pub lanes: Vec<i64>,
     pub controls: Vec<HeardControl>,
     pub sound: Option<i64>,
 }
 
-impl Voice {
+impl ImportedLine {
     /// What the voice plays that is still sounding at a time, started before it.
-    pub fn carried_into(&self, time: Rational) -> Option<&Played> {
+    pub fn carried_into(&self, time: Rational) -> Option<&ImportedLineEvent> {
         let place = self.played.partition_point(|played| played.start < time);
         (place > 0 && self.played[place - 1].end > time).then(|| &self.played[place - 1])
     }
 
     /// What the voice plays that starts from begin to before end.
-    pub fn played_between(&self, begin: Rational, end: Rational) -> &[Played] {
+    pub fn played_between(&self, begin: Rational, end: Rational) -> &[ImportedLineEvent] {
         let first = self.played.partition_point(|played| played.start < begin);
         let last = self.played.partition_point(|played| played.start < end);
         &self.played[first..last.max(first)]
@@ -109,7 +110,7 @@ pub fn voices_of(
     chords: bool,
     controls: bool,
     in_key: Option<&[i64]>,
-) -> Vec<Voice> {
+) -> Vec<ImportedLine> {
     let mut voices = if part.is_drums() {
         drum_voices(part)
     } else {
@@ -118,11 +119,12 @@ pub fn voices_of(
             let units = if chords {
                 chord_units(&hand.notes, in_key.map(<[i64]>::to_vec))
             } else {
-                hand.notes.iter().map(Played::single).collect()
+                hand.notes.iter().map(ImportedLineEvent::single).collect()
             };
             let monophonic = plays_one_note_at_a_time(part);
             let units = legato_line(units, monophonic);
-            let ringing_on = if monophonic { RingingOn::NotAllowed } else { RingingOn::Allowed };
+            let ringing_on =
+                if monophonic { OverlapRule::NotAllowed } else { OverlapRule::Allowed };
             let lines = lines_of(&units, hand.ranked, ringing_on);
             voices.extend(named_voices(&hand.name, false, lines));
         }
@@ -151,7 +153,7 @@ fn plays_one_note_at_a_time(part: &MidiPart) -> bool {
     })
 }
 
-fn is_legato(earlier: &Played, later: &Played) -> bool {
+fn is_legato(earlier: &ImportedLineEvent, later: &ImportedLineEvent) -> bool {
     earlier.start < later.start
         && later.start < earlier.end
         && earlier.end - later.start
@@ -160,10 +162,11 @@ fn is_legato(earlier: &Played, later: &Played) -> bool {
 
 /// A line slurred where its notes overlap as a horn or a voice slurs, each slurred note ending where the next starts, with
 /// Glide; anything else as it was.
-fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
+fn legato_line(units: Vec<ImportedLineEvent>, monophonic: bool) -> Vec<ImportedLineEvent> {
     let mut ordered = units.clone();
     ordered.sort_by_key(|unit| unit.start);
-    let pairs: Vec<(&Played, &Played)> = ordered.iter().zip(ordered.iter().skip(1)).collect();
+    let pairs: Vec<(&ImportedLineEvent, &ImportedLineEvent)> =
+        ordered.iter().zip(ordered.iter().skip(1)).collect();
     if ordered.iter().any(|unit| unit.pitches.len() > 1)
         || pairs.iter().any(|(earlier, later)| later.start == earlier.start)
     {
@@ -187,7 +190,7 @@ fn legato_line(units: Vec<Played>, monophonic: bool) -> Vec<Played> {
     for (place, earlier) in ordered.iter().enumerate() {
         match ordered.get(place + 1) {
             Some(later) if earlier.end > later.start => {
-                joined.push(Played { end: later.start, glide: true, ..earlier.clone() });
+                joined.push(ImportedLineEvent { end: later.start, glide: true, ..earlier.clone() });
             }
             _ => joined.push(earlier.clone()),
         }
@@ -216,7 +219,7 @@ fn control_lanes(part: &MidiPart) -> Vec<i64> {
     lanes
 }
 
-fn drum_voices(part: &MidiPart) -> Vec<Voice> {
+fn drum_voices(part: &MidiPart) -> Vec<ImportedLine> {
     let mut pitches: Vec<i64> = part.notes.iter().map(|note| note.pitch).collect();
     pitches.sort();
     pitches.dedup();
@@ -234,9 +237,13 @@ fn drum_voices(part: &MidiPart) -> Vec<Voice> {
                 name
             }
         };
-        let units: Vec<Played> =
-            part.notes.iter().filter(|note| note.pitch == pitch).map(Played::single).collect();
-        let lines = lines_of(&units, Ranked::FromTop, RingingOn::NotAllowed);
+        let units: Vec<ImportedLineEvent> = part
+            .notes
+            .iter()
+            .filter(|note| note.pitch == pitch)
+            .map(ImportedLineEvent::single)
+            .collect();
+        let lines = lines_of(&units, VoiceOrder::FromTop, OverlapRule::NotAllowed);
         voices.extend(named_voices(&name, true, lines));
     }
     voices
@@ -258,18 +265,18 @@ fn hands(part: &MidiPart) -> Vec<Hand> {
         let bass =
             named(importing::MSG_IMPORTED_BASS_NAME, &[(fill::NAME, part.name.as_str().into())]);
         return vec![
-            Hand { name: treble, notes: above, ranked: Ranked::FromTop },
-            Hand { name: bass, notes: below, ranked: Ranked::FromBottom },
+            Hand { name: treble, notes: above, ranked: VoiceOrder::FromTop },
+            Hand { name: bass, notes: below, ranked: VoiceOrder::FromBottom },
         ];
     }
-    vec![Hand { name: part.name.clone(), notes: part.notes.clone(), ranked: Ranked::FromTop }]
+    vec![Hand { name: part.name.clone(), notes: part.notes.clone(), ranked: VoiceOrder::FromTop }]
 }
 
 /// A hand of a part: its name, its notes, and the way notes starting together are shared among its voices.
 struct Hand {
     name: String,
     notes: Vec<PartNote>,
-    ranked: Ranked,
+    ranked: VoiceOrder,
 }
 
 fn beyond_one_hand(notes: &[PartNote]) -> usize {
@@ -295,7 +302,7 @@ fn count_once(far: &mut Vec<usize>, note: usize) {
     }
 }
 
-fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
+fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<ImportedLineEvent> {
     let mut together: Vec<((Rational, Rational, i64), Vec<i64>)> = Vec::new();
     for note in notes {
         let key = (note.start, note.end, note.velocity);
@@ -303,19 +310,17 @@ fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
     }
     together.sort_by_key(|(key, _)| *key);
     let mut units = Vec::new();
-    let mut hearing = Hearing { in_key, before: None };
+    let mut hearing = ChordNamingContext { in_key, before: None };
     for ((start, end, velocity), mut pitches) in together {
         pitches.sort();
         let Some(named) = chord_named(&pitches, &hearing) else {
-            units.extend(
-                pitches
-                    .iter()
-                    .map(|pitch| Played::single(&PartNote { start, end, pitch: *pitch, velocity })),
-            );
+            units.extend(pitches.iter().map(|pitch| {
+                ImportedLineEvent::single(&PartNote { start, end, pitch: *pitch, velocity })
+            }));
             continue;
         };
         hearing = hearing.after(&named);
-        units.push(Played {
+        units.push(ImportedLineEvent {
             start,
             end,
             pitches,
@@ -338,14 +343,14 @@ fn chord_units(notes: &[PartNote], in_key: Option<Vec<i64>>) -> Vec<Played> {
 
 /// Which of the units starting together goes into the first voice free: the highest first, or the lowest.
 #[derive(Clone, Copy)]
-enum Ranked {
+enum VoiceOrder {
     FromTop,
     FromBottom,
 }
 
 /// Whether a voice may take a unit while what it plays rings on under the unit.
 #[derive(Clone, Copy, PartialEq)]
-enum RingingOn {
+enum OverlapRule {
     Allowed,
     NotAllowed,
 }
@@ -353,7 +358,11 @@ enum RingingOn {
 /// The units in voices: each at its start into the first voice free then, ranked from the top or the bottom, more voices
 /// made as they are needed; where ringing on is allowed, a voice is free too while what it plays rings on under the
 /// unit, which is marked.
-fn lines_of(units: &[Played], ranked: Ranked, ringing_on: RingingOn) -> Vec<Vec<Played>> {
+fn lines_of(
+    units: &[ImportedLineEvent],
+    ranked: VoiceOrder,
+    ringing_on: OverlapRule,
+) -> Vec<Vec<ImportedLineEvent>> {
     let mut voices =
         Voices { units, ringing_on, lines: Vec::new(), sounding: Vec::new(), ringing: Vec::new() };
     for (start, starting) in by_start(units) {
@@ -363,7 +372,7 @@ fn lines_of(units: &[Played], ranked: Ranked, ringing_on: RingingOn) -> Vec<Vec<
 }
 
 /// The places of the units, by the time they start, earliest first, each time's in the units' order.
-fn by_start(units: &[Played]) -> BTreeMap<Rational, Vec<usize>> {
+fn by_start(units: &[ImportedLineEvent]) -> BTreeMap<Rational, Vec<usize>> {
     let mut starting: BTreeMap<Rational, Vec<usize>> = BTreeMap::new();
     for (place, unit) in units.iter().enumerate() {
         starting.entry(unit.start).or_default().push(place);
@@ -373,26 +382,30 @@ fn by_start(units: &[Played]) -> BTreeMap<Rational, Vec<usize>> {
 
 /// The places of units starting together, in the order they take voices: by their top notes, highest first, or by
 /// their bottom notes, lowest first.
-fn ranked_places(units: &[Played], mut places: Vec<usize>, ranked: Ranked) -> Vec<usize> {
+fn ranked_places(
+    units: &[ImportedLineEvent],
+    mut places: Vec<usize>,
+    ranked: VoiceOrder,
+) -> Vec<usize> {
     match ranked {
-        Ranked::FromTop => {
+        VoiceOrder::FromTop => {
             places.sort_by(|first, second| top_of(&units[*second]).cmp(&top_of(&units[*first])));
         }
-        Ranked::FromBottom => places.sort_by_key(|place| units[*place].pitches[0]),
+        VoiceOrder::FromBottom => places.sort_by_key(|place| units[*place].pitches[0]),
     }
     places
 }
 
 /// A unit's highest note.
-fn top_of(unit: &Played) -> i64 {
+fn top_of(unit: &ImportedLineEvent) -> i64 {
     unit.pitches[unit.pitches.len() - 1]
 }
 
 /// The units shared out into voices as they go: each voice's units by their places, the units each voice still sounds,
 /// and the units left ringing under another.
 struct Voices<'u> {
-    units: &'u [Played],
-    ringing_on: RingingOn,
+    units: &'u [ImportedLineEvent],
+    ringing_on: OverlapRule,
     lines: Vec<Vec<usize>>,
     sounding: Vec<Vec<usize>>,
     ringing: Vec<usize>,
@@ -420,7 +433,7 @@ impl Voices<'_> {
     /// Whether a voice can take a unit: it sounds nothing, or what it sounds may ring on under the unit.
     fn can_take(&self, voice: usize, unit: usize) -> bool {
         let held = &self.sounding[voice];
-        let rings_on = self.ringing_on == RingingOn::Allowed
+        let rings_on = self.ringing_on == OverlapRule::Allowed
             && held.iter().all(|place| can_ring(&self.units[*place], &self.units[unit]));
         held.is_empty() || rings_on
     }
@@ -433,13 +446,13 @@ impl Voices<'_> {
     }
 
     /// Each voice's units, those left ringing under another marked as ringing.
-    fn marked_lines(&self) -> Vec<Vec<Played>> {
+    fn marked_lines(&self) -> Vec<Vec<ImportedLineEvent>> {
         self.lines.iter().map(|line| self.marked_line(line)).collect()
     }
 
     /// One voice's units, those left ringing under another marked as ringing.
-    fn marked_line(&self, line: &[usize]) -> Vec<Played> {
-        let marked = |place: &usize| Played {
+    fn marked_line(&self, line: &[usize]) -> Vec<ImportedLineEvent> {
+        let marked = |place: &usize| ImportedLineEvent {
             rings: self.units[*place].rings || self.ringing.contains(place),
             ..self.units[*place].clone()
         };
@@ -447,7 +460,7 @@ impl Voices<'_> {
     }
 }
 
-fn can_ring(held: &Played, under: &Played) -> bool {
+fn can_ring(held: &ImportedLineEvent, under: &ImportedLineEvent) -> bool {
     held.end - held.start <= Rational::whole(i128::from(MAX_GATE))
         && !held.pitches.iter().any(|pitch| under.pitches.contains(pitch))
 }
@@ -460,8 +473,8 @@ fn voice_letter(place: usize) -> String {
     format!("{}{}", voice_letter(place / letters.len() - 1), letters[place % letters.len()])
 }
 
-fn named_voices(name: &str, drum: bool, lines: Vec<Vec<Played>>) -> Vec<Voice> {
-    let voice = |name: String, played: Vec<Played>| Voice {
+fn named_voices(name: &str, drum: bool, lines: Vec<Vec<ImportedLineEvent>>) -> Vec<ImportedLine> {
+    let voice = |name: String, played: Vec<ImportedLineEvent>| ImportedLine {
         name,
         drum,
         played,

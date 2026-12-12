@@ -8,8 +8,12 @@ use llamatron_math::constants::units::PAIR;
 use super::*;
 use crate::constants::spec;
 use crate::dsp::testing::{HALF_SECOND, RATE};
-use crate::synth::matrix::rate_routes;
+use crate::synth::matrix::{rate_routes, Destination, Source};
 use crate::synth::speeds as speed;
+use crate::synth::testing::{
+    destination_word, settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits,
+    source_word,
+};
 
 /// A fast LFO's rate in hertz; and how near two counts of cycles or two cycles' places agree.
 const FAST_HERTZ: f64 = 10.0;
@@ -50,7 +54,7 @@ fn an_lfo_moves_another_lfos_rate() {
     let slot = |source: &str, percent: i64| {
         Data::Map(vec![
             (spec::SOURCE.into(), source.into()),
-            (spec::DESTINATION.into(), spec::LFO1_RATE.into()),
+            (spec::DESTINATION.into(), destination_word(Destination::Rate(0)).into()),
             (spec::AMOUNT.into(), Data::whole(percent)),
         ])
     };
@@ -73,7 +77,7 @@ fn an_lfo_moves_another_lfos_rate() {
     let one_octave = 50;
     let cycles_of_10_hertz_in_half_a_second = 5;
     let still = cycles(Vec::new());
-    let doubled = cycles(vec![slot(spec::LFO2, one_octave)]);
+    let doubled = cycles(vec![slot(source_word(Source::Lfo(1)), one_octave)]);
     assert!((still as i64 - cycles_of_10_hertz_in_half_a_second).abs() <= 1, "{still}");
     assert!((doubled as i64 - (still + still) as i64).abs() <= 1, "{doubled} against {still}");
     assert_eq!(cycles(vec![slot(spec::VELOCITY, one_octave)]), still);
@@ -169,8 +173,8 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
     let specs =
         [Data::Map(vec![(spec::TYPE.into(), spec::SNAIL.into())]), settings(&at_hertz(half_hertz))];
     let route = Data::Map(vec![
-        (spec::SOURCE.into(), spec::LFO2.into()),
-        (spec::DESTINATION.into(), spec::LFO1_SLOW.into()),
+        (spec::SOURCE.into(), source_word(Source::Lfo(1)).into()),
+        (spec::DESTINATION.into(), destination_word(Destination::Weight(0, 0)).into()),
         (spec::AMOUNT.into(), Data::whole(full_amount)),
         (spec::POLARITY.into(), spec::UNIPOLAR.into()),
     ]);
@@ -185,4 +189,15 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
         path
     };
     assert_ne!(slow_y(&[]), slow_y(&[route]));
+}
+
+#[test]
+fn every_modulator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
+    for entry in REGISTRY {
+        let editor = entry.editor;
+        settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
+            entry.name(),
+            &editor,
+        );
+    }
 }

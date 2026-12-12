@@ -4,29 +4,30 @@
 //! Finds the instrument that Listen plays a pattern through: the one of a track that plays the pattern, else the one of
 //! the song's Default Preview Instrument, else a new track's.
 
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::instrument_keys::HoldingTrack;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::song;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 
-use crate::document::uses::tracks_naming_in;
 use crate::document::Document;
 
 /// The instrument that Listen plays a pattern through.
 #[derive(Clone, Debug, PartialEq)]
-pub enum ListenedInstrument {
+pub(crate) enum ListenInstrument {
     /// A track's, by its key.
     Held(String),
     /// The one of a new track of a kind.
-    New(TrackKind),
+    New(TrackType),
 }
 
 /// The key of the instrument a track of a song plays through.
-pub fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
+pub(crate) fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
     let owner = setlist.song(song)?.instrument_owner(track)?;
-    Some(HoldingTrack { song, track: owner }.key())
+    Some(InstrumentOwner { song, track: &owner }.key())
 }
 
 impl Document {
@@ -35,7 +36,7 @@ impl Document {
         let song = self.song();
         let plays = |track: &str| {
             song.scenes().iter().any(|scene| {
-                let tracks = tracks_naming_in(scene, Section::PATTERNS, pattern);
+                let tracks = tracks_naming_in(scene, SetSectionWords::PATTERNS, pattern);
                 tracks.iter().any(|found| found == track)
             })
         };
@@ -46,20 +47,20 @@ impl Document {
     /// The track of the Default Preview Instrument field, if it is of a pattern's kind.
     fn default_preview_track(&self, pattern: &str) -> Option<&str> {
         let song = self.song();
-        let name = song.preview_instrument()?;
-        let kind = self.setlist().pattern(pattern)?.kind();
+        let name = song.own(&song::PREVIEW_INSTRUMENT)?;
+        let kind = self.setlist().pattern(pattern)?.get(&TRACK_TYPE);
         let (found, track) = song.tracks().iter().find(|(found, _)| *found == name)?;
-        (track.kind() == kind).then_some(found.as_str())
+        (track.get(&TRACK_TYPE) == kind).then_some(found.as_str())
     }
 
     /// The instrument that Listen plays a pattern through, from an editor opened from a clip of a track or from elsewhere.
-    pub fn listened_instrument(
+    pub(crate) fn listened_instrument(
         &self,
         pattern: &str,
         opened_track: Option<&str>,
-    ) -> ListenedInstrument {
+    ) -> ListenInstrument {
         if let Some(instrument) = preview_instrument(pattern) {
-            return ListenedInstrument::Held(instrument.to_string());
+            return ListenInstrument::Held(instrument.to_string());
         }
         let opened = opened_track.filter(|track| self.song().track(track).is_some());
         let track = opened
@@ -68,16 +69,16 @@ impl Document {
         let key =
             track.and_then(|track| instrument_key(self.setlist(), self.current_song_name(), track));
         if let Some(key) = key {
-            return ListenedInstrument::Held(key);
+            return ListenInstrument::Held(key);
         }
         let held = self.setlist().pattern(pattern);
-        ListenedInstrument::New(held.map_or(TrackKind::Normal, Pattern::kind))
+        ListenInstrument::New(held.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE)))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::instrument_keys::instrument_label;
+    use llamatron_model::objects::instrument_owner::instrument_label;
 
     use super::*;
     use crate::constants::spec;
@@ -98,8 +99,8 @@ mod tests {
     /// The track whose instrument Listen plays a pattern through, or None for a new track's.
     fn heard_track(document: &Document, pattern: &str, opened: Option<&str>) -> Option<String> {
         match document.listened_instrument(pattern, opened) {
-            ListenedInstrument::Held(key) => Some(instrument_label(&key).to_string()),
-            ListenedInstrument::New(_) => None,
+            ListenInstrument::Held(key) => Some(instrument_label(&key).to_string()),
+            ListenInstrument::New(_) => None,
         }
     }
 
@@ -124,7 +125,7 @@ mod tests {
         assert_eq!(heard(UNUSED).as_deref(), Some(DEFAULT));
         assert_eq!(
             document.listened_instrument(UNUSED_BEAT, None),
-            ListenedInstrument::New(TrackKind::Drum)
+            ListenInstrument::New(TrackType::Drum)
         );
     }
 
@@ -133,12 +134,12 @@ mod tests {
         let mut document = listening();
         document.change_set(|setlist| {
             if let Some(song) = setlist.song_mut(spec::SONG) {
-                song.set_preview_instrument(None).expect("no preview instrument");
+                song.set(&song::PREVIEW_INSTRUMENT, None).expect("no preview instrument");
             }
         });
         assert_eq!(
             document.listened_instrument(UNUSED, None),
-            ListenedInstrument::New(TrackKind::Normal)
+            ListenInstrument::New(TrackType::Normal)
         );
     }
 }

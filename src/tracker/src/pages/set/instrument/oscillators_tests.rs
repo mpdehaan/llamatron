@@ -3,17 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Oscillators tab.
 use llamatron_core::data::Data;
-use llamatron_model::schema::tables::limits::MAX_VOICES;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_model::file::constants::file_format::{TrackTypeWords, TrackWords};
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
-use llamatron_synthesis::synth::sound::described;
-use llamatron_synthesis::Control;
+use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
 use super::tests::{
-    built_in_fish, engine_app, engine_tabs, fish_key, instrument_of, labels_of, map, sound_of,
-    tab_named,
+    built_in_fish, engine_app, engine_tabs, fish_key, instrument_of, labels_of, sound_of,
+    tab_named, track_app, with_part_type,
 };
 use super::*;
 use crate::prelude::*;
@@ -42,23 +44,16 @@ fn glide_shows_on_the_oscillators_with_one_voice_and_filter_sharing_on_the_setti
     assert!(has(&poly, synths::MSG_FILTER_SHARING_LABEL));
 }
 
-fn voices_field_of(sound: Data) -> Option<Field> {
-    let app = engine_app(built_in_fish(sound));
-    let tab = tab_named(&app, synths::MSG_OSCILLATORS_TAB);
+fn voices_field_of(app: &App) -> Option<Field> {
+    let tab = tab_named(app, synths::MSG_OSCILLATORS_TAB);
     tab.top.into_iter().find(|field| field.label == synths::MSG_VOICES_LABEL)
-}
-
-fn oscillators_of(kind: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(OSCILLATORS, map(&[(spec::TYPE, Data::text(kind))]))];
-    pairs.extend(more.iter().cloned());
-    sound_of(spec::BASIC, &pairs)
 }
 
 #[test]
 fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
     let one = 1.to_string();
     for kind in [spec::SID, spec::POCKET, spec::ASHEVILLE, spec::OH3] {
-        let shown = voices_field_of(oscillators_of(kind, &[]));
+        let shown = voices_field_of(&engine_app(built_in_fish(sound_of(kind, &[]))));
         let plays_only_one = [spec::ASHEVILLE, spec::OH3].contains(&kind);
         if plays_only_one {
             assert!(shown.is_none(), "{kind} offers no Voices");
@@ -66,39 +61,41 @@ fn voices_stand_with_the_oscillators_and_play_as_their_type_does() {
             let shown = shown.expect("Voices over the oscillators");
             assert_eq!(shown.value(), one, "{kind} starts on one voice");
         }
-        let played = Sound::of(&instrument_of(&built_in_fish(oscillators_of(kind, &[]))));
-        assert_eq!(played.value(spec::VOICES), Data::Whole(1), "{kind} is sent as one voice");
+        let played = Sound::of(&instrument_of(&built_in_fish(sound_of(kind, &[]))));
+        assert_eq!(played.synth().get(&VOICES), 1, "{kind} is sent as one voice");
     }
-    let basic =
-        voices_field_of(oscillators_of(spec::BASIC, &[])).expect("Voices over Basic's oscillators");
+    let basic = voices_field_of(&engine_app(built_in_fish(sound_of(spec::BASIC, &[]))))
+        .expect("Voices over Basic's oscillators");
     assert_ne!(basic.value(), one, "Basic plays several voices");
-    assert!(voices_field_of(oscillators_of(spec::DRUM, &[])).is_none(), "a drum shows no Voices");
+    let drum_track = [(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::DRUM))];
+    let drum = track_app(built_in_fish(sound_of(spec::DRUM, &[])), &drum_track);
+    assert!(voices_field_of(&drum).is_none(), "a drum shows no Voices");
 }
 
 #[test]
 fn a_new_type_of_oscillators_plays_its_own_voices() {
     let raised = Data::Whole(MAX_VOICES.into());
-    let sound = Sound::of(&instrument_of(&built_in_fish(oscillators_of(
+    let sound = Sound::of(&instrument_of(&built_in_fish(sound_of(
         spec::BASIC,
         &[(spec::VOICES, raised.clone())],
     ))));
-    let asheville = sound.with_part_type(OSCILLATORS, spec::ASHEVILLE);
+    let asheville = with_part_type(&sound, OSCILLATORS, spec::ASHEVILLE);
     let mono = Sound::of(&instrument_of(&built_in_fish(asheville)));
-    assert_eq!(mono.value(spec::VOICES), Data::Whole(1));
+    assert_eq!(mono.synth().get(&VOICES), 1);
     let raised_again =
         Sound::of(&instrument_of(&built_in_fish(mono.with_value(spec::VOICES, raised.clone()))));
-    assert_eq!(raised_again.value(spec::VOICES), raised);
+    assert_eq!(Data::whole(raised_again.synth().get(&VOICES)), raised);
 }
 
 #[test]
 fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let own_attack = 7;
     let attack = Data::Whole(own_attack);
-    let chosen = Sound::of(&instrument_of(&built_in_fish(oscillators_of(spec::BASIC, &[]))));
-    let mut sound = chosen.with_part_type(SoundSetting::FILTER, spec::LADDER);
+    let chosen = Sound::of(&instrument_of(&built_in_fish(sound_of(spec::BASIC, &[]))));
+    let mut sound = with_part_type(&chosen, SoundWords::FILTER, spec::LADDER);
     for envelope in [spec::ENV1, spec::ENV2, spec::ENV3] {
         let typed =
-            Sound::of(&instrument_of(&built_in_fish(sound))).with_part_type(envelope, spec::ADSR);
+            with_part_type(&Sound::of(&instrument_of(&built_in_fish(sound))), envelope, spec::ADSR);
         sound = Sound::of(&instrument_of(&built_in_fish(typed))).with_part_value(
             envelope,
             spec::ATTACK,
@@ -108,8 +105,8 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
     let before = Sound::of(&instrument_of(&built_in_fish(sound)));
     for (kind, _) in oscillators::offered() {
         let after =
-            Sound::of(&instrument_of(&built_in_fish(before.with_part_type(OSCILLATORS, kind))));
-        for part in [SoundSetting::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
+            Sound::of(&instrument_of(&built_in_fish(with_part_type(&before, OSCILLATORS, kind))));
+        for part in [SoundWords::FILTER, spec::ENV1, spec::ENV2, spec::ENV3] {
             assert_eq!(after.part(part), before.part(part), "choosing {kind} keeps {part}");
         }
     }
@@ -134,15 +131,16 @@ fn basics_tab_shows_its_one_oscillator_alone() {
         .expect("the Oscillators tab");
     let headings: Vec<Option<String>> =
         oscillators.columns.iter().map(|column| column.heading.clone()).collect();
-    let first = named(oscillators::text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
+    let first =
+        named(oscillators::basic::text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
     assert_eq!(headings, [Some(first)]);
 }
 
 #[test]
 fn the_drum_machines_are_listed_by_name() {
-    let machine = described(spec::DRUM).and_then(|part| part.setting(spec::MACHINE));
-    let Some(Control::Choice { names, .. }) = machine.map(|setting| setting.control) else {
+    let KindValues::Listed(choices) = oscillators::drum_voice::MACHINE.kind().offered() else {
         panic!("Machine is a choice");
     };
+    let names: Vec<&str> = choices.iter().map(|choice| choice.shown.as_str()).collect();
     assert!(names.is_sorted(), "{names:?}");
 }

@@ -3,54 +3,59 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks the keyswitches of a step.
 
-use crate::fields::controls::toggle::Toggle;
+use crate::fields::controls::toggle::ToggleControl;
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Align, Style};
+use crate::screen::drawing::{fit, Align, Styles};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
 
 const OK: usize = 0;
 const COLUMNS: [TableColumn<'static>; 2] = [
-    TableColumn { heading: labels::Column::NAME, width: None, align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::Column::NOTE,
+        heading: labels::ColumnHeadings::NAME,
+        width: None,
+        align: Align::Left,
+        picks: false,
+    },
+    TableColumn {
+        heading: labels::ColumnHeadings::NOTE,
         width: Some(KEYSWITCH_NOTE_WIDTH),
         align: Align::Left,
         picks: false,
     },
 ];
 
-pub type SlotsChosen = dyn Fn(&mut App, Vec<usize>);
+pub(crate) type OnSlotsChosen = dyn Fn(&mut App, Vec<usize>);
 
-pub struct KeyswitchDialog {
+pub(crate) struct KeyswitchDialog {
     title: String,
     instrument_text: String,
     names: Vec<String>,
     notes: Vec<String>,
     picked: Vec<usize>,
     cursor: usize,
-    then: Box<SlotsChosen>,
+    then: Box<OnSlotsChosen>,
 }
 
 /// What the keyswitch dialog offers: its title, the line that names the instrument, each slot's name and note, and the
 /// slots picked when it opens.
-pub struct KeyswitchChoice {
-    pub title: String,
-    pub instrument_text: String,
-    pub names: Vec<String>,
-    pub notes: Vec<String>,
-    pub picked: Vec<usize>,
+pub(crate) struct KeyswitchChoice {
+    pub(crate) title: String,
+    pub(crate) instrument_text: String,
+    pub(crate) names: Vec<String>,
+    pub(crate) notes: Vec<String>,
+    pub(crate) picked: Vec<usize>,
 }
 
 impl KeyswitchDialog {
-    pub fn new(choice: KeyswitchChoice, then: Box<SlotsChosen>) -> KeyswitchDialog {
+    pub(crate) fn new(choice: KeyswitchChoice, then: Box<OnSlotsChosen>) -> KeyswitchDialog {
         let KeyswitchChoice { title, instrument_text, names, notes, picked } = choice;
         KeyswitchDialog { title, instrument_text, names, notes, picked, cursor: 0, then }
     }
@@ -66,26 +71,26 @@ impl KeyswitchDialog {
 
     fn slot_row(&self, slot: usize) -> TableRow {
         let picked = self.picked.contains(&slot);
-        let toggle = Toggle { on: picked };
+        let toggle = ToggleControl { on: picked };
         let lead = named(
             marks::MSG_KEYSWITCH_SLOT_ROW,
             &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.shown().into())],
         );
         let name_style =
-            if self.notes[slot].is_empty() && !picked { Style::DIM } else { Style::PLAIN };
+            if self.notes[slot].is_empty() && !picked { Styles::DIM } else { Styles::PLAIN };
         TableRow {
             lead,
-            lead_style: if picked { Style::BOLD } else { Style::PLAIN },
+            lead_style: if picked { Styles::BOLD } else { Styles::PLAIN },
             cells: vec![
                 TableCell { text: self.names[slot].clone(), style: name_style },
-                TableCell { text: self.notes[slot].clone(), style: Style::DIM },
+                TableCell { text: self.notes[slot].clone(), style: Styles::DIM },
             ],
         }
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines =
-            vec![Text::styled(&fit(&self.instrument_text, width), Style::DIM), Text::default()];
+            vec![Text::styled(&fit(&self.instrument_text, width), Styles::DIM), Text::default()];
         let table = Table {
             columns: &COLUMNS,
             rows: (0..self.names.len()).map(|slot| self.slot_row(slot)).collect(),
@@ -98,7 +103,7 @@ impl KeyswitchDialog {
     }
 }
 
-impl Named for KeyswitchDialog {
+impl HasKeyClass for KeyswitchDialog {
     fn name(&self) -> &'static str {
         "KeyswitchDialog"
     }

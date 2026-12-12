@@ -3,31 +3,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tempo a scene plays at: its own or the song's, and the ramps into and out of it across its whole play.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
-use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::objects::scene::{self, Scene};
+use llamatron_model::objects::setlist;
+use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::objects::song::{self, Song};
 
 use crate::error::Rendered;
-use crate::realizer::{SongRealizer, WrittenScene};
-use crate::units::{percent_of, DEFAULT_TEMPO};
+use crate::realizer::{SceneRepeat, SongRealizer};
 
 /// The tempo a scene plays at where it changes the song's: the song's scaled by the scene's percentage.
 pub(super) fn own_tempo(scene: &Scene, song: &Song) -> Option<Rational> {
-    scaled_tempo(song.tempo(), scene.own(&scene::TEMPO)?)
+    scaled_tempo(song.get(&song::TEMPO), scene.own(&scene::TEMPO)?)
 }
 
 /// A tempo scaled by a percentage, held to the tempos a set may hold.
 fn scaled_tempo(tempo: Rational, percent: Rational) -> Option<Rational> {
-    let scaled = percent_of(tempo, percent);
+    let scaled = tempo.percent_of(percent);
     Some(scaled.max(Rational::whole(MIN_TEMPO as i128)).min(Rational::whole(MAX_TEMPO as i128)))
 }
 
 /// The tempo a scene plays at: the song's, scaled by its own percentage where it has one.
 pub fn tempo_in(scene: &Scene, song: &Song) -> Rational {
-    own_tempo(scene, song).unwrap_or_else(|| song.tempo())
+    own_tempo(scene, song).unwrap_or_else(|| song.get(&song::TEMPO))
 }
 
 /// A number rounded to some decimal places, as Python's round(number, places) rounds a float.
@@ -46,29 +45,29 @@ struct TempoRamp {
 /// Whether either of a scene's tempo ramps changes its tempo.
 pub fn ramps_tempo(scene: &Scene, song: &Song) -> bool {
     let base = tempo_in(scene, song);
-    [WrittenRamp::coming_in(scene), WrittenRamp::going_out(scene)]
+    [StoredRamp::coming_in(scene), StoredRamp::going_out(scene)]
         .into_iter()
         .any(|written| tempo_ramp(&written, base).is_some())
 }
 
 /// A scene's tempo ramp one way as the scene holds it: its ends as percentages of the song's tempo, and its bars.
-struct WrittenRamp {
+struct StoredRamp {
     start: Option<Rational>,
     end: Option<Rational>,
     over: Option<i64>,
 }
 
-impl WrittenRamp {
-    fn coming_in(scene: &Scene) -> WrittenRamp {
-        WrittenRamp {
+impl StoredRamp {
+    fn coming_in(scene: &Scene) -> StoredRamp {
+        StoredRamp {
             start: scene.own(&scene::TEMPO_IN.start),
             end: scene.own(&scene::TEMPO_IN.end),
             over: scene.own(&scene::TEMPO_IN.over),
         }
     }
 
-    fn going_out(scene: &Scene) -> WrittenRamp {
-        WrittenRamp {
+    fn going_out(scene: &Scene) -> StoredRamp {
+        StoredRamp {
             start: scene.own(&scene::TEMPO_OUT.start),
             end: scene.own(&scene::TEMPO_OUT.end),
             over: scene.own(&scene::TEMPO_OUT.over),
@@ -76,7 +75,7 @@ impl WrittenRamp {
     }
 }
 
-fn tempo_ramp(written: &WrittenRamp, base: Rational) -> Option<TempoRamp> {
+fn tempo_ramp(written: &StoredRamp, base: Rational) -> Option<TempoRamp> {
     let over = written.over?;
     let (start, end) = (written.start, written.end);
     if start.is_none() && end.is_none() {
@@ -146,11 +145,11 @@ const TEMPO_PLACES: usize = 4;
 impl<'a> SongRealizer<'a> {
     /// The song's tempo, or the tempo a song with none plays at.
     pub(super) fn song_tempo(&self) -> Rational {
-        self.song.tempo()
+        self.song.get(&song::TEMPO)
     }
 
     /// The tempo a written-out scene plays at: its own, or the song's where it sets none.
-    pub(crate) fn scene_tempo(&self, scene: &WrittenScene<'_>) -> Rational {
+    pub(crate) fn scene_tempo(&self, scene: &SceneRepeat<'_>) -> Rational {
         scene.tempo.unwrap_or_else(|| self.song_tempo())
     }
 
@@ -158,13 +157,13 @@ impl<'a> SongRealizer<'a> {
     /// ramps count bars across its whole play, every repeat together, so each repeat takes the part of them inside it.
     pub(super) fn tempos_of(
         &self,
-        scene: &WrittenScene<'a>,
+        scene: &SceneRepeat<'a>,
     ) -> Rendered<Option<Vec<(Rational, f64)>>> {
         let played = scene.scene;
         let base = tempo_in(played, self.song);
         let (ramp_in, ramp_out) = (
-            tempo_ramp(&WrittenRamp::coming_in(played), base),
-            tempo_ramp(&WrittenRamp::going_out(played), base),
+            tempo_ramp(&StoredRamp::coming_in(played), base),
+            tempo_ramp(&StoredRamp::going_out(played), base),
         );
         if ramp_in.is_none() && ramp_out.is_none() {
             return Ok(None);
@@ -181,15 +180,21 @@ impl<'a> SongRealizer<'a> {
             length = length + own;
         }
         let bar = self.time_signature.bar_length();
-        let play =
-            RampedPlay { base, ramp_in, ramp_out, length, bar, step: self.setlist.step_size() };
+        let play = RampedPlay {
+            base,
+            ramp_in,
+            ramp_out,
+            length,
+            bar,
+            step: self.setlist.get(&setlist::STEP_SIZE),
+        };
         let tempos = play.tempos();
         let (start, end) = here;
         let before = tempos
             .iter()
             .rfind(|(time, _)| *time <= start)
             .map(|(_, tempo)| *tempo)
-            .unwrap_or(DEFAULT_TEMPO as f64);
+            .unwrap_or_else(|| song::TEMPO.default_value().to_float());
         let mut within = vec![(Rational::ZERO, before)];
         within.extend(
             tempos

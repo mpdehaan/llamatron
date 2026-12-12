@@ -10,9 +10,7 @@
 //! holds the refrain. Its twelve-bar progression is left out, since its verses are eight bars. Every state and
 //! share is judgment.
 
-use llamatron_model::objects::generators::constants::generators::{
-    BACKING_ORGAN, BASSIST, HORN_SECTION, LEAD_ORGAN, RHYTHM_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{FUNK_GENRE, SOUTHERN_SOUL};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
 use llamatron_strings::song_wizard::{
@@ -20,14 +18,14 @@ use llamatron_strings::song_wizard::{
     MSG_WIZARD_ORGAN_TRACK,
 };
 
-use crate::band::{hit, Accompaniment, GuitarStyle, Job, PlayerStyle, PlayerType, Tone, Way};
-use crate::chart::Part;
+use crate::band::{hit, BarRouting, GuitarStyle, HitTone, Job, MemberStyle, MemberType, Way};
+use crate::chart::SectionKind;
 use crate::chorus_methods::plans::LinePlan;
 use crate::chorus_methods::twelve_bar::TwelveBarForm;
 use crate::chorus_methods::ChorusWriter;
 use crate::contrast::{ContrastStrengths, PreChorusShare, Strength};
-use crate::drums::{Drum, DrumBar, DrumFeel, DrumStyle, FillStyle};
-use crate::energy::{Arc, PartEnergy};
+use crate::drums::{DrumBar, DrumFeel, DrumStyle, FillStyle, KitPieceKind};
+use crate::energy::{Arc, SectionEnergy};
 use crate::form::{section, Form, FormSection};
 use crate::genres::keys::HORN_KEYS;
 use crate::genres::soul_funk::{
@@ -39,16 +37,16 @@ use crate::genres::ways::{
     HORN_ANSWER_LATE, HORN_STAB_ON_ONE, ONE, ROOT_HELD, ROOT_QUARTERS, ROOT_WITH_THE_KICK,
     THREE_AND, TRIAD_HALVES, TRIAD_HELD, TRIAD_QUARTERS,
 };
-use crate::grid::Grid;
-use crate::last_chorus::KeyChange;
+use crate::grid::RhythmGrid;
+use crate::last_chorus::LiftAllowed;
 use crate::pre_chorus_styles::FUNK_AND_SOUL;
-use crate::shares::{share, Share, Shares};
+use crate::shares::{share, Weighted, WeightedChoices};
 use crate::solo::SoloStyle;
 use crate::song_kind::SongKind;
-use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoBand};
+use crate::subgenre::{ChordLoop, ScaleHarmony, Subgenre, TempoLimits};
 use crate::swing::Swing;
 use crate::touch::{Touch, L, N, P, S};
-use crate::verse_tune::Thread;
+use crate::verse_tune::HookBorrowing;
 
 /// The General MIDI sounds of the retired template's sounds map, counted from 1.
 const GUITAR: i64 = 28;
@@ -70,30 +68,30 @@ const REFRAIN_BARS: usize = 4;
 /// The root long on one, then a late root, the fifth and the sixth: the retired template's "sparse and syncopated".
 static SPARSE_SYNCOPATED: Way = Way {
     hits: &[
-        hit(ONE, DOTTED_QUARTER, Tone::Root, Touch::Accent),
-        hit(THREE_AND, EIGHTH, Tone::Root, Touch::Plain),
-        hit(FOUR, EIGHTH, Tone::Fifth, Touch::Plain),
-        hit(FOUR_AND, EIGHTH, Tone::Sixth, Touch::Soft),
+        hit(ONE, DOTTED_QUARTER, HitTone::Root, Touch::Accent),
+        hit(THREE_AND, EIGHTH, HitTone::Root, Touch::Plain),
+        hit(FOUR, EIGHTH, HitTone::Fifth, Touch::Plain),
+        hit(FOUR_AND, EIGHTH, HitTone::Sixth, Touch::Soft),
     ],
 };
 
 /// The retired template's "plagal", "two chord vamp" and "three chord".
-static VERSE: [Share<ChordLoop>; 3] =
+static VERSE: [Weighted<ChordLoop>; 3] =
     [share(&[I, I, IV, IV], 45.0), share(TWO_CHORD_VAMP, 30.0), share(THREE_CHORD, 25.0)];
 
-static CHORUS: [Share<ChordLoop>; 3] =
+static CHORUS: [Weighted<ChordLoop>; 3] =
     [share(&[FLAT_VII, IV, I, I], 45.0), share(TWO_CHORD_VAMP, 30.0), share(THREE_CHORD, 25.0)];
 
-static BRIDGE: [Share<ChordLoop>; 3] =
+static BRIDGE: [Weighted<ChordLoop>; 3] =
     [share(&[V, V, IV, IV], 45.0), share(TWO_CHORD_BRIDGE, 30.0), share(THREE_CHORD_BRIDGE, 25.0)];
 
-static HARMONY: [Share<ScaleHarmony>; 1] = [share(
+static HARMONY: [Weighted<ScaleHarmony>; 1] = [share(
     ScaleHarmony {
         scale: KeyScale::Major,
-        verse: Shares::new(&VERSE),
-        pre_chorus: Shares::new(&PRE_CHORUS),
-        chorus: Shares::new(&CHORUS),
-        bridge: Shares::new(&BRIDGE),
+        verse: WeightedChoices::new(&VERSE),
+        pre_chorus: WeightedChoices::new(&PRE_CHORUS),
+        chorus: WeightedChoices::new(&CHORUS),
+        bridge: WeightedChoices::new(&BRIDGE),
         approach: V,
     },
     100.0,
@@ -101,55 +99,55 @@ static HARMONY: [Share<ScaleHarmony>; 1] = [share(
 
 /// The retired template's "verses with a bridge and a solo", each verse followed by its refrain.
 static VERSES_WITH_A_BRIDGE_AND_A_SOLO: [FormSection; 14] = [
-    section(Part::Intro, 4),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Bridge, 8),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Solo, 8),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Ending, 2),
+    section(SectionKind::Intro, 4),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Bridge, 8),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Solo, 8),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Ending, 2),
 ];
 
 static WITH_A_CHORUS: [FormSection; 9] = [
-    section(Part::Intro, 4),
-    section(Part::Verse, 8),
-    section(Part::Chorus, 8),
-    section(Part::Verse, 8),
-    section(Part::Chorus, 8),
-    section(Part::Solo, 8),
-    section(Part::Chorus, 8),
-    section(Part::Chorus, 8),
-    section(Part::Ending, 2),
+    section(SectionKind::Intro, 4),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, 8),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, 8),
+    section(SectionKind::Solo, 8),
+    section(SectionKind::Chorus, 8),
+    section(SectionKind::Chorus, 8),
+    section(SectionKind::Ending, 2),
 ];
 
 static VERSES_AND_A_BRIDGE: [FormSection; 11] = [
-    section(Part::Intro, 4),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Bridge, 8),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Verse, 8),
-    section(Part::Chorus, REFRAIN_BARS),
-    section(Part::Ending, 2),
+    section(SectionKind::Intro, 4),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Bridge, 8),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Verse, 8),
+    section(SectionKind::Chorus, REFRAIN_BARS),
+    section(SectionKind::Ending, 2),
 ];
 
-static FORMS: [Share<Form>; 3] = [
+static FORMS: [Weighted<Form>; 3] = [
     share(&VERSES_WITH_A_BRIDGE_AND_A_SOLO, 50.0),
     share(&WITH_A_CHORUS, 30.0),
     share(&VERSES_AND_A_BRIDGE, 20.0),
 ];
 
-static ARCS: [Share<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongClimb, 40.0)];
+static ARCS: [Weighted<Arc>; 2] = [share(Arc::RisingInSteps, 60.0), share(Arc::OneLongClimb, 40.0)];
 
 /// The drummer: a side stick with the hats in quarters, then the snare with the hats in eighths, then the template's
 /// pushing kick, then the hats half open over it.
@@ -157,33 +155,33 @@ const DRUMS: DrumStyle = DrumStyle {
     bars: [
         DrumBar {
             kick: &[L, N, N, N, P, N, N, N],
-            backbeat: Drum::SideStick,
+            backbeat: KitPieceKind::SideStick,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::ClosedHat,
+            cymbal: KitPieceKind::ClosedHat,
             cymbal_beats: &[L, N, P, N, L, N, P, N],
             others: &[],
         },
         DrumBar {
             kick: &[L, N, N, N, P, N, N, N],
-            backbeat: Drum::Snare,
+            backbeat: KitPieceKind::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::ClosedHat,
+            cymbal: KitPieceKind::ClosedHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
             kick: &[L, N, N, P, L, P, N, N],
-            backbeat: Drum::Snare,
+            backbeat: KitPieceKind::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::ClosedHat,
+            cymbal: KitPieceKind::ClosedHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
         DrumBar {
             kick: &[L, N, N, P, L, P, N, N],
-            backbeat: Drum::Snare,
+            backbeat: KitPieceKind::Snare,
             backbeat_beats: &[N, N, L, N, N, N, L, N],
-            cymbal: Drum::OpenHat,
+            cymbal: KitPieceKind::OpenHat,
             cymbal_beats: &[L, S, P, S, L, S, P, S],
             others: &[],
         },
@@ -202,24 +200,24 @@ static GUITAR_STROKES: GuitarStyle = GuitarStyle {
     loose_timing: 8,
 };
 
-static PLAYERS: [PlayerStyle; 5] = [
-    PlayerStyle {
+static PLAYERS: [MemberStyle; 5] = [
+    MemberStyle {
         job: Job::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: GUITAR,
-        musician: RHYTHM_GUITARIST,
-        player_type: PlayerType::Anchors,
+        musician: BandPlayer::RhythmGuitarist,
+        player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
         enters: [1, 4, 7, 10],
-        accompaniment: Accompaniment::Guitar(&GUITAR_STROKES),
+        accompaniment: BarRouting::Guitar(&GUITAR_STROKES),
     },
-    PlayerStyle {
+    MemberStyle {
         job: Job::Color,
         track: MSG_WIZARD_ORGAN_TRACK,
         sound: ORGAN,
-        musician: BACKING_ORGAN,
-        player_type: PlayerType::Anchors,
+        musician: BandPlayer::BackingOrgan,
+        player_type: MemberType::Anchors,
         octave: ORGAN_OCTAVE,
         ways: [
             Some(&TRIAD_HELD),
@@ -228,14 +226,14 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [1, 5, 7, 9],
-        accompaniment: Accompaniment::AsWritten,
+        accompaniment: BarRouting::AsWritten,
     },
-    PlayerStyle {
+    MemberStyle {
         job: Job::Color,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: HORN_SECTION,
-        player_type: PlayerType::LeavesMostOut,
+        musician: BandPlayer::HornSection,
+        player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
         ways: [
             Some(&TRIAD_HELD),
@@ -244,25 +242,25 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&HIGH_TRIAD_HELD),
         ],
         enters: [4, 5, 7, 9],
-        accompaniment: Accompaniment::AsWritten,
+        accompaniment: BarRouting::AsWritten,
     },
-    PlayerStyle {
+    MemberStyle {
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SOLO_ORGAN,
-        musician: LEAD_ORGAN,
-        player_type: PlayerType::Melodic,
+        musician: BandPlayer::LeadOrgan,
+        player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING)],
         enters: [1, 3, 6, 9],
-        accompaniment: Accompaniment::AsWritten,
+        accompaniment: BarRouting::AsWritten,
     },
-    PlayerStyle {
+    MemberStyle {
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
-        player_type: PlayerType::LeavesMostOut,
+        musician: BandPlayer::Bassist,
+        player_type: MemberType::LeavesMostOut,
         octave: BASS_OCTAVE,
         ways: [
             Some(&ROOT_HELD),
@@ -271,37 +269,37 @@ static PLAYERS: [PlayerStyle; 5] = [
             Some(&ROOT_QUARTERS),
         ],
         enters: [1, 5, 7, 10],
-        accompaniment: Accompaniment::AsWritten,
+        accompaniment: BarRouting::AsWritten,
     },
 ];
 
 /// The kinds of song the style's songs are, with shares (judgment, from the subgenre research).
-static KINDS: [Share<SongKind>; 1] = [share(SongKind::VerseWithRefrain, 100.0)];
+static KINDS: [Weighted<SongKind>; 1] = [share(SongKind::VerseWithRefrain, 100.0)];
 
 /// The plans of the style's choruses, with shares (judgment, from the subgenre research).
-static CHORUS_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::HookAnswerHookClose, 100.0)];
+static CHORUS_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::HookAnswerHookClose, 100.0)];
 
 /// The plans of the style's verses that carry a refrain, with shares (judgment, from the subgenre research).
-static REFRAIN_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
+static REFRAIN_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseWithRefrain, 100.0)];
 
 /// The forms of the style's twelve-bar choruses, with shares (judgment, from the subgenre research).
-static TWELVE_BAR_FORMS: [Share<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
+static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::SungLines, 100.0)];
 
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
-static VERSE_PLANS: [Share<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
+static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
 
-pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
+pub(crate) static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: SOUTHERN_SOUL,
-    tempo: TempoBand { slowest: 96, fastest: 112 },
-    keys: Shares::new(&HORN_KEYS),
-    harmony: Shares::new(&HARMONY),
-    kinds: Shares::new(&KINDS),
+    tempo: TempoLimits { slowest: 96, fastest: 112 },
+    keys: WeightedChoices::new(&HORN_KEYS),
+    harmony: WeightedChoices::new(&HARMONY),
+    kinds: WeightedChoices::new(&KINDS),
     chorus_writer: ChorusWriter::StockFigures,
-    chorus_plans: Shares::new(&CHORUS_PLANS),
-    refrain_plans: Shares::new(&REFRAIN_PLANS),
-    verse_plans: Shares::new(&VERSE_PLANS),
-    thread: Thread::RhythmEcho,
+    chorus_plans: WeightedChoices::new(&CHORUS_PLANS),
+    refrain_plans: WeightedChoices::new(&REFRAIN_PLANS),
+    verse_plans: WeightedChoices::new(&VERSE_PLANS),
+    thread: HookBorrowing::RhythmEcho,
     pre_chorus_tune: Some(&FUNK_AND_SOUL),
     contrast: ContrastStrengths {
         height: Strength::Slight,
@@ -310,14 +308,14 @@ pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
         band: Strength::Slight,
     },
     pre_chorus_share: PreChorusShare::Never,
-    grid: Grid::Eighths,
-    key_change: KeyChange::Never,
+    grid: RhythmGrid::Eighths,
+    key_change: LiftAllowed::Never,
     swing: Swing::Straight,
     solo: SoloStyle::Soul,
-    twelve_bar_forms: Shares::new(&TWELVE_BAR_FORMS),
+    twelve_bar_forms: WeightedChoices::new(&TWELVE_BAR_FORMS),
     riff: None,
-    forms: Shares::new(&FORMS),
-    energy: PartEnergy {
+    forms: WeightedChoices::new(&FORMS),
+    energy: SectionEnergy {
         intro: 3,
         verse: 3,
         pre_chorus: 4,
@@ -327,7 +325,7 @@ pub static SOUTHERN_SOUL_PRESETS: Subgenre = Subgenre {
         ending: 7,
         peak: 9,
     },
-    arcs: Shares::new(&ARCS),
+    arcs: WeightedChoices::new(&ARCS),
     drums: DRUMS,
     players: &PLAYERS,
     tune_sound: TUNE_GUITAR,

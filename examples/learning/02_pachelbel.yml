@@ -83,10 +83,10 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: violin 1, instrument: { device: "*FluidSynth", gm_sound: 41 } }
-      - { name: violin 2, instrument: { kind: other_track, track: violin 1 } }
-      - { name: violin 3, instrument: { kind: other_track, track: violin 1 } }
-      - { name: cello, instrument: { device: "*FluidSynth", gm_sound: 43 } }
+      - { name: violin 1, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
+      - { name: violin 2, instrument: { sound_engine: other_track, track: violin 1 } }
+      - { name: violin 3, instrument: { sound_engine: other_track, track: violin 1 } }
+      - { name: cello, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
 
     scenes:
       - name: Ground bass alone

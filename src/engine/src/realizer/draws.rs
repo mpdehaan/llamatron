@@ -8,14 +8,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described as _;
-use llamatron_math::{MersenneTwister, Rational, Seed};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Section, DRAW_NAMES};
-use llamatron_model::objects::scene;
+use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::{clip, scene};
 use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
@@ -23,8 +23,8 @@ use llamatron_strings::text::fill;
 use crate::clip::Clip;
 use crate::clip_player::{draw_places, ClipSlotPlayer};
 use crate::error::{refused, Rendered};
-use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
-use crate::registers::{Change, Draw, DrawPlay, Registers, Timeline, Values};
+use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
+use crate::registers::{DrawAccess, DrawPositions, DrawSlots, StepDrawEvent, Timeline, Values};
 use crate::render_cache::{CountingRun, Guess};
 use crate::units::DRAW_COUNT;
 
@@ -32,18 +32,18 @@ use crate::units::DRAW_COUNT;
 pub(super) const REGISTER_SEED_OFFSET: i128 = 7;
 
 /// The row naming a Stop's register, which says a step holds one.
-const STOP_REGISTER_ROW: &str = file_format::Row::STOP_C1;
+const STOP_REGISTER_ROW: &str = file_format::PatternRowWords::STOP_C1;
 
 /// The row naming a Restart's register, which says a step holds one.
-const RESTART_REGISTER_ROW: &str = file_format::Row::RESTART_C1;
+const RESTART_REGISTER_ROW: &str = file_format::PatternRowWords::RESTART_C1;
 
 /// What deciding a scene works from: the scene, the draws' values at its start and how the song draws them, the tracks
 /// whose clips end the scene and those that fill it, the lengths fixed without playing, and where the draws' random
 /// values start each round.
-struct Deciding<'s, 'a> {
-    scene: &'s WrittenScene<'a>,
+struct SceneLengthInputs<'s, 'a> {
+    scene: &'s SceneRepeat<'a>,
     start: Values,
-    draws: Option<&'s DrawPlay>,
+    draws: Option<&'s DrawPositions>,
     ending: &'s [&'s str],
     filling: &'s [&'s str],
     fixed: &'s [Rational],
@@ -51,25 +51,14 @@ struct Deciding<'s, 'a> {
 }
 
 /// The song's eight draws, AD first, as the song holds them or blank.
-pub(super) fn song_draws(song: &Song) -> Vec<Draw> {
-    DRAW_NAMES
-        .iter()
-        .map(|name| {
-            Draw::of(
-                song.draws()
-                    .iter()
-                    .find(|(found, _)| found == name)
-                    .map(|(_, draw)| draw.to_data())
-                    .as_ref(),
-            )
-        })
-        .collect()
+pub(super) fn song_draws(song: &Song) -> Vec<DrawSlots> {
+    DRAW_NAMES.iter().map(|name| DrawSlots::of(&song.draw(name))).collect()
 }
 
 /// Whether playing any song of a set can take a draw: a pattern that uses a draw or holds a statement, which reads one, or a
 /// song whose draw holding a value redraws in conditions.
 pub(super) fn takes_draws(setlist: &Setlist) -> bool {
-    let patterns = setlist.items(Section::PATTERNS).iter().any(|(_, item)| match item {
+    let patterns = setlist.items(SetSectionWords::PATTERNS).iter().any(|(_, item)| match item {
         Item::Pattern(pattern) => ROW_DESCRIPTIONS
             .iter()
             .filter(|described| described.reads_draws)
@@ -84,7 +73,7 @@ pub(super) fn takes_draws(setlist: &Setlist) -> bool {
         _ => false,
     });
     patterns
-        || setlist.items(Section::SONGS).iter().any(|(_, item)| match item {
+        || setlist.items(SetSectionWords::SONGS).iter().any(|(_, item)| match item {
             Item::Song(song) => song_draws(song)
                 .iter()
                 .any(|draw| draw.redraws_in_conditions && !draw.filled_places().is_empty()),
@@ -93,7 +82,7 @@ pub(super) fn takes_draws(setlist: &Setlist) -> bool {
 }
 
 /// Reset the draws a scene names to reset, on the scene's first play.
-fn reset_on_first_play(draws: &mut DrawPlay, written: &WrittenScene<'_>) {
+fn reset_on_first_play(draws: &mut DrawPositions, written: &SceneRepeat<'_>) {
     if !written.first_play {
         return;
     }
@@ -117,26 +106,26 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Which of the song's draws a statement reading them draws from.
-    pub fn redrawing(&self) -> [bool; DRAW_COUNT] {
+    pub(crate) fn redrawing(&self) -> [bool; DRAW_COUNT] {
         std::array::from_fn(|name| self.draws[name].redraws_in_conditions)
     }
 
     /// Whether a step of the pattern a track's clip plays in a scene can stop the clip or start the pattern over.
-    pub(super) fn cuts_passes(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
+    pub(super) fn cuts_passes(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
         self.patterns_hold(scene, track, &[STOP_REGISTER_ROW, RESTART_REGISTER_ROW])
     }
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
-    pub fn fills_its_scene(&self, scene: &WrittenScene<'_>, track: &str) -> bool {
-        scene.scene.clip_slot(track).is_some_and(|clip| clip.loops())
+    pub(crate) fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+        scene.scene.clip_slot(track).is_some_and(|clip| clip.get(&clip::LOOP))
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
-    fn patterns_hold(&self, scene: &WrittenScene<'_>, track: &str, rows: &[&str]) -> bool {
+    fn patterns_hold(&self, scene: &SceneRepeat<'_>, track: &str, rows: &[&str]) -> bool {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
-        clip_slot.pattern_names().iter().filter_map(|name| self.setlist.pattern(name)).any(
+        clip_slot.get(&clip::PATTERNS).iter().filter_map(|name| self.setlist.pattern(name)).any(
             |pattern| {
                 rows.iter().any(|row| {
                     pattern.row(row).is_some_and(|values| {
@@ -148,18 +137,18 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether any clip of a scene can be cut short by the draws, so that its length and its draws are found together.
-    pub(super) fn is_decided_by_playing(&self, scene: &WrittenScene<'_>) -> bool {
+    pub(super) fn is_decided_by_playing(&self, scene: &SceneRepeat<'_>) -> bool {
         scene.scene.track_names().iter().any(|track| self.cuts_passes(scene, track))
     }
 
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
     /// its first play sent back to their start; a scene before it that can't be played changes nothing.
-    pub fn draw_timeline(&self, scene: &WrittenScene<'a>) -> Rendered<Rc<Timeline>> {
+    pub(crate) fn draw_timeline(&self, scene: &SceneRepeat<'a>) -> Rendered<Rc<Timeline>> {
         if let Some(found) = self.draw_cache.timeline(scene.number) {
             return Ok(found);
         }
         let mut values: Values = [0; DRAW_COUNT];
-        let mut draws = self.uses_draws.then(|| DrawPlay::new(Rc::clone(&self.draws)));
+        let mut draws = self.uses_draws.then(|| DrawPositions::new(Rc::clone(&self.draws)));
         for written in &self.scenes[..scene.number as usize] {
             let known = self.draw_cache.timeline(written.number);
             let timeline = match known {
@@ -191,9 +180,9 @@ impl<'a> SongRealizer<'a> {
     /// from the draws its clips take otherwise.
     fn timeline_of(
         &self,
-        scene: &WrittenScene<'a>,
+        scene: &SceneRepeat<'a>,
         start: Values,
-        draws: Option<&DrawPlay>,
+        draws: Option<&DrawPositions>,
     ) -> Rendered<Timeline> {
         if self.is_decided_by_playing(scene) {
             return self.decide(scene, start, draws);
@@ -204,7 +193,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Every change a scene's clips make before the scene ends, and at its very end those that draw: a step that stops its
     /// clip, ending the scene, takes its draws before its statements stop it.
-    fn scene_changes(&self, scene: &WrittenScene<'a>) -> Rendered<Vec<Change>> {
+    fn scene_changes(&self, scene: &SceneRepeat<'a>) -> Rendered<Vec<StepDrawEvent>> {
         if !self.changes_registers {
             return Ok(Vec::new());
         }
@@ -222,7 +211,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A track's clip in a scene played without grabs or the draws' values, and what its steps draw.
-    fn counted_clip(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<CountingRun> {
+    fn counted_clip(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<CountingRun> {
         if let Some(found) = self.draw_cache.counting_run(scene.number, track) {
             return Ok(found);
         }
@@ -239,22 +228,22 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
         };
-        let registers = Registers::Recorder {
+        let registers = DrawAccess::Recorder {
             place: self.track_place(track),
             changes: RefCell::new(Vec::new()),
         };
-        let clip =
-            ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
+        let clip = ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
+            .play()?;
         let counted = (clip, registers.recorded_changes());
         self.draw_cache.cache_counting_run(scene.number, track, counted.clone());
         Ok(counted)
     }
 
     /// A clip the draws can cut short, played against the scene's draws as they are guessed so far, and what it draws.
-    fn tried(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<CountingRun> {
+    fn tried(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<CountingRun> {
         let place = self.track_place(track);
         let registers = match self.draw_cache.guess(scene.number) {
-            Some(Guess::Solo { start, draws, chooser }) => Registers::Solo {
+            Some(Guess::Solo { start, draws, chooser }) => DrawAccess::Solo {
                 place,
                 changes: RefCell::new(Vec::new()),
                 values: RefCell::new(start),
@@ -262,7 +251,7 @@ impl<'a> SongRealizer<'a> {
                 chooser,
             },
             Some(Guess::Trial(timeline)) => {
-                Registers::Trial { place, changes: RefCell::new(Vec::new()), timeline }
+                DrawAccess::Trial { place, changes: RefCell::new(Vec::new()), timeline }
             }
             None => {
                 return Err(refused(
@@ -274,8 +263,8 @@ impl<'a> SongRealizer<'a> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok((Clip::of(Vec::new(), None), Vec::new()));
         };
-        let clip =
-            ClipSlotPlayer::new(self, ClipAt { scene, track }, clip_slot, &registers).play()?;
+        let clip = ClipSlotPlayer::new(self, ClipLocation { scene, track }, clip_slot, &registers)
+            .play()?;
         Ok((clip, registers.recorded_changes()))
     }
 
@@ -284,7 +273,7 @@ impl<'a> SongRealizer<'a> {
     /// clip loops.
     fn fixed_lengths(
         &self,
-        scene: &WrittenScene<'a>,
+        scene: &SceneRepeat<'a>,
         cut: &[&str],
         none_ending: bool,
     ) -> Rendered<Vec<Rational>> {
@@ -292,7 +281,7 @@ impl<'a> SongRealizer<'a> {
         let mut fixed = Vec::new();
         for track in &every {
             let clip_slot = scene.scene.clip_slot(track);
-            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.loops()) {
+            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.get(&clip::LOOP)) {
                 fixed.push(self.played_once(scene, track)?);
             }
         }
@@ -316,9 +305,9 @@ impl<'a> SongRealizer<'a> {
     /// what every clip then draws, the clips played again reading it, and so on until a play changes nothing.
     fn decide(
         &self,
-        scene: &WrittenScene<'a>,
+        scene: &SceneRepeat<'a>,
         start: Values,
-        draws: Option<&DrawPlay>,
+        draws: Option<&DrawPositions>,
     ) -> Rendered<Timeline> {
         let number = scene.number;
         let every: Vec<&str> = scene.scene.track_names();
@@ -332,9 +321,9 @@ impl<'a> SongRealizer<'a> {
         let first = Guess::Solo {
             start,
             draws: draws.cloned().map(Box::new),
-            chooser: Rc::new(RefCell::new(MersenneTwister::new(Seed::Whole(0)))),
+            chooser: Rc::new(RefCell::new(self.draw_cache.chooser_snapshot())),
         };
-        let deciding = Deciding {
+        let deciding = SceneLengthInputs {
             scene,
             start,
             draws,
@@ -352,10 +341,10 @@ impl<'a> SongRealizer<'a> {
 
     /// The rounds of deciding a scene: its ending clips played, its length and filling clips worked out from them, and
     /// a timeline made from what every clip draws, round after round until a round changes nothing.
-    fn converged_timeline(&self, deciding: &Deciding<'_, 'a>) -> Rendered<Timeline> {
+    fn converged_timeline(&self, deciding: &SceneLengthInputs<'_, 'a>) -> Rendered<Timeline> {
         let scene = deciding.scene;
         let number = scene.number;
-        let mut settled: Option<(Vec<Change>, Vec<Rational>)> = None;
+        let mut settled: Option<(Vec<StepDrawEvent>, Vec<Rational>)> = None;
         loop {
             let lengths = self.ending_lengths(scene, deciding.ending)?;
             let longest = deciding.fixed.iter().chain(&lengths).copied().max();
@@ -378,7 +367,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// One round's plays of the clips that end their scene, each cached as a counting run and a decided length, and their lengths.
-    fn ending_lengths(&self, scene: &WrittenScene<'a>, ending: &[&str]) -> Rendered<Vec<Rational>> {
+    fn ending_lengths(&self, scene: &SceneRepeat<'a>, ending: &[&str]) -> Rendered<Vec<Rational>> {
         let number = scene.number;
         let mut plays = Vec::new();
         for track in ending {

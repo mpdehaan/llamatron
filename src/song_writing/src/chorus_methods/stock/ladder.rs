@@ -12,12 +12,12 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 
 use crate::chorus_methods::lines::TUNE_OCTAVE;
-use crate::chorus_methods::stock::figures::Figure;
+use crate::chorus_methods::stock::figures::MelodicFigure;
 
 /// A scale's pentatonic: its degrees, a rung each from the home note, and each degree a long note avoids over a
 /// chord holding the tone a half step under it.
 #[derive(Clone, Copy, Debug)]
-pub struct Ladder {
+pub(crate) struct PentatonicRungs {
     degrees: [i64; PENTATONIC_NOTES],
     avoided: [(i64, i64); 1],
 }
@@ -25,17 +25,19 @@ pub struct Ladder {
 /// The notes of a pentatonic scale.
 const PENTATONIC_NOTES: usize = 5;
 /// The major pentatonic, and the minor pentatonic in the natural minor's degrees.
-const MAJOR_LADDER: Ladder = Ladder { degrees: [1, 2, 3, 5, 6], avoided: [(1, 7)] };
-const MINOR_LADDER: Ladder = Ladder { degrees: [1, 3, 4, 5, 7], avoided: [(3, 2)] };
+const MAJOR_LADDER: PentatonicRungs =
+    PentatonicRungs { degrees: [1, 2, 3, 5, 6], avoided: [(1, 7)] };
+const MINOR_LADDER: PentatonicRungs =
+    PentatonicRungs { degrees: [1, 3, 4, 5, 7], avoided: [(3, 2)] };
 /// How a figure may be moved to fit its chord, in rungs, the plainest first.
 const FIT_MOVES: [i64; 5] = [0, -1, 1, -2, 2];
 /// How much a placement weighs whose long note is a tone of its chord, and one whose long note is a color.
 const CHORD_TONE_WEIGHT: f64 = 3.0;
 const COLOR_WEIGHT: f64 = 1.0;
 
-impl Ladder {
+impl PentatonicRungs {
     /// The ladder of a scale.
-    pub fn of(scale: KeyScale) -> Ladder {
+    pub(crate) fn of(scale: KeyScale) -> PentatonicRungs {
         match scale {
             KeyScale::Major => MAJOR_LADDER,
             KeyScale::Minor => MINOR_LADDER,
@@ -43,14 +45,14 @@ impl Ladder {
     }
 
     /// The step of a rung of the ladder, rung 0 the home note in the tune's octave.
-    pub fn step_of_rung(&self, rung: i64) -> i64 {
+    pub(crate) fn step_of_rung(&self, rung: i64) -> i64 {
         let rungs = self.degrees.len() as i64;
         let degree = self.degrees[rung.rem_euclid(rungs) as usize];
         step_of(degree, TUNE_OCTAVE + rung.div_euclid(rungs))
     }
 
     /// The rung whose step lies nearest a step, the lower where two are as near.
-    pub fn rung_near(&self, step: i64) -> i64 {
+    pub(crate) fn rung_near(&self, step: i64) -> i64 {
         let rungs = self.degrees.len() as i64;
         let around = (step - step_of(1, TUNE_OCTAVE)) * rungs / DEGREES_IN_A_SCALE;
         (around - rungs..=around + rungs)
@@ -60,10 +62,10 @@ impl Ladder {
 
     /// A figure placed in a bar starting at a tick, moved whole to fit the chord's tones; None where no placement
     /// passes.
-    pub fn fitted(
+    pub(crate) fn fitted(
         &self,
-        figure: &Figure,
-        placing: &Placing<'_>,
+        figure: &MelodicFigure,
+        placing: &FigurePlacement<'_>,
         generator: &mut MersenneTwister,
     ) -> Option<Vec<TuneNote>> {
         let long_rung = *figure.rungs.get(figure.long)?;
@@ -95,7 +97,7 @@ impl Ladder {
     }
 
     /// A figure's notes in a bar starting at a tick, moved by some rungs.
-    fn placed(&self, figure: &Figure, bar_start: usize, moved: i64) -> Vec<TuneNote> {
+    fn placed(&self, figure: &MelodicFigure, bar_start: usize, moved: i64) -> Vec<TuneNote> {
         figure
             .rhythm
             .iter()
@@ -110,12 +112,12 @@ impl Ladder {
 }
 
 /// Where a figure is placed: the tick its bar starts on, and the tones of the chord over the bar.
-pub struct Placing<'a> {
-    pub bar_start: usize,
-    pub tones: &'a [i64],
+pub(crate) struct FigurePlacement<'a> {
+    pub(crate) bar_start: usize,
+    pub(crate) tones: &'a [i64],
 }
 
 /// The tones of a chord, or none where there is no chord.
-pub fn tones_of(chord: Option<&Numeral>) -> Vec<i64> {
+pub(crate) fn tones_of(chord: Option<&Numeral>) -> Vec<i64> {
     chord.map(|chord| chord.tones_in_key()).unwrap_or_default()
 }

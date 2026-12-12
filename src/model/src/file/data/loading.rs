@@ -13,7 +13,7 @@ use yaml_rust2::parser::{Event, Parser};
 use yaml_rust2::scanner::TScalarStyle;
 
 use crate::file::constants::yaml_words;
-use crate::file::data::NotYaml;
+use crate::file::data::YamlError;
 
 /// The lowest digit, and the highest of a binary number.
 const LOWEST_DIGIT: char = '0';
@@ -42,17 +42,18 @@ const SIXTY: i128 = 60;
 const SIXTY_DIGITS: usize = 2;
 
 /// Read a YAML text: one document, or nothing where the text is empty.
-pub fn load(text: &str) -> Result<Data, NotYaml> {
+pub fn load(text: &str) -> Result<Data, YamlError> {
     let mut parser = Parser::new_from_str(text);
     let mut builder = Builder::default();
     loop {
-        let (event, mark) = parser.next_token().map_err(|problem| NotYaml(problem.to_string()))?;
+        let (event, mark) =
+            parser.next_token().map_err(|problem| YamlError(problem.to_string()))?;
         match event {
             Event::StreamEnd => break,
             Event::Nothing | Event::StreamStart | Event::DocumentStart | Event::DocumentEnd => {}
             other => builder.take(other).map_err(|problem| {
                 llamatron_strings::out_of_line(|| {
-                    NotYaml(named(
+                    YamlError(named(
                         errors::ERR_YAML_PROBLEM_AT_LINE,
                         &[
                             (fill::PROBLEM, (problem).into()),

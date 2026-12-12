@@ -18,7 +18,7 @@ pub struct ChipSteps {
 
 impl ChipSteps {
     /// The envelope's level at a time into its note.
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let ChipSteps { start_level, pace, up } = *self;
         let mut level = start_level;
         if pace > 0.0 {
@@ -55,14 +55,11 @@ mod tests {
     #[test]
     fn chip_steps_fall_in_sixteen_steps() {
         let (pace, heard_seconds, tolerance) = (2, 2.0, 1e-9);
-        let part = compiled(
-            &spec(&[
-                (spec::TYPE, Data::text(spec::CHIP_STEPS)),
-                (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
-                (spec::LEVEL_PACE, Data::whole(pace)),
-            ]),
-            0.0,
-        );
+        let part = compiled(&spec(&[
+            (spec::TYPE, Data::text(spec::CHIP_STEPS)),
+            (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
+            (spec::LEVEL_PACE, Data::whole(pace)),
+        ]));
         let (levels, done) = play(&part, None, heard_seconds);
         assert!(
             levels.iter().all(

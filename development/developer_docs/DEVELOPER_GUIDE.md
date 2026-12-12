@@ -107,7 +107,7 @@ small example to read first
 (`src/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
 
 1. A type holding which target the page edits, such as a scene's place, which
-   implements `Named` and `Identity` (its name, its key class, its crumbs and
+   implements `HasKeyClass` and `Identity` (its name, its key class, its crumbs and
    its theme) and `SettingsPage`
    (`src/tracker/src/fields/declared_page.rs`): its target and its layout.
 2. Its layout (`src/tracker/src/fields/layout.rs`): its name, its settings
@@ -129,7 +129,7 @@ small example to read first
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
 A page of controls that are no settings of one target, such as the Draws page
-(`src/tracker/src/pages/set/draws_page/mod.rs`), implements `Form` instead and
+(`src/tracker/src/pages/set/draws_page/mod.rs`), implements `FieldPageContent` instead and
 returns its fields itself, each made by one of `Field`'s constructors in
 `src/tracker/src/fields/field/mod.rs` with what its edits do declared on it
 (`on_change`, `on_press`, `on_clear`, `on_open`).
@@ -154,7 +154,7 @@ and undo then all work as on every other field.
 Every row of a settings page is a control: a toggle, a number, a choice, a
 line of text, a name, a button, a section's heading, a row of cells, a table's
 row. Each is a type in a file of its own in
-`src/tracker/src/fields/controls/`, under the `Control` trait of that
+`src/tracker/src/fields/controls/`, under the `FieldControl` trait of that
 folder's `mod.rs`. A control says how its row is drawn, which keys it offers
 while the cursor is on it, what each key makes of it, and what an edit of it
 writes. What a control leaves unsaid is a plain setting's: its label and value

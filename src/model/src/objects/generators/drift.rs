@@ -1,24 +1,48 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Drift generator's settings: how long each trigger lasts, how many triggers it takes from version A to version B,
-//! the path it takes between them, and each drifting value's two versions. Each getter gives the setting's default where
-//! the generator leaves it out.
+//! The Drift generator's settings, each declared once and reached through its declaration (`drift.get(&STEPS_TO_B)`):
+//! how long each trigger lasts, how many triggers it takes from version A to version B, the path it takes between them,
+//! and each drifting value's two versions; and its layout, in its file's order.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::plain::{AsPlain, Plain};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::constants::units::PERCENT;
+use llamatron_midi::MAX_VELOCITY;
+use llamatron_strings::shown::listed;
+use llamatron_strings::{errors, labels, TemplateValue};
 
-use crate::file::constants::file_format::{
-    ClipSlotSetting, Direction, DriftDirection, DriftVersion,
-};
+use crate::file::constants::file_format::{ClipSlotWords, DriftDirection, StatementPart};
+use crate::kinds::checked::CheckedKind;
+use crate::objects::choices::drifted_value::DriftedValue;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::GeneratorSettings;
-use crate::schema::tables::settings::{self as tables, Described};
-use crate::schema::validation::{time_length, TimeLength};
+use crate::objects::generators::{
+    enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, EVERY, RESTART,
+};
+use crate::schema::tables::constants::genres;
+use crate::schema::tables::pattern_rows::{MAX_PROBABILITY, MIN_PROBABILITY};
+use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
+use crate::values::tables::note::ROOT_NAMES;
 
-/// How many triggers a drift takes from A to B where it names none, or names nothing.
-const DEFAULT_STEPS_TO_B: i128 = 16;
+/// The most scale degrees a drift moves a note, either way.
+const MAX_DRIFT_DEGREE: i64 = 7;
+/// The most steps a drift takes from its A to its B.
+const MAX_DRIFT_STEPS: i64 = 999;
+
+pub const MSG_LABEL: &str = "Drift";
+pub const MSG_CAPTION_WORD: &str = "drift";
+pub const MSG_CHANGED_WORD: &str = "drift";
+pub const MSG_STEPS_TO_B_LABEL: &str = "Steps to B";
+pub const MSG_DIRECTION_LABEL: &str = "Direction";
+
+/// How many triggers a drift takes from A to B where it names none.
+const DEFAULT_STEPS_TO_B: i64 = 16;
 
 /// The path a drift takes between its versions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,184 +53,157 @@ pub enum DriftPath {
     Brownian,
 }
 
-impl DriftPath {
-    /// The path a word of the file names; brownian for any word that is none of the others.
-    fn word(self) -> &'static str {
-        match self {
-            DriftPath::Forward => DriftDirection::FORWARD,
-            DriftPath::Loop => DriftDirection::LOOP,
-            DriftPath::Pendulum => DriftDirection::PENDULUM,
-            DriftPath::Brownian => DriftDirection::BROWNIAN,
-        }
+impl ClosedSet for DriftPath {
+    const ALL: &'static [DriftPath] =
+        &[DriftPath::Forward, DriftPath::Loop, DriftPath::Pendulum, DriftPath::Brownian];
+    const WORDS: &'static [&'static str] = &[
+        DriftDirection::FORWARD,
+        DriftDirection::LOOP,
+        DriftDirection::PENDULUM,
+        DriftDirection::BROWNIAN,
+    ];
+}
+
+/// How many versions a drifting value has: A and B.
+pub(crate) const VERSIONS: usize = 2;
+
+/// A drifting value's two versions, A's and B's, each left out where the drift does not write it.
+pub struct DriftVersions<K: ValueKind> {
+    pub a: Setting<K>,
+    pub b: Setting<K>,
+}
+
+impl<K: ValueKind> DriftVersions<K> {
+    /// The two versions, by their words in the file and the drifting value's label.
+    const fn of(
+        [a, b]: [&'static str; VERSIONS],
+        label: &'static str,
+        kind: K,
+    ) -> DriftVersions<K> {
+        DriftVersions { a: Setting::optional(a, label, kind), b: Setting::optional(b, label, kind) }
     }
 
-    fn of_word(word: &str) -> DriftPath {
-        match word {
-            Direction::FORWARD => DriftPath::Forward,
-            DriftDirection::LOOP => DriftPath::Loop,
-            Direction::PENDULUM => DriftPath::Pendulum,
-            _ => DriftPath::Brownian,
-        }
+    /// The versions' keys, A's and B's.
+    pub(crate) fn ids(&self) -> [SettingId; VERSIONS] {
+        [self.a.id(), self.b.id()]
+    }
+
+    /// The versions' entries, A's and B's.
+    fn entries<O: HasSettings, C>(&'static self) -> [ObjectSetting<O, C>; VERSIONS] {
+        [ObjectSetting::of(&self.a), ObjectSetting::of(&self.b)]
     }
 }
 
-/// The name of one version of a drifting value, its letter and the value's word joined by an underscore.
-fn version_name(letter: &str, value: &str) -> String {
-    [letter, "_", value].concat()
-}
+/// How many triggers it takes from A to B.
+pub static STEPS_TO_B: Setting<WholeKind> = Setting::new(
+    generators::STEPS_TO_B,
+    MSG_STEPS_TO_B_LABEL,
+    WholeKind::between(1, MAX_DRIFT_STEPS),
+)
+.defaulting_to(DEFAULT_STEPS_TO_B);
+/// The path it takes between A and B, each shown as the file writes it; forward where left out.
+pub static PATH: Setting<ChoiceKind<DriftPath>> =
+    Setting::new(ClipSlotWords::DIRECTION, MSG_DIRECTION_LABEL, ChoiceKind::named(&[]));
+pub static VELOCITY: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_VELOCITY, generators::B_VELOCITY],
+    labels::MSG_DRIFT_VELOCITY_LABEL,
+    WholeKind::between(-MAX_VELOCITY, MAX_VELOCITY),
+);
+pub static PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_PROBABILITY, generators::B_PROBABILITY],
+    labels::MSG_DRIFT_PROBABILITY_LABEL,
+    WholeKind::between(-PERCENT, PERCENT),
+);
+pub static DEGREE: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_DEGREE, generators::B_DEGREE],
+    labels::MSG_DRIFT_DEGREE_LABEL,
+    WholeKind::between(-MAX_DRIFT_DEGREE, MAX_DRIFT_DEGREE),
+);
+pub static DEGREE_RANDOM: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_DEGREE_RANDOM, generators::B_DEGREE_RANDOM],
+    labels::MSG_DRIFT_DEGREE_RANDOM_LABEL,
+    WholeKind::between(0, MAX_DRIFT_DEGREE),
+);
+pub static SCALE: DriftVersions<CheckedKind<String>> = DriftVersions::of(
+    [generators::A_SCALE, generators::B_SCALE],
+    labels::MSG_DRIFT_SCALE_LABEL,
+    CheckedKind::by(check_scale),
+);
 
-/// The whole numbers one version of a drifting value may take, by the Drift's table; None for a value that is not a
-/// number.
-pub fn version_limits(letter: &str, value: &str) -> Option<(i64, i64)> {
-    let name = version_name(letter, value);
-    let setting = tables::DRIFT_SETTINGS.iter().find(|setting| setting.name == name)?;
-    match setting.described {
-        Described::WholeNumber { lowest, highest, .. } => {
-            Some((lowest.unwrap_or(i64::MIN), highest.unwrap_or(i64::MAX)))
-        }
-        _ => None,
+/// A scale drifted to: a scale type's name, not blank.
+fn check_scale(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = value.as_str().is_some_and(|name| !name.is_empty());
+    refused_unless(fits, errors::ERR_DRIFT_BAD_SCALE, || as_value_of(value))
+}
+pub static SCALE_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_SCALE_PROBABILITY, generators::B_SCALE_PROBABILITY],
+    labels::MSG_DRIFT_SCALE_PROBABILITY_LABEL,
+    WholeKind::between(MIN_PROBABILITY, MAX_PROBABILITY),
+);
+pub static ROOT: DriftVersions<CheckedKind<String>> = DriftVersions::of(
+    [generators::A_ROOT, generators::B_ROOT],
+    labels::MSG_DRIFT_ROOT_LABEL,
+    CheckedKind::by(check_root),
+);
+
+/// A root drifted to: a note's name.
+fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+    let fits = value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name));
+    refused_unless(fits, errors::ERR_DRIFT_BAD_ROOT, || {
+        vec![
+            (genres::ROOTS, listed(ROOT_NAMES).into()),
+            (StatementPart::VALUE, TemplateValue::from(value)),
+        ]
+    })
+}
+pub static ROOT_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
+    [generators::A_ROOT_PROBABILITY, generators::B_ROOT_PROBABILITY],
+    labels::MSG_DRIFT_ROOT_PROBABILITY_LABEL,
+    WholeKind::between(MIN_PROBABILITY, MAX_PROBABILITY),
+);
+
+/// A drifting value's versions' keys, A's and B's.
+pub fn versions_of(value: DriftedValue) -> [SettingId; VERSIONS] {
+    match value {
+        DriftedValue::Velocity => VELOCITY.ids(),
+        DriftedValue::Probability => PROBABILITY.ids(),
+        DriftedValue::Degree => DEGREE.ids(),
+        DriftedValue::DegreeRandom => DEGREE_RANDOM.ids(),
+        DriftedValue::Scale => SCALE.ids(),
+        DriftedValue::ScaleProbability => SCALE_PROBABILITY.ids(),
+        DriftedValue::Root => ROOT.ids(),
+        DriftedValue::RootProbability => ROOT_PROBABILITY.ids(),
     }
 }
 
 /// A drift with every setting at its default, for a drift a clip hears that the set does not hold.
 pub fn drift_at_defaults() -> GeneratorSettings {
-    GeneratorSettings::of_checked(tables::DRIFT_SETTINGS, &Data::Map(Vec::new()))
+    GeneratorSettings::of_checked(generators::DRIFT, &Data::Map(Vec::new()))
 }
 
-/// The DriftPath as a page shows and edits it: its word in the file, and only a word one of its values has.
-impl AsPlain for DriftPath {
-    fn to_plain(&self) -> Plain {
-        Plain::Text(self.word().to_string())
-    }
-
-    fn from_plain(plain: &Plain) -> Option<DriftPath> {
-        let Plain::Text(word) = plain else {
-            return None;
-        };
-        [DriftPath::Forward, DriftPath::Loop, DriftPath::Pendulum, DriftPath::Brownian]
-            .into_iter()
-            .find(|value| value.word() == word)
-    }
-}
-
-/// A Drift's settings, through its generator's settings.
-pub trait DriftSettings {
-    /// How long one trigger lasts, as written; None where it takes a bar.
-    fn own_every(&self) -> Option<String>;
-    /// Stores how long one trigger lasts, written as the file writes a length, such as 1/4.
-    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal>;
-    fn own_steps_to_b(&self) -> Option<i64>;
-    fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal>;
-    fn own_path(&self) -> Option<DriftPath>;
-    fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal>;
-    /// How long one trigger lasts; None where the drift takes a bar.
-    fn every(&self) -> Option<TimeLength>;
-    /// How many triggers it takes from A to B.
-    fn steps_to_b(&self) -> i128;
-    /// The path it takes between A and B, forward where it names none.
-    fn path(&self) -> DriftPath;
-    /// A drifting number's versions A and B, nothing where one is not written.
-    fn version_numbers(&self, value: &str) -> (i128, i128);
-    /// A drifting scale's or root's versions A and B, as written; None where one is not.
-    fn version_texts(&self, value: &str) -> (Option<String>, Option<String>);
-    /// One version of a drifting number, by its letter; None where it is not written.
-    fn own_version_number(&self, letter: &str, value: &str) -> Option<i64>;
-    fn set_version_number(
-        &mut self,
-        letter: &str,
-        value: &str,
-        number: Option<i64>,
-    ) -> Result<(), Refusal>;
-    /// One version of a drifting scale or root, by its letter; None where it is not written.
-    fn own_version_text(&self, letter: &str, value: &str) -> Option<String>;
-    fn set_version_text(
-        &mut self,
-        letter: &str,
-        value: &str,
-        text: Option<String>,
-    ) -> Result<(), Refusal>;
-}
-
-impl DriftSettings for GeneratorSettings {
-    fn own_every(&self) -> Option<String> {
-        self.written_text(generators::EVERY)
-    }
-
-    fn set_every(&mut self, length: Option<String>) -> Result<(), Refusal> {
-        self.put(generators::EVERY, Data::optional_text(length))
-    }
-
-    fn own_steps_to_b(&self) -> Option<i64> {
-        self.stored_value(generators::STEPS_TO_B).and_then(Data::as_i64)
-    }
-
-    fn set_steps_to_b(&mut self, steps: Option<i64>) -> Result<(), Refusal> {
-        self.put(generators::STEPS_TO_B, Data::optional_whole(steps))
-    }
-
-    fn own_path(&self) -> Option<DriftPath> {
-        let word = self.written_text(ClipSlotSetting::DIRECTION)?;
-        DriftPath::from_plain(&Plain::Text(word))
-    }
-
-    fn set_path(&mut self, path: Option<DriftPath>) -> Result<(), Refusal> {
-        let word = path.map(|path| Data::text(path.word()));
-        self.put(ClipSlotSetting::DIRECTION, word)
-    }
-
-    fn every(&self) -> Option<TimeLength> {
-        let written = self.stored_value(generators::EVERY)?;
-        if written.is_null() {
-            return None;
-        }
-        time_length(written).ok()
-    }
-
-    fn steps_to_b(&self) -> i128 {
-        let steps = self.stored_value(generators::STEPS_TO_B).and_then(Data::as_whole);
-        steps.filter(|steps| *steps != 0).unwrap_or(DEFAULT_STEPS_TO_B)
-    }
-
-    fn path(&self) -> DriftPath {
-        self.written_text(ClipSlotSetting::DIRECTION)
-            .map_or(DriftPath::Forward, |word| DriftPath::of_word(&word))
-    }
-
-    fn version_numbers(&self, value: &str) -> (i128, i128) {
-        let number = |letter: &str| {
-            self.stored_value(&version_name(letter, value)).and_then(Data::as_whole).unwrap_or(0)
-        };
-        (number(DriftVersion::A), number(DriftVersion::B))
-    }
-
-    fn version_texts(&self, value: &str) -> (Option<String>, Option<String>) {
-        let text = |letter: &str| self.written_text(&version_name(letter, value));
-        (text(DriftVersion::A), text(DriftVersion::B))
-    }
-
-    fn own_version_number(&self, letter: &str, value: &str) -> Option<i64> {
-        self.stored_value(&version_name(letter, value)).and_then(Data::as_i64)
-    }
-
-    fn set_version_number(
-        &mut self,
-        letter: &str,
-        value: &str,
-        number: Option<i64>,
-    ) -> Result<(), Refusal> {
-        self.put(&version_name(letter, value), Data::optional_whole(number))
-    }
-
-    fn own_version_text(&self, letter: &str, value: &str) -> Option<String> {
-        self.written_text(&version_name(letter, value))
-    }
-
-    fn set_version_text(
-        &mut self,
-        letter: &str,
-        value: &str,
-        text: Option<String>,
-    ) -> Result<(), Refusal> {
-        self.put(&version_name(letter, value), Data::optional_text(text))
-    }
+/// A Drift's settings in its file's order, each value's A version and then each one's B; its page showing its Every,
+/// Steps to B, Direction and Restart, then a row of each value's two versions, standing at its A version.
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
+    let versions = [
+        VELOCITY.entries(),
+        PROBABILITY.entries(),
+        DEGREE.entries(),
+        DEGREE_RANDOM.entries(),
+        SCALE.entries(),
+        SCALE_PROBABILITY.entries(),
+        ROOT.entries(),
+        ROOT_PROBABILITY.entries(),
+    ];
+    let (a, b): (Vec<_>, Vec<_>) = versions.into_iter().map(|[a, b]| (a, b)).unzip();
+    let mut shown = vec![EVERY.id(), STEPS_TO_B.id(), PATH.id(), RESTART.id()];
+    shown.extend(a.iter().map(ObjectSetting::id));
+    let mut entries = vec![
+        enabled_entry(),
+        every_entry(),
+        ObjectSetting::of(&STEPS_TO_B),
+        ObjectSetting::of(&PATH),
+    ];
+    entries.extend(a.into_iter().chain(b));
+    entries.push(ObjectSetting::of(&RESTART));
+    ObjectLayout::filed(entries).tab(MSG_LABEL, vec![(None, shown)])
 }

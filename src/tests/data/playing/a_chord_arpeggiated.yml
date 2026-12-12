@@ -19,7 +19,7 @@ songs:
     scale: C Major
 
     tracks:
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 1 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
 
     scenes:
       - name: plain

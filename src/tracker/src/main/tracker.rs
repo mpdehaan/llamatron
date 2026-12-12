@@ -7,21 +7,21 @@
 use llamatron_strings::messages;
 
 use crate::dialogs::about::AboutDialog;
-use crate::dialogs::{Answer, HelpDialog};
+use crate::dialogs::{DialogAnswer, HelpDialog};
 use crate::document::history::Renames;
 use crate::document::{Document, HistoryStep};
 use crate::keybindings::{Binding, Page as PageKeys};
 use crate::keys::shown::KeyItem;
 use crate::main::page_stack::PageStack;
 use crate::main::replacing_set::{new_set, open_set};
-use crate::page_core::app::Request;
+use crate::page_core::app::PageRequest;
 use crate::page_core::everywhere::save;
-use crate::page_core::page::{page_drawn, Dialog, Drawn, Keyed, ListenOwner, Page};
+use crate::page_core::page::{page_drawn, Dialog, Keyed, ListenOwner, Page, PageImage};
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
 use crate::playback::exporting::export;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::{box_area, fit_to_height, overlay_dialog};
 
@@ -128,12 +128,19 @@ impl Tracker {
         }
     }
 
-    pub fn available_keys(&self) -> Vec<KeyItem> {
-        self.top().page_key_table(&self.app)
+    /// How many pages are open, for the page tests.
+    #[cfg(test)]
+    pub(crate) fn depth(&self) -> usize {
+        self.pages.count()
     }
 
-    pub fn depth(&self) -> usize {
-        self.pages.count()
+    /// Whether anything plays: the song, or a preview such as Listen or a kit's voice heard.
+    pub fn is_playing(&self) -> bool {
+        self.app.transport.is_playing() || self.app.preview.is_playing()
+    }
+
+    pub fn available_keys(&self) -> Vec<KeyItem> {
+        self.top().page_key_table(&self.app)
     }
 
     pub fn top(&self) -> &dyn Keyed {
@@ -174,7 +181,7 @@ impl Tracker {
     }
 
     /// How many pages are open up to the one whose leaving would stop a Listen started now.
-    pub fn listen_depth(&self) -> usize {
+    pub(crate) fn listen_depth(&self) -> usize {
         let depth = self.pages.count();
         match self.top_page().map(Page::listen_owner) {
             Some(ListenOwner::PageUnder) => depth - 1,
@@ -258,21 +265,21 @@ impl Tracker {
         self.pages.top_mut().returned_to(&mut self.app);
     }
 
-    fn deliver_answer(&mut self, answer: Answer) {
+    fn deliver_answer(&mut self, answer: DialogAnswer) {
         let answered = self.pages.count() - 1;
         self.pages.top_mut().answered(&mut self.app, answer);
         let requests = self.app.take_requests();
         for request in requests {
             match request {
-                Request::Open(page) => self.pages.open(page),
-                Request::Renamed(renames) => self.follow_renames(&renames),
-                Request::CursorTo(row) => self.go_to_row(answered, &row),
+                PageRequest::Open(page) => self.pages.open(page),
+                PageRequest::Renamed(renames) => self.follow_renames(&renames),
+                PageRequest::CursorTo(row) => self.go_to_row(answered, &row),
                 _ => {}
             }
         }
     }
 
-    pub fn process_requests(&mut self) {
+    pub(crate) fn process_requests(&mut self) {
         // A request can lead to more requests.
         loop {
             let requests = self.app.take_requests();
@@ -286,15 +293,15 @@ impl Tracker {
         self.lay_out();
     }
 
-    fn process_request(&mut self, request: Request) {
+    fn process_request(&mut self, request: PageRequest) {
         match request {
-            Request::Open(page) => self.pages.open(page),
-            Request::Back => self.close_top(),
-            Request::Answer(answer) => self.deliver_answer(answer),
-            Request::Renamed(renames) => self.follow_renames(&renames),
-            Request::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
-            Request::OpenSet => open_set(&mut self.app),
-            Request::NewSet => new_set(&mut self.app),
+            PageRequest::Open(page) => self.pages.open(page),
+            PageRequest::Back => self.close_top(),
+            PageRequest::Answer(answer) => self.deliver_answer(answer),
+            PageRequest::Renamed(renames) => self.follow_renames(&renames),
+            PageRequest::CursorTo(row) => self.go_to_row(self.pages.count() - 1, &row),
+            PageRequest::OpenSet => open_set(&mut self.app),
+            PageRequest::NewSet => new_set(&mut self.app),
         }
     }
 
@@ -355,10 +362,10 @@ impl Tracker {
         self.pages.lay_out(&self.app, self.app.screen);
     }
 
-    pub fn screen_drawn(&self) -> Drawn {
+    pub fn screen_drawn(&self) -> PageImage {
         let Size { width, height } = self.app.screen;
         let (page_place, page) = self.pages.under_dialogs();
-        let Drawn { mut lines, mut map } = page_drawn(page, &self.app, width, height);
+        let PageImage { mut lines, mut map } = page_drawn(page, &self.app, width, height);
         while lines.len() < height {
             lines.push(Text::default());
         }
@@ -369,7 +376,7 @@ impl Tracker {
                 let missing_width = width.saturating_sub(line.cell_len());
                 let mut padded = Text::default();
                 padded.append_text(line);
-                padded.append(&" ".repeat(missing_width), Style::PLAIN);
+                padded.append(&" ".repeat(missing_width), Styles::PLAIN);
                 *line = padded;
             }
         }
@@ -379,7 +386,7 @@ impl Tracker {
             map.regions.dialog = Some(box_area(screen, &boxed, dialog.shift()));
             overlay_dialog(&mut lines, &boxed, width, dialog.shift());
         }
-        Drawn { lines, map }
+        PageImage { lines, map }
     }
 }
 

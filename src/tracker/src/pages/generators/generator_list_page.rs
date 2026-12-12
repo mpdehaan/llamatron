@@ -4,37 +4,37 @@
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_core::editing::listing::move_in_list;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, messages};
 
-use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
 use crate::document::history::Renames;
-use crate::fields::settings_target::GeneratorHolder;
+use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
-use crate::keys::stepping::Step;
-use crate::page_core::page::{Identity, Named};
+use crate::keys::stepping::StepWay;
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_item, ListKeyEntry, Listing, Row, SharedKey};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, RowSource};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_ANY_GENERATOR,
+    heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
     width: None,
     align: Align::Left,
     picks: false,
 }];
 
-pub struct GeneratorListPage {
-    pub holder: GeneratorHolder,
-    pub opener_crumbs: Vec<String>,
+pub(crate) struct GeneratorListPage {
+    pub(crate) holder: GeneratorOwner,
 }
 
 impl GeneratorListPage {
@@ -54,7 +54,7 @@ impl GeneratorListPage {
     }
 }
 
-pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
+pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
     {
         let setlist = app.document.setlist();
         let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));
@@ -66,14 +66,14 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
         let mut picks = Vec::new();
         for name in offered {
             let shown = listed_generator(setlist, &name);
-            picks.push(Pick::of(&shown, name));
+            picks.push(PickerOption::of(&shown, name));
         }
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_ADD_GENERATOR_TITLE,
             picks,
             FIRST_CHOICE,
             move |app: &mut App, generator: &String| {
-                let page = GeneratorListPage { holder: holder.clone(), opener_crumbs: Vec::new() };
+                let page = GeneratorListPage { holder: holder.clone() };
                 let mut names = page.names(app);
                 names.push(generator.clone());
                 let added = (names.len() - 1).to_string();
@@ -89,7 +89,7 @@ pub fn ask_to_add(app: &mut App, holder: GeneratorHolder, moves_cursor: bool) {
 
 const FIRST_CHOICE: usize = 0;
 
-fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
+fn generators_to_add(setlist: &Setlist, track: TrackType) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
     for entry in GENERATOR_REGISTRY.iter() {
         if !suits(entry.name, track) {
@@ -99,14 +99,14 @@ fn generators_to_add(setlist: &Setlist, track: TrackKind) -> Vec<String> {
             found.push((label_of(entry.name), name.clone()));
         }
     }
-    for (name, _) in setlist.items(Section::CHAINS) {
+    for (name, _) in setlist.items(SetSectionWords::CHAINS) {
         found.push((labels::MSG_CHAIN_LABEL, name.clone()));
     }
     found.sort_by_key(|(label, name)| (name_order(label), name_order(name)));
     found.into_iter().map(|(_, name)| name).collect()
 }
 
-impl Named for GeneratorListPage {
+impl HasKeyClass for GeneratorListPage {
     fn name(&self) -> &'static str {
         "GeneratorListPage"
     }
@@ -121,8 +121,8 @@ impl Identity for GeneratorListPage {
         self.holder.follow_renames(renames);
     }
 
-    fn crumbs(&self, _app: &App) -> Vec<String> {
-        let mut crumbs = self.opener_crumbs.clone();
+    fn crumbs(&self, app: &App) -> Vec<String> {
+        let mut crumbs = self.holder.crumbs(app);
         crumbs.push(labels::Crumb::GENERATORS.to_string());
         crumbs
     }
@@ -132,33 +132,33 @@ impl Identity for GeneratorListPage {
     }
 }
 
-impl Listing for GeneratorListPage {
+impl ListPageContent for GeneratorListPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<Row> {
+    fn rows(&self, app: &App) -> Vec<ListRow> {
         let setlist = app.document.setlist();
         self.names(app)
             .iter()
             .enumerate()
-            .map(|(place, name)| Row::new(place.to_string(), vec![listed_generator(setlist, name)]))
+            .map(|(place, name)| {
+                ListRow::new(place.to_string(), vec![listed_generator(setlist, name)])
+            })
             .collect()
     }
 
-    fn carries_rows(&self) -> bool {
-        true
+    fn row_source(&self) -> RowSource {
+        RowSource::Places
     }
 
-    fn carry_row(&mut self, app: &mut App, place: usize, step: Step) -> bool {
+    fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
         let mut names = self.names(app);
-        let moved = place as i64 + step.offset();
-        if place >= names.len() || !(0..names.len() as i64).contains(&moved) {
-            return false;
+        let moved = move_in_list(&mut names, place, step.offset());
+        if moved {
+            self.store(app, names);
         }
-        names.swap(place, moved as usize);
-        self.store(app, names);
-        true
+        moved
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -168,10 +168,6 @@ impl Listing for GeneratorListPage {
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         self.add(app);
         None
-    }
-
-    fn shared_keys(&self, _app: &App, _row: &str) -> &'static [SharedKey] {
-        &[SharedKey::Move]
     }
 }
 

@@ -8,43 +8,44 @@
 pub mod band;
 pub mod band_choices;
 pub mod chart;
+pub mod choices;
 pub mod chorus_methods;
 pub mod chorus_tune;
-pub mod composition;
 pub(crate) mod constants;
 pub mod contrast;
-pub mod draws;
+pub(crate) mod draws;
 pub mod drums;
 pub mod energy;
 pub mod form;
 pub mod genres;
 pub mod grid;
 pub mod harmony;
-pub mod key_choice;
+pub(crate) mod key_choice;
 pub mod last_chorus;
-pub mod main_idea;
-pub mod melody;
+pub(crate) mod main_idea;
+pub(crate) mod melody;
 pub mod own_chords;
-pub mod pre_chorus_styles;
+pub(crate) mod pre_chorus_styles;
 pub mod pre_chorus_tune;
 pub mod returns;
 pub mod riff;
 pub mod shares;
 pub mod solo;
 pub mod song_kind;
-pub mod song_tunes;
+pub(crate) mod song_tunes;
 pub mod subgenre;
-pub mod swing;
+pub(crate) mod swing;
 pub mod touch;
 pub mod verse_tune;
 pub mod writing;
 
 use llamatron_model::objects::setlist::Setlist;
 
-use crate::chart::{Chart, Choices};
+use crate::chart::Chart;
+use crate::choices::WizardChoices;
 use crate::writing::write_song;
 
 /// A set with a song made from the choices added to it under a name; or why the set refuses it.
-pub fn make_song(set: &Setlist, choices: &Choices, name: &str) -> Result<Setlist, String> {
+pub fn make_song(set: &Setlist, choices: &WizardChoices, name: &str) -> Result<Setlist, String> {
     write_song(set, &Chart::write(choices), name)
 }

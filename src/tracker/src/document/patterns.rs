@@ -3,50 +3,53 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds, copies, groups, replaces and splits patterns.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::objects::naming::{new_name, split_trailing_number, unique_name};
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::naming::{
+    new_name, split_trailing_number, unique_name, MAX_NAME_LENGTH,
+};
+use llamatron_model::objects::pattern::{Pattern, GROUP};
 use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, names};
 
 use crate::document::Document;
 use crate::prelude::*;
 
-pub struct BlankPattern<'a> {
-    pub name: &'a str,
-    pub steps: i64,
-    pub group: Option<&'a str>,
-    pub kind: TrackKind,
-    pub scale_length: Option<i64>,
+pub(crate) struct BlankPattern<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) steps: i64,
+    pub(crate) group: Option<&'a str>,
+    pub(crate) kind: TrackType,
+    pub(crate) scale_length: Option<i64>,
 }
 
 impl Document {
-    pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
+    pub(crate) fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
         let BlankPattern { name, steps, group, kind, scale_length } = *blank;
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
-            .map_err(|problem| problem.message)?;
+            .map_err(|problem| problem.refusal.into_message())?;
         let mut changed = self.setlist().clone();
         changed
-            .add_item(Section::PATTERNS, name, Item::Pattern(pattern))
+            .add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))
             .map_err(Refusal::into_message)?;
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
         Ok(())
     }
 
-    pub fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
+    pub(crate) fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
         let mut copies: Vec<(String, String)> = Vec::new();
         for (index, track) in clips {
             let Some(clip) = self.clip(*index, track) else {
                 continue;
             };
-            for name in clip.pattern_names() {
+            for name in clip.get(&clip::PATTERNS) {
                 if !copies.iter().any(|(old, _)| *old == name) {
-                    let new = self.copy_named(Section::PATTERNS, &name)?;
+                    let new = self.copy_named(SetSectionWords::PATTERNS, &name)?;
                     copies.push((name, new));
                 }
             }
@@ -61,19 +64,19 @@ impl Document {
                     .find(|(old, _)| old == name)
                     .map_or(name.to_string(), |(_, new)| new.clone())
             };
-            clip.play_renamed_patterns(&renamed);
+            clip.play_renamed_patterns(&renamed).map_err(Refusal::into_message)?;
             self.put_clip(*index, track, clip)?;
         }
         Ok(())
     }
 
-    pub fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
+    pub(crate) fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
         self.setlist()
-            .items(Section::PATTERNS)
+            .items(SetSectionWords::PATTERNS)
             .iter()
             .filter_map(|(name, item)| match item {
                 Item::Pattern(pattern) => {
-                    let pattern_group = pattern.group();
+                    let pattern_group = pattern.own(&GROUP);
                     (pattern_group.as_deref() == group).then(|| name.clone())
                 }
                 _ => None,
@@ -85,24 +88,30 @@ impl Document {
         self.change_set(|setlist| {
             for name in names {
                 if let Some(pattern) = setlist.pattern_mut(name) {
-                    pattern.set_group(group);
+                    let group = group.filter(|group| !group.is_empty()).map(str::to_string);
+                    // The program's own value, the group its prompt took, so a refusal is not guarded against.
+                    let _ = pattern.set(&GROUP, group);
                 }
             }
         });
     }
 
-    pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
+    pub(crate) fn rename_pattern_group(&mut self, old: &str, new: &str) {
         let names = self.patterns_in_group(Some(old));
         self.set_groups(&names, Some(new));
     }
 
-    pub fn ungroup_patterns(&mut self, group: &str) {
+    pub(crate) fn ungroup_patterns(&mut self, group: &str) {
         let names = self.patterns_in_group(Some(group));
         self.set_groups(&names, None);
     }
 
-    pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
-        let mut taken = self.names_taken(Section::PATTERNS);
+    pub(crate) fn copy_pattern_group(
+        &mut self,
+        group: &str,
+        new: &str,
+    ) -> Result<Vec<String>, String> {
+        let mut taken = self.names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();
         for name in self.patterns_in_group(Some(group)) {
             let base =
@@ -129,16 +138,17 @@ impl Document {
             .iter()
             .filter_map(|(name, copied)| {
                 let mut copy = setlist.pattern(name)?.clone();
-                copy.set_group(Some(new));
+                // The program's own value, a group name checked above, so a refusal is not guarded against.
+                let _ = copy.set(&GROUP, Some(new.to_string()));
                 Some((copied.clone(), Item::Pattern(copy)))
             })
             .collect();
-        self.add_items(Section::PATTERNS, copies)?;
+        self.add_items(SetSectionWords::PATTERNS, copies)?;
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
     }
 
     /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
-    pub fn load_over(
+    pub(crate) fn load_over(
         &mut self,
         name: &str,
         other: &str,
@@ -151,11 +161,13 @@ impl Document {
         if let Some(instrument) = preview_instrument(name) {
             let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
             // A preview pattern is in no group.
-            copy.set_group(None);
+            copy.leave_out(&GROUP);
             self.change_set(|setlist| {
-                if let Some(held) = setlist.instrument_mut(instrument) {
+                // A preview pattern is no setting the instrument refuses.
+                let _ = setlist.change_instrument(instrument, |held| {
                     held.set_preview(copy, scale);
-                }
+                    Ok(())
+                });
             });
             return Ok(());
         }
@@ -168,15 +180,20 @@ impl Document {
         Ok(())
     }
 
-    pub fn split_pattern(&mut self, name: &str, steps: usize) -> Result<Vec<String>, String> {
+    pub(crate) fn split_pattern(
+        &mut self,
+        name: &str,
+        steps: usize,
+    ) -> Result<Vec<String>, String> {
         let pattern = self.setlist().pattern(name).cloned().ok_or_else(|| {
             named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, name.into())])
         })?;
         let count = pattern.step_count() as usize;
         let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
         let word = named(names::MSG_SPLIT_BASE, &[(fill::NAME, name.into())]);
-        let first = split_trailing_number(&new_name(&word, &self.names_taken(Section::PATTERNS)))
-            .map_or(1, |(_, _, number)| number);
+        let first =
+            split_trailing_number(&new_name(&word, &self.names_taken(SetSectionWords::PATTERNS)))
+                .map_or(1, |(_, _, number)| number);
         let part_names: Vec<String> = (0..starts.len())
             .map(|part| {
                 named(
@@ -199,10 +216,10 @@ impl Document {
         for (part, start) in part_names.iter().zip(&starts) {
             let mut copy = pattern.clone();
             let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
-            copy.take_steps(&order).map_err(|problem| problem.message)?;
+            copy.take_steps(&order).map_err(|problem| problem.refusal.into_message())?;
             parts.push((part.clone(), Item::Pattern(copy)));
         }
-        self.add_items(Section::PATTERNS, parts)?;
+        self.add_items(SetSectionWords::PATTERNS, parts)?;
         Ok(part_names)
     }
 }

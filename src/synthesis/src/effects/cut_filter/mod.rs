@@ -4,25 +4,24 @@
 //! The Cut Filter: plain Butterworth filters with no character and no resonance, a low cut that takes away rumble and
 //! a high cut that takes away treble past hearing, each at a common cut point and a slope of 12 or 24 dB an octave.
 
-pub mod constants;
+pub(crate) mod constants;
 mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
-pub use self::settings::CutFilterEffect;
-pub use self::sound::*;
+pub(crate) use self::settings::CutFilterEffect;
+pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
-use crate::effects::{Entry, Kind};
-use crate::{keys, Offers};
+use crate::effects::{text as shared, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
 const LOW_STEPS: FrequencySteps =
@@ -40,29 +39,31 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub static LOW_FREQ: SettingDeclaration<Step> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_SLOPE: SettingDeclaration<Step> =
-    keys::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
-        .starting(LOW_SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN);
-pub static HIGH_FREQ: SettingDeclaration<Step> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_SLOPE: SettingDeclaration<Step> =
-    keys::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
-        .starting(HIGH_SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN);
+pub(crate) static LOW_FREQ: Setting<ListedNumberKind> =
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static LOW_SLOPE: Setting<ListedNumberKind> =
+    declared::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
+        .defaulting_to(LOW_SLOPE_START)
+        .short(shared::MSG_SLOPE_SHOWN);
+pub(crate) static HIGH_FREQ: Setting<ListedNumberKind> =
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
+pub(crate) static HIGH_SLOPE: Setting<ListedNumberKind> =
+    declared::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
+        .defaulting_to(HIGH_SLOPE_START)
+        .short(shared::MSG_SLOPE_SHOWN);
 
-pub const ENTRY: Entry = Entry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: None,
-    editor: Editor::of::<CutFilterEffect>(),
+    editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,
-    names: CutFilterEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::CutFilter(Box::new(CutFilter::compiled(&CutFilterEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::CutFilter(Box::new(CutFilter::compiled(
+        &CutFilterEffect::from_data(data),
+        rate,
+    )))
 }

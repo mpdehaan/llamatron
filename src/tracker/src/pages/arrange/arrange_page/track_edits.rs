@@ -3,14 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes tracks on Arrange.
 
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip;
 use llamatron_model::objects::song::NewTrack;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, messages, names};
 
-use super::grid_cursor::{GridColumn, GridCursor, GridRow};
+use super::grid_cursor::{ArrangeGridCursor, GridColumn, GridRow};
 use super::ArrangePage;
-use crate::dialogs::{ChoiceDialog, MessageDialog, Pick};
+use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
 use crate::fields::setting_specs::track::{fluidsynth_full, kind_name};
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
@@ -47,24 +49,24 @@ impl ArrangePage {
         if drum {
             Self::ask_drum_kind(app, place);
         } else {
-            Self::insert_track_of_kind(app, TrackKind::Normal, place);
+            Self::insert_track_of_kind(app, TrackType::Normal, place);
         }
     }
 
     fn ask_drum_kind(app: &mut App, place: Option<usize>) {
-        let kinds = [TrackKind::Drum, TrackKind::Kit];
-        let picks = kinds.map(|kind| Pick::of(kind_name(kind), kind)).to_vec();
+        let kinds = [TrackType::Drum, TrackType::Kit];
+        let picks = kinds.map(|kind| PickerOption::of(kind_name(kind), kind)).to_vec();
         let first = 0;
-        let dialog = ChoiceDialog::running(
+        let dialog = PickerDialog::running(
             messages::MSG_NEW_DRUM_TRACK_TITLE,
             picks,
             first,
-            move |app: &mut App, kind: &TrackKind| Self::insert_track_of_kind(app, *kind, place),
+            move |app: &mut App, kind: &TrackType| Self::insert_track_of_kind(app, *kind, place),
         );
         app.show_dialog(Box::new(dialog));
     }
 
-    fn insert_track_of_kind(app: &mut App, kind: TrackKind, place: Option<usize>) {
+    fn insert_track_of_kind(app: &mut App, kind: TrackType, place: Option<usize>) {
         let name = Self::new_track_name(app, kind.is_drum());
         let track = NewTrack { name: &name, place, kind };
         if let Err(problem) = app.document.add_track(&track) {
@@ -72,7 +74,8 @@ impl ArrangePage {
             return;
         }
         if let Some(place) = Self::place_of(app, &name) {
-            let header = GridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
+            let header =
+                ArrangeGridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
             app.cursor_to(&header.to_text());
         }
     }
@@ -82,12 +85,13 @@ impl ArrangePage {
             return;
         };
         let title = named(messages::MSG_COPY_TRACK_TITLE, &[(fill::NAME, name.as_str().into())]);
-        let copy_at = GridCursor { row: self.cursor.row, column: self.cursor.column.right() };
+        let copy_at =
+            ArrangeGridCursor { row: self.cursor.row, column: self.cursor.column.right() };
         ask_how_patterns_copy(
             app,
             &title,
             Box::new(move |app: &mut App, own: bool| {
-                let copy = match app.document.copy_named(Section::TRACKS, &name) {
+                let copy = match app.document.copy_named(SetSectionWords::TRACKS, &name) {
                     Ok(copy) => copy,
                     Err(problem) => return app.refuse(&problem),
                 };
@@ -124,7 +128,7 @@ impl ArrangePage {
             .scenes()
             .iter()
             .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| clip.names_track(&name))
+            .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK).as_ref() == Some(&name))
             .count();
         let question =
             named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.as_str().into())]);
@@ -140,7 +144,9 @@ impl ArrangePage {
             &question,
             lines,
             Box::new(move |app: &mut App| {
-                ArrangePage::edited(app, |document| document.delete_named(Section::TRACKS, &name))
+                ArrangePage::edited(app, |document| {
+                    document.delete_named(SetSectionWords::TRACKS, &name)
+                })
             }),
         );
     }

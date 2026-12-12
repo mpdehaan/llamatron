@@ -1,19 +1,29 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A built-in sound and its instrument built as data, never written as text.
+//! A built-in sound and its instrument built as data, never written as text, and the rows a part's object shows.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::{SavedObjectAccess, ShownRow};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting,
+    FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
-use llamatron_synthesis::synth::sound::described;
-use llamatron_synthesis::{Condition, Control, Layout, LayoutItem};
+use llamatron_synthesis::synth::matrix::offered::offered;
+use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tracker::playback::sound_spec::synth_spec;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;
+
+/// The spec the tracker sends the backend for a built-in instrument, its drums sounding from DRUMS_FROM.
+pub fn sent_spec(instrument: &Instrument) -> Data {
+    synth_spec(instrument, DRUMS_FROM).expect("a test's drums sound from a MIDI note")
+}
 
 /// A map of settings, built as data.
 pub fn settings(pairs: &[(&str, Data)]) -> Data {
@@ -29,32 +39,49 @@ pub fn list(items: Vec<Data>) -> Data {
 pub fn built_in(sound: Data) -> Instrument {
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(crate::test_names::TRIED)),
-        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }
 
-/// A type's settings, in order.
-pub fn type_settings(kind: &str) -> Vec<&'static str> {
-    described(kind)
-        .map_or_else(Vec::new, |part| part.settings.iter().map(|setting| setting.key).collect())
+/// The rows an object's page shows for a part's data, as it stands, every column's one after another.
+pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<ShownRow> {
+    (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows).collect()
 }
 
-/// How a type shows one of its settings.
-pub fn setting_control(kind: &str, name: &str) -> Option<Control> {
-    let setting = described(kind)?.setting(name)?;
-    Some(setting.control)
+/// The values a row is moved to: each of its choices, the ends of its range, or a switch each way.
+pub fn moved(facts: &ResolvedRow) -> Vec<PlainValue> {
+    if let Some(choices) = &facts.choices {
+        return choices.iter().map(|choice| choice.value.clone()).collect();
+    }
+    if let Some((lowest, highest)) = facts.range {
+        return vec![PlainValue::Whole(lowest), PlainValue::Whole(highest)];
+    }
+    match facts.played {
+        PlainValue::Flag(_) => vec![PlainValue::Flag(false), PlainValue::Flag(true)],
+        _ => Vec::new(),
+    }
 }
 
-/// Whether a setting of a type shows only with the part's Circuit set to Modded.
-pub fn modded_only(kind: &str, name: &str) -> bool {
-    let Some(Layout::Items(items)) = described(kind).map(|part| part.layout) else {
-        return false;
+/// Whether a setting of a type's object shows only with the part's Circuit set to Modded.
+pub fn modded_only(editor: &SavedObjectAccess, kind: &str, name: &str) -> bool {
+    let shows = |pairs: &[(&str, Data)]| {
+        shown_rows(editor, &settings(pairs)).iter().any(|row| row.facts.setting == Some(name))
     };
-    items.iter().any(|item| {
-        matches!(item, LayoutItem::When(Condition::Is(key, value), setting)
-            if *key == part_values::CIRCUIT && *value == part_values::MODDED && setting.key == name)
-    })
+    let typed = (spec::TYPE, Data::text(kind));
+    let modded = (part_values::CIRCUIT, Data::text(part_values::MODDED));
+    !shows(std::slice::from_ref(&typed)) && shows(&[typed, modded])
+}
+
+/// The word a route names a source by, as the parts offer it.
+pub fn source_word(reads: Source) -> &'static str {
+    let offer = offered().sources.iter().find(|offer| offer.what == reads);
+    &offer.expect("a source the parts offer").word
+}
+
+/// The word a route names a destination by, as the parts offer it.
+pub fn destination_word(moves: Destination) -> &'static str {
+    let offer = offered().destinations.iter().find(|offer| offer.what == moves);
+    &offer.expect("a destination the parts offer").word
 }

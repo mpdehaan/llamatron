@@ -6,7 +6,8 @@
 
 use std::f64::consts::TAU;
 
-use super::resample::Sides;
+#[cfg(test)]
+use super::resample::StereoPair;
 
 /// The sample rate the tests play at, in hertz, and a second, half, a quarter, an eighth and a tenth of one of its
 /// samples.
@@ -46,12 +47,13 @@ pub fn plucked(place: usize) -> f64 {
 
 /// The level in decibels of what a stereo effect plays on its left against three seconds of plucked notes played into
 /// both its sides, counting the tails the notes leave.
-pub fn plucked_level(mut process: impl FnMut(Sides) -> Sides) -> f64 {
+#[cfg(test)]
+pub(crate) fn plucked_level(mut process: impl FnMut(StereoPair) -> StereoPair) -> f64 {
     let seconds = 3;
     let (mut dry, mut wet) = (0.0, 0.0);
     for place in 0..seconds * SECOND {
         let note = plucked(place);
-        let heard = process(Sides { left: note, right: note });
+        let heard = process(StereoPair { left: note, right: note });
         dry += note * note;
         wet += heard.left * heard.left;
     }

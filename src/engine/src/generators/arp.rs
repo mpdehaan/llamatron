@@ -7,19 +7,23 @@
 
 use std::cell::RefCell;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::objects::generators::arp::{ArpOrder, ArpSettings, OctaveJump};
+use llamatron_model::objects::generators::arp::{
+    ArpOrder, OctaveJump, OCTAVE_JUMP, OCTAVE_RANGE, OFFSETS, ORDER, STEP,
+};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::{time_length, BarsOrLength};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::{GeneratorPlace, GeneratorState};
+use crate::generators::{GeneratorContext, GeneratorState};
 use crate::positions::fit_to_length;
-use crate::sound::{along_scale, NoteSound, Sound};
+use crate::sound::{along_scale, NoteSound, Playable};
 
 /// The fewest notes a turn plays, its ends once each and a note between.
 const FEWEST_TURNED: usize = 3;
@@ -30,7 +34,7 @@ struct ArpPass<'s> {
     scale: Option<&'s Scale>,
 }
 
-pub struct Arp {
+pub(crate) struct Arp {
     step: Rational,
     order: ArpOrder,
     seed: Option<i128>,
@@ -45,25 +49,26 @@ pub struct Arp {
 impl Arp {
     /// An arpeggiator from its settings at a clip's place: the clip's pattern's step unless its own is set, a step in bars
     /// that many of the song's bars, and the seed its place gives.
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
-        place: &GeneratorPlace,
+        place: &GeneratorContext,
         start_state: Option<GeneratorState>,
     ) -> Rendered<Arp> {
-        let GeneratorPlace { bar, seed, .. } = *place;
-        let step = match settings.step() {
+        let GeneratorContext { bar, seed, .. } = *place;
+        let written_step = settings.own(&STEP).map(|step| time_length(&Data::text(&step)));
+        let step = match written_step.and_then(Result::ok) {
             None => pattern_step,
-            Some(TimeLength::Bars(count)) => bar * Rational::whole(count as i128),
-            Some(TimeLength::Length(length)) => length,
+            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
         };
         Ok(Arp {
             step,
-            order: settings.order(),
+            order: settings.get(&ORDER),
             seed,
-            octave_range: settings.octave_range(),
-            after_each_note: settings.octave_jump() == OctaveJump::AfterEachNote,
-            offsets: settings.offsets(),
+            octave_range: settings.get(&OCTAVE_RANGE),
+            after_each_note: settings.get(&OCTAVE_JUMP) == OctaveJump::AfterEachNote,
+            offsets: settings.own(&OFFSETS),
             start_state: match start_state {
                 Some(GeneratorState::Random(random)) => Some(*random),
                 _ => None,
@@ -72,7 +77,7 @@ impl Arp {
         })
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let random = match (self.seed, &self.start_state) {
             (Some(_), Some(state)) => state.clone(),
             (Some(seed), None) => MersenneTwister::new(Seed::Whole(seed)),
@@ -98,7 +103,7 @@ impl Arp {
     }
 
     /// Where its draws reached, for the same track's next clip in its run to carry on from.
-    pub fn end_state(&self) -> Option<GeneratorState> {
+    pub(crate) fn end_state(&self) -> Option<GeneratorState> {
         self.end_state.borrow().clone().map(|random| GeneratorState::Random(Box::new(random)))
     }
 
@@ -106,23 +111,27 @@ impl Arp {
         self.offsets.is_some() || self.octave_range > 1
     }
 
-    fn arpeggiate(&self, positions: &[Sound], pass: &mut ArpPass<'_>) -> Rendered<Vec<Sound>> {
+    fn arpeggiate(
+        &self,
+        positions: &[Playable],
+        pass: &mut ArpPass<'_>,
+    ) -> Rendered<Vec<Playable>> {
         let mut result = Vec::new();
         for position in positions {
             match position {
-                Sound::Held { length, sound } => result.push(Sound::phrase(
+                Playable::Held { length, sound } => result.push(Playable::phrase(
                     self.arpeggiate(std::slice::from_ref(sound), pass)?,
                     *length,
                 )),
-                Sound::Phrase { length, parts } => {
-                    result.push(Sound::phrase(self.arpeggiate(parts, pass)?, *length));
+                Playable::Phrase { length, parts } => {
+                    result.push(Playable::phrase(self.arpeggiate(parts, pass)?, *length));
                 }
-                Sound::Chord { notes, length } => result.extend(self.arpeggiate_chord(
+                Playable::Chord { notes, length } => result.extend(self.arpeggiate_chord(
                     &lowest_to_highest(notes),
                     length.unwrap_or(Rational::ZERO),
                     pass,
                 )?),
-                Sound::Note(note) if self.plays_single_notes() => {
+                Playable::Note(note) if self.plays_single_notes() => {
                     result.extend(self.arpeggiate_chord(
                         std::slice::from_ref(note),
                         note.length.unwrap_or(Rational::ZERO),
@@ -140,7 +149,7 @@ impl Arp {
         chord: &[NoteSound],
         length: Rational,
         pass: &mut ArpPass<'_>,
-    ) -> Rendered<Vec<Sound>> {
+    ) -> Rendered<Vec<Playable>> {
         let notes = self.climb(chord)?;
         let pattern = self.pattern(&notes);
         let mut result = Vec::new();
@@ -155,7 +164,7 @@ impl Arp {
             };
             place += 1;
             match offset {
-                None => result.push(Sound::Rest(length)),
+                None => result.push(Playable::Rest(length)),
                 Some(offset) => {
                     let note = match &pattern {
                         Some(pattern) => pattern[index % pattern.len()],
@@ -163,7 +172,7 @@ impl Arp {
                     };
                     let moved = along_scale(note, offset, pass.scale)
                         .map_err(|problem| RenderError::Refused(problem.0))?;
-                    result.push(Sound::Note(NoteSound { length: Some(length), ..moved }));
+                    result.push(Playable::Note(NoteSound { length: Some(length), ..moved }));
                     index += 1;
                 }
             }

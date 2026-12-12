@@ -5,14 +5,14 @@
 //! long it lasts.
 
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Restart;
+use llamatron_model::file::constants::file_format::GeneratorRestart;
 
 use crate::error::Rendered;
-use crate::realizer::{SongRealizer, WrittenScene};
+use crate::realizer::{SceneRepeat, SongRealizer};
 
 impl<'a> SongRealizer<'a> {
     /// Where a written-out scene starts from the song's top: the scenes before it laid end to end.
-    pub(super) fn scene_start(&self, scene: &WrittenScene<'a>) -> Rendered<Rational> {
+    pub(super) fn scene_start(&self, scene: &SceneRepeat<'a>) -> Rendered<Rational> {
         let mut start = Rational::ZERO;
         for written in &self.scenes[..(scene.number - 1) as usize] {
             start = start + self.scene_length(written)?;
@@ -22,26 +22,30 @@ impl<'a> SongRealizer<'a> {
 
     /// The place among the written-out scenes that a generator's run starts at, as its Restart says: this scene, the first
     /// play of this scene, or the song's first.
-    pub(super) fn run_start(&self, scene: &WrittenScene<'_>, restart: Option<Restart>) -> usize {
+    pub(super) fn run_start(
+        &self,
+        scene: &SceneRepeat<'_>,
+        restart: Option<GeneratorRestart>,
+    ) -> usize {
         let here = (scene.number - 1) as usize;
         match restart {
-            Some(Restart::WholeSong) => 0,
-            Some(Restart::OnNewScene) => {
+            Some(GeneratorRestart::WholeSong) => 0,
+            Some(GeneratorRestart::OnNewScene) => {
                 let mut place = here;
                 while place > 0 && !self.scenes[place].first_play {
                     place -= 1;
                 }
                 place
             }
-            Some(Restart::EveryClip) | None => here,
+            Some(GeneratorRestart::EveryClip) | None => here,
         }
     }
 
     /// How far into its run a generator is as a written-out scene starts.
-    pub fn run_offset(
+    pub(crate) fn run_offset(
         &self,
-        scene: &WrittenScene<'a>,
-        restart: Option<Restart>,
+        scene: &SceneRepeat<'a>,
+        restart: Option<GeneratorRestart>,
     ) -> Rendered<Rational> {
         let start = self.run_start(scene, restart);
         let mut offset = Rational::ZERO;
@@ -52,19 +56,20 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a generator's whole run lasts: the clip, every play of the scene in a row, or the whole song.
-    pub fn run_span(
+    pub(crate) fn run_span(
         &self,
-        scene: &WrittenScene<'a>,
-        restart: Option<Restart>,
+        scene: &SceneRepeat<'a>,
+        restart: Option<GeneratorRestart>,
         clip_length: Rational,
     ) -> Rendered<Rational> {
-        let Some(restart) = restart.filter(|restart| *restart != Restart::EveryClip) else {
+        let Some(restart) = restart.filter(|restart| *restart != GeneratorRestart::EveryClip)
+        else {
             return Ok(clip_length);
         };
         let start = self.run_start(scene, Some(restart));
         let mut end = start + 1;
         while end < self.scenes.len()
-            && (restart == Restart::WholeSong || !self.scenes[end].first_play)
+            && (restart == GeneratorRestart::WholeSong || !self.scenes[end].first_play)
         {
             end += 1;
         }

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a guitar plays on one step of an Accompaniment's bar.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
-use crate::objects::named_choice::NamedChoice;
 
 /// What a guitar plays on one step of an Accompaniment's bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,44 +26,42 @@ pub enum GuitarStroke {
     String4,
 }
 
-impl NamedChoice for GuitarStroke {
-    fn every() -> &'static [GuitarStroke] {
-        &[
-            GuitarStroke::Nothing,
-            GuitarStroke::Down,
-            GuitarStroke::Up,
-            GuitarStroke::Mute,
-            GuitarStroke::Stab,
-            GuitarStroke::Bass,
-            GuitarStroke::MutedBass,
-            GuitarStroke::AltBass,
-            GuitarStroke::Squeal,
-            GuitarStroke::String1,
-            GuitarStroke::String2,
-            GuitarStroke::String3,
-            GuitarStroke::String4,
-        ]
-    }
+impl ClosedSet for GuitarStroke {
+    const ALL: &'static [GuitarStroke] = &[
+        GuitarStroke::Nothing,
+        GuitarStroke::Down,
+        GuitarStroke::Up,
+        GuitarStroke::Mute,
+        GuitarStroke::Stab,
+        GuitarStroke::Bass,
+        GuitarStroke::MutedBass,
+        GuitarStroke::AltBass,
+        GuitarStroke::Squeal,
+        GuitarStroke::String1,
+        GuitarStroke::String2,
+        GuitarStroke::String3,
+        GuitarStroke::String4,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        file_format::StrokeWords::NOTHING,
+        file_format::StrokeWords::DOWN,
+        file_format::StrokeWords::UP,
+        file_format::TrackWords::MUTE,
+        file_format::StrokeWords::STAB,
+        file_format::PatternRowWords::BASS,
+        file_format::StrokeWords::MUTED_BASS,
+        file_format::StrokeWords::ALT_BASS,
+        file_format::StrokeWords::SQUEAL,
+        file_format::StrokeWords::STRING_1,
+        file_format::StrokeWords::STRING_2,
+        file_format::StrokeWords::STRING_3,
+        file_format::StrokeWords::STRING_4,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            GuitarStroke::Nothing => file_format::Stroke::NOTHING,
-            GuitarStroke::Down => file_format::Stroke::DOWN,
-            GuitarStroke::Up => file_format::Stroke::UP,
-            GuitarStroke::Mute => file_format::TrackSetting::MUTE,
-            GuitarStroke::Stab => file_format::Stroke::STAB,
-            GuitarStroke::Bass => file_format::Row::BASS,
-            GuitarStroke::MutedBass => file_format::Stroke::MUTED_BASS,
-            GuitarStroke::AltBass => file_format::Stroke::ALT_BASS,
-            GuitarStroke::Squeal => file_format::Stroke::SQUEAL,
-            GuitarStroke::String1 => file_format::Stroke::STRING_1,
-            GuitarStroke::String2 => file_format::Stroke::STRING_2,
-            GuitarStroke::String3 => file_format::Stroke::STRING_3,
-            GuitarStroke::String4 => file_format::Stroke::STRING_4,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl GuitarStroke {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             GuitarStroke::Nothing => labels::MSG_NOTHING_STROKE,
             GuitarStroke::Down => labels::MSG_DOWN_STROKE,
@@ -80,9 +78,7 @@ impl NamedChoice for GuitarStroke {
             GuitarStroke::String4 => labels::MSG_STRING_4_STROKE,
         }
     }
-}
 
-impl GuitarStroke {
     /// The mark a bar's cell shows the stroke by.
     pub fn mark(self) -> &'static str {
         match self {

@@ -8,15 +8,14 @@ use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentRole, InstrumentSetting, ScaleSetting, TrackSetting,
+    FileLayout, InstrumentWords, ScaleWords, SoundEngineWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::constants::{file_format, spec};
-use llamatron_tests::sounds::{settings, DRUMS_FROM};
+use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tests::sounds::{destination_word, sent_spec, settings, source_word};
 use llamatron_tests::test_names;
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 use crate::synths::testing::{differs, first_note, played, route, RATE};
 
@@ -29,22 +28,20 @@ fn snail_instrument(weighting: i64, routes: &[Data]) -> Instrument {
 
 /// The same instrument, its Snail's Slow lane's trips lasting about some seconds.
 fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
-    let (engine, snail) = ("basic", "snail");
+    let snail = "snail";
     let snail_slot = settings(&[
-        (ScaleSetting::TYPE, Data::text(snail)),
+        (ScaleWords::TYPE, Data::text(snail)),
         (spec::SLOW, Data::Whole(weighting.into())),
         (spec::SLOW_SPEED, Data::Whole(seconds.into())),
     ]);
     let sound = settings(&[
-        (SoundSetting::ENGINE, Data::text(engine)),
         (LFOS, Data::List(vec![snail_slot])),
         (spec::MATRIX, Data::List(routes.to_vec())),
     ]);
     let instrument = settings(&[
         (FileLayout::NAME, Data::text(test_names::TRIED)),
-        (FileLayout::KIND, Data::text(TrackSetting::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, sound),
     ]);
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }
@@ -54,8 +51,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
 fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let heard_seconds = 60.0;
     let (frames, slow_y) = (llamatron_synthesis::dsp::MOST_FRAMES, 1);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     let mut path = Vec::new();
     for _ in 0..(heard_seconds * RATE / frames as f64) as usize {
@@ -70,8 +66,7 @@ fn slow_path(instrument: &Instrument) -> Vec<f64> {
 fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
     let heard_seconds = 5.0;
     let (frames, slow_y, highest) = (llamatron_synthesis::dsp::MOST_FRAMES, 1, 127.0);
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());
@@ -92,15 +87,16 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
 #[test]
 fn every_source_moves_a_snails_weighting() {
     let (control, full) = (74, 100);
-    let heard = route(spec::LFO1_SLOW_Y, file_format::PartSetting::CUTOFF, full);
+    let heard = route(source_word(Source::Snail(0, 1)), file_format::PartWords::CUTOFF, full);
     let unmoved =
         slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
     for source in [
-        TrackSetting::VELOCITY.to_string(),
+        TrackWords::VELOCITY.to_string(),
         file_format::SoundPart::ENV1.to_string(),
         format!("cc{control}"),
     ] {
-        let routes = [heard.clone(), route(&source, spec::LFO1_SLOW, full)];
+        let routes =
+            [heard.clone(), route(&source, destination_word(Destination::Weight(0, 0)), full)];
         let moved = slow_path_under_a_note(&snail_instrument(0, &routes), control);
         assert_ne!(unmoved, moved, "{source} moves Slow");
     }
@@ -111,7 +107,8 @@ fn every_source_moves_a_snails_weighting() {
 #[test]
 fn a_snail_moves_its_destinations_and_its_settings_move_it() {
     let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
-    let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
+    let silent =
+        played(&snail_instrument(center, &[route(source_word(Source::Snail(0, 0)), cutoff, 0)]));
     for circuit in [spec::SLOW, spec::SLOWER, test_names::SLOWEST] {
         for axis in [test_names::X, test_names::Y, test_names::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
@@ -120,7 +117,7 @@ fn a_snail_moves_its_destinations_and_its_settings_move_it() {
         }
     }
     let quickest_seconds = 5;
-    let routed = [route(spec::LFO1_SLOW_Y, cutoff, full)];
+    let routed = [route(source_word(Source::Snail(0, 1)), cutoff, full)];
     assert_ne!(
         slow_path(&snail_instrument(center, &routed)),
         slow_path(&snail_instrument(leaning, &routed)),

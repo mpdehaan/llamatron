@@ -64,4 +64,4 @@ pub const fn eighths(count: usize) -> usize {
 }
 
 /// The half steps in an octave.
-pub const HALF_STEPS_IN_AN_OCTAVE: i64 = 12;
+pub(crate) const HALF_STEPS_IN_AN_OCTAVE: i64 = 12;

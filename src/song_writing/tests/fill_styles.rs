@@ -11,7 +11,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
 };
-use llamatron_song_writing::chart::{Part, Section};
+use llamatron_song_writing::chart::{Section, SectionKind};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_strings::song_wizard::{
@@ -52,8 +52,11 @@ fn filled_sections<'a>(song: &'a MadeSong, track: &str) -> Vec<(usize, &'a Secti
 }
 
 /// Whether a part's riding hand plays the floor tom, or the section holds no fill of its own to test.
-fn rides_the_floor_tom_or_ends(part: Part) -> bool {
-    matches!(part, Part::PreChorus | Part::Intro | Part::Bridge | Part::Ending)
+fn rides_the_floor_tom_or_ends(part: SectionKind) -> bool {
+    matches!(
+        part,
+        SectionKind::PreChorus | SectionKind::Intro | SectionKind::Bridge | SectionKind::Ending
+    )
 }
 
 #[test]
@@ -76,8 +79,8 @@ fn funk_never_fills_down_the_toms() {
 /// no bridge or solo that stops before a chorus.
 fn fills(sections: &[Section], place: usize) -> bool {
     let section = &sections[place];
-    let stops = sections.get(place + 1).is_some_and(|next| next.part == Part::Chorus)
-        && matches!(section.part, Part::Bridge | Part::Solo);
+    let stops = sections.get(place + 1).is_some_and(|next| next.part == SectionKind::Chorus)
+        && matches!(section.part, SectionKind::Bridge | SectionKind::Solo);
     !rides_the_floor_tom_or_ends(section.part) && !stops
 }
 
@@ -135,10 +138,10 @@ fn the_rock_styles_fill_in_sixteenths() {
 
 /// The places of a chart's choruses that run into another chorus, the last chorus's aside.
 fn turnarounds(sections: &[Section]) -> Vec<usize> {
-    let last_chorus = sections.iter().rposition(|section| section.part == Part::Chorus);
+    let last_chorus = sections.iter().rposition(|section| section.part == SectionKind::Chorus);
     let runs_into_another = |place: &usize| {
-        sections[*place].part == Part::Chorus
-            && sections[place + 1].part == Part::Chorus
+        sections[*place].part == SectionKind::Chorus
+            && sections[place + 1].part == SectionKind::Chorus
             && Some(place + 1) != last_chorus
     };
     (0..sections.len().saturating_sub(1)).filter(runs_into_another).collect()
@@ -191,7 +194,8 @@ fn a_ballad_leads_into_some_choruses_with_a_beat_of_silence() {
         let song = MadeSong::of(subgenre(ROCK, ROCK_BALLAD), seed);
         let sections = &song.chart.sections;
         let into_a_chorus = (0..sections.len().saturating_sub(1)).filter(|place| {
-            sections[place + 1].part == Part::Chorus && sections[*place].part != Part::Chorus
+            sections[place + 1].part == SectionKind::Chorus
+                && sections[*place].part != SectionKind::Chorus
         });
         silences += into_a_chorus
             .filter(|place| {

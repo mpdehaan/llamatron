@@ -6,16 +6,16 @@
 //! loop keeps the home chord in the eleventh bar and the turn's last chord, the five, in the twelfth. A twelve-bar
 //! section is a chorus, as blues players count one time through the twelve bars.
 
-pub mod driving_shuffle;
-pub mod jump_blues;
-pub mod minor_blues;
-pub mod shuffle;
-pub mod slow_blues;
-pub mod texas_shuffle;
+pub(crate) mod driving_shuffle;
+pub(crate) mod jump_blues;
+pub(crate) mod minor_blues;
+pub(crate) mod shuffle;
+pub(crate) mod slow_blues;
+pub(crate) mod texas_shuffle;
 
 use llamatron_music_theory::numeral::{Numeral, I, II, IV, V, VI};
 
-use crate::shares::{share, Share};
+use crate::shares::{share, Weighted};
 use crate::subgenre::ChordLoop;
 
 /// The retired template's "twelve bar".
@@ -30,10 +30,10 @@ pub(crate) const TWO_FIVE: ChordLoop = &[I, IV, I, I, IV, IV, I, VI, II, V, I, V
 pub(crate) const MINOR_TWELVE_BAR: ChordLoop = &[I, I, I, I, IV, IV, I, I, VI, V, I, V];
 
 /// A section that climbs toward a chorus where a person adds one: the four chord, then the five.
-pub(crate) static PRE_CHORUS: [Share<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
+pub(crate) static PRE_CHORUS: [Weighted<ChordLoop>; 1] = [share(&[IV, IV, V, V], 100.0)];
 
 /// A bridge where a person adds one: the four chord, home, the four chord and the five.
-pub(crate) static BRIDGE: [Share<ChordLoop>; 1] = [share(&[IV, IV, I, I, IV, IV, V, V], 100.0)];
+pub(crate) static BRIDGE: [Weighted<ChordLoop>; 1] = [share(&[IV, IV, I, I, IV, IV, V, V], 100.0)];
 
 /// The chord a solo or the intro ends on, so that the next chorus arrives at home.
 pub(crate) const APPROACH: Numeral = V;

@@ -18,16 +18,18 @@ songs:
     tracks:
       - name: lead
         instrument:
+          sound_engine: midi
           device: a port
           keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
       - name: early
         instrument:
+          sound_engine: midi
           device: a port
           keyswitch_lead: 10
           keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
       - name: sampled
         instrument:
-          device: "*FluidSynth"
+          sound_engine: fluidsynth
           keyswitches: [{ name: sustain, note: 24 }, { name: staccato, note: 25 }, { name: legato }, null, null, null, null, null, null, null]
     scenes:
       - name: one

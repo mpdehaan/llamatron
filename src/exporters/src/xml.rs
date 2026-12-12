@@ -42,14 +42,14 @@ const EMPTY_ELEMENT_END: &str = "/>";
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
     pub tag: String,
-    pub attributes: Vec<(String, String)>,
+    pub(crate) attributes: Vec<(String, String)>,
     pub text: Option<String>,
-    pub tail: Option<String>,
-    pub children: Vec<Element>,
+    pub(crate) tail: Option<String>,
+    pub(crate) children: Vec<Element>,
 }
 
 impl Element {
-    pub fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
+    pub(crate) fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
         Element {
             tag: tag.to_string(),
             attributes: attributes
@@ -67,7 +67,7 @@ impl Element {
     }
 
     /// Set an attribute, in its place where the element has it, else after the others.
-    pub fn set(&mut self, name: &str, value: &str) {
+    pub(crate) fn set(&mut self, name: &str, value: &str) {
         match self.attributes.iter_mut().find(|(found, _)| found == name) {
             Some(attribute) => attribute.1 = value.to_string(),
             None => self.attributes.push((name.to_string(), value.to_string())),
@@ -75,7 +75,7 @@ impl Element {
     }
 
     /// The first element down a path of tags from this one, such as `DeviceChain/Mixer/Tempo`.
-    pub fn find(&self, path: &str) -> Option<&Element> {
+    pub(crate) fn find(&self, path: &str) -> Option<&Element> {
         let mut here = self;
         for tag in path.split('/') {
             here = here.children.iter().find(|child| child.tag == tag)?;
@@ -83,7 +83,7 @@ impl Element {
         Some(here)
     }
 
-    pub fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
+    pub(crate) fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
         let mut here = self;
         for tag in path.split('/') {
             here = here.children.iter_mut().find(|child| child.tag == tag)?;
@@ -92,7 +92,7 @@ impl Element {
     }
 
     /// A new child at the end, with no text, which is returned.
-    pub fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
+    pub(crate) fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
         let place = self.children.len();
         self.children.push(Element::new(tag, attributes));
         &mut self.children[place]
@@ -107,7 +107,7 @@ impl Element {
     }
 
     /// Call a function on this element and every one inside it, in document order.
-    pub fn each_mut(&mut self, change: &mut dyn FnMut(&mut Element)) {
+    pub(crate) fn each_mut(&mut self, change: &mut dyn FnMut(&mut Element)) {
         change(self);
         for child in &mut self.children {
             child.each_mut(change);
@@ -115,7 +115,7 @@ impl Element {
     }
 
     /// The element as ElementTree writes it, with its tail.
-    pub fn write(&self, out: &mut String) {
+    pub(crate) fn write(&self, out: &mut String) {
         out.push(TAG_OPENING);
         out.push_str(&self.tag);
         for (name, value) in &self.attributes {
@@ -211,10 +211,10 @@ fn unescaped(text: &str) -> String {
 
 /// What is wrong with a document that is not XML this reader reads.
 #[derive(Debug)]
-pub struct NotXml(pub String);
+pub struct XmlError(pub String);
 
 /// The root element of a document, its declaration, comments and processing instructions passed over, as ElementTree reads.
-pub fn parse(text: &str) -> Result<Element, NotXml> {
+pub fn parse(text: &str) -> Result<Element, XmlError> {
     let mut reader = Reader { text: text.replace("\r\n", "\n"), place: 0 };
     reader.skip_prolog();
     let mut root = reader.element()?;
@@ -261,9 +261,9 @@ impl Reader {
         found
     }
 
-    fn element(&mut self) -> Result<Element, NotXml> {
+    fn element(&mut self) -> Result<Element, XmlError> {
         if !self.rest().starts_with(TAG_OPENING) {
-            return Err(NotXml(named(
+            return Err(XmlError(named(
                 errors::ERR_XML_EXPECTED_ELEMENT,
                 &[(fill::AT, (self.place).to_string().into())],
             )));
@@ -295,7 +295,7 @@ impl Reader {
                 .rest()
                 .chars()
                 .next()
-                .ok_or_else(|| NotXml(errors::ERR_XML_ATTRIBUTE_NO_VALUE.to_string()))?;
+                .ok_or_else(|| XmlError(errors::ERR_XML_ATTRIBUTE_NO_VALUE.to_string()))?;
             self.place += 1;
             let value = self.until(quote);
             self.place += 1;
@@ -337,7 +337,7 @@ impl Reader {
                 continue;
             }
             if self.rest().is_empty() {
-                return Err(NotXml(named(
+                return Err(XmlError(named(
                     errors::ERR_XML_ELEMENT_NOT_CLOSED,
                     &[(fill::ELEMENT, (element.tag).to_string().into())],
                 )));
@@ -353,7 +353,7 @@ impl Reader {
 }
 
 /// An element's text, or a tail, as ElementTree holds it: None where it is empty.
-pub fn tidied(element: &mut Element) {
+pub(crate) fn tidied(element: &mut Element) {
     element.each_mut(&mut |element| {
         if element.text.as_deref() == Some("") {
             element.text = None;

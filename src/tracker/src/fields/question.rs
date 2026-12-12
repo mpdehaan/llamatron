@@ -3,38 +3,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The questions that fields ask in dialogs, and what the answers do.
 
-use llamatron_strings::errors;
-
 use crate::dialogs::{
-    typed_integer, Answer, ChoiceDialog, GridChoiceDialog, Pick, PickManyDialog, PromptDialog,
-    SoundDialog, WhenChosen,
+    DialogAnswer, GridPickerDialog, MultiPickerDialog, OnChoice, PickerDialog, PickerOption,
+    PromptDialog, SoundDialog,
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridChoices, GridPage};
-use crate::widgets::panels::pick_many::PickList;
+use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
+use crate::widgets::panels::pick_many::MultiPickerList;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Question {
-    Number {
-        title: String,
-        value: i64,
-        lowest: Option<i64>,
-        highest: Option<i64>,
-    },
-    /// A number that is shown and typed divided.
-    Divided {
-        title: String,
-        value: i64,
-        range: DividedRange,
-    },
+pub(crate) enum Question {
     /// The dialog opens on the index `opens_on`. The picks at the indexes `unavailable` are dim.
     Choice {
         title: String,
-        picks: Vec<Pick<String>>,
+        picks: Vec<PickerOption<String>>,
         opens_on: usize,
         unavailable: Vec<usize>,
     },
+    /// A text typed in a prompt, such as a name or a number, which the field reads as its setting takes it.
     Text {
         title: String,
         value: String,
@@ -44,7 +31,7 @@ pub enum Question {
         options: Vec<String>,
         current: usize,
         choices: Vec<String>,
-        pages: Vec<GridPage>,
+        pages: Vec<GridPickerPage>,
         details: Option<Vec<String>>,
     },
     /// Each group opens a flyout. `top` is listed before the groups. Sounds are labels with values,
@@ -63,33 +50,8 @@ pub enum Question {
     },
 }
 
-/// The ends of a number before it is divided.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct DividedRange {
-    pub lowest: i64,
-    pub highest: i64,
-    pub divisor: i64,
-}
-
-impl DividedRange {
-    fn shown(&self, number: i64) -> String {
-        (number as f64 / self.divisor as f64).to_string()
-    }
-
-    fn parse(&self, app: &mut App, text: &str) -> Option<Edit> {
-        let typed = text.trim().parse::<f64>();
-        let Some(typed) = typed.ok().filter(|typed| typed.is_finite()) else {
-            let words = [(fill::TEXT, text.into())];
-            app.refuse(&named(errors::ERR_TYPED_NOT_A_NUMBER, &words));
-            return None;
-        };
-        let number = (typed * self.divisor as f64).round() as i64;
-        Some(Edit::Number(number.clamp(self.lowest, self.highest)))
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
-pub enum KeyOutcome {
+pub(crate) enum KeyOutcome {
     Edit(Edit),
     OpenDialog(Question),
     Rename,
@@ -100,9 +62,7 @@ pub enum KeyOutcome {
 
 pub(crate) enum PendingAnswer {
     Choice,
-    Number(Option<i64>, Option<i64>),
-    Divided(DividedRange),
-    Text,
+    Typed,
     Many,
 }
 
@@ -116,7 +76,7 @@ impl Question {
         let index = choices.iter().position(|choice| choice == current);
         let mut picks = Vec::new();
         for (shown, value) in options.into_iter().zip(choices) {
-            picks.push(Pick { shown, value });
+            picks.push(PickerOption { shown, value });
         }
         Question::Choice {
             title: title.to_string(),
@@ -138,15 +98,15 @@ impl Question {
     pub(crate) fn ask(self, app: &mut App) -> PendingAnswer {
         match self {
             Question::Choice { title, picks, opens_on, unavailable } => {
-                let mut dialog = ChoiceDialog::answering(&title, picks, opens_on);
+                let mut dialog = PickerDialog::answering(&title, picks, opens_on);
                 dialog.list.unavailable = unavailable;
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
             Question::Grid { title, options, current, choices, pages, details } => {
-                let grid = GridChoices::new(options, pages, current);
-                let when_chosen = WhenChosen::Answers(choices);
-                let dialog = GridChoiceDialog::new(&title, grid, details, when_chosen);
+                let grid = GridPickerChoices::new(options, pages, current);
+                let when_chosen = OnChoice::Answers(choices);
+                let dialog = GridPickerDialog::new(&title, grid, details, when_chosen);
                 app.show_dialog(Box::new(dialog));
                 PendingAnswer::Choice
             }
@@ -154,21 +114,13 @@ impl Question {
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
                 PendingAnswer::Choice
             }
-            Question::Number { title, value, lowest, highest } => {
-                app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
-                PendingAnswer::Number(lowest, highest)
-            }
-            Question::Divided { title, value, range } => {
-                app.show_dialog(Box::new(PromptDialog::new(&title, &range.shown(value))));
-                PendingAnswer::Divided(range)
-            }
             Question::Text { title, value } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
-                PendingAnswer::Text
+                PendingAnswer::Typed
             }
             Question::Many { title, options, names, picked } => {
-                let list = PickList { options, names, picked, cursor: 0 };
-                app.show_dialog(Box::new(PickManyDialog::new(&title, list)));
+                let list = MultiPickerList { options, names, picked, cursor: 0 };
+                app.show_dialog(Box::new(MultiPickerDialog::new(&title, list)));
                 PendingAnswer::Many
             }
         }
@@ -176,28 +128,12 @@ impl Question {
 }
 
 impl PendingAnswer {
-    pub(crate) fn edit_from_answer(self, app: &mut App, answer: Answer) -> Option<Edit> {
+    pub(crate) fn edit_from_answer(self, answer: DialogAnswer) -> Option<Edit> {
         match (self, answer) {
-            (PendingAnswer::Choice, Answer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
-            (PendingAnswer::Number(lowest, highest), Answer::Typed(text)) => {
-                parse_number_answer(app, &text, lowest, highest)
-            }
-            (PendingAnswer::Divided(range), Answer::Typed(text)) => range.parse(app, &text),
-            (PendingAnswer::Text, Answer::Typed(text)) => Some(Edit::Text(text)),
-            (PendingAnswer::Many, Answer::Picked(picked)) => Some(Edit::Picked(picked)),
+            (PendingAnswer::Choice, DialogAnswer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
+            (PendingAnswer::Typed, DialogAnswer::Typed(text)) => Some(Edit::Text(text)),
+            (PendingAnswer::Many, DialogAnswer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,
         }
     }
-}
-
-/// A typed whole number, past a field's limits taking the nearest limit.
-fn parse_number_answer(
-    app: &mut App,
-    text: &str,
-    lowest: Option<i64>,
-    highest: Option<i64>,
-) -> Option<Edit> {
-    let number = typed_integer(app, text)?;
-    let number = lowest.map_or(number, |lowest| number.max(lowest));
-    Some(Edit::Number(highest.map_or(number, |highest| number.min(highest))))
 }

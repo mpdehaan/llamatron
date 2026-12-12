@@ -11,7 +11,7 @@ use crate::screen::constants::styles;
 
 const STYLE_WORD_GAP: &str = " ";
 const HEX_DIGITS: usize = 2;
-pub const HEX_PLACES: [usize; 3] = [0, 2, 4];
+pub(crate) const HEX_PLACES: [usize; 3] = [0, 2, 4];
 const ATTRIBUTES: [&str; 13] = [
     styles::BOLD,
     styles::DIM,
@@ -28,7 +28,7 @@ const ATTRIBUTES: [&str; 13] = [
     styles::OVERLINE,
 ];
 
-pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
+pub(crate) fn hex_channel(hex: &str, start: usize) -> Option<u8> {
     let digits = hex.get(start..start + HEX_DIGITS)?;
     u8::from_str_radix(digits, characters::HEX_RADIX).ok()
 }
@@ -37,8 +37,8 @@ pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
 pub struct Style {
     /// An attribute that is None is left to the style under this one.
     attributes: [Option<bool>; ATTRIBUTES.len()],
-    pub color: Option<String>,
-    pub bgcolor: Option<String>,
+    pub(crate) color: Option<String>,
+    pub(crate) bgcolor: Option<String>,
 }
 
 impl Style {
@@ -67,7 +67,7 @@ impl Style {
         style
     }
 
-    pub fn is_null(&self) -> bool {
+    pub(crate) fn is_null(&self) -> bool {
         *self == Style::default()
     }
 
@@ -112,7 +112,7 @@ impl Style {
         words.join(STYLE_WORD_GAP)
     }
 
-    pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
+    pub(crate) fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
         let mut written = String::from(styles::RGB_START);
         written.push_str(&red.to_string());
         written.push(',');
@@ -127,7 +127,7 @@ impl Style {
         parts.join(STYLE_WORD_GAP)
     }
 
-    pub fn rgb((red, green, blue): (u8, u8, u8)) -> String {
+    pub(crate) fn rgb((red, green, blue): (u8, u8, u8)) -> String {
         format!("#{red:02x}{green:02x}{blue:02x}")
     }
 }

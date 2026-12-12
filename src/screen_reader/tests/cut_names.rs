@@ -4,7 +4,7 @@
 //! A name drawn cut short with an ellipsis, as a narrow column draws it, is found as a person reads it, and a cut that
 //! could be either of two names is found as neither.
 
-use llamatron_screen_reader::interface::{Arrow, Drawn, Marks, Regions, Screenable};
+use llamatron_screen_reader::interface::{Arrow, Marks, Regions, ScreenImage, Screenable};
 use llamatron_screen_reader::reader::Screen;
 
 #[path = "cut_names/constants.rs"]
@@ -24,12 +24,12 @@ const MARKS: Marks = Marks {
 };
 
 /// A made-up screen of fixed lines, which no key changes.
-struct DrawnLines(Vec<&'static str>);
+struct FixedScreen(Vec<&'static str>);
 
-impl Screenable for DrawnLines {
-    fn drawn(&self) -> Drawn {
+impl Screenable for FixedScreen {
+    fn drawn(&self) -> ScreenImage {
         let lines = self.0.iter().map(|line| line.to_string()).collect();
-        Drawn { lines, cursor: None, regions: Regions::default() }
+        ScreenImage { lines, cursor: None, regions: Regions::default() }
     }
 
     fn press_key(&mut self, _key: &str) {}
@@ -45,7 +45,7 @@ impl Screenable for DrawnLines {
 
 /// A row of Arrange's track names: a name drawn whole, and a name cut short in its column.
 fn track_names() -> Screen {
-    Screen::of(&DrawnLines(vec!["│ bass         │ wobble le…   │"]))
+    Screen::of(&FixedScreen(vec!["│ bass         │ wobble le…   │"]))
 }
 
 #[test]
@@ -62,26 +62,26 @@ fn a_name_cut_short_is_found_by_its_drawn_start() {
 
 #[test]
 fn a_name_inside_a_longer_word_is_passed_over() {
-    let screen = Screen::of(&DrawnLines(vec!["set: complex_bass_chain.yml", "│ bass         │"]));
+    let screen = Screen::of(&FixedScreen(vec!["set: complex_bass_chain.yml", "│ bass         │"]));
     let bass_column = 2;
     assert_eq!(screen.place_of_name(BASS), Some((1, bass_column)));
 }
 
 #[test]
 fn the_short_start_of_another_name_is_not_the_name() {
-    let screen = Screen::of(&DrawnLines(vec!["│ env sid a…   │"]));
+    let screen = Screen::of(&FixedScreen(vec!["│ env sid a…   │"]));
     assert_eq!(screen.place_of_name(AMP_CLEAN), None);
 }
 
 #[test]
 fn a_cut_drawn_in_two_places_is_found_as_neither() {
-    let screen = Screen::of(&DrawnLines(vec!["│ wobble le…   │ wobble le…   │"]));
+    let screen = Screen::of(&FixedScreen(vec!["│ wobble le…   │ wobble le…   │"]));
     assert_eq!(screen.place_of_name(WOBBLE_LEAD), None);
 }
 
 #[test]
 fn a_cut_inside_another_word_is_not_the_name() {
-    let screen = Screen::of(&DrawnLines(vec!["│ the wobble…   │ awobble le…  │"]));
+    let screen = Screen::of(&FixedScreen(vec!["│ the wobble…   │ awobble le…  │"]));
     let word_start_column = 6;
     assert_eq!(screen.place_of_name(WOBBLE_LEAD), Some((0, word_start_column)));
 }

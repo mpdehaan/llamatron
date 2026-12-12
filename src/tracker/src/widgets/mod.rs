@@ -4,17 +4,16 @@
 //! The widgets that pages and dialogs are built from.
 
 pub mod boxes;
-pub mod controls;
+pub(crate) mod controls;
 pub mod geometry;
-pub mod grids;
-pub mod map;
-pub mod panels;
-pub mod theme;
-pub mod viewport;
+pub(crate) mod grids;
+pub(crate) mod map;
+pub(crate) mod panels;
+pub(crate) mod theme;
+pub(crate) mod viewport;
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,8 +25,6 @@ pub enum PressOutcome {
 }
 
 pub trait Widget {
-    fn measure(&self, width: usize) -> Size;
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text>;
 
     fn keys(&self) -> Vec<KeyItem> {

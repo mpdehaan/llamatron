@@ -1,23 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Builds fields from settings. A setting's schema decides the kind of field, and its spec decides
+//! Builds fields from settings. A setting's row decides the kind of field, and its spec decides
 //! the labels and other text.
 
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::control::{Control, Gauge};
+use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::control::{ControlKind, Gauge};
+use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_model::schema::tables::settings::{Check, Described, Plain};
-use llamatron_model::schema::validation::plain_data;
 
-use crate::dialogs::rename::{ask_new_name, ask_rename, SongRename};
+use crate::dialogs::rename::NameQuestion;
 use crate::document::settings::sorted_names;
 use crate::fields::controls::number::TypedWith;
-use crate::fields::field::{self, ChoiceField, Clearing, Edit, NumberField, Steps};
+use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
 use crate::fields::field_page::Node;
 use crate::fields::handlers::{OnEdit, OnEvent};
 use crate::fields::layout::{
@@ -25,22 +24,23 @@ use crate::fields::layout::{
 };
 use crate::fields::name_list;
 use crate::fields::number_format::{
-    held_number, numbered, shown_measured, shown_value, whole_part, Measured,
+    held_number, held_text, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
 };
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
 use crate::fields::question::Question;
-use crate::fields::row_facts::RowFacts;
 use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
+use crate::pages::generators::editors::own_editor_field;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
-use crate::widgets::controls::from_above::{Above, FromAbove};
+use crate::screen::text::cut_name;
+use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
+use crate::widgets::controls::toggle_mark::toggle_mark;
 
 /// The cells of a gauge standing in a line of cells, narrow enough for the line to fit.
 const GAUGE_CELLS_IN_A_LINE: usize = 3;
@@ -52,7 +52,7 @@ pub(crate) struct TargetContext<'a, T> {
 
 /// The lowest and highest number a gauge reaches.
 #[derive(Clone, Copy)]
-struct Range {
+struct GaugeLimits {
     lowest: i64,
     highest: i64,
 }
@@ -82,12 +82,20 @@ impl<T: SettingsTarget> SettingWriter<T> {
         number.map_or_else(|| Data::text(chosen), Data::whole)
     }
 
-    fn text_to_store(&self, text: &str) -> Option<Data> {
+    /// Stores a typed text as the setting's row reads it, a number typed in the numbering the field shows; an empty
+    /// text leaves the setting out, and a text the row refuses is said on the status line.
+    fn write_typed(&self, app: &mut App, text: &str) {
         let text = text.trim();
         if text.is_empty() {
-            return None;
+            return self.write(app, None);
         }
-        self.unless_default(Data::text(text))
+        let Some(facts) = self.target.row_facts(&app.document, self.spec.setting) else {
+            return;
+        };
+        let held = held_text(&self.format, text, app.document.setlist());
+        if let Some(value) = app.taken(facts.typed(&held)) {
+            self.write(app, value.into_data().and_then(|value| self.unless_default(value)));
+        }
     }
 
     fn change(&self, app: &mut App, change: &Edit) {
@@ -98,7 +106,7 @@ impl<T: SettingsTarget> SettingWriter<T> {
             }
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
             Edit::Choice(chosen) => self.write(app, self.unless_default(self.chosen_value(chosen))),
-            Edit::Text(text) => self.write(app, self.text_to_store(text)),
+            Edit::Text(text) => self.write_typed(app, text),
             _ => {}
         }
     }
@@ -117,60 +125,33 @@ impl<T: SettingsTarget> SettingWriter<T> {
 struct BoundSetting<'a, T: SettingsTarget> {
     context: &'a TargetContext<'a, T>,
     writer: SettingWriter<T>,
-    schema: Option<&'static Described>,
     current: Option<Data>,
     /// What the object's own row says of the setting, where it describes it.
-    facts: Option<RowFacts>,
-}
-
-fn schema_default(schema: Option<&Described>) -> Option<Plain> {
-    match schema {
-        Some(Described::Choice { default, .. }) => *default,
-        _ => None,
-    }
-}
-
-fn cut_name(name: String) -> String {
-    let most = MAX_NAME_LENGTH as usize;
-    if cell_width(&name) <= most {
-        return name;
-    }
-    let cut: String = name.chars().take(most - 1).collect();
-    format!("{cut}{}", marks::MSG_NAME_CUT)
-}
-
-fn stored_choices(choices: &[Plain]) -> Vec<String> {
-    let mut texts = Vec::new();
-    for choice in choices {
-        if let Plain::Text(text) = choice {
-            texts.push(text.to_string());
-        }
-    }
-    texts
+    facts: Option<ResolvedRow>,
 }
 
 impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
-    fn of(field: &FieldLayout<T::Key>, context: &'a TargetContext<'a, T>) -> BoundSetting<'a, T> {
+    fn of(
+        field: &FieldLayout<T::SettingId>,
+        context: &'a TargetContext<'a, T>,
+    ) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
-        let schema = context.target.described(field.setting);
         let document = &context.app.document;
         let facts = context.target.row_facts(document, field.setting);
-        let row_default = facts.as_ref().and_then(|facts| facts.default.clone());
-        let spec_default = spec.omitted_default.or(schema_default(schema));
-        let default = row_default
-            .map_or_else(|| spec_default.map(|plain| plain_data(&plain)), plain::Plain::into_data);
+        let default = facts.as_ref().and_then(|facts| facts.default.clone()?.into_data());
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
         let writer = SettingWriter {
             target: context.target.clone(),
             spec,
-            omitted_default: default,
+            // A value is left out at the default only where leaving it out plays the default, not a value from above.
+            omitted_default: default
+                .filter(|_| facts.as_ref().is_none_or(|facts| facts.above.is_none())),
             format,
-            chooses_numbers: facts.as_ref().is_some_and(RowFacts::chooses_numbers),
+            chooses_numbers: facts.as_ref().is_some_and(ResolvedRow::chooses_numbers),
         };
         BoundSetting {
             context,
             writer,
-            schema,
             current: context.target.stored_value(document, field.setting),
             facts,
         }
@@ -180,55 +161,56 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         self.writer.spec
     }
 
-    /// The setting's label: its row's, else its spec's.
-    fn label(&self) -> &'static str {
-        let spec_label = self.writer.spec.label;
-        self.facts.as_ref().map_or(spec_label, |facts| facts.label)
+    /// The setting's label, as its row gives it, filled with its item's number where the row is one item's of several,
+    /// such as a track's CC 2.
+    fn label(&self) -> String {
+        let Some(facts) = self.facts.as_ref() else { return String::new() };
+        match facts.number {
+            Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
+            None => facts.label.to_string(),
+        }
     }
 
     /// The title of the setting's picker or prompt: its spec's, else its label.
-    fn title(&self) -> &'static str {
-        self.writer.spec.title.unwrap_or_else(|| self.label())
+    fn title(&self) -> String {
+        self.writer.spec.title.map_or_else(|| self.label(), str::to_string)
     }
 
-    /// The name a value of the setting shows by: its row's choice's, else as its spec names it.
+    /// The name a value of the setting shows by: its row's choice's, else as it is stored.
     fn shown_name(&self, value: &str) -> String {
         let named = self.facts.as_ref().and_then(|facts| facts.shown_name(value));
-        named.unwrap_or_else(|| self.spec().choice_labels.label(value))
+        named.unwrap_or_else(|| value.to_string())
+    }
+
+    /// The name a value of the setting shows by in its field's cell: its row's choice's shorter name, else its name.
+    fn cell_name(&self, value: &str) -> String {
+        let named = self.facts.as_ref().and_then(|facts| facts.cell_name(value));
+        named.unwrap_or_else(|| self.shown_name(value))
     }
 
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
-    fn above_value(&self) -> Option<(Above, String)> {
-        if let Some((above, value)) = self.facts.as_ref().and_then(|facts| facts.above.clone()) {
-            return Some((above, plain_text(&value)));
-        }
-        let inherited = self.spec().inherited?;
-        Some((inherited.source, (inherited.value)(self.context.app, self.context.target)))
+    fn above_value(&self) -> Option<(InheritedFrom, String)> {
+        let (above, value) = self.facts.as_ref()?.above.clone()?;
+        Some((above, value.choice_text().unwrap_or_default()))
     }
 
-    /// The names the setting is picked from where its row picks a name from the set's items, else where its spec finds
-    /// them; None for a setting chosen otherwise.
+    /// The names the setting is picked from where its row picks a name from the set's items; None for a setting chosen
+    /// otherwise.
     fn listed_names(&self) -> Option<Vec<String>> {
-        let facts = self.facts.as_ref();
-        let is_picked = facts.is_some_and(|facts| facts.control == Control::Picked);
-        let from_row = facts.and_then(RowFacts::choice_values);
-        if let Some(names) = from_row.filter(|_| is_picked) {
-            return Some(names);
-        }
-        let find_names = self.spec().choices?;
-        Some(find_names(self.context.app, self.context.target))
+        let facts = self.facts.as_ref().filter(|facts| facts.control == ControlKind::Picked)?;
+        facts.choice_values()
     }
 
     fn current_text(&self) -> Option<String> {
-        self.choice_word(self.current.as_ref()?)
+        Self::choice_word(self.current.as_ref()?)
     }
 
-    /// A value as the field's choices name it: a word as it is, and a number in its digits where the setting is one
-    /// of a list of numbers.
-    fn choice_word(&self, value: &Data) -> Option<String> {
+    /// A value as the field's choices name it: a word as it is, and a number in its digits, such as one of a list of
+    /// numbers or a length of whole bars.
+    fn choice_word(value: &Data) -> Option<String> {
         match value {
             Data::Text(text) => Some(text.clone()),
-            Data::Whole(whole) if self.writer.chooses_numbers => Some(whole.to_string()),
+            Data::Whole(whole) => Some(whole.to_string()),
             _ => None,
         }
     }
@@ -239,13 +221,11 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn unset_text(&self) -> String {
         let spec = self.spec();
-        let text =
-            spec.absent_text.and_then(|absent| absent(self.context.app, self.context.target));
-        if let Some(text) = text {
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
             return text;
         }
         if let Some((above, value)) = self.above_value() {
-            let from_above = FromAbove { value: &self.shown_name(&value), above };
+            let from_above = InheritedLabel { value: &self.shown_name(&value), above };
             return from_above.shown();
         }
         match spec.reset {
@@ -262,16 +242,27 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field.handlers.clear = Some(self.writer.on_event(None));
     }
 
-    /// `Bksp` returns the setting to what it plays when left out, its value from above or its default, wherever it has
-    /// one and its spec gives no reset of its own; the legend shows the source's word, else the plain word.
+    /// `Bksp` returns the setting to what it plays when left out, its value from above, its default or the choice that
+    /// stands for it left out, wherever it has one and its spec gives no reset of its own; the legend shows the source's
+    /// word, else the plain word.
     fn attach_default_clear(&self, field: &mut field::Field) {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
-        let returns = has_default || self.above_value().is_some();
-        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns {
+        let offers_left_out = self.spec().none_label.is_some();
+        let has_left_out_text =
+            self.facts.as_ref().is_some_and(|facts| facts.left_out_text.is_some());
+        let returns =
+            has_default || offers_left_out || has_left_out_text || self.above_value().is_some();
+        let can_clear = self.can_clear();
+        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear {
             return;
         }
         field.clear = Some(Clearing::Reset);
         field.handlers.clear = Some(self.writer.on_event(None));
+    }
+
+    /// Whether its row takes `Bksp` at all: not one whose every value is a choice of its own.
+    fn can_clear(&self) -> bool {
+        self.facts.as_ref().is_none_or(|facts| facts.can_clear)
     }
 
     fn attach_question(field: &mut field::Field, question: Question) {
@@ -280,8 +271,21 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn toggle_field(&self) -> field::Field {
         let on_by_default = self.writer.omitted_default == Some(Data::Bool(true));
-        let on = self.current.as_ref().map_or(on_by_default, Data::is_truthy);
-        let mut field = field::Field::toggle(self.label(), on);
+        let above = self.value_from_above().filter(|_| self.own_value().is_none());
+        let left_out_on = above
+            .as_ref()
+            .map_or(on_by_default, |(_, value)| *value == plain::PlainValue::Flag(true));
+        let on = self.current.as_ref().map_or(left_out_on, Data::is_truthy);
+        let word = self.writer.format.flag_word(on);
+        let mut field = match (above, word) {
+            (Some((source, _)), _) => {
+                let value = word.unwrap_or(toggle_mark(on));
+                let shown = InheritedLabel { value, above: source }.shown();
+                field::Field::toggle_from(&self.label(), on, &shown)
+            }
+            (None, Some(word)) => field::Field::toggle_from(&self.label(), on, word),
+            (None, None) => field::Field::toggle(&self.label(), on),
+        };
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));
         self.attach_default_clear(&mut field);
@@ -292,58 +296,77 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let format = self.writer.format;
         let setlist = self.context.app.document.setlist();
         let numbered = |held: i64| numbered(&format, held, setlist);
-        let default = self.default_value();
         let above = self.value_from_above();
         let own = self.own_value();
-        let left_out = above.clone().map(|(_, value)| value).or(default.clone());
+        let resting = self.facts.as_ref().and_then(|facts| facts.resting.clone());
+        let left_out = above.clone().map(|(_, value)| value).or(self.default_value()).or(resting);
         let held = own.clone().or(left_out.clone());
-        let shown = match (&own, &above) {
-            (None, Some((source, value))) => {
-                let value = shown_value(&format, value, setlist).unwrap_or_default();
-                FromAbove { value: &value, above: *source }.shown()
+        let measured = self.facts.as_ref().and_then(|facts| facts.measured);
+        let shown_as_row =
+            |value: &plain::PlainValue| shown_value(&format, value, measured, setlist);
+        let row_left_out = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
+        let shown = match (&own, &above, row_left_out) {
+            (None, Some((source, value)), _) => {
+                let value = shown_as_row(value).unwrap_or_default();
+                InheritedLabel { value: &value, above: *source }.shown()
             }
-            _ => held
-                .as_ref()
-                .and_then(|held| shown_value(&format, held, setlist))
-                .unwrap_or_default(),
+            (None, None, Some(text)) => text,
+            _ => held.as_ref().and_then(shown_as_row).unwrap_or_else(|| self.left_out_text()),
         };
         let held_number = held.as_ref().and_then(whole_part);
         let start = left_out.as_ref().and_then(whole_part).or(lowest);
         let mut field = field::Field::number(NumberField {
-            label: self.label(),
+            label: &self.label(),
             number: held_number.map(numbered),
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
             start: numbered(start.unwrap_or(0)),
-            shown: held_number.map(|_| shown),
+            shown: Some(shown),
             typed_with: self.typed_with(),
+            prompt: self.number_prompt(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        if (above.is_some() || default.is_some()) && self.spec().reset.is_none() {
-            field.clear = Some(Clearing::Reset);
+        if self.spec().reset.is_none() && self.can_clear() {
+            // A number that plays something when left out returns to it; one that plays nothing is cleared.
+            field.clear = Some(if left_out.is_some() { Clearing::Reset } else { Clearing::Clear });
             field.handlers.clear = Some(self.writer.on_event(None));
         }
         field
     }
 
+    /// What a number shows while the object leaves it out and it plays nothing: its row's text, else none.
+    fn left_out_text(&self) -> String {
+        let text = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
+        text.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
+    }
+
     /// A number its row draws as a gauge: the bar from where zero stands to the value in effect, and the value shown as
     /// the row's format says, `[` and `]` stepping it by the gauge's strides.
-    fn gauge_field(&self, range: Range, gauge: Gauge) -> field::Field {
-        let Range { lowest, highest } = range;
+    fn gauge_field(&self, range: GaugeLimits, gauge: Gauge) -> field::Field {
+        let GaugeLimits { lowest, highest } = range;
         let facts = self.facts.as_ref();
-        let number = facts.and_then(|facts| whole_part(&facts.played)).unwrap_or(lowest);
+        let above = self.value_from_above().filter(|_| self.own_value().is_none());
+        let in_effect = facts.and_then(|facts| whole_part(&facts.played));
+        let from_above = above.as_ref().and_then(|(_, value)| whole_part(value));
+        let number = from_above.or(in_effect).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
         let setlist = self.context.app.document.setlist();
         let value =
-            shown_measured(&self.writer.format, Measured { held: number, measured }, setlist);
-        let bar =
-            HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth, divisor: 1 };
+            shown_measured(&self.writer.format, ReadoutNumber { held: number, measured }, setlist);
+        let value = match above {
+            Some((source, _)) => InheritedLabel { value: &value, above: source }.shown(),
+            None => value,
+        };
+        let bar = HorizontalGauge { number, lowest, highest, unit: "", growth: gauge.growth };
         // A gauge standing in a line of cells is drawn narrow, so that the line fits.
         let in_a_line = facts.is_some_and(|facts| facts.line.is_some());
-        let cells =
-            if in_a_line { Some(GAUGE_CELLS_IN_A_LINE) } else { self.context.target.gauge_cells() };
-        let layout = cells.map_or(GaugeLayout::Field, GaugeLayout::InARow);
+        let layout = if in_a_line {
+            GaugeLayout::InARow(GAUGE_CELLS_IN_A_LINE)
+        } else {
+            let own = facts.and_then(|facts| self.context.target.gauge_layout(facts));
+            own.unwrap_or(GaugeLayout::Field)
+        };
         let drawn = TextGauge {
             origin: gauge_origin(lowest, highest),
             share: bar.share(),
@@ -351,13 +374,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             layout,
         };
         let mut field = field::Field::number(NumberField {
-            label: self.label(),
+            label: &self.label(),
             number: Some(number),
             lowest: Some(lowest),
             highest: Some(highest),
             start: lowest,
             shown: Some(drawn.shown()),
             strides: Some(gauge.strides),
+            prompt: self.number_prompt(),
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
@@ -366,10 +390,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     /// Text typed in a prompt that ENTER opens, titled as its row says, `(none)` shown where it is empty.
-    fn prompted_field(&self, facts: &RowFacts) -> field::Field {
-        let typed = plain_text(&facts.played);
+    fn prompted_field(&self, facts: &ResolvedRow) -> field::Field {
+        let typed = facts.played.choice_text().unwrap_or_default();
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
-        let mut field = field::Field::opener(self.label(), shown).with_clear(Clearing::Clear);
+        let mut field = field::Field::opener(&self.label(), shown).with_clear(Clearing::Clear);
         let title = facts.prompt.clone().unwrap_or_default();
         Self::attach_question(&mut field, Question::Text { title, value: typed });
         field.handlers.change = Some(self.writer.on_change());
@@ -378,32 +402,38 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     /// The number the object holds of its own, from its row where it has one, else as the file holds it.
-    fn own_value(&self) -> Option<plain::Plain> {
+    fn own_value(&self) -> Option<plain::PlainValue> {
         if let Some(facts) = &self.facts {
-            return (facts.own != plain::Plain::Nothing).then(|| facts.own.clone());
+            return (facts.own != plain::PlainValue::Nothing).then(|| facts.own.clone());
         }
         let own = self.current.as_ref().and_then(Data::as_i64)?;
-        Some(plain::Plain::Whole(own))
+        Some(plain::PlainValue::Whole(own))
     }
 
     /// The number the object plays with the setting left out, where it plays one.
-    fn default_value(&self) -> Option<plain::Plain> {
+    fn default_value(&self) -> Option<plain::PlainValue> {
         if let Some(default) = self.facts.as_ref().and_then(|facts| facts.default.clone()) {
             return Some(default);
         }
         let default = self.writer.omitted_default.as_ref().and_then(Data::as_i64)?;
-        Some(plain::Plain::Whole(default))
+        Some(plain::PlainValue::Whole(default))
     }
 
-    /// Where a value the object leaves out comes from, and the value there; None where it plays its default.
-    fn value_from_above(&self) -> Option<(Above, plain::Plain)> {
+    /// Where a value the object leaves out comes from, and the value there; None where it plays its default or where
+    /// nothing above holds one.
+    fn value_from_above(&self) -> Option<(InheritedFrom, plain::PlainValue)> {
         self.facts.as_ref()?.above.clone()
+    }
+
+    /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
+    fn number_prompt(&self) -> Option<String> {
+        self.facts.as_ref()?.prompt.clone()
     }
 
     /// The key that types the number: none for a row only stepped.
     fn typed_with(&self) -> TypedWith {
         match self.facts.as_ref().map(|facts| facts.control) {
-            Some(Control::StepOnly) => TypedWith::NoKey,
+            Some(ControlKind::StepOnly) => TypedWith::NoKey,
             _ => TypedWith::Enter,
         }
     }
@@ -412,28 +442,38 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let spec = self.spec();
         let own = self.current_text().filter(|text| !text.is_empty());
         let shown = match &own {
-            Some(own) => self.shown_name(own),
+            Some(own) => self.cell_name(own),
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
-        let current =
-            own.or_else(|| self.inherited_value()).unwrap_or_else(|| self.fallback_text());
-        let mut names = Vec::new();
-        for choice in &choices {
-            names.push(self.shown_name(choice));
-        }
-        let mut choices = choices;
+        let mut entries: Vec<(String, String)> =
+            choices.into_iter().map(|choice| (self.shown_name(&choice), choice)).collect();
+        // Left out with nothing above, a field offering the choice that leaves it out steps from that choice.
+        let left_out = spec.none_label.map(|_| FROM_ABOVE.to_string());
+        let current = match self.inherited_value() {
+            // The value from above stands first, marked with its source, and is not listed again unless held as the
+            // object's own.
+            Some(given) => {
+                entries.retain(|(_, value)| *value != given || own.as_ref() == Some(&given));
+                entries.insert(0, (self.unset_text(), FROM_ABOVE.to_string()));
+                own.unwrap_or_else(|| FROM_ABOVE.to_string())
+            }
+            None => own.or(left_out).unwrap_or_else(|| self.default_text()),
+        };
         if let Some(none) = spec.none_label {
-            choices.insert(0, FROM_ABOVE.to_string());
-            names.insert(0, none.to_string());
+            entries.insert(0, (none.to_string(), FROM_ABOVE.to_string()));
         }
+        let (names, choices) = entries.into_iter().unzip();
         let mut field = field::Field::choice(ChoiceField {
-            label: self.label(),
+            label: &self.label(),
             choices,
             names: Some(names),
             current: &current,
             shown: Some(shown),
-            ..ChoiceField::default()
+            leaves_out: self.above_value().map(|_| FROM_ABOVE),
+            unavailable: self.facts.as_ref().map_or_else(Vec::new, |facts| {
+                facts.unavailable.iter().filter_map(plain::PlainValue::choice_text).collect()
+            }),
         });
         field.handlers.change = Some(self.writer.on_change());
         self.attach_default_clear(&mut field);
@@ -441,31 +481,28 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn unset_choice_label(&self) -> String {
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
+            return text;
+        }
         let spec = self.spec();
         match spec.none_label {
             Some(none) => none.to_string(),
-            None => self.shown_name(&self.fallback_text()),
-        }
-    }
-
-    fn fallback_text(&self) -> String {
-        let assumed = self.spec().fallback.map(|plain| plain_data(&plain));
-        match assumed.as_ref().and_then(Data::as_str) {
-            Some(assumed) => assumed.to_string(),
-            None => self.default_text(),
+            None => self.cell_name(&self.default_text()),
         }
     }
 
     fn text_field(&self) -> field::Field {
         let current = self.current_text().unwrap_or_default();
-        let mut field = field::Field::text(self.label(), &current, "");
+        let mut field = field::Field::text(&self.label(), &current, "");
         field.handlers.change = Some(self.writer.on_change());
+        if self.facts.as_ref().is_some_and(|facts| !facts.can_clear) {
+            field.clear = None;
+        }
         field
     }
 
     fn default_text(&self) -> String {
-        let default =
-            self.writer.omitted_default.as_ref().and_then(|value| self.choice_word(value));
+        let default = self.writer.omitted_default.as_ref().and_then(Self::choice_word);
         default.unwrap_or_default()
     }
 
@@ -476,8 +513,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None => self.unset_text(),
         };
         let question = self.choices_question(choices, reset);
-        let mut field = field::Field::stepped_picker(self.label(), &shown);
-        if let Some(mut steps) = Steps::from_question(question.clone()) {
+        let mut field = field::Field::stepped_picker(&self.label(), &shown);
+        if let Some(mut steps) = ChoiceStepper::from_question(question.clone()) {
             steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
         }
@@ -500,14 +537,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
         let current = self.current_text().unwrap_or_default();
-        Question::choice_starting_at(self.title(), options, values, &current)
+        Question::choice_starting_at(&self.title(), options, values, &current)
     }
 
     fn named_field(&self, names: &[String]) -> field::Field {
         let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
-        let mut field = field::Field::picker(self.label(), &shown);
+        let mut field = field::Field::picker(&self.label(), &shown);
         let names = sorted_names(names);
         match spec.no_choices_explanation {
             Some(explanation) if names.is_empty() => {
@@ -517,9 +554,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                 let title = self.title();
                 let question = match spec.reset {
                     Some(reset) => {
-                        name_or_above_question(title, reset.option, names, own.as_deref())
+                        name_or_above_question(&title, reset.option, names, own.as_deref())
                     }
-                    None => name_question(title, names, own.as_deref()),
+                    None => name_question(&title, names, own.as_deref()),
                 };
                 Self::attach_question(&mut field, question);
             }
@@ -531,7 +568,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn name_text(&self) -> String {
         match self.current_text().filter(|name| !name.is_empty()) {
-            Some(name) => cut_name(name),
+            Some(name) => cut_name(&name),
             None => self.unset_text(),
         }
     }
@@ -539,6 +576,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn name_field(&self) -> field::Field {
         let mut field = field::Field::name(&self.name_text());
         self.attach_reset(&mut field);
+        self.drop_idle_clear(&mut field);
         field
     }
 
@@ -552,9 +590,72 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field
     }
 
+    /// The setting's fields: a switch for each name a multi picker offers, else its one field.
+    fn fields(&self) -> Vec<field::Field> {
+        match self.facts.as_ref().filter(|facts| facts.control == ControlKind::MultiPicker) {
+            Some(facts) => self.switches(facts),
+            None => vec![self.field()],
+        }
+    }
+
+    /// A switch, under its choice's name, for each name the row offers that can be taken, on where the object holds the
+    /// name; pressing it stores the names then on, in the order offered.
+    fn switches(&self, facts: &ResolvedRow) -> Vec<field::Field> {
+        let held = match &facts.own {
+            plain::PlainValue::Names(names) => names.clone(),
+            _ => Vec::new(),
+        };
+        let offered = facts.choices.clone().unwrap_or_default();
+        let names: Vec<String> =
+            offered.iter().filter_map(|choice| choice.value.choice_text()).collect();
+        let takeable = offered.iter().filter(|choice| !facts.unavailable.contains(&choice.value));
+        let mut switches = Vec::new();
+        for (choice, name) in
+            takeable.filter_map(|choice| Some((choice, choice.value.choice_text()?)))
+        {
+            let on = held.contains(&name);
+            let is_on_after = |each: &&String| (**each == name) != held.contains(each);
+            let after: Vec<Data> =
+                names.iter().filter(is_on_after).map(|each| Data::text(each)).collect();
+            let stored = (!after.is_empty()).then_some(Data::List(after));
+            let mut switch = field::Field::toggle(&choice.shown, on);
+            switch.handlers.press = Some(self.writer.on_event(stored));
+            switches.push(switch);
+        }
+        switches
+    }
+
+    /// The field of a setting edited on a page of its own, which ENTER opens and `Bksp` clears; None for any other.
+    fn own_editor_field(&self, facts: &ResolvedRow) -> Option<field::Field> {
+        if facts.control != ControlKind::OwnEditor {
+            return None;
+        }
+        let owner = self.context.target.generator_owner()?;
+        let mut field =
+            own_editor_field(self.context.app, facts, owner)?.with_clear(Clearing::Clear);
+        field.handlers.clear = Some(self.writer.on_event(None));
+        Some(field)
+    }
+
+    /// Whether `Bksp` has something to give back or empty: a value the object holds of its own, since a setting left
+    /// out already plays what `Bksp` gives back.
+    fn has_something_to_clear(&self) -> bool {
+        self.facts
+            .as_ref()
+            .map_or(self.current.is_some(), |facts| facts.own != plain::PlainValue::Nothing)
+    }
+
+    /// Takes `Bksp` off a field whose setting it would leave as it is.
+    fn drop_idle_clear(&self, field: &mut field::Field) {
+        if field.clear != Some(Clearing::Remove) && !self.has_something_to_clear() {
+            field.clear = None;
+        }
+    }
+
     /// The setting's field, labeled as its target says.
     fn field(&self) -> field::Field {
-        let field = self.drawn_field();
+        let mut field = self.drawn_field();
+        self.drop_idle_clear(&mut field);
         let labels = self.facts.as_ref().and_then(|facts| self.context.target.field_labels(facts));
         let Some(FieldLabels { full, shown }) = labels else {
             return field;
@@ -571,147 +672,129 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         let facts = self.facts.as_ref();
         if let Some(text) = facts.and_then(|facts| facts.locked) {
-            return field::Field::fixed(self.label(), text);
+            return field::Field::fixed(&self.label(), text);
         }
-        if let Some(facts) = facts.filter(|facts| facts.control == Control::Prompted) {
+        if let Some(facts) = facts.filter(|facts| facts.control == ControlKind::Prompted) {
             return self.prompted_field(facts);
+        }
+        if let Some(field) = facts.and_then(|facts| self.own_editor_field(facts)) {
+            return field;
         }
         if let Some(names) = self.listed_names() {
             return self.named_field(&names);
         }
-        if let Some(choices) = facts.and_then(RowFacts::choice_values) {
+        if let Some(choices) = facts.and_then(ResolvedRow::choice_values) {
             return match spec.reset {
                 Some(reset) => self.picker_field(&choices, reset),
                 None => self.choice_field(choices),
             };
         }
-        if facts.is_some_and(|facts| facts.control == Control::Toggle) {
+        if facts.is_some_and(|facts| facts.control == ControlKind::Toggle) {
             return self.toggle_field();
         }
         if let Some((lowest, highest)) = facts.and_then(|facts| facts.range) {
-            if let Some(Control::Gauge(gauge)) = facts.map(|facts| facts.control) {
-                return self.gauge_field(Range { lowest, highest }, gauge);
+            if let Some(ControlKind::Gauge(gauge)) = facts.map(|facts| facts.control) {
+                return self.gauge_field(GaugeLimits { lowest, highest }, gauge);
             }
             return self.number_field(Some(lowest), Some(highest));
         }
-        match self.schema {
-            Some(Described::Flag { .. }) => self.toggle_field(),
-            Some(Described::Text { .. }) => self.text_field(),
-            Some(Described::WholeNumber { lowest, highest, .. }) => {
-                self.number_field(*lowest, *highest)
-            }
-            Some(Described::Choice { choices, .. }) => {
-                let choices = stored_choices(choices);
-                match spec.reset {
-                    Some(reset) => self.picker_field(&choices, reset),
-                    None => self.choice_field(choices),
-                }
-            }
-            Some(Described::Checked { check: Check::Name, .. }) => self.name_field(),
-            _ => field::Field::fixed(self.label(), &self.unset_text()),
+        if facts.is_some_and(|facts| facts.control == ControlKind::Typed) {
+            return self.text_field();
+        }
+        field::Field::fixed(&self.label(), &self.unset_text())
+    }
+}
+
+/// The question that renames what a page shows, where its layout names it: by its name setting, or as an item of a
+/// section of the set.
+pub(crate) fn rename_question<T: SettingsTarget>(
+    layout: PageLayout<T>,
+    context: &TargetContext<'_, T>,
+) -> Option<NameQuestion> {
+    match layout.name? {
+        NameLayout::Setting(setting) => {
+            Some(name_setting_question(&FieldLayout::new(setting), context))
+        }
+        NameLayout::Listed { section, name, prompt } => {
+            Some(NameQuestion::renaming_item(context.app, section, &name, prompt))
         }
     }
 }
 
-pub(crate) enum RenameAction<T: SettingsTarget> {
-    Setting(Box<NamePrompt<T>>),
-    Listed { section: &'static str, name: String, prompt: &'static str },
-}
-
-impl<T: SettingsTarget> RenameAction<T> {
-    pub(crate) fn of(
-        layout: PageLayout<T>,
-        context: &TargetContext<'_, T>,
-    ) -> Option<RenameAction<T>> {
-        match layout.name? {
-            NameLayout::Setting(setting) => {
-                let question = NamePrompt::of(&FieldLayout::new(setting), context);
-                Some(RenameAction::Setting(Box::new(question)))
-            }
-            NameLayout::Listed { section, name, prompt } => {
-                Some(RenameAction::Listed { section, name, prompt })
-            }
-        }
-    }
-
-    pub(crate) fn ask(self, app: &mut App) {
-        match self {
-            RenameAction::Setting(question) => question.ask(app),
-            RenameAction::Listed { section, name, prompt } => {
-                ask_rename(app, section, &name, prompt);
-            }
-        }
-    }
-}
-
-pub(crate) struct NamePrompt<T: SettingsTarget> {
-    prompt: &'static str,
-    name: String,
-    most: usize,
-    taken: Vec<String>,
-    writer: SettingWriter<T>,
-}
-
-impl<T: SettingsTarget> NamePrompt<T> {
-    fn of(name: &FieldLayout<T::Key>, context: &TargetContext<'_, T>) -> NamePrompt<T> {
-        let bound = BoundSetting::of(name, context);
-        let spec = bound.spec();
-        let prompt_initial = spec.prompt_initial;
-        let taken = spec.taken_names;
-        NamePrompt {
-            prompt: bound.title(),
-            name: prompt_initial
-                .map_or_else(|| bound.name_text(), |name| name(context.app, context.target)),
-            most: spec.max_length,
-            taken: taken.map_or(Vec::new(), |taken| taken(context.app, context.target)),
-            writer: bound.writer,
-        }
-    }
-
-    fn ask(self, app: &mut App) {
-        let writer = self.writer;
-        let rename = SongRename {
-            prompt: self.prompt,
-            name: &self.name,
-            max_length: self.most,
-            taken: self.taken,
-            store: Box::new(move |app, new| writer.write(app, Some(Data::text(new)))),
-        };
-        ask_new_name(app, rename);
+fn name_setting_question<T: SettingsTarget>(
+    name: &FieldLayout<T::SettingId>,
+    context: &TargetContext<'_, T>,
+) -> NameQuestion {
+    let bound = BoundSetting::of(name, context);
+    let spec = bound.spec();
+    let old = spec
+        .prompt_initial
+        .map_or_else(|| bound.name_text(), |initial| initial(context.app, context.target));
+    let facts = bound.facts.as_ref();
+    let taken = facts.map_or_else(Vec::new, |facts| facts.names_taken.clone());
+    let longest = facts.and_then(|facts| facts.longest);
+    let title = bound.title();
+    let writer = bound.writer;
+    let store = move |app: &mut App, new: &str| writer.write(app, Some(Data::text(new)));
+    let question = NameQuestion::renaming(&title, &old, taken, store);
+    match longest {
+        Some(most) => question.at_most(most),
+        None => question,
     }
 }
 
 /// The field of one of a target's settings, as its row and its spec say it is drawn.
 pub(crate) fn setting_field<T: SettingsTarget>(
-    setting: T::Key,
+    setting: T::SettingId,
     context: &TargetContext<'_, T>,
 ) -> field::Field {
     BoundSetting::of(&FieldLayout::new(setting), context).field()
 }
 
-fn build_column<T: SettingsTarget>(
-    column: &ColumnLayout<T::Key>,
+/// The fields of those settings that show for the object as it is.
+fn shown_fields<T: SettingsTarget>(
+    fields: &[FieldLayout<T::SettingId>],
     context: &TargetContext<'_, T>,
-) -> TabColumn {
-    let mut fields = Vec::new();
-    for field in &column.fields {
-        fields.push(BoundSetting::of(field, context).field());
+) -> Vec<field::Field> {
+    let mut shown = Vec::new();
+    for field in fields {
+        let bound = BoundSetting::of(field, context);
+        if bound.facts.as_ref().is_none_or(|facts| facts.is_shown) {
+            shown.extend(bound.fields());
+        }
     }
-    TabColumn::new(column.heading, fields)
+    shown
 }
 
-fn build_tab<T: SettingsTarget>(
-    tab: TabLayout<T::Key>,
+/// The remarks under a tab: the text each multi picker of its own shows in place of the names it leaves out, where it
+/// has one, such as that there are no draws to start again.
+fn multi_picker_remarks<T: SettingsTarget>(
+    fields: &[&FieldLayout<T::SettingId>],
     context: &TargetContext<'_, T>,
-) -> tab_box::Tab {
+) -> Vec<String> {
+    let remark = |field: &&FieldLayout<T::SettingId>| {
+        let facts = BoundSetting::of(field, context).facts?;
+        facts.left_out_text.filter(|_| facts.control == ControlKind::MultiPicker)
+    };
+    fields.iter().filter_map(remark).collect()
+}
+
+pub(crate) fn build_tab<T: SettingsTarget>(
+    tab: TabLayout<T::SettingId>,
+    context: &TargetContext<'_, T>,
+) -> tab_box::FieldTab {
     match tab {
         TabLayout::Custom(tab) => tab,
-        TabLayout::Columns { label, columns } => {
-            let mut built = Vec::new();
-            for column in columns {
-                built.push(build_column(&column, context));
-            }
-            tab_box::Tab::new(label, built)
+        TabLayout::Columns { label, top, columns } => {
+            let column = |column: &ColumnLayout<T::SettingId>| {
+                TabColumn::new(column.heading, shown_fields(&column.fields, context))
+            };
+            let mut built = tab_box::FieldTab::new(label, columns.iter().map(column).collect());
+            built.top = shown_fields(&top, context);
+            let placed: Vec<_> =
+                top.iter().chain(columns.iter().flat_map(|column| &column.fields)).collect();
+            built.remarks = multi_picker_remarks(&placed, context);
+            built
         }
     }
 }
@@ -774,13 +857,4 @@ pub(crate) fn build_nodes<T: SettingsTarget>(
         nodes.push(node(build_button(button, context)));
     }
     nodes
-}
-
-/// A plain value as a field shows it: a word as it is, a number in digits.
-fn plain_text(value: &plain::Plain) -> String {
-    match value {
-        plain::Plain::Text(text) => text.clone(),
-        plain::Plain::Whole(whole) => whole.to_string(),
-        _ => String::new(),
-    }
 }

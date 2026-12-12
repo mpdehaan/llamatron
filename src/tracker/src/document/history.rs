@@ -5,37 +5,39 @@
 
 use std::collections::VecDeque;
 
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
+use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::named_choice::{shown_name_or_word, NamedChoice};
-use llamatron_model::objects::setlist::{SetField, Setlist};
-use llamatron_model::objects::song::Song;
+use llamatron_model::objects::setlist::{self, Setlist};
+use llamatron_model::objects::song::{self, Song};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 
-pub const HISTORY_DEPTH: usize = 100;
+pub(crate) const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
 
 /// A step of the history: a copy of the set's objects, and the song open.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Snapshot {
-    pub set: Setlist,
-    pub song: String,
+pub(crate) struct Snapshot {
+    pub(crate) set: Setlist,
+    pub(crate) song: String,
 }
 
-pub struct History {
+pub(crate) struct History {
     current: Snapshot,
     undo: VecDeque<Snapshot>,
     redo: Vec<Snapshot>,
 }
 
 const SETLIST_SECTIONS: [&str; 14] = [
-    file_format::Section::SCALES,
-    file_format::Section::PATTERNS,
+    file_format::SetSectionWords::SCALES,
+    file_format::SetSectionWords::PATTERNS,
     generators::ARPS,
     generators::CHORDS,
     generators::DRIFTS,
@@ -45,29 +47,29 @@ const SETLIST_SECTIONS: [&str; 14] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    file_format::Section::CHAINS,
-    file_format::Section::GROOVES,
-    file_format::Section::SONGS,
+    file_format::SetSectionWords::CHAINS,
+    file_format::SetSectionWords::GROOVES,
+    file_format::SetSectionWords::SONGS,
 ];
 /// The set's settings an undo names, each with what its message says changed.
-const SET_SETTINGS: [(SetField, &str); 9] = [
-    (SetField::Title, messages::MSG_TITLE_CHANGED),
-    (SetField::Author, messages::MSG_AUTHOR_CHANGED),
-    (SetField::Description, messages::MSG_DESCRIPTION_CHANGED),
-    (SetField::Notes, messages::MSG_NOTES_CHANGED),
-    (SetField::StepSize, messages::MSG_STEP_SIZE_CHANGED),
-    (SetField::DefaultOctave, messages::MSG_DEFAULT_OCTAVE_CHANGED),
-    (SetField::DefaultDrumOctave, messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
-    (SetField::OctaveLabels, messages::MSG_OCTAVE_LABELS_CHANGED),
-    (SetField::Protected, messages::MSG_PROTECTED_CHANGED),
+const SET_SETTINGS: [(SettingId, &str); 9] = [
+    (setlist::TITLE.id(), messages::MSG_TITLE_CHANGED),
+    (setlist::AUTHOR.id(), messages::MSG_AUTHOR_CHANGED),
+    (setlist::DESCRIPTION.id(), messages::MSG_DESCRIPTION_CHANGED),
+    (setlist::NOTES.id(), messages::MSG_NOTES_CHANGED),
+    (setlist::STEP_SIZE.id(), messages::MSG_STEP_SIZE_CHANGED),
+    (setlist::DEFAULT_OCTAVE.id(), messages::MSG_DEFAULT_OCTAVE_CHANGED),
+    (setlist::DEFAULT_DRUM_OCTAVE.id(), messages::MSG_DEFAULT_DRUM_OCTAVE_CHANGED),
+    (setlist::OCTAVE_LABELS.id(), messages::MSG_OCTAVE_LABELS_CHANGED),
+    (setlist::PROTECTED.id(), messages::MSG_PROTECTED_CHANGED),
 ];
 
 impl History {
-    pub fn new(current: Snapshot) -> History {
+    pub(crate) fn new(current: Snapshot) -> History {
         History { current, undo: VecDeque::new(), redo: Vec::new() }
     }
 
-    pub fn record(&mut self, snapshot: Snapshot) -> bool {
+    pub(crate) fn record(&mut self, snapshot: Snapshot) -> bool {
         if snapshot == self.current {
             return false;
         }
@@ -79,7 +81,7 @@ impl History {
         true
     }
 
-    pub fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
+    pub(crate) fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
         if snapshot == self.current {
             return false;
         }
@@ -97,13 +99,13 @@ impl History {
         true
     }
 
-    pub fn undo(&mut self) -> Option<Snapshot> {
+    pub(crate) fn undo(&mut self) -> Option<Snapshot> {
         let before = self.undo.pop_back()?;
         self.redo.push(std::mem::replace(&mut self.current, before));
         Some(self.current.clone())
     }
 
-    pub fn redo(&mut self) -> Option<Snapshot> {
+    pub(crate) fn redo(&mut self) -> Option<Snapshot> {
         let after = self.redo.pop()?;
         self.undo.push_back(std::mem::replace(&mut self.current, after));
         Some(self.current.clone())
@@ -114,7 +116,7 @@ fn changed_word(section: &str) -> String {
     let generator = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
     let word = match generator {
         Some(entry) => entry.changed_word,
-        None => shown_name_or_word::<SetSection>(section),
+        None => SetSection::from_word(section).map_or(section, |value| value.shown_name()),
     };
     word.to_string()
 }
@@ -132,13 +134,16 @@ fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -
 /// What an undo says changed for the first of the song's settings that differs between two copies of the song.
 fn changed_song_setting(leaving: &Song, arriving: &Song) -> Option<&'static str> {
     let changes = [
-        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own_tempo() != arriving.own_tempo()),
+        (messages::MSG_SONG_TEMPO_CHANGED, leaving.own(&song::TEMPO) != arriving.own(&song::TEMPO)),
         (
             messages::MSG_SONG_TIME_SIGNATURE_CHANGED,
-            leaving.own_time_signature() != arriving.own_time_signature(),
+            leaving.own(&song::TIME_SIGNATURE) != arriving.own(&song::TIME_SIGNATURE),
         ),
-        (messages::MSG_SONG_SCALE_CHANGED, leaving.scale_name() != arriving.scale_name()),
-        (messages::MSG_SONG_GROOVE_CHANGED, leaving.own_groove() != arriving.own_groove()),
+        (messages::MSG_SONG_SCALE_CHANGED, leaving.own(&song::SCALE) != arriving.own(&song::SCALE)),
+        (
+            messages::MSG_SONG_GROOVE_CHANGED,
+            leaving.own(&song::GROOVE) != arriving.own(&song::GROOVE),
+        ),
     ];
     changes.into_iter().find(|(_, changed)| *changed).map(|(said, _)| said)
 }
@@ -156,10 +161,10 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
         return SetSection::Songs.shown_name().to_string();
     };
     if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
-        return changed_named(file_format::Section::DRAWS, &name);
+        return changed_named(file_format::SetSectionWords::DRAWS, &name);
     }
     if let Some(name) = differing_name(leaving.tracks(), arriving.tracks()) {
-        return changed_named(file_format::Section::TRACKS, &name);
+        return changed_named(file_format::SetSectionWords::TRACKS, &name);
     }
     let (before, after) = (leaving.scenes(), arriving.scenes());
     if before != after {
@@ -179,13 +184,13 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
 
 /// What an undo or a redo changes, as its message says it: the first item that differs, in the order the set holds
 /// its sections, else the first of the set's settings, compared object by object.
-pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
+pub(crate) fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     let (before, after) = (&leaving.set, &arriving.set);
     for section in SETLIST_SECTIONS {
         let Some(name) = differing_name(before.items(section), after.items(section)) else {
             continue;
         };
-        if section != file_format::Section::SONGS {
+        if section != file_format::SetSectionWords::SONGS {
             return changed_named(section, &name);
         }
         let what = song_change(before.song(&name), after.song(&name));
@@ -194,9 +199,12 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
             &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
         );
     }
-    let changed = SET_SETTINGS
-        .iter()
-        .find(|(field, _)| field.value().own(before) != field.value().own(after));
+    let layout = Setlist::layout();
+    let own = |setlist: &Setlist, setting: SettingId| {
+        layout.row(setting).map(|row| row.value.own(setlist))
+    };
+    let changed =
+        SET_SETTINGS.iter().find(|(setting, _)| own(before, *setting) != own(after, *setting));
     match changed {
         Some((_, said)) => said.to_string(),
         None => messages::MSG_CHANGED_THE_SET.to_string(),
@@ -205,35 +213,32 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
 
 #[derive(Clone, Debug, Default)]
 pub struct Renames {
-    pub named: Vec<(String, String, String)>,
+    pub(crate) named: Vec<(String, String, String)>,
     /// Indexed by the old index of each scene. Empty if no scene moved.
     moved_scenes: Vec<usize>,
-    /// True for a rename on a page, and false for undo and redo.
-    pub made_here: bool,
 }
 
 impl Renames {
-    pub fn new_name(&self, section: &str, old: &str) -> Option<&str> {
+    pub(crate) fn new_name(&self, section: &str, old: &str) -> Option<&str> {
         self.named
             .iter()
             .find(|(found, before, _)| found == section && before == old)
             .map(|(_, _, after)| after.as_str())
     }
 
-    pub fn scene_index(&self, old: usize) -> usize {
+    pub(crate) fn scene_index(&self, old: usize) -> usize {
         self.moved_scenes.get(old).copied().unwrap_or(old)
     }
 
-    pub fn one(section: &str, old: &str, new: &str) -> Renames {
+    pub(crate) fn one(section: &str, old: &str, new: &str) -> Renames {
         Renames {
             named: vec![(section.to_string(), old.to_string(), new.to_string())],
             moved_scenes: Vec::new(),
-            made_here: true,
         }
     }
 }
 
-pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
+pub(crate) fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {
         let before = leaving.set.items(section);
@@ -243,7 +248,7 @@ pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let before = leaving.set.song(&arriving.song);
     let after = arriving.set.song(&arriving.song);
     if let (Some(before), Some(after)) = (before, after) {
-        let section = file_format::Section::TRACKS;
+        let section = file_format::SetSectionWords::TRACKS;
         add_renames(&mut renames, section, before.tracks(), after.tracks());
         renames.moved_scenes = moved_scenes(before.scenes(), after.scenes());
     }

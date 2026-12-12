@@ -4,17 +4,17 @@
 //! The sound dialog's keys.
 
 use crate::dialogs::sound::SoundDialog;
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction};
+use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Keyed, Named};
+use crate::page_core::page::{HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::panels::picker::complete_search;
 
-impl Named for SoundDialog {
+impl HasKeyClass for SoundDialog {
     fn name(&self) -> &'static str {
         "SoundDialog"
     }
@@ -176,11 +176,11 @@ impl SoundDialog {
     fn move_in_flyout(&mut self, key: &str) {
         let count = self.flyout.map_or(0, |group| self.groups[group].1.len());
         match arrow_direction(key) {
-            Direction::Left => self.flyout = None,
-            Direction::Up | Direction::Down => {
+            ArrowDirection::Left => self.flyout = None,
+            ArrowDirection::Up | ArrowDirection::Down => {
                 self.flyout_row = stepped_place(self.flyout_row, count, arrow_step(key));
             }
-            Direction::Right => {}
+            ArrowDirection::Right => {}
         }
     }
 
@@ -227,7 +227,7 @@ impl SoundDialog {
     fn choose(&self, app: &mut App) {
         if let Some(value) = self.under_cursor() {
             app.go_back();
-            app.answer(Answer::Chosen(value.to_string()));
+            app.answer(DialogAnswer::Chosen(value.to_string()));
         }
     }
 

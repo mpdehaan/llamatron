@@ -19,16 +19,16 @@
 
 use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{FollowAction, LiveResponsiveness};
+use llamatron_model::file::constants::file_format::{FollowActionWords, LiveResponsivenessWords};
 
-use crate::playback::realtime::clip_notes::{self, NoteKey};
-use crate::playback::realtime::score::{Replay, Score};
+use crate::playback::realtime::clip_notes::{self, NoteId};
+use crate::playback::realtime::score::{PlayableSong, Replay};
 use crate::playback::realtime::timeline::{
-    ClipTag, Playing, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
+    ClipTag, TimelineEvent, CONTROL_CHANGE, NOTE_OFF, PLAY_STARTED, PLAY_STOPPED,
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
-pub const LOOKAHEAD_SECONDS: f64 = 0.5;
+pub(crate) const LOOKAHEAD_SECONDS: f64 = 0.5;
 /// How far ahead of now each tick hands moments to the sender: the lookahead itself.
 const WINDOW_SECONDS: f64 = LOOKAHEAD_SECONDS;
 /// How soon after now an edit made while playing is heard at its quickest.
@@ -37,12 +37,12 @@ const LIVE_LATENCY_SECONDS: f64 = 0.05;
 const SAME_MOMENT_SECONDS: f64 = 1e-6;
 const FIRST_SCENE: usize = 0;
 /// What a forget forgets from: every event of a tag, however early.
-pub const BEFORE_EVERYTHING: f64 = f64::NEG_INFINITY;
+pub(crate) const BEFORE_EVERYTHING: f64 = f64::NEG_INFINITY;
 
 /// What the player hands its events to: the backend's sender, or a recording one in the comparison.
 pub trait Sender {
     /// Queue events, each at its seconds on the sender's clock.
-    fn add(&mut self, events: Vec<Playing>);
+    fn add(&mut self, events: Vec<TimelineEvent>);
     /// Forget a tag's events from a moment on.
     fn forget(&mut self, tag: &ClipTag, after: f64);
     /// Stop a tag at once: its sounding notes ended and its events forgotten.
@@ -104,15 +104,15 @@ pub struct ClipLaunch {
 
 /// A score rendered afresh after an edit, how soon the song's Live response says the edit is heard, and each old
 /// scene's place and track's name in the new score, None for one that has gone.
-pub struct ScoreUpdate<'u> {
-    pub score: Score,
+pub struct PlayableSongUpdate<'u> {
+    pub score: PlayableSong,
     pub responsiveness: &'u str,
     pub scene_map: &'u dyn Fn(usize) -> Option<usize>,
     pub track_map: &'u dyn Fn(&str) -> Option<String>,
 }
 
 /// Where one turn of the player sends, and the sender's time as the turn begins.
-struct Output<'s> {
+struct TurnOutput<'s> {
     sender: &'s mut dyn Sender,
     now: f64,
 }
@@ -138,8 +138,8 @@ struct PlayEnd {
 
 /// An edit being heard: the score before it, how soon the song's Live response says it is heard, the time now and
 /// when the next bar of what plays starts.
-struct Hearing<'h> {
-    old: &'h Score,
+struct EditHandover<'h> {
+    old: &'h PlayableSong,
     responsiveness: &'h str,
     now: f64,
     bar: Option<f64>,
@@ -155,7 +155,7 @@ enum Due {
 /// One launch of one clip on its track: when it starts and ends on the sender's clock, its tag, how it was launched and
 /// ended, and its events, each at offset plus its seconds, with how many are queued already.
 #[derive(Clone, Debug)]
-struct Play {
+struct ClipRun {
     scene: usize,
     track: String,
     start: f64,
@@ -166,14 +166,14 @@ struct Play {
     cut: bool,
     done: bool,
     preview: bool,
-    events: Vec<Playing>,
+    events: Vec<TimelineEvent>,
     offset: f64,
     fed: usize,
 }
 
-impl Play {
+impl ClipRun {
     /// Send these events from the first, each at offset plus its seconds, in place of any not yet queued.
-    fn take_events(&mut self, events: Vec<Playing>, offset: f64) {
+    fn take_events(&mut self, events: Vec<TimelineEvent>, offset: f64) {
         self.events = events;
         self.offset = offset;
         self.fed = 0;
@@ -181,7 +181,7 @@ impl Play {
 
     /// The events not yet queued that are due by a moment, placed on the sender's clock and tagged, marked queued; with
     /// Due::Before, only those due before it. A play cut short sends nothing from its end on.
-    fn events_due(&mut self, end: f64, due_by: Due) -> Vec<Playing> {
+    fn events_due(&mut self, end: f64, due_by: Due) -> Vec<TimelineEvent> {
         let limit = self.cut.then_some(self.end);
         let mut due = Vec::new();
         let mut place = self.fed;
@@ -209,9 +209,9 @@ impl Play {
 
 /// Launches scenes and clips of a score through a sender, following the follow actions and Launch together.
 pub struct Player {
-    score: Score,
+    score: PlayableSong,
     lead: f64,
-    plays: Vec<Play>,
+    plays: Vec<ClipRun>,
     moments: Vec<Moment>,
     count: u64,
     play_count: i64,
@@ -226,7 +226,7 @@ pub struct Player {
 
 impl Player {
     /// The player of a score; lead is how far ahead of now a launch from silence starts.
-    pub fn new(score: Score, lead: f64) -> Player {
+    pub fn new(score: PlayableSong, lead: f64) -> Player {
         Player {
             score,
             lead,
@@ -243,12 +243,12 @@ impl Player {
     /// Tell every built-in instrument of the score's routes, at a moment, that playback starts from silence or stops: a
     /// controller of the timeline's, so that its modulators run only while it plays.
     fn mark_playback(&mut self, sender: &mut dyn Sender, number: i64, at: f64) {
-        let marks: Vec<Playing> = self
+        let marks: Vec<TimelineEvent> = self
             .score
             .routes()
             .iter()
             .filter(|(_, route)| route.sound.is_some())
-            .map(|(track, route)| Playing {
+            .map(|(track, route)| TimelineEvent {
                 whole: Rational::ZERO,
                 seconds: at,
                 port: route.port.clone(),
@@ -281,12 +281,12 @@ impl Player {
         }
     }
 
-    pub fn score(&self) -> &Score {
+    pub(crate) fn score(&self) -> &PlayableSong {
         &self.score
     }
 
     /// Take a score rendered afresh, which the next launch plays from; what plays already keeps its events.
-    pub fn set_score(&mut self, score: Score) {
+    pub(crate) fn set_score(&mut self, score: PlayableSong) {
         self.score = score;
     }
 
@@ -327,7 +327,7 @@ impl Player {
     /// Cut what a track plays now, leaving the other tracks alone.
     pub fn stop_clip(&mut self, sender: &mut dyn Sender, now: f64, track: &str) {
         if let Some(place) = self.running_on(now, track) {
-            let mut out = Output { sender, now };
+            let mut out = TurnOutput { sender, now };
             self.cut(&mut out, PlayEnd { place, at: now }, None);
         }
     }
@@ -344,7 +344,7 @@ impl Player {
     /// When the song ends: nothing is still to come, and every clip still sounding has finished its scene, the last
     /// ending then; None while the song goes on or nothing plays.
     fn song_end(&self) -> Option<f64> {
-        let sounding: Vec<&Play> = self.plays.iter().filter(|play| !play.cut).collect();
+        let sounding: Vec<&ClipRun> = self.plays.iter().filter(|play| !play.cut).collect();
         let over = self.moments.is_empty() && sounding.iter().all(|play| play.done);
         if !over || sounding.is_empty() {
             return None;
@@ -354,7 +354,7 @@ impl Player {
 
     /// When the next bar starts, counted from the start of the earliest clip playing, or that clip's end if it comes
     /// first, or None when nothing plays.
-    pub fn next_bar(&self, now: f64) -> Option<f64> {
+    pub(crate) fn next_bar(&self, now: f64) -> Option<f64> {
         let first = self
             .plays
             .iter()
@@ -371,7 +371,7 @@ impl Player {
     /// plays that are over.
     pub fn tick(&mut self, sender: &mut dyn Sender, now: f64) {
         let horizon = now + LOOKAHEAD_SECONDS;
-        let mut out = Output { sender, now };
+        let mut out = TurnOutput { sender, now };
         while let Some(place) = self.first_moment() {
             if self.moments[place].time > horizon {
                 break;
@@ -390,7 +390,7 @@ impl Player {
     }
 
     /// Do what a moment that has come due is for.
-    fn act_on(&mut self, out: &mut Output<'_>, moment: &Moment) {
+    fn act_on(&mut self, out: &mut TurnOutput<'_>, moment: &Moment) {
         match moment.kind {
             MomentKind::ClipDone => self.clip_done(moment.scene, &moment.tracks[0], moment.time),
             MomentKind::SceneDone => self.scene_done(out, moment.scene, moment.time),
@@ -404,7 +404,7 @@ impl Player {
     }
 
     /// Start each clip of a moment alone on its track; one launched by hand to loop forever plays as a preview.
-    fn launch_clips(&mut self, out: &mut Output<'_>, moment: &Moment) {
+    fn launch_clips(&mut self, out: &mut TurnOutput<'_>, moment: &Moment) {
         for track in &moment.tracks {
             let launch = Launch {
                 scene: moment.scene,
@@ -420,12 +420,17 @@ impl Player {
 
     /// Take a score rendered afresh after an edit, and change what plays to it from the moment the song's Live response
     /// says, keeping its place in the music.
-    pub fn update_score(&mut self, sender: &mut dyn Sender, now: f64, update: ScoreUpdate<'_>) {
-        let ScoreUpdate { score, responsiveness, scene_map, track_map } = update;
+    pub fn update_score(
+        &mut self,
+        sender: &mut dyn Sender,
+        now: f64,
+        update: PlayableSongUpdate<'_>,
+    ) {
+        let PlayableSongUpdate { score, responsiveness, scene_map, track_map } = update;
         let bar = self.next_bar(now);
         let old = std::mem::replace(&mut self.score, score);
-        let hearing = Hearing { old: &old, responsiveness, now, bar };
-        let mut out = Output { sender, now };
+        let hearing = EditHandover { old: &old, responsiveness, now, bar };
+        let mut out = TurnOutput { sender, now };
         for place in 0..self.plays.len() {
             let (old_scene, old_track) = (self.plays[place].scene, self.plays[place].track.clone());
             let new_scene = scene_map(old_scene);
@@ -503,7 +508,7 @@ impl Player {
     }
 
     /// The scenes with a clip playing now, in order.
-    pub fn playing_scenes(&self, now: f64) -> Vec<usize> {
+    pub(crate) fn playing_scenes(&self, now: f64) -> Vec<usize> {
         let mut scenes: Vec<usize> =
             self.plays.iter().filter(|play| play.is_running(now)).map(|play| play.scene).collect();
         scenes.sort_unstable();
@@ -512,12 +517,12 @@ impl Player {
     }
 
     /// Whether a scene's clip on a track plays now.
-    pub fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
+    pub(crate) fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
         self.running_on(now, track).is_some_and(|place| self.plays[place].scene == scene)
     }
 
     /// Whether a note sounds on a track now, read from the score.
-    pub fn is_track_sounding(&self, now: f64, track: &str) -> bool {
+    pub(crate) fn is_track_sounding(&self, now: f64, track: &str) -> bool {
         self.running_on(now, track).is_some_and(|place| {
             let play = &self.plays[place];
             clip_notes::is_sounding(self.score.clip_events(play.scene, track), now - play.start)
@@ -526,13 +531,13 @@ impl Player {
 
     /// How far into a scene its earliest running clip is, in seconds, or None when none plays.
     /// Where every draw stands in the first scene that plays, for the Draws page's lights, or None while nothing plays.
-    pub fn draw_places(&self, now: f64) -> Option<DrawPlaces> {
+    pub(crate) fn draw_places(&self, now: f64) -> Option<DrawPlaces> {
         let scene = *self.playing_scenes(now).first()?;
         let elapsed = self.scene_elapsed(now, scene)?;
         self.score.draw_places_at(scene, elapsed)
     }
 
-    pub fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
+    pub(crate) fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
         let start = self
             .plays
             .iter()
@@ -543,7 +548,7 @@ impl Player {
     }
 
     /// How far into its play a clip is, in seconds, or None when it isn't playing.
-    pub fn clip_elapsed(&self, now: f64, scene: usize, track: &str) -> Option<f64> {
+    pub(crate) fn clip_elapsed(&self, now: f64, scene: usize, track: &str) -> Option<f64> {
         let place = self.running_on(now, track)?;
         let play = &self.plays[place];
         if play.scene != scene {
@@ -553,7 +558,7 @@ impl Player {
     }
 
     /// How many repeats a playing clip has left, or None.
-    pub fn repeats_left(&self, now: f64, scene: usize, track: &str) -> Option<i64> {
+    pub(crate) fn repeats_left(&self, now: f64, scene: usize, track: &str) -> Option<i64> {
         let place = self.running_on(now, track)?;
         let play = &self.plays[place];
         if play.scene != scene {
@@ -563,14 +568,14 @@ impl Player {
     }
 
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
-    pub fn song_position(&self, now: f64) -> Option<f64> {
+    pub(crate) fn song_position(&self, now: f64) -> Option<f64> {
         let scene = *self.playing_scenes(now).first()?;
         Some(self.score.scene_start(scene) + self.scene_elapsed(now, scene)?)
     }
 
     /// The notes heard on each track with a clip running, those started after since and those still sounding, for the
     /// visualizer.
-    pub fn heard(
+    pub(crate) fn heard(
         &self,
         now: f64,
         since: f64,
@@ -591,12 +596,14 @@ impl Player {
 
     /// When an edit is heard on a play: at once, at the next bar of what plays, or at the play's next pass by the old
     /// score, never before LIVE_LATENCY_SECONDS from now.
-    fn switch_time(play: &Play, hearing: &Hearing<'_>) -> f64 {
+    fn switch_time(play: &ClipRun, hearing: &EditHandover<'_>) -> f64 {
         let now = hearing.now;
         let soonest = now + LIVE_LATENCY_SECONDS;
-        let at = if hearing.responsiveness == LiveResponsiveness::NEXT_BAR {
+        let at = if hearing.responsiveness == LiveResponsivenessWords::NEXT_BAR {
             hearing.bar
-        } else if hearing.responsiveness == LiveResponsiveness::CLIP_RESTART && play.start < now {
+        } else if hearing.responsiveness == LiveResponsivenessWords::CLIP_RESTART
+            && play.start < now
+        {
             hearing
                 .old
                 .next_pass_start(play.scene, &play.track, now - play.start)
@@ -608,10 +615,10 @@ impl Player {
     }
 
     /// A note off at a moment for each note given, tagged with a play's tag.
-    fn send_note_offs(sender: &mut dyn Sender, notes: Vec<NoteKey>, at: f64, tag: &ClipTag) {
+    fn send_note_offs(sender: &mut dyn Sender, notes: Vec<NoteId>, at: f64, tag: &ClipTag) {
         let offs = notes
             .into_iter()
-            .map(|note| Playing {
+            .map(|note| TimelineEvent {
                 whole: Rational::ZERO,
                 seconds: at,
                 port: note.port,
@@ -648,7 +655,7 @@ impl Player {
             let Some(clip_end) = self.score.clip_end(scene, &track) else {
                 continue;
             };
-            let follows = self.score.follow_action(scene, &track) == FollowAction::NEXT;
+            let follows = self.score.follow_action(scene, &track) == FollowActionWords::NEXT;
             if follows && start + clip_end > now {
                 let done = Moment::of(start + clip_end, MomentKind::ClipDone, scene);
                 self.plan(done.on_tracks(vec![track]));
@@ -702,7 +709,7 @@ impl Player {
     }
 
     /// Start every clip of a scene together at a moment, and plan the check of the scene's end.
-    fn launch_scene(&mut self, out: &mut Output<'_>, scene: usize, at: f64) {
+    fn launch_scene(&mut self, out: &mut TurnOutput<'_>, scene: usize, at: f64) {
         let tracks = self.score.tracks().to_vec();
         for track in &tracks {
             let launch = Launch { scene, track, at, alone: false, forever: false, preview: false };
@@ -714,7 +721,7 @@ impl Player {
 
     /// Queue one clip's events from a moment on its track, cutting what the track plays then, and cut where a play
     /// already queued ahead on the track starts.
-    fn start_play(&mut self, out: &mut Output<'_>, launch: &Launch<'_>) {
+    fn start_play(&mut self, out: &mut TurnOutput<'_>, launch: &Launch<'_>) {
         let Launch { scene, track, at, alone, forever, preview } = *launch;
         let mut next_start: Option<f64> = None;
         let mut place = 0;
@@ -740,7 +747,7 @@ impl Player {
         self.play_count += 1;
         let end = at + self.score.scene_seconds(scene);
         let loops = forever || self.score.loops(scene, track);
-        let mut play = Play {
+        let mut play = ClipRun {
             scene,
             track: track.to_string(),
             start: at,
@@ -772,7 +779,7 @@ impl Player {
         let Some(clip_end) = self.score.clip_end(scene, track) else {
             return;
         };
-        if self.score.follow_action(scene, track) == FollowAction::NEXT {
+        if self.score.follow_action(scene, track) == FollowActionWords::NEXT {
             let done = Moment::of(at + clip_end, MomentKind::ClipDone, scene);
             self.plan(done.on_tracks(vec![track.to_string()]));
         }
@@ -796,7 +803,7 @@ impl Player {
 
     /// When a scene comes to its end, send the starts its clips' follow actions say, and play its looping clips again; a
     /// loop with no scene below to go to ends with the scene, so the song ends when the export does.
-    fn scene_done(&mut self, out: &mut Output<'_>, scene: usize, at: f64) {
+    fn scene_done(&mut self, out: &mut TurnOutput<'_>, scene: usize, at: f64) {
         let places: Vec<usize> = (0..self.plays.len())
             .filter(|place| {
                 let play = &self.plays[*place];
@@ -819,8 +826,9 @@ impl Player {
             })
             .collect();
         for (track, loops, alone, preview) in &plays {
-            let ends_here =
-                done && last_scene && self.score.follow_action(scene, track) != FollowAction::OFF;
+            let ends_here = done
+                && last_scene
+                && self.score.follow_action(scene, track) != FollowActionWords::OFF;
             if *loops && !ends_here {
                 let again =
                     Launch { scene, track, at, alone: *alone, forever: true, preview: *preview };
@@ -830,7 +838,9 @@ impl Player {
         if done {
             let starts: Vec<String> = plays
                 .iter()
-                .filter(|(track, ..)| self.score.follow_action(scene, track) != FollowAction::OFF)
+                .filter(|(track, ..)| {
+                    self.score.follow_action(scene, track) != FollowActionWords::OFF
+                })
                 .map(|(track, ..)| track.clone())
                 .collect();
             self.send_starts(scene, at, starts);
@@ -870,7 +880,7 @@ impl Player {
     }
 
     /// End every play at a moment and forget every moment to come, for a scene launched by hand.
-    fn stop_everything_at(&mut self, out: &mut Output<'_>, at: f64) {
+    fn stop_everything_at(&mut self, out: &mut TurnOutput<'_>, at: f64) {
         let mut place = 0;
         while place < self.plays.len() {
             if self.plays[place].start >= at {
@@ -888,7 +898,7 @@ impl Player {
 
     /// End a play at a moment: now, by stopping its tag, or later, by dropping its events from then and ending the notes
     /// sounding across it, by the score it was queued from.
-    fn cut(&mut self, out: &mut Output<'_>, end: PlayEnd, score: Option<&Score>) {
+    fn cut(&mut self, out: &mut TurnOutput<'_>, end: PlayEnd, score: Option<&PlayableSong>) {
         let PlayEnd { place, at } = end;
         let sender = &mut *out.sender;
         let play = &self.plays[place];

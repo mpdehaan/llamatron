@@ -8,7 +8,8 @@
 
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::numeral::{Numeral, FLAT_VII, I, IV, V, VI};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::harmony::{chorus_fit, pre_chorus_fit, verse_fit};
 
@@ -35,8 +36,9 @@ fn more_arena_rock_choruses_start_at_home_than_the_weights_alone_give() {
     let mut choruses = 0;
     let mut at_home = 0;
     for seed in SEEDS {
-        let chart = Chart::write(&Choices::new(subgenre, seed));
-        let Some(chorus) = chart.sections.iter().find(|section| section.part == Part::Chorus)
+        let chart = Chart::write(&WizardChoices::new(subgenre, seed));
+        let Some(chorus) =
+            chart.sections.iter().find(|section| section.part == SectionKind::Chorus)
         else {
             continue;
         };

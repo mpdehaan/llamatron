@@ -10,11 +10,13 @@
 //! riding cymbal, then the kick, then the rest; and a verse of eight bars lifts its fourth with an open hat.
 
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::Row;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
-use llamatron_song_writing::chart::{Chart, Choices, Part, PreChorusDrums, Section};
+use llamatron_song_writing::chart::{Chart, PreChorusDrums, Section, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::subgenre::{Subgenre, EIGHTHS_IN_A_BAR};
 use llamatron_strings::song_wizard::{
@@ -49,7 +51,7 @@ fn arena_rock() -> &'static Subgenre {
 /// The steps a bar of a pattern holds, by its step size: eight on eighths, twelve on triplets, sixteen on sixteenths.
 #[expect(clippy::expect_used, reason = "a helper of the tests: its failure is the test's report")]
 pub(crate) fn steps_in_a_bar(pattern: &Pattern) -> usize {
-    let step = pattern.step_size().expect("a drum pattern has a step size");
+    let step = pattern.own(&STEP_SIZE).expect("a drum pattern has a step size");
     (step.denominator() / step.numerator()) as usize
 }
 
@@ -77,12 +79,12 @@ pub(crate) fn struck_in_last_bar(pattern: &Pattern, section: &Section) -> Vec<us
 }
 
 /// Whether the riding hand plays the floor tom through a part: a pre-chorus building, a bridge in half-time.
-fn rides_the_floor_tom(part: Part) -> bool {
-    matches!(part, Part::PreChorus | Part::Intro)
+fn rides_the_floor_tom(part: SectionKind) -> bool {
+    matches!(part, SectionKind::PreChorus | SectionKind::Intro)
 }
 
-fn is_a_detour(part: Part) -> bool {
-    matches!(part, Part::Bridge | Part::Solo)
+fn is_a_detour(part: SectionKind) -> bool {
+    matches!(part, SectionKind::Bridge | SectionKind::Solo)
 }
 
 /// How many eighths of a section's last bar the toms may fill, by its join, or None where the drums play no fill
@@ -90,16 +92,16 @@ fn is_a_detour(part: Part) -> bool {
 /// chorus a bar, or the stop (no toms) from a bridge or a solo; into another chorus two beats from a bridge or a solo
 /// and a beat from the rest; elsewhere a beat where the music grows louder.
 fn fill_eighths(section: &Section, next: &Section, into_the_last_chorus: bool) -> Option<usize> {
-    if next.part == Part::Ending {
+    if next.part == SectionKind::Ending {
         return Some(EIGHTHS_IN_A_BAR);
     }
-    if section.part == Part::Chorus {
+    if section.part == SectionKind::Chorus {
         return is_a_detour(next.part).then_some(TWO_BEATS);
     }
     if into_the_last_chorus {
         return (!is_a_detour(section.part)).then_some(EIGHTHS_IN_A_BAR);
     }
-    if next.part == Part::Chorus {
+    if next.part == SectionKind::Chorus {
         return Some(if is_a_detour(section.part) { TWO_BEATS } else { ONE_BEAT });
     }
     (next.energy > section.energy).then_some(ONE_BEAT)
@@ -160,14 +162,14 @@ fn opens_on_the_crash(song: &MadeSong, scene: &Scene) -> bool {
 fn assert_crash_in(song: &MadeSong, place: usize, scene: &Scene, seed: i64) {
     let section = &song.chart.sections[place];
     let at = format!("seed {seed}, scene {place}");
-    if section.part == Part::Bridge {
+    if section.part == SectionKind::Bridge {
         assert!(opens_on_the_crash(song, scene), "{at}: a bridge opens on the crash");
     }
-    if section.part == Part::Ending || !opens_on_the_crash(song, scene) {
+    if section.part == SectionKind::Ending || !opens_on_the_crash(song, scene) {
         return;
     }
-    let quieter =
-        section.part != Part::Bridge && song.chart.sections[place - 1].energy > section.energy;
+    let quieter = section.part != SectionKind::Bridge
+        && song.chart.sections[place - 1].energy > section.energy;
     assert!(!quieter, "{at}: a quieter section crashes");
     assert!(cymbals_rest_on_the_one(song, scene), "{at}: a cymbal under the crash");
 }
@@ -244,7 +246,7 @@ fn a_bridge_or_a_solo_stops_before_the_last_chorus() {
 }
 
 /// The first scene of a part in songs of every subgenre, on a few seeds, with its song and its place.
-fn first_scenes_of(part: Part) -> Vec<(MadeSong, usize)> {
+fn first_scenes_of(part: SectionKind) -> Vec<(MadeSong, usize)> {
     let mut found = Vec::new();
     for subgenre in SUBGENRES {
         let song = MadeSong::of(subgenre, SEEDS.start);
@@ -276,7 +278,7 @@ fn steps_of_kick(song: &MadeSong, place: usize) -> usize {
 
 #[test]
 fn a_pre_chorus_builds_on_the_floor_tom_and_the_kick_on_every_beat_or_starts_with_the_drums_out() {
-    for (song, place) in first_scenes_of(Part::PreChorus) {
+    for (song, place) in first_scenes_of(SectionKind::PreChorus) {
         let name = song.chart.subgenre.name;
         let every_beat = beats_of(steps_of_kick(&song, place));
         let kick = first_bar_of(&song, place, MSG_WIZARD_KICK_TRACK);
@@ -299,7 +301,7 @@ fn a_pre_chorus_builds_on_the_floor_tom_and_the_kick_on_every_beat_or_starts_wit
 fn some_songs_pre_choruses_start_with_the_drums_out() {
     let dropping = SUBGENRES
         .iter()
-        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))))
+        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))))
         .filter(|chart| chart.subgenre_draws.pre_chorus_drums == PreChorusDrums::DropThenBuild)
         .count();
     assert!(dropping > 0);
@@ -307,7 +309,7 @@ fn some_songs_pre_choruses_start_with_the_drums_out() {
 
 #[test]
 fn a_bridge_plays_half_time_the_snare_on_beat_three_alone() {
-    for (song, place) in first_scenes_of(Part::Bridge) {
+    for (song, place) in first_scenes_of(SectionKind::Bridge) {
         let name = song.chart.subgenre.name;
         let snare = first_bar_of(&song, place, MSG_WIZARD_SNARE_TRACK);
         let beats = beats_of(steps_of_kick(&song, place));
@@ -323,7 +325,7 @@ fn a_bridge_plays_half_time_the_snare_on_beat_three_alone() {
 
 #[test]
 fn an_intro_adds_the_riding_cymbal_then_the_kick_then_the_rest() {
-    for (song, place) in first_scenes_of(Part::Intro) {
+    for (song, place) in first_scenes_of(SectionKind::Intro) {
         if song.chart.sections[place].bars() < LAYERED_INTRO_BARS {
             continue;
         }
@@ -336,7 +338,7 @@ fn an_intro_adds_the_riding_cymbal_then_the_kick_then_the_rest() {
 
 /// The piece a drum pattern strikes on a step, by its Degree row, the piece's note name.
 fn drum_at(pattern: &Pattern, step: usize) -> Option<Data> {
-    pattern.row(Row::DEGREE)?.get(step).cloned()
+    pattern.row(PatternRowWords::DEGREE)?.get(step).cloned()
 }
 
 #[test]
@@ -344,11 +346,10 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
     let fourth_bar = PHRASE_BARS - 1;
     for seed in SEEDS {
         let song = MadeSong::of(arena_rock(), seed);
-        let place = song
-            .chart
-            .sections
-            .iter()
-            .position(|section| section.part == Part::Verse && section.bars() > PHRASE_BARS);
+        let place =
+            song.chart.sections.iter().position(|section| {
+                section.part == SectionKind::Verse && section.bars() > PHRASE_BARS
+            });
         let Some(place) = place else {
             continue;
         };
@@ -370,13 +371,13 @@ fn a_verse_of_eight_bars_lifts_its_fourth_with_an_open_hat() {
 fn last_bar_velocities(pattern: &Pattern, section: &Section) -> Option<Vec<i64>> {
     let steps = steps_in_a_bar(pattern);
     let last_bar = (section.bars() - 1) * steps;
-    let velocities = pattern.row(Row::VELOCITY)?;
+    let velocities = pattern.row(PatternRowWords::VELOCITY)?;
     velocities[last_bar..last_bar + steps].iter().map(Data::as_i64).collect()
 }
 
 #[test]
 fn a_pre_chorus_ends_in_a_bar_of_snare_and_floor_tom_growing_louder() {
-    for (song, place) in first_scenes_of(Part::PreChorus) {
+    for (song, place) in first_scenes_of(SectionKind::PreChorus) {
         let name = song.chart.subgenre.name;
         let section = &song.chart.sections[place];
         let scene = &song.scenes()[place];

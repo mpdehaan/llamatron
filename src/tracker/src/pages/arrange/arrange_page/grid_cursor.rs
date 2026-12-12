@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The row and the column of Arrange's cursor.
 
-use crate::keys::stepping::{stepped_place, Step};
+use crate::keys::stepping::{stepped_place, StepWay};
 
 const ROW_SEPARATOR: char = ':';
 
@@ -28,7 +28,7 @@ impl GridRow {
         }
     }
 
-    pub(super) fn stepped(self, scene_count: usize, step: Step) -> GridRow {
+    pub(super) fn stepped(self, scene_count: usize, step: StepWay) -> GridRow {
         GridRow::at(stepped_place(self.index(), scene_count + 1, step))
     }
 
@@ -58,7 +58,7 @@ impl GridColumn {
         }
     }
 
-    pub(super) fn stepped(self, place_count: usize, step: Step) -> GridColumn {
+    pub(super) fn stepped(self, place_count: usize, step: StepWay) -> GridColumn {
         GridColumn::at(stepped_place(self.index(), place_count + 1, step))
     }
 
@@ -72,14 +72,14 @@ impl GridColumn {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct GridCursor {
+pub(super) struct ArrangeGridCursor {
     pub(super) row: GridRow,
     pub(super) column: GridColumn,
 }
 
-impl GridCursor {
-    pub(super) fn on_name_of_scene(scene: usize) -> GridCursor {
-        GridCursor { row: GridRow::Scene(scene), column: GridColumn::SceneNames }
+impl ArrangeGridCursor {
+    pub(super) fn on_name_of_scene(scene: usize) -> ArrangeGridCursor {
+        ArrangeGridCursor { row: GridRow::Scene(scene), column: GridColumn::SceneNames }
     }
 
     pub(super) fn scene(self) -> Option<usize> {
@@ -100,9 +100,9 @@ impl GridCursor {
         format!("{}{ROW_SEPARATOR}{}", self.row.index(), self.column.index())
     }
 
-    pub(super) fn from_text(text: &str) -> Option<GridCursor> {
+    pub(super) fn from_text(text: &str) -> Option<ArrangeGridCursor> {
         let (row, column) = text.split_once(ROW_SEPARATOR)?;
-        Some(GridCursor {
+        Some(ArrangeGridCursor {
             row: GridRow::at(row.parse().ok()?),
             column: GridColumn::at(column.parse().ok()?),
         })

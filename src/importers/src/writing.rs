@@ -7,46 +7,58 @@
 //! General MIDI sound through FluidSynth, while FluidSynth has channels for it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    InstrumentKind, InstrumentSetting, Section, FLUIDSYNTH_DEVICE,
-};
+use llamatron_model::file::constants::file_format::{SetSectionWords, TrackTypeWords};
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
+use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::{copy_name, new_name, unique_name};
-use llamatron_model::objects::setlist::{Item, Setlist};
-use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::tables::limits::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
+use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::scene::settings::{MAX_TEMPO_PERCENT, MIN_TEMPO_PERCENT};
+use llamatron_model::objects::setlist::{self, Item, Setlist};
+use llamatron_model::values::note::DEFAULT_VELOCITY;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, put, put_first};
 use llamatron_strings::{importing, named};
 
-use crate::cutting::{Cut, CutPattern, CutScene, SceneClip};
+use crate::cutting::{CutPattern, CutScene, CutSong, SceneClip};
 use crate::keys::MusicalKey;
 use crate::steps::{ControlSteps, NoteStep, Step, StepDegree};
-use crate::voices::Voice;
+use crate::voices::ImportedLine;
 
 const NOTE_ROWS: [&str; 11] = [
-    file_format::Row::DEGREE,
-    file_format::Row::ACCIDENTAL,
-    file_format::Row::OCTAVE,
-    file_format::Row::CHORD,
-    file_format::Row::TENSION,
-    file_format::Row::INVERSION,
-    file_format::Row::DOUBLE,
-    file_format::Row::OMIT,
-    file_format::Row::BASS,
-    file_format::Row::GATE,
-    file_format::Row::VELOCITY,
+    file_format::PatternRowWords::DEGREE,
+    file_format::PatternRowWords::ACCIDENTAL,
+    file_format::PatternRowWords::OCTAVE,
+    file_format::PatternRowWords::CHORD,
+    file_format::PatternRowWords::TENSION,
+    file_format::PatternRowWords::INVERSION,
+    file_format::PatternRowWords::DOUBLE,
+    file_format::PatternRowWords::OMIT,
+    file_format::PatternRowWords::BASS,
+    file_format::PatternRowWords::GATE,
+    file_format::PatternRowWords::VELOCITY,
 ];
-const SWITCH_ROWS: [&str; 3] =
-    [file_format::Row::TIE, file_format::Row::GLIDE, file_format::Row::BASS_OCTAVE];
-const CC_ROWS: [&str; 4] =
-    [file_format::Row::CC1, file_format::Row::CC2, file_format::Row::CC3, file_format::Row::CC4];
+const SWITCH_ROWS: [&str; 3] = [
+    file_format::PatternRowWords::TIE,
+    file_format::PatternRowWords::GLIDE,
+    file_format::PatternRowWords::BASS_OCTAVE,
+];
+const CC_ROWS: [&str; 4] = [
+    file_format::PatternRowWords::CC1,
+    file_format::PatternRowWords::CC2,
+    file_format::PatternRowWords::CC3,
+    file_format::PatternRowWords::CC4,
+];
 const MICROSECONDS_PER_MINUTE: i128 = 60_000_000;
 
 /// Things a song needs, each with its name.
@@ -62,6 +74,8 @@ pub struct ImportedSong {
     pub silent: i64,
     /// How many of its patterns the set has already, which the song plays in place of new ones.
     pub shared: i64,
+    /// The refusal of each track's sound its instrument refused, whose instrument is off.
+    pub refused: Vec<String>,
 }
 
 fn text(value: &str) -> Data {
@@ -69,7 +83,7 @@ fn text(value: &str) -> Data {
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
-pub fn fraction_text(value: Rational) -> Data {
+pub(crate) fn fraction_text(value: Rational) -> Data {
     if value.is_whole() {
         return Data::Whole(value.numerator());
     }
@@ -88,28 +102,28 @@ fn note_values(step: &NoteStep) -> Vec<(&'static str, Data)> {
         StepDegree::Letter(letter) => text(letter),
     };
     vec![
-        (file_format::Row::DEGREE, degree),
-        (file_format::Row::ACCIDENTAL, optional(step.accidental)),
-        (file_format::Row::OCTAVE, Data::whole(step.octave)),
-        (file_format::Row::CHORD, optional(step.chord)),
+        (file_format::PatternRowWords::DEGREE, degree),
+        (file_format::PatternRowWords::ACCIDENTAL, optional(step.accidental)),
+        (file_format::PatternRowWords::OCTAVE, Data::whole(step.octave)),
+        (file_format::PatternRowWords::CHORD, optional(step.chord)),
         (
-            file_format::Row::TENSION,
+            file_format::PatternRowWords::TENSION,
             step.tension.map(|tension| Data::List(vec![text(tension)])).unwrap_or(Data::Null),
         ),
         (
-            file_format::Row::INVERSION,
+            file_format::PatternRowWords::INVERSION,
             if step.inversion == 0 { Data::Null } else { Data::whole(step.inversion) },
         ),
-        (file_format::Row::DOUBLE, optional(step.doubling)),
-        (file_format::Row::OMIT, optional(step.omission)),
-        (file_format::Row::BASS, optional(step.bass)),
-        (file_format::Row::GATE, step.gate.map(fraction_text).unwrap_or(Data::Null)),
+        (file_format::PatternRowWords::DOUBLE, optional(step.doubling)),
+        (file_format::PatternRowWords::OMIT, optional(step.omission)),
+        (file_format::PatternRowWords::BASS, optional(step.bass)),
+        (file_format::PatternRowWords::GATE, step.gate.map(fraction_text).unwrap_or(Data::Null)),
         (
-            file_format::TrackSetting::VELOCITY,
+            file_format::TrackWords::VELOCITY,
             if step.velocity == DEFAULT_VELOCITY { Data::Null } else { Data::whole(step.velocity) },
         ),
-        (file_format::Row::GLIDE, Data::Bool(step.glide)),
-        (file_format::Row::BASS_OCTAVE, Data::Bool(step.bass_octave)),
+        (file_format::PatternRowWords::GLIDE, Data::Bool(step.glide)),
+        (file_format::PatternRowWords::BASS_OCTAVE, Data::Bool(step.bass_octave)),
     ]
 }
 
@@ -127,7 +141,7 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
     };
     for (place, step) in steps.iter().enumerate() {
         match step {
-            Some(Step::Tied) => put(file_format::Row::TIE, place, Data::Bool(true)),
+            Some(Step::Tied) => put(file_format::PatternRowWords::TIE, place, Data::Bool(true)),
             Some(Step::Note(step)) => {
                 for (row, value) in note_values(step) {
                     put(row, place, value);
@@ -136,12 +150,12 @@ fn pattern_data(pattern: &CutPattern, set_step_size: Rational) -> Data {
             None => {}
         }
     }
-    let mut data = vec![(text(file_format::PatternSetting::STEPS), Data::Whole(count as i128))];
+    let mut data = vec![(text(file_format::PatternWords::STEPS), Data::Whole(count as i128))];
     if *step_size != set_step_size {
-        data.push((text(file_format::SetlistSetting::STEP_SIZE), fraction_text(*step_size)));
+        data.push((text(file_format::SetlistWords::STEP_SIZE), fraction_text(*step_size)));
     }
     if *drum {
-        data.push((text(file_format::TrackSetting::DRUM), Data::Bool(true)));
+        data.push((text(file_format::TrackWords::TRACK_TYPE), text(TrackTypeWords::DRUM)));
     }
     for (row, values) in rows {
         let holds = if SWITCH_ROWS.contains(&row) {
@@ -181,7 +195,7 @@ fn control_rows(controls: &ControlSteps) -> Vec<(Data, Data)> {
         .map(|step| Data::Bool(step.as_ref().is_some_and(|step| step.slide)))
         .collect();
     if slides.contains(&Data::Bool(true)) {
-        rows.push((text(file_format::Row::SLIDE), Data::List(slides)));
+        rows.push((text(file_format::PatternRowWords::SLIDE), Data::List(slides)));
     }
     rows
 }
@@ -201,7 +215,7 @@ fn without_group(data: &Data) -> Data {
         Data::Map(pairs) => Data::Map(
             pairs
                 .iter()
-                .filter(|(key, _)| key.as_str() != Some(file_format::PatternSetting::GROUP))
+                .filter(|(key, _)| key.as_str() != Some(file_format::PatternWords::GROUP))
                 .cloned()
                 .collect(),
         ),
@@ -211,7 +225,7 @@ fn without_group(data: &Data) -> Data {
 
 /// A tempo in microseconds a quarter note as a song's tempo: a whole number of beats a minute where one gives the very same
 /// microseconds, else exact.
-pub fn tempo_of(microseconds: i64) -> Data {
+pub(crate) fn tempo_of(microseconds: i64) -> Data {
     let exact = Rational::new(MICROSECONDS_PER_MINUTE, microseconds as i128);
     let whole = exact.round();
     if whole != 0 && microseconds_a_quarter(whole as f64) == microseconds {
@@ -226,19 +240,15 @@ fn suggested_word(text: &str) -> String {
 }
 
 /// The instrument a voice's track holds: its sound through FluidSynth.
-fn fluidsynth_instrument(voice: &Voice) -> Data {
-    let mut settings = vec![(InstrumentSetting::DEVICE, text(FLUIDSYNTH_DEVICE))];
-    if let Some(sound) = voice.sound {
-        settings.push((InstrumentSetting::GM_SOUND, Data::whole(sound)));
-    }
-    Data::map_of(settings)
+fn fluidsynth_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+    Instrument::general_midi(voice.sound)
 }
 
 /// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
-fn silent_instrument(voice: &Voice) -> Data {
-    let mut instrument = fluidsynth_instrument(voice);
-    instrument.set(InstrumentSetting::KIND, text(InstrumentKind::OFF));
-    instrument
+fn silent_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+    let mut instrument = Instrument::general_midi(voice.sound)?;
+    instrument.put(&SOUND_ENGINE, Some(SoundEngine::Off));
+    Ok(instrument)
 }
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
@@ -252,14 +262,14 @@ fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
         || name.to_lowercase() == legacy.to_lowercase()
 }
 
-pub struct SongWriter<'w> {
-    pub setlist: &'w Setlist,
-    pub voices: &'w [Voice],
-    pub cut: &'w Cut,
-    pub bars: &'w [Rational],
-    pub step_size: Rational,
+pub(crate) struct ImportedSongBuilder<'w> {
+    pub(crate) setlist: &'w Setlist,
+    pub(crate) voices: &'w [ImportedLine],
+    pub(crate) cut: &'w CutSong,
+    pub(crate) bars: &'w [Rational],
+    pub(crate) step_size: Rational,
     /// Whether a pattern the set has already, note for note, is played in place of a new one.
-    pub share: bool,
+    pub(crate) share: bool,
 }
 
 /// A clip's data: its pattern, or its patterns where it plays several, by the names the import gave them, and its
@@ -272,12 +282,12 @@ fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
         .collect();
     let mut data = if named.len() > 1 {
         let patterns = named.iter().map(|name| text(name)).collect();
-        vec![(Section::PATTERNS, Data::List(patterns))]
+        vec![(SetSectionWords::PATTERNS, Data::List(patterns))]
     } else {
-        vec![(file_format::ClipSlotSetting::PATTERN, text(&named[0]))]
+        vec![(file_format::ClipSlotWords::PATTERN, text(&named[0]))]
     };
     if clip.repeats > 1 {
-        data.push((file_format::SceneSetting::REPEAT, Data::whole(clip.repeats)));
+        data.push((file_format::SceneWords::REPEAT, Data::whole(clip.repeats)));
     }
     Data::map_of(data)
 }
@@ -290,8 +300,8 @@ struct SongNames<'n> {
     scene_scales: &'n [String],
 }
 
-impl SongWriter<'_> {
-    pub fn track_names(&self) -> Vec<String> {
+impl ImportedSongBuilder<'_> {
+    pub(crate) fn track_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for voice in self.voices {
             names.push(unique_name(&voice.name, &names));
@@ -299,22 +309,27 @@ impl SongWriter<'_> {
         names
     }
 
-    pub fn written(&self, name: &str, time_signature: Option<String>) -> ImportedSong {
+    pub(crate) fn written(&self, name: &str, time_signature: Option<String>) -> ImportedSong {
         let track_names = self.track_names();
         let (patterns, shared, pattern_names) = self.patterns(&track_names);
         let (scales, scale_names) = self.scales();
-        let mut song = vec![(file_format::SongSetting::TEMPO, tempo_of(self.song_microseconds()))];
+        let mut song = vec![(file_format::SongWords::TEMPO, tempo_of(self.song_microseconds()))];
         if let Some(signature) = time_signature {
-            song.push((file_format::SongSetting::TIME_SIGNATURE, text(&signature)));
+            song.push((file_format::SongWords::TIME_SIGNATURE, text(&signature)));
         }
-        song.push((file_format::SongSetting::SCALE, text(&scale_names[0])));
+        song.push((file_format::SongWords::SCALE, text(&scale_names[0])));
         let mut tracks = Vec::new();
+        let mut refused = Vec::new();
         for ((track, voice), instrument) in
             track_names.iter().zip(self.voices).zip(self.instruments())
         {
-            tracks.push((text(track), self.track_data(voice, instrument)));
+            let instrument = instrument.unwrap_or_else(|refusal| {
+                refused.push(refusal.into_message());
+                Instrument::off()
+            });
+            tracks.push((text(track), self.track_data(voice, instrument.to_data())));
         }
-        song.push((Section::TRACKS, Data::Map(tracks)));
+        song.push((SetSectionWords::TRACKS, Data::Map(tracks)));
         let names = SongNames {
             tracks: &track_names,
             patterns: &pattern_names,
@@ -327,7 +342,7 @@ impl SongWriter<'_> {
             .enumerate()
             .map(|(place, scene)| self.scene_data(place, scene, &names))
             .collect();
-        song.push((Section::SCENES, Data::List(scenes)));
+        song.push((SetSectionWords::SCENES, Data::List(scenes)));
         let song_names: Vec<&str> = self.setlist.song_names();
         let song_name =
             if song_names.iter().any(|found| found.to_lowercase() == name.to_lowercase()) {
@@ -342,25 +357,26 @@ impl SongWriter<'_> {
             scales,
             silent: self.silent_count(),
             shared,
+            refused,
         }
     }
 
-    fn track_data(&self, voice: &Voice, instrument: Data) -> Data {
-        let mut data = vec![(file_format::TrackSetting::INSTRUMENT, instrument)];
+    fn track_data(&self, voice: &ImportedLine, instrument: Data) -> Data {
+        let mut data = vec![(file_format::TrackWords::INSTRUMENT, instrument)];
         if voice.drum {
-            data.push((file_format::TrackSetting::DRUM, Data::Bool(true)));
+            data.push((file_format::TrackWords::TRACK_TYPE, text(TrackTypeWords::DRUM)));
         }
         if !voice.lanes.is_empty() {
             let mut lanes: Vec<Data> =
                 voice.lanes.iter().map(|number| Data::whole(*number)).collect();
             lanes.resize(CC_ROWS.len(), Data::Null);
-            data.push((file_format::TrackSetting::CC, Data::List(lanes)));
+            data.push((file_format::TrackWords::CC, Data::List(lanes)));
         }
         Data::map_of(data)
     }
 
-    /// The instrument of each voice's track, in order.
-    fn instruments(&self) -> Vec<Data> {
+    /// The instrument of each voice's track, in order; a sound the instrument refuses gives its refusal.
+    fn instruments(&self) -> Vec<Result<Instrument, Refusal>> {
         let mut melodic = 0;
         let mut made = Vec::new();
         for voice in self.voices {
@@ -388,7 +404,7 @@ impl SongWriter<'_> {
         if !self.share {
             return existing;
         }
-        for (name, item) in self.setlist.items(Section::PATTERNS) {
+        for (name, item) in self.setlist.items(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
                 let data = without_group(&pattern.to_data());
                 if !existing.iter().any(|(found, _)| *found == data) {
@@ -401,11 +417,15 @@ impl SongWriter<'_> {
 
     /// The patterns the song adds by name, how many it shares with the set instead, and every pattern's name.
     fn patterns(&self, track_names: &[String]) -> (Named, i64, Vec<(CutPattern, String)>) {
-        let set_step_size = self.setlist.step_size();
+        let set_step_size = self.setlist.get(&setlist::STEP_SIZE);
         let existing = self.existing_patterns();
         let mut shared = 0;
-        let mut taken: Vec<String> =
-            self.setlist.items(Section::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
+        let mut taken: Vec<String> = self
+            .setlist
+            .items(SetSectionWords::PATTERNS)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
         let mut first_track: Vec<(CutPattern, String)> = Vec::new();
         let clips = self.cut.scenes.iter().flat_map(|scene| &scene.clips);
         for clip in clips {
@@ -439,8 +459,12 @@ impl SongWriter<'_> {
     }
 
     fn scales(&self) -> (Vec<(String, Data)>, Vec<String>) {
-        let mut taken: Vec<String> =
-            self.setlist.items(Section::SCALES).iter().map(|(name, _)| name.clone()).collect();
+        let mut taken: Vec<String> = self
+            .setlist
+            .items(SetSectionWords::SCALES)
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
         let mut added = Vec::new();
         let mut names: Vec<(MusicalKey, String)> = Vec::new();
         for scene in &self.cut.scenes {
@@ -456,8 +480,8 @@ impl SongWriter<'_> {
                     added.push((
                         name.clone(),
                         Data::map_of(vec![
-                            (file_format::ScaleSetting::ROOT, text(&key.root)),
-                            (file_format::ScaleSetting::TYPE, text(&key.kind)),
+                            (file_format::ScaleWords::ROOT, text(&key.root)),
+                            (file_format::ScaleWords::TYPE, text(&key.kind)),
                         ]),
                     ));
                     name
@@ -475,10 +499,10 @@ impl SongWriter<'_> {
     }
 
     fn scale_already_named(&self, key: &MusicalKey) -> Option<String> {
-        for (name, item) in self.setlist.items(Section::SCALES) {
+        for (name, item) in self.setlist.items(SetSectionWords::SCALES) {
             let Item::Scale(scale) = item else { continue };
-            if scale.root().as_written() == key.root
-                && scale.kind().as_written() == key.kind
+            if scale.get(&ROOT) == key.root
+                && scale.get(&KIND) == key.kind
                 && is_default_scale_name(name, key)
             {
                 return Some(name.clone());
@@ -489,7 +513,7 @@ impl SongWriter<'_> {
 
     fn song_microseconds(&self) -> i64 {
         let tempos: Vec<i64> = self.cut.scenes.iter().map(|scene| scene.tempo).collect();
-        let lowest = *tempos.iter().min().unwrap_or(&midi_file::DEFAULT_TEMPO);
+        let lowest = *tempos.iter().min().unwrap_or(&midi_file::STARTING_TEMPO);
         tempos[0].min(lowest * i128::from(MAX_TEMPO_PERCENT) as i64 / PERCENT as i64)
     }
 
@@ -499,21 +523,21 @@ impl SongWriter<'_> {
         let (song_scale, scale_name) = (&names.scene_scales[0], &names.scene_scales[place]);
         let mut data = vec![(fill::NAME, text(&self.bars_named(scene)))];
         if scene.repeat > 1 {
-            data.push((file_format::SceneSetting::REPEAT, Data::whole(scene.repeat)));
+            data.push((file_format::SceneWords::REPEAT, Data::whole(scene.repeat)));
         }
         if scale_name != song_scale {
-            data.push((file_format::SongSetting::SCALE, text(scale_name)));
+            data.push((file_format::SongWords::SCALE, text(scale_name)));
         }
         let percent = tempo_percent_of(scene.tempo, self.song_microseconds());
         if percent != Data::Whole(PERCENT) {
-            data.push((file_format::SongSetting::TEMPO, percent));
+            data.push((file_format::SongWords::TEMPO, percent));
         }
         let mut clips: Vec<(Data, Data)> = Vec::new();
         for clip in &scene.clips {
             let track = text(&names.tracks[clip.voice]);
             put(&mut clips, track, clip_data(clip, names.patterns));
         }
-        data.push((Section::TRACKS, Data::Map(clips)));
+        data.push((SetSectionWords::TRACKS, Data::Map(clips)));
         Data::map_of(data)
     }
 
@@ -547,7 +571,10 @@ impl SongWriter<'_> {
 /// pattern of no group that the song plays put in the group of the first track that plays it; or why the set refuses it.
 pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlist, String> {
     let mut data = setlist.to_data();
-    let added = [(Section::SCALES, &imported.scales), (Section::PATTERNS, &imported.patterns)];
+    let added = [
+        (SetSectionWords::SCALES, &imported.scales),
+        (SetSectionWords::PATTERNS, &imported.patterns),
+    ];
     for (section, items) in added {
         let mut held = match data.get(section) {
             Some(Data::Map(pairs)) => pairs.clone(),
@@ -556,30 +583,30 @@ pub fn add_imported(setlist: &Setlist, imported: &ImportedSong) -> Result<Setlis
         held.extend(items.iter().map(|(name, item)| (text(name), item.clone())));
         data.set(section, Data::Map(held));
     }
-    let mut songs = match data.get(Section::SONGS) {
+    let mut songs = match data.get(SetSectionWords::SONGS) {
         Some(Data::Map(pairs)) => pairs.clone(),
         _ => Vec::new(),
     };
     songs.push((text(&imported.name), imported.song.clone()));
-    data.set(Section::SONGS, Data::Map(songs));
+    data.set(SetSectionWords::SONGS, Data::Map(songs));
     let read = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let groups = track_groups(&read, &imported.name);
     if groups.is_empty() {
         return Ok(read);
     }
-    if let Some(Data::Map(patterns)) = data.get(Section::PATTERNS).cloned() {
+    if let Some(Data::Map(patterns)) = data.get(SetSectionWords::PATTERNS).cloned() {
         let grouped = patterns
             .into_iter()
             .map(|(name, mut pattern)| {
                 let group =
                     name.as_str().and_then(|name| groups.iter().find(|(found, _)| found == name));
                 if let Some((_, track)) = group {
-                    pattern.set(file_format::PatternSetting::GROUP, text(track));
+                    pattern.set(file_format::PatternWords::GROUP, text(track));
                 }
                 (name, pattern)
             })
             .collect();
-        data.set(Section::PATTERNS, Data::Map(grouped));
+        data.set(SetSectionWords::PATTERNS, Data::Map(grouped));
     }
     Setlist::from_data(&data).map_err(|problem| problem.message)
 }
@@ -595,7 +622,7 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
             let Some(clip) = scene.clip_slot(track) else {
                 continue;
             };
-            let mut names = clip.pattern_names();
+            let mut names = clip.get(&PATTERNS);
             names.retain(|name| is_ungrouped(setlist, name));
             for name in names {
                 put_first(&mut groups, name, track.to_string());
@@ -607,5 +634,5 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
 
 /// Whether a pattern of the set is in no group.
 fn is_ungrouped(setlist: &Setlist, name: &str) -> bool {
-    setlist.pattern(name).is_some_and(|pattern| pattern.group().is_none())
+    setlist.pattern(name).is_some_and(|pattern| pattern.own(&GROUP).is_none())
 }

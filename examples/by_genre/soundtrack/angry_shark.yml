@@ -50,7 +50,7 @@ scales:
 patterns:
   - name: cymbal
     steps: 16
-    drum: true
+    track_type: drum
     group: cymbal
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -59,7 +59,7 @@ patterns:
     velocity: [90, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [D, ~, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, ~, D, ~]
@@ -170,16 +170,16 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: cymbal, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: cymbal } }
-      - { name: basses, instrument: { device: "*FluidSynth", gm_sound: 44 } }
-      - { name: cellos, instrument: { device: "*FluidSynth", gm_sound: 43 } }
-      - { name: tuba, instrument: { device: "*FluidSynth", gm_sound: 59 } }
-      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
-      - { name: horns, instrument: { device: "*FluidSynth", gm_sound: 61 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: harp, instrument: { device: "*FluidSynth", gm_sound: 47 } }
-      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: cymbal, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: cymbal } }
+      - { name: basses, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
+      - { name: cellos, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
+      - { name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 61 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
+      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
       - name: lurking

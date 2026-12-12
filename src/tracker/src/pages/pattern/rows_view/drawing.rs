@@ -4,20 +4,22 @@
 //! Writes the labels and cells of the rows view, and lays out its grid.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{
-    RegisterUse, Row, Section, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
+    DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::limits::MIN_DEGREE;
-use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_model::objects::track;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
 use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
-use super::{data_text, described, plain_text, RowName, Rows, CELL_TEXT_WIDTH};
+use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
 use crate::document::settings::shown_octave;
-use crate::document::uses::clip_slots_naming;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::{self, value};
 use crate::music::scales::scale_notes;
@@ -26,16 +28,16 @@ use crate::screen::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
 use crate::widgets::grids::pattern_grid::{
-    GridWidths, LabelKind, RowLines, Rule, RuleKind, StepSpan,
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };
-use crate::widgets::grids::step_grid::{GridPart, StepGrid};
+use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]
-pub struct GridView<'a> {
-    pub span: StepSpan<'a>,
-    pub step: usize,
-    pub label_width: usize,
-    pub sounding: Option<usize>,
+pub(crate) struct RowsGridView<'a> {
+    pub(crate) span: StepSpan<'a>,
+    pub(crate) step: usize,
+    pub(crate) label_width: usize,
+    pub(crate) sounding: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,7 +53,7 @@ fn section_name(section: &str) -> &str {
 
 fn scale_kind(setlist: &Setlist, name: &str) -> String {
     match setlist.named_scale(name) {
-        Some(scale) => scale.kind().as_str().unwrap_or("").to_string(),
+        Some(scale) => scale.get(&KIND),
         _ => String::new(),
     }
 }
@@ -62,11 +64,11 @@ fn title_words(text: &str) -> String {
 
 fn draw_use_text(held: Option<&Data>) -> String {
     match held {
-        Some(Data::Whole(use_of)) if *use_of == RegisterUse::ADD as i128 => {
+        Some(Data::Whole(use_of)) if *use_of == DrawUse::ADD as i128 => {
             marks::MSG_REGISTER_ADDS.to_string()
         }
         Some(Data::Bool(true)) => marks::MSG_REGISTER_ADDS.to_string(),
-        Some(Data::Whole(use_of)) if *use_of == RegisterUse::SUBTRACT as i128 => {
+        Some(Data::Whole(use_of)) if *use_of == DrawUse::SUBTRACT as i128 => {
             marks::MSG_REGISTER_SUBTRACTS.to_string()
         }
         _ => marks::MSG_TOGGLE_OFF.to_string(),
@@ -93,7 +95,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
             description.default.as_ref().map_or("0".to_string(), plain_text)
         }
         None => marks::MSG_UNSET_MARK.to_string(),
-        Some(held) if name == Row::DOUBLE => {
+        Some(held) if name == PatternRowWords::DOUBLE => {
             let text = data_text(held);
             MSG_CELL_MARKS
                 .iter()
@@ -105,8 +107,8 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
     }
 }
 
-impl<'a> Rows<'a> {
-    pub fn labels(&self, row: &RowName) -> Vec<String> {
+impl<'a> RowsViewInputs<'a> {
+    pub(crate) fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
                 let mark = if self.is_open(section) {
@@ -119,7 +121,7 @@ impl<'a> Rows<'a> {
                     &[(fill::MARK, mark.into()), (fill::NAME, section_name(section).into())],
                 )]
             }
-            RowName::Row(name) if *name == Row::DEGREE => {
+            RowName::Row(name) if *name == PatternRowWords::DEGREE => {
                 let label = if self.is_drum() {
                     marks::MSG_DRUM_LETTER_ROW.to_string()
                 } else {
@@ -163,7 +165,9 @@ impl<'a> Rows<'a> {
         let label = row_label(name).to_string();
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
         let mut plays: Vec<(String, String)> = Vec::new();
-        for (song, _, _, track) in clip_slots_naming(self.setlist, Section::PATTERNS, &self.name) {
+        for (song, _, _, track) in
+            clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, &self.name)
+        {
             if !plays.contains(&(song.clone(), track.clone())) {
                 plays.push((song, track));
             }
@@ -174,8 +178,7 @@ impl<'a> Rows<'a> {
                 .setlist
                 .song(&song)
                 .and_then(|song| song.track(&track))
-                .and_then(Track::cc_numbers)
-                .and_then(|lanes| lanes.get(lane).copied().flatten());
+                .and_then(|held| held.get(&track::CC).get(lane).copied().flatten());
             if !numbers.contains(&number) {
                 numbers.push(number);
             }
@@ -194,11 +197,11 @@ impl<'a> Rows<'a> {
         )
     }
 
-    pub fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
+    pub(crate) fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
-        if *name == Row::DEGREE && self.has_gauge() {
+        if *name == PatternRowWords::DEGREE && self.has_gauge() {
             let degree = self.shown_degree(step).unwrap_or(0);
             let mut lines = VerticalGauge::from_rows(degree, self.visible_row_count()).cells();
             lines.push(self.cell_text(name, step));
@@ -229,8 +232,8 @@ impl<'a> Rows<'a> {
         let held = value(self.pattern, name, step);
         let note = self.is_note(step);
         match name {
-            _ if name == Row::DEGREE => self.degree_text(held, step),
-            _ if name == Row::OCTAVE => {
+            _ if name == PatternRowWords::DEGREE => self.degree_text(held, step),
+            _ if name == PatternRowWords::OCTAVE => {
                 if !note {
                     return String::new();
                 }
@@ -238,18 +241,25 @@ impl<'a> Rows<'a> {
                     held.and_then(Data::as_whole).map_or(self.default_octave, |whole| whole as i64);
                 shown_octave(self.setlist, octave + self.octave_shift(step)).to_string()
             }
-            _ if name == Row::ACCIDENTAL
-                || name == Row::GATE
-                || name == Row::DOT
-                || name == Row::INVERSION =>
+            _ if name == PatternRowWords::ACCIDENTAL
+                || name == PatternRowWords::GATE
+                || name == PatternRowWords::DOT
+                || name == PatternRowWords::INVERSION =>
             {
                 if !note {
                     return String::new();
                 }
                 held.map(data_text).unwrap_or_default()
             }
-            _ if [Row::ACCENT, Row::GLIDE, Row::TIE, Row::GRAB, Row::SLIDE, Row::BASS_OCTAVE]
-                .contains(&name)
+            _ if [
+                PatternRowWords::ACCENT,
+                PatternRowWords::GLIDE,
+                PatternRowWords::TIE,
+                PatternRowWords::GRAB,
+                PatternRowWords::SLIDE,
+                PatternRowWords::BASS_OCTAVE,
+            ]
+            .contains(&name)
                 || DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) =>
             {
                 if !note && !self.applies_to_rests(name) {
@@ -265,8 +275,8 @@ impl<'a> Rows<'a> {
             _ if DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name) => {
                 draw_use_text(held)
             }
-            _ if name == Row::TENSION => tension_text(held),
-            _ if name == Row::CHORD_SCALE => held
+            _ if name == PatternRowWords::TENSION => tension_text(held),
+            _ if name == PatternRowWords::CHORD_SCALE => held
                 .map_or(marks::MSG_UNSET_MARK.to_string(), |kind| {
                     title_words(&data_text(kind)).chars().take(CELL_TEXT_WIDTH).collect()
                 }),
@@ -294,7 +304,7 @@ impl<'a> Rows<'a> {
         format!("{degree}{over}")
     }
 
-    pub fn widest_label(&self) -> usize {
+    pub(crate) fn widest_label(&self) -> usize {
         self.every_row()
             .iter()
             .flat_map(|row| self.labels(row))
@@ -304,8 +314,8 @@ impl<'a> Rows<'a> {
             + LABEL_GAP
     }
 
-    fn row_part(&self, row: &RowName, on_row: bool, view: &GridView<'_>) -> GridPart {
-        let GridView { span: StepSpan { first, last, beats }, step, .. } = *view;
+    fn row_part(&self, row: &RowName, on_row: bool, view: &RowsGridView<'_>) -> StepGridPart {
+        let RowsGridView { span: StepSpan { first, last, beats }, step, .. } = *view;
         let labels = self.labels(row);
         let cursor_line = labels.len() - 1;
         let kinds: Vec<LabelKind> = (0..labels.len())
@@ -344,12 +354,12 @@ impl<'a> Rows<'a> {
                 blocked: (first..last).filter(|each| self.blocked(row, *each)).collect(),
             }
         };
-        GridPart::Row(node)
+        StepGridPart::Row(node)
     }
 
-    fn rule(&self, kind: RuleKind, joints: Joints, view: &GridView<'_>) -> GridPart {
+    fn rule(&self, kind: RuledLineKind, joints: Joints, view: &RowsGridView<'_>) -> StepGridPart {
         let StepSpan { first, last, beats } = view.span;
-        GridPart::Rule(Rule {
+        StepGridPart::Rule(RuledLine {
             kind,
             first,
             last,
@@ -363,35 +373,47 @@ impl<'a> Rows<'a> {
         &self,
         above: Option<&RowName>,
         below: &RowName,
-        view: &GridView<'_>,
-    ) -> GridPart {
+        view: &RowsGridView<'_>,
+    ) -> StepGridPart {
         let heading_above = above.is_some_and(|row| self.is_heading(row));
         let heading_below = self.is_heading(below);
         if heading_above && heading_below {
-            self.rule(RuleKind::Plain, Joints::Hidden, view)
+            self.rule(RuledLineKind::Plain, Joints::Hidden, view)
         } else if heading_below {
-            self.rule(RuleKind::Closing, Joints::Drawn, view)
+            self.rule(RuledLineKind::Closing, Joints::Drawn, view)
         } else if heading_above {
-            self.rule(RuleKind::Opening, Joints::Drawn, view)
+            self.rule(RuledLineKind::Opening, Joints::Drawn, view)
         } else {
-            self.rule(RuleKind::Inner, Joints::Drawn, view)
+            self.rule(RuledLineKind::Inner, Joints::Drawn, view)
         }
     }
 
-    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> StepGrid {
+    pub(crate) fn grid(
+        &self,
+        rows: &[RowName],
+        cursor: &RowName,
+        view: &RowsGridView<'_>,
+    ) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,
             last: view.span.last,
             beats: view.span.beats.to_vec(),
             sounding: view.sounding,
-            widths: GridWidths::with_label(view.label_width),
+            widths: PatternGridWidths::with_label(view.label_width),
         }
     }
 
-    fn grid_parts(&self, rows: &[RowName], cursor: &RowName, view: &GridView<'_>) -> Vec<GridPart> {
-        let mut parts = vec![self.rule(RuleKind::Top, Joints::Drawn, view), GridPart::StepNumbers];
-        let mut all = vec![RowName::Row(Row::DEGREE), RowName::Row(Row::OCTAVE)];
+    fn grid_parts(
+        &self,
+        rows: &[RowName],
+        cursor: &RowName,
+        view: &RowsGridView<'_>,
+    ) -> Vec<StepGridPart> {
+        let mut parts =
+            vec![self.rule(RuledLineKind::Top, Joints::Drawn, view), StepGridPart::StepNumbers];
+        let mut all =
+            vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         all.extend(rows.iter().cloned());
         let blocks = self.row_blocks(&all);
         for (number, (row, rule_before)) in blocks.iter().enumerate() {
@@ -409,7 +431,7 @@ impl<'a> Rows<'a> {
         } else {
             Joints::Drawn
         };
-        parts.push(self.rule(RuleKind::Bottom, joints, view));
+        parts.push(self.rule(RuledLineKind::Bottom, joints, view));
         parts
     }
 }

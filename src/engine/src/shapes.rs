@@ -8,20 +8,19 @@
 //! note. How loud the clip plays, its velocity stacked on its scene's, track's and instrument's, with a ramp in and out,
 //! scales every note besides.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Shape;
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::file::constants::file_format::ShapeWords;
+use llamatron_model::objects::choices::ramp::RampSettings;
+use llamatron_model::objects::choices::shape::ShapeThen;
+use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
-use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::schema::validation::BarsOrLength;
+use llamatron_model::values::note::DEFAULT_VELOCITY;
 
-use crate::sound::{NoteSound, Sound};
+use crate::sound::{NoteSound, Playable};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};
 
 const FULL: i128 = 100;
@@ -38,30 +37,31 @@ const ACCENTED: i64 = ON_A_BEAT;
 const THERE_AND_BACK: i128 = 2;
 const DENSITY_STEP: i128 = 25;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
-pub const SHAPES: &[&str] = &[Shape::DENSITY, Shape::SWELL, Shape::ARTICULATE];
-pub const PLACED_SHAPES: &[&str] = &[Shape::DENSITY, Shape::ARTICULATE];
+pub(crate) const SHAPES: &[&str] =
+    &[ShapeWords::DENSITY, ShapeWords::SWELL, ShapeWords::ARTICULATE];
+pub(crate) const PLACED_SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::ARTICULATE];
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.
 #[derive(Clone, Debug)]
-pub struct ShapeValues {
-    pub start: Rational,
-    pub end: Rational,
-    pub over: Option<Rational>,
-    pub then: String,
-    pub accent: i64,
+pub(crate) struct ShapeValues {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) over: Option<Rational>,
+    pub(crate) then: ShapeThen,
+    pub(crate) accent: i64,
 }
 
 /// A shape where it runs: its values, the span its whole ramp covers, and how far into that span the clip starts.
-pub struct PlacedShape {
-    pub values: ShapeValues,
-    pub span: Rational,
-    pub offset: Rational,
+pub(crate) struct PlacedShape {
+    pub(crate) values: ShapeValues,
+    pub(crate) span: Rational,
+    pub(crate) offset: Rational,
 }
 
 impl PlacedShape {
     /// A shape running over a span from the span's start.
-    pub fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
+    pub(crate) fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
         PlacedShape { values, span, offset: Rational::ZERO }
     }
 
@@ -73,81 +73,43 @@ impl PlacedShape {
 }
 
 /// One shape as an object holds it: its start and end as percentages, how long it takes, and what it does after.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct ShapeParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
-    pub over: Option<TimeLength>,
-    pub then: Option<String>,
+    pub(crate) over: Option<BarsOrLength>,
+    pub(crate) then: Option<ShapeThen>,
 }
 
 impl ShapeParts {
-    /// A Shapes generator's shape of a kind, through the generator's own getters.
-    pub fn of_shapes(settings: &GeneratorSettings, shape: &str) -> ShapeParts {
+    /// A scene's, a clip's or a Shapes generator's shape of a kind, through the settings they declare; blank for a kind
+    /// it does not shape.
+    pub fn of<O: HasSettings>(object: &O, shape: &str) -> ShapeParts {
+        let Some(declared) = shape_settings(shape) else { return ShapeParts::default() };
         ShapeParts {
-            start: settings.shape_start(shape),
-            end: settings.shape_end(shape),
-            over: settings.shape_over(shape),
-            then: settings.shape_then(shape),
-        }
-    }
-
-    /// A clip's shape of a kind, through the clip's own getters; blank for a kind a clip does not shape.
-    pub fn of_clip(clip: &ClipSlot, shape: &str) -> ShapeParts {
-        match shape {
-            Shape::DENSITY => ShapeParts {
-                start: clip.density_start(),
-                end: clip.density_end(),
-                over: clip.density_over(),
-                then: clip.density_then(),
-            },
-            Shape::ARTICULATE => ShapeParts {
-                start: clip.articulate_start(),
-                end: clip.articulate_end(),
-                over: clip.articulate_over(),
-                then: clip.articulate_then(),
-            },
-            _ => ShapeParts::default(),
-        }
-    }
-
-    /// A scene's shape of a kind, through the scene's own getters; blank for a kind a scene does not shape.
-    pub fn of_scene(scene: &Scene, shape: &str) -> ShapeParts {
-        match shape {
-            Shape::DENSITY => ShapeParts {
-                start: scene.own(&scene::DENSITY.start).map(|start| Rational::whole(start.into())),
-                end: scene.own(&scene::DENSITY.end).map(|end| Rational::whole(end.into())),
-                over: scene.own(&scene::DENSITY.over).and_then(|over| over.length()),
-                then: scene.own(&scene::DENSITY.then).map(str::to_string),
-            },
-            Shape::ARTICULATE => ShapeParts {
-                start: scene
-                    .own(&scene::ARTICULATE.start)
-                    .map(|start| Rational::whole(start.into())),
-                end: scene.own(&scene::ARTICULATE.end).map(|end| Rational::whole(end.into())),
-                over: scene.own(&scene::ARTICULATE.over).and_then(|over| over.length()),
-                then: scene.own(&scene::ARTICULATE.then).map(str::to_string),
-            },
-            _ => ShapeParts::default(),
+            start: object.own(&declared.start).map(|start| Rational::whole(start.into())),
+            end: object.own(&declared.end).map(|end| Rational::whole(end.into())),
+            over: object.own(&declared.over).and_then(|over| over.length()),
+            then: object.own(&declared.then),
         }
     }
 }
 
 /// A shape's values from its parts, the over a length in whole notes of a bar, or None where both its start and end are
 /// blank.
-pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
+pub(crate) fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
     if parts.start.is_none() && parts.end.is_none() {
         return None;
     }
     let over = parts.over.map(|over| match over {
-        TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-        TimeLength::Length(length) => length,
+        BarsOrLength::Bars(count) => bar * Rational::whole(count as i128),
+        BarsOrLength::Length(length) => length,
     });
     Some(ShapeValues {
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
-        then: parts.then.unwrap_or(file_format::ShapeThen::HOLD.to_string()),
+        then: parts.then.unwrap_or(ShapeThen::Hold),
         accent,
     })
 }
@@ -160,9 +122,9 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
         return values.end;
     }
     let place = time / length;
-    let share = match values.then.as_str() {
-        file_format::ShapeThen::REPEAT => place - Rational::whole(place.floor()),
-        file_format::ShapeThen::BOUNCE => {
+    let share = match values.then {
+        ShapeThen::Repeat => place - Rational::whole(place.floor()),
+        ShapeThen::Bounce => {
             let lap = place
                 - Rational::whole(
                     THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor(),
@@ -173,7 +135,7 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
                 lap
             }
         }
-        _ => place.min(Rational::whole(1)),
+        ShapeThen::Hold => place.min(Rational::whole(1)),
     };
     values.start + (values.end - values.start) * share
 }
@@ -181,28 +143,28 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
 /// A velocity ramp placed on a clip: the percentages it starts from and reaches, how long it lasts and when it begins, from
 /// the clip's start.
 #[derive(Clone, Debug)]
-pub struct PlacedRamp {
-    pub start: Rational,
-    pub end: Rational,
-    pub span: Rational,
-    pub begins: Rational,
+pub(crate) struct PlacedRamp {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) span: Rational,
+    pub(crate) begins: Rational,
 }
 
 /// How loud a clip plays over its time: the percentage that holds, and its ramps in and out.
 #[derive(Clone, Debug)]
-pub struct PlacedVelocity {
-    pub level: Rational,
-    pub ramp_in: Option<PlacedRamp>,
-    pub ramp_out: Option<PlacedRamp>,
+pub(crate) struct PlacedVelocity {
+    pub(crate) level: Rational,
+    pub(crate) ramp_in: Option<PlacedRamp>,
+    pub(crate) ramp_out: Option<PlacedRamp>,
 }
 
 /// One ramp as written, before it is placed: its ends as percentages of the written velocity, its bars, and whether the bars
 /// are the clip's own.
-pub struct VelocityRamp {
-    pub start: Rational,
-    pub end: Rational,
-    pub over: Rational,
-    pub of_clip: bool,
+pub(crate) struct VelocityRamp {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) over: Rational,
+    pub(crate) of_clip: bool,
 }
 
 /// A level scaled by a percentage, or kept where there is none.
@@ -216,17 +178,17 @@ fn scaled(level: Rational, percent: Option<Rational>) -> Rational {
 /// One loudness ramp as a clip or a scene holds it: its ends as percentages and its bars, each blank where unset, and
 /// whether its bars are the clip's own.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct WrittenRampParts {
+pub struct StoredRampParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
     pub over: Option<Rational>,
-    pub of_clip: bool,
+    pub(crate) of_clip: bool,
 }
 
-impl WrittenRampParts {
+impl StoredRampParts {
     /// The clip's parts where it gives them, else the scene's, part by part; the bars the clip's own where it gives them.
-    fn over(&self, scene: &WrittenRampParts) -> WrittenRampParts {
-        WrittenRampParts {
+    fn over(&self, scene: &StoredRampParts) -> StoredRampParts {
+        StoredRampParts {
             start: self.start.or(scene.start),
             end: self.end.or(scene.end),
             over: self.over.or(scene.over),
@@ -251,81 +213,57 @@ impl WrittenRampParts {
 
 /// A clip's or a scene's loudness as it holds it: its level and its ramps in and out.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct WrittenVelocity {
+pub struct StoredLoudness {
     pub level: Option<Rational>,
-    pub ramp_in: WrittenRampParts,
-    pub ramp_out: WrittenRampParts,
+    pub ramp_in: StoredRampParts,
+    pub ramp_out: StoredRampParts,
 }
 
-impl WrittenVelocity {
-    /// A scene's loudness, through its own getters.
-    pub fn of_scene(scene: &Scene) -> WrittenVelocity {
+impl StoredLoudness {
+    /// A scene's or a clip's loudness, through the settings both declare.
+    pub fn of<O: HasSettings>(object: &O) -> StoredLoudness {
         let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
-        WrittenVelocity {
-            level: percent(scene.own(&scene::VELOCITY)),
-            ramp_in: WrittenRampParts {
-                start: percent(scene.own(&scene::VELOCITY_IN.start)),
-                end: percent(scene.own(&scene::VELOCITY_IN.end)),
-                over: percent(scene.own(&scene::VELOCITY_IN.over)),
-                of_clip: false,
-            },
-            ramp_out: WrittenRampParts {
-                start: percent(scene.own(&scene::VELOCITY_OUT.start)),
-                end: percent(scene.own(&scene::VELOCITY_OUT.end)),
-                over: percent(scene.own(&scene::VELOCITY_OUT.over)),
-                of_clip: false,
-            },
-        }
-    }
-
-    /// A clip's loudness, through its own getters.
-    pub fn of_clip(clip: &ClipSlot) -> WrittenVelocity {
-        let percent = |value: Option<i64>| value.map(|value| Rational::whole(i128::from(value)));
-        WrittenVelocity {
-            level: percent(clip.velocity_percent()),
-            ramp_in: WrittenRampParts {
-                start: percent(clip.velocity_in_start()),
-                end: percent(clip.velocity_in_end()),
-                over: percent(clip.velocity_in_over()),
-                of_clip: false,
-            },
-            ramp_out: WrittenRampParts {
-                start: percent(clip.velocity_out_start()),
-                end: percent(clip.velocity_out_end()),
-                over: percent(clip.velocity_out_over()),
-                of_clip: false,
-            },
+        let ramp = |declared: &RampSettings<WholeKind>| StoredRampParts {
+            start: percent(object.own(&declared.start)),
+            end: percent(object.own(&declared.end)),
+            over: percent(object.own(&declared.over)),
+            of_clip: false,
+        };
+        StoredLoudness {
+            level: percent(object.own(&scene::VELOCITY)),
+            ramp_in: ramp(&scene::VELOCITY_IN),
+            ramp_out: ramp(&scene::VELOCITY_OUT),
         }
     }
 }
 
 /// How loud a clip plays: its level, and its ramps in and out.
-pub struct Velocity {
-    pub level: Rational,
-    pub ramp_in: Option<VelocityRamp>,
-    pub ramp_out: Option<VelocityRamp>,
+pub(crate) struct ClipLoudness {
+    pub(crate) level: Rational,
+    pub(crate) ramp_in: Option<VelocityRamp>,
+    pub(crate) ramp_out: Option<VelocityRamp>,
 }
 
-impl Velocity {
+impl ClipLoudness {
     /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
     /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
-    pub fn of(
-        scene: &WrittenVelocity,
-        clip: &WrittenVelocity,
+    pub(crate) fn of(
+        scene: &StoredLoudness,
+        clip: &StoredLoudness,
         outer: &[Option<Rational>],
-    ) -> Velocity {
+    ) -> ClipLoudness {
         let mut level = Rational::whole(UNCHANGED_PERCENT);
         for share in outer.iter().copied().chain([scene.level, clip.level]) {
             level = scaled(level, share);
         }
-        Velocity {
+        ClipLoudness {
             level,
             ramp_in: clip.ramp_in.over(&scene.ramp_in).placed_at(level),
             ramp_out: clip.ramp_out.over(&scene.ramp_out).placed_at(level),
         }
     }
 
-    pub fn changes_nothing(&self) -> bool {
+    pub(crate) fn changes_nothing(&self) -> bool {
         self.level == Rational::whole(UNCHANGED_PERCENT)
             && self.ramp_in.is_none()
             && self.ramp_out.is_none()
@@ -385,19 +323,19 @@ fn plays_at(density: Rational, level: i64) -> bool {
 }
 
 /// What shapes a clip's sounds, each shape where it runs or None, with its velocity, over the clip's span.
-pub struct Reshaping {
-    pub density: Option<PlacedShape>,
-    pub swell: Option<PlacedShape>,
-    pub articulate: Option<PlacedShape>,
-    pub velocity: Option<PlacedVelocity>,
-    pub span: Rational,
-    pub bar: Rational,
-    pub beat: Rational,
+pub(crate) struct ClipShapes {
+    pub(crate) density: Option<PlacedShape>,
+    pub(crate) swell: Option<PlacedShape>,
+    pub(crate) articulate: Option<PlacedShape>,
+    pub(crate) velocity: Option<PlacedVelocity>,
+    pub(crate) span: Rational,
+    pub(crate) bar: Rational,
+    pub(crate) beat: Rational,
 }
 
-impl Reshaping {
+impl ClipShapes {
     /// A clip's sounds reshaped, each keeping its place.
-    pub fn reshaped(&self, sounds: &[Sound]) -> Vec<Sound> {
+    pub(crate) fn reshaped(&self, sounds: &[Playable]) -> Vec<Playable> {
         let mut starts = Vec::new();
         let mut now = Rational::ZERO;
         for sound in sounds {
@@ -423,7 +361,7 @@ impl Reshaping {
             let level = strength(time, self.bar, self.beat);
             if let Some(density) = &self.density {
                 if !plays_at(density.percent_at(time), level) {
-                    result.push(Sound::Rest(sound.place()));
+                    result.push(Playable::Rest(sound.place()));
                     continue;
                 }
             }
@@ -460,17 +398,17 @@ fn scaled_note(note: &NoteSound, scale: Rational) -> NoteSound {
 }
 
 /// A sound with every note's velocity scaled by a percentage, held to the velocities MIDI allows.
-fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
+fn with_velocity(sound: &Playable, scale: Rational) -> Playable {
     match sound {
-        Sound::Note(note) => Sound::Note(scaled_note(note, scale)),
-        Sound::Chord { length, notes } => Sound::Chord {
+        Playable::Note(note) => Playable::Note(scaled_note(note, scale)),
+        Playable::Chord { length, notes } => Playable::Chord {
             length: *length,
             notes: notes.iter().map(|note| scaled_note(note, scale)).collect(),
         },
-        Sound::Held { length, sound } => {
-            Sound::Held { length: *length, sound: Box::new(with_velocity(sound, scale)) }
+        Playable::Held { length, sound } => {
+            Playable::Held { length: *length, sound: Box::new(with_velocity(sound, scale)) }
         }
-        Sound::Phrase { length, parts } => Sound::Phrase {
+        Playable::Phrase { length, parts } => Playable::Phrase {
             length: *length,
             parts: parts.iter().map(|part| with_velocity(part, scale)).collect(),
         },
@@ -480,16 +418,16 @@ fn with_velocity(sound: &Sound, scale: Rational) -> Sound {
 
 /// The positions a sound becomes when it sounds for a share of its written length, held past its place where longer but
 /// never past room, the time until the track's next note.
-fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
-    if let Sound::Phrase { .. } = sound {
+fn with_length(sound: &Playable, share: Rational, room: Rational) -> Vec<Playable> {
+    if let Playable::Phrase { .. } = sound {
         return vec![sound.clone()];
     }
     let played = match sound {
-        Sound::Held { sound, .. } => sound.as_ref(),
+        Playable::Held { sound, .. } => sound.as_ref(),
         other => other,
     };
     let written = match played {
-        Sound::Chord { notes, .. } => {
+        Playable::Chord { notes, .. } => {
             notes.iter().filter_map(|note| note.length).max().unwrap_or(Rational::ZERO)
         }
         other => other.place(),
@@ -501,7 +439,7 @@ fn with_length(sound: &Sound, share: Rational, room: Rational) -> Vec<Sound> {
         return vec![played.lasting(Some(lasting))];
     }
     if lasting < place {
-        return vec![played.lasting(Some(lasting)), Sound::Rest(place - lasting)];
+        return vec![played.lasting(Some(lasting)), Playable::Rest(place - lasting)];
     }
-    vec![Sound::held(played.lasting(Some(lasting)), place)]
+    vec![Playable::held(played.lasting(Some(lasting)), place)]
 }

@@ -18,7 +18,7 @@ pub fn movement(pitches: &[i64], before: &[i64]) -> i64 {
 }
 
 /// How far a pitch is from the nearest of others.
-pub fn distance_to_nearest(pitch: i64, others: &[i64]) -> i64 {
+pub(crate) fn distance_to_nearest(pitch: i64, others: &[i64]) -> i64 {
     others.iter().map(|other| (pitch - other).abs()).min().unwrap_or(0)
 }
 

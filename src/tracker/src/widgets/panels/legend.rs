@@ -9,17 +9,16 @@ use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
-pub struct Legend<'a> {
-    pub keys: &'a [KeyItem],
+pub(crate) struct Legend<'a> {
+    pub(crate) keys: &'a [KeyItem],
 }
 
 impl Legend<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut line = Text::plain(SPACE);
         for item in self.keys {
@@ -31,19 +30,22 @@ impl Legend<'_> {
                 lines.push(line);
                 line = Text::plain(SPACE);
             }
-            line.append(&label, style_of(Role::Key));
-            line.append(&what, style_of(Role::Plain));
+            line.append(&label, style_of(TextRole::Key));
+            line.append(&what, style_of(TextRole::Plain));
         }
         lines.push(line);
+        lines
+    }
+
+    /// The legend's lines, blank lines after them up to a height kept for it.
+    pub(crate) fn padded_lines(&self, width: usize, height: usize) -> Vec<Text> {
+        let mut lines = self.lines(width);
+        lines.resize(lines.len().max(height), Text::default());
         lines
     }
 }
 
 impl Widget for Legend<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.lines(width).len() }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }

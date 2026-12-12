@@ -21,19 +21,19 @@ const BLUR_SHIFT: i32 = 3;
 
 /// A grid of whole numbers, rows by columns, row by row.
 #[derive(Clone, Debug, Default)]
-pub struct NumberGrid {
-    pub rows: usize,
-    pub columns: usize,
-    pub cells: Vec<i32>,
+pub(crate) struct NumberGrid {
+    pub(crate) rows: usize,
+    pub(crate) columns: usize,
+    pub(crate) cells: Vec<i32>,
 }
 
 impl NumberGrid {
-    pub fn zeros(rows: usize, columns: usize) -> NumberGrid {
+    pub(crate) fn zeros(rows: usize, columns: usize) -> NumberGrid {
         NumberGrid { rows, columns, cells: vec![0; rows * columns] }
     }
 
     /// The value at a place, the nearest edge's where the place is outside.
-    pub fn at_edge(&self, row: i64, column: i64) -> i32 {
+    pub(crate) fn at_edge(&self, row: i64, column: i64) -> i32 {
         let row = row.clamp(0, self.rows as i64 - 1) as usize;
         let column = column.clamp(0, self.columns as i64 - 1) as usize;
         self.cells[row * self.columns + column]
@@ -50,7 +50,11 @@ impl NumberGrid {
 
 /// The next height field from the current one and the one before, damped by a shift: each cell loses itself shifted right
 /// by the damping shift.
-pub fn ripple_step(current: &NumberGrid, previous: &NumberGrid, damping_shift: i32) -> NumberGrid {
+pub(crate) fn ripple_step(
+    current: &NumberGrid,
+    previous: &NumberGrid,
+    damping_shift: i32,
+) -> NumberGrid {
     let mut following = NumberGrid::zeros(current.rows, current.columns);
     for row in 0..current.rows as i64 {
         for column in 0..current.columns as i64 {
@@ -88,10 +92,10 @@ fn disc_kernel(radius: usize) -> Vec<Vec<i32>> {
 
 /// A disc on a grid: the row and column of its middle, and its radius in cells.
 #[derive(Clone, Copy)]
-pub struct Disc {
-    pub row: i64,
-    pub column: i64,
-    pub radius: usize,
+pub(crate) struct Disc {
+    pub(crate) row: i64,
+    pub(crate) column: i64,
+    pub(crate) radius: usize,
 }
 
 impl Disc {
@@ -117,14 +121,14 @@ impl Disc {
 }
 
 /// Add a soft disc into a grid, its middle adding amount, clipped at the grid's edges.
-pub fn add_disc(grid: &mut NumberGrid, disc: Disc, amount: i32) {
+pub(crate) fn add_disc(grid: &mut NumberGrid, disc: Disc, amount: i32) {
     for (place, weight) in disc.places_in(grid.rows, grid.columns) {
         grid.cells[place] += (weight * amount) >> WEIGHT_SHIFT;
     }
 }
 
 /// Add a soft disc of a color into a picture used as a field of color, its middle adding the color's amounts.
-pub fn add_color_disc(picture: &mut Picture, disc: Disc, amount: Color) {
+pub(crate) fn add_color_disc(picture: &mut Picture, disc: Disc, amount: Color) {
     for (place, weight) in disc.places_in(picture.rows, picture.columns) {
         for channel in 0..CHANNELS {
             picture.cells[place][channel] += (weight * amount[channel]) >> WEIGHT_SHIFT;
@@ -134,7 +138,7 @@ pub fn add_color_disc(picture: &mut Picture, disc: Disc, amount: Color) {
 
 /// A picture spread a little into its four neighbors: half of each cell kept and half shared from around it, the edges
 /// repeating.
-pub fn blurred(picture: &Picture) -> Picture {
+pub(crate) fn blurred(picture: &Picture) -> Picture {
     let (rows, columns) = (picture.rows as i64, picture.columns as i64);
     let at = |row: i64, column: i64| {
         picture.get(row.clamp(0, rows - 1) as usize, column.clamp(0, columns - 1) as usize)

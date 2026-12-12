@@ -3,28 +3,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The AR: an attack and a release alone, the note falling at once, played by the ADSR's sound.
 
-use super::adsr::Shape;
-use super::text;
+pub(crate) mod text;
+
+use super::adsr::EnvelopeStages;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use crate::constants::spec;
-use crate::{Layout, Offers, Part};
+use crate::{MatrixOffers, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Ar;
+pub(crate) struct Ar;
 
 impl TwoStageKind for Ar {
     const NAME: &'static str = spec::AR;
-    const SHAPE: Shape = Shape::Struck;
+    const SHAPE: EnvelopeStages = EnvelopeStages::Struck;
 }
 
-pub type ArEnvelope = TwoStageEnvelope<Ar>;
+pub(crate) type ArEnvelope = TwoStageEnvelope<Ar>;
 
-pub static AR: Part = Part {
+pub(crate) static AR: Part = Part {
     name: spec::AR,
     shown_name: text::MSG_AR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

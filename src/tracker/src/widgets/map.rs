@@ -3,41 +3,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Records where things were drawn on the screen.
 
-use crate::widgets::geometry::Area;
+use crate::widgets::geometry::WidgetArea;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Spot {
-    pub id: usize,
-    pub area: Area,
+pub(crate) struct Spot {
+    pub(crate) id: usize,
+    pub(crate) area: WidgetArea,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Regions {
-    pub header: Option<Area>,
-    pub body: Option<Area>,
-    pub status: Option<Area>,
-    pub legend: Option<Area>,
-    pub dialog: Option<Area>,
+pub(crate) struct PageRegions {
+    pub(crate) header: Option<WidgetArea>,
+    pub(crate) body: Option<WidgetArea>,
+    pub(crate) status: Option<WidgetArea>,
+    pub(crate) legend: Option<WidgetArea>,
+    pub(crate) dialog: Option<WidgetArea>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Map {
     spots: Vec<Spot>,
-    cursor: Option<Area>,
+    cursor: Option<WidgetArea>,
     place: String,
-    pub regions: Regions,
+    pub(crate) regions: PageRegions,
 }
 
 impl Map {
-    pub fn regions_only(&self) -> Map {
+    pub(crate) fn regions_only(&self) -> Map {
         Map { regions: self.regions, ..Map::default() }
     }
 
-    pub fn mark_cursor(&mut self, area: Area) {
+    pub(crate) fn mark_cursor(&mut self, area: WidgetArea) {
         self.cursor = Some(area);
     }
 
-    pub fn mark_place(&mut self, kind: &str) {
+    pub(crate) fn mark_place(&mut self, kind: &str) {
         self.place = kind.to_string();
     }
 
@@ -45,12 +45,12 @@ impl Map {
         &self.place
     }
 
-    pub fn cursor(&self) -> Option<Area> {
+    pub fn cursor(&self) -> Option<WidgetArea> {
         self.cursor
     }
 
-    pub fn below(&self, lines: usize) -> Map {
-        let move_down = |area: Area| Area { top: area.top + lines, ..area };
+    pub(crate) fn below(&self, lines: usize) -> Map {
+        let move_down = |area: WidgetArea| WidgetArea { top: area.top + lines, ..area };
         Map {
             spots: self
                 .spots
@@ -63,11 +63,11 @@ impl Map {
         }
     }
 
-    pub fn add(&mut self, id: usize, area: Area) {
+    pub(crate) fn add(&mut self, id: usize, area: WidgetArea) {
         self.spots.push(Spot { id, area });
     }
 
-    pub fn spots(&self) -> &[Spot] {
+    pub(crate) fn spots(&self) -> &[Spot] {
         &self.spots
     }
 }

@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rock subgenres the song wizard writes, a file each.
 
-pub mod arena_rock;
-pub mod british_invasion;
-pub mod folk_rock;
-pub mod hard_rock;
-pub mod new_wave;
-pub mod punk;
-pub mod rock_and_roll;
-pub mod rock_ballad;
+pub(crate) mod arena_rock;
+pub(crate) mod british_invasion;
+pub(crate) mod folk_rock;
+pub(crate) mod hard_rock;
+pub(crate) mod new_wave;
+pub(crate) mod punk;
+pub(crate) mod rock_and_roll;
+pub(crate) mod rock_ballad;

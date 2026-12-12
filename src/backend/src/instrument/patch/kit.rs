@@ -6,64 +6,71 @@
 use std::f64::consts::{FRAC_PI_4, SQRT_2};
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
-use llamatron_synthesis::constants::spec;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::dsp::PERCENT;
-use llamatron_synthesis::synth::oscillators::kit::{KitVoiceSettings, MOST_PAN};
-use llamatron_synthesis::values::list;
+use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
+use llamatron_synthesis::synth::oscillators::kit::{
+    Kit, KitVoiceSettings, LEVEL, MOST_PAN, NOTE, PAN,
+};
 
 use crate::instrument::patch::drum::Drum;
 
 /// The gains of a hit on the left and the right.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Sides {
+pub(super) struct StereoGains {
     pub(super) left: f32,
     pub(super) right: f32,
 }
 
 /// One voice of a kit: its drum, the note that plays it, and how loud it is on each side.
 #[derive(Clone)]
-pub struct KitVoice {
+pub(crate) struct KitVoice {
     drum: Drum,
     note: i64,
-    sides: Sides,
+    sides: StereoGains,
 }
 
 /// The drums of an instrument.
 #[derive(Clone)]
-pub enum Drums {
+pub(crate) enum Drums {
     One(Drum),
     Kit(Vec<KitVoice>),
 }
 
 /// A level and a pan as gains. The pan keeps a hit's power as it moves, and the middle plays it at its own level.
-fn sides(level: f64, pan: f64) -> Sides {
+fn sides(level: f64, pan: f64) -> StereoGains {
     let hard = (pan / MOST_PAN as f64).clamp(-1.0, 1.0);
     let angle = (1.0 + hard) * FRAC_PI_4;
-    Sides {
+    StereoGains {
         left: (level * SQRT_2 * angle.cos()) as f32,
         right: (level * SQRT_2 * angle.sin()) as f32,
     }
 }
 
 impl KitVoice {
-    fn compiled(spec: &Data) -> KitVoice {
+    /// The voice a spec describes; none for one that answers no note.
+    fn compiled(spec: &Data) -> Option<KitVoice> {
         let voice = KitVoiceSettings::from_data(spec);
-        let note = voice.note();
-        let level = voice.level() as f64 / PERCENT;
-        KitVoice {
+        let note = voice.own(&NOTE)?;
+        let level = voice.get(&LEVEL) as f64 / PERCENT;
+        // A voice's hits seed their noise from the knobs it writes, so that one leaving them out is heard apart.
+        let knobs = voice.own(&KNOBS).unwrap_or_default();
+        Some(KitVoice {
             // A kit's voice plays at its own pitch, on its own note.
-            drum: Drum::compiled(voice.voice(), note as f64),
+            drum: Drum::compiled(&voice, knobs, note as f64),
             note,
-            sides: sides(level, voice.pan() as f64),
-        }
+            sides: sides(level, voice.get(&PAN) as f64),
+        })
     }
 }
 
 impl Drums {
+    /// A kit's voices, each slot's starting voice where its part lists fewer.
     pub(super) fn kit(oscillators: &Data) -> Drums {
-        let voices = list(oscillators, spec::KIT_VOICES);
-        Drums::Kit(voices.iter().map(KitVoice::compiled).collect())
+        let voices = Kit::of(oscillators).voices_data();
+        let voices = voices.as_list().unwrap_or_default();
+        Drums::Kit(voices.iter().filter_map(KitVoice::compiled).collect())
     }
 
     /// The voice of a kit that a note plays.
@@ -76,7 +83,7 @@ impl Drums {
     }
 
     /// The drum that a note plays, or none for a note that no voice of a kit answers.
-    pub fn drum(&self, pitch: f64) -> Option<&Drum> {
+    pub(crate) fn drum(&self, pitch: f64) -> Option<&Drum> {
         match self {
             Drums::One(drum) => Some(drum),
             Drums::Kit(_) => self.voice(pitch).map(|voice| &voice.drum),
@@ -84,7 +91,7 @@ impl Drums {
     }
 
     /// Whether two notes play the same drum.
-    pub fn is_same_drum(&self, pitch: f64, other: f64) -> bool {
+    pub(crate) fn is_same_drum(&self, pitch: f64, other: f64) -> bool {
         match self {
             Drums::One(_) => true,
             Drums::Kit(_) => pitch.round() == other.round(),
@@ -92,12 +99,12 @@ impl Drums {
     }
 
     /// The choke group of the drum that a note plays.
-    pub fn choke(&self, pitch: f64) -> Option<i64> {
+    pub(crate) fn choke(&self, pitch: f64) -> Option<i64> {
         self.drum(pitch)?.choke
     }
 
     /// How loud a note's hit is on each side, or none for one drum, which is mono.
-    pub(super) fn sides(&self, pitch: f64) -> Option<Sides> {
+    pub(super) fn sides(&self, pitch: f64) -> Option<StereoGains> {
         self.voice(pitch).map(|voice| voice.sides)
     }
 
@@ -121,7 +128,7 @@ mod tests {
         assert!(hard_left.right.abs() < tolerance, "{hard_left:?}");
         let hard_right = sides(level, most);
         assert!(hard_right.left.abs() < tolerance, "{hard_right:?}");
-        let power = |gains: Sides| gains.left * gains.left + gains.right * gains.right;
+        let power = |gains: StereoGains| gains.left * gains.left + gains.right * gains.right;
         assert!((power(hard_left) - power(middle)).abs() < tolerance);
     }
 }

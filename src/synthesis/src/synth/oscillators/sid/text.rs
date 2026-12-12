@@ -1,0 +1,21 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The texts of SID.
+
+use crate::constants::spec;
+
+pub(crate) const MSG_WAVE: &str = "Wave";
+pub(crate) static MSG_SID_WAVE_NAMES: &[(&str, &str)] = &[
+    (spec::TRIANGLE, "Triangle"),
+    (spec::SAW, "Saw"),
+    (spec::PULSE, "Pulse"),
+    (spec::NOISE, "Noise"),
+];
+pub(crate) const MSG_PULSE_WIDTH: &str = "Pulse width";
+pub(crate) const MSG_RING_ON: &str = "Ring";
+pub(crate) const MSG_SYNC_ON: &str = "Sync";
+pub(crate) const MSG_INTERVAL: &str = "Interval";
+pub(crate) const MSG_ARPEGGIO: &str = "Arpeggio";
+pub(crate) const MSG_SID_NAME: &str = "SID";
+pub(crate) const MSG_INTERVAL_OFFER: &str = "Osc / Interval";

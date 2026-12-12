@@ -6,17 +6,19 @@
 
 use std::sync::{Arc, OnceLock};
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
-use super::settings::GlitchComputerSettings;
-use super::tones::{patterns, Pattern, DRIVER_COUNT, TONE_COUNT};
+use super::settings::GlitchComputerOscillators;
+use super::tones::{patterns, LevelCycle, DRIVER_COUNT, TONE_COUNT};
+use super::{DRIVEN_BY, TONE};
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{signed_draw, GOLDEN_GAMMA};
-use crate::synth::oscillators::grain::{self, moved_choice, GrainState};
+use crate::synth::oscillators::grain::{self, moved_choice, GrainState, GRAIN};
 use crate::synth::oscillators::{
-    frequency_of, type_move, Moves, OscillatorPart, OscillatorState, MOST_STEP,
+    frequency_of, type_move, CompiledOscillators, OscillatorModulation, OscillatorState, MOST_STEP,
 };
 
 const OVERSAMPLING: usize = 4;
@@ -38,7 +40,7 @@ struct SummedPattern {
 }
 
 impl SummedPattern {
-    fn new(pattern: &Pattern) -> SummedPattern {
+    fn new(pattern: &LevelCycle) -> SummedPattern {
         let count = pattern.levels.len() as f64;
         let mean = pattern.levels.iter().sum::<f64>() / count;
         let levels: Vec<f64> = pattern.levels.iter().map(|level| level - mean).collect();
@@ -125,7 +127,7 @@ impl ToneBank {
     }
 }
 
-fn row_of(tone: &Pattern, drivers: &[Pattern]) -> Vec<SummedPattern> {
+fn row_of(tone: &LevelCycle, drivers: &[LevelCycle]) -> Vec<SummedPattern> {
     let mut row = vec![SummedPattern::new(tone)];
     for driver in drivers {
         row.push(SummedPattern::new(&tone.driven_by(driver)));
@@ -149,7 +151,7 @@ pub struct GlitchComputer {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct GlitchComputerState {
+pub(crate) struct GlitchComputerState {
     /// How many cycles the note has lasted, from a start that the instrument and the note decide.
     cycles: f64,
     choice: ToneChoice,
@@ -162,22 +164,25 @@ pub struct GlitchComputerState {
 }
 
 /// Glitch Computer from its settings, its tone and its driver each by its place among them.
-pub fn compiled(settings: &GlitchComputerSettings, rate: f64) -> OscillatorPart {
-    OscillatorPart::GlitchComputer(Box::new(GlitchComputer {
+pub(crate) fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> CompiledOscillators {
+    CompiledOscillators::GlitchComputer(Box::new(GlitchComputer {
         bank: ToneBank::shared(),
-        choice: ToneChoice { tone: settings.tone().place(), driver: settings.driven_by().place() },
-        grain: grain::choice_of(settings.grain()),
+        choice: ToneChoice {
+            tone: settings.get(&TONE).place(),
+            driver: settings.get(&DRIVEN_BY).place(),
+        },
+        grain: grain::choice_of(settings.get(&GRAIN)),
         rate,
         seed: 1,
     }))
 }
 
 impl GlitchComputer {
-    pub fn seed(&mut self, seed: u64) {
+    pub(crate) fn seed(&mut self, seed: u64) {
         self.seed = seed;
     }
 
-    pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
+    pub(crate) fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         let mut seed = pitch.to_bits() ^ self.seed.wrapping_mul(GOLDEN_GAMMA);
         let most_cycles = 64.0;
         let start = (signed_draw(&mut seed, GOLDEN_GAMMA).abs() * most_cycles).floor();
@@ -185,12 +190,17 @@ impl GlitchComputer {
         state.glitch_computer.choice = self.choice;
     }
 
-    pub fn free_run(&self, state: &mut OscillatorState, start_phase: f64) {
+    pub(crate) fn free_run(&self, state: &mut OscillatorState, start_phase: f64) {
         state.glitch_computer.cycles += start_phase;
     }
 
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, pitch: f64, moves: Moves) -> f64 {
+    pub(crate) fn sample(
+        &self,
+        state: &mut OscillatorState,
+        pitch: f64,
+        moves: OscillatorModulation,
+    ) -> f64 {
         let state = &mut state.glitch_computer;
         let step = (frequency_of(pitch + moves.pitch) / self.rate).min(MOST_STEP);
         let from = state.cycles;
@@ -210,7 +220,7 @@ impl GlitchComputer {
         state.grain.process(out, choice, step)
     }
 
-    fn moved_choice(&self, moves: &Moves) -> ToneChoice {
+    fn moved_choice(&self, moves: &OscillatorModulation) -> ToneChoice {
         let tone = moves.of_type[type_move::TONE];
         let driver = moves.of_type[type_move::DRIVEN_BY];
         ToneChoice {

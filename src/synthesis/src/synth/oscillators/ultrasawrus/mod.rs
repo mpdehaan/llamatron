@@ -3,59 +3,94 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Ultrasawrus: up to 64 stacked saws in stereo, with more an octave up and down, a sub, saturation and a chorus.
 
-pub mod settings;
+pub(crate) mod settings;
 mod sound;
 mod stack;
-pub mod text;
+pub(crate) mod text;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-use self::settings::{Chorus, Saws, Width};
-pub use self::sound::*;
+use self::settings::{ChorusAmount, Saws, Width};
+pub(crate) use self::sound::*;
+use super::{
+    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
-pub static SAWS: Setting = Setting::new(
-    spec::SAWS,
-    text::MSG_SAWS,
-    Control::choice(Saws::WORDS, &text::MSG_SAWS_NAMES),
-    Preset::Text(spec::SIXTY_FOUR),
-);
-pub static SPREAD: Setting = Setting::percent(spec::SPREAD, text::MSG_SPREAD, 50);
-pub static WIDTH: Setting = Setting::new(
-    spec::STEREO_WIDTH,
-    text::MSG_WIDTH,
-    Control::choice(Width::WORDS, &text::MSG_WIDTH_NAMES),
-    Preset::Text(spec::WIDE),
-);
-pub static LOW_CUT: Setting = Setting::off(spec::LOW_CUT, text::MSG_LOW_CUT);
-pub static OCTAVE_UP: Setting = Setting::percent(spec::OCTAVE_UP, text::MSG_OCTAVE_UP, 0);
-pub static OCTAVE_DOWN: Setting = Setting::percent(spec::OCTAVE_DOWN, text::MSG_OCTAVE_DOWN, 0);
-pub static SUB: Setting = Setting::percent(spec::SUB, text::MSG_SUB, 0);
-pub static DRIVE: Setting = Setting::percent(spec::DRIVE, text::MSG_DRIVE, 0);
-pub static CHORUS: Setting = Setting::new(
-    spec::CHORUS,
-    text::MSG_CHORUS,
-    Control::choice(Chorus::WORDS, &text::MSG_CHORUS_NAMES),
-    Preset::Text(spec::OFF),
-);
+/// How far the saws are detuned from one another where they start, in percent.
+const STARTING_SPREAD: i64 = 50;
 
-pub static ULTRASAWRUS: Part = Part {
+pub(crate) static SAWS: Setting<ChoiceKind<Saws>> =
+    Setting::new(spec::SAWS, text::MSG_SAWS, ChoiceKind::named(text::MSG_SAWS_NAMES))
+        .defaulting_to(Saws::SixtyFour);
+pub(crate) static SPREAD: Setting<WholeKind> =
+    declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, STARTING_SPREAD);
+pub(crate) static WIDTH: Setting<ChoiceKind<Width>> =
+    Setting::new(spec::STEREO_WIDTH, text::MSG_WIDTH, ChoiceKind::named(text::MSG_WIDTH_NAMES))
+        .defaulting_to(Width::Wide);
+pub(crate) static LOW_CUT: Setting<FlagKind> =
+    Setting::new(spec::LOW_CUT, text::MSG_LOW_CUT, FlagKind);
+pub(crate) static OCTAVE_UP: Setting<WholeKind> =
+    declared::percent(spec::OCTAVE_UP, text::MSG_OCTAVE_UP, 0);
+pub(crate) static OCTAVE_DOWN: Setting<WholeKind> =
+    declared::percent(spec::OCTAVE_DOWN, text::MSG_OCTAVE_DOWN, 0);
+pub(crate) static SUB: Setting<WholeKind> = declared::percent(spec::SUB, text::MSG_SUB, 0);
+pub(crate) static DRIVE: Setting<WholeKind> =
+    declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
+pub(crate) static CHORUS: Setting<ChoiceKind<ChorusAmount>> =
+    Setting::new(spec::CHORUS, text::MSG_CHORUS, ChoiceKind::named(text::MSG_CHORUS_NAMES))
+        .defaulting_to(ChorusAmount::Off);
+
+pub(crate) static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,
     shown_name: text::MSG_ULTRASAWRUS_NAME,
-    settings: &[&SAWS, &SPREAD, &WIDTH, &LOW_CUT, &OCTAVE_UP, &OCTAVE_DOWN, &SUB, &DRIVE, &CHORUS],
-    layout: Layout::Object,
-    starts_on: &[(spec::VOICES, Preset::Whole(8))],
-    offers: Offers {
-        sources: &[spec::OSC],
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
         destinations: &[
-            spec::PITCH,
-            spec::SPREAD,
-            spec::OCTAVE_UP,
-            spec::OCTAVE_DOWN,
-            spec::SUB,
-            spec::DRIVE,
+            offers::PITCH,
+            offers::SPREAD,
+            DestinationOffer::new(
+                spec::OCTAVE_UP,
+                text::MSG_OCTAVE_UP_OFFER,
+                Destination::OfType(type_move::OCTAVE_UP),
+            ),
+            DestinationOffer::new(
+                spec::OCTAVE_DOWN,
+                text::MSG_OCTAVE_DOWN_OFFER,
+                Destination::OfType(type_move::OCTAVE_DOWN),
+            ),
+            DestinationOffer::new(
+                spec::SUB,
+                text::MSG_SUB_OFFER,
+                Destination::OfType(type_move::SUB),
+            ),
+            DestinationOffer::new(
+                spec::DRIVE,
+                text::MSG_DRIVE_OFFER,
+                Destination::OfType(type_move::DRIVE),
+            ),
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: ULTRASAWRUS.name,
+    part: &ULTRASAWRUS,
+    build: built::<settings::UltrasawrusOscillators>,
+    tuning: tuned::<settings::UltrasawrusOscillators>,
+    editor: SavedObjectAccess::of::<settings::UltrasawrusOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Chords,
+    glide: GlideSupport::Offered,
+    part_config: None,
+    voices: Some(8),
 };

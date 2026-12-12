@@ -15,12 +15,12 @@ use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_r
 /// Env3 bends no pitch.
 #[test]
 fn an_envelope_set_off_holds_at_nothing() {
-    let off = compiled(&spec(&[(spec::TYPE, Data::text(OFF))]), 0.0);
+    let off = compiled(&spec(&[(spec::TYPE, Data::text(OFF))]));
     let mut state = EnvelopeState::default();
     let (held, released) = (0.3, 0.5);
-    assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }, None), 0.0);
+    assert_eq!(off.level(&mut state, NoteTime { age: held, released: None }), 0.0);
     assert_eq!(
-        off.level(&mut state, NoteTime { age: released + held, released: Some(released) }, None),
+        off.level(&mut state, NoteTime { age: released + held, released: Some(released) }),
         0.0
     );
 }
@@ -53,17 +53,14 @@ fn every_envelope_is_snappy_without_clicking() {
             rate,
         );
     }
-    let asr = compiled(
-        &spec(&[
-            (spec::TYPE, Data::text(spec::ASR)),
-            (spec::ATTACK, Data::whole(0)),
-            (spec::RELEASE, Data::whole(0)),
-        ]),
-        0.0,
-    );
+    let asr = compiled(&spec(&[
+        (spec::TYPE, Data::text(spec::ASR)),
+        (spec::ATTACK, Data::whole(0)),
+        (spec::RELEASE, Data::whole(0)),
+    ]));
     let mut state = EnvelopeState::default();
     let at = |age: f64, state: &mut EnvelopeState| {
-        asr.level(state, NoteTime { age, released: Some(released) }, None)
+        asr.level(state, NoteTime { age, released: Some(released) })
     };
     let (a_millisecond, three_milliseconds, near_top, near_silent) = (0.001, 0.003, 0.99, 0.01);
     assert!(at(a_millisecond, &mut state) > near_top, "at its top within a millisecond");
@@ -76,13 +73,13 @@ fn every_envelope_is_snappy_without_clicking() {
 /// An envelope, struck at full velocity, steps by no more than a share of its swing from one sample to the next, from
 /// its start to the note's heard age, released when the note says.
 fn assert_steps_no_more_than(envelope: &Data, most_step: f64, heard: NoteTime, rate: f64) {
-    let part = compiled(envelope, 0.0);
+    let part = compiled(envelope);
     let (full_velocity, struck_at) = (1.0, 0.0);
-    let (mut state, ..) = part.start(&mut EnvelopeMemory::default(), full_velocity, struck_at);
+    let mut state = part.start(&mut EnvelopeMemory::default(), full_velocity, struck_at);
     let mut last = 0.0;
     for sample in 0..(heard.age * rate) as usize {
         let age = sample as f64 / rate;
-        let level = part.level(&mut state, NoteTime { age, released: heard.released }, None);
+        let level = part.level(&mut state, NoteTime { age, released: heard.released });
         assert!(
             (level - last).abs() <= most_step,
             "{envelope:?} steps {} at {age}",
@@ -141,7 +138,7 @@ fn snappiest_settings() -> Vec<Data> {
 #[test]
 fn every_envelope_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
     for entry in REGISTRY {
-        if let Some(editor) = entry.kind.editor() {
+        if let Some(editor) = entry.editor {
             settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
                 entry.name, &editor,
             );

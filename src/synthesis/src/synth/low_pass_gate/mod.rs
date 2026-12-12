@@ -8,17 +8,19 @@
 
 mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::{GateInAmp, GateInFilter, GatePlace, InAmp, InFilter, LowPassGate};
+pub(crate) use self::settings::{GateInAmp, GateInFilter};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
-use crate::{keys, Layout, Offers, Part, Unhook, Unit};
+use crate::synth::sound::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part, Unit};
 
 /// A flash's and a ping's length, in tenths of a millisecond, and where each starts; the gate's Open cutoff, in hertz,
 /// and where it starts; where its cell's Response, Memory and Stability start, in percent.
@@ -33,78 +35,77 @@ const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
-pub static TRIGGER: SettingDeclaration<Choice<GateLight>> = SettingDeclaration::new(
+pub(crate) static TRIGGER: Setting<ChoiceKind<GateTrigger, NamedWords>> = Setting::new(
     spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Choice::only_named(text::MSG_TRIGGERS_IN_FILTER),
+    synth_text::MSG_TRIGGER,
+    ChoiceKind::only_named(text::MSG_TRIGGERS_IN_FILTER),
 )
-.starting(GateLight::Flash);
-pub static TRIGGER_TIME: SettingDeclaration<Whole> =
-    keys::gauge(spec::TRIGGER_TIME, text::MSG_TRIGGER_TIME, FLASH_TENTHS, Unit::TenthMilliseconds)
-        .starting(STARTING_FLASH);
+.defaulting_to(GateTrigger::Flash);
+pub(crate) static TRIGGER_TIME: Setting<WholeKind> = declared::gauge(
+    spec::TRIGGER_TIME,
+    synth_text::MSG_TRIGGER_TIME,
+    FLASH_TENTHS,
+    Unit::TenthMilliseconds,
+)
+.defaulting_to(STARTING_FLASH);
 /// What the gate shuts in the Filter's place, its lowpass or both.
-pub static GATE_MODE: SettingDeclaration<Choice<GateMode>> = SettingDeclaration::new(
+pub(crate) static GATE_MODE: Setting<ChoiceKind<GateMode, NamedWords>> = Setting::new(
     spec::GATE_MODE,
-    text::MSG_MODE,
-    Choice::only_named(text::MSG_GATE_MODES_IN_FILTER),
+    synth_text::MSG_MODE,
+    ChoiceKind::only_named(text::MSG_GATE_MODES_IN_FILTER),
 )
-.starting(GateMode::Both);
-pub static SIGNAL: SettingDeclaration<Choice<GateSignal>> =
-    SettingDeclaration::new(spec::SIGNAL, text::MSG_SIGNAL, Choice::named(text::MSG_SIGNALS))
-        .starting(GateSignal::Oscillator);
-pub static PING_TIME: SettingDeclaration<Whole> =
-    keys::gauge(spec::PING_TIME, text::MSG_PING_TIME, PING_TENTHS, Unit::TenthMilliseconds)
-        .starting(STARTING_PING);
-pub static GATE_RESONANCE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESONANCE, text::MSG_RESONANCE, 0);
-pub static OPEN: SettingDeclaration<Whole> =
-    keys::gauge(spec::OPEN, text::MSG_OPEN, OPEN_HERTZ, Unit::Hertz).starting(STARTING_OPEN);
-pub static GATE_KEY_TRACK: SettingDeclaration<Whole> =
-    keys::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 0);
-pub static RESPONSE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static MEMORY: SettingDeclaration<Whole> =
-    keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
-pub static AGE: SettingDeclaration<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: SettingDeclaration<Whole> =
-    keys::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
+.defaulting_to(GateMode::Both);
+pub(crate) static SIGNAL: Setting<ChoiceKind<GateSignal>> =
+    Setting::new(spec::SIGNAL, text::MSG_SIGNAL, ChoiceKind::named(text::MSG_SIGNALS))
+        .defaulting_to(GateSignal::Oscillator);
+pub(crate) static PING_TIME: Setting<WholeKind> =
+    declared::gauge(spec::PING_TIME, text::MSG_PING_TIME, PING_TENTHS, Unit::TenthMilliseconds)
+        .defaulting_to(STARTING_PING);
+pub(crate) static GATE_RESONANCE: Setting<WholeKind> =
+    declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, 0);
+pub(crate) static OPEN: Setting<WholeKind> =
+    declared::gauge(spec::OPEN, text::MSG_OPEN, OPEN_HERTZ, Unit::Hertz)
+        .defaulting_to(STARTING_OPEN);
+pub(crate) static GATE_KEY_TRACK: Setting<WholeKind> =
+    declared::percent(spec::KEY_TRACK, synth_text::MSG_KEY_TRACK, 0);
+pub(crate) static RESPONSE: Setting<WholeKind> =
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
+pub(crate) static MEMORY: Setting<WholeKind> =
+    declared::percent(spec::MEMORY, synth_text::MSG_MEMORY, STARTING_MEMORY);
+pub(crate) static AGE: Setting<WholeKind> = declared::percent(spec::AGE, synth_text::MSG_AGE, 0);
+pub(crate) static STABILITY: Setting<WholeKind> =
+    declared::percent(spec::STABILITY, synth_text::MSG_STABILITY, STARTING_STABILITY);
 
 /// The gate in the Filter's place.
 pub static IN_FILTER: Part = Part {
     name: spec::LOW_PASS_GATE,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     // In the Filter's place the gate is the filter: Env 2 sweeps it no more.
-    unhooks: &[Unhook::always(spec::DISCONNECT_FILTER)],
+    unhooks: &[DISCONNECT_FILTER.id()],
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
-pub static TRIGGER_IN_AMP: SettingDeclaration<Choice<GateLight>> = SettingDeclaration::new(
+pub(crate) static TRIGGER_IN_AMP: Setting<ChoiceKind<GateTrigger, NamedWords>> = Setting::new(
     spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Choice::only_named(text::MSG_TRIGGERS_IN_AMP),
+    synth_text::MSG_TRIGGER,
+    ChoiceKind::only_named(text::MSG_TRIGGERS_IN_AMP),
 )
-.starting(GateLight::Flash);
+.defaulting_to(GateTrigger::Flash);
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
-pub static GATE_MODE_IN_AMP: SettingDeclaration<Choice<GateMode>> = SettingDeclaration::new(
+pub(crate) static GATE_MODE_IN_AMP: Setting<ChoiceKind<GateMode, NamedWords>> = Setting::new(
     spec::GATE_MODE,
-    text::MSG_MODE,
-    Choice::only_named(text::MSG_GATE_MODES_IN_AMP),
+    synth_text::MSG_MODE,
+    ChoiceKind::only_named(text::MSG_GATE_MODES_IN_AMP),
 )
-.starting(GateMode::Both);
+.defaulting_to(GateMode::Both);
 
 /// The gate in the Amp's place, the Amp's own circuit clean beside it.
 pub static IN_AMP: Part = Part {
     name: part_values::LOW_PASS_GATE_AMP,
     shown_name: text::MSG_LOW_PASS_GATE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     // In the Amp's place the gate is the note's envelope: Env 1 opens no Amp after it, and Env 2 sweeps no filter
     // before it.
-    unhooks: &[Unhook::always(spec::DISCONNECT_AMP), Unhook::always(spec::DISCONNECT_FILTER)],
+    unhooks: &[DISCONNECT_AMP.id(), DISCONNECT_FILTER.id()],
 };

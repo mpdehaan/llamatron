@@ -4,7 +4,7 @@
 //! A glided step runs on into the next note only where the track's instrument has Glide on; with Glide off, the
 //! render plays the step at its own length.
 
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
@@ -18,9 +18,8 @@ const GLIDE_OFF: &str = test_names::BASS;
 fn notes_of(track: &str) -> Vec<NoteEvent> {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
-    let seed = 7;
     let grid =
-        SongRealizer::new(&setlist, song, Some(seed)).render().expect("the scenario renders");
+        SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(track).expect("the track's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes

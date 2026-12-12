@@ -8,23 +8,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use llamatron_core::data::Data;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::values::note::{Expression, Note, Spelling};
+use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
+use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use super::DIATONIC_NOTES;
 use crate::document::settings::shown_octave;
-use crate::music::chord_text::ChordScale;
 use crate::music::chord_tones::chord_tones;
 use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
 use crate::music::scales::SPELLING_OCTAVE;
+use crate::music::scene_notes::chord_scale;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 
@@ -61,11 +61,6 @@ impl<'a> Roll<'a> {
             None => (0..size).collect(),
         };
         let step_size = setlist.pattern_step_size(pattern);
-        let default_octave = if pattern.is_drum() {
-            setlist.default_drum_octave()
-        } else {
-            setlist.default_octave()
-        };
         Roll {
             setlist,
             pattern,
@@ -75,7 +70,7 @@ impl<'a> Roll<'a> {
             scale_steps,
             step_size,
             covering: covering_notes(pattern, step_size),
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             octaves: pattern_octave_range(setlist, name),
         }
     }
@@ -86,10 +81,7 @@ impl<'a> Roll<'a> {
         if self.grabs(start) {
             return ghosts;
         }
-        let scale = self.scale.as_ref().and_then(|name| {
-            let held = self.setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(self.setlist, name), held.kind().as_str()?)
-        });
+        let scale = self.scale.as_ref().and_then(|name| chord_scale(self.setlist, name));
         for (degree, octave, accidental) in
             chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
         {
@@ -114,18 +106,18 @@ impl<'a> Roll<'a> {
     }
 
     pub(super) fn is_root_moved_or_omitted(&self, start: usize) -> bool {
-        if value(self.pattern, Row::CHORD, start).is_none() {
+        if value(self.pattern, PatternRowWords::CHORD, start).is_none() {
             return false;
         }
-        if value(self.pattern, Row::INVERSION, start)
+        if value(self.pattern, PatternRowWords::INVERSION, start)
             .and_then(Data::as_whole)
             .is_some_and(|inversion| inversion != 0)
         {
             return true;
         }
-        let omit = value(self.pattern, Row::OMIT, start).and_then(Data::as_str);
+        let omit = value(self.pattern, PatternRowWords::OMIT, start).and_then(Data::as_str);
         file_format::OMITTED_ROLES.iter().any(|(name, roles)| {
-            Some(*name) == omit && roles.contains(&file_format::ScaleSetting::ROOT)
+            Some(*name) == omit && roles.contains(&file_format::ScaleWords::ROOT)
         })
     }
 
@@ -138,27 +130,28 @@ impl<'a> Roll<'a> {
     }
 
     pub(super) fn accidental_symbol(&self, step: usize) -> Option<&'a str> {
-        value(self.pattern, Row::ACCIDENTAL, step)
+        value(self.pattern, PatternRowWords::ACCIDENTAL, step)
             .and_then(Data::as_str)
             .filter(|symbol| *symbol == "#" || *symbol == file_format::Accidental::FLAT)
     }
 
     fn step_octave(&self, step: usize) -> i64 {
-        value(self.pattern, Row::OCTAVE, step)
+        value(self.pattern, PatternRowWords::OCTAVE, step)
             .and_then(Data::as_whole)
             .map_or(self.default_octave, |whole| whole as i64)
     }
 
     pub(super) fn grabs(&self, step: usize) -> bool {
-        value(self.pattern, Row::GRAB, step).is_some_and(Data::is_true)
+        value(self.pattern, PatternRowWords::GRAB, step).is_some_and(Data::is_true)
     }
 
     pub(super) fn pitch_of(&self, step: usize) -> Option<i64> {
-        let degree = match value(self.pattern, Row::DEGREE, step).and_then(Data::as_whole) {
-            Some(degree) => degree as i64,
-            None if self.grabs(step) => MIN_DEGREE,
-            None => return None,
-        };
+        let degree =
+            match value(self.pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole) {
+                Some(degree) => degree as i64,
+                None if self.grabs(step) => MIN_DEGREE,
+                None => return None,
+            };
         let (octaves_up, place) = (
             (degree - MIN_DEGREE).div_euclid(self.size),
             (degree - MIN_DEGREE).rem_euclid(self.size),

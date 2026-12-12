@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound of Wow & Flutter: a tape transport moved by the settings.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::WowFlutterEffect;
 use super::{MACHINE, STEREO};
-use crate::dsp::resample::Sides;
+use crate::dsp::resample::StereoPair;
 use crate::dsp::tape_transport::{Sway, Transports};
 
-pub struct WowFlutter {
+pub(crate) struct WowFlutter {
     transports: Transports,
     sway: Sway,
 }
 
 impl WowFlutter {
     /// Wow & Flutter from its object, at a sample rate.
-    pub fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
+    pub(crate) fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
         let machine = effect.get(&MACHINE).transport();
         WowFlutter {
             transports: Transports::new(machine, &effect.movement(), rate),
@@ -25,25 +25,25 @@ impl WowFlutter {
         }
     }
 
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.transports.seed(number, self.sway);
     }
 
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         self.sway == Sway::Apart
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.transports.reset();
     }
 
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.transports.process(input)
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: Sides) -> Sides {
+    pub(crate) fn process_sides(&mut self, input: StereoPair) -> StereoPair {
         self.transports.process_sides(input)
     }
 }
@@ -51,7 +51,7 @@ impl WowFlutter {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
     use llamatron_math::constants::units;
 
     use super::*;
@@ -135,7 +135,7 @@ mod tests {
         for place in 0..HEARD_SECONDS * SECOND {
             // A ramp reads back as the moment the head is at.
             let ramp = place as f64;
-            let out = effect.process_sides(Sides { left: ramp, right: ramp });
+            let out = effect.process_sides(StereoPair { left: ramp, right: ramp });
             if place > SECOND / units::PAIR {
                 apart = apart.max((out.left - out.right).abs());
                 delays.push(ramp - out.left);

@@ -4,13 +4,15 @@
 //! What the synths' tests share, those of every control and those of one part: an instrument of a sound, its notes
 //! played, the energy of what it plays, and a Mod Matrix route.
 
-use llamatron_backend::instrument::patch::voice::{Struck, Voice};
+use llamatron_backend::instrument::patch::voice::{NoteStart, Voice};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::{Instrument, SOUND};
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_tests::sounds::{built_in, settings, DRUMS_FROM};
+use llamatron_synthesis::synth::sound::SynthSound;
+use llamatron_tests::sounds::{built_in, sent_spec, settings};
 use llamatron_tracker::playback::instrument_sound::Sound;
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
@@ -21,8 +23,8 @@ pub(crate) const PITCH: f64 = 45.0;
 pub(crate) const VELOCITY: f64 = 0.9;
 
 /// The scenario's first note: the test pitch struck at the very start, at the test velocity, on the first instrument.
-pub(crate) fn first_note() -> Struck {
-    Struck { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
+pub(crate) fn first_note() -> NoteStart {
+    NoteStart { id: 1, instrument: 0, pitch: PITCH, start: 0, level: VELOCITY, hit: None }
 }
 
 pub(crate) const HELD_SECONDS: f64 = 0.5;
@@ -75,9 +77,9 @@ pub(crate) fn route(source: &str, destination: &str, amount: i128) -> Data {
 }
 
 /// The instrument with its sound replaced.
-pub(crate) fn with_sound(instrument: &Instrument, sound: Data) -> Instrument {
+pub(crate) fn with_sound(instrument: &Instrument, sound: &Data) -> Instrument {
     let mut changed = instrument.clone();
-    changed.set_sound(Some(sound)).expect("a sound the synth plays");
+    changed.set(&SOUND, Some(SynthSound::from_data(sound))).expect("a sound the synth plays");
     changed
 }
 
@@ -89,15 +91,14 @@ pub(crate) fn played(instrument: &Instrument) -> Vec<f32> {
 /// Notes of an instrument one after another, each held and released, the next starting as the last ends, sample by
 /// sample, so that what one note leaves the next can be heard.
 pub(crate) fn played_notes(instrument: &Instrument, pitches: &[f64]) -> Vec<f32> {
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     let note_samples = ((HELD_SECONDS + RINGING_SECONDS) * RATE) as i64;
     let held = (HELD_SECONDS * RATE) as i64;
     let mut out = Vec::new();
     for (number, pitch) in pitches.iter().enumerate() {
         let begins = number as i64 * note_samples;
-        let mut voice = Voice::new(Struck {
+        let mut voice = Voice::new(NoteStart {
             id: number as u64 + 1,
             pitch: *pitch,
             start: begins,
@@ -145,18 +146,14 @@ pub(crate) fn envelope_heard(base: &Data, envelope: &str) -> bool {
     let adsr = llamatron_synthesis::synth::envelopes::adsr::ADSR.name;
     let plain = instrument(base.clone());
     let typed_envelope = Sound::of(&plain).with_part_value(envelope, spec::TYPE, text(adsr));
-    let typed = with_sound(&plain, typed_envelope);
+    let typed = with_sound(&plain, &typed_envelope);
     let moved = Sound::of(&typed).with_part_value(envelope, spec::ATTACK, whole(slow_attack));
-    differs(&played(&typed), &played(&with_sound(&typed, moved)))
+    differs(&played(&typed), &played(&with_sound(&typed, &moved)))
 }
 
 /// A sound of the basic engine with its Filter and Amp of the given types, and its connections as given.
 pub(crate) fn routed(filter: &str, amp: &str, connections: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![
-        (SoundSetting::ENGINE, text(spec::BASIC)),
-        (SoundSetting::FILTER, typed(filter)),
-        (spec::AMP, typed(amp)),
-    ];
+    let mut pairs = vec![(SoundWords::FILTER, typed(filter)), (spec::AMP, typed(amp))];
     pairs.extend(connections.iter().cloned());
     sound(&pairs)
 }

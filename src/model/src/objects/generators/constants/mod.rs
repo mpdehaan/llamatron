@@ -4,4 +4,3 @@
 //! The constants this folder's code shares, each group in a file of its own.
 
 pub mod generators;
-pub(crate) mod name_templates;

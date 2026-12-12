@@ -7,22 +7,32 @@
 //! a pair of eighths plays long and short, as a shuffle swings. A bar written on another grid is placed by time, a
 //! stroke between this grid's steps left out.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_music_theory::tune::TICKS_IN_AN_EIGHTH;
+use llamatron_strings::labels;
 
 use crate::subgenre::{EIGHTHS_IN_A_BAR, TICKS_IN_A_BAR};
 use crate::touch::Touch;
 
 /// The grid a style plays on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grid {
+pub enum RhythmGrid {
     Eighths,
     Sixteenths,
     Triplets,
 }
 
-/// Every grid, in the order a person picks among them.
-pub const GRIDS: [Grid; 3] = [Grid::Eighths, Grid::Sixteenths, Grid::Triplets];
+/// Every grid, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for RhythmGrid {
+    const ALL: &'static [RhythmGrid] =
+        &[RhythmGrid::Eighths, RhythmGrid::Sixteenths, RhythmGrid::Triplets];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_GRID_EIGHTHS,
+        labels::MSG_WIZARD_GRID_SIXTEENTHS,
+        labels::MSG_WIZARD_GRID_TRIPLETS,
+    ];
+}
 
 /// The steps a beat holds on each grid.
 const EIGHTHS_IN_A_BEAT: usize = 2;
@@ -37,12 +47,12 @@ const EIGHTH: &str = "1/8";
 const SIXTEENTH: &str = "1/16";
 const TRIPLET: &str = "1/12";
 
-impl Grid {
-    pub fn steps_in_a_beat(self) -> usize {
+impl RhythmGrid {
+    pub(crate) fn steps_in_a_beat(self) -> usize {
         match self {
-            Grid::Eighths => EIGHTHS_IN_A_BEAT,
-            Grid::Sixteenths => SIXTEENTHS_IN_A_BEAT,
-            Grid::Triplets => TRIPLETS_IN_A_BEAT,
+            RhythmGrid::Eighths => EIGHTHS_IN_A_BEAT,
+            RhythmGrid::Sixteenths => SIXTEENTHS_IN_A_BEAT,
+            RhythmGrid::Triplets => TRIPLETS_IN_A_BEAT,
         }
     }
 
@@ -51,48 +61,48 @@ impl Grid {
     }
 
     /// A step's length in whole notes.
-    pub fn step_size(self) -> Rational {
+    pub(crate) fn step_size(self) -> Rational {
         Rational::new(1, self.steps_in_a_bar() as i128)
     }
 
     /// A step's length as a length is written, such as a guitar's cell.
-    pub fn step_length(self) -> &'static str {
+    pub(crate) fn step_length(self) -> &'static str {
         match self {
-            Grid::Eighths => EIGHTH,
-            Grid::Sixteenths => SIXTEENTH,
-            Grid::Triplets => TRIPLET,
+            RhythmGrid::Eighths => EIGHTH,
+            RhythmGrid::Sixteenths => SIXTEENTH,
+            RhythmGrid::Triplets => TRIPLET,
         }
     }
 
     /// The ticks of the tune a step lasts.
-    pub fn ticks_in_a_step(self) -> usize {
+    pub(crate) fn ticks_in_a_step(self) -> usize {
         TICKS_IN_A_BAR / self.steps_in_a_bar()
     }
 
     /// The step an eighth of a bar falls on, counted from the bar's start; the eighth after the last falls on the step
     /// after the last.
-    pub fn step_of_eighth(self, eighth: usize) -> usize {
+    pub(crate) fn step_of_eighth(self, eighth: usize) -> usize {
         let beat = eighth / EIGHTHS_IN_A_BEAT;
         let on_the_and = !eighth.is_multiple_of(EIGHTHS_IN_A_BEAT);
         let into_the_beat = match self {
-            Grid::Eighths => usize::from(on_the_and),
-            Grid::Sixteenths => {
+            RhythmGrid::Eighths => usize::from(on_the_and),
+            RhythmGrid::Sixteenths => {
                 usize::from(on_the_and) * (SIXTEENTHS_IN_A_BEAT / EIGHTHS_IN_A_BEAT)
             }
-            Grid::Triplets => usize::from(on_the_and) * SHUFFLED_AND,
+            RhythmGrid::Triplets => usize::from(on_the_and) * SHUFFLED_AND,
         };
         beat * self.steps_in_a_beat() + into_the_beat
     }
 
     /// The steps a run of eighths lasts from an eighth: from the step its first falls on to the step the eighth after
     /// its last falls on.
-    pub fn steps_of_eighths(self, start: usize, eighths: usize) -> usize {
+    pub(crate) fn steps_of_eighths(self, start: usize, eighths: usize) -> usize {
         self.step_of_eighth(start + eighths) - self.step_of_eighth(start)
     }
 
     /// A bar placed on the grid: one written on the grid's own steps as written; one of eighths with each eighth's
     /// touch on its step and the steps between silent.
-    pub fn placed(self, eighths: &[Option<Touch>]) -> Vec<Option<Touch>> {
+    pub(crate) fn placed(self, eighths: &[Option<Touch>]) -> Vec<Option<Touch>> {
         if eighths.len() == self.steps_in_a_bar() {
             return eighths.to_vec();
         }
@@ -124,7 +134,7 @@ impl Grid {
 
     /// The step a tick of the tune falls on, counted from the same start: a tick on the grid's own steps there, a tick
     /// on an eighth placed as its eighth is; None for a tick between both.
-    pub fn step_of_tick(self, tick: usize) -> Option<usize> {
+    pub(crate) fn step_of_tick(self, tick: usize) -> Option<usize> {
         let bar = tick / TICKS_IN_A_BAR;
         let within = tick % TICKS_IN_A_BAR;
         let into_the_bar = if within.is_multiple_of(self.ticks_in_a_step()) {
@@ -138,7 +148,7 @@ impl Grid {
     }
 
     /// The eighth of a bar a step falls in, the last eighth starting at or before it.
-    pub fn eighth_of_step(self, step: usize) -> usize {
+    pub(crate) fn eighth_of_step(self, step: usize) -> usize {
         (0..EIGHTHS_IN_A_BAR).rev().find(|eighth| self.step_of_eighth(*eighth) <= step).unwrap_or(0)
     }
 }
