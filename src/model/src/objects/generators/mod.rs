@@ -144,12 +144,12 @@ impl GeneratorSettings {
     /// Follows a rename of a track through the settings that name a track, by the generator's kind.
     pub(crate) fn follow_track_rename(&mut self, kind: &str, rename: &Rename<'_>) {
         if kind == generators::HOCKET {
-            self.settings.change(&hocket::SOURCE, |source| rename.follow_in(source));
+            rename.follow_in(self, &hocket::SOURCE);
         }
         if kind == generators::MUSICIAN {
-            self.settings.change(&musician::TUNE_FROM, |tune| rename.follow_in(tune));
+            rename.follow_in(self, &musician::TUNE_FROM);
         }
-        self.settings.change(&CHORDS_FROM, |track| rename.follow_in(track));
+        rename.follow_in(self, &CHORDS_FROM);
     }
 
     /// Whether the generator is switched off: written off, where every generator is on unless it says so.

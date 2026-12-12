@@ -8,8 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
@@ -76,11 +75,11 @@ fn first_pattern(app: &App, clip: &ClipRef) -> String {
 pub(crate) fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     let setlist = app.document.setlist();
     let first = setlist.pattern(&first_pattern(app, clip));
-    let kind = first.map_or(TrackType::Normal, Pattern::kind);
+    let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
     let mut names = Vec::new();
     for (name, _) in setlist.items(SetSectionWords::PATTERNS) {
         let pattern = setlist.pattern(name);
-        if pattern.is_some_and(|pattern| pattern.kind() == kind) {
+        if pattern.is_some_and(|pattern| pattern.get(&TRACK_TYPE) == kind) {
             names.push(name.clone());
         }
     }

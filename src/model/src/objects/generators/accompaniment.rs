@@ -165,8 +165,8 @@ pub static MODE: SettingDeclaration<ChoiceKind<AccompanimentMode>> = SettingDecl
     ChoiceKind::only_named(MODE_NAMES),
 )
 .defaulting_to(AccompanimentMode::Guitar);
-/// The figure it plays each chord as in keys/band mode; written whenever set, short beat chords where left out.
-pub static STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
+/// The figure it plays each chord as in keys/band mode; short beat chords where left out.
+pub static STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::STYLE,
     accompaniment::MSG_STYLE_LABEL,
     WordListKind::named(STYLE_NAMES),
@@ -192,8 +192,8 @@ pub static ACCENTS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::op
     accompaniment::MSG_BAR_LABEL,
     CheckedDataKind::by(Check::GuitarAccents),
 );
-/// How long each stroke of the bar lasts, as written; written whenever set, an eighth where left out.
-pub static CELL: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::optional(
+/// How long each stroke of the bar lasts, as written; an eighth where left out.
+pub static CELL: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::new(
     AccompanimentWords::CELL,
     accompaniment::MSG_BAR_LABEL,
     CheckedKind::by(Check::TimeLength),
@@ -318,11 +318,6 @@ fn plays_strings(accompaniment: &GeneratorSettings) -> bool {
     !plays_keys_band(accompaniment)
 }
 
-/// The style its keys/band play where it leaves the Style out.
-fn style_left_out(_: &GeneratorSettings) -> PlainValue {
-    PlainValue::Text(STYLE.default_value().to_string())
-}
-
 /// The bar of strokes it writes, where it writes one that is not empty.
 fn written_bar(accompaniment: &GeneratorSettings) -> Option<Vec<Data>> {
     let bar = accompaniment.own(&BAR)?;
@@ -393,7 +388,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings> {
     ObjectLayout::filed(vec![
         ObjectSetting::of(&ENABLED),
         ObjectSetting::of(&MODE),
-        ObjectSetting::of(&STYLE).when(plays_keys_band).defaulting_by(style_left_out),
+        ObjectSetting::of(&STYLE).when(plays_keys_band),
         ObjectSetting::of(&CHORDS_FROM).when(follows_chords),
         ObjectSetting::of(&DIRECTION).when(strums),
         ObjectSetting::of(&BAR).when(plays_a_guitar),

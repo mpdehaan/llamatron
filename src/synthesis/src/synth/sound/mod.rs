@@ -70,7 +70,11 @@ impl SynthSound {
         let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
         if SynthSound::short_kit(data).is_some() {
             let voices = Kit::of(&sound.part(spec::OSCILLATORS)).voices_data();
-            sound.settings.change(&OSCILLATORS, |oscillators| oscillators.set(KIT_VOICES, voices));
+            // A kit's voices filled out to its slots are voices the oscillators take, as they took those listed.
+            let _ = sound.change(&OSCILLATORS, |mut oscillators| {
+                oscillators.set(KIT_VOICES, voices);
+                oscillators
+            });
         }
         sound
     }

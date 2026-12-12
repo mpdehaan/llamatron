@@ -17,7 +17,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::objects::setlist::generator_sections;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
@@ -700,7 +700,7 @@ fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEdit
 /// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes;
 /// a kit pattern stays a kit pattern.
 fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
-    let other = match from.original.kind() {
+    let other = match from.original.get(&TRACK_TYPE) {
         TrackType::Normal => TrackType::Drum,
         TrackType::Drum => TrackType::Normal,
         TrackType::Kit => TrackType::Kit,

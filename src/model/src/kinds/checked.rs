@@ -160,9 +160,9 @@ pub(crate) fn leave_out_unnamed<V>(
 ) where
     V: AsPlain + Clone + PartialEq + Default + 'static,
 {
-    let named = |data: &Data| checked(key.kind().check, &[], data, Some(set)).is_ok();
-    if !settings.held(key.name()).is_none_or(named) {
-        // Taking a setting out is never refused.
+    let value = key.kind().written(&settings.get(key));
+    if checked(key.kind().check, &[], &value, Some(set)).is_err() {
+        // Taking a setting out is never refused, and changes nothing where the setting is left out.
         let _ = settings.set(key, None);
     }
 }

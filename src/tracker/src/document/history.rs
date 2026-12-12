@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 
-use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
@@ -199,9 +199,12 @@ pub(crate) fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String
             &[(fill::SONG, name.as_str().into()), (fill::WHAT, what.as_str().into())],
         );
     }
-    let changed = SET_SETTINGS.iter().find(|(setting, _)| {
-        before.settings().held(setting.name()) != after.settings().held(setting.name())
-    });
+    let layout = Setlist::layout();
+    let own = |setlist: &Setlist, setting: SettingId| {
+        layout.row(setting).map(|row| row.value.own(setlist))
+    };
+    let changed =
+        SET_SETTINGS.iter().find(|(setting, _)| own(before, *setting) != own(after, *setting));
     match changed {
         Some((_, said)) => said.to_string(),
         None => messages::MSG_CHANGED_THE_SET.to_string(),

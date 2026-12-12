@@ -37,7 +37,7 @@ pub use crate::objects::scene::{
 };
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
-use crate::objects::track_type::TrackType;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::defaults::{DEFAULT_MORPH_STYLE, DEFAULT_REPEAT};
 use crate::schema::tables::limits::{MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT};
 use crate::schema::tables::settings::Check;
@@ -222,10 +222,11 @@ fn scene_ramp_part<const RAMP: usize, const PART: usize>(
 fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
     let own = clip.get(&PATTERNS);
     let first = own.first().and_then(|name| around.set.pattern(name));
-    let kind = first.map_or(TrackType::Normal, |pattern| pattern.kind());
+    let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
     let mut names = Vec::new();
     for (name, _) in around.set.items(SetSectionWords::PATTERNS) {
-        let is_kind = around.set.pattern(name).is_some_and(|pattern| pattern.kind() == kind);
+        let is_kind =
+            around.set.pattern(name).is_some_and(|pattern| pattern.get(&TRACK_TYPE) == kind);
         if is_kind && !own.contains(name) {
             names.push(name.clone());
         }

@@ -12,6 +12,7 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::as_words;
@@ -88,7 +89,7 @@ pub(crate) fn load_over(app: &mut App, target: &PatternTarget) {
     let setlist = app.document.setlist();
     let is_of_kind = |name: &str| {
         let other = setlist.pattern(name);
-        other.is_some_and(|other| other.kind() == target.kind)
+        other.is_some_and(|other| other.get(&TRACK_TYPE) == target.kind)
     };
     others.retain(|name| is_of_kind(name));
     if others.is_empty() {

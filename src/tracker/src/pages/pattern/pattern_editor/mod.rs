@@ -19,7 +19,7 @@ use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_strings::messages;
 
@@ -111,7 +111,7 @@ impl PatternEditor {
 
     fn view(&self, app: &App) -> PatternEditorMode {
         let pattern = app.document.setlist().pattern(&self.name);
-        match pattern.map(Pattern::kind) {
+        match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
             Some(TrackType::Kit) => PatternEditorMode::Kit,
             Some(TrackType::Normal) if app.session.on_roll => PatternEditorMode::Roll,
             _ => PatternEditorMode::Rows,
@@ -180,7 +180,7 @@ impl PatternEditor {
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
-        let kind = pattern.kind();
+        let kind = pattern.get(&TRACK_TYPE);
         let scale_size = (!kind.is_drum())
             .then(|| scales_of_pattern(setlist, app.document.song(), &self.name).first().cloned())
             .flatten()

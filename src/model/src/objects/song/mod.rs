@@ -552,15 +552,14 @@ fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
 impl Song {
     /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
-        let follow = |name: &mut Data| rename.follow_in(name);
         if rename.is_in(SetSectionWords::TRACKS) {
-            self.settings.change(&PREVIEW_INSTRUMENT, follow);
+            rename.follow_in(self, &PREVIEW_INSTRUMENT);
         }
         if rename.is_in(SetSectionWords::SCALES) {
-            self.settings.change(&SCALE, follow);
+            rename.follow_in(self, &SCALE);
         }
         if rename.is_in(SetSectionWords::GROOVES) {
-            self.settings.change(&GROOVE, follow);
+            rename.follow_in(self, &GROOVE);
         }
         for (_, track) in self.tracks.iter_mut().flatten() {
             track.follow_rename(rename);

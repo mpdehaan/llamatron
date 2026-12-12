@@ -5,10 +5,10 @@
 //! shows through that oscillator's own editor, and puts it back in the list.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess, ShownColumn};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -70,8 +70,10 @@ impl BasicOscillators {
 
 /// The oscillators a part starts with where it holds no list of its own: one saw.
 fn starting() -> Vec<BasicOscillator> {
-    let saw = Data::map_of(vec![(WAVEFORM.name(), Data::text(OscillatorWave::Saw.word()))]);
-    vec![BasicOscillator::from_data(&saw)]
+    let mut saw = BasicOscillator::from_data(&Data::map_of(Vec::new()));
+    // The saw is a wave the Waveform takes.
+    let _ = saw.set(&WAVEFORM, Some(OscillatorWave::Saw));
+    vec![saw]
 }
 
 /// A list of oscillators as data, those at the end holding nothing of their own left out.

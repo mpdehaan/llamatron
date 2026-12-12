@@ -17,7 +17,7 @@ use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
@@ -155,7 +155,7 @@ impl PatternsPage {
             let Some(pattern) = setlist.pattern(&name) else {
                 continue;
             };
-            let kind = match pattern.kind() {
+            let kind = match pattern.get(&TRACK_TYPE) {
                 TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
                 TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
                 TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,

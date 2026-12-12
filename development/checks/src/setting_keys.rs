@@ -40,14 +40,6 @@ const UNLISTED: &str =
     "is a declared setting no object lists: list it in its object's layout or delete it";
 const OPTIONAL_WITH_DEFAULT: &str =
     "is optional and names a default: an optional setting plays nothing of its own";
-const NO_LONGER_FOUND: &str =
-    "is listed as optional with a default but no longer is: take it off the list";
-/// The optional settings that still name a default, each by its file and name, each waiting for the user's yes to keep
-/// its default or to play nothing of its own.
-const OPTIONAL_WITH_DEFAULT_WAITING: [(&str, &str); 2] = [
-    ("src/model/src/objects/generators/accompaniment.rs", "STYLE"),
-    ("src/model/src/objects/generators/accompaniment.rs", "CELL"),
-];
 
 /// A static declaring settings: its name and line, and whether it is optional and names a default.
 struct DeclaredStatic {
@@ -175,9 +167,8 @@ impl CrateSettings {
         }
     }
 
-    /// Each declaration unlisted or optional with a default, as `path:line: name what`, an optional one with a default
-    /// that waits for the user's yes put among those waiting instead.
-    fn faults(&self, waiting: &mut BTreeSet<(String, String)>) -> Vec<String> {
+    /// Each declaration unlisted or optional with a default, as `path:line: name what`.
+    fn faults(&self) -> Vec<String> {
         let listed = self.every_listed();
         let mut faults = Vec::new();
         for (path, declaration) in &self.declared {
@@ -185,12 +176,7 @@ impl CrateSettings {
             if !listed.contains(name) {
                 faults.push(format!("{path}:{line}: {name} {UNLISTED}"));
             }
-            if !declaration.is_optional_with_default {
-                continue;
-            }
-            if OPTIONAL_WITH_DEFAULT_WAITING.contains(&(path.as_str(), name.as_str())) {
-                waiting.insert((path.clone(), name.clone()));
-            } else {
+            if declaration.is_optional_with_default {
                 faults.push(format!("{path}:{line}: {name} {OPTIONAL_WITH_DEFAULT}"));
             }
         }
@@ -213,15 +199,8 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
         let settings = crates.entry(crate_of(path)).or_default();
         SettingsReader { path, settings }.visit_file(tree);
     }
-    let mut waiting = BTreeSet::new();
     for settings in crates.values() {
-        report.extend(settings.faults(&mut waiting));
-    }
-    let no_longer = OPTIONAL_WITH_DEFAULT_WAITING
-        .iter()
-        .filter(|(path, name)| !waiting.contains(&(path.to_string(), name.to_string())));
-    for (path, name) in no_longer.filter(|_| arguments.is_empty()) {
-        report.push(format!("{path}: {name} {NO_LONGER_FOUND}"));
+        report.extend(settings.faults());
     }
     exit_code(report, reading)
 }

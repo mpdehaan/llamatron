@@ -9,7 +9,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -64,19 +63,22 @@ impl Instrument {
         Ok(Instrument { settings, preview, preview_scale })
     }
 
-    /// An instrument set to settings given as its file writes them, each its declaration takes.
-    fn set_to(pairs: Vec<(&str, Data)>) -> Instrument {
-        Instrument::of(instrument_layout().settings_of(&Data::map_of(pairs)))
-    }
-
     /// The instrument of a track whose file says nothing of one: its Engine is Off.
     pub fn off() -> Instrument {
-        Instrument::set_to(Vec::new())
+        Instrument::of(instrument_layout().settings_of(&Data::map_of(Vec::new())))
+    }
+
+    /// An instrument that plays on an engine, its other settings left out.
+    fn playing_on(engine: SoundEngine) -> Instrument {
+        let mut instrument = Instrument::off();
+        // Every engine is one the Engine takes.
+        let _ = instrument.set(&SOUND_ENGINE, Some(engine));
+        instrument
     }
 
     /// A new track's instrument: the built-in synth, its sound starting on the first oscillators its track's type takes.
     pub fn starting(track: TrackType) -> Instrument {
-        let mut instrument = Instrument::set_to(vec![engine_pair(SoundEngine::Synth)]);
+        let mut instrument = Instrument::playing_on(SoundEngine::Synth);
         instrument.fit_sound(track);
         instrument
     }
@@ -110,9 +112,10 @@ impl Instrument {
 
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.
     pub fn general_midi(sound: Option<i64>) -> Instrument {
-        let mut pairs = vec![engine_pair(SoundEngine::Fluidsynth)];
-        pairs.extend(sound.map(|sound| (GM_SOUND.name(), Data::whole(sound))));
-        Instrument::set_to(pairs)
+        let mut instrument = Instrument::playing_on(SoundEngine::Fluidsynth);
+        // A sound General MIDI lacks is left out, which plays the drum kit.
+        let _ = instrument.set(&GM_SOUND, sound);
+        instrument
     }
 
     /// An instrument that plays a General MIDI sound through FluidSynth and then an effect in its first block, the
@@ -122,30 +125,27 @@ impl Instrument {
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
         let effects = Data::map_of(vec![(spec::EFFECTS, Data::List(vec![block]))]);
-        Instrument::set_to(vec![
-            engine_pair(SoundEngine::Fluidsynth),
-            (GM_SOUND.name(), Data::whole(sound)),
-            (SOUND.name(), effects),
-        ])
+        let mut instrument = Instrument::general_midi(Some(sound));
+        // A sound is always taken.
+        let _ = instrument.set(&SOUND, Some(SynthSound::from_data(&effects)));
+        instrument
     }
 
     /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
     /// for a channel MIDI does not have.
     pub fn through_port(port: &str, channel: i64) -> Result<Instrument, Refusal> {
-        let mut instrument = Instrument::set_to(vec![
-            engine_pair(SoundEngine::Midi),
-            (DEVICE.name(), Data::text(port)),
-        ]);
+        let mut instrument = Instrument::playing_on(SoundEngine::Midi);
+        instrument.set(&DEVICE, Some(port.to_string()))?;
         instrument.set(&CHANNEL, Some(channel))?;
         Ok(instrument)
     }
 
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
-        Instrument::set_to(vec![
-            engine_pair(SoundEngine::OtherTrack),
-            (TRACK.name(), Data::text(track)),
-        ])
+        let mut instrument = Instrument::playing_on(SoundEngine::OtherTrack);
+        // Any track's name is one the setting takes.
+        let _ = instrument.set(&TRACK, Some(track.to_string()));
+        instrument
     }
 
     pub fn preview(&self) -> Option<&Pattern> {
@@ -191,7 +191,7 @@ impl Instrument {
     /// Follows a rename of a track through the track it plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(SetSectionWords::TRACKS) {
-            self.settings.change(&TRACK, |track| rename.follow_in(track));
+            rename.follow_in(self, &TRACK);
         }
     }
 }
@@ -293,11 +293,6 @@ impl<'a> HasLayout<InstrumentContext<'a>> for Instrument {
     fn layout() -> ObjectLayout<Instrument, InstrumentContext<'a>> {
         instrument_layout()
     }
-}
-
-/// The setting that names an engine, as a file writes it.
-fn engine_pair(engine: SoundEngine) -> (&'static str, Data) {
-    (SOUND_ENGINE.name(), Data::text(engine.word()))
 }
 
 /// The pan CC's value for a Pan's percent, rounded to the nearest.

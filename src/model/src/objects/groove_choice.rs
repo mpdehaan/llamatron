@@ -6,12 +6,23 @@
 
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 
+use crate::objects::rename::{NamesItems, Rename};
+
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum GrooveChoice {
     Named(String),
     #[default]
     Without,
+}
+
+impl NamesItems for GrooveChoice {
+    fn renamed(self, rename: &Rename<'_>) -> GrooveChoice {
+        match self {
+            GrooveChoice::Named(name) => GrooveChoice::Named(name.renamed(rename)),
+            GrooveChoice::Without => GrooveChoice::Without,
+        }
+    }
 }
 
 /// A groove choice as a page shows and edits it: a groove's name, or no groove as false.

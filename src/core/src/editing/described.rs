@@ -49,6 +49,19 @@ pub trait HasSettings: Clone + 'static {
     ) -> Result<(), Refusal> {
         self.settings_mut().set(setting, value)
     }
+
+    /// Changes the value the object holds, where it holds one, such as a name renamed wherever it stands in the value;
+    /// otherwise the key's refusal of the changed value.
+    fn change<K: ValueKind>(
+        &mut self,
+        setting: &SettingDeclaration<K>,
+        change: impl FnOnce(K::Value) -> K::Value,
+    ) -> Result<(), Refusal> {
+        match self.own(setting) {
+            Some(value) => self.set(setting, Some(change(value))),
+            None => Ok(()),
+        }
+    }
 }
 
 /// An object with settings that also lists them once, in its file's order, and places them on its page's tabs.

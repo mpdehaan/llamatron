@@ -154,10 +154,11 @@ impl WizardChoicesContext<'_> {
 impl MemberChoices {
     /// The Musician's touch settings a person set, each over what the type sets.
     pub(crate) fn touch(&self) -> Vec<TouchSetting> {
-        let held = |setting: &SettingId| {
-            let value = self.settings.held(setting.name())?;
-            Some((*setting, PlainValue::of(Some(value))))
+        let layout = <MemberChoices as HasLayout<WizardChoicesContext<'_>>>::layout();
+        let set = |setting: &SettingId| {
+            let own = layout.row(*setting)?.value.own(self);
+            (own != PlainValue::Nothing).then_some((*setting, own))
         };
-        TOUCH_SETTINGS.iter().filter_map(held).collect()
+        TOUCH_SETTINGS.iter().filter_map(set).collect()
     }
 }

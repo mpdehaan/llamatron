@@ -9,6 +9,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_strings::messages;
@@ -166,7 +167,7 @@ impl ArrangePage {
                 .items(SetSectionWords::PATTERNS)
                 .iter()
                 .filter(
-                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.kind() == kind),
+                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.get(&TRACK_TYPE) == kind),
                 )
                 .map(|(name, _)| name.clone())
                 .collect::<Vec<_>>(),
@@ -206,7 +207,7 @@ impl ArrangePage {
     pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
         let pattern = app.document.setlist().pattern(&clip.first_pattern_name());
         let kind = app.document.song().track_type(track);
-        pattern.is_none_or(|pattern| pattern.kind() == kind)
+        pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == kind)
     }
 
     pub(super) fn paste_clip(&self, app: &mut App) {

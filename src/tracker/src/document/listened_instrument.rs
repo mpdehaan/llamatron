@@ -8,7 +8,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
@@ -49,7 +48,7 @@ impl Document {
     fn default_preview_track(&self, pattern: &str) -> Option<&str> {
         let song = self.song();
         let name = song.own(&song::PREVIEW_INSTRUMENT)?;
-        let kind = self.setlist().pattern(pattern)?.kind();
+        let kind = self.setlist().pattern(pattern)?.get(&TRACK_TYPE);
         let (found, track) = song.tracks().iter().find(|(found, _)| *found == name)?;
         (track.get(&TRACK_TYPE) == kind).then_some(found.as_str())
     }
@@ -73,7 +72,7 @@ impl Document {
             return ListenInstrument::Held(key);
         }
         let held = self.setlist().pattern(pattern);
-        ListenInstrument::New(held.map_or(TrackType::Normal, Pattern::kind))
+        ListenInstrument::New(held.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE)))
     }
 }
 

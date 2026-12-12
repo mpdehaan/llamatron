@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::errors;
 
 use crate::document::patterns::BlankPattern;
@@ -105,7 +106,7 @@ impl Document {
             name: new.name,
             steps: new.steps,
             group: Some(track),
-            kind: first.kind(),
+            kind: first.get(&TRACK_TYPE),
             scale_length,
         };
         self.add_blank_pattern(&blank)?;

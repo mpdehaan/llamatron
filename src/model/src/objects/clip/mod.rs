@@ -79,7 +79,7 @@ impl ClipSlot {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let data = built_ins_passed_over(&patterns_listed(data)?, BUILT_IN.name());
+        let data = built_ins_passed_over(&patterns_listed(data)?, ClipSlotWords::BUILT_IN);
         let mut settings = layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &PATTERNS, names);
         leave_out_unnamed(&mut settings, &CHAINS, names);
@@ -101,7 +101,7 @@ impl ClipSlot {
             .written(&self.settings)
             .into_iter()
             .map(|(name, value)| match &value {
-                Data::List(items) if name == PATTERNS.name() && items.len() == 1 => {
+                Data::List(items) if name == ClipSlotWords::PATTERNS && items.len() == 1 => {
                     (ClipSlotWords::PATTERN, items[0].clone())
                 }
                 _ => (name, value),
@@ -130,14 +130,8 @@ impl ClipSlot {
 
     /// Plays other patterns in place of its own, each its new name; the pattern it morphs into stays.
     pub fn play_renamed_patterns(&mut self, renamed: &dyn Fn(&str) -> String) {
-        self.settings.change(&PATTERNS, |names| {
-            let Data::List(names) = names else { return };
-            for name in names.iter_mut() {
-                if let Some(held) = name.as_str() {
-                    *name = Data::text(&renamed(held));
-                }
-            }
-        });
+        // Patterns' new names are names, which a clip's patterns take.
+        let _ = self.change(&PATTERNS, |names| names.iter().map(|name| renamed(name)).collect());
     }
 
     pub fn first_pattern_name(&self) -> String {
@@ -285,20 +279,19 @@ impl ClipSlot {
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
     /// chains, and, for a track renamed, its built-in generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
-        let follow = |name: &mut Data| rename.follow_in(name);
         if rename.is_in(SetSectionWords::PATTERNS) {
-            self.settings.change(&PATTERNS, follow);
-            self.settings.change(&MORPH_TO, follow);
+            rename.follow_in(self, &PATTERNS);
+            rename.follow_in(self, &MORPH_TO);
         }
         if rename.is_in(SetSectionWords::SCALES) {
-            self.settings.change(&SCALE, follow);
+            rename.follow_in(self, &SCALE);
         }
         if rename.is_of_generators() {
-            self.settings.change(&CHAINS, follow);
+            rename.follow_in(self, &CHAINS);
         }
         if rename.is_in(SetSectionWords::TRACKS) {
-            self.settings.change(&GRAB_TRACK, follow);
-            self.settings.change(&BUILT_IN, |built_ins| rename.follow_in_built_ins(built_ins));
+            rename.follow_in(self, &GRAB_TRACK);
+            rename.follow_in_built_ins(self, &BUILT_IN);
         }
     }
 
@@ -310,7 +303,7 @@ impl ClipSlot {
 
     /// The settings of the generator of a kind built into the clip; None where the clip builds in none.
     pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
-        built_in_of(self.settings.held(BUILT_IN.name()), kind)
+        built_in_of(self.own(&BUILT_IN).as_ref(), kind)
     }
 
     /// Stores the settings of the generator of a kind built into the clip, or takes it out with None.
@@ -319,7 +312,7 @@ impl ClipSlot {
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) -> Result<(), Refusal> {
-        let changed = with_built_in(self.settings.held(BUILT_IN.name()), kind, settings);
+        let changed = with_built_in(self.own(&BUILT_IN).as_ref(), kind, settings);
         self.set(&BUILT_IN, changed)
     }
 }

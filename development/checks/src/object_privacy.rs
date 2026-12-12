@@ -44,32 +44,16 @@ const BY_WORD: &str =
     "a setting is reached by its word in the file: reach it through its declaration";
 const NO_LONGER_FOUND: &str =
     "is listed as still doing so but no longer does: take it off the list";
-/// The files that still reach a setting other than through its declaration, each with what it does: mostly an
-/// object's own file reading, writing or renaming its data around its store, and code that builds or compares an
-/// object's data by its words. Each waits for the user's yes to stay or to move onto its object's declarations.
-const UNMOVED: [(&str, &str); 16] = [
-    ("src/model/src/kinds/checked.rs", BY_WORD),
-    ("src/model/src/objects/clip/mod.rs", BY_WORD),
-    ("src/model/src/objects/generators/mod.rs", BY_WORD),
-    ("src/model/src/objects/instrument.rs", BY_WORD),
-    ("src/model/src/objects/pattern.rs", BY_WORD),
-    ("src/model/src/objects/pattern.rs", NAMED_ACCESSOR),
-    ("src/model/src/objects/scene/mod.rs", BY_WORD),
-    ("src/model/src/objects/setlist/mod.rs", BY_WORD),
-    ("src/model/src/objects/song/mod.rs", BY_WORD),
-    ("src/model/src/objects/track/mod.rs", BY_WORD),
-    ("src/song_writing/src/choices/member.rs", BY_WORD),
-    (
-        "src/synthesis/src/synth/oscillators/basic/settings.rs",
-        BY_WORD,
-    ),
+/// The files that still reach a setting other than through its declaration, each with what it does: a sound's parts
+/// read and written by their words through the part registry, which reaches no part's declarations. Each waits for the
+/// user's yes to stay or to move onto its object's declarations.
+const UNMOVED: [(&str, &str); 3] = [
     (
         "src/synthesis/src/synth/oscillators/kit/settings.rs",
         BY_WORD,
     ),
     ("src/synthesis/src/synth/sound/block.rs", BY_WORD),
     ("src/synthesis/src/synth/sound/mod.rs", BY_WORD),
-    ("src/tracker/src/document/history.rs", BY_WORD),
 ];
 
 /// The places a file reaches a setting other than through its declaration, by line.

@@ -97,18 +97,6 @@ impl Settings {
     pub fn to_data(&self) -> Data {
         Data::map_of(self.values.iter().map(|(name, data)| (*name, data.clone())).collect())
     }
-
-    /// Changes a setting's value as the data writes it, in place, where the object holds one, such as a name renamed
-    /// wherever it stands in the value.
-    pub fn change<K: ValueKind>(
-        &mut self,
-        setting: &SettingDeclaration<K>,
-        change: impl FnOnce(&mut Data),
-    ) {
-        if let Some((_, data)) = self.values.iter_mut().find(|(held, _)| *held == setting.name()) {
-            change(data);
-        }
-    }
 }
 
 #[cfg(test)]

@@ -21,8 +21,8 @@ use llamatron_strings::{errors, named};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
-    PatternRowWords, PatternWords, StepStatement, CC_ROWS, CHORD_ROWS, PATTERN_ROWS, PITCH_ROWS,
-    STATEMENT_OF_ROW, STATEMENT_ROWS,
+    PatternRowWords, PatternWords, StepStatement, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS,
+    PITCH_ROWS, STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
@@ -202,14 +202,9 @@ impl Pattern {
         self.steps
     }
 
-    /// The kind of track the pattern is for.
-    pub fn kind(&self) -> TrackType {
-        self.settings.get(&TRACK_TYPE)
-    }
-
     /// Whether it plays drums: one drum, or a kit.
     pub fn is_drum(&self) -> bool {
-        self.kind().is_drum()
+        self.get(&TRACK_TYPE).is_drum()
     }
 
     pub fn hits(&self) -> &KitHits {
@@ -232,7 +227,7 @@ impl Pattern {
 
     /// Whether a step plays something: a degree, a grab, or a kit's hit.
     pub fn has_sound(&self, step: usize) -> bool {
-        if self.kind() == TrackType::Kit {
+        if self.get(&TRACK_TYPE) == TrackType::Kit {
             return !self.hits.on_step(step).is_empty();
         }
         let at = |row: &str| {
@@ -471,7 +466,7 @@ impl Pattern {
 
     /// Whether another pattern's steps can be put among its own: both are of one kind, and neither is a kit's.
     fn mixes_with(&self, other: &Pattern) -> bool {
-        self.kind() == other.kind() && self.kind() != TrackType::Kit
+        self.get(&TRACK_TYPE) == other.get(&TRACK_TYPE) && self.get(&TRACK_TYPE) != TrackType::Kit
     }
 
     /// Put a step of another pattern after each of its own, so that it is twice as long, the other's steps read round and
@@ -688,7 +683,7 @@ fn blank_data(steps: i64, group: Option<&str>, kind: TrackType, scale_length: Op
         pairs.push((Data::text(PatternWords::GROUP), Data::text(group)));
     }
     if kind.is_drum() {
-        pairs.push((Data::text(TRACK_TYPE.name()), Data::text(kind.word())));
+        pairs.push((Data::text(TrackWords::TRACK_TYPE), Data::text(kind.word())));
     }
     if let Some(length) = scale_length.filter(|_| !kind.is_drum()) {
         pairs.push((Data::text(PatternWords::SCALE_LENGTH), Data::whole(length)));

@@ -47,7 +47,7 @@ use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::song::Song;
-use crate::objects::track_type::TrackType;
+use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -438,8 +438,7 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
-        self.settings.change(&GENERATOR_ORDER, |order| {
-            let Data::List(order) = order else { return };
+        self.change_order(|order| {
             let step = |named: &str| order_step(kind, named);
             order.retain(|each| *each != step(new));
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
@@ -457,10 +456,7 @@ impl Setlist {
         let Some(kind) = step_kind(section) else {
             return;
         };
-        self.settings.change(&GENERATOR_ORDER, |order| {
-            let Data::List(order) = order else { return };
-            order.retain(|each| *each != order_step(kind, name));
-        });
+        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)));
         for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.forget_step(kind, name);
@@ -513,9 +509,19 @@ impl Setlist {
 
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
+    /// Changes the steps of the Generators page's order, where the set keeps one.
+    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) {
+        // Each change keeps the order a list of steps naming items of the set, which the setting takes.
+        let _ = self.change(&GENERATOR_ORDER, |mut order| {
+            if let Data::List(steps) = &mut order {
+                change(steps);
+            }
+            order
+        });
+    }
+
     fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
-        self.settings.change(&GENERATOR_ORDER, |order| {
-            let Data::List(order) = order else { return };
+        self.change_order(|order| {
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
             }
@@ -606,7 +612,7 @@ impl KnownNames for Setlist {
     }
     fn pattern_kind(&self, name: &str) -> Option<TrackType> {
         match self.item(SetSectionWords::PATTERNS, name)? {
-            Item::Pattern(pattern) => Some(pattern.kind()),
+            Item::Pattern(pattern) => Some(pattern.get(&TRACK_TYPE)),
             _ => None,
         }
     }

@@ -167,13 +167,13 @@ impl Scene {
     /// Follows a rename through the scene: its scale, its groove, its chains, and its clips.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(SetSectionWords::SCALES) {
-            self.settings.change(&SCALE, |scale| rename.follow_in(scale));
+            rename.follow_in(self, &SCALE);
         }
         if rename.is_in(SetSectionWords::GROOVES) {
-            self.settings.change(&GROOVE, |groove| rename.follow_in(groove));
+            rename.follow_in(self, &GROOVE);
         }
         if rename.is_of_generators() {
-            self.settings.change(&CHAINS, |chains| rename.follow_in(chains));
+            rename.follow_in(self, &CHAINS);
         }
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
             clip.follow_rename(rename);

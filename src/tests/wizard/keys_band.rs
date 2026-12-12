@@ -101,7 +101,7 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
     assert_eq!(kinds, expected, "{label}");
     let accompaniment = &generators[0].1;
     assert_eq!(accompaniment.own(&MODE), Some(AccompanimentMode::KeysBand), "{label}");
-    assert_eq!(accompaniment.own(&STYLE), Some(style.word()), "{label}");
+    assert_eq!(accompaniment.get(&STYLE), style.word(), "{label}");
     let chords_from = accompaniment.own(&CHORDS_FROM);
     assert_eq!(chords_from.as_deref(), Some(MSG_WIZARD_CHORDS_TRACK), "{label}");
 }

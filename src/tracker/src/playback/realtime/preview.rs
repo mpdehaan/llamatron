@@ -26,7 +26,7 @@ use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -411,7 +411,7 @@ fn pattern_copy(
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
     let held = setlist.pattern(pattern).ok_or_else(|| pattern.to_string())?;
-    let kind = held.kind();
+    let kind = held.get(&TRACK_TYPE);
     let scales = if kind.is_drum() {
         Vec::new()
     } else {
@@ -495,8 +495,9 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
     let TrialPattern { pattern, passes, instrument, scale: preview_scale } = *trial;
     let setlist = document.setlist();
     let song_name = document.current_song_name().to_string();
-    let kind =
-        Pattern::from_data(pattern).map_err(|problem| problem.refusal.into_message())?.kind();
+    let kind = Pattern::from_data(pattern)
+        .map_err(|problem| problem.refusal.into_message())?
+        .get(&TRACK_TYPE);
     let patterns: Vec<&str> =
         setlist.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.as_str()).collect();
     let pattern_name = unique_name(names::MSG_PREVIEW_PATTERN_NAME, &patterns);

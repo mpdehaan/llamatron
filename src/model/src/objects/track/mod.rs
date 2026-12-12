@@ -63,7 +63,8 @@ impl Track {
             None | Some(Data::Null) => Instrument::off(),
             Some(held) => Instrument::from_data(held)?,
         };
-        let mut settings = layout().settings_of(&built_ins_passed_over(&data, BUILT_IN.name()));
+        let mut settings =
+            layout().settings_of(&built_ins_passed_over(&data, TrackWords::BUILT_IN));
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &CHAINS, names);
         let mut track = Track { settings, instrument };
@@ -155,7 +156,7 @@ impl Track {
 
     /// The settings of the generator of a kind built into the track; None where the track builds in none.
     pub fn built_in(&self, kind: &str) -> Option<GeneratorSettings> {
-        built_in_of(self.settings.held(BUILT_IN.name()), kind)
+        built_in_of(self.own(&BUILT_IN).as_ref(), kind)
     }
 
     /// Stores the settings of the generator of a kind built into the track, or takes it out with None.
@@ -164,7 +165,7 @@ impl Track {
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) -> Result<(), Refusal> {
-        let changed = with_built_in(self.settings.held(BUILT_IN.name()), kind, settings);
+        let changed = with_built_in(self.own(&BUILT_IN).as_ref(), kind, settings);
         self.set(&BUILT_IN, changed)
     }
 
@@ -184,13 +185,13 @@ impl Track {
     /// the track its instrument plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
         if rename.is_in(SetSectionWords::GROOVES) {
-            self.settings.change(&GROOVE, |groove| rename.follow_in(groove));
+            rename.follow_in(self, &GROOVE);
         }
         if rename.is_of_generators() {
-            self.settings.change(&CHAINS, |chains| rename.follow_in(chains));
+            rename.follow_in(self, &CHAINS);
         }
         if rename.is_in(SetSectionWords::TRACKS) {
-            self.settings.change(&BUILT_IN, |built_ins| rename.follow_in_built_ins(built_ins));
+            rename.follow_in_built_ins(self, &BUILT_IN);
             self.instrument.follow_rename(rename);
         }
     }

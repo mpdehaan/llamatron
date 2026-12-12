@@ -12,6 +12,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::{Pattern, SCALE_LENGTH};
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
@@ -339,7 +340,7 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
             };
             let added =
                 if choice == INTERLEAVE { target.steps } else { other.step_count() as usize };
-            if other.kind() != target.kind {
+            if other.get(&TRACK_TYPE) != target.kind {
                 app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
                 return;
             }
