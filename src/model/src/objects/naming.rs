@@ -11,6 +11,8 @@ use crate::constants::characters;
 #[cfg(test)]
 use crate::file::constants::file_format;
 
+/// The longest a name typed for a thing a set holds is, in characters.
+pub const MAX_NAME_LENGTH: i64 = 30;
 const FIRST_COPY_NUMBER: i64 = 2;
 const FIRST_NEW_NUMBER: i64 = 1;
 

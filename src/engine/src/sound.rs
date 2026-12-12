@@ -8,8 +8,9 @@
 
 use llamatron_math::{Number, Rational};
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
-use llamatron_model::values::note::{semitones_above_c, Expression, Note, Spelling};
+use llamatron_model::values::note::{
+    semitones_above_c, Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE,
+};
 use llamatron_model::values::tables::note::{
     NoteName, FLAT_NAMES, FLAT_SIGN, NOTE_NAMES, SHARP_NAMES,
 };

@@ -8,7 +8,7 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::limits::MAX_PROBABILITY;
+use llamatron_model::schema::tables::pattern_rows::MAX_PROBABILITY;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 

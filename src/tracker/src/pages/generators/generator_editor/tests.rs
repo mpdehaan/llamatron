@@ -14,13 +14,12 @@ use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, MODE, POSITION, STYLE,
 };
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::{sections, NOTES};
+use llamatron_model::objects::generators::musician::{sections, MAX_LOUDNESS, NOTES};
 use llamatron_model::objects::generators::{
     accompaniment, chords, drift, musician, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_model::schema::tables::limits::MAX_LOUDNESS;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_strings::{shown, synths};
 

@@ -12,12 +12,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
-use llamatron_model::objects::generators::chords::{self, row_data, tension_names};
+use llamatron_model::objects::generators::chords::{
+    self, row_data, tension_names, MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE,
+    MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
+};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::tables::limits::{
-    MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
-};
 use llamatron_strings::messages;
 
 use self::keys::KEY_ENTRIES;

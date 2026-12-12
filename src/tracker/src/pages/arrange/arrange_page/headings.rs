@@ -5,7 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_strings::shown;
 
 use super::grid_cursor::ArrangeGridCursor;

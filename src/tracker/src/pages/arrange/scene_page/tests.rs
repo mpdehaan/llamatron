@@ -9,7 +9,7 @@ use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
+use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;

@@ -10,10 +10,10 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{
-    Pattern, DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+    Pattern, DIRECTION, MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH, SCALE_LENGTH, STEP_SIZE,
+    TIME_SIGNATURE,
 };
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};

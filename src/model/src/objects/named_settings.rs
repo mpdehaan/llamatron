@@ -20,13 +20,19 @@ use crate::file::constants::file_format::{GrooveWords, ScaleWords};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::row_choices::{choice_of, ChoiceNaming};
-use crate::schema::tables::limits::{
-    MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_AMOUNT, MIN_GROOVE_CELLS,
-};
 use crate::schema::validation::{refused_unless, KnownNames};
 use crate::values::note::semitones_above_c;
 use crate::values::scale::{ScaleType, SCALE_TYPE_KIND};
 use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
+
+/// The most a groove's cell is pulled early, as a percent.
+const MIN_GROOVE_AMOUNT: i64 = -50;
+/// The most a groove's cell is pushed late, as a percent.
+pub const MAX_GROOVE_AMOUNT: i64 = 50;
+/// The fewest cells a groove has.
+pub const MIN_GROOVE_CELLS: i64 = 1;
+/// The most cells a groove has.
+pub const MAX_GROOVE_CELLS: i64 = 32;
 
 /// How long a groove's cell is where the groove leaves it out.
 const DEFAULT_CELL_LENGTH: &str = "1/16";

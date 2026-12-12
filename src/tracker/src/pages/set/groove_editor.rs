@@ -12,9 +12,8 @@ use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named::{CELLS, CELL_LENGTH};
-use llamatron_model::schema::tables::limits::{
-    MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
+use llamatron_model::objects::named::{
+    CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
 use llamatron_strings::messages;
 

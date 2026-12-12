@@ -12,8 +12,8 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::track::settings::CC_LANES;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::schema::tables::limits::CC_LANES;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;

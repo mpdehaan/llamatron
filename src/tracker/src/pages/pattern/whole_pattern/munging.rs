@@ -11,9 +11,8 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
-use llamatron_model::objects::pattern::{Pattern, SCALE_LENGTH};
+use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 

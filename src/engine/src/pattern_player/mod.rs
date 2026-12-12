@@ -28,12 +28,11 @@ use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::defaults::{DEFAULT_PROBABILITY, DEFAULT_RATCHET};
-use llamatron_model::schema::tables::limits::{
-    MAX_GATE, MAX_OCTAVE, MAX_PROBABILITY, MIN_OCTAVE, MIN_PROBABILITY,
+use llamatron_model::schema::tables::pattern_rows::{
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
 };
 use llamatron_model::schema::validation::written_length;
-use llamatron_model::values::note::Spelling;
+use llamatron_model::values::note::{Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;

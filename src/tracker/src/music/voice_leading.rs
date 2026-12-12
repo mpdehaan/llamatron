@@ -9,7 +9,8 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
+use llamatron_model::schema::tables::pattern_rows::{INVERSIONS, MIN_DEGREE};
+use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;

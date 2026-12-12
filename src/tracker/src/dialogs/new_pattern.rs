@@ -7,11 +7,8 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::settings::Settings;
-use llamatron_model::objects::pattern::SCALE_LENGTH;
+use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::schema::tables::limits::{
-    MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
-};
 use llamatron_strings::messages;
 
 use crate::fields::dialog_fields::DialogFields;
@@ -27,6 +24,8 @@ use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 const OK_BUTTON: usize = 0;
+/// The scale length a new pattern starts with.
+const NEW_PATTERN_SCALE_LENGTH: i64 = 7;
 
 /// Takes the pattern's kind, and its scale length, which is None for a pattern of drums or any scale.
 pub(crate) type OnKindChosen = dyn Fn(&mut App, TrackType, Option<i64>);

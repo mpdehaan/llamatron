@@ -10,7 +10,6 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::song;
-use llamatron_model::schema::tables::defaults;
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, messages};
@@ -55,7 +54,7 @@ fn time_signature_steps(app: &App) -> ChoiceStepper {
     let choices = choice_values(app, song::TIME_SIGNATURE.id());
     let mut current = app.document.song().get(&song::TIME_SIGNATURE).to_text();
     if !choices.contains(&current) {
-        current = defaults::DEFAULT_TIME_SIGNATURE.to_string();
+        current = TimeSignature::COMMON.to_text();
     }
     ChoiceStepper::from(choices, &current)
 }

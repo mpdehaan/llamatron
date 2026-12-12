@@ -7,12 +7,10 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::pattern::SCALE_LENGTH;
+use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
-use llamatron_model::schema::tables::limits::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH};
 use llamatron_strings::messages;
 
 use super::grid_cursor::ArrangeGridCursor;
@@ -55,6 +53,9 @@ pub(super) fn confirm_delete(
     );
     app.show_dialog(Box::new(dialog));
 }
+
+/// The steps a new pattern has where a bar is not a whole number of steps.
+const NEW_PATTERN_STEPS: i64 = 16;
 
 pub(crate) fn new_pattern_steps(app: &App) -> i64 {
     let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()

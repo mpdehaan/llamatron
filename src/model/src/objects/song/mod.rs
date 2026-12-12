@@ -39,14 +39,15 @@ use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENG
 use crate::objects::named_list::sort_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
-use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS, STARTING_SLOTS};
+use crate::objects::song::draw_settings::{
+    draw_layout, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
+};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
-use crate::schema::tables::limits::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS};
 use crate::schema::validation::KnownNames;
+use crate::values::note;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub(crate) struct SongKnownNames<'a> {
@@ -732,7 +733,7 @@ impl Song {
         }
         self.instrument_of(track)
             .and_then(|instrument| instrument.own(&DEFAULT_VELOCITY))
-            .unwrap_or(defaults::DEFAULT_VELOCITY)
+            .unwrap_or(note::DEFAULT_VELOCITY)
     }
 
     /// What an accented step adds on a track: the track's accent on top of its instrument's.

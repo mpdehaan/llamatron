@@ -13,6 +13,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::constants::units::PERCENT;
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, labels, TemplateValue};
@@ -25,11 +26,14 @@ use crate::objects::generators::{
     enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, EVERY, RESTART,
 };
 use crate::schema::tables::constants::genres;
-use crate::schema::tables::limits::{
-    MAX_DRIFT_DEGREE, MAX_DRIFT_STEPS, MAX_PERCENT, MAX_PROBABILITY, MIN_PROBABILITY,
-};
+use crate::schema::tables::pattern_rows::{MAX_PROBABILITY, MIN_PROBABILITY};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::tables::note::ROOT_NAMES;
+
+/// The most scale degrees a drift moves a note, either way.
+const MAX_DRIFT_DEGREE: i64 = 7;
+/// The most steps a drift takes from its A to its B.
+const MAX_DRIFT_STEPS: i64 = 999;
 
 pub const MSG_LABEL: &str = "Drift";
 pub const MSG_CAPTION_WORD: &str = "drift";
@@ -108,7 +112,7 @@ pub static VELOCITY: DriftVersions<WholeKind> = DriftVersions::of(
 pub static PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_PROBABILITY, generators::B_PROBABILITY],
     labels::MSG_DRIFT_PROBABILITY_LABEL,
-    WholeKind::between(-MAX_PERCENT, MAX_PERCENT),
+    WholeKind::between(-PERCENT, PERCENT),
 );
 pub static DEGREE: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_DEGREE, generators::B_DEGREE],

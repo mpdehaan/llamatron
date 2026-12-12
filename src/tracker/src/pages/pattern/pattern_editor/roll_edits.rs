@@ -266,7 +266,7 @@ impl PatternEditor {
 
     pub(super) fn pick_chord(&self, app: &mut App, step: usize, opens_on: usize) {
         use llamatron_model::file::constants::file_format::{CHORD_SYMBOLS, DOUBLINGS};
-        use llamatron_model::schema::tables::limits::INVERSIONS;
+        use llamatron_model::schema::tables::pattern_rows::INVERSIONS;
 
         use crate::dialogs::chord::{ChordChoice, ChordDialog, ChordDialogOptions};
         let Some(pattern) = app.document.setlist().pattern(&self.name) else {

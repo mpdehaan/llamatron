@@ -29,10 +29,13 @@ use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
 use crate::objects::track_type::TRACK_TYPE;
-use crate::schema::tables::limits::{
-    CC_LANES, MAX_OCTAVE, MAX_TRANSPOSE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT,
-};
 use crate::schema::validation::{check_chain_names, check_groove_choice, check_settings_map};
+use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
+
+/// The most semitones a track moves its notes, either way.
+const MAX_TRANSPOSE: i64 = 24;
+/// How many controller lanes a track has.
+pub const CC_LANES: usize = 4;
 
 /// Where a track stands: its song, which holds the instrument it may play through from another track.
 pub struct TrackContext<'a> {

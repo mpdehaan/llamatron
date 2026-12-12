@@ -37,6 +37,8 @@ use crate::synth::oscillators::{type_move, OWN_OSCILLATORS};
 
 /// How far a route's Amount reaches either way, in percent.
 pub const MOST_AMOUNT: i64 = 100;
+/// How many routes the Mod Matrix offers.
+pub const MATRIX_SLOTS: i64 = 6;
 
 /// What the route reads: none, an envelope, a modulator, the oscillators, the note, or a MIDI CC.
 pub static SOURCE: Setting<RouteSourceKind> =

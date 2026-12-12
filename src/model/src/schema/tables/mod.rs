@@ -4,10 +4,6 @@
 //! Constants kept by hand, in the layout a generator first wrote them in.
 
 #[rustfmt::skip]
-pub mod limits;
-#[rustfmt::skip]
-pub mod defaults;
-#[rustfmt::skip]
 pub(crate) mod genres;
 pub mod constants;
 pub mod generator_registry;

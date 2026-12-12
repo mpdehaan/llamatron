@@ -4,8 +4,7 @@
 //! Specs for the settings of a draw: its slots are shown as their count, which the strip of slots below it fills.
 
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_model::objects::song::draw_settings::SLOTS;
-use llamatron_model::schema::tables::limits::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS};
+use llamatron_model::objects::song::draw_settings::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS};
 
 use crate::fields::field::{Edit, Field, NumberField};
 use crate::fields::setting_spec::SettingSpec;

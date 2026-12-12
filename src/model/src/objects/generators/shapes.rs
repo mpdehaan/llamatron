@@ -22,7 +22,10 @@ use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
 use crate::objects::scene::{ARTICULATE, DENSITY};
-use crate::schema::tables::limits::{MAX_SWELL_ACCENT, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+
+/// The most a swell adds on an accent.
+const MAX_SWELL_ACCENT: i64 = 50;
 
 pub const MSG_LABEL: &str = "Shapes";
 pub const MSG_CAPTION_WORD: &str = "shapes";

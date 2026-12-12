@@ -28,13 +28,18 @@ use crate::objects::generators::constants::generators;
 use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
 use crate::objects::pattern_settings::pattern_layout;
 pub use crate::objects::pattern_settings::{
-    DIRECTION, ENTRY_SIZE, GROUP, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+    DIRECTION, ENTRY_SIZE, GROUP, MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH, SCALE_LENGTH,
+    STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::step_checks::taken_step_at;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use crate::schema::tables::pattern_rows::{described, plain_data, Plain, RowStorage};
 use crate::schema::validation::fraction_data;
+
+/// The fewest steps a pattern has.
+pub const MIN_STEPS: i64 = 1;
+/// The most steps a pattern has.
+pub const MAX_STEPS: i64 = 4096;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pattern {

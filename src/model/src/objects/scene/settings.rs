@@ -23,7 +23,7 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_math::constants::units::{PERCENT, UNCHANGED_PERCENT};
 use llamatron_math::rational::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -44,15 +44,29 @@ use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::row_choices::{groove_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::schema::tables::defaults::DEFAULT_REPEAT;
-use crate::schema::tables::limits::{
-    MAX_ARTICULATE, MAX_PERCENT, MAX_RAMP_BARS, MAX_SCENE_REPEAT, MAX_TEMPO_PERCENT,
-    MAX_VELOCITY_PERCENT, MIN_ARTICULATE, MIN_RAMP_BARS, MIN_SCENE_REPEAT, MIN_TEMPO_PERCENT,
-    MIN_VELOCITY_PERCENT,
-};
 use crate::schema::validation::{
     check_chain_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
+use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+
+/// How many times a scene plays where it names no repeat.
+pub const DEFAULT_REPEAT: i64 = 1;
+/// The fewest times a scene plays in a row.
+const MIN_SCENE_REPEAT: i64 = 1;
+/// The most times a scene plays in a row.
+const MAX_SCENE_REPEAT: i64 = 999;
+/// The fewest bars a ramp takes.
+const MIN_RAMP_BARS: i64 = 1;
+/// The most bars a ramp takes.
+const MAX_RAMP_BARS: i64 = 9999;
+/// The least a scene scales the song's tempo to, as a percent.
+pub const MIN_TEMPO_PERCENT: i64 = 10;
+/// The most a scene scales the song's tempo to, as a percent.
+pub const MAX_TEMPO_PERCENT: i64 = 400;
+/// The shortest a shape makes a note, as a percent of its length.
+const MIN_ARTICULATE: i64 = 10;
+/// The longest a shape makes a note, as a percent of its length.
+const MAX_ARTICULATE: i64 = 200;
 
 /// Where a scene stands: its set and its song.
 pub struct SceneContext<'a> {
@@ -179,7 +193,7 @@ pub static DENSITY: ShapeSettings = ShapeSettings::of(
         (SceneWords::DENSITY_OVER, labels::MSG_DENSITY_OVER_LABEL),
         (SceneWords::DENSITY_THEN, labels::MSG_DENSITY_THEN_LABEL),
     ],
-    WholeKind::between(0, MAX_PERCENT),
+    WholeKind::between(0, PERCENT),
 );
 pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
     [

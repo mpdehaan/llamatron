@@ -30,7 +30,7 @@ use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::choices::root_name::RootName;
-use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
+use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::values::scale::{ScaleType, SCALE_TYPE_KIND};
 use llamatron_strings::labels;
 

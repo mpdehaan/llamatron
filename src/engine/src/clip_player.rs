@@ -12,6 +12,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
+use llamatron_model::objects::clip::settings::MAX_CLIP_REPEAT;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::TUNE_FROM;
@@ -20,7 +21,6 @@ use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTA
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::{scene, setlist, track};
-use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
 

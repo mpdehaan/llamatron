@@ -31,11 +31,25 @@ use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::instrument::Instrument;
 use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::song::Song;
-use crate::schema::tables::defaults;
-use crate::schema::tables::limits::{
-    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_VELOCITY_PERCENT, MIN_GM_SOUND,
-    MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_VELOCITY_PERCENT,
-};
+use crate::values::note::{self, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+
+/// The first General MIDI sound.
+pub const MIN_GM_SOUND: i64 = 1;
+/// The last General MIDI sound.
+pub const MAX_GM_SOUND: i64 = 128;
+/// How many General MIDI sounds make a family, such as the pianos.
+pub const GM_FAMILY_SIZE: i64 = 8;
+/// The General MIDI sound a melodic instrument starts on when FluidSynth is chosen, the Acoustic Grand Piano, so that it
+/// is heard at once.
+pub const STARTING_GM_SOUND: i64 = 1;
+/// The least time a keyswitch is sent before its note, in milliseconds.
+const MIN_KEYSWITCH_LEAD: i64 = 0;
+/// The most time a keyswitch is sent before its note, in milliseconds.
+const MAX_KEYSWITCH_LEAD: i64 = 500;
+/// The least latency an instrument names, in milliseconds.
+const MIN_INSTRUMENT_LATENCY: i64 = 0;
+/// The most latency an instrument names, in milliseconds.
+const MAX_INSTRUMENT_LATENCY: i64 = 500;
 
 /// A gauge stepped one at a time.
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
@@ -103,7 +117,7 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::new(
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
-.defaulting_to(defaults::DEFAULT_VELOCITY)
+.defaulting_to(note::DEFAULT_VELOCITY)
 .refused_with(errors::ERR_BAD_DEFAULT_VELOCITY)
 .drawn(GAUGE);
 /// What an accented step adds, under its track's own.

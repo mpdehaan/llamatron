@@ -41,11 +41,16 @@ pub use crate::objects::scene::{
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::defaults::DEFAULT_REPEAT;
-use crate::schema::tables::limits::{MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT};
 use crate::schema::validation::{
     as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
 };
+
+/// The longest a clip's name is, in characters.
+const MAX_CLIP_NAME_LENGTH: i64 = 60;
+/// How many times a clip plays where it names no repeat.
+pub const DEFAULT_REPEAT: i64 = 1;
+/// The most times a clip plays in a row.
+pub const MAX_CLIP_REPEAT: i64 = 9999;
 
 /// Where a clip stands: its set, its song, its scene's place in the song and its track.
 pub struct ClipContext<'a> {

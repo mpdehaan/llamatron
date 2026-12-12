@@ -19,8 +19,9 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::limits::MIN_DEGREE;
-use llamatron_model::schema::tables::pattern_rows::{Plain, RowDescription, ROW_DESCRIPTIONS};
+use llamatron_model::schema::tables::pattern_rows::{
+    Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
+};
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 

@@ -8,8 +8,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
 };
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
-use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_strings::{errors, messages};
 
 use super::edits::{RowEdit, RowQuestion};

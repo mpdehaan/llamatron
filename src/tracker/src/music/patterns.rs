@@ -19,7 +19,7 @@ use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{instrument_previews, scene, track};
-use llamatron_model::schema::tables::limits::MAX_GATE;
+use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::scale::ScaleType;
 

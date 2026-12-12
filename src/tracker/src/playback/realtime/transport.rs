@@ -24,11 +24,11 @@ use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::instrument::{
     Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER, SOUND_ENGINE,
 };
+use llamatron_model::objects::instrument_settings::MIN_GM_SOUND;
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::{clip, scene};
-use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_strings::{errors, messages};
 use llamatron_synthesis::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,

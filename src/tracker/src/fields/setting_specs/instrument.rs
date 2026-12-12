@@ -9,7 +9,7 @@ use std::rc::Rc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::{Instrument, DEVICE, GM_SOUND};
-use llamatron_model::schema::tables::limits::MAX_GM_SOUND;
+use llamatron_model::objects::instrument_settings::MAX_GM_SOUND;
 use llamatron_strings::{messages, synths};
 
 use crate::document::settings::sorted_names;

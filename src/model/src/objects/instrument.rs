@@ -24,7 +24,7 @@ use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 use crate::file::constants::file_format::{InstrumentWords, SetSectionWords};
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::instrument_previews::{starting_preview, PreviewKind};
-use crate::objects::instrument_settings::instrument_layout;
+use crate::objects::instrument_settings::{instrument_layout, STARTING_GM_SOUND};
 pub use crate::objects::instrument_settings::{
     InstrumentContext, ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
     KEYSWITCH_LEAD, LATENCY, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
@@ -34,7 +34,6 @@ use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
 use crate::objects::track_type::TrackType;
-use crate::schema::tables::defaults::STARTING_GM_SOUND;
 
 /// An instrument's settings, and its preview pattern, or none.
 #[derive(Clone, Debug, PartialEq)]

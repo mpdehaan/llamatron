@@ -4,7 +4,6 @@
 //! Tests the Mod Matrix tab.
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
-use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_screen_reader::reader::{go_to, Screen};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
@@ -14,7 +13,9 @@ use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::text::{
     MSG_CC_SHOWN, MSG_DESTINATION, MSG_SOURCE, MSG_VIA,
 };
-use llamatron_synthesis::synth::matrix::{Destination, Source, DEFAULT_CONTROL, SOURCE};
+use llamatron_synthesis::synth::matrix::{
+    Destination, Source, DEFAULT_CONTROL, MATRIX_SLOTS, SOURCE,
+};
 
 use super::tests::{built_in_fish, engine_app, fish_key, map, sound_of, tab_named};
 use super::*;

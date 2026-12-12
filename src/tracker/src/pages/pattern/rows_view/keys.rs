@@ -7,7 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
-use llamatron_model::schema::tables::limits::MIN_DEGREE;
+use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
 use llamatron_strings::legends;
 
 use super::edits::{chord_prompt, type_number, RowEdit};

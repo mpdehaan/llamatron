@@ -1,20 +1,3 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Constants kept by hand, in the layout a generator first wrote them in.
-
-
-pub const DEFAULT_TEMPO: i64 = 120;
-pub const DEFAULT_STEP_SIZE: &str = "1/16";
-pub const DEFAULT_TIME_SIGNATURE: &str = "4/4";
-pub const DEFAULT_OCTAVE: i64 = 5;
-pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
-pub const KEYSWITCH_VELOCITY: i64 = 100;
-pub const DEFAULT_VELOCITY: i64 = 127;
-/// The General MIDI sound a melodic instrument starts on when FluidSynth is chosen, the Acoustic Grand Piano, so that it
-/// is heard at once.
-pub const STARTING_GM_SOUND: i64 = 1;
-pub const DEFAULT_PROBABILITY: i64 = 100;
-pub const DEFAULT_RATCHET: i64 = 1;
-pub const DEFAULT_REPEAT: i64 = 1;
-pub const NEW_PATTERN_STEPS: i64 = 16;

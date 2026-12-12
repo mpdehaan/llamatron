@@ -10,14 +10,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
 use llamatron_synthesis::constants::spec::MATRIX;
 use llamatron_synthesis::synth::matrix;
 use llamatron_synthesis::synth::matrix::offered::{destination_names, source_names};
 use llamatron_synthesis::synth::matrix::settings::{MatrixRoute, Polarity};
-use llamatron_synthesis::synth::matrix::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
+use llamatron_synthesis::synth::matrix::{
+    AMOUNT, DESTINATION, MATRIX_SLOTS, POLARITY, SOURCE, VIA,
+};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
 use self::table::{matrix_columns, MatrixColumn};

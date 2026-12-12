@@ -16,9 +16,23 @@ use llamatron_strings::{errors, named, reprs, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
-use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 use crate::ValueError;
+
+/// The lowest octave a note is written in.
+pub const MIN_OCTAVE: i64 = 0;
+/// The highest octave a note is written in.
+pub const MAX_OCTAVE: i64 = 10;
+/// The octave a melodic note is entered in, until a set chooses another.
+pub const DEFAULT_OCTAVE: i64 = 5;
+/// The octave a drum note is entered in, until a set chooses another.
+pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
+/// The velocity a note plays at where nothing names one.
+pub const DEFAULT_VELOCITY: i64 = 127;
+/// The least a velocity is scaled to, as a percent.
+pub(crate) const MIN_VELOCITY_PERCENT: i64 = 0;
+/// The most a velocity is scaled to, as a percent.
+pub(crate) const MAX_VELOCITY_PERCENT: i64 = 200;
 
 /// A number as Python's repr writes it, for a message.
 pub(crate) fn number_value(number: &Number) -> TemplateValue {

@@ -21,8 +21,10 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
-use crate::schema::tables::limits::MAX_OCTAVE_RANGE;
 use crate::schema::validation::check_time_length;
+
+/// The most octaves an arpeggio climbs.
+const MAX_OCTAVE_RANGE: i64 = 4;
 
 pub const MSG_LABEL: &str = "Arpeggiator";
 pub const MSG_CAPTION_WORD: &str = "arpeggiator";

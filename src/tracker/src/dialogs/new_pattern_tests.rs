@@ -6,8 +6,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use llamatron_model::objects::pattern::MIN_SCALE_LENGTH;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::limits::MIN_SCALE_LENGTH;
 use llamatron_screen_reader::reader::{press, Screen};
 
 use crate::dialogs::new_pattern::NewPatternDialog;

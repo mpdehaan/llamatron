@@ -15,13 +15,13 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords,
 use llamatron_model::objects::choices::follow_action::FOLLOW_ACTION_NAMES;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use llamatron_model::objects::clip::settings::DEFAULT_REPEAT;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
-use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::shown;
 use llamatron_strings::utils::pairs::lookup;

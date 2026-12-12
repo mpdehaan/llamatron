@@ -6,8 +6,8 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_math::constants::units::PERCENT;
 use llamatron_model::objects::song;
-use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
@@ -53,7 +53,7 @@ fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them()
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(second));
     go_to(&mut tracker, &[synths::MSG_VOLUME_LABEL]);
     press(&mut tracker, &FieldKeys::LESS);
-    let stepped_down = MAX_PERCENT - 1;
+    let stepped_down = PERCENT - 1;
     let volume = stored_setting(&tracker, second_index, VOLUME);
     assert_eq!(volume.and_then(|volume| volume.as_i64()), Some(stepped_down));
     assert!(!Screen::of(&tracker).shows(MSG_DRIVE), "Clean has no Drive");

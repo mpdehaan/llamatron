@@ -19,9 +19,15 @@ use llamatron_strings::{errors, labels};
 use crate::file::constants::file_format::{DrawDirectionWords, DrawWords, StepDirectionWords};
 use crate::objects::choices::step_direction::StepDirection;
 use crate::objects::song::Draw;
-use crate::schema::tables::limits::{
-    MAX_DRAW_SLOTS, MAX_DRAW_VALUE, MIN_DRAW_SLOTS, MIN_DRAW_VALUE,
-};
+
+/// The lowest value a draw's slot holds.
+const MIN_DRAW_VALUE: i64 = -99;
+/// The highest value a draw's slot holds.
+const MAX_DRAW_VALUE: i64 = 99;
+/// The fewest slots a draw has.
+pub const MIN_DRAW_SLOTS: i64 = 1;
+/// The most slots a draw has.
+pub const MAX_DRAW_SLOTS: i64 = 64;
 
 /// The order a draw takes its slots in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

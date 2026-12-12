@@ -22,14 +22,13 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_synthesis::constants::file_format::{LfoWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
 use llamatron_synthesis::synth::matrix::offered::offered;
-use llamatron_synthesis::synth::matrix::Source;
+use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};

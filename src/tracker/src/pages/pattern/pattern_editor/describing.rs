@@ -11,7 +11,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_dot::StepDot;
 use llamatron_model::objects::{setlist, song};
-use llamatron_model::schema::tables::limits::{MAX_GATE, MIN_DEGREE};
+use llamatron_model::schema::tables::pattern_rows::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;

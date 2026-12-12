@@ -27,10 +27,13 @@ use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::octave_labels::{OctaveLabels, OCTAVE_LABELS_NAMES};
 use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
+use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::objects::row_choices::plain_choices;
-use crate::schema::tables::defaults;
-use crate::schema::tables::limits::{MAX_OCTAVE, MAX_STEP_SIZE, MIN_OCTAVE};
 use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
+use crate::values::note::{self, MAX_OCTAVE, MIN_OCTAVE};
+
+/// The step size a set plays where it chooses none.
+pub const DEFAULT_STEP_SIZE: &str = "1/16";
 
 /// The version of the program that wrote the file.
 pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(
@@ -57,19 +60,16 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     labels::MSG_STEP_SIZE_LABEL,
     StepLengthKind::at_most(MAX_STEP_SIZE),
 )
-.defaulting_to(defaults::DEFAULT_STEP_SIZE)
+.defaulting_to(DEFAULT_STEP_SIZE)
 .drawn(ControlKind::Chosen);
 /// The octave a melodic note is entered in.
-pub static DEFAULT_OCTAVE: Setting<WholeKind> = octave(
-    SetlistWords::DEFAULT_OCTAVE,
-    labels::MSG_DEFAULT_OCTAVE_LABEL,
-    defaults::DEFAULT_OCTAVE,
-);
+pub static DEFAULT_OCTAVE: Setting<WholeKind> =
+    octave(SetlistWords::DEFAULT_OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL, note::DEFAULT_OCTAVE);
 /// The octave a drum note is entered in.
 pub static DEFAULT_DRUM_OCTAVE: Setting<WholeKind> = octave(
     SetlistWords::DEFAULT_DRUM_OCTAVE,
     labels::MSG_DEFAULT_DRUM_OCTAVE_LABEL,
-    defaults::DEFAULT_DRUM_OCTAVE,
+    note::DEFAULT_DRUM_OCTAVE,
 );
 /// How the pages number octaves, by where middle C falls.
 pub static OCTAVE_LABELS: Setting<ChoiceKind<OctaveLabels>> = Setting::new(

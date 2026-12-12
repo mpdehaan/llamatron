@@ -7,8 +7,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist;
+use llamatron_model::objects::song::settings::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::objects::song::{self, Song};
-use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 
 use crate::error::Rendered;
 use crate::realizer::{SceneRepeat, SongRealizer};

@@ -8,10 +8,9 @@ mod reconfiguring;
 
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS};
 use llamatron_model::objects::setlist::uses::counted;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_strings::{errors, messages};
 
 pub(crate) use self::munging::munge;

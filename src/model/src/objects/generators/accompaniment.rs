@@ -34,13 +34,22 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
-use crate::schema::tables::limits::{
-    MAX_FRET, MAX_GUITAR_STRINGS, MAX_LOOSE_TIMING, MAX_STRUM_FADE, MAX_STRUM_SPREAD,
-    MIN_GUITAR_STRINGS,
-};
 use crate::schema::validation::{
     as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
 };
+
+/// The highest fret a capo or a hand position sits at.
+const MAX_FRET: i64 = 12;
+/// The most a strum fades across its strings, as a percent.
+const MAX_STRUM_FADE: i64 = 50;
+/// The most a strum's timing loosens, in milliseconds.
+const MAX_LOOSE_TIMING: i64 = 50;
+/// The longest a strum takes across its strings, in milliseconds.
+const MAX_STRUM_SPREAD: i64 = 60;
+/// The fewest strings a guitar chord is played on.
+const MIN_GUITAR_STRINGS: i64 = 3;
+/// The most strings a guitar chord is played on.
+const MAX_GUITAR_STRINGS: i64 = 6;
 
 pub const MSG_LABEL: &str = "Accompaniment";
 pub const MSG_CAPTION_WORD: &str = "accompaniment";

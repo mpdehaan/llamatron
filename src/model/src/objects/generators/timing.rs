@@ -20,13 +20,21 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
 };
-use crate::schema::tables::limits::{
-    MAX_SHORTEN, MAX_STEP_ROW, MAX_TIMING_AMOUNT, MIN_SHORTEN, MIN_STEP_ROW,
-};
 use crate::schema::validation::{
     as_value_of, check_number, check_time_length, number, refused_unless, time_length,
     BarsOrLength, KnownNames,
 };
+
+/// The first step a timing generator's step rows name.
+pub const MIN_STEP_ROW: i64 = 1;
+/// The last step a timing generator's step rows name.
+pub const MAX_STEP_ROW: i64 = 16;
+/// The most a timing generator rushes or drags a step, as a percent.
+const MAX_TIMING_AMOUNT: i64 = 50;
+/// The least of a note's length a timing generator leaves, as a percent.
+const MIN_SHORTEN: i64 = 10;
+/// The most of a note's length a timing generator leaves, as a percent.
+const MAX_SHORTEN: i64 = 95;
 
 pub const MSG_LABEL: &str = "Timing";
 pub const MSG_CAPTION_WORD: &str = "timing";

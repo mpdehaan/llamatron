@@ -9,7 +9,28 @@ use llamatron_music_theory::constants::scales;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format;
-use crate::schema::tables::{defaults, limits};
+use crate::values::note::{DEFAULT_VELOCITY, MAX_OCTAVE, MIN_OCTAVE};
+
+/// The least chance a step plays, as a percent.
+pub const MIN_PROBABILITY: i64 = 0;
+/// The most chance a step plays, as a percent.
+pub const MAX_PROBABILITY: i64 = 100;
+/// The chance a step plays where its row names none, as a percent.
+pub const DEFAULT_PROBABILITY: i64 = 100;
+/// The lowest scale degree a step names.
+pub const MIN_DEGREE: i64 = 1;
+/// The longest gate a step holds, in steps.
+pub const MAX_GATE: i64 = 4;
+/// The notes a step plays where its ratchet names none.
+pub const DEFAULT_RATCHET: i64 = 1;
+/// The most notes a ratchet plays in a step.
+const MAX_RATCHET: i64 = 16;
+/// The most semitones each note of a ratchet steps from the one before, either way.
+const MAX_RATCHET_OFFSET: i64 = 24;
+/// The inversions a chord step may name.
+pub static INVERSIONS: &[i64] = &[1, 2, 3];
+/// The highest number a statement's row names.
+pub const MAX_STATEMENT_NUMBER: i64 = 9999;
 
 /// A value written in a table, such as a row's default or one of its choices: text, a whole number, or a list of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -87,14 +108,14 @@ impl RowDescription {
 
 pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
-        lowest: Some(limits::MIN_DEGREE),
+        lowest: Some(MIN_DEGREE),
         ..RowDescription::plain(
             file_format::PatternRowWords::DEGREE,
             labels::MSG_DEGREE_PATTERN_ROW_LABEL,
         )
     },
     RowDescription {
-        most: Some(limits::MAX_GATE),
+        most: Some(MAX_GATE),
         ..RowDescription::plain(
             file_format::PatternRowWords::GATE,
             labels::MSG_GATE_PATTERN_ROW_LABEL,
@@ -121,8 +142,8 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         )
     },
     RowDescription {
-        lowest: Some(limits::MIN_OCTAVE),
-        highest: Some(limits::MAX_OCTAVE),
+        lowest: Some(MIN_OCTAVE),
+        highest: Some(MAX_OCTAVE),
         ..RowDescription::plain(
             file_format::PatternRowWords::OCTAVE,
             labels::MSG_OCTAVE_PATTERN_ROW_LABEL,
@@ -336,7 +357,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     RowDescription {
         lowest: Some(MIN_VELOCITY),
         highest: Some(MAX_VELOCITY),
-        default: Some(Plain::Whole(defaults::DEFAULT_VELOCITY)),
+        default: Some(Plain::Whole(DEFAULT_VELOCITY)),
         ..RowDescription::plain(
             file_format::PatternRowWords::VELOCITY,
             labels::MSG_VELOCITY_PATTERN_ROW_LABEL,
@@ -351,9 +372,9 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         )
     },
     RowDescription {
-        lowest: Some(limits::MIN_PROBABILITY),
-        highest: Some(limits::MAX_PROBABILITY),
-        default: Some(Plain::Whole(limits::MAX_PROBABILITY)),
+        lowest: Some(MIN_PROBABILITY),
+        highest: Some(MAX_PROBABILITY),
+        default: Some(Plain::Whole(DEFAULT_PROBABILITY)),
         ..RowDescription::plain(
             file_format::PatternRowWords::PROBABILITY,
             labels::MSG_PROBABILITY_PATTERN_ROW_LABEL,
@@ -377,8 +398,8 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
     },
     RowDescription {
         lowest: Some(1),
-        highest: Some(limits::MAX_RATCHET),
-        default: Some(Plain::Whole(defaults::DEFAULT_RATCHET)),
+        highest: Some(MAX_RATCHET),
+        default: Some(Plain::Whole(DEFAULT_RATCHET)),
         quiet: true,
         ..RowDescription::plain(
             file_format::PatternRowWords::RATCHET,
@@ -386,8 +407,8 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
         )
     },
     RowDescription {
-        lowest: Some(-limits::MAX_RATCHET_OFFSET),
-        highest: Some(limits::MAX_RATCHET_OFFSET),
+        lowest: Some(-MAX_RATCHET_OFFSET),
+        highest: Some(MAX_RATCHET_OFFSET),
         default: Some(Plain::Whole(0)),
         quiet: true,
         ..RowDescription::plain(

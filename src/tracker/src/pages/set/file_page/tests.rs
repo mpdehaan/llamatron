@@ -8,8 +8,8 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
 use llamatron_model::objects::choices::visualizer::Visualizer;
 use llamatron_model::objects::setlist;
-use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::objects::setlist::DEFAULT_STEP_SIZE;
+use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{go_right_to, go_to, press, Screen};
 
 use super::*;

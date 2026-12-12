@@ -16,7 +16,9 @@ use llamatron_strings::{errors, named};
 
 use crate::file::constants::file_format::{ChainWords, GrooveWords, ScaleWords};
 use crate::objects::named_settings::{groove_layout, scale_layout};
-pub use crate::objects::named_settings::{CELLS, CELL_LENGTH, KIND, ROOT};
+pub use crate::objects::named_settings::{
+    CELLS, CELL_LENGTH, KIND, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS, ROOT,
+};
 use crate::objects::rename::Rename;
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};

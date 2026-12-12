@@ -5,7 +5,7 @@
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use unicode_width::UnicodeWidthChar;
 
 use crate::constants::characters;

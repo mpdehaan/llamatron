@@ -13,8 +13,7 @@ use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
-use llamatron_model::schema::tables::limits::MIN_DEGREE;
-use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
 use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;

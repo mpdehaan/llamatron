@@ -10,8 +10,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_importers::import::{ImportResult, MidiImport};
 use llamatron_importers::import_choices::{ImportChoices, LONGEST_PATTERN, SONG_NAME};
 use llamatron_importers::writing::default_scale_name;
-use llamatron_model::objects::naming::copy_name;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::{copy_name, MAX_NAME_LENGTH};
 use llamatron_strings::text::importing;
 
 use crate::dialogs::imported::ImportedDialog;

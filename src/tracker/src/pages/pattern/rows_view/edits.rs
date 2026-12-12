@@ -9,8 +9,8 @@ use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, CHORD_SYMBOLS, GATE_LENGTH_CHOICES,
 };
-use llamatron_model::schema::tables::limits::{MAX_GATE, MAX_OCTAVE, MIN_DEGREE};
-use llamatron_model::schema::tables::pattern_rows::{plain_data, row_label};
+use llamatron_model::schema::tables::pattern_rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
+use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, messages};
 
 use super::keys::{RowCell, RowKeyPress};

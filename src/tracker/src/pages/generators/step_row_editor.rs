@@ -5,8 +5,9 @@
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::timing;
-use llamatron_model::objects::generators::timing::{part_steps, set_part_steps, TimingPart};
-use llamatron_model::schema::tables::limits::{MAX_STEP_ROW, MIN_STEP_ROW};
+use llamatron_model::objects::generators::timing::{
+    part_steps, set_part_steps, TimingPart, MAX_STEP_ROW, MIN_STEP_ROW,
+};
 
 use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;

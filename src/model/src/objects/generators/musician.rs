@@ -33,8 +33,12 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
 };
-use crate::schema::tables::limits::{MAX_LOOSENESS, MAX_LOUDNESS};
 use crate::schema::validation::check_settings_map;
+
+/// The loosest a musician plays.
+const MAX_LOOSENESS: i64 = 3;
+/// The most a musician plays louder or softer.
+pub const MAX_LOUDNESS: i64 = 3;
 
 pub const MSG_LABEL: &str = "Musician";
 pub const MSG_CAPTION_WORD: &str = "musician";

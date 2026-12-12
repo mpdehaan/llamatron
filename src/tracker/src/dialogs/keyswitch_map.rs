@@ -9,7 +9,7 @@ use std::rc::Rc;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::objects::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 

@@ -7,7 +7,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PROGRESSION_CHORDS;
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::schema::tables::limits::MAX_PROGRESSION_INVERSION;
+use llamatron_model::objects::generators::chords::MAX_PROGRESSION_INVERSION;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 

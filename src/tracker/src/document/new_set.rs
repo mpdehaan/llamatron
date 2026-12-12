@@ -10,15 +10,15 @@ use llamatron_model::file::constants::file_format::{
     SetlistWords, SongWords, TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
+use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
+use llamatron_model::values::note::{self, DEFAULT_OCTAVE};
 use llamatron_strings::names;
 
 use crate::prelude::*;
 
-const DEFAULT_DRUM_OCTAVE: i128 =
-    llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
+const DEFAULT_DRUM_OCTAVE: i128 = note::DEFAULT_DRUM_OCTAVE as i128;
 const ROOT: &str = "C";
 const STEPS: usize = 16;
 const STEPS_PER_BEAT: usize = 4;

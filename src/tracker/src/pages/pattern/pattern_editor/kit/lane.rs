@@ -6,8 +6,7 @@
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::kit_hits::KitHit;
-use llamatron_model::schema::tables::limits::{MAX_PROBABILITY, MIN_PROBABILITY};
-use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_PROBABILITY, MIN_PROBABILITY};
 use llamatron_strings::{messages, shown};
 
 use crate::prelude::*;

@@ -32,12 +32,17 @@ use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::schema::tables::defaults::DEFAULT_TEMPO;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
-use crate::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use crate::schema::validation::{
     as_value_of, check_number, refused_unless, Blank, KnownNames, Lookup,
 };
+
+/// The slowest a song plays, in beats a minute.
+pub const MIN_TEMPO: i64 = 20;
+/// The fastest a song plays, in beats a minute.
+pub const MAX_TEMPO: i64 = 999;
+/// The tempo a song plays at where it names none, in beats a minute.
+pub const DEFAULT_TEMPO: i64 = 120;
 
 /// Where a song stands: its set.
 pub struct SongContext<'a> {

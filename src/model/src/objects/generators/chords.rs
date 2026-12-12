@@ -33,12 +33,20 @@ use crate::objects::generators::{
     RESTART,
 };
 use crate::objects::track::settings::octave;
-use crate::schema::tables::limits::{
-    MAX_OCTAVE, MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_OCTAVE, MIN_PROGRESSION_CHORDS,
-    MIN_PROGRESSION_DEGREE,
-};
 use crate::schema::tables::pattern_rows::{plain_data, Plain};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
+use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
+
+/// The fewest chords a progression has.
+pub const MIN_PROGRESSION_CHORDS: i64 = 1;
+/// The most chords a progression has.
+pub const MAX_PROGRESSION_CHORDS: i64 = 32;
+/// The lowest scale degree a progression's chord stands on.
+pub const MIN_PROGRESSION_DEGREE: i64 = 1;
+/// The highest scale degree a progression's chord stands on.
+pub const MAX_PROGRESSION_DEGREE: i64 = 7;
+/// The highest inversion a progression's chord is played in.
+pub const MAX_PROGRESSION_INVERSION: i64 = 2;
 
 pub const MSG_LABEL: &str = "Chords";
 pub const MSG_CAPTION_WORD: &str = "chords";

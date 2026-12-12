@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks for a name, and refuses one that is empty or already used.
 
-use llamatron_model::objects::naming::is_taken;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::{is_taken, MAX_NAME_LENGTH};
 use llamatron_strings::errors;
 
 use crate::dialogs::PromptDialog;

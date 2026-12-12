@@ -17,8 +17,8 @@ use llamatron_model::objects::choices::ramp::RampSettings;
 use llamatron_model::objects::choices::shape::ShapeThen;
 use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
 use llamatron_model::schema::validation::BarsOrLength;
+use llamatron_model::values::note::DEFAULT_VELOCITY;
 
 use crate::sound::{NoteSound, Playable};
 use crate::units::{HALVES, QUARTERS_A_WHOLE_NOTE, UNCHANGED_PERCENT};

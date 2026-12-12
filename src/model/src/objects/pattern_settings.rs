@@ -20,9 +20,15 @@ use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::pattern::Pattern;
 use crate::objects::track_type::TRACK_TYPE;
-use crate::schema::tables::limits::{MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH};
 use crate::schema::validation::{time_signature, KnownNames};
 use crate::values::time_signature::TimeSignature;
+
+/// The fewest notes a pattern's scale has.
+pub const MIN_SCALE_LENGTH: i64 = 5;
+/// The most notes a pattern's scale has.
+pub const MAX_SCALE_LENGTH: i64 = 12;
+/// The longest a step is, in whole notes.
+pub const MAX_STEP_SIZE: i64 = 4;
 
 /// How long each step is; the set's step size plays where it is left out.
 pub static STEP_SIZE: Setting<StepLengthKind> = Setting::optional(

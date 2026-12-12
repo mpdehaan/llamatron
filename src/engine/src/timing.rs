@@ -8,7 +8,6 @@
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, MAX_VELOCITY};
 use llamatron_model::objects::choices::guitar::StrumDirection;
-use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -18,6 +17,9 @@ use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
 use crate::sound::{NoteSound, Playable, ScaleNote};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
+
+/// The velocity a keyswitch's note is sent at.
+const KEYSWITCH_VELOCITY: i64 = 100;
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;

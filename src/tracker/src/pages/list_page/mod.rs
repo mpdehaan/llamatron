@@ -11,8 +11,8 @@ mod tests;
 
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::constants::problem_keys;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::messages;
 
 pub(crate) use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Songs page.
 
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::errors;
 

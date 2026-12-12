@@ -17,7 +17,7 @@ use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
     ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
 };
-use llamatron_model::schema::tables::limits::{MAX_GM_SOUND, MIN_GM_SOUND};
+use llamatron_model::objects::instrument_settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 use llamatron_strings::{labels, synths};
 
 use crate::band::{Job, MemberType};

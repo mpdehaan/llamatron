@@ -15,7 +15,8 @@ use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
 use llamatron_model::objects::track;
-use llamatron_model::schema::tables::limits::{CC_LANES, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::objects::track::settings::CC_LANES;
+use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
