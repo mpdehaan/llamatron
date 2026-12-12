@@ -9,6 +9,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 ## Now: the song wizard
 
 - OTH-115 A silent sound output for tests, first, before all other work, the settings refactoring's included.
+- UX-74 The window reads the objects' layouts, first after the settings refactoring and the window spike are both
+  merged into main, before any other window work.
 - OTH-111 Crates that earn their keep: its development tools as two programs with modes first, before the rest of
   OTH-109.
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
