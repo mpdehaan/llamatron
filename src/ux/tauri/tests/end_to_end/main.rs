@@ -1,19 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page's tests, through its test door. Most run the built page headless, with no window, in Playwright's WebKit
-//! (`src/ux/tauri/web/headless_page.mjs`), its calls answered by the program's own calls on Tauri's test runtime:
-//! `make -f Makefile.dev test-page`. Those that need the real window open it, so they are ignored and run only by
-//! `make -f Makefile.dev test-window`, never in the check.
+//! The page's tests, through its test door. One, the tour (`tour.rs`), runs the built page headless, with no window,
+//! in Playwright's WebKit (`src/ux/tauri/web/headless_page.mjs`), started once, its calls answered by the program's
+//! own calls on Tauri's test runtime: `make -f Makefile.dev test-page`. Those that need the real window open it, so
+//! they are ignored and run only by `make -f Makefile.dev test-window`, never in the check.
 
 #[path = "../common/mod.rs"]
 mod common;
 
+// The tour and its parts are test code, whose checks may panic as a test's do.
+#[cfg(test)]
 mod arrange;
 mod constants;
+#[cfg(test)]
 mod details;
+#[cfg(test)]
 mod lists;
+#[cfg(test)]
 mod menus;
+#[cfg(test)]
+mod tour;
+#[cfg(test)]
 mod window;
 
 use std::fmt;
@@ -25,11 +33,12 @@ use llamatron_ux::actions::menus::SystemItem;
 use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::window::UxWindow;
+use llamatron_ux_tauri::session_thread::SessionThread;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::test::MockRuntime;
-use tauri::{App, WebviewWindow};
+use tauri::{App, Manager, WebviewWindow};
 
 use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, NODE};
 
@@ -44,34 +53,29 @@ pub fn from_crate(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-/// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): report each region's
-/// box; press keys in turn, each press timed to the frame that shows its change; click the thing on the glass with
-/// these words; drag a field's gauge to a share of its width; say which layout rules the glass breaks; report the tab
-/// box's size and each field's place; say what the cursor is on; list the tabs drawn without an icon; scroll Arrange's
-/// grid to its far corner; click a scroll arrow of the tab box a number of times; report every name on the glass;
-/// say how the page area is covered; click the button that says a hint under the pointer; type into the sidebar's
-/// filter box; select the filter box's text and say it; raise a system's Edit item as the web engine does, by its
-/// clipboard event, in the filter box or on the page; say what the subwindow shows; click the tabs' after-chevron a
-/// number of times and say which ends have more; click the back icon; click a chevron of each row of columns a number of
-/// times (before, where the number is less than nothing) and say which columns show whole; list the buttons and icons
-/// outside the glass that say nothing under the pointer; double-click a named thing and say every word on the glass;
-/// say the sidebar's heading and rows; say every word on the glass, the tab chosen, the view's name and whether the
-/// cursor in the tab box lies inside it; click where
-/// nothing is to be clicked, on the sidebar's heading or the glass's caption, and say what the cursor is on; say the
-/// key legend's box, the titles of its keys shown, its lines' cells' left edges and the keys cut; say the top bar's
-/// things from left to right with their boxes; on the
-/// headless page alone, save a picture of the page at a path, and make the page as tall as given in pixels; and, in
-/// the real window alone, a step the door does itself: choose a system's Edit item, its action sent to the web view.
+/// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
+/// stop of the tour checks (`tour::StopReport`); press keys in turn, each press timed to the frame that shows its
+/// change; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
+/// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
+/// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
+/// under the pointer; type into the sidebar's filter box; select the filter box's text and say it; raise a system's
+/// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say what the subwindow
+/// shows; click the tabs' after-chevron a number of times and say which ends have more; click the back icon and say how
+/// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is
+/// less than nothing) and say which columns show whole; double-click a named thing and say what the glass shows; say
+/// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
+/// caption, and say what the cursor is on; on the headless page alone, save a picture of the page at a path, and make
+/// the page as tall as given in pixels; and, in the real window alone, a step the door does itself: choose a system's
+/// Edit item, its action sent to the web view.
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
 pub enum DoorStep {
+    Stop,
     Back,
     Columns { chevrons: i32 },
-    Untitled,
     Open { text: String },
     Sidebar,
-    Shown,
     Button { hint: String },
     TypeFilter { text: String },
     FilterBox,
@@ -81,21 +85,16 @@ pub enum DoorStep {
     TabEnds { chevrons: u32 },
     Picture { path: PathBuf },
     Height { height: u32 },
-    Regions,
     Press { keys: Vec<String>, count: u32 },
     Click { text: String },
+    ClickRow { text: String },
     Drag { label: String, to: f64, moves: u32 },
-    Layout,
     Boxes,
     Cursor,
-    TabsWithoutIcon,
     ScrollGrid,
     ScrollArrow { down: bool, count: u32 },
     Names,
-    Covering,
     ClickBlank { in_sidebar: bool },
-    Legend,
-    TopBar,
 }
 
 /// What the subwindow shows: its title, and its rows' words.
@@ -181,15 +180,22 @@ pub struct PageDoor {
 impl PageDoor {
     /// The built page run headless on Arrange.
     pub fn headless() -> PageDoor {
-        PageDoor::headless_on(None)
-    }
-
-    /// The built page run headless on a sample, as the window's command line opens it.
-    pub fn headless_on(sample: Option<SampleStart>) -> PageDoor {
         let mut command = Command::new(NODE);
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
-        PageDoor::start(command, Some(common::program(UxWindow::on_sample(sample))))
+        PageDoor::start(command, Some(common::program(UxWindow::on_sample(None))))
+    }
+
+    /// What `read` reads of the window the headless page's calls reach, as it stands now.
+    pub fn read_window<T: Send + 'static>(
+        &self,
+        read: impl FnOnce(&mut UxWindow) -> T + Send + 'static,
+    ) -> T {
+        let (app, _window) = self
+            .calls
+            .as_ref()
+            .expect("only the headless page's window is reached through the door");
+        app.state::<SessionThread>().run(read).expect("the window answers")
     }
 
     /// The program started on Arrange, its window open.

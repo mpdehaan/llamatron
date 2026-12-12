@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The layout rules, each a few lines that read the real boxes of what the person sees and say what breaks it; the test
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
-// every page, is held by comparing the boxes the door's `Regions` gives from page to page; rule 5, that nothing moves
+// every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
 import { SCROLL_AREA } from '../widgets/scrolling';
 

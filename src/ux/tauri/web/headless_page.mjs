@@ -28,6 +28,9 @@ const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
 const HEIGHT = 'Height';
 const SAVED = 'saved';
+/** How long a glass slides in or out on the headless page: no step looks at a slide halfway, and each waits for the
+ * slides to end, so they end at once; the real window keeps the page's own time. */
+const SLIDE_TIME = '1ms';
 
 const [dist] = process.argv.slice(2);
 const browser = await webkit.launch({ headless: true });
@@ -39,6 +42,8 @@ const waiting = [];
 /** Settled once the page has its first description, before which no step is given. */
 let markDescribed;
 const described = new Promise((resolve) => (markDescribed = resolve));
+/** Settled once the first description is drawn. */
+const drawn = described.then(() => page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame))));
 await page.exposeFunction('llamatronCall', async (cmd, args) => {
   if (cmd === DOOR_ANSWER) {
     process.stdout.write(`${ANSWER_MARK}${args.text}\n`);
@@ -78,11 +83,14 @@ await page.route(`${ORIGIN}/**`, (route) => {
 /** A step given to the page's door once the page has drawn its first description; a picture taken, or the page's
  * height changed, here. */
 async function step(line) {
-  await described;
-  await page.evaluate(() => new Promise((frame) => requestAnimationFrame(frame)));
+  await drawn;
   const { step: name, path, height } = JSON.parse(line);
   if (name === PICTURE) await page.screenshot({ path });
-  else if (name === HEIGHT) await page.setViewportSize({ width: VIEWPORT.width, height });
+  else if (name === HEIGHT) {
+    await page.setViewportSize({ width: VIEWPORT.width, height });
+    // The page measures its new size in the next frame's rendering, before which no step reads it.
+    await page.evaluate(() => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))));
+  }
   else {
     // Given, never awaited: the step answers through the door, and the test may end the page once it has.
     await page.evaluate(([event, payload]) => void window.llamatronDoor({ event, id: 0, payload }), [DOOR_EVENT, line]);
@@ -98,3 +106,4 @@ lines.on('line', (line) => {
 });
 lines.on('close', () => void browser.close());
 await page.goto(`${ORIGIN}/`);
+await page.addStyleTag({ content: `:root { --slide-time: ${SLIDE_TIME}; }` });

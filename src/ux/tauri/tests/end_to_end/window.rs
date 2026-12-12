@@ -1,25 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window as a whole, walked over every sample its command line opens, on the headless page: it shows its
-//! regions, the key legend among them, each in the same place on every page; the legend shows the page's own keys,
-//! whole, on two lines at most in columns; the top bar's clock stands farthest right, Preview pattern shows only where
-//! it applies and nothing else in the bar moves; the layout rules hold, each page's picture saved for a person to look
-//! at; every tab shows its icon. Measured only when asked, in the real window: a key's answer is painted inside the
-//! budget.
+//! The window as a whole, held at every stop of the tour: it shows its regions, the key legend among them, each in the
+//! same place as on Arrange; the legend shows the window's own keys, whole, on two lines at most in columns; the top
+//! bar's clock stands farthest right, Preview pattern shows only where it applies and nothing else in the bar moves;
+//! the layout rules hold; every tab shows its icon; every button and icon outside the glass says what it does under the
+//! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
+//! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
+//! answer is painted inside the budget.
 
-use std::fs;
-
-use llamatron_ux::actions::{standing, ActionId, ActionStanding};
-use llamatron_ux::description::legend::KeyLegend;
-use llamatron_ux::sample_pages::page_sample::PageFile;
+use llamatron_ux::actions::ActionStanding;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
-use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
-use llamatron_ux::window::UxWindow;
 use serde::Deserialize;
 
-use crate::constants::{CLOCK, PICTURES, PICTURE_EXTENSION};
-use crate::{from_crate, DoorStep, PageBox, PageDoor, PressTimes};
+use crate::constants::CLOCK;
+use crate::{DoorStep, PageBox, PageDoor, PressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
 const PRESSES: u32 = 200;
@@ -27,9 +22,32 @@ const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// The most llamatron's own work for a key may take, from the key to its description applied, in 95 of 100 presses
 /// (answer 1058), in milliseconds.
 const OWN_WORK_MOST: f64 = 8.0;
+/// The most lines the legend shows (the user, 2026-12-11).
+const LEGEND_LINES: usize = 2;
+/// The things whose place may change from stop to stop: Preview pattern, shown only where a pattern can be
+/// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
+const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
+
+/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the key legend, the top
+/// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
+/// glass shows, the titles of its sides and tabs, and the label of its first choice field.
+#[derive(Deserialize, Debug)]
+pub(crate) struct StopReport {
+    regions: RegionBoxes,
+    layout: Vec<String>,
+    legend: ShownLegend,
+    top_bar: Vec<TopBarThing>,
+    tabs_without_icon: Vec<String>,
+    untitled: Vec<String>,
+    pub(crate) covering: Covering,
+    pub(crate) shown: Shown,
+    pub(crate) sides: Vec<String>,
+    pub(crate) tabs: Vec<String>,
+    pub(crate) choice: Option<String>,
+}
 
 /// The regions' boxes and the glass the person sees, none where one is not on the page.
-#[derive(Deserialize, Debug, PartialEq)]
+#[derive(Deserialize, Debug, PartialEq, Clone)]
 struct RegionBoxes {
     top_bar: Option<PageBox>,
     sidebar: Option<PageBox>,
@@ -38,60 +56,6 @@ struct RegionBoxes {
     info_bar: Option<PageBox>,
     legend: Option<PageBox>,
     glass: Option<PageBox>,
-}
-
-/// Every sample the window opens on that is a page of the program; the stress table is the speed test's alone and
-/// is made to run past the glass.
-fn pages() -> impl Iterator<Item = SampleStart> {
-    SampleStart::all().filter(|sample| *sample != SampleStart::StressTable)
-}
-
-/// Each page opened in turn on the headless page, with what a check of it found wrong.
-fn walk_pages(check: impl Fn(&mut PageDoor, &SampleStart) -> Vec<String>) -> Vec<String> {
-    let problems = pages().flat_map(|sample| {
-        let mut door = PageDoor::headless_on(Some(sample.clone()));
-        check(&mut door, &sample)
-            .into_iter()
-            .map(move |problem| format!("{}: {problem}", sample.name()))
-    });
-    problems.collect()
-}
-
-#[test]
-fn every_page_shows_the_regions_and_the_glass_in_the_same_places() {
-    let mut boxes = pages().map(|sample| {
-        let regions: RegionBoxes =
-            PageDoor::headless_on(Some(sample.clone())).ask(&DoorStep::Regions);
-        (sample.name().to_string(), regions)
-    });
-    let (first, shown) = boxes.next().expect("there are samples");
-    let regions = [
-        shown.top_bar,
-        shown.sidebar,
-        shown.page,
-        shown.stripe,
-        shown.info_bar,
-        shown.legend,
-        shown.glass,
-    ];
-    let is_each_shown = regions.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
-    assert!(is_each_shown, "{first}: {shown:?}");
-    for (sample, other) in boxes {
-        assert_eq!(other, shown, "{sample} beside {first}");
-    }
-}
-
-#[test]
-fn every_page_keeps_the_layout_rules() {
-    let pictures = from_crate(PICTURES);
-    fs::create_dir_all(&pictures).expect("the pictures' folder is made");
-    let broken = walk_pages(|door, sample| {
-        let broken = door.ask(&DoorStep::Layout);
-        let path = pictures.join(sample.name()).with_extension(PICTURE_EXTENSION);
-        let _: String = door.ask(&DoorStep::Picture { path });
-        broken
-    });
-    assert!(broken.is_empty(), "{broken:#?}");
 }
 
 /// The key legend at the glass's foot: the titles of the keys shown, the left edges of each line's cells, and the
@@ -103,55 +67,115 @@ struct ShownLegend {
     cut: Vec<String>,
 }
 
-/// The most lines the legend shows (the user, 2026-12-11).
-const LEGEND_LINES: usize = 2;
-
-/// The legend's place, the same on every page, is held with the regions'.
-#[test]
-fn every_page_shows_its_own_keys_whole_in_the_legend_on_two_lines_at_most_their_cells_in_columns() {
-    let broken = walk_pages(|door, sample| {
-        let shown: ShownLegend = door.ask(&DoorStep::Legend);
-        let window = UxWindow::on_sample(Some(sample.clone()));
-        let titles: Vec<String> =
-            KeyLegend::of(&window).keys.into_iter().map(|key| key.title).collect();
-        let mut problems: Vec<String> =
-            shown.cut.iter().map(|title| format!("{title} is cut")).collect();
-        let is_first_ones = titles.starts_with(&shown.titles);
-        if !is_first_ones || (shown.titles.is_empty() && !titles.is_empty()) {
-            problems.push(format!("the legend shows {:?} of {titles:?}", shown.titles));
-        }
-        if shown.lines.len() > LEGEND_LINES {
-            problems.push(format!("the legend shows {} lines", shown.lines.len()));
-        }
-        let first_line = shown.lines.first().cloned().unwrap_or_default();
-        let in_columns = shown.lines.iter().all(|line| first_line.starts_with(line));
-        if !in_columns {
-            problems.push(format!("the legend's cells stand out of columns: {:?}", shown.lines));
-        }
-        problems
-    });
-    assert!(broken.is_empty(), "{broken:#?}");
-}
-
 /// One thing of the top bar, by its name (a button's action, or what it is), and its box.
-#[derive(Deserialize, Debug, PartialEq)]
+#[derive(Deserialize, Debug, PartialEq, Clone)]
 struct TopBarThing {
     name: String,
     #[serde(rename = "box")]
     box_: PageBox,
 }
 
-/// The things whose place may change from page to page: Preview pattern, shown only where a pattern can be
-/// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
-const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
-
-/// The top bar's things, each its box by its name.
-fn top_bar(door: &mut PageDoor) -> Vec<TopBarThing> {
-    door.ask(&DoorStep::TopBar)
+/// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
+/// and cells show, the stripe's color, the caption first on the glass, and the back arrow's words, empty where none
+/// stands.
+#[derive(Deserialize, Debug)]
+pub(crate) struct Covering {
+    is_inside: bool,
+    scrolled: f64,
+    arrange_shown: u32,
+    stripe: String,
+    pub(crate) caption: String,
+    pub(crate) back: String,
 }
 
-/// What is wrong with a top bar beside the first page's: Preview pattern shown where it cannot apply or missing where
-/// it can, the clock not farthest right, and anything else moved.
+/// Every word on the glass, the tab chosen, the name of the view the page is in, whether the cursor's row and the
+/// first line it opens lie inside the tab box, and whether the view's switch stands clear above the tab box.
+#[derive(Deserialize, Debug)]
+pub(crate) struct Shown {
+    pub(crate) is_cursor_seen: bool,
+    pub(crate) text: String,
+    pub(crate) chosen: Option<String>,
+    pub(crate) view: Option<String>,
+    pub(crate) is_switch_clear: bool,
+}
+
+/// What every stop is held against: the regions and the top bar of the first stop, on Arrange.
+pub(crate) struct Baseline {
+    regions: RegionBoxes,
+    top_bar: Vec<TopBarThing>,
+}
+
+/// What the window itself says a stop should show: the titles of the keys of its legend, and where Preview pattern
+/// stands.
+pub(crate) struct WindowFacts {
+    pub(crate) legend: Vec<String>,
+    pub(crate) preview: ActionStanding,
+}
+
+impl Baseline {
+    /// The first stop as the baseline, with what is wrong with it: a region not shown.
+    pub(crate) fn of(first: &StopReport) -> (Baseline, Vec<String>) {
+        let regions = &first.regions;
+        let each = [
+            regions.top_bar,
+            regions.sidebar,
+            regions.page,
+            regions.stripe,
+            regions.info_bar,
+            regions.legend,
+            regions.glass,
+        ];
+        let is_each_shown = each.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
+        let problems = if is_each_shown {
+            Vec::new()
+        } else {
+            vec![format!("a region is not shown: {regions:?}")]
+        };
+        (Baseline { regions: regions.clone(), top_bar: first.top_bar.clone() }, problems)
+    }
+}
+
+/// What is wrong at a stop, by every rule of the window as a whole.
+pub(crate) fn stop_problems(
+    report: &StopReport,
+    baseline: &Baseline,
+    facts: &WindowFacts,
+) -> Vec<String> {
+    let mut problems = report.layout.clone();
+    if report.regions != baseline.regions {
+        problems.push(format!("the regions moved: {:?}", report.regions));
+    }
+    problems.extend(legend_problems(&report.legend, &facts.legend));
+    problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));
+    problems
+        .extend(report.tabs_without_icon.iter().map(|tab| format!("the tab {tab} has no icon")));
+    problems
+        .extend(report.untitled.iter().map(|thing| format!("{thing} is silent under the pointer")));
+    problems.extend(covering_problems(&report.covering));
+    problems
+}
+
+/// What is wrong with the legend: a key cut, keys other than the window's own first ones, more than two lines, cells
+/// out of columns.
+fn legend_problems(shown: &ShownLegend, titles: &[String]) -> Vec<String> {
+    let mut problems: Vec<String> =
+        shown.cut.iter().map(|title| format!("{title} is cut")).collect();
+    let is_first_ones = titles.starts_with(&shown.titles);
+    if !is_first_ones || (shown.titles.is_empty() && !titles.is_empty()) {
+        problems.push(format!("the legend shows {:?} of {titles:?}", shown.titles));
+    }
+    if shown.lines.len() > LEGEND_LINES {
+        problems.push(format!("the legend shows {} lines", shown.lines.len()));
+    }
+    let first_line = shown.lines.first().cloned().unwrap_or_default();
+    if !shown.lines.iter().all(|line| first_line.starts_with(line)) {
+        problems.push(format!("the legend's cells stand out of columns: {:?}", shown.lines));
+    }
+    problems
+}
+
+/// What is wrong with a top bar beside Arrange's: Preview pattern shown where it cannot apply or missing where it can,
+/// the clock not farthest right, and anything else moved.
 fn top_bar_problems(
     things: &[TopBarThing],
     first: &[TopBarThing],
@@ -184,33 +208,23 @@ fn top_bar_problems(
     problems
 }
 
-#[test]
-fn the_top_bars_clock_stands_farthest_right_preview_pattern_shows_only_where_it_applies_and_nothing_else_moves(
-) {
-    let first = top_bar(&mut PageDoor::headless());
-    let mut broken = walk_pages(|door, sample| {
-        let window = UxWindow::on_sample(Some(sample.clone()));
-        top_bar_problems(&top_bar(door), &first, standing(&window, ActionId::PreviewPattern))
-    });
-    let mut door = PageDoor::headless_on(Some(SampleStart::Page(SAMPLE_TRACK_PAGE.into())));
-    let page = PageFile::read(SAMPLE_TRACK_PAGE).expect("the track's page is made");
-    let side = page.tabs.first().and_then(|tab| tab.sides.get(1)).expect("a track has two sides");
-    let _: serde_json::Value = door.ask(&DoorStep::Click { text: side.title.clone() });
-    broken.extend(top_bar_problems(&top_bar(&mut door), &first, ActionStanding::Applies));
-    assert!(broken.is_empty(), "{broken:#?}");
-}
-
-#[test]
-fn every_tab_shows_its_icon_before_its_name() {
-    let broken = walk_pages(|door, _| door.ask(&DoorStep::TabsWithoutIcon));
-    assert!(broken.is_empty(), "tabs without an icon: {broken:#?}");
-}
-
-#[test]
-fn every_button_and_icon_outside_the_glass_says_what_it_does_under_the_pointer_and_shows_its_word()
-{
-    let broken = walk_pages(|door, _| door.ask(&DoorStep::Untitled));
-    assert!(broken.is_empty(), "silent under the pointer: {broken:#?}");
+/// What is wrong with how the page area is covered: a details page not whole inside it, scrolled, showing part of
+/// Arrange or missing its stripe, caption or back arrow; Arrange not whole in place.
+fn covering_problems(covering: &Covering) -> Vec<String> {
+    let is_scrolled = covering.scrolled.abs() > f64::EPSILON;
+    let is_page = !covering.back.is_empty();
+    let problems = [
+        (!covering.is_inside, "the glass is not whole inside the page area"),
+        (is_scrolled, "the page area or its glass is scrolled"),
+        (is_page && covering.arrange_shown > 0, "part of Arrange shows on the page"),
+        (is_page && covering.stripe.is_empty(), "the page shows no stripe"),
+        (
+            is_page && covering.caption.is_empty(),
+            "the page's glass does not first name what it edits",
+        ),
+    ];
+    let found = problems.into_iter().filter(|(is_wrong, _)| *is_wrong);
+    found.map(|(_, problem)| format!("{problem}: {covering:?}")).collect()
 }
 
 /// Presses timed against the budget: the whole on the first frame in 95 of 100, llamatron's own work under 8 ms.

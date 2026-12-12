@@ -11,18 +11,16 @@ import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rul
 
 type DoorStep =
   | { step: 'Ready' }
-  | { step: 'Regions' }
+  | { step: 'Stop' }
   | { step: 'Press'; keys: string[]; count: number }
   | { step: 'Click'; text: string }
+  | { step: 'ClickRow'; text: string }
   | { step: 'Drag'; label: string; to: number; moves: number }
-  | { step: 'Layout' }
   | { step: 'Boxes' }
   | { step: 'Cursor' }
-  | { step: 'TabsWithoutIcon' }
   | { step: 'ScrollGrid' }
   | { step: 'ScrollArrow'; down: boolean; count: number }
   | { step: 'Names' }
-  | { step: 'Covering' }
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
@@ -31,13 +29,9 @@ type DoorStep =
   | { step: 'SystemItem'; event: string; in_box: boolean }
   | { step: 'Back' }
   | { step: 'Columns'; chevrons: number }
-  | { step: 'Untitled' }
   | { step: 'Open'; text: string }
   | { step: 'Sidebar' }
-  | { step: 'Shown' }
-  | { step: 'ClickBlank'; in_sidebar: boolean }
-  | { step: 'Legend' }
-  | { step: 'TopBar' };
+  | { step: 'ClickBlank'; in_sidebar: boolean };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -135,9 +129,9 @@ function clickOn(element: Element): void {
   pointer('pointerup', element, box.left + box.width / 2, box.top + box.height / 2);
 }
 
-/** A click on the named thing, answered and painted. */
-async function click(text: string): Promise<object> {
-  const element = named(text);
+/** A click on the named thing, on the glass first or in the sidebar first, answered and painted. */
+async function click(text: string, first: 'glass' | 'sidebar' = 'glass'): Promise<object> {
+  const element = named(text, first);
   if (!element) return { error: `nothing on the glass is named ${text}` };
   clickOn(element);
   await lastAnswer;
@@ -511,38 +505,58 @@ async function press(keys: string[], count: number): Promise<object> {
   return { count, own_work: spread(ownWork), whole: spread(whole), painted_first: paintedFirst, unchanged };
 }
 
+/** The titles of the glass's sides or tabs, in their row's order. */
+function tabTitles(kind: 'sides' | 'tabs'): string[] {
+  const titles = shownGlass()?.querySelectorAll(`.${kind} .tab .tab-title`) ?? [];
+  return [...titles].map((title) => title.textContent ?? '');
+}
+
+/** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
+ * key legend, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
+ * covered, what the glass shows, the titles of its sides and tabs, and the label of its first choice field. */
+function stop(): object {
+  const choice = [...(shownGlass()?.querySelectorAll('.field') ?? [])].find((field) => field.querySelector('.picker-mark'));
+  return {
+    regions: regions(),
+    layout: brokenRules(),
+    legend: legend(),
+    top_bar: topBar(),
+    tabs_without_icon: tabsWithoutIcon(),
+    untitled: untitled(),
+    covering: covering(),
+    shown: shown(),
+    sides: tabTitles('sides'),
+    tabs: tabTitles('tabs'),
+    choice: choice?.querySelector('.label')?.textContent ?? null,
+  };
+}
+
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
   if (step.step !== 'Press') await settled();
   switch (step.step) {
     case 'Ready':
       return 'ready';
-    case 'Regions':
-      return JSON.stringify(regions());
-    case 'TopBar':
-      return JSON.stringify(topBar());
+    case 'Stop':
+      return JSON.stringify(stop());
     case 'Press':
       return JSON.stringify(await press(step.keys, step.count));
     case 'Click':
       return JSON.stringify(await click(step.text));
+    case 'ClickRow':
+      return JSON.stringify(await click(step.text, 'sidebar'));
     case 'Drag':
       return JSON.stringify(await drag(step.label, step.to, step.moves));
-    case 'Layout':
-      return JSON.stringify(brokenRules());
     case 'Boxes':
       return JSON.stringify(fieldBoxes());
     case 'Cursor':
       return JSON.stringify(cursor());
-    case 'TabsWithoutIcon':
-      return JSON.stringify(tabsWithoutIcon());
     case 'ScrollGrid':
       return JSON.stringify(await scrollGrid());
     case 'ScrollArrow':
       return JSON.stringify(await scrollArrow(step.down, step.count));
     case 'Names':
       return JSON.stringify(names());
-    case 'Covering':
-      return JSON.stringify(covering());
     case 'Button':
       return JSON.stringify(await button(step.hint));
     case 'TypeFilter':
@@ -559,18 +573,12 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await back());
     case 'Columns':
       return JSON.stringify(await columns(step.chevrons));
-    case 'Untitled':
-      return JSON.stringify(untitled());
     case 'Open':
       return JSON.stringify(await open(step.text));
     case 'Sidebar':
       return JSON.stringify(sidebar());
-    case 'Shown':
-      return JSON.stringify(shown());
     case 'ClickBlank':
       return JSON.stringify(await clickBlank(step.in_sidebar));
-    case 'Legend':
-      return JSON.stringify(legend());
   }
 }
 

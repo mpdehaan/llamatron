@@ -1,23 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange on the glass: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in
-//! place; every row, the row that adds a scene among them, is drawn whole; the gear over its glass, there alone, opens
-//! the song's settings; every name carries its whole for the
-//! mouse-over, and one too long for its cell ends in "…".
+//! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
+//! every row, the row that adds a scene among them, is drawn whole; the gear over its glass, there alone, opens the
+//! song's settings; every name carries its whole for the mouse-over, and one too long for its cell ends in "…".
 
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use llamatron_ux::window::page_address::PageAddress;
 use serde::Deserialize;
 
-use crate::{DoorStep, PageBox, PageDoor};
-
-/// Every word on the glass.
-#[derive(Deserialize)]
-struct GlassWords {
-    text: String,
-}
+use crate::tour::Tour;
+use crate::{DoorStep, PageBox};
 
 /// A button pressed by what it says under the pointer: what went wrong where no button says it.
 #[derive(Deserialize)]
@@ -64,65 +58,59 @@ fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE
 }
 
-#[test]
-fn the_grid_scrolled_down_and_across_leaves_the_headers_and_the_scenes_column_in_place() {
-    let mut door = PageDoor::headless();
-    let scrolled: GridScroll = door.ask(&DoorStep::ScrollGrid);
+pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
+    tour: &mut Tour,
+) {
+    let scrolled: GridScroll = tour.ask(&DoorStep::ScrollGrid);
+    let first = scrolled.rows.first().copied().unwrap_or_default();
+    let is_whole = scrolled.rows.len() >= LEAST_ROWS && first > 1;
+    tour.expect(
+        is_whole && scrolled.rows.iter().all(|cells| *cells == first),
+        format!("{scrolled:?}"),
+    );
     let (Some(header), Some(header_after)) = (scrolled.before.header, scrolled.after.header) else {
-        panic!("the tracks' headers are shown: {scrolled:?}");
+        return tour.fault(format!("the tracks' headers are not shown: {scrolled:?}"));
     };
     let (Some(scene), Some(scene_after)) = (scrolled.before.scene, scrolled.after.scene) else {
-        panic!("the scenes' headers are shown: {scrolled:?}");
+        return tour.fault(format!("the scenes' headers are not shown: {scrolled:?}"));
     };
-    assert!(scrolled.down > 0.0, "the grid scrolls down: {scrolled:?}");
-    assert!(
+    tour.expect(scrolled.down > 0.0, format!("the grid does not scroll down: {scrolled:?}"));
+    tour.expect(
         is_same(header.top, header_after.top),
-        "the tracks' headers stay at the top: {scrolled:?}"
+        format!("the tracks' headers leave the top: {scrolled:?}"),
     );
-    assert!(
+    tour.expect(
         is_same(scene.left, scene_after.left),
-        "the Scenes column stays at the left: {scrolled:?}"
+        format!("the Scenes column leaves the left: {scrolled:?}"),
     );
-    if scrolled.across > 0.0 {
-        assert!(
-            !is_same(header.left, header_after.left),
-            "the headers follow the grid across: {scrolled:?}"
-        );
-    }
+    let is_followed = scrolled.across <= 0.0 || !is_same(header.left, header_after.left);
+    tour.expect(is_followed, format!("the headers do not follow the grid across: {scrolled:?}"));
 }
 
-#[test]
-fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut() {
-    let mut door = PageDoor::headless();
-    let names: Vec<ShownName> = door.ask(&DoorStep::Names);
-    assert!(!names.is_empty());
+pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: &mut Tour) {
+    let names: Vec<ShownName> = tour.ask(&DoorStep::Names);
+    tour.expect(!names.is_empty(), "Arrange shows no names");
     let wrong: Vec<&ShownName> = names
         .iter()
         .filter(|name| name.title != name.text || (name.is_cut && !name.ends_in_cut))
         .collect();
-    assert!(wrong.is_empty(), "{wrong:#?}");
+    tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
 }
 
-#[test]
-fn the_song_settings_gear_stands_over_arrange_alone_and_opens_the_current_songs_page() {
+pub(crate) fn the_song_settings_gear_stands_over_arrange_alone_and_opens_the_current_songs_page(
+    tour: &mut Tour,
+) {
     let sample: SidebarSample = SampleFile::Sidebar.read();
     let Some(PageAddress::Item { name: song, .. }) = sample.current_song() else {
         panic!("the samples hold a song");
     };
-    let mut door = PageDoor::headless();
-    let pressed: PressedButton = door.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
-    assert!(pressed.error.is_none(), "the gear stands over Arrange: {:?}", pressed.error);
-    let opened: GlassWords = door.ask(&DoorStep::Shown);
-    assert!(opened.text.contains(&song), "the song's page names {song}: {}", opened.text);
-    let over_a_page: PressedButton = door.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
-    assert!(over_a_page.error.is_some(), "no gear stands over a page");
-}
-
-#[test]
-fn every_row_of_the_grid_the_headers_and_the_row_that_adds_a_scene_among_them_is_drawn_whole() {
-    let mut door = PageDoor::headless();
-    let scrolled: GridScroll = door.ask(&DoorStep::ScrollGrid);
-    let first = scrolled.rows.first().copied().unwrap_or_default();
-    assert!(scrolled.rows.len() >= LEAST_ROWS && first > 1, "{scrolled:?}");
-    assert!(scrolled.rows.iter().all(|cells| *cells == first), "{scrolled:?}");
+    let pressed: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
+    tour.expect(
+        pressed.error.is_none(),
+        format!("no gear stands over Arrange: {:?}", pressed.error),
+    );
+    let over_a_page: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
+    tour.expect(over_a_page.error.is_some(), "a gear stands over a page");
+    let opened = tour.walk_page(&format!("song {song}")).shown.text;
+    tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
 }
