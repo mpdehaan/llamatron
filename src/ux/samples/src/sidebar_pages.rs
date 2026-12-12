@@ -173,11 +173,19 @@ fn draws_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         page.grid = None;
         page.sections = sections.clone();
         page.sections[row].is_open = true;
+        page.tab_box.rows = section_rows(&page.sections);
         page.cursor = Some(page.sections[row].target);
         let address = item(ModeId::Draws, name);
         maker.write_page(&[DRAW_FILE, name], address, Samples::Tabs(vec![page]))?;
     }
     Ok(one_group(ModeId::Draws, names))
+}
+
+/// The rows the tab box keeps for sections: a row each, and the lines of the longest, so that it keeps its size as any
+/// one opens.
+fn section_rows(sections: &[PageSection]) -> u32 {
+    let longest = sections.iter().map(|section| section.grid.lines.len()).max().unwrap_or_default();
+    u32::try_from(sections.len() + longest).unwrap_or(u32::MAX)
 }
 
 /// The lines of an open draw section, from below its own row to the next section's row, the blank lines at its end

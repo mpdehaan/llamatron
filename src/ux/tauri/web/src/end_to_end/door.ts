@@ -328,7 +328,13 @@ function shown(): object {
   const glass = shownGlass();
   const viewSwitch = glass?.querySelector('.view-switch')?.getBoundingClientRect();
   const tabBox = glass?.querySelector('.tab-frame')?.getBoundingClientRect();
+  const cursorRow = glass?.querySelector('.tab-frame .cursor');
+  const cursor = cursorRow?.getBoundingClientRect();
+  // What the cursor's row opens, such as a draw section's lines, shows its first line under it.
+  const opened = cursorRow?.nextElementSibling?.matches('.character-grid') ? cursorRow.nextElementSibling : null;
+  const isOpenedSeen = !opened || !cursor || !tabBox || opened.getBoundingClientRect().top + cursor.height <= tabBox.bottom;
   return {
+    is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass?.textContent ?? '',
     chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
     view: glass?.querySelector('.view-name')?.textContent ?? null,

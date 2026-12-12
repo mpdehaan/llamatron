@@ -70,6 +70,7 @@ struct DraggedValue {
 /// clear above the tab box.
 #[derive(Deserialize, Debug)]
 struct Shown {
+    is_cursor_seen: bool,
     text: String,
     chosen: Option<String>,
     view: Option<String>,
@@ -370,6 +371,10 @@ fn every_draw_section_opens_and_closes_on_a_click_and_on_space_and_enter_showing
             }
             if mark == OPEN_SECTION && !shown.text.contains(&first_line) {
                 problems.push(format!("{title} after {moment} does not show {first_line:?}"));
+            }
+            if !shown.is_cursor_seen {
+                problems
+                    .push(format!("after {moment}, the cursor on {title} lies outside the glass"));
             }
         };
         if !section.is_open {
