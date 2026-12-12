@@ -192,7 +192,7 @@ impl SongWriter<'_> {
     }
 
     /// Adds a scene after the song's others, marked as a kind of section; its place.
-    fn add_section_scene(&mut self, name: &str, kind: &str) -> Result<usize, String> {
+    fn add_section_scene(&mut self, name: &str, kind: SectionKind) -> Result<usize, String> {
         let Some(song) = self.song_mut() else {
             return Ok(0);
         };
@@ -201,9 +201,7 @@ impl SongWriter<'_> {
         let Some(scene) = song.scene_mut(index) else {
             return Ok(index);
         };
-        let section = scene::SECTION.taken(&Data::text(kind));
-        let section = section.map_err(|refused| refused.refusal.into_message())?;
-        scene.set(&scene::SECTION, Some(section)).map_err(Refusal::into_message)?;
+        scene.set(&scene::SECTION, Some(kind.scene_section())).map_err(Refusal::into_message)?;
         Ok(index)
     }
 
@@ -440,7 +438,7 @@ impl SongWriter<'_> {
         let kind = section.part.word();
         let fills = [(fill::PART, kind.into()), (fill::NUMBER, section.number.into())];
         let scene = named(MSG_WIZARD_SCENE, &fills);
-        let index = self.add_section_scene(&scene, kind)?;
+        let index = self.add_section_scene(&scene, section.part)?;
         self.raise_key_from_the_last_chorus(place, index)?;
         self.fade_scene(section, index)?;
         let spot = SceneSpot { index, scene: &scene };

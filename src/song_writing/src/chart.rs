@@ -10,6 +10,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::objects::choices::root_name::RootName;
+use llamatron_model::objects::choices::scene_section::SceneSection;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
@@ -97,6 +98,21 @@ impl ClosedSet for SectionKind {
         SectionKindWords::SOLO,
         SectionKindWords::ENDING,
     ];
+}
+
+impl SectionKind {
+    /// The kind of section a scene of it is marked as.
+    pub(crate) fn scene_section(self) -> SceneSection {
+        match self {
+            SectionKind::Intro => SceneSection::Intro,
+            SectionKind::Verse => SceneSection::Verse,
+            SectionKind::PreChorus => SceneSection::PreChorus,
+            SectionKind::Chorus => SceneSection::Chorus,
+            SectionKind::Bridge => SceneSection::Bridge,
+            SectionKind::Solo => SceneSection::Solo,
+            SectionKind::Ending => SceneSection::Ending,
+        }
+    }
 }
 
 /// A section of the song: its part, which statement of that part it is (counted from 1), its chords, a bar each, its
