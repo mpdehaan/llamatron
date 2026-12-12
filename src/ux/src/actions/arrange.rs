@@ -5,8 +5,7 @@
 //! elsewhere on the grid: Insert scene, Fracture and Scene view are buttons; Insert track (on a track's heading) and
 //! Blank pattern (on an empty cell) are keys alone, a track being added by the `+` column and a pattern made in the
 //! sidebar. Scene view stays greyed until it is built (after stage 4); none changes anything until the window holds a
-//! set. Song settings, the gear in the grid's corner with no key of its own (ENTER or a click on the corner), opens
-//! the current song's page.
+//! set.
 
 use llamatron_strings::text::window::ActionTitle;
 
@@ -16,7 +15,7 @@ use crate::keys::chords::KeyChord;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::UxWindow;
 
-pub static ACTIONS: [UserAction; 6] = [
+pub static ACTIONS: [UserAction; 5] = [
     UserAction::new(ActionId::InsertScene, ActionTitle::INSERT_SCENE, &[KeyChord::I])
         .when(on_scene_or_clip),
     UserAction::new(ActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[KeyChord::I])
@@ -26,10 +25,6 @@ pub static ACTIONS: [UserAction; 6] = [
     UserAction::new(ActionId::Fracture, ActionTitle::FRACTURE, &[KeyChord::F]),
     UserAction::new(ActionId::SceneView, ActionTitle::SCENE_VIEW, &[KeyChord::W])
         .when(greyed_everywhere),
-    UserAction::new(ActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(|window, _| {
-        window.open_song_settings();
-        Vec::new()
-    }),
 ];
 
 /// Applying where the cursor is on Arrange's place that is one of a kind, greyed elsewhere.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's lists, from the tracker's own list pages, and the page each row opens: a pattern's in its two views,
-//! the song's, the scale's, each groove's, each mixer's, each draw section's, and the set's own.
+//! the scale's, each groove's, each mixer's, each draw section's; and the set's songs, each song's page and the set's
+//! own, which the top bar opens.
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -23,8 +24,8 @@ use crate::constants::{
     DRAW_NAME_CELLS, FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS,
     GENERATORS_HEADING, GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES,
     NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, SCALES,
-    SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE,
-    TAB_EDGE, TITLES_JOINED, USE_MARK,
+    SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SONGS, SONGS_HEADING, SONG_FILE, TAB_EDGE,
+    TITLES_JOINED, USE_MARK,
 };
 use crate::maker::{SampleMaker, Samples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
@@ -32,8 +33,8 @@ use crate::targets::Targets;
 
 /// The sidebar's sample, every row's page written on the way.
 pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> {
+    let songs = songs(maker)?;
     let lists = vec![
-        songs_list(maker)?,
         scales_list(maker)?,
         patterns_list(maker)?,
         drawn_list(
@@ -59,11 +60,11 @@ pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> 
             color: id.color(),
         }
     });
-    Ok(SidebarSample { modes: modes.collect(), filter: TargetId(FILTER_TARGET), lists })
+    Ok(SidebarSample { modes: modes.collect(), filter: TargetId(FILTER_TARGET), lists, songs })
 }
 
 fn one_group(mode: ModeId, names: Vec<String>) -> ModeList {
-    ModeList { mode, page: None, groups: vec![RowGroup { group: None, names }] }
+    ModeList { mode, groups: vec![RowGroup { group: None, names }] }
 }
 
 fn item(mode: ModeId, name: &str) -> PageAddress {
@@ -73,20 +74,6 @@ fn item(mode: ModeId, name: &str) -> PageAddress {
 /// The keys that reach the page of a list page's row: the page's key, Down to the row, ENTER.
 fn row_keys(page: &str, row: usize) -> Vec<&str> {
     [vec![page], vec![DOWN; row], vec![ENTER]].concat()
-}
-
-/// A list page's rows, each opening a page with tabs.
-fn listed(
-    maker: &mut SampleMaker,
-    (mode, page, heading): (ModeId, &str, &str),
-    (file, color): (&str, PageColor),
-) -> Result<ModeList, String> {
-    let names = list_names(&maker.screen(&[page]), Some(heading), NEW_ROW);
-    for (row, name) in names.iter().enumerate() {
-        let samples = maker.tabs(&row_keys(page, row), color)?;
-        maker.write_page(&[file, name], item(mode, name), Samples::Tabs(samples))?;
-    }
-    Ok(one_group(mode, names))
 }
 
 /// A list page's rows, each opening a page the terminal draws.
@@ -138,7 +125,7 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         }
         found.push(RowGroup { group: Some(group), names });
     }
-    Ok(ModeList { mode: ModeId::Patterns, page: None, groups: found })
+    Ok(ModeList { mode: ModeId::Patterns, groups: found })
 }
 
 /// A pattern's steps, drawn on a screen tall enough for every row: the rows above the first section as the terminal
@@ -279,16 +266,15 @@ fn draw_section(line: &str) -> Option<String> {
     (is_mark && is_name).then(|| name.to_string())
 }
 
-/// The Song mode's list: first the row of the set's own page, its File/Global page, then the songs, each opening its
-/// page with tabs.
-fn songs_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
+/// The set's songs by name, each song's settings page written with its tabs, and the set's own File/Global page.
+fn songs(maker: &mut SampleMaker) -> Result<Vec<String>, String> {
     let samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
-    let address = item(ModeId::Song, SET_ROW);
-    maker.write_page(&[SET_FILE_NAME], address.clone(), Samples::Tabs(samples))?;
-    let mut songs =
-        listed(maker, (ModeId::Song, SONGS, SONGS_HEADING), (SONG_FILE, PageColor::Songs))?;
-    for group in &mut songs.groups {
-        group.names.insert(0, SET_ROW.to_string());
+    maker.write_page(&[SET_FILE_NAME], PageAddress::SetFile, Samples::Tabs(samples))?;
+    let names = list_names(&maker.screen(&[SONGS]), Some(SONGS_HEADING), NEW_ROW);
+    for (row, name) in names.iter().enumerate() {
+        let samples = maker.tabs(&row_keys(SONGS, row), PageColor::Songs)?;
+        let address = PageAddress::Song { name: name.clone() };
+        maker.write_page(&[SONG_FILE, name], address, Samples::Tabs(samples))?;
     }
-    Ok(ModeList { page: Some(address), ..songs })
+    Ok(names)
 }

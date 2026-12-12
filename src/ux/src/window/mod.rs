@@ -18,20 +18,20 @@ mod tests;
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
-use crate::actions::bars::{ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES, TOP_BAR, VIEW_SWITCH};
-use crate::actions::menus::system_items_taken;
+use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH};
+use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
     action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
 };
-use crate::description::button_bar::bar_buttons;
+use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::ViewSwitch;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ModeId, SidebarDescription, MODES_A_ROW};
-use crate::description::subwindow::SubwindowDescription;
-use crate::description::top_bar::TopBarDescription;
+use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
+use crate::description::top_bar::{SongButton, TopBarDescription};
 use crate::description::window::WindowDescription;
 use crate::keys::chords::KeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
@@ -65,13 +65,15 @@ pub enum PageInput {
 }
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
-/// go to, the subwindow open over the page and, while it is a picker, the picker; what the info bar tells until the
-/// next input, and what was last described of each region.
+/// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
+/// the page and, while it is a picker, the picker; what the info bar tells until the next input, and what was last
+/// described of each region.
 pub struct UxWindow {
     samples: SamplePages,
     trail: PageTrail,
     sidebar: SidebarState,
     key_region: KeyRegion,
+    top_bar_cursor: usize,
     subwindow: SubwindowDescription,
     picker: Option<Picker>,
     notice: InfoBarDescription,
@@ -97,6 +99,7 @@ impl Default for UxWindow {
             trail: PageTrail::at_arrange(),
             sidebar: SidebarState::default(),
             key_region: KeyRegion::Page,
+            top_bar_cursor: 0,
             subwindow: SubwindowDescription::Closed,
             picker: None,
             notice: InfoBarDescription::default(),
@@ -134,7 +137,7 @@ impl UxWindow {
                 return tracker_key(&stroke).map(|key| self.press(&key)).unwrap_or_default()
             }
             UserInput::Action(chosen) => return self.act(chosen.action),
-            UserInput::Pointer(press) => self.point(&press),
+            UserInput::Pointer(press) => return self.point(&press),
             UserInput::Region(_) if self.picker.is_some() => self.go_back(),
             UserInput::Region(RegionClick { region }) => self.give_keys(region),
             UserInput::Drag(step) => self.drag(&step),
@@ -153,17 +156,14 @@ impl UxWindow {
         match &mut page {
             PageDescription::Details(details) => details.view_switch = self.view_switch(),
             PageDescription::Arrange(arrange) => {
-                arrange.song_settings = bar_buttons(self, &[ARRANGE_CORNER]).into_iter().next();
+                arrange.song_settings = action_button(self, ActionId::SongSettings);
             }
             PageDescription::List(_) => {}
         }
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
-        sidebar.mode_buttons = bar_buttons(self, &[SIDEBAR_MODES]);
         sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
-        let mut top_bar = self.samples.top_bar().clone();
-        top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
-        top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
+        let top_bar = self.top_bar();
         let info_bar = self.notice.clone();
         let taken = system_items_taken(self);
         let described = &mut self.described;
@@ -189,6 +189,60 @@ impl UxWindow {
         let view = self.view_name()?.to_string();
         let button = bar_buttons(self, &[VIEW_SWITCH]).into_iter().next()?;
         Some(Box::new(ViewSwitch { view, button }))
+    }
+
+    /// The top bar as it shows now, its sample's words with the buttons where the person is, the keys' cursor on one
+    /// of them while the keys are on the bar.
+    fn top_bar(&self) -> TopBarDescription {
+        let sample = self.samples.top_bar();
+        let song_parts = bar_buttons(self, &[TOP_BAR_SONG]);
+        let song = SongButton {
+            name: self.samples.sidebar_sample().current_song().unwrap_or_default().to_string(),
+            is_unsaved: sample.is_song_unsaved,
+            settings: song_parts.first().cloned(),
+            songs: song_parts.last().cloned(),
+        };
+        TopBarDescription {
+            home: sample.home.clone(),
+            is_over_arrange: *self.page_address() != PageAddress::Arrange,
+            set_name: sample.set_name.clone(),
+            is_set_unsaved: sample.is_set_unsaved,
+            set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
+            song,
+            buttons: bar_buttons(self, &[TOP_BAR]),
+            clock_text: sample.clock_text.clone(),
+            cursor: (self.key_region == KeyRegion::TopBar).then(|| self.top_bar_action()).flatten(),
+        }
+    }
+
+    /// Every button of the top bar, from its left: the set's, the song's two parts, then those filling from its right.
+    fn top_bar_actions(&self) -> Vec<ActionId> {
+        let buttons = bar_buttons(self, &[TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR]);
+        buttons.into_iter().map(|button| button.action).collect()
+    }
+
+    /// The action of the top bar's button the keys' cursor is on, the last where fewer buttons show than when it was
+    /// put there.
+    fn top_bar_action(&self) -> Option<ActionId> {
+        let actions = self.top_bar_actions();
+        actions.get(self.top_bar_cursor.min(actions.len().saturating_sub(1))).copied()
+    }
+
+    /// A key on the top bar: Left and Right move the cursor along its buttons, stopping at either end; Down gives the
+    /// keys back to the page; ENTER presses the button under the cursor.
+    fn press_on_top_bar(&mut self, key: &str) -> Vec<EngineRequest> {
+        let last = self.top_bar_actions().len().saturating_sub(1);
+        let at = self.top_bar_cursor.min(last);
+        match key {
+            LEFT => self.top_bar_cursor = at.saturating_sub(1),
+            RIGHT => self.top_bar_cursor = (at + 1).min(last),
+            DOWN => self.give_keys(KeyRegion::Page),
+            ENTER => {
+                return self.top_bar_action().map(|action| self.act(action)).unwrap_or_default()
+            }
+            _ => {}
+        }
+        Vec::new()
     }
 
     /// What moves at the screen's rate: each light's state and the clock.
@@ -247,8 +301,8 @@ impl UxWindow {
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
-    /// the keys are in: the sidebar above its list (its mode icons, its group's name, its filter box), its list, or the
-    /// page.
+    /// the keys are in: the sidebar above its list (its mode icons, its group's name, its filter box), its list, the
+    /// page or the top bar.
     pub(crate) fn key_scope(&self) -> ActionScope {
         if self.has_subwindow() {
             return ActionScope::Window;
@@ -257,6 +311,7 @@ impl UxWindow {
             KeyRegion::Modes | KeyRegion::Group | KeyRegion::Filter => ActionScope::Modes,
             KeyRegion::List => ActionScope::Sidebar,
             KeyRegion::Page => ActionScope::Page,
+            KeyRegion::TopBar => ActionScope::TopBar,
         }
     }
 
@@ -337,14 +392,15 @@ impl UxWindow {
         self.trail.close_all();
     }
 
-    /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's or the
-    /// page's own move.
+    /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, the top
+    /// bar's or the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar.
     fn press(&mut self, key: &str) -> Vec<EngineRequest> {
         if let Some(action) = action_for(self, key) {
             return self.perform_action(action, action.chord(key));
         }
         match self.key_scope() {
-            ActionScope::Window => self.press_in_picker(key),
+            ActionScope::Window => return self.press_in_picker(key),
+            ActionScope::TopBar => return self.press_on_top_bar(key),
             ActionScope::Modes => self.press_above_list(key),
             ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             ActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
@@ -352,7 +408,12 @@ impl UxWindow {
                 _ if key == UP => self.step_sidebar_region(UPWARD),
                 _ => {}
             },
-            ActionScope::Page => self.perform_on_page(&PageInput::Key(key.to_string())),
+            ActionScope::Page => {
+                let is_moved = self.perform_on_page(&PageInput::Key(key.to_string()));
+                if !is_moved && key == UP {
+                    self.give_keys(KeyRegion::TopBar);
+                }
+            }
         }
         Vec::new()
     }
@@ -399,14 +460,14 @@ impl UxWindow {
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor, a
     /// double-click loading a song or opening any other row's page, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
-    fn point(&mut self, press: &PointerPress) {
+    fn point(&mut self, press: &PointerPress) -> Vec<EngineRequest> {
         if press.button != PointerButton::Main {
-            return;
+            return Vec::new();
         }
         let sample = self.samples.sidebar_sample();
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
-                Some(row) => self.choose_in_picker(row),
+                Some(row) => return self.choose_in_picker(row),
                 None => self.go_back(),
             }
         } else if press.target == self.samples.top_bar().home.target {
@@ -427,6 +488,7 @@ impl UxWindow {
             self.give_keys(KeyRegion::Page);
             self.perform_on_page(&PageInput::Click(place, press.clicks));
         }
+        Vec::new()
     }
 
     /// A step of a drag on the page; a drag called off does nothing.
@@ -445,15 +507,9 @@ impl UxWindow {
         }
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; a song's row
-    /// loads the song instead.
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
     fn open_sidebar_row(&mut self) {
-        let Some(row) = self.sidebar_row() else {
-            return;
-        };
-        if self.samples.sidebar_sample().loads(&row) {
-            self.act(ActionId::Load);
-        } else {
+        if let Some(row) = self.sidebar_row() {
             self.open_with_keys(row);
         }
     }
@@ -477,7 +533,7 @@ impl UxWindow {
                 let cursor = self.describe_page().cursor_place();
                 self.samples.jump_target(self.page_address(), cursor.as_ref())
             }
-            ActionScope::Window | ActionScope::Modes => None,
+            ActionScope::Window | ActionScope::Modes | ActionScope::TopBar => None,
         }
     }
 
@@ -488,11 +544,39 @@ impl UxWindow {
         }
     }
 
-    /// Open the current song's page over Arrange.
+    /// Open the current song's page over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        if let Some(song) = self.samples.sidebar_sample().current_song() {
+        if let Some(song) = self.samples.current_song() {
             self.open_with_keys(song);
         }
+    }
+
+    /// Open the set's File/Global page over the page shown.
+    pub(crate) fn open_set_settings(&mut self) {
+        self.open_with_keys(PageAddress::SetFile);
+    }
+
+    /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
+    /// their letters' case, the current one current, and last the row that adds a song.
+    pub(crate) fn open_songs_picker(&mut self) {
+        let sample = self.samples.sidebar_sample();
+        let songs = sample.songs_by_name();
+        let current = songs.iter().position(|name| Some(name.as_str()) == sample.current_song());
+        let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
+        let anchor = DropdownAnchor::TopBarButton(ActionId::SongSettings);
+        self.open_picker(Picker::of_names(
+            PickerSubject::Songs,
+            anchor,
+            rows,
+            current.unwrap_or_default(),
+        ));
+    }
+
+    /// Open the picker of what can be exported under the top bar's Export, in the Export menu's order.
+    pub(crate) fn open_export_picker(&mut self) {
+        let titles = exports().into_iter().filter_map(|id| Some(find(id)?.1.title.to_string()));
+        let anchor = DropdownAnchor::TopBarButton(ActionId::Export);
+        self.open_picker(Picker::of_names(PickerSubject::Exports, anchor, titles.collect(), 0));
     }
 
     /// Open a page, where it has a sample, the keys going to it.
@@ -529,18 +613,13 @@ impl UxWindow {
         self.sidebar.mode_cursor
     }
 
-    /// Choose a mode icon by its place in their order: a mode is shown, the keys going to its list (1243); a button
-    /// among them does its action.
+    /// Choose a mode icon by its place in their order: its mode is shown, the keys going to its list (1243).
     pub(crate) fn choose_icon(&mut self, at: usize) -> Vec<EngineRequest> {
-        let modes = self.modes();
-        if let Some(mode) = modes.get(at) {
+        if let Some(mode) = self.modes().get(at) {
             self.show_mode(*mode);
             self.give_keys(KeyRegion::List);
-            return Vec::new();
         }
-        let buttons = bar_buttons(self, &[SIDEBAR_MODES]);
-        let button = at.checked_sub(modes.len()).and_then(|place| buttons.get(place));
-        button.map(|button| self.act(button.action)).unwrap_or_default()
+        Vec::new()
     }
 
     /// Show the mode before or after the one shown, by its icons' order, stopping at either end; the first where
@@ -558,7 +637,7 @@ impl UxWindow {
     /// An arrow on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
     /// stopping at either end.
     fn move_mode_cursor(&mut self, key: &str) {
-        let count = self.modes().len() + bar_buttons(self, &[SIDEBAR_MODES]).len();
+        let count = self.modes().len();
         let at = self.sidebar.mode_cursor;
         let by = match key {
             LEFT => -1,
@@ -585,11 +664,12 @@ impl UxWindow {
         self.picker = Some(picker);
     }
 
-    /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; choosing a field's value is
+    /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
+    /// on it, and the last row adds a song, as the sidebar's Add does; an export is done; choosing a field's value is
     /// not built yet, which the info bar says.
-    fn choose_in_picker(&mut self, row: usize) {
+    fn choose_in_picker(&mut self, row: usize) -> Vec<EngineRequest> {
         let Some(picker) = self.picker.take() else {
-            return;
+            return Vec::new();
         };
         self.go_back();
         match picker.subject {
@@ -598,20 +678,34 @@ impl UxWindow {
                 self.sidebar.show_group(row);
             }
             PickerSubject::Field(name) => self.say_not_built(&name.label),
+            PickerSubject::Songs if row < self.samples.sidebar_sample().songs.len() => {
+                self.show_arrange();
+            }
+            PickerSubject::Songs => {
+                return find(ActionId::Add)
+                    .map(|(_, add)| self.perform_action(add, None))
+                    .unwrap_or_default();
+            }
+            PickerSubject::Exports => {
+                return exports().get(row).map(|export| self.act(*export)).unwrap_or_default();
+            }
         }
+        Vec::new()
     }
 
     /// Up and Down move the picker's cursor, ENTER chooses the row under it; nothing where no picker is open.
-    fn press_in_picker(&mut self, key: &str) {
+    fn press_in_picker(&mut self, key: &str) -> Vec<EngineRequest> {
         let Some(picker) = self.picker.as_mut() else {
-            return;
+            return Vec::new();
         };
         if key == ENTER {
             let row = picker.cursor;
-            self.choose_in_picker(row);
-        } else if picker.move_cursor(key) {
+            return self.choose_in_picker(row);
+        }
+        if picker.move_cursor(key) {
             self.subwindow = picker.subwindow();
         }
+        Vec::new()
     }
 
     /// Open a page over the others, on its first tab, the cursor on its first place, where it has a sample; whether it
@@ -625,10 +719,12 @@ impl UxWindow {
         has_sample
     }
 
-    /// The one place an input reaches a page.
-    fn perform_on_page(&mut self, input: &PageInput) {
+    /// The one place an input reaches a page; whether it did anything there.
+    fn perform_on_page(&mut self, input: &PageInput) -> bool {
         let visit = self.trail.top_mut();
-        match self.samples.perform(&visit.address, visit.cursor.as_ref(), input) {
+        let done = self.samples.perform(&visit.address, visit.cursor.as_ref(), input);
+        let is_done = !matches!(done, SampleMove::Nothing);
+        match done {
             SampleMove::Cursor(place) => visit.cursor = Some(place),
             SampleMove::TabShown => visit.cursor = None,
             SampleMove::Open(address) => {
@@ -649,6 +745,7 @@ impl UxWindow {
             }
             SampleMove::Nothing => {}
         }
+        is_done
     }
 
     /// The place a target of the page stands for.

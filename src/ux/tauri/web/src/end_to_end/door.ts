@@ -188,6 +188,7 @@ function cursor(): object {
     mode,
     is_on_group: document.querySelector('.group.cursor') !== null,
     is_in_box: document.activeElement?.classList.contains('filter') ?? false,
+    top_bar: topBarCursor(),
   };
 }
 
@@ -399,8 +400,7 @@ async function reach(): Promise<object> {
   });
   const reached = new Set([targetOf(start)]);
   const step = async (key: string): Promise<string> => {
-    pressKey(key);
-    await lastAnswer;
+    await stepOnPage(key);
     const at = cursorAt();
     const isLabel = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
     if (isLabel || shownAround(at) === shownAround(start)) reached.add(targetOf(at));
@@ -465,10 +465,10 @@ async function reach(): Promise<object> {
   return { missing: [...new Set(missing.map((control) => control.name))], stuck };
 }
 
-/** The top bar's things from left to right, each by its name (the program's name, the names' line, a button's action,
- * the clock) with its box. */
+/** The top bar's things from left to right, each by its name (the program's name, the set's file name, a button's or
+ * a part of the song's button's action, the clock) with its box. */
 function topBar(): object {
-  const things = [...document.querySelectorAll<HTMLElement>('.top-bar .home, .top-bar .names, .top-bar .bar-button, .top-bar .clock')];
+  const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.home, .set-name, [data-action], .clock)')];
   const name = (thing: HTMLElement) => thing.dataset.action ?? thing.className;
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
@@ -626,8 +626,7 @@ async function arrows(): Promise<string[]> {
         await lastAnswer;
         if (subwindow()) pressKey('Escape');
       }
-      pressKey(key);
-      await lastAnswer;
+      await stepOnPage(key);
       at = cursorAtGlass();
       if (!isRightLanding(from, key, at)) problems.push(`${key} from ${words(from)} lands on ${words(at) ?? at?.textContent}`);
       from = at;
@@ -683,6 +682,21 @@ function pressKey(name: string): void {
   const shiftKey = name.startsWith(SHIFT);
   const key = shiftKey ? name.slice(SHIFT.length) : name;
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, bubbles: true, cancelable: true }));
+}
+
+/** The action of the top bar's button under the keys' cursor; none while the keys are elsewhere. */
+function topBarCursor(): string | null {
+  return document.querySelector<HTMLElement>('.top-bar .cursor')?.dataset.action ?? null;
+}
+
+/** An arrow pressed on the page and answered, the cursor staying at the page's edge: Up past the page's top gives
+ * the keys to the top bar, and Down brings them back. */
+async function stepOnPage(key: string): Promise<void> {
+  pressKey(key);
+  await lastAnswer;
+  if (topBarCursor() === null) return;
+  pressKey(DOWN);
+  await lastAnswer;
 }
 
 /** Keys pressed in turn, untimed, each answered before the next, the last one's change painted. */

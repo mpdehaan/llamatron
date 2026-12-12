@@ -152,6 +152,11 @@ impl Menu {
     }
 }
 
+/// The exports, in the Export menu's order, MIDI's under it included: what the top bar's Export drops down.
+pub fn exports() -> Vec<ActionId> {
+    EXPORT.actions()
+}
+
 /// The system's Edit items llamatron takes where no text box has the caret: those whose action applies here.
 pub fn system_items_taken(window: &UxWindow) -> Vec<ActionId> {
     let items = MENU_BAR.iter().flat_map(Menu::system_items).map(SystemItem::action);

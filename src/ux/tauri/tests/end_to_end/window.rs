@@ -2,17 +2,19 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window as a whole, held at every stop of the tour: it shows its regions, each in the same place as on Arrange;
-//! the top bar's clock stands farthest right, Preview pattern shows only where it applies and nothing else in the bar moves;
+//! the top bar reads in its order from its left, its clock stands farthest right, Preview pattern shows only where it
+//! applies and nothing else in the bar moves;
 //! the layout rules hold; every tab shows its icon; every button and icon outside the glass says what it does under the
 //! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
 //! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
+use llamatron_ux::actions::bars::{TOP_BAR_SET, TOP_BAR_SONG};
 use llamatron_ux::actions::ActionStanding;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use serde::Deserialize;
 
-use crate::constants::{CLOCK, NAMES};
+use crate::constants::{CLOCK, HOME, NAMES};
 use crate::{DoorStep, PageBox, PageDoor, PressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
@@ -136,15 +138,27 @@ pub(crate) fn stop_problems(
     problems
 }
 
-/// What is wrong with a top bar beside Arrange's: Preview pattern shown where it cannot apply or missing where it can,
-/// the clock not farthest right, and anything else moved (the line of names by its left edge, as it is cut at its
-/// right where the bar is crowded).
+/// What is wrong with a top bar beside Arrange's: from its left, not the program's name, the set's file name, the
+/// set's buttons and the song's button's two parts in the order their bars list them; Preview pattern shown where it
+/// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
+/// its left edge, as it is cut at its right where the bar is crowded).
 fn top_bar_problems(
     things: &[TopBarThing],
     first: &[TopBarThing],
     preview: ActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
+    let actions = TOP_BAR_SET.iter().chain(TOP_BAR_SONG).flat_map(|group| group.iter());
+    let leading: Vec<String> = [HOME, NAMES]
+        .map(String::from)
+        .into_iter()
+        .chain(actions.map(|id| format!("{id:?}")))
+        .collect();
+    let shown: Vec<String> =
+        things.iter().take(leading.len()).map(|thing| thing.name.clone()).collect();
+    if shown != leading {
+        problems.push(format!("the top bar's left reads {shown:?}, not {leading:?}"));
+    }
     let is_shown = things.iter().any(|thing| thing.name == MOVABLE[0]);
     if is_shown != (preview != ActionStanding::Absent) {
         problems.push(format!("Preview pattern shown is {is_shown} where it stands {preview:?}"));

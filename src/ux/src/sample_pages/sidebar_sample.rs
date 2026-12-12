@@ -2,18 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's sample, made from the tracker's own list pages: its modes, the box its list is filtered by, and each
-//! mode's list, in groups where the mode has them (the Patterns mode's pattern groups, chosen in a picker), with the
-//! page of the mode's own that its first row opens, where it has one (the Song mode's SET/GLOBAL row, the set's
-//! File/Global page).
+//! mode's list, in groups where the mode has them (the Patterns mode's pattern groups, chosen in a picker); and the
+//! set's songs, from the tracker's list of songs, which the top bar's song button drops down.
 
 use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
 
 use crate::description::list::ListDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
+use crate::description::subwindow::DropdownAnchor;
 use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
-use crate::window::page_address::PageAddress;
-use crate::window::picker::Picker;
+use crate::window::picker::{Picker, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -24,14 +23,14 @@ pub struct SidebarSample {
     pub modes: Vec<SidebarMode>,
     pub filter: TargetId,
     pub lists: Vec<ModeList>,
+    pub songs: Vec<String>,
 }
 
-/// One mode's list: the page of the mode's own that its first row opens, where it has one, and its groups of rows.
+/// One mode's list: its groups of rows.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModeList {
     pub mode: ModeId,
-    pub page: Option<PageAddress>,
     pub groups: Vec<RowGroup>,
 }
 
@@ -75,7 +74,6 @@ impl SidebarSample {
         SidebarDescription {
             keys_in: None,
             modes: modes.collect(),
-            mode_buttons: Vec::new(),
             mode_cursor: state.mode_cursor,
             filter: self.filter,
             list,
@@ -95,34 +93,29 @@ impl SidebarSample {
         self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.id)
     }
 
-    /// Whether a row of a mode's list loads what it names instead of opening its page: a song's row does, the Song
-    /// mode's row of the set's own page does not.
-    pub fn loads(&self, row: &PageAddress) -> bool {
-        let PageAddress::Item { mode, .. } = row else {
-            return false;
-        };
-        *mode == ModeId::Song && self.own_page(*mode) != Some(row)
+    /// The current song's name: the set's first song, the samples holding one song, the current one.
+    pub fn current_song(&self) -> Option<&str> {
+        self.songs.first().map(String::as_str)
     }
 
-    /// The current song's page: the Song mode's first song, the samples holding one song, the current one.
-    pub fn current_song(&self) -> Option<PageAddress> {
-        let songs = self.lists.iter().find(|list| list.mode == ModeId::Song)?;
-        let names = songs.groups.iter().flat_map(|group| &group.names);
-        let addresses =
-            names.map(|name| PageAddress::Item { mode: ModeId::Song, name: name.clone() });
-        addresses.into_iter().find(|address| self.loads(address))
-    }
-
-    /// The page of a mode's own that its first row opens, such as the set's in the Song mode.
-    fn own_page(&self, mode: ModeId) -> Option<&PageAddress> {
-        self.lists.iter().find(|list| list.mode == mode).and_then(|list| list.page.as_ref())
+    /// The set's songs by name, in the order of the alphabet whatever their letters' case.
+    pub fn songs_by_name(&self) -> Vec<String> {
+        let mut songs = self.songs.clone();
+        songs.sort_by_key(|name| name.to_lowercase());
+        songs
     }
 
     /// The picker of the mode's groups, the group shown current.
     pub fn group_picker(&self, state: &SidebarState) -> Picker {
         let groups = self.groups(state);
         let names = groups.iter().filter_map(|group| group.group.clone()).collect();
-        Picker::of_groups(self.group_target(), names, state.group % groups.len().max(1))
+        let anchor = DropdownAnchor::Target(self.group_target());
+        Picker::of_names(
+            PickerSubject::SidebarGroup,
+            anchor,
+            names,
+            state.group % groups.len().max(1),
+        )
     }
 
     /// The group of the mode shown that its list shows.

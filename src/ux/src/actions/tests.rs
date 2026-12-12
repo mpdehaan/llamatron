@@ -18,7 +18,7 @@ use llamatron_strings::text::window::{
 };
 
 use crate::actions::bars::{
-    BarGroups, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES, TOP_BAR, VIEW_SWITCH,
+    BarGroups, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
 };
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
@@ -57,8 +57,7 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
 }
 
 /// Every bar of buttons.
-const ALL_BARS: [BarGroups; 5] =
-    [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT, SIDEBAR_MODES];
+const ALL_BARS: [BarGroups; 5] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT];
 
 /// Every action a bar lists, as many times as it lists it.
 fn bar_actions() -> impl Iterator<Item = ActionId> {
@@ -176,17 +175,6 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 #[test]
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        (
-            "Song",
-            vec![
-                ActionId::Add,
-                ActionId::Load,
-                ActionId::Sort,
-                ActionId::NewSet,
-                ActionId::SaveAs,
-                ActionId::LoadMidi,
-            ],
-        ),
         ("Scales", vec![ActionId::Add, ActionId::Sort]),
         ("Patterns", vec![ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
         ("Grooves", vec![ActionId::Add]),
@@ -204,19 +192,16 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
 }
 
 #[test]
-fn the_song_wizard_stands_among_the_mode_icons_in_every_mode_and_choosing_it_leaves_the_list_as_it_is(
-) {
+fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_list_as_it_is() {
     let mut reader = DescriptionReader::new();
     let titles: Vec<String> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
         .unwrap_or_default();
+    assert!(TOP_BAR_SET.iter().any(|group| group.contains(&ActionId::SongWizard)));
     for title in titles {
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
-        let among: Vec<ActionId> =
-            sidebar.mode_buttons.iter().map(|button| button.action).collect();
-        assert_eq!(among, [ActionId::SongWizard], "{title}");
         reader.send(UserInput::Action(ChosenAction { action: ActionId::SongWizard }));
         let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
         let not_built =
@@ -229,7 +214,7 @@ fn the_song_wizard_stands_among_the_mode_icons_in_every_mode_and_choosing_it_lea
 #[test]
 fn an_action_not_built_says_so_in_the_info_bar_when_done() {
     let mut reader = DescriptionReader::new();
-    assert!(reader.click_mode("Song"));
+    assert!(reader.click_mode("Scales"));
     reader.press(KeyChord::ENTER.name);
     reader.press(KeyChord::S.name);
     let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
@@ -237,18 +222,18 @@ fn an_action_not_built_says_so_in_the_info_bar_when_done() {
 }
 
 #[test]
-fn a_songs_double_click_or_enter_shows_arrange_on_it_closing_every_page_over_arrange() {
-    let (songs, song) = ("Song", "duck_blur");
+fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_over_arrange() {
+    let song = "duck_blur";
     let mut reader = DescriptionReader::new();
     let is_on_arrange =
         |reader: &DescriptionReader| matches!(reader.page(), Some(PageDescription::Arrange(_)));
+    let songs = UserInput::Action(ChosenAction { action: ActionId::Songs });
     assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
-    assert!(reader.click_mode(songs));
-    assert!(reader.click(song, ClickCount::Double));
-    assert!(is_on_arrange(&reader), "a double-click loads, never opens");
+    reader.send(songs.clone());
+    assert!(reader.click_subwindow_row(song));
+    assert!(is_on_arrange(&reader), "a click loads, never opens");
     assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
-    assert!(reader.click_mode(songs));
-    assert!(reader.click(song, ClickCount::Single));
+    reader.send(songs);
     reader.press(ENTER);
     assert!(is_on_arrange(&reader), "ENTER loads too");
     assert!(reader.info_bar().is_none_or(|bar| !bar.is_refusal));

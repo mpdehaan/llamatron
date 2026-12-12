@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's own actions, on every page: the program's (About, Quit); the set's (Open…, Save, and each kind of file
-//! the tracker's export offers, in its order and words); the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
+//! the tracker's export offers, in its order and words; the set's File/Global page, Export's dropdown of those kinds,
+//! the Song wizard, the current song's settings page and the dropdown of the set's songs); the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
 //! everything); the keys list; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
@@ -37,7 +38,7 @@ const fn exported(id: ActionId, title: &'static str) -> UserAction {
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 25] = [
+pub static ACTIONS: [UserAction; 30] = [
     UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3])
         .doing(|_, _| vec![EngineRequest::ShowAbout]),
     UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
@@ -50,6 +51,23 @@ pub static ACTIONS: [UserAction; 25] = [
     exported(ActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
     exported(ActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
     exported(ActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
+    UserAction::new(ActionId::SetSettings, PageName::FILE, &[]).doing(|window, _| {
+        window.open_set_settings();
+        Vec::new()
+    }),
+    UserAction::new(ActionId::Export, PageName::EXPORT, &[]).doing(|window, _| {
+        window.open_export_picker();
+        Vec::new()
+    }),
+    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
+    UserAction::new(ActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(|window, _| {
+        window.open_song_settings();
+        Vec::new()
+    }),
+    UserAction::new(ActionId::Songs, PageName::SONGS, &[]).doing(|window, _| {
+        window.open_songs_picker();
+        Vec::new()
+    }),
     UserAction::new(ActionId::KeysList, ActionTitle::KEYS_LIST, &[KeyChord::F1])
         .when(|window| applies_if(!window.has_subwindow()))
         .doing(open_keys_list),

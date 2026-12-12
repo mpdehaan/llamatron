@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use llamatron_strings::text::window::ActionTitle;
+
 use super::*;
 use crate::keys::constants::O;
 use crate::lights::{LightId, LightState};
@@ -118,6 +120,81 @@ fn top_button(window: &mut UxWindow, action: ActionId) -> Option<ActionStanding>
 /// A button pressed, or a menu item chosen.
 fn choose(action: ActionId) -> UserInput {
     UserInput::Action(ChosenAction { action })
+}
+
+/// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.
+fn dropdown(window: &UxWindow) -> Option<(Vec<String>, DropdownAnchor)> {
+    let SubwindowDescription::Dropdown { anchor, list } = &window.subwindow else {
+        return None;
+    };
+    Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
+}
+
+#[test]
+fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_order() {
+    let mut window = UxWindow::default();
+    let bar = top_bar(&mut window);
+    assert_eq!(bar.set_name, "duck_blur.yml");
+    let set: Vec<ActionId> = bar.set_buttons.iter().map(|button| button.action).collect();
+    let expected = [
+        ActionId::SetSettings,
+        ActionId::Open,
+        ActionId::Save,
+        ActionId::Export,
+        ActionId::SongWizard,
+    ];
+    assert_eq!(set, expected);
+    assert_eq!(Some(bar.song.name.as_str()), window.samples.sidebar_sample().current_song());
+    let song_parts =
+        [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
+    assert_eq!(song_parts, [Some(ActionId::SongSettings), Some(ActionId::Songs)]);
+    assert_eq!(bar.cursor, None, "the keys start on the page");
+}
+
+#[test]
+fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_along_and_enter_presses(
+) {
+    let mut window = UxWindow::default();
+    for _ in 0..window.describe_page().places().len() {
+        window.perform(key("ArrowUp"));
+    }
+    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::SetSettings));
+    window.perform(key("ArrowRight"));
+    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::Open));
+    window.perform(key("ArrowLeft"));
+    window.perform(key("ArrowLeft"));
+    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::SetSettings), "Left stops at the first");
+    window.perform(key("ArrowDown"));
+    assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
+    window.perform(key("ArrowUp"));
+    window.perform(key("Enter"));
+    assert_eq!(*window.page_address(), PageAddress::SetFile);
+    assert_eq!(window.key_scope(), ActionScope::Page, "the page opened takes the keys");
+}
+
+#[test]
+fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name() {
+    let mut window = UxWindow::default();
+    window.perform(choose(ActionId::Songs));
+    let anchor = DropdownAnchor::TopBarButton(ActionId::SongSettings);
+    let songs = window.samples.sidebar_sample().songs_by_name();
+    let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
+    assert_eq!(dropdown(&window), Some((rows, anchor)));
+    window.perform(key("ArrowDown"));
+    window.perform(key("Enter"));
+    assert!(window.notice.text.contains(ActionTitle::ADD), "{}", window.notice.text);
+    assert_eq!(dropdown(&window), None);
+}
+
+#[test]
+fn export_drops_down_the_export_menus_choices_and_one_chosen_asks_for_its_folder() {
+    let mut window = UxWindow::default();
+    window.perform(choose(ActionId::Export));
+    let (rows, anchor) = dropdown(&window).expect("Export drops down its choices");
+    assert_eq!(rows.len(), exports().len());
+    assert_eq!(anchor, DropdownAnchor::TopBarButton(ActionId::Export));
+    let asked = window.perform(key("Enter"));
+    assert_eq!(asked, [EngineRequest::ChooseFile(FileChoice::ExportFolder)]);
 }
 
 #[test]

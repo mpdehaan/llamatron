@@ -84,12 +84,11 @@ pub enum ActionId {
     SharpOrFlat,
     EntrySize,
     Adjust,
-    NewSet,
-    SaveAs,
-    LoadMidi,
     SongWizard,
+    SetSettings,
+    Export,
+    Songs,
     Add,
-    Load,
     Group,
     Ungroup,
     Sort,
@@ -111,13 +110,14 @@ pub enum ActionStanding {
 }
 
 /// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar above its list
-/// (its mode icons, its group's name, its filter box).
+/// (its mode icons, its group's name, its filter box), or to the top bar's buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionScope {
     Window,
     Page,
     Sidebar,
     Modes,
+    TopBar,
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument

@@ -6,7 +6,7 @@
 
 pub const MSG_WINDOW_SAMPLE_LINE: &str = "{name}\t{text}";
 pub const ERR_WINDOW_UNKNOWN_SAMPLE: &str = "unknown sample ({name}); the samples are:\n{names}";
-pub const MSG_WINDOW_SAMPLE_TOP_BAR: &str = "Arrange under the top bar: the set's name over the song's, whether the set is saved, the clock";
+pub const MSG_WINDOW_SAMPLE_TOP_BAR: &str = "Arrange under the top bar: the set's file name, the set's buttons, the song's button, the clock";
 pub const MSG_WINDOW_SAMPLE_REFUSAL: &str = "Arrange with a refusal lit in the info bar until the first key";
 pub const MSG_WINDOW_SAMPLE_ARRANGE: &str = "Arrange: the grid of scenes and tracks, with the sidebar beside it";
 pub const MSG_WINDOW_SAMPLE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
@@ -27,6 +27,8 @@ pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// What the sidebar's pattern group says under the pointer, and the title of the picker a click on it opens.
 pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
+/// The last row of the top bar's dropdown of songs, which adds a song.
+pub const MSG_WINDOW_ADD_SONG_ROW: &str = "+ Add";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 
@@ -87,8 +89,6 @@ impl ActionTitle {
     pub const UNGROUP: &'static str = "Ungroup";
     pub const SORT: &'static str = "Sort";
     pub const ADD: &'static str = "Add";
-    pub const LOAD: &'static str = "Load";
-    pub const NEW_SET: &'static str = "New set";
     pub const SONG_WIZARD: &'static str = "Song wizard";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
 }

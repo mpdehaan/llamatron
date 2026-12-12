@@ -20,8 +20,8 @@ use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
-use crate::description::subwindow::SubwindowDescription;
-use crate::description::top_bar::TopBarDescription;
+use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
+use crate::description::top_bar::{SongButton, TopBarDescription};
 use crate::description::window::WindowDescription;
 use crate::lights::{LightId, LightReading, LightReport, LightState};
 use crate::window::input::{
@@ -39,9 +39,10 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 59] = [
+const DECLARATIONS: [fn(&Config) -> String; 61] = [
     WindowDescription::decl,
     TopBarDescription::decl,
+    SongButton::decl,
     BarButton::decl,
     ActionId::decl,
     ActionStanding::decl,
@@ -52,6 +53,7 @@ const DECLARATIONS: [fn(&Config) -> String; 59] = [
     InfoBarDescription::decl,
     PageDescription::decl,
     SubwindowDescription::decl,
+    DropdownAnchor::decl,
     DetailsDescription::decl,
     PageStripe::decl,
     CharacterGrid::decl,

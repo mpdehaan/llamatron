@@ -318,6 +318,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
         &mut tour,
     );
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
+    menus::the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(&mut tour);
     tour.finish();
 }
 

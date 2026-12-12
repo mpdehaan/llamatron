@@ -12,15 +12,14 @@ use crate::description::list::ListDescription;
 use crate::window::input::KeyRegion;
 use crate::window::targets::TargetId;
 
-/// The sidebar: the part of it the keys are in, none while they are on the page; its modes and the buttons among
-/// their icons, with the icon the icons' cursor is on (counted over the modes, then the buttons); the box its list is
-/// filtered by, the list, and at its foot the group its list shows where the mode has groups and the mode's buttons.
+/// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
+/// cursor is on; the box its list is filtered by, the list, and at its foot the group its list shows where the mode
+/// has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarDescription {
     pub keys_in: Option<KeyRegion>,
     pub modes: Vec<SidebarMode>,
-    pub mode_buttons: Vec<BarButton>,
     pub mode_cursor: usize,
     pub filter: TargetId,
     pub list: ListDescription,
@@ -28,9 +27,9 @@ pub struct SidebarDescription {
     pub buttons: Vec<BarButton>,
 }
 
-/// How many mode icons stand in a row, as the page lays them out (answer 1121: two rows of four; the page's
+/// How many mode icons stand in a row, as the page lays them out (two rows of three, the six modes; the page's
 /// `--modes-a-row`), so that Up and Down move the icons' cursor a row.
-pub const MODES_A_ROW: isize = 4;
+pub const MODES_A_ROW: isize = 3;
 
 /// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
 /// tracker's main screen opens its page with), whether it is the mode shown, and the color of the pages it lists,
@@ -49,7 +48,6 @@ pub struct SidebarMode {
 /// Every mode of the sidebar, by the name a front end finds its icon by.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModeId {
-    Song,
     Scales,
     Patterns,
     Grooves,
@@ -62,7 +60,6 @@ impl ModeId {
     /// The color of the pages the mode lists.
     pub fn color(self) -> PageColor {
         match self {
-            ModeId::Song => PageColor::Songs,
             ModeId::Scales => PageColor::Scales,
             ModeId::Patterns => PageColor::Patterns,
             ModeId::Grooves => PageColor::Grooves,

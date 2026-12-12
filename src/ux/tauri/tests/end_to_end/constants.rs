@@ -21,10 +21,14 @@ pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
 /// The top bar's clock's name, as the door reports it, by its mark on the page
 /// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const CLOCK: &str = "clock";
-/// The top bar's line of names, which is cut at its right where the bar is crowded.
-pub(crate) const NAMES: &str = "names";
+/// The top bar's program name, at its left; and the set's file name after it, which is cut at its right where the bar
+/// is crowded.
+pub(crate) const HOME: &str = "home";
+pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
+/// The mark of a button greyed on the page, its action not applying.
+pub(crate) const GREYED: &str = "greyed";
 /// The clipboard events the web engine raises for the system's Cut, Copy and Paste.
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["cut", "copy", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.

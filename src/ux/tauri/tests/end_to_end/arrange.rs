@@ -9,7 +9,6 @@
 use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
-use llamatron_ux::window::page_address::PageAddress;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -127,9 +126,7 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
 
 pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
     let sample: SidebarSample = SampleFile::Sidebar.read();
-    let Some(PageAddress::Item { name: song, .. }) = sample.current_song() else {
-        panic!("the samples hold a song");
-    };
+    let song = sample.current_song().expect("the samples hold a song").to_string();
     let pressed: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),

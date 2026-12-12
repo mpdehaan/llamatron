@@ -6,7 +6,7 @@
 // standing just below the thing it opened from, or above it where there is more room there, the page under it left
 // as it was. One at a time.
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { SubwindowDescription } from '../generated/descriptions';
+import type { DropdownAnchor, SubwindowDescription } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 
@@ -24,10 +24,16 @@ export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | nul
   );
 }
 
-/** The thing a dropdown opened from, by its target: the last drawn with it, as the page shown stands over Arrange's
- * glass, whose targets the page's may repeat; none on a glass leaving. */
-export function anchorOf(target: number | string): Element | null {
-  const drawn = [...document.querySelectorAll(`[data-target="${target}"]`)].filter((each) => !each.closest('.leaving'));
+/** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, or one of
+ * the top bar's buttons by its action. */
+function anchorSelector(anchor: DropdownAnchor): string {
+  return 'Target' in anchor ? `[data-target="${anchor.Target}"]` : `.top-bar [data-action="${anchor.TopBarButton}"]`;
+}
+
+/** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
+ * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. */
+export function anchorOf(selector: string): Element | null {
+  const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest('.leaving'));
   return drawn[drawn.length - 1] ?? null;
 }
 
@@ -44,14 +50,14 @@ function place(dropdown: HTMLElement, anchor: Element): void {
 
 export function Dropdown({ subwindow }: { subwindow: SubwindowDescription | null }) {
   const frame = useRef<HTMLDivElement>(null);
-  const anchor = subwindow?.state === 'Dropdown' ? subwindow.anchor : null;
+  const anchor = subwindow?.state === 'Dropdown' ? anchorSelector(subwindow.anchor) : null;
   useLayoutEffect(() => {
     const found = anchor === null ? null : anchorOf(anchor);
     if (frame.current && found) place(frame.current, found);
   });
-  if (subwindow?.state !== 'Dropdown') return null;
+  if (subwindow?.state !== 'Dropdown' || anchor === null) return null;
   return (
-    <div class="dropdown" ref={frame} data-anchor={subwindow.anchor}>
+    <div class="dropdown" ref={frame} data-anchor={anchor}>
       <List list={subwindow.list} />
     </div>
   );

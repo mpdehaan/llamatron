@@ -8,17 +8,19 @@ export type WindowDescription = {
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
 revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, system_items_taken: Array<ActionId>, };
-export type TopBarDescription = { home: ButtonDescription, is_over_arrange: boolean, set_text: string, song_text: string, saved_text: string, clock_text: string, buttons: Array<BarButton>, };
+export type TopBarDescription = { home: ButtonDescription, is_over_arrange: boolean, set_name: string, is_set_unsaved: boolean, set_buttons: Array<BarButton>, song: SongButton, buttons: Array<BarButton>, clock_text: string, cursor: ActionId | null, };
+export type SongButton = { name: string, is_unsaved: boolean, settings: BarButton | null, songs: BarButton | null, };
 export type BarButton = { action: ActionId, title: string, hint: string, standing: ActionStanding, starts_group: boolean, };
-export type ActionId = "About" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "Back" | "FocusArea" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "NewSet" | "SaveAs" | "LoadMidi" | "SongWizard" | "Add" | "Load" | "Group" | "Ungroup" | "Sort" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode";
+export type ActionId = "About" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "Back" | "FocusArea" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "SongWizard" | "SetSettings" | "Export" | "Songs" | "Add" | "Group" | "Ungroup" | "Sort" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode";
 export type ActionStanding = "Applies" | "Lit" | "Greyed" | "Absent";
-export type SidebarDescription = { keys_in: KeyRegion | null, modes: Array<SidebarMode>, mode_buttons: Array<BarButton>, mode_cursor: number, filter: TargetId, list: ListDescription, group: ButtonDescription | null, buttons: Array<BarButton>, };
+export type SidebarDescription = { keys_in: KeyRegion | null, modes: Array<SidebarMode>, mode_cursor: number, filter: TargetId, list: ListDescription, group: ButtonDescription | null, buttons: Array<BarButton>, };
 export type SidebarMode = { target: TargetId, id: ModeId, title: string, hint: string, is_chosen: boolean, color: PageColor, };
-export type ModeId = "Song" | "Scales" | "Patterns" | "Grooves" | "Mixers" | "Generators" | "Draws";
+export type ModeId = "Scales" | "Patterns" | "Grooves" | "Mixers" | "Generators" | "Draws";
 export type ButtonDescription = { target: TargetId, title: string, hint: string, };
 export type InfoBarDescription = { text: string, is_refusal: boolean, };
 export type PageDescription = { "look": "Details" } & DetailsDescription | { "look": "List" } & ListDescription | { "look": "Arrange" } & ArrangeDescription;
-export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, look: PageDescription, } | { "state": "Dropdown", anchor: TargetId, list: ListDescription, };
+export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, look: PageDescription, } | { "state": "Dropdown", anchor: DropdownAnchor, list: ListDescription, };
+export type DropdownAnchor = { "Target": TargetId } | { "TopBarButton": ActionId };
 export type DetailsDescription = { stripe: PageStripe, list: ListDescription | null, grid: CharacterGrid | null, sections: Array<PageSection>, sides: Array<TabLabel>, tabs: Array<TabLabel>, tab_box: TabBoxMeasure, groups: Array<ColumnGroupDescription>, cursor: TargetId | null, view_switch: ViewSwitch | null, };
 export type PageStripe = { color: PageColor, caption: string, };
 export type CharacterGrid = { lines: Array<string>, };
@@ -57,7 +59,7 @@ export type KeyStroke = { key: string, code: string, modifiers: Modifiers, };
 export type Modifiers = { shift: boolean, control: boolean, alt: boolean, command: boolean, };
 export type PointerPress = { target: TargetId, button: PointerButton, clicks: ClickCount, modifiers: Modifiers, };
 export type RegionClick = { region: KeyRegion, };
-export type KeyRegion = "Modes" | "Group" | "Filter" | "List" | "Page";
+export type KeyRegion = "Modes" | "Group" | "Filter" | "List" | "Page" | "TopBar";
 export type PointerButton = "Main" | "Secondary";
 export type ClickCount = "Single" | "Double";
 export type DragStep = { target: TargetId, phase: DragPhase, fraction: number, rows: number, over: TargetId | null, modifiers: Modifiers, };

@@ -28,18 +28,25 @@ pub fn bar_buttons(window: &UxWindow, bars: &[BarGroups]) -> Vec<BarButton> {
     let mut buttons = Vec::new();
     for bar in bars {
         for (at, group) in bar.iter().enumerate() {
-            let shown = group.iter().filter_map(|id| Some((find(*id)?.1, standing(window, *id))));
-            let shown = shown.filter(|(_, standing)| *standing != ActionStanding::Absent);
-            for (place, (action, standing)) in shown.enumerate() {
-                buttons.push(BarButton {
-                    action: action.id,
-                    title: action.title.to_string(),
-                    hint: action.hint(),
-                    standing,
-                    starts_group: at > 0 && place == 0,
-                });
+            let shown = group.iter().filter_map(|id| action_button(window, *id));
+            for (place, mut button) in shown.enumerate() {
+                button.starts_group = at > 0 && place == 0;
+                buttons.push(button);
             }
         }
     }
     buttons
+}
+
+/// An action's button where the person is, beginning no group; none where the action is absent.
+pub fn action_button(window: &UxWindow, id: ActionId) -> Option<BarButton> {
+    let action = find(id)?.1;
+    let standing = standing(window, id);
+    (standing != ActionStanding::Absent).then(|| BarButton {
+        action: action.id,
+        title: action.title.to_string(),
+        hint: action.hint(),
+        standing,
+        starts_group: false,
+    })
 }

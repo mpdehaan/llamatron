@@ -2,11 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker open over the page: a dropdown under the thing it opened from, listing what can be chosen, the current
-//! choice marked and the cursor on a row; it chooses the sidebar's pattern group shown, or a choice field's value.
+//! choice marked and the cursor on a row; it chooses the sidebar's pattern group shown, a choice field's value, a song
+//! of the set or what to export.
 
 use crate::description::details::FieldChoices;
 use crate::description::list::ListDescription;
-use crate::description::subwindow::SubwindowDescription;
+use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
 use crate::keys::constants::{DOWN, UP};
 use crate::sample_pages::constants::PICKER_FIRST_ROW;
 use crate::window::cursor_place::FieldName;
@@ -17,6 +18,8 @@ use crate::window::targets::TargetId;
 pub enum PickerSubject {
     SidebarGroup,
     Field(FieldName),
+    Songs,
+    Exports,
 }
 
 /// A picker open: what it chooses, the thing it opened from, its choices' rows of cells, the row of the current
@@ -24,17 +27,22 @@ pub enum PickerSubject {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picker {
     pub subject: PickerSubject,
-    anchor: TargetId,
+    anchor: DropdownAnchor,
     rows: Vec<Vec<String>>,
     current: usize,
     pub cursor: usize,
 }
 
 impl Picker {
-    /// The picker of the sidebar's pattern groups, by their names, the one shown current, under the group's name.
-    pub fn of_groups(anchor: TargetId, names: Vec<String>, shown: usize) -> Picker {
+    /// A picker of choices by their names alone, under the thing it opened from.
+    pub fn of_names(
+        subject: PickerSubject,
+        anchor: DropdownAnchor,
+        names: Vec<String>,
+        current: usize,
+    ) -> Picker {
         let rows = names.into_iter().map(|name| vec![name]).collect();
-        Picker::opened(PickerSubject::SidebarGroup, anchor, rows, shown)
+        Picker::opened(subject, anchor, rows, current)
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
@@ -47,12 +55,12 @@ impl Picker {
             })
             .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
-        Picker::opened(PickerSubject::Field(name), anchor, rows, current)
+        Picker::opened(PickerSubject::Field(name), DropdownAnchor::Target(anchor), rows, current)
     }
 
     fn opened(
         subject: PickerSubject,
-        anchor: TargetId,
+        anchor: DropdownAnchor,
         rows: Vec<Vec<String>>,
         current: usize,
     ) -> Picker {

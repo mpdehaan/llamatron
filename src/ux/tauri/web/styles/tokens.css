@@ -115,7 +115,8 @@
   --slide-time: 150ms;
   /* A table: the one gap between its columns. */
   --table-gap: 2ch;
-  /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed. */
+  /* A status light, its glow, and the calm rate a queued light blinks at; blue only for soloed, and for a name not
+     saved. */
   --light-size: 1ch;
   --light-glow: 0 0 4px;
   --blink-time: 1s;
@@ -143,8 +144,12 @@
      and the stripe. */
   --gap: 8px;
   --top-bar-height: 52px;
-  /* The gap between the set's name, the song's and the saved mark on their line. */
-  --names-gap: calc(var(--gap) * 4);
+  /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
+     ink of a name whose set or song has changes not saved. */
+  --set-name-width: 24ch;
+  --song-button-width: 30ch;
+  --top-bar-icon-size: 14px;
+  --unsaved-ink: var(--blue-solo);
   --clock-size: 28px;
   --clock-line: 34px;
   --clock-width: 84px;
@@ -166,9 +171,9 @@
   --bar-gap: var(--gap);
   --bar-group-gap: calc(var(--gap) * 2);
   --greyed-ink: #5a6068;
-  /* The sidebar's modes in rows of four, their icons larger than the text's; the box its list is filtered by, and the
-     group's dropdown beside it where the mode has groups. */
-  --modes-a-row: 4;
+  /* The sidebar's six modes in rows of three, their icons larger than the text's; the box its list is filtered by, and
+     the group's dropdown beside it where the mode has groups. */
+  --modes-a-row: 3;
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));

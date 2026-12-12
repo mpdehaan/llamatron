@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::description::sidebar::ModeId;
 
 /// A page, by what it shows: Arrange; a track's page by the track's name, a scene's by its name, a clip's by its
-/// track's and scene's names; the page of a row of one of the sidebar's lists, by the list's mode and the row's name;
-/// and, for the speed harness alone, the stress table.
+/// track's and scene's names; a song's settings page by the song's name; the set's File/Global page; the page of a row
+/// of one of the sidebar's lists, by the list's mode and the row's name; and, for the speed harness alone, the stress
+/// table.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub enum PageAddress {
@@ -17,6 +18,8 @@ pub enum PageAddress {
     Track { track: String },
     Scene { scene: String },
     Clip { track: String, scene: String },
+    Song { name: String },
+    SetFile,
     Item { mode: ModeId, name: String },
     StressTable,
 }

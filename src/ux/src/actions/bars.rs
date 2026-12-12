@@ -10,7 +10,22 @@ use crate::actions::ActionId;
 
 /// A bar's buttons in order, group by group.
 pub type BarGroups = &'static [&'static [ActionId]];
-/// The top bar's, on every page.
+
+/// The top bar's buttons after the set's file name, on every page: the set's File/Global page, Open, Save, Export and
+/// the Song wizard.
+pub static TOP_BAR_SET: BarGroups = &[&[
+    ActionId::SetSettings,
+    ActionId::Open,
+    ActionId::Save,
+    ActionId::Export,
+    ActionId::SongWizard,
+]];
+
+/// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
+/// in Arrange's corner too), and its ▾, which drops down the set's songs.
+pub static TOP_BAR_SONG: BarGroups = &[&[ActionId::SongSettings, ActionId::Songs]];
+
+/// The top bar's buttons filling from its right, before the clock, on every page.
 pub static TOP_BAR: BarGroups = &[
     &[
         ActionId::PreviewPattern,
@@ -26,22 +41,7 @@ pub static TOP_BAR: BarGroups = &[
 /// actions are keys alone.
 pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 
-/// The button Arrange's grid draws in its corner, a gear alone, the corner's ENTER and click pressing it.
-pub static ARRANGE_CORNER: BarGroups = &[&[ActionId::SongSettings]];
-
-/// The sidebar's foot's, each shown in the modes it belongs to: Add first, a song's Load, the Patterns mode's Group
-/// and Ungroup, and Sort; then the Song mode's New set, Save As and Load MIDI (1159 A).
-pub static SIDEBAR_FOOT: BarGroups = &[&[
-    ActionId::Add,
-    ActionId::Load,
-    ActionId::Group,
-    ActionId::Ungroup,
-    ActionId::Sort,
-    ActionId::NewSet,
-    ActionId::SaveAs,
-    ActionId::LoadMidi,
-]];
-
-/// The buttons among the sidebar's mode icons, after them, drawn as they are: the Song wizard, which opens its page
-/// and is no mode of a list (the user, 2026-12-11).
-pub static SIDEBAR_MODES: BarGroups = &[&[ActionId::SongWizard]];
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group and Ungroup, and
+/// Sort (1159 A).
+pub static SIDEBAR_FOOT: BarGroups =
+    &[&[ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]];

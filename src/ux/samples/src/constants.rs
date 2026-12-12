@@ -112,13 +112,10 @@ pub const DRAW_MARKS: [char; 2] = ['+', '-'];
 pub const OPEN_MARK: char = '-';
 pub const DRAW_END: char = 'D';
 pub const DRAW_NAME_CELLS: usize = 2;
-/// The Song mode's first row, which opens the set's own page, its File/Global page.
-pub const SET_ROW: &str = "SET/GLOBAL";
 /// The sidebar's modes, each its key on the tracker's main screen, its title and its name, in the sidebar's order;
 /// their targets count from the first, the box their list is filtered by takes the one past the group's, and the
 /// Patterns mode is shown first.
-pub const MODES: [(&str, &str, ModeId); 7] = [
-    ("S", "Song", ModeId::Song),
+pub const MODES: [(&str, &str, ModeId); 6] = [
     ("Z", "Scales", ModeId::Scales),
     ("P", "Patterns", ModeId::Patterns),
     ("D", "Draws", ModeId::Draws),

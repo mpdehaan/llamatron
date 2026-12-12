@@ -6,6 +6,7 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::actions::ActionId;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::window::targets::TargetId;
@@ -17,5 +18,13 @@ use crate::window::targets::TargetId;
 pub enum SubwindowDescription {
     Closed,
     Open { title: String, look: Box<PageDescription> },
-    Dropdown { anchor: TargetId, list: ListDescription },
+    Dropdown { anchor: DropdownAnchor, list: ListDescription },
+}
+
+/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the
+/// top bar's buttons, by its action.
+#[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropdownAnchor {
+    Target(TargetId),
+    TopBarButton(ActionId),
 }

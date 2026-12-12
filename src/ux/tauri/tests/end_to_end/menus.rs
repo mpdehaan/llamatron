@@ -6,10 +6,15 @@
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
 //! items, the system's chooser and a file dropped need a person too.
 
-use llamatron_ux::actions::menus::SystemItem;
+use llamatron_ux::actions::menus::{exports, SystemItem};
+use llamatron_ux::actions::{find, ActionId};
+use llamatron_ux::sample_pages::sample_file::SampleFile;
+use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
+use llamatron_ux::testing::constants::SET_PAGE;
 use serde::Deserialize;
+use serde_json::Value;
 
-use crate::constants::{KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS};
+use crate::constants::{GREYED, KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS};
 use crate::tour::{picture_path, Tour};
 use crate::{DoorStep, PageDoor, SubwindowShown};
 
@@ -17,6 +22,8 @@ use crate::{DoorStep, PageDoor, SubwindowShown};
 const KEYS_LIST: &str = "Keys";
 /// What the top bar's Keys button says under the pointer.
 const KEYS_BUTTON: &str = "Keys (F1)";
+/// More presses of Up than any page has rows, past its top onto the top bar.
+const PAST_THE_TOP: usize = 40;
 /// What is typed into the filter box, cut from it and pasted back.
 const FILTER_TEXT: &str = "bass 1";
 
@@ -77,7 +84,7 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
                 && shown.rows.iter().any(|row| row.contains("ESC") && row.contains("Back"))
         })
     };
-    let _: serde_json::Value = tour.ask(&DoorStep::Button { hint: KEYS_BUTTON.to_string() });
+    let _: Value = tour.ask(&DoorStep::Button { hint: KEYS_BUTTON.to_string() });
     let clicked: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
     tour.expect(is_keys_list(&clicked), format!("the Keys button opens {clicked:?}"));
     tour.press(&["Escape"]);
@@ -125,6 +132,78 @@ pub(crate) fn the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_p
 ) {
     let clicked: Clicked = tour.ask(&DoorStep::Button { hint: "Play (Space)".to_string() });
     tour.expect(clicked.classes.contains(LIT), format!("Play is not lit: {}", clicked.classes));
+}
+
+/// The action of the top bar's button under the keys' cursor, none while the keys are elsewhere.
+#[derive(Deserialize)]
+struct TopBarCursor {
+    top_bar: Option<String>,
+}
+
+/// The action of the top bar's button under the keys' cursor, none while the keys are elsewhere.
+fn on_top_bar(tour: &mut Tour) -> Option<String> {
+    tour.ask::<TopBarCursor>(&DoorStep::Cursor).top_bar
+}
+
+/// What a top bar's button says under the pointer, from the table of actions.
+fn hint_of(id: ActionId) -> String {
+    find(id).map(|(_, action)| action.hint()).unwrap_or_default()
+}
+
+/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, the gear; Right moves
+/// along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's File/Global
+/// page, as a click on it does; a click on the song's name opens its page; the song's ▾ drops down the songs, the
+/// current one, then "+ Add", under the song's button; Export drops down every export; Save stands greyed.
+pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut Tour) {
+    let song =
+        SampleFile::Sidebar.read::<SidebarSample>().current_song().unwrap_or_default().to_string();
+    tour.press(&["ArrowUp"; PAST_THE_TOP]);
+    let first = on_top_bar(tour);
+    tour.expect(
+        first.as_deref() == Some("SetSettings"),
+        format!("Up past the top reaches {first:?}"),
+    );
+    tour.press(&["ArrowRight", "ArrowDown"]);
+    let below = on_top_bar(tour);
+    tour.expect(below.is_none(), format!("Down from the top bar stays on {below:?}"));
+    tour.press(&["ArrowUp"; PAST_THE_TOP]);
+    let again = on_top_bar(tour);
+    tour.expect(
+        again.as_deref() == Some("Open"),
+        format!("Up comes back to {again:?}, not where it was left"),
+    );
+    tour.press(&["ArrowLeft", "Enter"]);
+    let by_keys = tour.stop().shown.text;
+    tour.expect(by_keys.contains(SET_PAGE), format!("ENTER on the gear opens {by_keys}"));
+    let _: Value = tour.ask(&DoorStep::Back);
+    for (id, name) in [(ActionId::SetSettings, SET_PAGE), (ActionId::SongSettings, song.as_str())] {
+        let _: Value = tour.ask(&DoorStep::Button { hint: hint_of(id) });
+        let opened = tour.walk_page(name).shown.text;
+        tour.expect(opened.contains(name), format!("{id:?} clicked opens {opened}"));
+        let _: Value = tour.ask(&DoorStep::Back);
+    }
+    let _: Value = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Songs) });
+    let songs: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+    let rows = songs.as_ref().map(|shown| shown.rows.clone()).unwrap_or_default();
+    let is_song_then_add = rows.split_last().is_some_and(|(_, songs)| songs == [song.clone()]);
+    tour.expect(is_song_then_add, format!("the songs, then the row that adds one: {songs:?}"));
+    tour.expect(
+        songs.is_some_and(|shown| shown.is_in_place && shown.title == song),
+        "the songs stand under the song",
+    );
+    tour.press(&["Escape"]);
+    let _: Value = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Export) });
+    let exported: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+    let is_every_export =
+        exported.as_ref().is_some_and(|shown| shown.rows.len() == exports().len());
+    tour.expect(
+        is_every_export && exported.is_some_and(|shown| shown.is_in_place),
+        "Export drops down every export",
+    );
+    tour.press(&["Escape"]);
+    let save: Clicked = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Save) });
+    tour.expect(save.classes.contains(GREYED), format!("Save is not greyed: {}", save.classes));
+    tour.stop();
 }
 
 /// Which ends of the row of tabs have more tabs past them, and whether the row fits the glass.

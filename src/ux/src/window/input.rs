@@ -71,7 +71,7 @@ pub struct RegionClick {
 }
 
 /// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
-/// its filter box and its list; then the page.
+/// its filter box and its list; then the page; and the top bar's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyRegion {
     Modes,
@@ -79,12 +79,13 @@ pub enum KeyRegion {
     Filter,
     List,
     Page,
+    TopBar,
 }
 
 impl KeyRegion {
     /// Whether the region is part of the sidebar.
     pub fn is_in_sidebar(self) -> bool {
-        self != KeyRegion::Page
+        !matches!(self, KeyRegion::Page | KeyRegion::TopBar)
     }
 }
 

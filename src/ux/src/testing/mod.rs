@@ -16,6 +16,7 @@ use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
+use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::{
     CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
 };
@@ -34,6 +35,7 @@ const MOST_ROWS: usize = 200;
 /// A window, and what it shows: the last description of each region.
 pub struct DescriptionReader {
     window: UxWindow,
+    top_bar: Option<TopBarDescription>,
     sidebar: Option<SidebarDescription>,
     page: Option<PageDescription>,
     subwindow: Option<SubwindowDescription>,
@@ -51,6 +53,7 @@ impl DescriptionReader {
         let window = UxWindow::on_sample(sample);
         let mut reader = DescriptionReader {
             window,
+            top_bar: None,
             sidebar: None,
             page: None,
             subwindow: None,
@@ -63,6 +66,7 @@ impl DescriptionReader {
     /// Ask the window what it shows now, keeping each region it gives.
     pub fn read(&mut self) {
         let described = self.window.description();
+        self.top_bar = described.top_bar.or(self.top_bar.take());
         self.sidebar = described.sidebar.or(self.sidebar.take());
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
@@ -79,6 +83,15 @@ impl DescriptionReader {
     /// Press a key, named as the tracker's key tables name it.
     pub fn press(&mut self, key: &str) -> Vec<EngineRequest> {
         self.send(UserInput::Key(stroke(key)))
+    }
+
+    /// An arrow on the page, the cursor staying at the page's edge: Up past the page's top gives the keys to the top
+    /// bar, and Down brings them back.
+    pub fn step(&mut self, key: &str) {
+        self.press(key);
+        if self.top_bar.as_ref().is_some_and(|bar| bar.cursor.is_some()) {
+            self.press(DOWN);
+        }
     }
 
     /// Click a named thing once or twice; false where nothing of that name is shown.
@@ -320,7 +333,7 @@ impl DescriptionReader {
                 return true;
             }
             let before = self.cursor();
-            self.press(key);
+            self.step(key);
             if self.cursor() == before {
                 break;
             }

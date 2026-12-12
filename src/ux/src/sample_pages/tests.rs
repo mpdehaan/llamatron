@@ -20,8 +20,7 @@ use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::ModeId;
-use crate::description::subwindow::SubwindowDescription;
-use crate::description::top_bar::TopBarDescription;
+use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
@@ -31,9 +30,8 @@ use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
 use crate::sample_pages::sidebar_sample::SidebarSample;
-use crate::testing::constants::{
-    DRAWS_PAGE, SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_GLOBAL, SET_PAGE,
-};
+use crate::sample_pages::top_bar_sample::TopBarSample;
+use crate::testing::constants::{DRAWS_PAGE, SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_PAGE};
 use crate::testing::{field_place, DescriptionReader};
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
@@ -78,7 +76,7 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
         let text = file.text().expect("the sample file is in the fixtures folder");
         let name = file.file_name();
         let (text, again) = match file {
-            SampleFile::TopBar => read_and_written::<TopBarDescription>(name, &text),
+            SampleFile::TopBar => read_and_written::<TopBarSample>(name, &text),
             SampleFile::InfoBarRefusal => read_and_written::<InfoBarDescription>(name, &text),
             SampleFile::Arrange => read_and_written::<ArrangeDescription>(name, &text),
             SampleFile::Sidebar => read_and_written::<SidebarSample>(name, &text),
@@ -132,7 +130,7 @@ fn every_tab_of_a_page_keeps_the_tab_boxs_size() {
 fn press_to_edge(reader: &mut DescriptionReader, key: &str) -> Option<CursorPlace> {
     loop {
         let before = reader.cursor();
-        reader.press(key);
+        reader.step(key);
         if reader.cursor() == before {
             return before;
         }
@@ -218,15 +216,14 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.details().is_some());
 }
 
-/// The names a page must show of its object: the set's own page, reached by the Song mode's SET/GLOBAL row, is named
-/// File/Global on the page.
+/// The names a page must show of its object: the set's own page is named File/Global on the page.
 fn names_of(address: &PageAddress) -> Vec<&str> {
     match address {
         PageAddress::Track { track } => vec![track],
         PageAddress::Scene { scene } => vec![scene],
         PageAddress::Clip { track, scene } => vec![track, scene],
-        PageAddress::Item { name, .. } if name == SET_GLOBAL => vec![SET_PAGE],
-        PageAddress::Item { name, .. } => vec![name],
+        PageAddress::SetFile => vec![SET_PAGE],
+        PageAddress::Song { name } | PageAddress::Item { name, .. } => vec![name],
         PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
     }
 }
@@ -301,10 +298,8 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 }
 
 #[test]
-fn every_row_of_every_sidebar_mode_but_a_songs_opens_its_page_on_enter_on_its_first_field_set_global_first(
-) {
+fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() {
     let mut reader = DescriptionReader::new();
-    let sidebar: SidebarSample = SampleFile::Sidebar.read();
     let modes: Vec<(ModeId, String)> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
@@ -316,15 +311,8 @@ fn every_row_of_every_sidebar_mode_but_a_songs_opens_its_page_on_enter_on_its_fi
         if shown.is_empty() != (mode == ModeId::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
-        let first = shown.first().map(|row| row.name().to_string());
-        if mode == ModeId::Song && first.as_deref() != Some(SET_GLOBAL) {
-            problems.push(format!("the Song mode's first row is {first:?}"));
-        }
         for row in &shown {
             let address = PageAddress::Item { mode, name: row.name().to_string() };
-            if sidebar.loads(&address) {
-                continue;
-            }
             reader.click(row.name(), ClickCount::Single);
             reader.press(ENTER);
             problems.extend(page_problems(&reader, &address));
@@ -604,7 +592,9 @@ fn field_picker_problem(
     let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
     let opened = |reader: &DescriptionReader| {
         let anchor = match reader.subwindow() {
-            Some(SubwindowDescription::Dropdown { anchor, .. }) => Some(*anchor),
+            Some(SubwindowDescription::Dropdown {
+                anchor: DropdownAnchor::Target(anchor), ..
+            }) => Some(*anchor),
             _ => None,
         };
         (anchor, reader.subwindow_rows(), reader.subwindow_marks())

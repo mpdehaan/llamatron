@@ -38,7 +38,7 @@ body {
 .top-bar {
   display: flex;
   align-items: center;
-  gap: calc(var(--gap) * 3);
+  gap: calc(var(--gap) * 2);
   height: var(--top-bar-height);
   padding-right: calc(var(--gap) * 2);
   flex-shrink: 0;
@@ -89,13 +89,10 @@ body {
   white-space: pre;
 }
 
-/* The set's name, the song's and the saved mark, on one line, the same gap between each; cut at its right where the
-   bar is crowded, so that the buttons at the bar's right never move. */
-.names {
-  display: flex;
-  gap: var(--names-gap);
-  min-width: 0;
-  overflow: hidden;
+/* The set's file name in a box of its own width, and the song's name in its button, each cut at its right, so that
+   nothing after them moves; the box gives way first where the bar is crowded. */
+.set-name,
+.song-button {
   font-size: var(--label-size);
   font-weight: var(--label-weight);
   letter-spacing: var(--label-spacing);
@@ -103,10 +100,77 @@ body {
   white-space: pre;
 }
 
-/* The top bar's buttons fill from its right, before the clock, so that a button not shown moves nothing at its
-   right. */
-.top-bar > .button-bar {
+.set-name,
+.song-name {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.set-name {
+  flex: 0 1 var(--set-name-width);
+}
+
+.set-name.unsaved,
+.song-name.unsaved {
+  color: var(--unsaved-ink);
+}
+
+/* The song's button: its name, then its ▾, the two parts of one button of its own width. */
+.song-button {
+  display: flex;
+  flex: 0 0 var(--song-button-width);
+  height: var(--bar-button-height);
+  box-sizing: border-box;
+  border: var(--hairline) solid var(--panel-border);
+  border-radius: calc(var(--panel-corner) / 2);
+}
+
+.song-name,
+.song-list {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--clock-padding);
+  cursor: pointer;
+}
+
+.song-name {
+  flex: 1;
+}
+
+.song-list {
+  border-left: var(--hairline) solid var(--panel-border);
+}
+
+/* The top bar's buttons are their icons alone, their words under the pointer, so that the bar holds every one of
+   them beside the song's button. */
+.top-bar .bar-button {
+  padding: 0 var(--gap);
+}
+
+.top-bar .bar-button .icon {
+  width: var(--top-bar-icon-size);
+  height: var(--top-bar-icon-size);
+}
+
+.top-bar .button-word {
+  display: none;
+}
+
+.song-name:hover,
+.song-list:hover {
+  color: var(--heading-ink);
+}
+
+/* The buttons that play, and Keys, fill from the bar's right, before the clock, so that a button not shown moves
+   nothing at its right. */
+.song-button + .button-bar {
   margin-left: auto;
+}
+
+/* The top bar's button under the keys' cursor, while the keys are on the bar, in the cursor's color. */
+.top-bar .cursor {
+  border-color: var(--amber-border);
+  color: var(--amber-light);
 }
 
 /* The clock on its pane of glass, as an LCD's digits, farthest right on the bar, after Play and Stop. */
@@ -185,7 +249,7 @@ body {
   flex-shrink: 0;
 }
 
-/* The modes' icons, larger than the text's, in two rows of four, each in a cell of the same size. */
+/* The modes' icons, larger than the text's, in two rows of three, each in a cell of the same size. */
 .modes {
   display: grid;
   grid-template-columns: repeat(var(--modes-a-row), 1fr);

@@ -26,7 +26,9 @@ import {
   faEllipsis,
   faDivide,
   faEye,
+  faFileExport,
   faFileImport,
+  faFloppyDisk,
   faFolderMinus,
   faFolderOpen,
   faFolderPlus,
@@ -135,7 +137,6 @@ export const TAB_ICONS: Readonly<Partial<Record<TabId, Drawing>>> = {
 
 /** Each of the sidebar's modes' icon, by the mode's name. */
 export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
-  Song: faMusic,
   Scales: faStairs,
   Patterns: faTableCells,
   Grooves: faDrum,
@@ -155,8 +156,12 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   InsertScene: faSquarePlus,
   Fracture: faBurst,
   SceneView: faEye,
-  // The gear means the song's settings and nothing else (1162).
+  // A gear opens a page of settings: the set's File/Global page from the top bar, the song's from Arrange's corner.
+  SetSettings: faGear,
   SongSettings: faGear,
+  Open: faFolderOpen,
+  Save: faFloppyDisk,
+  Export: faFileExport,
   KeysList: faCircleQuestion,
   KeyswitchMap: faKey,
   ResetPart: faArrowRotateLeft,

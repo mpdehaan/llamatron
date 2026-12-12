@@ -1,9 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list, the Song mode's
-//! led by the row of the set's page; every row of every group opens its page on ENTER, which names it, but a song's,
-//! which loads it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode
+//! The sidebar's lists on the tour: a click on each mode's icon shows its heading and its own list; every row of every
+//! group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode
 //! alone; the pattern group's name opens a picker of the groups; the list keeps its cursor in view as it moves down.
 
 use llamatron_ux::description::sidebar::ModeId;
@@ -24,18 +23,12 @@ struct SidebarShown {
     group: Option<PageBox>,
 }
 
-/// The Song mode's first row and the name of the set's own page it opens; what the pattern group says under the
-/// pointer, and the title of the picker it opens.
-const SET_GLOBAL: &str = "SET/GLOBAL";
-const SET_PAGE: &str = "File/Global";
-/// The word every page's caption begins with, which Arrange never shows.
-const EDITING: &str = "Editing";
+/// What the pattern group says under the pointer, and the title of the picker it opens.
 const PATTERN_GROUP: &str = "Pattern group";
-/// The mode whose list has groups, the mode with no rows, the song's mode, the mode whose rows open the draws' page,
-/// and two places this close are one place.
+/// The mode whose list has groups, the mode with no rows, the mode whose rows open the draws' page, and two places
+/// this close are one place.
 const PATTERNS: &str = "Patterns";
 const GENERATORS: &str = "Generators";
-const SONG: &str = "Song";
 pub(crate) const DRAWS: &str = "Draws";
 const SAME_PLACE: f64 = 0.5;
 
@@ -106,11 +99,6 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
             &title,
             &mut first_box,
         );
-        let first_row = shown.rows.first().map(String::as_str);
-        tour.expect(
-            title != SONG || first_row == Some(SET_GLOBAL),
-            format!("the Song mode's first row: {shown:?}"),
-        );
         let groups = if title == PATTERNS { pattern_groups() } else { vec![String::new()] };
         for group in groups {
             if !group.is_empty() {
@@ -125,25 +113,12 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
     }
 }
 
-/// A row clicked and ENTER pressed: the set's page from its row, Arrange from a song's, which loads it, and the row's
-/// own page, walked, from any other.
+/// A row clicked and ENTER pressed: the row's own page, walked, which names it.
 fn every_row_opens_its_page_on_enter(tour: &mut Tour, mode: &str, row: &str) {
     tour.click_row(row);
     tour.press(&["Enter"]);
-    if mode == SONG && row != SET_GLOBAL {
-        let text = tour.stop().shown.text;
-        tour.expect(
-            !text.contains(EDITING),
-            format!("the song's row {row} opens its page instead of showing Arrange"),
-        );
-        return;
-    }
     let text = tour.walk_page(&format!("{mode} {row}")).shown.text;
-    let name = if row == SET_GLOBAL { SET_PAGE } else { row };
-    tour.expect(
-        text.contains(name),
-        format!("the row {row} opens a page that does not name {name}"),
-    );
+    tour.expect(text.contains(row), format!("the row {row} opens a page that does not name it"));
 }
 
 /// The filter box in the same place in every mode, its row's end too, the pattern group beside it in the Patterns
@@ -252,7 +227,7 @@ pub(crate) fn shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_a
     tour.stop();
 }
 
-/// A digit chooses the mode of its icon (1 top left, two rows of four) from the icons and from the list alike, the
+/// A digit chooses the mode of its icon (1 top left, two rows of three) from the icons and from the list alike, the
 /// keys then in the list; `[` and `]` show the mode before and after.
 pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut Tour) {
     let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();

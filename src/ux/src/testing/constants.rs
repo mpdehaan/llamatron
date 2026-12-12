@@ -10,8 +10,7 @@ pub const SAMPLE_SCENE: &str = "intro";
 pub const SAMPLE_TRACK_PAGE: &str = "track_chords";
 /// The first draw section's page sample, the Draws page with that section open.
 pub const DRAWS_PAGE: &str = "draw_ad";
-/// The Song mode's first row, which opens the set's own page, and that page's name.
-pub const SET_GLOBAL: &str = "SET/GLOBAL";
+/// The name the set's own page shows.
 pub const SET_PAGE: &str = "File/Global";
 /// The keys of a page's file that hold its samples, a tab each or a view each.
 pub const SAMPLE_LISTS: [&str; 2] = ["tabs", "views"];

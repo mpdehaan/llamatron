@@ -13,6 +13,7 @@ pub mod sample_file;
 pub mod sample_start;
 pub mod sidebar_sample;
 pub mod stress;
+pub mod top_bar_sample;
 
 #[cfg(test)]
 mod tests;
@@ -21,7 +22,6 @@ use crate::description::arrange::ArrangeDescription;
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
-use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::ENTER;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{arrange_step, is_button_cell, opened, SampleMove};
@@ -30,6 +30,7 @@ use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::sidebar_sample::SidebarSample;
 use crate::sample_pages::stress::StressTable;
+use crate::sample_pages::top_bar_sample::TopBarSample;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
 use crate::window::page_address::PageAddress;
@@ -39,7 +40,7 @@ use crate::window::PageInput;
 
 /// Every sample, as read from its file and changed by the samples' moves.
 pub struct SamplePages {
-    top_bar: TopBarDescription,
+    top_bar: TopBarSample,
     refusal: InfoBarDescription,
     arrange: ArrangeDescription,
     pages: Vec<PageSample>,
@@ -64,8 +65,14 @@ impl SamplePages {
         }
     }
 
-    pub fn top_bar(&self) -> &TopBarDescription {
+    pub fn top_bar(&self) -> &TopBarSample {
         &self.top_bar
+    }
+
+    /// The current song's settings page.
+    pub fn current_song(&self) -> Option<PageAddress> {
+        let name = self.sidebar.current_song()?.to_string();
+        Some(PageAddress::Song { name })
     }
 
     pub fn is_playing(&self) -> bool {
@@ -185,7 +192,7 @@ impl SamplePages {
         let current = page.cursor_place();
         match page {
             PageDescription::Arrange(arrange) => {
-                let song = self.sidebar.current_song();
+                let song = self.current_song();
                 perform_on_arrange(&arrange, current.as_ref(), input, song)
             }
             PageDescription::Details(details) => {

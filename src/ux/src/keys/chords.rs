@@ -57,14 +57,12 @@ impl KeyChord {
     pub const LEFT_BRACKET: KeyChord = chord(LEFT_BRACKET, KeyName::LEFT_BRACKET);
     pub const RIGHT_BRACKET: KeyChord = chord(RIGHT_BRACKET, KeyName::RIGHT_BRACKET);
     /// The digits choosing the sidebar's mode icons, shown together once.
-    pub const ICON_DIGITS: [KeyChord; 8] = [
-        chord(ICON_DIGITS[0], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[1], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[2], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[3], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[4], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[5], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[6], KeyName::ONE_TO_EIGHT),
-        chord(ICON_DIGITS[7], KeyName::ONE_TO_EIGHT),
+    pub const ICON_DIGITS: [KeyChord; 6] = [
+        chord(ICON_DIGITS[0], KeyName::ONE_TO_SIX),
+        chord(ICON_DIGITS[1], KeyName::ONE_TO_SIX),
+        chord(ICON_DIGITS[2], KeyName::ONE_TO_SIX),
+        chord(ICON_DIGITS[3], KeyName::ONE_TO_SIX),
+        chord(ICON_DIGITS[4], KeyName::ONE_TO_SIX),
+        chord(ICON_DIGITS[5], KeyName::ONE_TO_SIX),
     ];
 }
