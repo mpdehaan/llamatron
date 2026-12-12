@@ -4,7 +4,7 @@
 // The arrange look on the glass: the song's grid, scrolling inside the glass while the corner and the tracks' headers
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
 // row under the scenes adds a scene. Lines in darker ink part the headers from the clips and the drum tracks from the
-// others. A name too long for its cell is cut with "…" and carries the whole name for the mouse-over; a play button
+// others. The `+` row is drawn whole, an empty cell under every track. A name too long for its cell is cut with "…" and carries the whole name for the mouse-over; a play button
 // turns to stop while its light plays. The corner holds nothing: the top bar's Play plays the song.
 import type { ArrangeCell, ArrangeDescription, LightId, TargetId, TrackGroup } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
@@ -135,6 +135,14 @@ function Scenes({ arrange }: { arrange: ArrangeDescription }) {
       <div class="scene-header add" data-target={arrange.add_scene}>
         {ADD}
       </div>
+      {arrange.track_groups.map((group) => (
+        <>
+          {group.tracks.map((_, at) => (
+            <div class={trackColumn('clip-cell', group, at)} />
+          ))}
+          <div class="clip-cell add" />
+        </>
+      ))}
     </>
   );
 }

@@ -62,6 +62,7 @@ pub enum ActionId {
     BlankPattern,
     Fracture,
     SceneView,
+    SongSettings,
     KeyswitchMap,
     ResetPart,
     StepsOrPianoRoll,

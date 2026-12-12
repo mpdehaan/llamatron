@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's actions, its foot's buttons, each belonging to some of its modes (1121 A, 1127 A and the feedback on
-//! S6): the Set mode's New set, Save As, Load MIDI and Song wizard; New, with the tracker's key for adding, wherever a
+//! The sidebar's actions, its foot's buttons, each belonging to some of its modes (1121 A, 1159 A and the feedback on
+//! S6): the Song mode's New set, Save As, Load MIDI and Song wizard; Add, with the tracker's key for adding, wherever a
 //! mode's list can be added to (Song, Scales, Patterns, Grooves, Generators); a song's Load; the Patterns mode's Group,
 //! with the tracker's key, on a pattern's row, and Ungroup, which has no key of its own in the sidebar, where Backspace
 //! deletes; and Sort, with the tracker's key, where a list can be sorted (Song, Scales, Patterns, Generators). Only Load
@@ -18,10 +18,10 @@ use crate::window::engine_request::EngineRequest;
 use crate::window::UxWindow;
 
 pub static ACTIONS: [UserAction; 9] = [
-    UserAction::new(ActionId::NewSet, ActionTitle::NEW_SET, &[]).when(in_set),
-    UserAction::new(ActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).when(in_set),
-    UserAction::new(ActionId::LoadMidi, PageName::IMPORT, &[]).when(in_set),
-    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]).when(in_set),
+    UserAction::new(ActionId::NewSet, ActionTitle::NEW_SET, &[]).when(in_songs),
+    UserAction::new(ActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).when(in_songs),
+    UserAction::new(ActionId::LoadMidi, PageName::IMPORT, &[]).when(in_songs),
+    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]).when(in_songs),
     UserAction::new(ActionId::Add, ActionTitle::ADD, &[KeyChord::A]).when(in_added_to),
     UserAction::new(ActionId::Load, ActionTitle::LOAD, &[]).when(in_songs).doing(load_song),
     UserAction::new(ActionId::Group, ActionTitle::GROUP, &[KeyChord::G]).when(on_pattern),
@@ -42,10 +42,6 @@ fn in_modes(window: &UxWindow, modes: &[ModeId]) -> ActionStanding {
     } else {
         ActionStanding::Absent
     }
-}
-
-fn in_set(window: &UxWindow) -> ActionStanding {
-    in_modes(window, &[ModeId::Set])
 }
 
 fn in_songs(window: &UxWindow) -> ActionStanding {

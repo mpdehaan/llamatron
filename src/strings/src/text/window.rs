@@ -56,6 +56,7 @@ impl ActionTitle {
     pub const BLANK_PATTERN: &'static str = "Blank pattern";
     pub const FRACTURE: &'static str = "Fracture";
     pub const SCENE_VIEW: &'static str = "Scene view";
+    pub const SONG_SETTINGS: &'static str = "Song settings";
     pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
     pub const RESET_PART: &'static str = "Reset part";
     pub const STEPS_OR_PIANO_ROLL: &'static str = "Steps or piano roll";

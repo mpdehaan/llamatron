@@ -157,6 +157,8 @@
   font-family: var(--font-grid);
   font-size: var(--grid-size);
   line-height: var(--grid-line);
+  /* Each character drawn as itself, never joined with the next into one sign. */
+  font-variant-ligatures: none;
 }
 
 /* A column group: its columns side by side, those that do not fit hidden whole, a chevron in the tab box's margin at

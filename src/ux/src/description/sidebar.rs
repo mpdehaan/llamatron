@@ -37,7 +37,6 @@ pub struct SidebarMode {
 /// Every mode of the sidebar, by the name a front end finds its icon by.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModeId {
-    Set,
     Song,
     Scales,
     Patterns,

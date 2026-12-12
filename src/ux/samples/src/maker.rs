@@ -12,7 +12,8 @@ use llamatron_ux::window::page_address::PageAddress;
 use serde::Serialize;
 
 use crate::constants::{
-    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES, TITLES_JOINED,
+    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGEDOWN, PAGES, PATTERN_SCREEN, SCREEN,
+    TITLES_JOINED,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
 use crate::screens::ScreenReader;
@@ -31,7 +32,13 @@ impl SampleMaker {
 
     /// The screen after keys; no lines where the set does not open.
     pub fn screen(&self, keys: &[&str]) -> Vec<String> {
-        self.reader.screen(keys).unwrap_or_default()
+        self.reader.screen(keys, SCREEN).unwrap_or_default()
+    }
+
+    /// A pattern's screen after keys, the size of the glass's room for its drawing; no lines where the set does not
+    /// open.
+    pub fn pattern_screen(&self, keys: &[&str]) -> Vec<String> {
+        self.reader.screen(keys, PATTERN_SCREEN).unwrap_or_default()
     }
 
     /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each

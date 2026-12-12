@@ -11,6 +11,10 @@ import { SCROLL_AREA } from '../widgets/scrolling';
 const SAME_EDGE = 0.5;
 /** The characters a cell is measured over, so that one character's rounding does not count. */
 const CELLS_MEASURED = 100;
+/** The character a drawing's cell is measured by, and its tallest box and block characters, which reach the lines
+ * above and below. */
+const CELL = '0';
+const REACHING = ['│', '█'];
 /** The cut a name too long for its cell ends in. */
 export const CUT = 'ellipsis';
 /** What an element that draws all it holds says of its overflow, and the most two boxes may share as one border. */
@@ -168,19 +172,50 @@ function oneCursor(region: HTMLElement): string[] {
   return count === 1 ? [] : [`8: ${count} cursors show`];
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7 and 8) and on the sidebar (3, 6, 7 and 8). */
+/** Rule 9: a drawing as the terminal draws it sits in one grid: each line's characters stand a cell apart, a digit's
+ * width each, and its tallest box and block characters reach the lines above and below, so that its lines meet. */
+function drawingsSitInOneGrid(glass: HTMLElement): string[] {
+  return all(glass, '.character-grid').flatMap((drawing) => {
+    const style = getComputedStyle(drawing);
+    const type = document.createElement('canvas').getContext('2d');
+    const text = drawing.firstChild;
+    if (!type || !(text instanceof Text)) return [];
+    type.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const cell = type.measureText(CELL).width;
+    const line = Number.parseFloat(style.lineHeight);
+    const short = REACHING.filter((character) => {
+      const glyph = type.measureText(character);
+      return glyph.actualBoundingBoxAscent + glyph.actualBoundingBoxDescent < line - SAME_EDGE;
+    }).map((character) => `9: ${character} is shorter than the drawing's line, so its lines do not meet`);
+    const range = document.createRange();
+    let start = 0;
+    const uneven = text.data.split('\n').flatMap((row) => {
+      range.setStart(text, start);
+      range.setEnd(text, start + row.length);
+      start += row.length + 1;
+      const width = range.getBoundingClientRect().width;
+      return Math.abs(width - [...row].length * cell) < SAME_EDGE ? [] : [`9: "${row.trim()}" is not a cell a character`];
+    });
+    return [...short, ...uneven];
+  });
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8 and 9) and on the sidebar (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
   if (!glass || !sidebar) return ['the glass or the sidebar is not shown'];
-  const everywhere = (region: HTMLElement) => [
+  // The sidebar's cursor stands in its list, which an empty mode leaves with nothing to stand on.
+  const list = sidebar.querySelector<HTMLElement>('.sidebar-list') ?? sidebar;
+  const everywhere = (region: HTMLElement, cursorRegion: HTMLElement) => [
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
     ...cutNamesCarryTheirWhole(region),
-    ...oneCursor(region),
+    ...oneCursor(cursorRegion),
   ];
-  const onSidebar = everywhere(sidebar).map((problem) => `sidebar: ${problem}`);
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...everywhere(glass), ...onSidebar];
+  const onSidebar = everywhere(sidebar, list).map((problem) => `sidebar: ${problem}`);
+  const drawn = drawingsSitInOneGrid(glass);
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...everywhere(glass, glass), ...drawn, ...onSidebar];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

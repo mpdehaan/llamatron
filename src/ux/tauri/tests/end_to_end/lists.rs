@@ -1,9 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's lists on the headless page: a click on each mode's icon shows its heading and its own list, the Set
-//! mode's the set's page; every row opens its page on ENTER, which names it; the pattern group's name opens a picker
-//! of the groups; the list keeps its cursor in view as it moves down.
+//! The sidebar's lists on the headless page: a click on each mode's icon shows its heading and its own list, the Song
+//! mode's led by the row of the set's page; every row opens its page on ENTER, which names it, but a song's, which
+//! loads it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode alone,
+//! and the sidebar keeps the layout rules in every mode; the pattern group's name opens a picker of the groups; the
+//! list keeps its cursor in view as it moves down.
 
 use llamatron_ux::description::sidebar::ModeId;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
@@ -11,13 +13,15 @@ use llamatron_ux::sample_pages::sample_start::SampleStart;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use serde::Deserialize;
 
-use crate::{DoorStep, PageDoor, SubwindowShown};
+use crate::{DoorStep, PageBox, PageDoor, SubwindowShown};
 
-/// The sidebar's heading and its rows' words.
+/// The sidebar's heading, its rows' words, and the boxes of its filter box and of the pattern group's dropdown.
 #[derive(Deserialize, Debug)]
 struct SidebarShown {
     heading: String,
     rows: Vec<String>,
+    filter: Option<PageBox>,
+    group: Option<PageBox>,
 }
 
 /// Every word on the glass.
@@ -26,12 +30,16 @@ struct GlassWords {
     text: String,
 }
 
-/// The name of the set's own page, which the Set mode shows; what the pattern group says under the pointer, and the
-/// title of the picker it opens.
+/// The Song mode's first row and the name of the set's own page it opens; what the pattern group says under the
+/// pointer, and the title of the picker it opens.
+const SET_GLOBAL: &str = "SET/GLOBAL";
 const SET_PAGE: &str = "File/Global";
 /// The word every page's caption begins with, which Arrange never shows.
 const EDITING: &str = "Editing";
 const PATTERN_GROUP: &str = "Pattern group";
+/// The mode whose list has groups, and two places this close are one place.
+const PATTERNS: &str = "Patterns";
+const SAME_PLACE: f64 = 0.5;
 
 /// The words of the sidebar's cursor, and whether its row is in view inside the list's area.
 #[derive(Deserialize)]
@@ -62,30 +70,57 @@ fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_
         if shown.heading != title {
             problems.push(format!("{hint} shows the heading {}", shown.heading));
         }
-        if title == "Set" {
-            let page: GlassWords = door.ask(&DoorStep::Shown);
-            if !page.text.contains(SET_PAGE) {
-                problems.push(format!("Set shows no page naming {SET_PAGE}"));
-            }
-            let _: serde_json::Value = door.ask(&DoorStep::Back);
-        }
-        let lists_nothing = ["Set", "Generators"].contains(&title.as_str());
-        if shown.rows.is_empty() != lists_nothing {
+        if shown.rows.is_empty() != (title == "Generators") {
             problems.push(format!("{hint} shows {} rows", shown.rows.len()));
+        }
+        let is_songs = title == "Song";
+        if is_songs && shown.rows.first().map(String::as_str) != Some(SET_GLOBAL) {
+            problems.push(format!("the Song mode's first row is not {SET_GLOBAL}: {shown:?}"));
         }
         for row in shown.rows {
             let _: serde_json::Value = door.ask(&DoorStep::Click { text: row.clone() });
             door.press(&["Enter"]);
             let opened: GlassWords = door.ask(&DoorStep::Shown);
-            let is_song = title == "Song";
-            if is_song && opened.text.contains(EDITING) {
+            let (is_set, is_song) = (row == SET_GLOBAL, is_songs && row != SET_GLOBAL);
+            if is_set && !opened.text.contains(SET_PAGE) {
+                problems.push(format!("{SET_GLOBAL} opens no page naming {SET_PAGE}"));
+            } else if is_song && opened.text.contains(EDITING) {
                 problems
                     .push(format!("Song's row {row} opens its page instead of showing Arrange"));
-            } else if !is_song && !opened.text.contains(&row) {
+            } else if !is_set && !is_song && !opened.text.contains(&row) {
                 problems.push(format!("{title}'s row {row} opens a page that does not name it"));
             }
             let _: serde_json::Value = door.ask(&DoorStep::Back);
             click_mode(&mut door, &hint);
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_filter_box_stands_still_in_every_mode_the_pattern_group_beside_it_and_the_sidebar_keeps_the_rules(
+) {
+    let mut door = PageDoor::headless();
+    let mut problems = Vec::new();
+    let mut first_box = None;
+    for (hint, title) in modes() {
+        let shown = click_mode(&mut door, &hint);
+        let broken: Vec<String> = door.ask(&DoorStep::Layout);
+        problems.extend(broken.into_iter().map(|problem| format!("{title}: {problem}")));
+        let is_beside = match (shown.filter, shown.group) {
+            (Some(filter), Some(group)) => {
+                (group.top - filter.top).abs() < SAME_PLACE && group.left > filter.left
+            }
+            _ => false,
+        };
+        if is_beside != (title == PATTERNS) {
+            problems
+                .push(format!("{title}: the pattern group beside the filter box is {is_beside}"));
+        }
+        let filter = shown.filter.expect("the sidebar has its filter box");
+        if *first_box.get_or_insert(filter) != filter {
+            problems
+                .push(format!("{title}: the filter box moves to {filter:?} from {first_box:?}"));
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");

@@ -34,7 +34,8 @@ type DoorStep =
   | { step: 'Untitled' }
   | { step: 'Open'; text: string }
   | { step: 'Sidebar' }
-  | { step: 'Shown' };
+  | { step: 'Shown' }
+  | { step: 'ClickBlank'; in_sidebar: boolean };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -183,8 +184,8 @@ function tabsWithoutIcon(): string[] {
   return [...tabs].filter((tab) => !tab.querySelector('.icon')).map((tab) => tab.textContent ?? '');
 }
 
-/** Arrange's grid scrolled to its far corner: how far it went down and across, and where the first track's header and
- * the first scene's header stood before and after. */
+/** Arrange's grid scrolled to its far corner: how far it went down and across, where the first track's header and
+ * the first scene's header stood before and after, and how many cells each of its rows holds, top to bottom. */
 async function scrollGrid(): Promise<object> {
   const grid = shownGlass()?.querySelector<HTMLElement>('.arrange-grid');
   if (!grid) return { error: 'Arrange is not shown' };
@@ -193,10 +194,12 @@ async function scrollGrid(): Promise<object> {
     scene: boxOf(grid.querySelector('.scene-header')),
   });
   const before = places();
+  const rowTops = [...grid.children].map((cell) => Math.round(cell.getBoundingClientRect().top));
+  const rows = [...new Set(rowTops)].map((top) => rowTops.filter((other) => other === top).length);
   grid.scrollTop = grid.scrollHeight;
   grid.scrollLeft = grid.scrollWidth;
   await painted();
-  return { down: grid.scrollTop, across: grid.scrollLeft, before, after: places() };
+  return { down: grid.scrollTop, across: grid.scrollLeft, before, after: places(), rows };
 }
 
 /** A scroll arrow of the tab box clicked a number of times: whether the tab box holds more than it shows, whether its
@@ -330,11 +333,23 @@ function shown(): object {
   };
 }
 
-/** The sidebar's heading and the words of its list's rows. */
+/** A click where nothing is to be clicked, on the sidebar's heading or on the glass's caption, answered and painted:
+ * what the cursor is on then. */
+async function clickBlank(inSidebar: boolean): Promise<object> {
+  const words = inSidebar ? document.querySelector('.sidebar-heading') : shownGlass()?.querySelector('.caption');
+  if (!words) return { error: 'no heading or caption is shown' };
+  clickOn(words);
+  await lastAnswer;
+  await painted();
+  return cursor();
+}
+
+/** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
   const rows = [...document.querySelectorAll('.sidebar .table-row:not(.heading)')].map((row) => row.textContent ?? '');
-  return { heading, rows };
+  const filter = boxOf(document.querySelector('.sidebar .filter'));
+  return { heading, rows, filter, group: boxOf(document.querySelector('.sidebar .group')) };
 }
 
 /** Every name on the glass: its text, what it carries for the mouse-over, and whether it is cut. */
@@ -512,6 +527,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(sidebar());
     case 'Shown':
       return JSON.stringify(shown());
+    case 'ClickBlank':
+      return JSON.stringify(await clickBlank(step.in_sidebar));
   }
 }
 

@@ -282,6 +282,20 @@ fn a_pattern_opens_from_a_clips_patterns_in_both_its_views_switched_by_the_butto
 }
 
 #[test]
+fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked() {
+    let mut door = on_tracks_page();
+    let opened: CursorWords = door.ask(&DoorStep::Cursor);
+    let _: CursorWords = door.ask(&DoorStep::ClickBlank { in_sidebar: true });
+    door.press(&["ArrowDown"]);
+    let in_sidebar: CursorWords = door.ask(&DoorStep::Cursor);
+    assert_eq!(in_sidebar.text, opened.text, "the keys went to the sidebar");
+    let _: CursorWords = door.ask(&DoorStep::ClickBlank { in_sidebar: false });
+    door.press(&["ArrowDown"]);
+    let on_page: CursorWords = door.ask(&DoorStep::Cursor);
+    assert_ne!(on_page.text, opened.text, "the keys came back to the page");
+}
+
+#[test]
 fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size() {
     let mut door = on_tracks_page();
     let before: FieldBoxes = door.ask(&DoorStep::Boxes);

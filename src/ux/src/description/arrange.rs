@@ -6,13 +6,14 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::description::button_bar::BarButton;
 use crate::lights::LightId;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::targets::TargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
-/// the grid scrolls.
+/// the grid scrolls. Over the glass's top right corner stands the button that opens the song's settings (1162).
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeDescription {
@@ -21,6 +22,7 @@ pub struct ArrangeDescription {
     pub scenes: Vec<SceneRow>,
     pub add_scene: TargetId,
     pub cursor: Option<TargetId>,
+    pub song_settings: Option<BarButton>,
 }
 
 impl ArrangeDescription {

@@ -59,10 +59,12 @@
   /* Tabs on the glass, a little larger than its text and taller than its lines. */
   --tab-size: 23px;
   --tab-line: 32px;
-  /* A drawing as the terminal draws it: a type whose every character, box characters included, is one cell. */
+  /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
+     cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
+     the blocks meet with no gap, a whole pixel each. */
   --font-grid: var(--font-numbers);
   --grid-size: 14px;
-  --grid-line: 17px;
+  --grid-line: 18px;
 
   /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
   --amber-light: #ffd08a;
@@ -153,6 +155,12 @@
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
+  --filter-width: 55%;
+  /* The sidebar's foot's buttons, two a row. */
+  --foot-buttons-a-row: 2;
+  --foot-button-height: 38px;
+  --foot-button-size: 14px;
+  --foot-icon-size: 15px;
   /* How far a subwindow stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
 }

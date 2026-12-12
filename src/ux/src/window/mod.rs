@@ -19,7 +19,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
-use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
+use crate::actions::bars::{ARRANGE_CORNER, SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
 use crate::actions::menus::system_items_taken;
 use crate::actions::{
     action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
@@ -41,8 +41,8 @@ use crate::sample_pages::SamplePages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
 use crate::window::input::{
-    ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, PointerButton, PointerPress,
-    TextEntry, UserInput,
+    ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyRegion, PointerButton,
+    PointerPress, RegionClick, TextEntry, UserInput,
 };
 use crate::window::page_address::PageAddress;
 use crate::window::page_trail::PageTrail;
@@ -128,6 +128,9 @@ impl UxWindow {
             }
             UserInput::Action(chosen) => return self.act(chosen.action),
             UserInput::Pointer(press) => self.point(&press),
+            UserInput::Region(RegionClick { region }) => {
+                self.is_in_sidebar = region == KeyRegion::Sidebar;
+            }
             UserInput::Drag(step) => self.drag(&step),
             UserInput::Text(entry) => self.type_into(entry),
             UserInput::Dropped(DroppedFile { path })
@@ -141,8 +144,12 @@ impl UxWindow {
     pub fn description(&mut self) -> WindowDescription {
         self.revision += 1;
         let mut page = self.describe_page();
-        if let PageDescription::Details(details) = &mut page {
-            details.view_switch = self.view_switch();
+        match &mut page {
+            PageDescription::Details(details) => details.view_switch = self.view_switch(),
+            PageDescription::Arrange(arrange) => {
+                arrange.song_settings = bar_buttons(self, &[ARRANGE_CORNER]).into_iter().next();
+            }
+            PageDescription::List(_) => {}
         }
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
@@ -340,32 +347,41 @@ impl UxWindow {
         }
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one, the keys going
-    /// to the page and its cursor on its first field; a song's row loads the song instead.
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; a song's row
+    /// loads the song instead.
     fn open_sidebar_row(&mut self) {
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id);
-        match (mode, sidebar.list.cursor_place()) {
-            (Some(ModeId::Song), Some(_)) => {
-                self.act(ActionId::Load);
-            }
-            (Some(mode), Some(CursorPlace::Row(name))) => {
-                if self.open(PageAddress::Item { mode, name }) {
-                    self.is_in_sidebar = false;
-                    self.trail.top_mut().cursor = self.describe_page().first_field();
-                }
-            }
-            _ => {}
+        let (Some(mode), Some(CursorPlace::Row(name))) = (mode, sidebar.list.cursor_place()) else {
+            return;
+        };
+        let row = PageAddress::Item { mode, name };
+        if self.samples.sidebar_sample().loads(&row) {
+            self.act(ActionId::Load);
+        } else {
+            self.open_on_first_field(row);
         }
     }
 
-    /// Show a sidebar's mode, the keys going to the sidebar, and the mode's own page where it has one.
+    /// Open the current song's page over Arrange.
+    pub(crate) fn open_song_settings(&mut self) {
+        if let Some(song) = self.samples.sidebar_sample().current_song() {
+            self.open_on_first_field(song);
+        }
+    }
+
+    /// Open a page, where it has a sample, the keys going to it and its cursor on its first field.
+    fn open_on_first_field(&mut self, address: PageAddress) {
+        if self.open(address) {
+            self.is_in_sidebar = false;
+            self.trail.top_mut().cursor = self.describe_page().first_field();
+        }
+    }
+
+    /// Show a sidebar's mode, the keys going to the sidebar.
     fn choose_mode(&mut self, mode: ModeId) {
         self.is_in_sidebar = true;
         self.sidebar.choose_mode(mode);
-        if let Some(page) = self.samples.sidebar_sample().page_of(mode) {
-            self.open(page);
-        }
     }
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.

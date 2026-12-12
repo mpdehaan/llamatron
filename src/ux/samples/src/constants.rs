@@ -6,12 +6,16 @@
 
 use llamatron_ux::description::sidebar::ModeId;
 
+use crate::screens::ScreenSize;
+
 /// The set, from this crate's folder, and the screen it is drawn on: wide enough that no tab box hides a column, tall
 /// enough that none hides a row.
 pub const SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/by_genre/video_game/duck_blur.yml");
-pub const WIDTH: usize = 240;
-pub const HEIGHT: usize = 90;
+pub const SCREEN: ScreenSize = ScreenSize { width: 240, height: 90 };
+/// A pattern's screen: as many cells as its drawing has room for on the window's glass at 1280 by 800, so that its
+/// piano roll and steps fit the glass, the tracker keeping the cursor in view in them as on its own screen.
+pub const PATTERN_SCREEN: ScreenSize = ScreenSize { width: 100, height: 30 };
 /// The folder the set is copied into before it is opened, so that the example is never written, under the output.
 pub const COPY_FOLDER: &str = "set";
 /// The output's folder of pages and its file of the sidebar's lists, beside the extension of a written file.
@@ -106,13 +110,12 @@ pub const NEW_GROUP: &str = "+ New";
 pub const DRAW_MARKS: [char; 2] = ['+', '-'];
 pub const DRAW_END: char = 'D';
 pub const DRAW_NAME_CELLS: usize = 2;
-/// The name the set's own page is reached by, which the Set mode shows.
-pub const SET_ROW: &str = "File/Global";
+/// The Song mode's first row, which opens the set's own page, its File/Global page.
+pub const SET_ROW: &str = "SET/GLOBAL";
 /// The sidebar's modes, each its key on the tracker's main screen, its title and its name, in the sidebar's order;
 /// their targets count from the first, the box their list is filtered by takes the one past the group's, and the
 /// Patterns mode is shown first.
-pub const MODES: [(&str, &str, ModeId); 8] = [
-    ("F", "Set", ModeId::Set),
+pub const MODES: [(&str, &str, ModeId); 7] = [
     ("S", "Song", ModeId::Song),
     ("Z", "Scales", ModeId::Scales),
     ("P", "Patterns", ModeId::Patterns),

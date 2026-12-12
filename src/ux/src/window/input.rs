@@ -9,13 +9,15 @@ use ts_rs::TS;
 use crate::actions::ActionId;
 use crate::window::targets::TargetId;
 
-/// One input: a key, a click or a drag on a target, text typed into a target, an action chosen from the menu bar or
-/// a button, a file dropped on the window, a file chosen in the system's chooser, or the window's close button.
+/// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
+/// into a target, an action chosen from the menu bar or a button, a file dropped on the window, a file chosen in the
+/// system's chooser, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UserInput {
     Key(KeyStroke),
     Pointer(PointerPress),
+    Region(RegionClick),
     Drag(DragStep),
     Text(TextEntry),
     Action(ChosenAction),
@@ -58,6 +60,21 @@ pub struct PointerPress {
     pub button: PointerButton,
     pub clicks: ClickCount,
     pub modifiers: Modifiers,
+}
+
+/// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing: the keys go
+/// to that region.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RegionClick {
+    pub region: KeyRegion,
+}
+
+/// The regions that take the keys: the sidebar's list, or the page.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyRegion {
+    Sidebar,
+    Page,
 }
 
 /// The pointer's button: the main one, or the one that opens a menu.

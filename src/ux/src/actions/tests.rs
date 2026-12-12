@@ -16,7 +16,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
-use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
+use crate::actions::bars::{BarGroups, ARRANGE_CORNER, SIDEBAR_FOOT, TOP_BAR, VIEW_SWITCH};
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
@@ -32,6 +32,8 @@ use crate::window::input::{ChosenAction, ClickCount, UserInput};
 use crate::window::UxWindow;
 
 /// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
+/// Every bar of buttons.
+const ALL_BARS: [BarGroups; 4] = [TOP_BAR, VIEW_SWITCH, ARRANGE_CORNER, SIDEBAR_FOOT];
 const LIVE_SET_CATEGORY: usize = 0;
 const WAV_CATEGORY: usize = 2;
 
@@ -55,9 +57,8 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
 
 /// Every action a bar or the menu tree lists, as many times as it lists it.
 fn listed() -> Vec<ActionId> {
-    let bars = [TOP_BAR, SIDEBAR_FOOT, VIEW_SWITCH];
     let mut listed: Vec<ActionId> =
-        bars.iter().flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
+        ALL_BARS.iter().flat_map(|bar| bar.iter().copied().flatten().copied()).collect();
     listed.extend(MENU_BAR.iter().flat_map(menu_actions));
     listed
 }
@@ -107,7 +108,7 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 
 #[test]
 fn a_bar_never_shows_the_actions_of_two_pages() {
-    for bar in [TOP_BAR, SIDEBAR_FOOT, VIEW_SWITCH] {
+    for bar in ALL_BARS {
         let mut owners: Vec<ActionOwner> = bar
             .iter()
             .copied()
@@ -170,8 +171,18 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 #[test]
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        ("Set", vec![ActionId::NewSet, ActionId::SaveAs, ActionId::LoadMidi, ActionId::SongWizard]),
-        ("Song", vec![ActionId::Add, ActionId::Load, ActionId::Sort]),
+        (
+            "Song",
+            vec![
+                ActionId::Add,
+                ActionId::Load,
+                ActionId::Sort,
+                ActionId::NewSet,
+                ActionId::SaveAs,
+                ActionId::LoadMidi,
+                ActionId::SongWizard,
+            ],
+        ),
         ("Scales", vec![ActionId::Add, ActionId::Sort]),
         ("Patterns", vec![ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
         ("Grooves", vec![ActionId::Add]),

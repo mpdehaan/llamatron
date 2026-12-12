@@ -24,8 +24,8 @@ use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
 use crate::lights::{LightId, LightReading, LightReport, LightState};
 use crate::window::input::{
-    ChosenAction, ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyStroke, Modifiers,
-    PointerButton, PointerPress, TextEntry, UserInput,
+    ChosenAction, ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyRegion, KeyStroke,
+    Modifiers, PointerButton, PointerPress, RegionClick, TextEntry, UserInput,
 };
 use crate::window::targets::TargetId;
 
@@ -38,7 +38,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 54] = [
+const DECLARATIONS: [fn(&Config) -> String; 56] = [
     WindowDescription::decl,
     TopBarDescription::decl,
     BarButton::decl,
@@ -85,6 +85,8 @@ const DECLARATIONS: [fn(&Config) -> String; 54] = [
     KeyStroke::decl,
     Modifiers::decl,
     PointerPress::decl,
+    RegionClick::decl,
+    KeyRegion::decl,
     PointerButton::decl,
     ClickCount::decl,
     DragStep::decl,

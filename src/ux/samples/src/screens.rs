@@ -9,7 +9,12 @@ use std::path::{Path, PathBuf};
 use llamatron_tracker::document::Document;
 use llamatron_tracker::main::tracker::Tracker;
 
-use crate::constants::{HEIGHT, WIDTH};
+/// A screen's size in character cells.
+#[derive(Clone, Copy)]
+pub struct ScreenSize {
+    pub width: usize,
+    pub height: usize,
+}
 
 /// The set's copy the tracker opens, never the example itself.
 pub struct ScreenReader {
@@ -26,11 +31,12 @@ impl ScreenReader {
         Ok(ScreenReader { set: copy })
     }
 
-    /// The screen's lines after the keys, each with its trailing spaces cut; none where the set does not open.
-    pub fn screen(&self, keys: &[&str]) -> Option<Vec<String>> {
+    /// The lines of a screen of a size after the keys, each with its trailing spaces cut; none where the set does not
+    /// open.
+    pub fn screen(&self, keys: &[&str], size: ScreenSize) -> Option<Vec<String>> {
         let mut tracker = Tracker::new(Document::open(&self.set).ok()?);
         tracker.app.fluidsynth_installed = true;
-        tracker.resize(WIDTH, HEIGHT);
+        tracker.resize(size.width, size.height);
         for key in keys {
             tracker.press(key);
         }

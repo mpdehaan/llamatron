@@ -24,7 +24,7 @@ use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
 use crate::sample_pages::sidebar_sample::SidebarSample;
-use crate::testing::constants::{SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK};
+use crate::testing::constants::{SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_GLOBAL, SET_PAGE};
 use crate::testing::{field_place, DescriptionReader};
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
@@ -159,12 +159,14 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.details().is_some());
 }
 
-/// The names a page must show of its object.
+/// The names a page must show of its object: the set's own page, reached by the Song mode's SET/GLOBAL row, is named
+/// File/Global on the page.
 fn names_of(address: &PageAddress) -> Vec<&str> {
     match address {
         PageAddress::Track { track } => vec![track],
         PageAddress::Scene { scene } => vec![scene],
         PageAddress::Clip { track, scene } => vec![track, scene],
+        PageAddress::Item { name, .. } if name == SET_GLOBAL => vec![SET_PAGE],
         PageAddress::Item { name, .. } => vec![name],
         PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
     }
@@ -213,33 +215,32 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 }
 
 #[test]
-fn every_row_of_every_sidebar_mode_but_songs_opens_its_page_on_enter_on_its_first_field_and_set_shows_the_sets_page(
+fn every_row_of_every_sidebar_mode_but_a_songs_opens_its_page_on_enter_on_its_first_field_set_global_first(
 ) {
     let mut reader = DescriptionReader::new();
+    let sidebar: SidebarSample = SampleFile::Sidebar.read();
     let modes: Vec<(ModeId, String)> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
         .unwrap_or_default();
-    let set_page = "File/Global";
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
-        if mode == ModeId::Set {
-            problems.extend(page_problems(
-                &reader,
-                &PageAddress::Item { mode, name: set_page.to_string() },
-            ));
-            reader.press(ESCAPE);
-        }
         let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        let lists_nothing = [ModeId::Set, ModeId::Generators].contains(&mode);
-        if shown.is_empty() != lists_nothing {
+        if shown.is_empty() != (mode == ModeId::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
-        for row in shown.iter().filter(|_| mode != ModeId::Song) {
+        let first = shown.first().map(|row| row.name().to_string());
+        if mode == ModeId::Song && first.as_deref() != Some(SET_GLOBAL) {
+            problems.push(format!("the Song mode's first row is {first:?}"));
+        }
+        for row in &shown {
+            let address = PageAddress::Item { mode, name: row.name().to_string() };
+            if sidebar.loads(&address) {
+                continue;
+            }
             reader.click(row.name(), ClickCount::Single);
             reader.press(ENTER);
-            let address = PageAddress::Item { mode, name: row.name().to_string() };
             problems.extend(page_problems(&reader, &address));
             let first = reader.details().and_then(|details| {
                 let column = details.groups.first()?.columns.first()?;

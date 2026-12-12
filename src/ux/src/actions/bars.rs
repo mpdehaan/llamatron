@@ -10,7 +10,6 @@ use crate::actions::ActionId;
 
 /// A bar's buttons in order, group by group.
 pub type BarGroups = &'static [&'static [ActionId]];
-
 /// The top bar's, on every page.
 pub static TOP_BAR: BarGroups = &[&[
     ActionId::PreviewPattern,
@@ -24,16 +23,19 @@ pub static TOP_BAR: BarGroups = &[&[
 /// actions are keys alone.
 pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 
-/// The sidebar's foot's, beside the Patterns mode's group, each shown in the modes it belongs to: the Set mode's; then
-/// Add first, a song's Load, the Patterns mode's Group and Ungroup, and Sort.
+/// The button over Arrange's glass, at its top right, as a pattern's view switch stands over its page (1162).
+pub static ARRANGE_CORNER: BarGroups = &[&[ActionId::SongSettings]];
+
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, a song's Load, the Patterns mode's Group
+/// and Ungroup, and Sort; then the Song mode's New set, Save As, Load MIDI and Song wizard (1159 A).
 pub static SIDEBAR_FOOT: BarGroups = &[&[
-    ActionId::NewSet,
-    ActionId::SaveAs,
-    ActionId::LoadMidi,
-    ActionId::SongWizard,
     ActionId::Add,
     ActionId::Load,
     ActionId::Group,
     ActionId::Ungroup,
     ActionId::Sort,
+    ActionId::NewSet,
+    ActionId::SaveAs,
+    ActionId::LoadMidi,
+    ActionId::SongWizard,
 ]];

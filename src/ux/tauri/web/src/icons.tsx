@@ -133,7 +133,6 @@ export const TAB_ICONS: Readonly<Partial<Record<TabId, Drawing>>> = {
 
 /** Each of the sidebar's modes' icon, by the mode's name. */
 export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
-  Set: faFolderOpen,
   Song: faMusic,
   Scales: faStairs,
   Patterns: faTableCells,
@@ -154,6 +153,8 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   InsertScene: faSquarePlus,
   Fracture: faBurst,
   SceneView: faEye,
+  // The gear means the song's settings and nothing else (1162).
+  SongSettings: faGear,
   KeyswitchMap: faKey,
   ResetPart: faArrowRotateLeft,
   StepsOrPianoRoll: PIANO_KEYBOARD,
@@ -161,7 +162,6 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   RemoveStep: faSquareMinus,
   Size: faUpRightAndDownLeftFromCenter,
   Munge: faShuffle,
-  Reconfigure: faGear,
   LoadOver: faFileImport,
   Chord: faLayerGroup,
   Keyswitch: faKey,

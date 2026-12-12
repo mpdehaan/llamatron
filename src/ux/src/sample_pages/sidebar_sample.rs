@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sidebar's sample, made from the tracker's own list pages: its modes, the box its list is filtered by, and each
 //! mode's list, in groups where the mode has them (the Patterns mode's pattern groups, chosen in a picker), with the
-//! page the mode shows of its own where it has one (the Set mode's, the set's File/Global page).
+//! page of the mode's own that its first row opens, where it has one (the Song mode's SET/GLOBAL row, the set's
+//! File/Global page).
 
 use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
@@ -26,7 +27,7 @@ pub struct SidebarSample {
     pub lists: Vec<ModeList>,
 }
 
-/// One mode's list: the page the mode shows of its own, where it has one, and its groups of rows.
+/// One mode's list: the page of the mode's own that its first row opens, where it has one, and its groups of rows.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModeList {
@@ -91,9 +92,27 @@ impl SidebarSample {
         self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.id)
     }
 
-    /// The page a mode shows of its own; none for a mode that shows only its list.
-    pub fn page_of(&self, mode: ModeId) -> Option<PageAddress> {
-        self.lists.iter().find(|list| list.mode == mode).and_then(|list| list.page.clone())
+    /// Whether a row of a mode's list loads what it names instead of opening its page: a song's row does, the Song
+    /// mode's row of the set's own page does not.
+    pub fn loads(&self, row: &PageAddress) -> bool {
+        let PageAddress::Item { mode, .. } = row else {
+            return false;
+        };
+        *mode == ModeId::Song && self.own_page(*mode) != Some(row)
+    }
+
+    /// The current song's page: the Song mode's first song, the samples holding one song, the current one.
+    pub fn current_song(&self) -> Option<PageAddress> {
+        let songs = self.lists.iter().find(|list| list.mode == ModeId::Song)?;
+        let names = songs.groups.iter().flat_map(|group| &group.names);
+        let addresses =
+            names.map(|name| PageAddress::Item { mode: ModeId::Song, name: name.clone() });
+        addresses.into_iter().find(|address| self.loads(address))
+    }
+
+    /// The page of a mode's own that its first row opens, such as the set's in the Song mode.
+    fn own_page(&self, mode: ModeId) -> Option<&PageAddress> {
+        self.lists.iter().find(|list| list.mode == mode).and_then(|list| list.page.as_ref())
     }
 
     /// How many groups the mode shown has.

@@ -27,8 +27,7 @@ use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
 /// The sidebar's sample, every row's page written on the way.
 pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> {
     let lists = vec![
-        set_list(maker)?,
-        listed(maker, (ModeId::Song, SONGS, SONGS_HEADING), (SONG_FILE, PageColor::Songs))?,
+        songs_list(maker)?,
         scales_list(maker)?,
         patterns_list(maker)?,
         drawn_list(
@@ -120,9 +119,9 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         let names = list_names(&maker.screen(&to_group), Some(PATTERNS_HEADING), NEW_ROW);
         for (row, name) in names.iter().enumerate() {
             let to_pattern = [to_group.clone(), vec![DOWN; row], vec![ENTER]].concat();
-            let roll = drawn_page(&maker.screen(&to_pattern), PageColor::Patterns);
+            let roll = drawn_page(&maker.pattern_screen(&to_pattern), PageColor::Patterns);
             let to_steps = [to_pattern.as_slice(), &[TAB]].concat();
-            let steps = drawn_page(&maker.screen(&to_steps), PageColor::Patterns);
+            let steps = drawn_page(&maker.pattern_screen(&to_steps), PageColor::Patterns);
             let views = vec![
                 PageView { name: PIANO_ROLL.to_string(), page: roll },
                 PageView { name: STEPS.to_string(), page: steps },
@@ -171,10 +170,16 @@ fn draw_section(line: &str) -> Option<String> {
     (is_mark && is_name).then(|| name.to_string())
 }
 
-/// The Set mode, which lists nothing and shows the set's own page (1127 A).
-fn set_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
+/// The Song mode's list: first the row of the set's own page, its File/Global page, then the songs, each opening its
+/// page with tabs.
+fn songs_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
     let samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
-    let address = item(ModeId::Set, SET_ROW);
+    let address = item(ModeId::Song, SET_ROW);
     maker.write_page(&[SET_FILE_NAME], address.clone(), Samples::Tabs(samples))?;
-    Ok(ModeList { mode: ModeId::Set, page: Some(address), groups: Vec::new() })
+    let mut songs =
+        listed(maker, (ModeId::Song, SONGS, SONGS_HEADING), (SONG_FILE, PageColor::Songs))?;
+    for group in &mut songs.groups {
+        group.names.insert(0, SET_ROW.to_string());
+    }
+    Ok(ModeList { page: Some(address), ..songs })
 }

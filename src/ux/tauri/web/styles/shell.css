@@ -65,6 +65,12 @@ body {
   color: var(--heading-ink);
 }
 
+/* Over Arrange, the button that opens the song's settings, its right edge over the glass's. */
+.back-row .button-bar {
+  margin-left: auto;
+  margin-right: calc(var(--glass-margin) - var(--gap) * 3);
+}
+
 /* The back arrow, which goes home to Arrange. */
 .back {
   display: flex;
@@ -222,16 +228,34 @@ body {
   color: var(--heading-ink);
 }
 
+/* The box the sidebar's list is filtered by and, beside it where the mode has groups, the group's dropdown: the box
+   the same width in every mode, so that it never moves or changes size. */
+.filter-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gap);
+  height: var(--filter-height);
+  flex-shrink: 0;
+}
+
 .group {
   display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--gap);
+  box-sizing: border-box;
 }
 
-/* The box the sidebar's list is filtered by: a strip of glass whose text is typed. */
+.group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A strip of glass whose text is typed. */
 .filter {
-  height: var(--filter-height);
+  width: var(--filter-width);
   padding: 0 var(--gap);
   border: none;
   outline: none;
@@ -248,22 +272,23 @@ body {
   padding: var(--gap);
 }
 
-.sidebar-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap);
-}
-
+/* The mode's buttons, about three times the size they were (the user, 2026-12-11), two a row. */
 .sidebar-foot .button-bar {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
 }
 
 .sidebar-foot .bar-button {
-  height: auto;
-  padding: calc(var(--gap) / 2) var(--gap);
+  height: var(--foot-button-height);
+  padding: 0 var(--gap);
   border-radius: calc(var(--panel-corner) / 3);
-  font-size: var(--label-size);
+  font-size: var(--foot-button-size);
+  letter-spacing: normal;
+}
+
+.sidebar-foot .bar-button .icon {
+  width: var(--foot-icon-size);
+  height: var(--foot-icon-size);
 }
 
 /* A subwindow: a panel over the page's glass, its title above a pane of glass of its own. */
