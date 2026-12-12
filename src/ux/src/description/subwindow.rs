@@ -1,17 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A subwindow: a frame over the page, one at a time.
+//! A subwindow: a frame over the page, or a dropdown under the thing it opened from; one at a time.
 
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
+use crate::window::targets::TargetId;
 
-/// Whether a subwindow is open, and if so its title and what its frame holds, in one of the looks.
+/// Whether a subwindow is open: a frame with its title and what it holds, in one of the looks; or a dropdown, a list
+/// standing just below (or, with no room there, above) the thing it opened from, the page under it as it was.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
 pub enum SubwindowDescription {
     Closed,
     Open { title: String, look: Box<PageDescription> },
+    Dropdown { anchor: TargetId, list: ListDescription },
 }

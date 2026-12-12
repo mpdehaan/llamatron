@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::actions::{action_for, ActionId};
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{
-    ColumnGroupDescription, DetailsDescription, FieldChoices, FieldControl,
+    ColumnDescription, ColumnGroupDescription, DetailsDescription, FieldChoices, FieldControl,
 };
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
@@ -38,6 +38,7 @@ use crate::testing::{field_place, DescriptionReader};
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
 use crate::window::page_address::PageAddress;
+use crate::window::targets::TargetTable;
 use crate::window::UxWindow;
 
 /// A text read into a type and written back, beside the text as it stands.
@@ -377,10 +378,14 @@ fn the_pattern_groups_name_opens_a_picker_of_the_groups_whose_choice_shows_that_
     let chords_at = picked.iter().position(|name| name == chords);
     let after_chords = chords_at.and_then(|at| picked.get(at + 1));
     assert_eq!(group(&reader).as_ref(), after_chords);
+    assert!(reader.click_group());
+    assert!(reader.click_group());
+    assert!(reader.subwindow_rows().is_empty(), "a click outside the picker closes it");
+    assert_eq!(group(&reader).as_ref(), after_chords, "and chooses nothing");
 }
 
 #[test]
-fn up_and_down_move_through_a_details_pages_rows_in_the_files_order() {
+fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = DescriptionReader::new();
     let track = "chords";
     reader.click(track, ClickCount::Double);
@@ -389,7 +394,7 @@ fn up_and_down_move_through_a_details_pages_rows_in_the_files_order() {
     assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
     reader.press(DOWN);
     assert_eq!(reader.cursor(), Some(field_place(Some("Routing"), "Kind")));
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(field_place(Some("Notes"), "Velocity")));
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(field_place(Some("Routing"), "Groove")));
 }
 
 #[test]
@@ -424,23 +429,46 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert!(reader.field("Attack").is_some());
 }
 
-/// Every move Left and Right make from a field of a column group, with where each must land: the field on the same
-/// row of the column beside, or that column's last, and the field itself from the first column's Left and the last
-/// column's Right.
-fn column_moves(group: &ColumnGroupDescription) -> Vec<(CursorPlace, &'static str, CursorPlace)> {
+#[test]
+fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
+    let mut reader = DescriptionReader::new();
+    reader.click(SAMPLE_TRACK, ClickCount::Double);
+    let up_from = |reader: &mut DescriptionReader, heading: &str, label: &str| {
+        reader.click_place(&field_place(Some(heading), label), ClickCount::Single);
+        reader.press(UP);
+        reader.cursor()
+    };
+    assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(field_place(None, "Name")));
+    reader.click("Instrument", ClickCount::Single);
+    assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(field_place(None, "Engine")));
+    reader.press(UP);
+    let tab = CursorPlace::Tab("Instrument Settings".to_string());
+    assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
+}
+
+/// Every move an arrow makes from a field of a column group, with the fields it may land on: Up and Down the next
+/// field of its own column where there is one; Left and Right a field of the column beside in its band, or the field
+/// itself past the band's first or last column.
+fn column_moves(
+    group: &ColumnGroupDescription,
+) -> Vec<(CursorPlace, &'static str, Vec<CursorPlace>)> {
     let columns = &group.columns;
-    let nearest = |at: Option<usize>, row: usize| {
-        let beside = columns.get(at?)?;
-        let field = beside.fields.get(row).or_else(|| beside.fields.last())?;
-        Some(CursorPlace::Field(beside.name_of(field)))
+    let places = |column: &ColumnDescription| -> Vec<CursorPlace> {
+        column.fields.iter().map(|field| CursorPlace::Field(column.name_of(field))).collect()
     };
     let mut moves = Vec::new();
     for (at, column) in columns.iter().enumerate() {
-        for (row, field) in column.fields.iter().enumerate() {
-            let from = CursorPlace::Field(column.name_of(field));
-            let left = nearest(at.checked_sub(1), row).unwrap_or_else(|| from.clone());
-            let right = nearest(Some(at + 1), row).unwrap_or_else(|| from.clone());
-            moves.extend([(from.clone(), LEFT, left), (from, RIGHT, right)]);
+        let own = places(column);
+        for (row, from) in own.iter().enumerate() {
+            let beside = |by: Option<usize>| {
+                by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], places)
+            };
+            moves.push((from.clone(), LEFT, beside(at.checked_sub(1))));
+            moves.push((from.clone(), RIGHT, beside(Some(at + 1))));
+            let below = own.get(row + 1).cloned();
+            moves.extend(below.map(|below| (from.clone(), DOWN, vec![below])));
+            let above = row.checked_sub(1).and_then(|above| own.get(above)).cloned();
+            moves.extend(above.map(|above| (from.clone(), UP, vec![above])));
         }
     }
     moves
@@ -477,7 +505,7 @@ fn column_move_problems(
         }
         reader.press(key);
         let landed = reader.cursor();
-        if !is_shown || landed.as_ref() != Some(&to) {
+        if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
             problems.push(format!("{page}: {key} from {from:?} lands on {landed:?}, not {to:?}"));
         }
     }
@@ -485,7 +513,7 @@ fn column_move_problems(
 }
 
 #[test]
-fn left_and_right_move_from_every_field_of_every_tab_to_the_nearest_row_of_the_column_beside() {
+fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_column_beside() {
     let mut problems = Vec::new();
     for name in PageFile::names() {
         let file = PageFile::read(&name).expect("every page file reads");
@@ -537,13 +565,15 @@ fn field_picker_problem(
     let current = names.get(at).cloned();
     let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
     let opened = |reader: &DescriptionReader| {
-        let title = match reader.subwindow() {
-            Some(SubwindowDescription::Open { title, .. }) => Some(title.clone()),
+        let anchor = match reader.subwindow() {
+            Some(SubwindowDescription::Dropdown { anchor, .. }) => Some(*anchor),
             _ => None,
         };
-        (title, reader.subwindow_rows(), reader.subwindow_marks())
+        (anchor, reader.subwindow_rows(), reader.subwindow_marks())
     };
-    let expected = (Some(label.to_string()), names, (current.clone(), current));
+    let places = reader.page().map(PageDescription::places).unwrap_or_default();
+    let field = TargetTable::of(places).target(place);
+    let expected = (field, names, (current.clone(), current));
     reader.click_place(place, ClickCount::Single);
     let on_click = opened(reader);
     reader.press(ESCAPE);
@@ -603,7 +633,7 @@ fn on_looseness() -> DescriptionReader {
     let track = "chords";
     reader.click(track, ClickCount::Double);
     reader.click("Musician", ClickCount::Single);
-    assert!(reader.move_to("Looseness"));
+    assert!(reader.click("Looseness", ClickCount::Single));
     reader
 }
 

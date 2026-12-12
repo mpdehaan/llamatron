@@ -6,6 +6,7 @@
 //! its page until the page is described from the model; then its file and this module go.
 
 pub mod constants;
+pub mod field_arrows;
 pub mod moves;
 pub mod page_sample;
 pub mod sample_file;

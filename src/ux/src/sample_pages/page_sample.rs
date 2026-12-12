@@ -14,8 +14,9 @@ use crate::keys::constants::{
     DOWN, ENTER, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::sample_pages::constants::{FIXTURE_EXTENSION, PAGES};
+use crate::sample_pages::field_arrows::field_toward;
 use crate::sample_pages::moves::{
-    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, SampleMove,
+    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, SampleMove,
 };
 use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::input::ClickCount;
@@ -224,8 +225,9 @@ impl PageSample {
         self.shown_mut().is_some_and(|shown| shown.open_or_close(title))
     }
 
-    /// What a key does: Up and Down move along the page's places; Left and Right move along a row of tabs or sides,
-    /// choosing each, and between a tab's columns, to the row nearest; PgUp and PgDn show the tab before or after;
+    /// What a key does: from a field the arrows move by where the fields stand (`field_arrows`), Up from one with
+    /// nothing above it going to the tab shown; elsewhere Up and Down move along the page's places, and Left and Right
+    /// along a row of tabs or sides, choosing each; PgUp and PgDn show the tab before or after;
     /// ENTER opens a pattern of a clip's list, opens the picker of the choice field under the cursor, or flips the
     /// toggle under it; `[` and `]` step the gauge under it.
     fn press(
@@ -236,13 +238,17 @@ impl PageSample {
     ) -> SampleMove {
         let by = if matches!(key, LEFT | PAGEUP) { -1 } else { 1 };
         match (key, current) {
+            (UP | DOWN | LEFT | RIGHT, Some(CursorPlace::Field(name))) => {
+                match field_toward(details, name, key) {
+                    Some(reached) => SampleMove::Cursor(CursorPlace::Field(reached)),
+                    None if key == UP => tab_shown(details),
+                    None => SampleMove::Nothing,
+                }
+            }
             (UP | DOWN, _) => step_along(&details_stops(details), current, key),
             (LEFT | RIGHT, Some(CursorPlace::Tab(title))) => self
                 .beside(title, by)
                 .map_or(SampleMove::Nothing, |title| SampleMove::Cursor(CursorPlace::Tab(title))),
-            (LEFT | RIGHT, Some(CursorPlace::Field(name))) => details
-                .field_beside(name, by)
-                .map_or(SampleMove::Nothing, |name| SampleMove::Cursor(CursorPlace::Field(name))),
             (PAGEUP | PAGEDOWN, _) => {
                 let shown = self.shown_tab.clone();
                 self.beside(&shown, by).map_or(SampleMove::Nothing, |_| SampleMove::TabShown)

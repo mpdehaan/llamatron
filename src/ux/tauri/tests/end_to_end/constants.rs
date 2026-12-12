@@ -16,6 +16,8 @@ pub(crate) const PICTURES: &str = "../../../scratch/pictures";
 pub(crate) const PICTURE_EXTENSION: &str = "png";
 /// The keys list's picture's name.
 pub(crate) const KEYS_LIST_PICTURE: &str = "keys_list";
+/// The picture's name of a choice field's dropdown open.
+pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
 /// The top bar's clock's name, as the door reports it, by its mark on the page
 /// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const CLOCK: &str = "clock";

@@ -6,7 +6,9 @@
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::{ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT};
+use llamatron_strings::text::window::{
+    ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS,
+};
 use llamatron_ux::description::details::{DetailsDescription, PageColor, PageSection};
 use llamatron_ux::description::grid::CharacterGrid;
 use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
@@ -20,9 +22,9 @@ use crate::constants::{
     BLANK, BLANK_TEXT, BOXES, BOX_BOTTOM, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS,
     DRAW_NAME_CELLS, FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS,
     GENERATORS_HEADING, GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES,
-    NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, PIANO_ROLL, SCALES,
+    NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, SCALES,
     SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE,
-    STEPS, TAB_EDGE, TITLES_JOINED, USE_MARK,
+    TAB_EDGE, TITLES_JOINED, USE_MARK,
 };
 use crate::maker::{SampleMaker, Samples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
@@ -127,8 +129,8 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
             let to_steps = [to_pattern.as_slice(), &[TAB]].concat();
             let steps = steps_page(maker, &to_steps)?;
             let views = vec![
-                PageView { name: PIANO_ROLL.to_string(), page: roll },
-                PageView { name: STEPS.to_string(), page: steps },
+                PageView { name: MSG_WINDOW_PIANO_ROLL.to_string(), page: roll },
+                PageView { name: MSG_WINDOW_STEPS.to_string(), page: steps },
             ];
             let address = item(ModeId::Patterns, name);
             maker.write_page(&[PATTERN_FILE, name], address, Samples::Views(views))?;

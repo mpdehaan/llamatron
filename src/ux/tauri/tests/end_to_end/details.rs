@@ -19,8 +19,9 @@ use llamatron_ux::testing::constants::{DRAWS_PAGE, SAMPLE_TRACK_PAGE};
 use llamatron_ux::window::page_address::PageAddress;
 use serde::Deserialize;
 
+use crate::constants::DROPDOWN_PICTURE;
 use crate::lists::{choose_mode, DRAWS};
-use crate::tour::Tour;
+use crate::tour::{picture_path, Tour};
 use crate::window::Shown;
 use crate::{menus, DoorStep, PageDoor};
 
@@ -209,8 +210,10 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
     tour.expect(to_the_last.iter().all(|row| !row.more_after), format!("{to_the_last:#?}"));
     let back_again = move_columns(tour, -CHEVRON_CLICKS);
     tour.expect(back_again.iter().all(|row| !row.more_before), format!("{back_again:#?}"));
-    // A click on Restart, a choice field, opens its picker too, which ESC closes, the cursor staying on the field.
+    // A click on Restart, a choice field, opens its dropdown too, whose picture is saved; ESC closes it, the cursor
+    // staying on the field.
     tour.click("Restart");
+    let _: String = tour.ask(&DoorStep::Picture { path: picture_path(DROPDOWN_PICTURE) });
     tour.press(&["Escape"]);
     tour.press(&["ArrowRight"; COLUMNS_BEFORE_THE_LAST]);
     let cursor: CursorWords = tour.ask(&DoorStep::Cursor);

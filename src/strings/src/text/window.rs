@@ -18,6 +18,9 @@ pub const ERR_WINDOW_SAMPLES: &str = "the window's samples could not be made: {t
 pub const ERR_WINDOW_STEPS_SECTIONS: &str = "a pattern's steps' sections do not all open: {names}";
 pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
 
+/// The names of a pattern's two views, in the order the tracker shows them: the piano roll, then, on Tab, the steps.
+pub const MSG_WINDOW_PIANO_ROLL: &str = "Piano roll";
+pub const MSG_WINDOW_STEPS: &str = "Steps";
 /// What a button says under the pointer: the action, and the key it is pressed with.
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 /// What a button says under the pointer, and the info bar when it is pressed, where its action does nothing yet.
@@ -77,8 +80,9 @@ impl ActionTitle {
     pub const KEYSWITCH: &'static str = "Keyswitch";
     pub const GRAB: &'static str = "Grab";
     pub const SPLIT: &'static str = "Split";
-    pub const SHARP_OR_FLAT: &'static str = "Sharp or flat";
+    pub const SHARP_OR_FLAT: &'static str = "sharp/flat";
     pub const ENTRY_SIZE: &'static str = "Entry size";
+    pub const ADJUST: &'static str = "adjust";
     pub const GROUP: &'static str = "Group";
     pub const UNGROUP: &'static str = "Ungroup";
     pub const SORT: &'static str = "Sort";

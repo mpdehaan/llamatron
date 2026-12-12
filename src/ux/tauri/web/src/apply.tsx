@@ -9,6 +9,7 @@ import { takeSystemItems } from './input';
 import { InfoBar } from './shell/InfoBar';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
+import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
 type Regions = Pick<WindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar' | 'legend'>;
@@ -30,6 +31,7 @@ function Window({ regions }: { regions: Regions }) {
         />
       </div>
       <InfoBar bar={regions.info_bar} />
+      <Dropdown subwindow={regions.subwindow} />
     </>
   );
 }

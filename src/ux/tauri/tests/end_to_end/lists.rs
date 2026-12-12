@@ -189,10 +189,11 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
         panic!("the pattern groups are named");
     };
     choose_mode(tour, PATTERNS);
+    let glass = tour.stop().shown.text;
     let _: serde_json::Value = tour.ask(&DoorStep::Button { hint: PATTERN_GROUP.into() });
     let picker: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
     let is_groups = picker.as_ref().is_some_and(|picker| {
-        picker.title == PATTERN_GROUP && picker.rows.iter().any(|row| row.trim() == first_name)
+        picker.is_beside && picker.rows.iter().any(|row| row.trim() == first_name)
     });
     tour.expect(is_groups, format!("the pattern group opens {picker:?}"));
     tour.click(second_name);
@@ -200,6 +201,8 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     tour.expect(closed.is_none(), "a click on a group leaves its picker open");
     let shown: SidebarShown = tour.ask(&DoorStep::Sidebar);
     tour.expect(shown.rows == second.names, format!("{second_name} shows {:?}", shown.rows));
+    let after = tour.stop().shown.text;
+    tour.expect(after == glass, "choosing a pattern group changes the glass");
 }
 
 /// Where the cursor stands after keys pressed in turn.

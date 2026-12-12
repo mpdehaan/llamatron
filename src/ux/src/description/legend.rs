@@ -9,7 +9,11 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::actions::{is_page_key, taking_keys, UserAction};
+use crate::keys::chords::KeyChord;
 use crate::window::UxWindow;
+
+/// The keys that act everywhere, which no legend shows.
+const EVERYWHERE_KEYS: [KeyChord; 2] = [KeyChord::SPACE, KeyChord::ENTER];
 
 /// The lines the legend has on a page (the user, 2026-12-11), and on a pattern's page, whose keys need more so that
 /// every one shows (the user, 1244 A): its steps' open/close makes thirteen, four a line at 1280 wide.
@@ -33,9 +37,13 @@ pub struct LegendKey {
 
 impl KeyLegend {
     /// The legend at the glass's foot: the page's own keys that apply where the person is, none of the window's own
-    /// (which work everywhere) and none whose action a button or a menu shows.
+    /// (which work everywhere), none whose action a button or a menu shows, and none pressed with Space or ENTER, which
+    /// act everywhere (the user, 2026-12-12).
     pub fn of(window: &UxWindow) -> KeyLegend {
-        KeyLegend::listing(window, taking_keys(window).filter(|action| is_page_key(action.id)))
+        let is_shown = |action: &&UserAction| {
+            is_page_key(action.id) && !action.keys.iter().any(|key| EVERYWHERE_KEYS.contains(key))
+        };
+        KeyLegend::listing(window, taking_keys(window).filter(is_shown))
     }
 
     /// Every key that acts where the person is, for the keys list.

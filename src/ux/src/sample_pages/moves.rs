@@ -138,6 +138,13 @@ pub fn details_stops(details: &DetailsDescription) -> Vec<CursorPlace> {
     places.filter(|place| !matches!(place, CursorPlace::Tab(_)) || chosen.contains(place)).collect()
 }
 
+/// The cursor on the tab shown, where Up from a field with nothing above it goes.
+pub fn tab_shown(details: &DetailsDescription) -> SampleMove {
+    let mut tabs =
+        details_stops(details).into_iter().filter(|place| matches!(place, CursorPlace::Tab(_)));
+    tabs.next_back().map_or(SampleMove::Nothing, SampleMove::Cursor)
+}
+
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
 pub fn picked(details: &DetailsDescription, name: &FieldName) -> Option<SampleMove> {

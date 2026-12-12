@@ -206,11 +206,11 @@ impl SettingsPage for ScenePage {
         let mut tabs: Vec<TabLayout<KeyId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
         tabs.extend([
-            TabLayout::Custom(velocity.build()),
+            TabLayout::Custom(velocity.build().after_gap()),
             TabLayout::Custom(self.tempo_ramps_tab(app, scene)),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
             TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
-            TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)),
+            TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs).after_gap()),
         ]);
         PageLayout {
             name: Some(NameLayout::Setting(scene::NAME.id())),

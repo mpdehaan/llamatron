@@ -122,7 +122,7 @@ impl SidebarSample {
     pub fn group_picker(&self, state: &SidebarState) -> Picker {
         let groups = self.groups(state);
         let names = groups.iter().filter_map(|group| group.group.clone()).collect();
-        Picker::of_groups(MSG_WINDOW_PATTERN_GROUP, names, state.group % groups.len().max(1))
+        Picker::of_groups(self.group_target(), names, state.group % groups.len().max(1))
     }
 
     /// The group of the mode shown that its list shows.

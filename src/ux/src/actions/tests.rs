@@ -13,7 +13,8 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
-    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_PIANO_ROLL,
+    MSG_WINDOW_STEPS,
 };
 
 use crate::actions::bars::{bar_actions, ALL_BARS};
@@ -280,12 +281,12 @@ fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does
     reader.press(DOWN);
     reader.press(ENTER);
     let view = |reader: &DescriptionReader| switch(reader).map(|switch| switch.view);
-    assert_eq!(view(&reader).as_deref(), Some("Piano roll"));
+    assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_PIANO_ROLL));
     let button = switch(&reader).map(|switch| (switch.button.action, switch.button.standing));
     assert_eq!(button, Some((ActionId::StepsOrPianoRoll, ActionStanding::Applies)));
     let roll = reader.details_text();
     reader.send(UserInput::Action(ChosenAction { action: ActionId::StepsOrPianoRoll }));
-    assert_eq!(view(&reader).as_deref(), Some("Steps"));
+    assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_STEPS));
     assert_ne!(reader.details_text(), roll);
 }
 

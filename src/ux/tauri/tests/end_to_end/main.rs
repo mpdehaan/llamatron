@@ -83,6 +83,8 @@ pub enum DoorStep {
     SystemItem { event: String, in_box: bool },
     SystemItemChosen { item: SystemItem },
     Subwindow,
+    Dropdowns,
+    Arrows,
     TabEnds { chevrons: u32 },
     Picture { path: PathBuf },
     Height { height: u32 },
@@ -101,12 +103,14 @@ pub enum DoorStep {
     Reach,
 }
 
-/// What the subwindow shows: its title, and its rows' words.
+/// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its rows' words, and whether
+/// it stands next to what it opened from (a frame over the page always does).
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
 pub struct SubwindowShown {
     pub title: String,
     pub rows: Vec<String>,
+    pub is_beside: bool,
 }
 
 /// A box on the page, in the page's pixels.

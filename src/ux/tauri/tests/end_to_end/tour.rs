@@ -5,8 +5,8 @@
 //! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, each page they
 //! open on each tab of each side and in each view, and the window's own features on the way. At each stop every rule
 //! of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was found at.
-//! On the first page of each kind, its first choice field's picker is opened and closed and its picture saved for a
-//! person to look at.
+//! On every tab each choice field's dropdown is opened and closed; the first page of each kind has its picture saved
+//! for a person to look at.
 
 use std::collections::BTreeSet;
 use std::fmt::Display;
@@ -21,7 +21,7 @@ use serde_json::Value;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
-use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor, SubwindowShown};
+use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor};
 
 /// The place the tour starts at, named as a stop.
 const ARRANGE: &str = "Arrange";
@@ -152,27 +152,27 @@ impl Tour {
         report
     }
 
-    /// The page just opened walked under its name: its stop; where it is the first page of its kind, its picture and
-    /// its first choice field's picker; each tab of each side; its other view; then the back arrow, which goes straight
+    /// The page just opened walked under its name: its stop; where it is the first page of its kind, its picture;
+    /// each tab of each side with its dropdowns; its other view; then the back arrow, which goes straight
     /// to Arrange. The page's first stop is given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> StopReport {
         self.page = name.to_string();
         let opened = self.stop();
         self.reach();
         let kind = opened.covering.caption.split(KIND_END).next().unwrap_or_default();
-        if self.kinds.insert(kind.to_string()) {
+        let is_first = self.kinds.insert(kind.to_string());
+        if is_first {
             self.save_picture(name);
-            if let Some(label) = &opened.choice {
-                self.open_picker(label);
-            }
         }
+        self.check_tab(is_first);
         if opened.sides.is_empty() {
-            self.walk_tabs(&opened);
+            self.walk_tabs(&opened, is_first);
         }
         for side in &opened.sides {
             self.click(side);
             let at = self.stop();
-            self.walk_tabs(&at);
+            self.check_tab(is_first);
+            self.walk_tabs(&at, is_first);
         }
         if opened.shown.view.is_some() {
             self.switch_view(&opened);
@@ -187,8 +187,8 @@ impl Tour {
         opened
     }
 
-    /// Each tab of the side shown but the one chosen clicked, and shown chosen.
-    fn walk_tabs(&mut self, at: &StopReport) {
+    /// Each tab of the side shown but the one chosen clicked, shown chosen, and checked.
+    fn walk_tabs(&mut self, at: &StopReport, is_first: bool) {
         let others = at.tabs.iter().filter(|tab| at.shown.chosen.as_ref() != Some(*tab));
         for tab in others {
             self.click(tab);
@@ -197,6 +197,7 @@ impl Tour {
                 shown.chosen.as_ref() == Some(tab),
                 format!("{tab} is not chosen: {shown:?}"),
             );
+            self.check_tab(is_first);
         }
     }
 
@@ -237,16 +238,17 @@ impl Tour {
         }
     }
 
-    /// The choice field's picker opened by a click: titled by its label, listing its choices; closed by ESC.
-    fn open_picker(&mut self, label: &str) {
-        self.click(label);
-        let picker: Option<SubwindowShown> = self.ask(&DoorStep::Subwindow);
-        let is_its_own =
-            picker.as_ref().is_some_and(|picker| picker.title == label && !picker.rows.is_empty());
-        self.expect(is_its_own, format!("the choice field {label} opens {picker:?}"));
-        self.press(&["Escape"]);
-        let closed: Option<SubwindowShown> = self.ask(&DoorStep::Subwindow);
-        self.expect(closed.is_none(), format!("ESC leaves the picker of {label} open"));
+    /// The tab shown: each choice field opened by a click, a dropdown of its choices just below or above it, the page
+    /// under it as it was, closed by ESC; and, on the first page of its kind (whose tabs every page of the kind
+    /// shares), each arrow from each field landing where the fields stand.
+    fn check_tab(&mut self, is_first: bool) {
+        let mut problems: Vec<String> = self.ask(&DoorStep::Dropdowns);
+        if is_first {
+            problems.extend(self.ask::<Vec<String>>(&DoorStep::Arrows));
+        }
+        for problem in problems {
+            self.fault(problem);
+        }
     }
 
     /// A picture of the window saved in the scratch folder, named after what it shows.

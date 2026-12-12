@@ -103,33 +103,12 @@ impl DetailsDescription {
     pub fn chosen_tab(&self) -> Option<&TabLabel> {
         self.tabs.iter().find(|tab| tab.is_chosen)
     }
-
-    /// The name of the field a number of columns beside a named field's in its column group, on the row nearest the
-    /// field's own; none past either end of the group.
-    pub fn field_beside(&self, name: &FieldName, by: isize) -> Option<FieldName> {
-        self.groups.iter().find_map(|group| {
-            let (column, row) = group
-                .columns
-                .iter()
-                .enumerate()
-                .find_map(|(at, column)| column.row_of(name).map(|row| (at, row)))?;
-            let beside = group.columns.get(column.checked_add_signed(by)?)?;
-            let nearest = beside.fields.get(row).or_else(|| beside.fields.last())?;
-            Some(beside.name_of(nearest))
-        })
-    }
 }
 
 impl ColumnDescription {
     /// A field of the column by its heading and its label.
     pub fn name_of(&self, field: &FieldDescription) -> FieldName {
         FieldName { heading: self.heading.clone(), label: field.label.clone() }
-    }
-
-    /// The row of the column's field with a name; none where the field is in another column.
-    fn row_of(&self, name: &FieldName) -> Option<usize> {
-        let is_this_column = self.heading == name.heading;
-        self.fields.iter().position(|field| is_this_column && field.label == name.label)
     }
 }
 

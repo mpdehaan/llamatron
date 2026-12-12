@@ -29,7 +29,7 @@ const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the key legend, the top
 /// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
-/// glass shows, the titles of its sides and tabs, and the label of its first choice field.
+/// glass shows, and the titles of its sides and tabs.
 #[derive(Deserialize, Debug)]
 pub(crate) struct StopReport {
     regions: RegionBoxes,
@@ -42,7 +42,6 @@ pub(crate) struct StopReport {
     pub(crate) shown: Shown,
     pub(crate) sides: Vec<String>,
     pub(crate) tabs: Vec<String>,
-    pub(crate) choice: Option<String>,
 }
 
 /// The regions' boxes and the glass the person sees, none where one is not on the page.

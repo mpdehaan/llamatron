@@ -318,6 +318,27 @@ body {
   flex: 1;
 }
 
+/* A dropdown: glass of its own over everything, at least as wide as the thing it opened from, just below it or just
+   above it, never taller than the room on that side; the anchor's box comes from where it is drawn. */
+.dropdown {
+  position: fixed;
+  z-index: 1;
+  left: var(--anchor-left);
+  min-width: var(--anchor-width);
+  max-height: min(var(--dropdown-most-height), calc(var(--anchor-room) - 2 * var(--dropdown-gap)));
+  padding: var(--dropdown-padding);
+  overflow: auto;
+  box-shadow: var(--panel-shadow);
+}
+
+.dropdown[data-side='below'] {
+  top: calc(var(--anchor-bottom) + var(--dropdown-gap));
+}
+
+.dropdown[data-side='above'] {
+  bottom: calc(100vh - var(--anchor-top) + var(--dropdown-gap));
+}
+
 .subwindow-title {
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);

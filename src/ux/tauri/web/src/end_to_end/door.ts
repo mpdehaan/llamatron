@@ -6,6 +6,7 @@
 // rules.
 import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
+import { anchorOf } from '../shell/Subwindow';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
@@ -26,6 +27,8 @@ type DoorStep =
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
+  | { step: 'Dropdowns' }
+  | { step: 'Arrows' }
   | { step: 'TabEnds'; chevrons: number }
   | { step: 'FilterBox' }
   | { step: 'SystemItem'; event: string; in_box: boolean }
@@ -110,12 +113,13 @@ function words(element: Element | null | undefined): string | null {
   return element?.querySelector(WORDS)?.textContent ?? null;
 }
 
-/** The thing a person would point at by its words, on the glass they see first, then in the sidebar; or in the
- * sidebar first, where it is asked. */
+/** The thing a person would point at by its words, in an open dropdown, which stands over everything, then on the
+ * glass they see, then in the sidebar; or in the sidebar before the glass, where it is asked. */
 function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement | undefined {
   const glass = shownGlass();
   const sidebar = document.querySelector('.sidebar');
-  const regions = first === 'sidebar' ? [sidebar, glass] : [glass, sidebar];
+  const dropdown = document.querySelector('.dropdown');
+  const regions = [dropdown, ...(first === 'sidebar' ? [sidebar, glass] : [glass, sidebar])];
   const targets = regions.flatMap((region) => [...(region?.querySelectorAll<HTMLElement>('[data-target]') ?? [])]);
   return targets.find((element) => words(element) === text);
 }
@@ -377,8 +381,8 @@ const shownAround = (at: string) => at.slice(0, at.lastIndexOf('|'));
 const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
 
 /** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
- * and Down to the bottom, then at each place met so, its row walked Right to its end and Left to its start and the
- * cursor brought back to that place; at last back to the start. A control counts as reached where the cursor stands
+ * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step,
+ * and Left to its start, the cursor brought back to that place; at last back to the start. A control counts as reached where the cursor stands
  * on it or on what holds it (a gauge's field, a play button's cell), on the side and tab the page opened on, or on a
  * tab or a side itself. Answers the controls never reached, by their words, and the places not led back from. */
 async function reach(): Promise<object> {
@@ -415,14 +419,30 @@ async function reach(): Promise<object> {
     for (let count = 0; count < Math.abs(distance); count += 1) at = await step(distance > 0 ? DOWN : UP);
     return at;
   };
+  // Down from a place to the end and Up again until back there, so that a column met along a row is walked too.
+  const downAndBack = async (from: string): Promise<boolean> => {
+    let at = (await toEnd(DOWN, from)).pop() ?? from;
+    for (let count = 0; at !== from && count < LONGEST_WALK; count += 1) {
+      const next = await step(UP);
+      if (next === at) break;
+      at = next;
+    }
+    return at === from;
+  };
   const top = (await toEnd(UP, start)).pop() ?? start;
   const line = await toEnd(DOWN, top);
   const stuck: string[] = [];
   let at = line[line.length - 1];
   for (let index = line.length - 1; index >= 0 && stuck.length === 0; index -= 1) {
     at = await walkTo(line, at, index);
-    const right = await toEnd(RIGHT, at);
-    at = (await toEnd(LEFT, right[right.length - 1])).pop() ?? at;
+    let rowEnd = at;
+    for (let count = 0; count < LONGEST_WALK; count += 1) {
+      const next = await step(RIGHT);
+      if (next === rowEnd) break;
+      rowEnd = next;
+      if (!(await downAndBack(rowEnd))) stuck.push(`the column under ${rowEnd}`);
+    }
+    at = (await toEnd(LEFT, rowEnd)).pop() ?? at;
     // A page opened on a tab after the first (a mixer's) comes back to its line by Right.
     for (let count = 0; !line.includes(at) && count < LONGEST_WALK; count += 1) at = await step(RIGHT);
     if (!line.includes(at)) stuck.push(`the row of ${line[index]}, left at ${at}`);
@@ -559,12 +579,79 @@ async function systemItem(event: string, inBox: boolean): Promise<object> {
   return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
 }
 
-/** The subwindow over the page: its title and its rows' words, none where no subwindow is open. */
-function subwindow(): object | null {
-  const frame = document.querySelector('.subwindow');
+/** The subwindow over the page, a frame or a dropdown: its title (a dropdown's is the words of the thing it opened
+ * from) and its rows' words, and whether it stands next to what it opened from: a dropdown just below it or just
+ * above it, less than that thing's height away, overlapping it across; a frame stands over the page. None where no
+ * subwindow is open. */
+function subwindow(): { title: string; rows: string[]; is_beside: boolean } | null {
+  const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
   if (!frame) return null;
   const rows = [...frame.querySelectorAll('.table-row')].map((row) => row.textContent ?? '');
-  return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows };
+  const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
+  if (!frame.dataset.anchor || !anchor) {
+    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_beside: !frame.dataset.anchor };
+  }
+  const [box, under] = [frame.getBoundingClientRect(), anchor.getBoundingClientRect()];
+  const isOver = box.left < under.right && box.right > under.left;
+  const isWithin = (gap: number) => gap >= 0 && gap < under.height;
+  const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
+  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_beside: isOver && isNext };
+}
+
+/** Each arrow pressed from each field on the glass, the field clicked first (its dropdown, if it opens one, closed):
+ * the problems found where the cursor lands against the rule of moving by where fields stand. Up and Down land on
+ * the next field of the field's own column where it has one, else on a field of a band above or below (Up else on a
+ * tab), never on another column of the field's own band; Left and Right stay in the field's own band. */
+async function arrows(): Promise<string[]> {
+  const fields = [...(shownGlass()?.querySelectorAll<HTMLElement>('.field') ?? [])];
+  const problems: string[] = [];
+  for (const field of fields) {
+    const column = field.closest('.column');
+    const band = field.closest(`.${COLUMN_ROW}`);
+    const own = [...(column?.querySelectorAll('.field') ?? [])];
+    const at = own.indexOf(field);
+    for (const key of [UP, DOWN, LEFT, RIGHT]) {
+      clickOn(field);
+      await lastAnswer;
+      if (subwindow()) pressKey('Escape');
+      pressKey(key);
+      await lastAnswer;
+      const landed = shownGlass()?.querySelector('.cursor');
+      const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
+      const landedBand = landed?.closest(`.${COLUMN_ROW}`);
+      const isRight =
+        key === LEFT || key === RIGHT
+          ? landedBand === band
+          : next
+            ? landed === next
+            : landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
+      if (!isRight) problems.push(`${key} from ${words(field)} lands on ${words(landed) ?? landed?.textContent}`);
+    }
+  }
+  return problems;
+}
+
+/** Each choice field on the glass clicked open and closed by ESC: the problems found, by the field's label, where its
+ * dropdown does not open with choices next to it, the page under it changes, or ESC leaves it open. */
+async function dropdowns(): Promise<string[]> {
+  const fields = [...(shownGlass()?.querySelectorAll('.field') ?? [])].filter((field) => field.querySelector('.picker-mark'));
+  const problems: string[] = [];
+  for (const field of fields) {
+    const label = words(field) ?? '';
+    const glass = shownGlass();
+    const before = glass?.textContent;
+    clickOn(field);
+    await lastAnswer;
+    await painted();
+    const shown = subwindow();
+    if (!shown || shown.rows.length === 0 || !shown.is_beside) problems.push(`${label} opens ${JSON.stringify(shown)}`);
+    if (shownGlass() !== glass || glass?.textContent !== before) problems.push(`${label}'s dropdown changes the page`);
+    pressKey('Escape');
+    await lastAnswer;
+    await painted();
+    if (subwindow()) problems.push(`ESC leaves the dropdown of ${label} open`);
+  }
+  return problems;
 }
 
 /** The glass's row of tabs after its after-chevron is clicked a number of times: whether more tabs lie before and
@@ -626,9 +713,8 @@ function tabTitles(kind: 'sides' | 'tabs'): string[] {
 
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
  * key legend, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
- * covered, what the glass shows, the titles of its sides and tabs, and the label of its first choice field. */
+ * covered, what the glass shows, and the titles of its sides and tabs. */
 function stop(): object {
-  const choice = [...(shownGlass()?.querySelectorAll('.field') ?? [])].find((field) => field.querySelector('.picker-mark'));
   return {
     regions: regions(),
     layout: brokenRules(),
@@ -640,7 +726,6 @@ function stop(): object {
     shown: shown(),
     sides: tabTitles('sides'),
     tabs: tabTitles('tabs'),
-    choice: choice?.querySelector('.label')?.textContent ?? null,
   };
 }
 
@@ -682,6 +767,10 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await typeFilter(step.text));
     case 'Subwindow':
       return JSON.stringify(subwindow());
+    case 'Dropdowns':
+      return JSON.stringify(await dropdowns());
+    case 'Arrows':
+      return JSON.stringify(await arrows());
     case 'FilterBox':
       return JSON.stringify(filterBox());
     case 'SystemItem':

@@ -137,6 +137,7 @@ impl UxWindow {
             }
             UserInput::Action(chosen) => return self.act(chosen.action),
             UserInput::Pointer(press) => self.point(&press),
+            UserInput::Region(_) if self.picker.is_some() => self.go_back(),
             UserInput::Region(RegionClick { region }) => self.give_keys(region),
             UserInput::Drag(step) => self.drag(&step),
             UserInput::Text(entry) => self.type_into(entry),
@@ -181,10 +182,15 @@ impl UxWindow {
         }
     }
 
+    /// The name of the view the page shown is in; none on a page with one view.
+    pub(crate) fn view_name(&self) -> Option<&str> {
+        self.samples.view_name(self.page_address())
+    }
+
     /// The button that switches the page shown between its views, with the name of the view shown; none on a page
     /// with one view.
     fn view_switch(&self) -> Option<Box<ViewSwitch>> {
-        let view = self.samples.view_name(self.page_address())?.to_string();
+        let view = self.view_name()?.to_string();
         let button = bar_buttons(self, &[VIEW_SWITCH]).into_iter().next()?;
         Some(Box::new(ViewSwitch { view, button }))
     }
@@ -392,8 +398,8 @@ impl UxWindow {
         self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
     }
 
-    /// A click with the main button: on the program's name it goes home to Arrange; on a row of a picker it chooses
-    /// that row; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
+    /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
+    /// closes the picker and does nothing more; on the program's name it goes home to Arrange; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor, a
     /// double-click loading a song or opening any other row's page, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
@@ -402,11 +408,13 @@ impl UxWindow {
             return;
         }
         let sample = self.samples.sidebar_sample();
-        let picked = self.picker.as_ref().and_then(|picker| picker.row_of(press.target));
-        if press.target == self.samples.top_bar().home.target {
+        if let Some(picker) = &self.picker {
+            match picker.row_of(press.target) {
+                Some(row) => self.choose_in_picker(row),
+                None => self.go_back(),
+            }
+        } else if press.target == self.samples.top_bar().home.target {
             self.show_arrange();
-        } else if let Some(row) = picked {
-            self.choose_in_picker(row);
         } else if let Some(mode) = sample.mode_of(press.target) {
             self.give_keys(KeyRegion::Modes);
             self.show_mode(mode);
@@ -632,8 +640,12 @@ impl UxWindow {
             }
             SampleMove::Refused => self.notice = self.samples.refusal().clone(),
             SampleMove::Pick(name, choices) => {
-                visit.cursor = Some(CursorPlace::Field(name.clone()));
-                self.open_picker(Picker::of_field(name, &choices));
+                let place = CursorPlace::Field(name.clone());
+                visit.cursor = Some(place.clone());
+                let table = TargetTable::of(self.describe_page().places());
+                if let Some(anchor) = table.target(&place) {
+                    self.open_picker(Picker::of_field(name, anchor, &choices));
+                }
             }
             SampleMove::NotBuilt(place, title) => {
                 visit.cursor = Some(place);

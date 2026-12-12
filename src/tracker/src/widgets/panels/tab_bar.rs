@@ -169,8 +169,9 @@ fn top_edge(edges: &TabEdges, chosen: usize, width: usize) -> String {
 fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>, usize) {
     let row_width = |first: usize, last: usize| {
         let gaps = names[first + 1..=last].iter().filter(|tab| tab.starts_group).count();
+        // A group's start takes its gap and the left edge of its own box.
         let mut total = 1
-            + gaps * GAP_CELLS
+            + gaps * (GAP_CELLS + 1)
             + names[first..=last].iter().map(|tab| tab.width() + 1).sum::<usize>();
         if first > 0 {
             total += cell_width(&padded(marks::MSG_TABS_HIDDEN_BEFORE)) + 1;
@@ -242,5 +243,19 @@ mod tests {
         assert_eq!(edge[gap], char_of(BoxCharacters::RULE));
         assert_eq!(edge[before], char_of(BoxCharacters::BOTTOM_TEE));
         assert_eq!(edge[after], char_of(BoxCharacters::BOTTOM_TEE));
+    }
+
+    /// A row with gaps no wider than its room shows every tab; one cell narrower, it hides a tab rather than cutting
+    /// one: each gap counted with the edge of the box it opens.
+    #[test]
+    fn a_row_of_tabs_with_gaps_shows_every_tab_only_where_it_fits_whole() {
+        let grouped = |name: &str| TabName { starts_group: true, ..TabName::plain(name) };
+        let names = [TabName::plain("First"), grouped("Second"), grouped("Third")];
+        let edges = TabEdges::of(&names);
+        assert_eq!(visible_tabs(&names, 0, edges.row_width()).0.len(), names.len());
+        // The row's last edge stands one cell inside its width.
+        let last_edge = edges.right.last().copied().unwrap_or_default();
+        let narrower = visible_tabs(&names, 0, last_edge).0;
+        assert!(narrower.iter().any(|tab| tab.name == marks::MSG_TABS_HIDDEN_AFTER));
     }
 }

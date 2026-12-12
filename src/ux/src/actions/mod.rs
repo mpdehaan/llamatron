@@ -83,6 +83,7 @@ pub enum ActionId {
     Split,
     SharpOrFlat,
     EntrySize,
+    Adjust,
     NewSet,
     SaveAs,
     LoadMidi,

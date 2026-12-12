@@ -16,7 +16,9 @@ use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
-use crate::keys::constants::{CONTROL_LETTERS, DOWN, NAMED_KEYS, SPACE, SPACE_BAR, UP};
+use crate::keys::constants::{
+    CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
+};
 use crate::sample_pages::sample_start::SampleStart;
 use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::engine_request::EngineRequest;
@@ -177,12 +179,13 @@ impl DescriptionReader {
 
     /// The list the subwindow shows, where one is open with a list.
     fn subwindow_list(&self) -> Option<&ListDescription> {
-        let Some(SubwindowDescription::Open { look, .. }) = self.subwindow.as_ref() else {
-            return None;
-        };
-        match look.as_ref() {
-            PageDescription::List(list) => Some(list),
-            _ => None,
+        match self.subwindow.as_ref()? {
+            SubwindowDescription::Dropdown { list, .. } => Some(list),
+            SubwindowDescription::Open { look, .. } => match look.as_ref() {
+                PageDescription::List(list) => Some(list),
+                _ => None,
+            },
+            SubwindowDescription::Closed => None,
         }
     }
 
@@ -268,9 +271,46 @@ impl DescriptionReader {
         self.info_bar.as_ref()
     }
 
-    /// Move the page's cursor down, or else up, until it is on a named row; false where it never gets there.
+    /// Move the page's cursor down, or else up, until it is on a named row; else, from each place Down passes from the
+    /// top, Right a column at a time and down each column met; false where it never gets there.
     pub fn move_to(&mut self, name: &str) -> bool {
-        self.move_along(name, DOWN) || self.move_along(name, UP)
+        if self.move_along(name, DOWN) || self.move_along(name, UP) {
+            return true;
+        }
+        let mut line = Vec::new();
+        while line.len() < MOST_ROWS && line.last() != Some(&self.cursor()) {
+            line.push(self.cursor());
+            self.press(DOWN);
+        }
+        // Right on a tab would show another tab: only the fields' rows are walked.
+        let mut fields =
+            line.into_iter().flatten().filter(|place| matches!(place, CursorPlace::Field(_)));
+        fields.any(|place| self.move_along_row(name, &place))
+    }
+
+    /// From a place, Right a column at a time to the row's end, down each column met until on a named row.
+    fn move_along_row(&mut self, name: &str, from: &CursorPlace) -> bool {
+        self.return_to(from);
+        for _ in 0..MOST_ROWS {
+            let before = self.cursor();
+            self.press(RIGHT);
+            let Some(top) = self.cursor().filter(|_| self.cursor() != before) else {
+                return false;
+            };
+            if self.move_along(name, DOWN) {
+                return true;
+            }
+            self.return_to(&top);
+        }
+        false
+    }
+
+    /// The cursor put back on a place by a click, a picker the click opens closed.
+    fn return_to(&mut self, place: &CursorPlace) {
+        self.click_place(place, ClickCount::Single);
+        if !self.subwindow_rows().is_empty() {
+            self.press(ESCAPE);
+        }
     }
 
     /// Press a key until the cursor is on a named row or stops moving; whether it got there.

@@ -89,15 +89,18 @@ impl SettingsPage for ClipPage {
         };
         let mut tabs = vec![
             settings,
-            TabLayout::Custom(velocity.build()),
+            TabLayout::Custom(velocity.build().after_gap()),
             TabLayout::Custom(arrange_tabs::shapes_tab(app, &target)),
-            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder)),
+            TabLayout::Custom(arrange_tabs::reset_draws_tab(&app.document, &holder).after_gap()),
         ];
-        for kind in built_in_kinds(kind) {
-            tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
+        let built_ins =
+            built_in_kinds(kind).into_iter().filter_map(|kind| self.built_in_tab(app, kind));
+        for (place, tab) in built_ins.enumerate() {
+            tabs.push(TabLayout::Custom(if place == 0 { tab.after_gap() } else { tab }));
         }
         let crumbs = self.crumbs(app);
-        tabs.push(TabLayout::Custom(arrange_tabs::generators_tab(app, &holder, crumbs)));
+        let generators = arrange_tabs::generators_tab(app, &holder, crumbs).after_gap();
+        tabs.push(TabLayout::Custom(generators));
         PageLayout {
             name: Some(NameLayout::Setting(ClipField::Name)),
             list: Some(PATTERNS),

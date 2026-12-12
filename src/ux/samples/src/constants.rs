@@ -129,9 +129,6 @@ pub const MODES: [(&str, &str, ModeId); 7] = [
 pub const FIRST_SHOWN_MODE: ModeId = ModeId::Patterns;
 pub const FIRST_MODE_TARGET: u32 = 900;
 pub const FILTER_TARGET: u32 = 929;
-/// The names of a pattern's two views, in the order the tracker shows them: the piano roll, then, on Tab, the steps.
-pub const PIANO_ROLL: &str = "Piano roll";
-pub const STEPS: &str = "Steps";
 /// The page files' names: their kinds' words, and the mark that stands for anything but a letter or digit.
 pub const TRACK_FILE: &str = "track";
 pub const SCENE_FILE: &str = "scene";

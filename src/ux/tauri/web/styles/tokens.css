@@ -181,6 +181,11 @@
   --legend-rule-gap: calc(var(--gap) / 2);
   /* How far a subwindow stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
+  /* A dropdown: the gap between it and the thing it opened from, its padding, and the most lines it shows before it
+     scrolls. */
+  --dropdown-gap: calc(var(--gap) / 2);
+  --dropdown-padding: var(--gap);
+  --dropdown-most-height: calc(var(--glass-line) * 12);
 }
 
 /* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs), with the caption's ink the tracker

@@ -1,12 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A picker open over the page: a subwindow listing what can be chosen, the current choice marked and the cursor on a
-//! row; it chooses the sidebar's pattern group shown, or a choice field's value.
+//! A picker open over the page: a dropdown under the thing it opened from, listing what can be chosen, the current
+//! choice marked and the cursor on a row; it chooses the sidebar's pattern group shown, or a choice field's value.
 
 use crate::description::details::FieldChoices;
 use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::constants::{DOWN, UP};
 use crate::sample_pages::constants::PICKER_FIRST_ROW;
@@ -20,26 +19,26 @@ pub enum PickerSubject {
     Field(FieldName),
 }
 
-/// A picker open: what it chooses, its title, its choices' rows of cells, the row of the current choice, and the row
-/// its cursor is on, which starts on the current one.
+/// A picker open: what it chooses, the thing it opened from, its choices' rows of cells, the row of the current
+/// choice, and the row its cursor is on, which starts on the current one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picker {
     pub subject: PickerSubject,
-    title: String,
+    anchor: TargetId,
     rows: Vec<Vec<String>>,
     current: usize,
     pub cursor: usize,
 }
 
 impl Picker {
-    /// The picker of the sidebar's pattern groups, by their names, the one shown current.
-    pub fn of_groups(title: &str, names: Vec<String>, shown: usize) -> Picker {
+    /// The picker of the sidebar's pattern groups, by their names, the one shown current, under the group's name.
+    pub fn of_groups(anchor: TargetId, names: Vec<String>, shown: usize) -> Picker {
         let rows = names.into_iter().map(|name| vec![name]).collect();
-        Picker::opened(PickerSubject::SidebarGroup, title, rows, shown)
+        Picker::opened(PickerSubject::SidebarGroup, anchor, rows, shown)
     }
 
-    /// The picker of a choice field's choices, titled by its label, each choice with what it does where told.
-    pub fn of_field(name: FieldName, choices: &FieldChoices) -> Picker {
+    /// The picker of a choice field's choices, under the field, each choice with what it does where told.
+    pub fn of_field(name: FieldName, anchor: TargetId, choices: &FieldChoices) -> Picker {
         let rows = choices
             .choices
             .iter()
@@ -48,28 +47,24 @@ impl Picker {
             })
             .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
-        let title = name.label.clone();
-        Picker::opened(PickerSubject::Field(name), &title, rows, current)
+        Picker::opened(PickerSubject::Field(name), anchor, rows, current)
     }
 
     fn opened(
         subject: PickerSubject,
-        title: &str,
+        anchor: TargetId,
         rows: Vec<Vec<String>>,
         current: usize,
     ) -> Picker {
-        Picker { subject, title: title.to_string(), rows, current, cursor: current }
+        Picker { subject, anchor, rows, current, cursor: current }
     }
 
-    /// The subwindow the picker shows: its title over the list of its choices.
+    /// The dropdown the picker shows: the list of its choices under the thing it opened from.
     pub fn subwindow(&self) -> SubwindowDescription {
         let mut list = ListDescription::of_rows(self.rows.clone(), PICKER_FIRST_ROW);
         list.cursor = list.row_target(self.cursor);
         list.chosen = list.row_target(self.current);
-        SubwindowDescription::Open {
-            title: self.title.clone(),
-            look: Box::new(PageDescription::List(list)),
-        }
+        SubwindowDescription::Dropdown { anchor: self.anchor, list }
     }
 
     /// Move the cursor a row up or down, stopping at either end; false for any other key.
