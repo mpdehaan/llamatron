@@ -7,6 +7,7 @@ pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -14,6 +15,7 @@ use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
+use super::{built, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
 use crate::{declared, Part};
 
@@ -38,4 +40,17 @@ pub(crate) static ACID: Part = Part {
     shown_name: text::MSG_ACID_NAME,
     offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: ACID.name,
+    part: &ACID,
+    build: built::<settings::Oh3Oscillators>,
+    tuning: tuned::<settings::Oh3Oscillators>,
+    editor: SavedObjectAccess::of::<settings::Oh3Oscillators>(),
+    plays: Polyphony::OneVoice,
+    range: Suitability::Bass,
+    glide: GlideSupport::Offered,
+    part_config: None,
+    voices: Some(1),
 };

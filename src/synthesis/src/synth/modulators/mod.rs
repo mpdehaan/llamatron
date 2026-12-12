@@ -148,22 +148,6 @@ pub(crate) enum ModulatorType {
 }
 
 impl ModulatorType {
-    /// The editor of this type's object, for its page.
-    fn editor(self) -> SavedObjectAccess {
-        match self {
-            ModulatorType::Lfo => SavedObjectAccess::of::<LfoModulator>(),
-            ModulatorType::Snail => SavedObjectAccess::of::<SnailModulator>(),
-        }
-    }
-
-    /// The words of the settings this type's object holds, in its file's order.
-    fn names(self) -> Vec<&'static str> {
-        match self {
-            ModulatorType::Lfo => LfoModulator::names(),
-            ModulatorType::Snail => SnailModulator::names(),
-        }
-    }
-
     /// Whether a slot of this type, as its data holds it, is on.
     fn is_on(self, slot: &Data) -> bool {
         match self {
@@ -178,10 +162,11 @@ fn switched_on<O: HasLayout>(slot: &Data) -> bool {
     O::from_data(slot).get(&ON)
 }
 
-/// One type a Modulators slot may hold: its description, and which type it is.
+/// One type a Modulators slot may hold: its description, which type it is, and its editor.
 pub struct ModulatorEntry {
     pub part: &'static Part,
     pub(crate) kind: ModulatorType,
+    pub(crate) editor: SavedObjectAccess,
 }
 
 impl Registered for ModulatorEntry {
@@ -196,27 +181,29 @@ impl Registered for ModulatorEntry {
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        Some(self.editor)
+    }
 }
 
 /// Every type a Modulators slot may hold, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[ModulatorEntry] = &[
-    ModulatorEntry { part: &lfo::LFO, kind: ModulatorType::Lfo },
-    ModulatorEntry { part: &snail::SNAIL, kind: ModulatorType::Snail },
+    ModulatorEntry {
+        part: &lfo::LFO,
+        kind: ModulatorType::Lfo,
+        editor: SavedObjectAccess::of::<LfoModulator>(),
+    },
+    ModulatorEntry {
+        part: &snail::SNAIL,
+        kind: ModulatorType::Snail,
+        editor: SavedObjectAccess::of::<SnailModulator>(),
+    },
 ];
 
 /// Every type a Modulators slot offers, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
-}
-
-/// The editor of the slot type of a name, for its page; None for a name no registry holds.
-pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
-    Some(registry::entry(REGISTRY, name)?.kind.editor())
-}
-
-/// The words of the settings the slot type of a name holds, in its file's order; None for a name no registry holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    Some(registry::entry(REGISTRY, name)?.kind.names())
 }
 
 /// Whether a slot, as its data holds it, is on: its type's On switch, as set or as it starts; never for a type no

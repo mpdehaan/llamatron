@@ -22,7 +22,7 @@ use llamatron_synthesis::effects::text::{
     MSG_EFFECT_BLOCK_LABEL, MSG_EFFECT_MIX_LABEL, MSG_FLUTTER_LABEL, MSG_WOW_LABEL,
 };
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
-use llamatron_synthesis::synth::sound::block;
+use llamatron_synthesis::synth::sound::{block, editor};
 
 use super::tests::{built_in_fish, engine_app, fish, fish_key, labels_of, map, sound_of};
 use super::*;
@@ -121,7 +121,7 @@ fn played_settings(
 fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_block() {
     for entry in REGISTRY {
         let name = entry.name;
-        let effect_editor = effects::editor(name).expect("every effect has an object");
+        let effect_editor = editor(EFFECTS, name).expect("every effect has an object");
         let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off), &Data::Null)
             .into_iter()
             .flat_map(|column| column.rows)
@@ -195,7 +195,7 @@ impl WrittenEffectSetting {
     /// object stores the value, and the block keeps its effect.
     fn lands_alone(&self) {
         let name = self.entry.name;
-        let effect_editor = effects::editor(name).expect("every effect has an object");
+        let effect_editor = editor(EFFECTS, name).expect("every effect has an object");
         let block = effect_block(name, Bypass::Off);
         let stored = (effect_editor.store)(&block, &Data::Null, self.key, &self.plays)
             .expect("the object takes it");

@@ -52,8 +52,10 @@ fn a_decay_set_to_its_envelopes_own_default_over_a_part_config_that_starts_it_el
         "set to the envelope's own default, it shows as set"
     );
     let instrument = tracker.app.document.setlist().instrument(&fish_key()).expect("the fish");
-    let played = Sound::of(instrument).synth().part_value(spec::ENV2, spec::DECAY);
-    assert_eq!(played, Data::Whole(envelopes_own.into()), "and plays as set");
+    let played = Sound::of(instrument).synth().played();
+    let envelopes = played.get(spec::ENVELOPES).and_then(Data::as_list).expect("the envelopes");
+    let decay = envelopes[1].get(spec::DECAY);
+    assert_eq!(decay, Some(&Data::Whole(envelopes_own.into())), "and plays as set (Env 2 second)");
 }
 
 /// Env 1 may be Off behind a drum's oscillators, whose hits sound their own envelope, and a drum that starts with none

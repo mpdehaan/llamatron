@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};
-use super::{setting_names, SynthSound, ENVELOPE_PARTS};
+use super::{SynthSound, ENVELOPE_PARTS};
 use crate::constants::file_format::SoundWords;
 use crate::constants::spec;
 use crate::effects::{self, EFFECT_BLOCKS};
@@ -44,7 +44,9 @@ impl SynthSound {
     /// both leave out left for its type's object to play at their defaults.
     fn played_part(&self, part: &str) -> Data {
         let kind = self.part_type(part);
-        typed_settings(&kind, &setting_names(part, &kind), |name| self.part_value(part, name))
+        let editor = super::editor(part, &kind);
+        let played = editor.map(|editor| editor.played(&self.part(part), &self.part_starts(part)));
+        typed_settings(&kind, played.unwrap_or_default())
     }
 
     /// Each Modulators slot in its place as it plays: its type, an LFO where it names none, then each of its type's
@@ -57,9 +59,8 @@ impl SynthSound {
             let held = self.item(spec::LFOS, number);
             let kind =
                 held.get(spec::TYPE).map_or(spec::LFO, |kind| kind.as_str().unwrap_or_default());
-            let names = modulators::names(kind)?;
-            let slot =
-                typed_settings(kind, &names, |name| held.get(name).cloned().unwrap_or(Data::Null));
+            let editor = super::editor(spec::LFOS, kind)?;
+            let slot = typed_settings(kind, editor.played(&held, &Data::Null));
             (read.contains(&number) && modulators::is_on(&slot)).then_some(slot)
         };
         Data::List((1..=LFO_COUNT).map(|number| slot(number).unwrap_or(Data::Null)).collect())
@@ -68,9 +69,8 @@ impl SynthSound {
 
 /// A part or slot of a type with each of the type's settings that has a value: its type first, then each in its type's
 /// file order.
-fn typed_settings(kind: &str, names: &[&'static str], value_of: impl Fn(&str) -> Data) -> Data {
+fn typed_settings(kind: &str, settings: Vec<(&'static str, Data)>) -> Data {
     let mut pairs = vec![(spec::TYPE, Data::text(kind))];
-    let valued = names.iter().map(|name| (*name, value_of(name)));
-    pairs.extend(valued.filter(|(_, value)| !value.is_null()));
+    pairs.extend(settings);
     Data::map_of(pairs)
 }

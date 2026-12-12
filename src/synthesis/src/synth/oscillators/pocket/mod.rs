@@ -7,6 +7,7 @@ pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -17,7 +18,10 @@ use llamatron_strings::{marks, synths};
 use self::settings::WaveShape;
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
-use super::{text as shared, ChipChannel};
+use super::{
+    built, text as shared, tuned, ChipChannel, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
+};
 use crate::constants::spec;
 use crate::{declared, Part};
 
@@ -66,4 +70,17 @@ pub(crate) static POCKET: Part = Part {
     shown_name: text::MSG_POCKET_NAME,
     offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: POCKET.name,
+    part: &POCKET,
+    build: built::<settings::PocketOscillators>,
+    tuning: tuned::<settings::PocketOscillators>,
+    editor: SavedObjectAccess::of::<settings::PocketOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };

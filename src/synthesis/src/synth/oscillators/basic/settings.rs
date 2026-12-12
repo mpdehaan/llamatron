@@ -22,7 +22,7 @@ const OSCILLATOR_EDITOR: SavedObjectAccess = SavedObjectAccess::of::<BasicOscill
 
 /// How the page edits Basic's oscillators: through the one it shows.
 pub(crate) const EDITOR: SavedObjectAccess =
-    SavedObjectAccess { columns: shown_columns, store: stored };
+    SavedObjectAccess { columns: shown_columns, store: stored, names: BasicOscillators::names };
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct BasicOscillators {

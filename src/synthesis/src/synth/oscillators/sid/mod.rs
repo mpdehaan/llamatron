@@ -8,6 +8,7 @@ pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -16,7 +17,7 @@ use llamatron_strings::{marks, synths};
 
 use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub(crate) use self::sound::*;
-use super::{offers, SidWave};
+use super::{built, offers, tuned, GlideSupport, OscillatorEntry, Polyphony, SidWave, Suitability};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -64,4 +65,17 @@ pub(crate) static SID: Part = Part {
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: SID.name,
+    part: &SID,
+    build: built::<settings::SidOscillators>,
+    tuning: tuned::<settings::SidOscillators>,
+    editor: SavedObjectAccess::of::<settings::SidOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };

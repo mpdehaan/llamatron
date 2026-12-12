@@ -6,6 +6,7 @@
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::SavedObjectAccess;
 
 use crate::constants::spec;
 use crate::Part;
@@ -67,6 +68,12 @@ pub(crate) trait Registered {
     fn name(&self) -> &'static str;
     fn part(&self) -> Option<&'static Part>;
     fn shown_name(&self) -> &'static str;
+
+    /// How the page edits the component and the sound plays it, where it is an object of its own: none for a choice or
+    /// a component held as a file.
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        None
+    }
 }
 
 impl<Build> Registered for RegistryEntry<Build> {
@@ -100,7 +107,6 @@ pub(crate) fn part<Kind: Registered>(
     entry(entries, name).and_then(Registered::part)
 }
 
-/// Every entry of a registry as a picker offers it, in the registry's order: its name and its name shown.
 pub(crate) fn offered<Kind: Registered>(
     entries: &'static [Kind],
 ) -> Vec<(&'static str, &'static str)> {
@@ -148,7 +154,7 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
 
 /// Every registered type's editor, by its name, for a type whose object draws its page.
 #[cfg(test)]
-fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::SavedObjectAccess)> {
+fn every_editor() -> Vec<(&'static str, SavedObjectAccess)> {
     use crate::constants::file_format::SoundWords;
     use crate::constants::spec::{EFFECTS, ENV1, LFOS, OSCILLATORS};
     use crate::synth::{amp, envelopes, filters, modulators, oscillators, sound};

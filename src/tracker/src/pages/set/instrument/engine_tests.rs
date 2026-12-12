@@ -183,8 +183,9 @@ fn choosing_synth_with_no_sound_starts_on_what_the_track_takes() {
         choose(&mut app, SoundEngine::Synth);
         let sound = Sound::of(&instrument_of(&app)).synth().clone();
         assert_eq!(sound.part_type(spec::OSCILLATORS), oscillators, "{kind}");
-        let machine = sound.part_value(spec::OSCILLATORS, spec::MACHINE);
-        assert!(machine.is_null(), "the drum plays its Machine's default");
+        let played = sound.played();
+        let machine = played.get(spec::OSCILLATORS).and_then(|part| part.get(spec::MACHINE));
+        assert!(machine.is_none(), "the drum plays its Machine's default");
     }
     assert_eq!(drum_voice::MACHINE.default_value(), spec::KICK);
 }

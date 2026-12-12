@@ -570,7 +570,8 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
 /// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = part_of_defaults(part);
-    for name in llamatron_synthesis::synth::sound::setting_names(OSCILLATORS, part.name) {
+    let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
+    for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
         let steady = match name {
             spec::TONE => spec::TONE_A.into(),
             spec::SPREAD | spec::SUB => Data::whole(0),

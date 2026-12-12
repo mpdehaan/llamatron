@@ -15,7 +15,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
-use super::{detuning, offers, text as shared};
+use super::{
+    detuning, offers, text as shared, untuned, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -58,4 +61,17 @@ pub static BASIC: Part = Part {
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: BASIC.name,
+    part: &BASIC,
+    build: |spec, _rate| compiled(&settings::BasicOscillators::from_data(spec)),
+    tuning: untuned,
+    editor: settings::EDITOR,
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Offered,
+    part_config: Some(&part_config::PART_CONFIG),
+    voices: None,
 };

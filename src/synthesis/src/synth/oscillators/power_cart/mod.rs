@@ -7,6 +7,7 @@ pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -18,7 +19,9 @@ use llamatron_strings::{marks, synths};
 use self::settings::{CartChannel, Channel};
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
-use super::{offers, text as shared};
+use super::{
+    built, offers, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
 use crate::constants::spec;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
@@ -75,6 +78,19 @@ pub(crate) static POWER_CART: Part = Part {
         destinations: &[offers::PITCH, offers::DETUNE, offers::FINE],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: POWER_CART.name,
+    part: &POWER_CART,
+    build: built::<settings::PowerCartOscillators>,
+    tuning: tuned::<settings::PowerCartOscillators>,
+    editor: SavedObjectAccess::of::<settings::PowerCartOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };
 
 #[cfg(test)]

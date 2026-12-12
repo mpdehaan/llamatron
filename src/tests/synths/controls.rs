@@ -23,8 +23,8 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
-use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
-use llamatron_synthesis::synth::sound::{editor, offered_types, setting_names, VOICE_PARTS};
+use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polyphony, Suitability};
+use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
 use llamatron_tests::sounds::{
     list, modded_only, moved, settings, shown_rows, source_word, DRUMS_FROM,
@@ -306,15 +306,16 @@ fn written(value: &str) -> Data {
 }
 
 /// The settings of a type tried: each its object writes, but a list it holds, and each a row of its page shows in the
-/// sound it is tried in, such as the first of Basic's oscillators'. None for a type no object edits, such as a kit,
-/// whose voices the kit's tests try.
+/// sound it is tried in, such as the first of Basic's oscillators'. None for a type no object edits, nor for a kit's
+/// oscillators, which show no row of their own: the kit's tests try its voices.
 fn tried_settings(part: &str, part_type: &str) -> Vec<&'static str> {
-    let Some(editor) = editor(part, part_type) else {
+    let Some(editor) = editor(part, part_type).filter(|_| plays(part_type) != Polyphony::Kit)
+    else {
         return Vec::new();
     };
     let held = Sound::of(&instrument(tried_in(part, part_type))).part(part);
     let is_list = |name: &&str| held.get(name).and_then(Data::as_list).is_some();
-    let mut tried: Vec<&'static str> = setting_names(part, part_type);
+    let mut tried: Vec<&'static str> = (editor.names)();
     tried.retain(|name| !is_list(name));
     for name in shown_rows(&editor, &held).into_iter().filter_map(|row| row.facts.setting) {
         if !tried.contains(&name) {

@@ -7,7 +7,10 @@ pub(crate) mod part_config;
 mod settings;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
+
 pub use self::settings::DrumOscillators;
+use super::{untuned, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
 use crate::Part;
 
@@ -16,4 +19,17 @@ pub(crate) static DRUM: Part = Part {
     shown_name: text::MSG_DRUM_NAME,
     offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: DRUM.name,
+    part: &DRUM,
+    build: |_spec, _rate| CompiledOscillators::Silent,
+    tuning: untuned,
+    editor: SavedObjectAccess::of::<DrumOscillators>(),
+    plays: Polyphony::Hits,
+    range: Suitability::Drum,
+    glide: GlideSupport::Never,
+    part_config: Some(&part_config::PART_CONFIG),
+    voices: None,
 };

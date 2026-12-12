@@ -10,7 +10,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec::{AMP, EFFECTS, ENV1, LFOS, OSCILLATORS};
+use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, sound, SHARED};
 use llamatron_synthesis::{effects, Part};
 
 /// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
@@ -191,12 +193,11 @@ fn owners(
 /// Every setting's key of every type, as each kind's registry lists its object's, which a type's name may share in its
 /// text.
 fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
-    let kinds =
-        [oscillators::names, filters::names, envelopes::names, amp::names, modulators::names];
-    let named = |part: &&Part| kinds.map(|names| names(part.name)).into_iter().flatten().flatten();
-    let mut keys: Vec<&'static str> = types.iter().flat_map(named).collect();
-    keys.extend(effects::REGISTRY.iter().flat_map(|entry| (entry.names)()));
-    keys
+    let slots = [OSCILLATORS, SoundWords::FILTER, ENV1, AMP, LFOS, EFFECTS];
+    let effects = effects::REGISTRY.iter().map(|entry| entry.name);
+    let names = types.iter().map(|part| part.name).chain(effects);
+    let editors = names.flat_map(|name| slots.map(|slot| sound::editor(slot, name)));
+    editors.flatten().flat_map(|editor| (editor.names)()).collect()
 }
 
 #[test]

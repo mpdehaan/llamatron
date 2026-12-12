@@ -81,12 +81,13 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), and what
-/// it is.
+/// One filter as the program knows it: its name, its description beside its sound (none for the empty slot), what it
+/// is, and its editor (none for the empty slot).
 pub struct FilterEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub(crate) build: FilterChoice,
+    pub(crate) editor: Option<SavedObjectAccess>,
 }
 
 impl Registered for FilterEntry {
@@ -101,30 +102,38 @@ impl Registered for FilterEntry {
     fn shown_name(&self) -> &'static str {
         self.part.map_or(marks::MSG_NONE_SHOWN, |part| part.shown_name)
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        self.editor
+    }
 }
 
 /// Every filter, the one list of them, the empty slot first.
 pub static REGISTRY: &[FilterEntry] = &[
-    FilterEntry { name: NO_FILTER, part: None, build: FilterChoice::Empty },
+    FilterEntry { name: NO_FILTER, part: None, build: FilterChoice::Empty, editor: None },
     FilterEntry {
         name: diode::DIODE.name,
         part: Some(&diode::DIODE),
         build: FilterChoice::Filter(FilterType::Diode),
+        editor: Some(SavedObjectAccess::of::<DiodeFilter>()),
     },
     FilterEntry {
         name: ladder::LADDER.name,
         part: Some(&ladder::LADDER),
         build: FilterChoice::Filter(FilterType::Ladder),
+        editor: Some(SavedObjectAccess::of::<LadderFilter>()),
     },
     FilterEntry {
         name: low_pass_gate::IN_FILTER.name,
         part: Some(&low_pass_gate::IN_FILTER),
         build: FilterChoice::Gate,
+        editor: Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
     },
     FilterEntry {
         name: multimode::MULTIMODE.name,
         part: Some(&multimode::MULTIMODE),
         build: FilterChoice::Filter(FilterType::Multimode),
+        editor: Some(SavedObjectAccess::of::<MultimodeFilter>()),
     },
 ];
 
@@ -142,24 +151,6 @@ impl FilterType {
             FilterType::Ladder => LadderFilter::from_data(data).compiled(rate),
             FilterType::Diode => DiodeFilter::from_data(data).compiled(rate),
             FilterType::Multimode => MultimodeFilter::from_data(data).compiled(rate),
-        }
-    }
-
-    /// The editor of this type's object, for its page.
-    fn editor(self) -> SavedObjectAccess {
-        match self {
-            FilterType::Ladder => SavedObjectAccess::of::<LadderFilter>(),
-            FilterType::Diode => SavedObjectAccess::of::<DiodeFilter>(),
-            FilterType::Multimode => SavedObjectAccess::of::<MultimodeFilter>(),
-        }
-    }
-
-    /// The words of the settings this type's object holds, in its file's order.
-    fn names(self) -> Vec<&'static str> {
-        match self {
-            FilterType::Ladder => LadderFilter::names(),
-            FilterType::Diode => DiodeFilter::names(),
-            FilterType::Multimode => MultimodeFilter::names(),
         }
     }
 }
@@ -214,26 +205,6 @@ pub(crate) fn filter_layout<O: HasLayout>(
     entries: Vec<described::ObjectSetting<O>>,
 ) -> ObjectLayout<O> {
     ObjectLayout::column(synths::MSG_FILTER_TAB, entries)
-}
-
-/// The words of the settings the filter type of a name holds, the low-pass gate's in the Filter's place among them;
-/// None for the empty slot or a name no registry holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    match registry::entry(REGISTRY, name)?.build {
-        FilterChoice::Filter(kind) => Some(kind.names()),
-        FilterChoice::Gate => Some(low_pass_gate::GateInFilter::names()),
-        FilterChoice::Empty => None,
-    }
-}
-
-/// The editor of the filter type of a name, for its page, the low-pass gate's in the Filter's place among them; None
-/// for the empty slot or a name no registry holds.
-pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
-    match registry::entry(REGISTRY, name)?.build {
-        FilterChoice::Filter(kind) => Some(kind.editor()),
-        FilterChoice::Gate => Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
-        FilterChoice::Empty => None,
-    }
 }
 
 /// A filter's settings, shared by every note that has its own.
@@ -551,7 +522,7 @@ mod tests {
     #[test]
     fn every_filter_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
         for entry in REGISTRY {
-            if let Some(editor) = editor(entry.name) {
+            if let Some(editor) = entry.editor {
                 settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
                     entry.name, &editor,
                 );

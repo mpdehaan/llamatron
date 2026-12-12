@@ -194,7 +194,7 @@ fn an_lfo_routed_to_a_snails_weighting_moves_its_path() {
 #[test]
 fn every_modulator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits() {
     for entry in REGISTRY {
-        let editor = entry.kind.editor();
+        let editor = entry.editor;
         settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
             entry.name(),
             &editor,

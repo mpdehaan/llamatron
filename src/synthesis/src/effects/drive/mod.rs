@@ -8,7 +8,7 @@ mod sound;
 pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings};
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -42,7 +42,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<DriveEffect>(),
     compiled,
-    names: DriveEffect::names,
 };
 
 /// Drive as a block plays it: its Curve, pushed as hard as its Amount says.

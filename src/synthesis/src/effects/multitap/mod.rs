@@ -12,7 +12,6 @@ mod sound;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -188,7 +187,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<MultiTapEffect>(),
     compiled,
-    names: MultiTapEffect::names,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

@@ -8,6 +8,7 @@ mod sound;
 mod stack;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -15,7 +16,9 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
-use super::{offers, type_move};
+use super::{
+    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -84,4 +87,17 @@ pub(crate) static ULTRASAWRUS: Part = Part {
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: ULTRASAWRUS.name,
+    part: &ULTRASAWRUS,
+    build: built::<settings::UltrasawrusOscillators>,
+    tuning: tuned::<settings::UltrasawrusOscillators>,
+    editor: SavedObjectAccess::of::<settings::UltrasawrusOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Chords,
+    glide: GlideSupport::Offered,
+    part_config: None,
+    voices: Some(8),
 };

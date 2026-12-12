@@ -14,7 +14,7 @@ use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::settings::VOLUME;
-use llamatron_synthesis::synth::sound::{block, offered_types, setting_names, SynthSound};
+use llamatron_synthesis::synth::sound::{block, editor, offered_types, SynthSound};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::tests::with_part_type;
@@ -111,7 +111,8 @@ fn a_part_reset_keeps_its_type_and_leaves_the_other_parts() {
     let cutoff = 333;
     let tracker = on_a_synth();
     for (kind, _) in offered_types(SoundWords::FILTER, Suitability::Any) {
-        if !setting_names(SoundWords::FILTER, kind).contains(&spec::CUTOFF) {
+        let names = editor(SoundWords::FILTER, kind).map(|editor| (editor.names)());
+        if !names.unwrap_or_default().contains(&spec::CUTOFF) {
             continue;
         }
         let chosen = with_part_type(&sound(&tracker), SoundWords::FILTER, kind);

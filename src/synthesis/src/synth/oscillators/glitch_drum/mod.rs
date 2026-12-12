@@ -8,6 +8,7 @@ mod sound;
 pub(crate) mod text;
 pub(crate) mod waves;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::format::Zone;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -16,7 +17,9 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
 use self::waves::WaveSource;
-use super::{offers, type_move};
+use super::{
+    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -151,4 +154,17 @@ pub(crate) static GLITCH_DRUM: Part = Part {
         ],
     },
     unhooks: &[spec::DISCONNECT_AMP],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: GLITCH_DRUM.name,
+    part: &GLITCH_DRUM,
+    build: built::<settings::GlitchDrumOscillators>,
+    tuning: tuned::<settings::GlitchDrumOscillators>,
+    editor: SavedObjectAccess::of::<settings::GlitchDrumOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Drum,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };

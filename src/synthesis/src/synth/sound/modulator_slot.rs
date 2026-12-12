@@ -41,7 +41,8 @@ impl ModulatorSlot {
         WORDS.get_or_init(|| {
             let mut words = <ModulatorSlot as HasLayout>::names();
             let modulators = modulators::offered().into_iter().map(|(name, _)| name);
-            words.extend(modulators.flat_map(|name| modulators::names(name).unwrap_or_default()));
+            let editors = modulators.filter_map(|name| super::editor(spec::LFOS, name));
+            words.extend(editors.flat_map(|editor| (editor.names)()));
             words
         })
     }

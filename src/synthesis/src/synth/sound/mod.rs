@@ -33,10 +33,11 @@ use self::settings::{
 };
 use crate::constants::file_format::{SoundWords, MECHADRUM_SOUNDS};
 use crate::constants::spec::{self, KIT_VOICES, LFOS};
+use crate::registry::{self, Registered};
 use crate::synth::oscillators::kit::Kit;
 use crate::synth::oscillators::{Polyphony, Suitability};
 use crate::synth::{amp, envelopes, filters, modulators, oscillators};
-use crate::{effects, registry, Part, PartConfig};
+use crate::{effects, PartConfig};
 
 /// The parts of a voice whose types a person chooses, in the Instrument page's order.
 pub const VOICE_PARTS: [&str; 6] =
@@ -158,13 +159,6 @@ impl SynthSound {
             return Data::Null;
         }
         part_config
-    }
-
-    /// One of a part's settings: its own, else its part config's where the type is the part config's; nothing where both leave it
-    /// out, for its type's object to play its default.
-    pub fn part_value(&self, part: &str, name: &str) -> Data {
-        let held = self.part(part).get(name).cloned();
-        held.or_else(|| self.part_starts(part).get(name).cloned()).unwrap_or(Data::Null)
     }
 
     /// Replaces a part whole.
@@ -305,7 +299,8 @@ impl SynthSound {
 
     /// Whether a part's type switches a connection off.
     pub(crate) fn part_unhooks(&self, part: &str, connection: &str) -> bool {
-        description(part, &self.part_type(part))
+        component(part, &self.part_type(part))
+            .and_then(|component| component.part())
             .is_some_and(|described| described.unhooks.contains(&connection))
     }
 
@@ -355,40 +350,28 @@ impl HasLayout<SoundContext> for SynthSound {
     }
 }
 
-/// The description of the type a part of the voice holds, by its slot, from its kind's registry.
-fn description(part: &str, kind: &str) -> Option<&'static Part> {
-    match part {
-        spec::OSCILLATORS => registry::part(oscillators::REGISTRY, kind),
-        SoundWords::FILTER => registry::part(filters::REGISTRY, kind),
-        spec::AMP => registry::part(amp::REGISTRY, kind),
-        spec::ENV1 | spec::ENV2 | spec::ENV3 => registry::part(envelopes::REGISTRY, kind),
+/// The component of a type a slot of the sound holds, from the slot's kind's registry; None for a type no registry of
+/// the slot holds.
+pub(crate) fn component(slot: &str, kind: &str) -> Option<&'static dyn Registered> {
+    fn of<Kind: Registered>(
+        entries: &'static [Kind],
+        kind: &str,
+    ) -> Option<&'static dyn Registered> {
+        Some(registry::entry(entries, kind)?)
+    }
+    match slot {
+        spec::OSCILLATORS => of(oscillators::REGISTRY, kind),
+        SoundWords::FILTER => of(filters::REGISTRY, kind),
+        spec::AMP => of(amp::REGISTRY, kind),
+        LFOS => of(modulators::REGISTRY, kind),
+        spec::EFFECTS => of(effects::REGISTRY, kind),
+        spec::ENV1 | spec::ENV2 | spec::ENV3 => of(envelopes::REGISTRY, kind),
         _ => None,
     }
 }
 
-/// The words of the settings a type of a part holds, in its file's order, as its object lists them; none for a type no
-/// registry of the part holds.
-pub fn setting_names(part: &str, kind: &str) -> Vec<&'static str> {
-    let listed = match part {
-        SoundWords::FILTER => filters::names(kind),
-        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::names(kind),
-        spec::AMP => amp::names(kind),
-        spec::OSCILLATORS => oscillators::names(kind),
-        _ => None,
-    };
-    listed.unwrap_or_default()
-}
-
-/// The editor of the object a part of the voice is, by its slot and its type, for the page; None where that type is
-/// not yet an object of its own and is edited by its description.
-pub fn editor(part: &str, kind: &str) -> Option<SavedObjectAccess> {
-    match part {
-        spec::OSCILLATORS => oscillators::editor(kind),
-        SoundWords::FILTER => filters::editor(kind),
-        spec::AMP => amp::editor(kind),
-        LFOS => modulators::editor(kind),
-        spec::EFFECTS => effects::editor(kind),
-        spec::ENV1 | spec::ENV2 | spec::ENV3 => envelopes::editor(kind),
-        _ => None,
-    }
+/// The editor of the object of a type a slot of the sound holds, for the page and for how the sound plays it; None
+/// where the type is no object of its own.
+pub fn editor(slot: &str, kind: &str) -> Option<SavedObjectAccess> {
+    component(slot, kind)?.editor()
 }

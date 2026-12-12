@@ -16,7 +16,6 @@ mod tests;
 pub mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -74,7 +73,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ProgramEqEffect>(),
     compiled,
-    names: ProgramEqEffect::names,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

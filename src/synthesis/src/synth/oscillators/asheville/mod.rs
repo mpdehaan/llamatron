@@ -9,6 +9,7 @@ pub(crate) mod settings;
 mod sound;
 pub(crate) mod text;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -17,7 +18,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
-use super::text as shared;
+use super::{built, text as shared, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
@@ -185,4 +186,17 @@ pub static ASHEVILLE: Part = Part {
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: ASHEVILLE.name,
+    part: &ASHEVILLE,
+    build: built::<settings::AshevilleOscillators>,
+    tuning: tuned::<settings::AshevilleOscillators>,
+    editor: SavedObjectAccess::of::<settings::AshevilleOscillators>(),
+    plays: Polyphony::OneVoice,
+    range: Suitability::Any,
+    glide: GlideSupport::Offered,
+    part_config: None,
+    voices: Some(1),
 };

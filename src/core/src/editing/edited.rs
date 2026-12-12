@@ -61,18 +61,28 @@ pub struct ShownRow {
 }
 
 /// How a front end edits an object kept as data, whatever the object's type, the object standing on the values other
-/// data gives (nothing for none): the columns it shows, and a value stored through a row, giving the data back or why
-/// the object refused it.
+/// data gives (nothing for none): the columns it shows, a value stored through a row, giving the data back or why the
+/// object refused it, and the words of its settings in its file's order.
 #[derive(Clone, Copy)]
 pub struct SavedObjectAccess {
     pub columns: fn(&Data, &Data) -> Vec<ShownColumn>,
     pub store: fn(&Data, &Data, RowIndex, &PlainValue) -> Result<Data, Refusal>,
+    pub names: fn() -> Vec<&'static str>,
 }
 
 impl SavedObjectAccess {
     /// The editor of the objects of a type.
-    pub const fn of<O: SavedObject>() -> SavedObjectAccess {
-        SavedObjectAccess { columns: shown_columns::<O>, store: stored::<O> }
+    pub const fn of<O: HasLayout>() -> SavedObjectAccess {
+        SavedObjectAccess { columns: shown_columns::<O>, store: stored::<O>, names: O::names }
+    }
+
+    /// The settings of the object some data holds over its starts as it plays, in its file's order: each its own value,
+    /// else the one it stands on, those both leave out left for the object to play at their defaults.
+    pub fn played(&self, data: &Data, starts: &Data) -> Vec<(&'static str, Data)> {
+        let value =
+            |name: &'static str| Some((name, data.get(name).or_else(|| starts.get(name))?.clone()));
+        let valued = (self.names)().into_iter().filter_map(value);
+        valued.filter(|(_, value)| !value.is_null()).collect()
     }
 }
 

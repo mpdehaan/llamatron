@@ -226,17 +226,6 @@ pub fn tuning_cents(spec: &Data) -> f64 {
     registry::entry(REGISTRY, named).map_or(0.0, |entry| (entry.tuning)(spec))
 }
 
-/// How the page edits the oscillators of a type, by the type's name; None for a kit's, whose voices its Kit tab edits.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.editor)
-}
-
-/// The words of the settings the oscillator type of a name holds, in its file's order; None for a name no registry
-/// holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    registry::entry(REGISTRY, name).map(|entry| (entry.names)())
-}
-
 /// How an oscillator type is built: from its spec, at a sample rate.
 pub(crate) type Build = fn(&Data, f64) -> CompiledOscillators;
 
@@ -319,10 +308,7 @@ pub struct OscillatorEntry {
     pub part: &'static Part,
     pub(crate) build: Build,
     pub(crate) tuning: fn(&Data) -> f64,
-    /// None for a kit, whose voices its Kit tab edits.
-    pub(crate) editor: Option<SavedObjectAccess>,
-    /// The words of its object's settings in its file's order.
-    pub(crate) names: fn() -> Vec<&'static str>,
+    pub(crate) editor: SavedObjectAccess,
     pub plays: Polyphony,
     pub range: Suitability,
     pub(crate) glide: GlideSupport,
@@ -353,6 +339,10 @@ impl Registered for OscillatorEntry {
 
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
+    }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        Some(self.editor)
     }
 }
 
@@ -405,151 +395,17 @@ pub fn plays_of(spec: &Data) -> Polyphony {
 
 /// Every oscillator type, the one list of them, in the order its picker offers them.
 pub static REGISTRY: &[OscillatorEntry] = &[
-    OscillatorEntry {
-        name: basic::BASIC.name,
-        part: &basic::BASIC,
-        build: |spec, _rate| basic::compiled(&basic::settings::BasicOscillators::from_data(spec)),
-        tuning: untuned,
-        editor: Some(basic::settings::EDITOR),
-        names: basic::settings::BasicOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Any,
-        glide: GlideSupport::Offered,
-        part_config: Some(&basic::part_config::PART_CONFIG),
-        voices: None,
-    },
-    OscillatorEntry {
-        name: asheville::ASHEVILLE.name,
-        part: &asheville::ASHEVILLE,
-        build: built::<asheville::settings::AshevilleOscillators>,
-        tuning: tuned::<asheville::settings::AshevilleOscillators>,
-        editor: Some(SavedObjectAccess::of::<asheville::settings::AshevilleOscillators>()),
-        names: asheville::settings::AshevilleOscillators::names,
-        plays: Polyphony::OneVoice,
-        range: Suitability::Any,
-        glide: GlideSupport::Offered,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: sid::SID.name,
-        part: &sid::SID,
-        build: built::<sid::settings::SidOscillators>,
-        tuning: tuned::<sid::settings::SidOscillators>,
-        editor: Some(SavedObjectAccess::of::<sid::settings::SidOscillators>()),
-        names: sid::settings::SidOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Any,
-        glide: GlideSupport::Never,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: pocket::POCKET.name,
-        part: &pocket::POCKET,
-        build: built::<pocket::settings::PocketOscillators>,
-        tuning: tuned::<pocket::settings::PocketOscillators>,
-        editor: Some(SavedObjectAccess::of::<pocket::settings::PocketOscillators>()),
-        names: pocket::settings::PocketOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Any,
-        glide: GlideSupport::Never,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: oh3::ACID.name,
-        part: &oh3::ACID,
-        build: built::<oh3::settings::Oh3Oscillators>,
-        tuning: tuned::<oh3::settings::Oh3Oscillators>,
-        editor: Some(SavedObjectAccess::of::<oh3::settings::Oh3Oscillators>()),
-        names: oh3::settings::Oh3Oscillators::names,
-        plays: Polyphony::OneVoice,
-        range: Suitability::Bass,
-        glide: GlideSupport::Offered,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: drum::DRUM.name,
-        part: &drum::DRUM,
-        build: |_spec, _rate| CompiledOscillators::Silent,
-        tuning: untuned,
-        editor: Some(SavedObjectAccess::of::<drum::DrumOscillators>()),
-        names: drum::DrumOscillators::names,
-        plays: Polyphony::Hits,
-        range: Suitability::Drum,
-        glide: GlideSupport::Never,
-        part_config: Some(&drum::part_config::PART_CONFIG),
-        voices: None,
-    },
-    OscillatorEntry {
-        name: kit::KIT.name,
-        part: &kit::KIT,
-        build: |_spec, _rate| CompiledOscillators::Silent,
-        tuning: untuned,
-        editor: None,
-        names: kit::Kit::names,
-        plays: Polyphony::Kit,
-        range: Suitability::Kit,
-        glide: GlideSupport::Never,
-        part_config: Some(&kit::part_config::PART_CONFIG),
-        voices: None,
-    },
-    OscillatorEntry {
-        name: glitch_computer::GLITCH_COMPUTER.name,
-        part: &glitch_computer::GLITCH_COMPUTER,
-        build: built::<glitch_computer::settings::GlitchComputerOscillators>,
-        tuning: tuned::<glitch_computer::settings::GlitchComputerOscillators>,
-        editor: Some(
-            SavedObjectAccess::of::<glitch_computer::settings::GlitchComputerOscillators>(),
-        ),
-        names: glitch_computer::settings::GlitchComputerOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Any,
-        glide: GlideSupport::Never,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: glitch_drum::GLITCH_DRUM.name,
-        part: &glitch_drum::GLITCH_DRUM,
-        build: built::<glitch_drum::settings::GlitchDrumOscillators>,
-        tuning: tuned::<glitch_drum::settings::GlitchDrumOscillators>,
-        editor: Some(SavedObjectAccess::of::<glitch_drum::settings::GlitchDrumOscillators>()),
-        names: glitch_drum::settings::GlitchDrumOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Drum,
-        glide: GlideSupport::Never,
-        part_config: None,
-        voices: Some(1),
-    },
-    OscillatorEntry {
-        name: ultrasawrus::ULTRASAWRUS.name,
-        part: &ultrasawrus::ULTRASAWRUS,
-        build: built::<ultrasawrus::settings::UltrasawrusOscillators>,
-        tuning: tuned::<ultrasawrus::settings::UltrasawrusOscillators>,
-        editor: Some(SavedObjectAccess::of::<ultrasawrus::settings::UltrasawrusOscillators>()),
-        names: ultrasawrus::settings::UltrasawrusOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Chords,
-        glide: GlideSupport::Offered,
-        part_config: None,
-        voices: Some(8),
-    },
-    OscillatorEntry {
-        name: power_cart::POWER_CART.name,
-        part: &power_cart::POWER_CART,
-        build: built::<power_cart::settings::PowerCartOscillators>,
-        tuning: tuned::<power_cart::settings::PowerCartOscillators>,
-        editor: Some(SavedObjectAccess::of::<power_cart::settings::PowerCartOscillators>()),
-        names: power_cart::settings::PowerCartOscillators::names,
-        plays: Polyphony::Voices,
-        range: Suitability::Any,
-        glide: GlideSupport::Never,
-        part_config: None,
-        voices: Some(1),
-    },
+    basic::ENTRY,
+    asheville::ENTRY,
+    sid::ENTRY,
+    pocket::ENTRY,
+    oh3::ENTRY,
+    drum::ENTRY,
+    kit::ENTRY,
+    glitch_computer::ENTRY,
+    glitch_drum::ENTRY,
+    ultrasawrus::ENTRY,
+    power_cart::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -934,10 +790,11 @@ mod tests {
     #[test]
     fn every_oscillator_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_its_limits()
     {
-        for entry in REGISTRY {
-            let Some(editor) = entry.editor else { continue };
+        // A kit's oscillators show no row of their own: its Kit tab edits its voices, which its own tests try.
+        for entry in REGISTRY.iter().filter(|entry| entry.plays != Polyphony::Kit) {
             settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
-                entry.name, &editor,
+                entry.name,
+                &entry.editor,
             );
         }
     }

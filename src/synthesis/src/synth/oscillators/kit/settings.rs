@@ -6,8 +6,10 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess};
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
 
@@ -53,6 +55,16 @@ impl HasLayout for KitVoiceSettings {
         let columns = vec![(None, sound), (Some(MSG_KIT_MIX_HEADING), mix.to_vec())];
         ObjectLayout::filed(entries).tab(synths::MSG_OSCILLATORS_TAB, columns)
     }
+}
+
+/// How the page edits a kit's oscillators: through no row of their own, since its Kit tab edits each voice, and how the
+/// sound plays them: its voices.
+pub(crate) const EDITOR: SavedObjectAccess =
+    SavedObjectAccess { columns: |_, _| Vec::new(), store: refused, names: Kit::names };
+
+/// A kit's oscillators refuse every value, holding no row of their own.
+fn refused(_: &Data, _: &Data, _: RowIndex, _: &PlainValue) -> Result<Data, Refusal> {
+    Err(Refusal::wrong_kind())
 }
 
 /// A kit: its voices in their slots, as its data holds them, each slot's starting voice where the data lists fewer.

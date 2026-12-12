@@ -143,26 +143,6 @@ impl AmpType {
             }
         }
     }
-
-    /// The words of the settings this type's object holds, in its file's order.
-    fn names(self) -> Vec<&'static str> {
-        match self {
-            AmpType::Clean => CleanAmp::names(),
-            AmpType::Transistor => TransistorAmp::names(),
-            AmpType::Ota => OtaAmp::names(),
-            AmpType::Gate => GateInAmp::names(),
-        }
-    }
-
-    /// The editor of this type's object, for its page.
-    fn editor(self) -> SavedObjectAccess {
-        match self {
-            AmpType::Clean => SavedObjectAccess::of::<CleanAmp>(),
-            AmpType::Transistor => SavedObjectAccess::of::<TransistorAmp>(),
-            AmpType::Ota => SavedObjectAccess::of::<OtaAmp>(),
-            AmpType::Gate => SavedObjectAccess::of::<GateInAmp>(),
-        }
-    }
 }
 
 /// One Amp type as the program knows it: its name, its description, which type it is, whether a mixer offers it, and
@@ -174,6 +154,7 @@ pub struct AmpEntry {
     pub(crate) amp_type: AmpType,
     pub(crate) mixers: InMixers,
     pub(crate) held_open: &'static [SettingId],
+    pub(crate) editor: SavedObjectAccess,
 }
 
 /// Whether an Amp type is offered as a mixer's Character, which holds it open over everything the mixer plays.
@@ -195,6 +176,10 @@ impl Registered for AmpEntry {
     fn shown_name(&self) -> &'static str {
         self.part.shown_name
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        Some(self.editor)
+    }
 }
 
 /// Every Amp type, the one list of them, in the order its picker offers them.
@@ -203,6 +188,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         name: clean::CLEAN.name,
         part: &clean::CLEAN,
         amp_type: AmpType::Clean,
+        editor: SavedObjectAccess::of::<CleanAmp>(),
         mixers: InMixers::Offered,
         held_open: &[clean::AMP_CHARACTER.id()],
     },
@@ -210,6 +196,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         name: transistor::TRANSISTOR.name,
         part: &transistor::TRANSISTOR,
         amp_type: AmpType::Transistor,
+        editor: SavedObjectAccess::of::<TransistorAmp>(),
         mixers: InMixers::Offered,
         held_open: &[transistor::DRIVE.id()],
     },
@@ -217,6 +204,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         name: ota_vca::OTA.name,
         part: &ota_vca::OTA,
         amp_type: AmpType::Ota,
+        editor: SavedObjectAccess::of::<OtaAmp>(),
         mixers: InMixers::Offered,
         held_open: &[ota_vca::DRIVE.id()],
     },
@@ -226,6 +214,7 @@ pub static REGISTRY: &[AmpEntry] = &[
         name: low_pass_gate::IN_AMP.name,
         part: &low_pass_gate::IN_AMP,
         amp_type: AmpType::Gate,
+        editor: SavedObjectAccess::of::<GateInAmp>(),
         mixers: InMixers::Never,
         held_open: &[],
     },
@@ -253,22 +242,11 @@ pub fn compiled(spec: &Data) -> CompiledAmp {
     amp_type.compiled(spec)
 }
 
-/// The editor of the Amp type of a name, for its page, the low-pass gate's in the Amp's place among them; None for a
-/// name no registry holds.
-pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
-    Some(registry::entry(REGISTRY, name)?.amp_type.editor())
-}
-
 /// An Amp circuit's page: one tab, its entries in one column.
 pub(crate) fn amp_layout<O: HasLayout>(
     entries: Vec<described::ObjectSetting<O>>,
 ) -> ObjectLayout<O> {
     ObjectLayout::column(synths::MSG_AMP_TAB, entries)
-}
-
-/// The words of the settings the Amp type of a name holds; None for a name no registry holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    Some(registry::entry(REGISTRY, name)?.amp_type.names())
 }
 
 /// The settings of the Amp type of a name that act on a mixer, which holds the Amp open; none for a name no registry
@@ -348,7 +326,7 @@ mod walk {
         for entry in REGISTRY {
             settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits(
                 entry.name,
-                &entry.amp_type.editor(),
+                &entry.editor,
             );
         }
     }

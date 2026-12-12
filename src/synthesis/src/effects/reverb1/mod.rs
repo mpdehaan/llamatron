@@ -16,7 +16,6 @@ mod tank;
 pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
@@ -99,7 +98,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb1Effect>(),
     compiled,
-    names: Reverb1Effect::names,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

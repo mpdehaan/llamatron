@@ -44,7 +44,7 @@ impl EffectBlock {
         static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
         WORDS.get_or_init(|| {
             let mut words = <EffectBlock as HasLayout>::names();
-            words.extend(REGISTRY.iter().flat_map(|entry| (entry.names)()));
+            words.extend(REGISTRY.iter().flat_map(|entry| (entry.editor.names)()));
             words
         })
     }

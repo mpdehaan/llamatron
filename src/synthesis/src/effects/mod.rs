@@ -120,8 +120,6 @@ pub struct EffectEntry {
     pub(crate) mix: Option<&'static SettingDeclaration<WholeKind>>,
     pub(crate) editor: SavedObjectAccess,
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
-    /// Its settings' words in the file.
-    pub names: fn() -> Vec<&'static str>,
 }
 
 impl Registered for EffectEntry {
@@ -135,6 +133,10 @@ impl Registered for EffectEntry {
 
     fn shown_name(&self) -> &'static str {
         self.shown_name
+    }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        Some(self.editor)
     }
 }
 
@@ -167,11 +169,6 @@ fn share_of(spec: &Data, mix: &'static SettingDeclaration<WholeKind>) -> f64 {
 pub(crate) const fn mix(start: i64) -> SettingDeclaration<WholeKind> {
     declared::percent(spec::MIX, text::MSG_EFFECT_MIX_LABEL, start)
         .short(text::MSG_EFFECT_MIX_SHOWN)
-}
-
-/// The editor of the effect of a name, for its page; None for the empty block or a name no registry holds.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
-    Some(entry(name)?.editor)
 }
 
 /// The effect a spec names, where one is registered.

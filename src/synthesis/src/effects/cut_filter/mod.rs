@@ -12,7 +12,6 @@ mod tests;
 pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -60,7 +59,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: None,
     editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,
-    names: CutFilterEffect::names,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

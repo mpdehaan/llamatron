@@ -19,6 +19,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 pub use self::settings::{Kit, KitVoiceSettings};
+use super::{untuned, CompiledOscillators, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part, PartConfig};
@@ -190,6 +191,19 @@ pub(crate) static KIT: Part = Part {
     shown_name: text::MSG_KIT_NAME,
     offers: MatrixOffers::NOTHING,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: KIT.name,
+    part: &KIT,
+    build: |_spec, _rate| CompiledOscillators::Silent,
+    tuning: untuned,
+    editor: settings::EDITOR,
+    plays: Polyphony::Kit,
+    range: Suitability::Kit,
+    glide: GlideSupport::Never,
+    part_config: Some(&part_config::PART_CONFIG),
+    voices: None,
 };
 
 #[cfg(test)]

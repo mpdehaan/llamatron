@@ -8,12 +8,15 @@ mod sound;
 pub(crate) mod text;
 pub(crate) mod tones;
 
+use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::settings::{Driver, GlitchTone};
 pub(crate) use self::sound::*;
-use super::{offers, type_move};
+use super::{
+    built, offers, tuned, type_move, GlideSupport, OscillatorEntry, Polyphony, Suitability,
+};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -50,4 +53,17 @@ pub(crate) static GLITCH_COMPUTER: Part = Part {
         ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: GLITCH_COMPUTER.name,
+    part: &GLITCH_COMPUTER,
+    build: built::<settings::GlitchComputerOscillators>,
+    tuning: tuned::<settings::GlitchComputerOscillators>,
+    editor: SavedObjectAccess::of::<settings::GlitchComputerOscillators>(),
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Never,
+    part_config: None,
+    voices: Some(1),
 };

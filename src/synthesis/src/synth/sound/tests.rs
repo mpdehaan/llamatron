@@ -60,10 +60,15 @@ fn a_value_equal_to_its_default_over_a_part_config_that_differs_stays_written() 
     let stored = (editor.store)(&part, &starts, decay(&starts).key, &own_default)
         .expect("the ADSR takes its own default");
     sound.set_part(envelope, stored);
-    let played = sound.part_value(envelope, spec::DECAY);
-    assert_eq!(PlainValue::of(Some(&played)), own_default);
-    let written = SynthSound::from_data(&sound.to_data()).part_value(envelope, spec::DECAY);
-    assert_eq!(written, played);
+    // Env 2 plays second of the envelopes.
+    let decay = |sound: &SynthSound| {
+        let envelopes =
+            sound.played().get(spec::ENVELOPES).and_then(Data::as_list).map(<[Data]>::to_vec);
+        envelopes.unwrap_or_default()[1].get(spec::DECAY).cloned()
+    };
+    let played = decay(&sound);
+    assert_eq!(PlainValue::of(played.as_ref()), own_default);
+    assert_eq!(decay(&SynthSound::from_data(&sound.to_data())), played);
 }
 
 /// Changing a part's type starts that part again, its part config's where the part config is of the type, and leaves every
@@ -118,7 +123,7 @@ fn every_part_config_is_played_with_each_part_whole() {
             let whole = played.part(part);
             let part_type = part_config.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
             assert_eq!(played.part_type(part), part_type, "{kind} {part}");
-            for name in setting_names(part, part_type) {
+            for name in editor(part, part_type).map(|editor| (editor.names)()).unwrap_or_default() {
                 let given = part_config.get(name).filter(|value| !value.is_null());
                 assert!(given.is_none_or(|value| whole.get(name) == Some(value)), "{kind} {name}");
             }
@@ -134,7 +139,7 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
     for entry in effects::REGISTRY {
         let mut pairs =
             vec![(spec::BYPASS, Data::Bool(true)), (spec::EFFECT, Data::text(entry.name))];
-        pairs.extend((entry.names)().into_iter().map(|name| (name, settings_value.clone())));
+        pairs.extend((entry.editor.names)().into_iter().map(|name| (name, settings_value.clone())));
         let data = Data::map_of(pairs);
         let mut block = EffectBlock::of_item(&data);
         assert_eq!(block.item_data(), data, "{}", entry.name);

@@ -205,46 +205,6 @@ impl EnvelopeType {
             EnvelopeType::Off => CompiledEnvelope::Off,
         }
     }
-
-    /// The words of the settings this type's object holds, in its file's order; none for Off.
-    fn names(self) -> Vec<&'static str> {
-        match self {
-            EnvelopeType::AcidGate => AcidGateEnvelope::names(),
-            EnvelopeType::Adsr => AdsrEnvelope::names(),
-            EnvelopeType::Ar => ArEnvelope::names(),
-            EnvelopeType::Asr => AsrEnvelope::names(),
-            EnvelopeType::ChipFall => ChipFallEnvelope::names(),
-            EnvelopeType::ChipSteps => ChipStepsEnvelope::names(),
-            EnvelopeType::SidAdsr => SidAdsrEnvelope::names(),
-            EnvelopeType::Vactrol => VactrolEnvelope::names(),
-            EnvelopeType::Off => Vec::new(),
-        }
-    }
-
-    /// The editor of this type's object, for its page; None for Off, which has no settings.
-    fn editor(self) -> Option<SavedObjectAccess> {
-        match self {
-            EnvelopeType::AcidGate => Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
-            EnvelopeType::Adsr => Some(SavedObjectAccess::of::<AdsrEnvelope>()),
-            EnvelopeType::Ar => Some(SavedObjectAccess::of::<ArEnvelope>()),
-            EnvelopeType::Asr => Some(SavedObjectAccess::of::<AsrEnvelope>()),
-            EnvelopeType::ChipFall => Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
-            EnvelopeType::ChipSteps => Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
-            EnvelopeType::SidAdsr => Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
-            EnvelopeType::Vactrol => Some(SavedObjectAccess::of::<VactrolEnvelope>()),
-            EnvelopeType::Off => None,
-        }
-    }
-}
-
-/// The words of the settings the envelope type of a name holds; None for a name no registry holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    Some(registry::entry(REGISTRY, name)?.kind.names())
-}
-
-/// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
-pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
-    registry::entry(REGISTRY, name)?.kind.editor()
 }
 
 /// An envelope type's settings: one tab, its entries in one column, headed by nothing, which the page shows under the
@@ -280,12 +240,13 @@ pub(crate) static ATTACK_CURVE: SettingDeclaration<WholeKind> = declared::bounde
 /// The longest stage the ADSR's Decay reaches, for the ADSR's own keys.
 pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
-/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and which
-/// type it is.
+/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), which type it
+/// is, and its editor (none for Off).
 pub struct EnvelopeEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
     pub(crate) kind: EnvelopeType,
+    pub(crate) editor: Option<SavedObjectAccess>,
 }
 
 impl Registered for EnvelopeEntry {
@@ -300,6 +261,10 @@ impl Registered for EnvelopeEntry {
     fn shown_name(&self) -> &'static str {
         self.part.map_or(text::MSG_OFF_NAME, |part| part.shown_name)
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        self.editor
+    }
 }
 
 /// Every envelope type, the one list of them.
@@ -308,30 +273,50 @@ pub static REGISTRY: &[EnvelopeEntry] = &[
         name: acid_gate::ACID_GATE.name,
         part: Some(&acid_gate::ACID_GATE),
         kind: EnvelopeType::AcidGate,
+        editor: Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
     },
-    EnvelopeEntry { name: adsr::ADSR.name, part: Some(&adsr::ADSR), kind: EnvelopeType::Adsr },
-    EnvelopeEntry { name: ar::AR.name, part: Some(&ar::AR), kind: EnvelopeType::Ar },
-    EnvelopeEntry { name: asr::ASR.name, part: Some(&asr::ASR), kind: EnvelopeType::Asr },
+    EnvelopeEntry {
+        name: adsr::ADSR.name,
+        part: Some(&adsr::ADSR),
+        kind: EnvelopeType::Adsr,
+        editor: Some(SavedObjectAccess::of::<AdsrEnvelope>()),
+    },
+    EnvelopeEntry {
+        name: ar::AR.name,
+        part: Some(&ar::AR),
+        kind: EnvelopeType::Ar,
+        editor: Some(SavedObjectAccess::of::<ArEnvelope>()),
+    },
+    EnvelopeEntry {
+        name: asr::ASR.name,
+        part: Some(&asr::ASR),
+        kind: EnvelopeType::Asr,
+        editor: Some(SavedObjectAccess::of::<AsrEnvelope>()),
+    },
     EnvelopeEntry {
         name: chip_fall::CHIP_FALL.name,
         part: Some(&chip_fall::CHIP_FALL),
         kind: EnvelopeType::ChipFall,
+        editor: Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
     },
     EnvelopeEntry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
         kind: EnvelopeType::ChipSteps,
+        editor: Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
     },
-    EnvelopeEntry { name: OFF, part: None, kind: EnvelopeType::Off },
+    EnvelopeEntry { name: OFF, part: None, kind: EnvelopeType::Off, editor: None },
     EnvelopeEntry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
         kind: EnvelopeType::SidAdsr,
+        editor: Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
     },
     EnvelopeEntry {
         name: vactrol::VACTROL.name,
         part: Some(&vactrol::VACTROL),
         kind: EnvelopeType::Vactrol,
+        editor: Some(SavedObjectAccess::of::<VactrolEnvelope>()),
     },
 ];
 
