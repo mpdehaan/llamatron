@@ -67,10 +67,6 @@ const SNAP_SPEED: f64 = 8.0;
 const ACCENT_ATTACK: f64 = 0.001;
 const END_FADE: f64 = 0.008;
 const ACCENT_LOUDER: f64 = 0.7;
-const ACCENT_DEEPER: f64 = 0.25;
-const ENV_MOD_SHARE: f64 = 0.75;
-const CHARGE_STEP: f64 = 0.35;
-const CHARGE_SECONDS: f64 = 0.5;
 const CHIP_TICKS: f64 = 64.0;
 const CHIP_LEVELS: f64 = 15.0;
 const CHIP_FADE: f64 = 0.005;
@@ -134,12 +130,10 @@ pub enum CompiledEnvelope {
     Off,
 }
 
-/// What the acid gate and the vactrol remember across the notes of their instrument: the capacitor's charge, the cell's
-/// light, and when each was left, in seconds on the voice's clock, with how many hits the vactrol has had.
+/// What the vactrol remembers across the notes of its instrument: the cell's light, and when it was left, in seconds on
+/// the voice's clock, with how many hits it has had.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeMemory {
-    pub(crate) charge: f64,
-    pub(crate) charged_at: f64,
     pub(crate) left: f64,
     pub(crate) left_at: f64,
     pub(crate) hits: u64,
@@ -168,11 +162,10 @@ pub const OFF: &str = spec::NONE;
 /// An envelope's type, the ADSR where its data names none.
 static ENVELOPE_TYPE: PartType = PartType::playing(spec::ADSR);
 
-/// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
-/// capacitor is fed through. A type no entry holds is no envelope.
-pub fn compiled(spec: &Data, resonance: f64) -> CompiledEnvelope {
+/// An envelope part from its spec, built by its registry's entry. A type no entry holds is no envelope.
+pub fn compiled(spec: &Data) -> CompiledEnvelope {
     match registry::entry(REGISTRY, &ENVELOPE_TYPE.value_in(spec)) {
-        Some(entry) => entry.kind.compiled(spec, resonance),
+        Some(entry) => entry.kind.compiled(spec),
         None => CompiledEnvelope::Off,
     }
 }
@@ -192,11 +185,10 @@ pub(crate) enum EnvelopeType {
 }
 
 impl EnvelopeType {
-    /// The envelope of this type that the part's data holds, as the voice plays it; resonance is the filter's, which
-    /// the acid gate's capacitor is fed through.
-    fn compiled(self, data: &Data, resonance: f64) -> CompiledEnvelope {
+    /// The envelope of this type that the part's data holds, as the voice plays it.
+    fn compiled(self, data: &Data) -> CompiledEnvelope {
         match self {
-            EnvelopeType::AcidGate => AcidGateEnvelope::from_data(data).compiled(resonance),
+            EnvelopeType::AcidGate => AcidGateEnvelope::from_data(data).compiled(),
             EnvelopeType::Adsr => AdsrEnvelope::from_data(data).compiled(),
             EnvelopeType::Ar => ArEnvelope::from_data(data).compiled(),
             EnvelopeType::Asr => AsrEnvelope::from_data(data).compiled(),
@@ -329,43 +321,31 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 }
 
 impl CompiledEnvelope {
-    /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
-    pub fn accents(&self) -> bool {
-        matches!(self, CompiledEnvelope::AcidGate(_))
-    }
-
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
     pub fn takes_velocity(&self) -> bool {
         matches!(self, CompiledEnvelope::Photocell(_))
     }
 
-    /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock; the
-    /// acid gate returns its accent's extra filter depth and its short decay.
-    pub fn start(
-        &self,
-        memory: &mut EnvelopeMemory,
-        velocity: f64,
-        seconds: f64,
-    ) -> (EnvelopeState, f64, Option<f64>) {
+    /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock.
+    pub fn start(&self, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) -> EnvelopeState {
         match self {
-            CompiledEnvelope::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
-            CompiledEnvelope::AcidGate(gate) => gate.start(memory, velocity, seconds),
-            _ => (EnvelopeState::default(), 0.0, None),
+            CompiledEnvelope::Photocell(cell) => cell.start(memory, velocity, seconds),
+            CompiledEnvelope::AcidGate(gate) => gate.start(velocity),
+            _ => EnvelopeState::default(),
         }
     }
 
-    /// The envelope's level at a time into its note; short, when given, is a decay an accent forces in place of the
-    /// envelope's own. Marks the state done once the note has fallen silent.
+    /// The envelope's level at a time into its note. Marks the state done once the note has fallen silent.
     #[inline]
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
-        let level = self.level_now(state, note, short);
+    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+        let level = self.level_now(state, note);
         state.last = level;
         level
     }
 
-    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
+    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         match self {
-            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note, short),
+            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note),
             CompiledEnvelope::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }

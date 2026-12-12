@@ -117,7 +117,7 @@ songs:
       - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
       - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
       - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: acid, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }] } } }
+      - { name: acid, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 17 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -45 }] } } }
       - { name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
       - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 

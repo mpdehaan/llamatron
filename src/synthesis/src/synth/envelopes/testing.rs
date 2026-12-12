@@ -26,11 +26,7 @@ pub(crate) fn play(
     let mut state = EnvelopeState::default();
     let levels: Vec<f64> = (0..(seconds * MILLISECONDS_A_SECOND) as usize)
         .map(|ms| {
-            part.level(
-                &mut state,
-                NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released },
-                None,
-            )
+            part.level(&mut state, NoteTime { age: ms as f64 / MILLISECONDS_A_SECOND, released })
         })
         .collect();
     (levels, state.done)

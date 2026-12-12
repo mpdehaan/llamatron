@@ -77,15 +77,12 @@ mod tests {
     fn an_ar_falls_after_its_attack_and_an_asr_holds_full() {
         let (attack, release, sustain) = (10, 100, 30);
         let shaped = |kind: &str| {
-            compiled(
-                &spec(&[
-                    (spec::TYPE, Data::text(kind)),
-                    (spec::ATTACK, Data::whole(attack)),
-                    (spec::RELEASE, Data::whole(release)),
-                    (spec::SUSTAIN, Data::whole(sustain)),
-                ]),
-                0.0,
-            )
+            compiled(&spec(&[
+                (spec::TYPE, Data::text(kind)),
+                (spec::ATTACK, Data::whole(attack)),
+                (spec::RELEASE, Data::whole(release)),
+                (spec::SUSTAIN, Data::whole(sustain)),
+            ]))
         };
         let (ar_levels, ar_done) = play(&shaped(spec::AR), None, 1.0);
         let peak = ar_levels.iter().cloned().fold(0.0_f64, f64::max);

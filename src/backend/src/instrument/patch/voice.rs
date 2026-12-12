@@ -62,8 +62,6 @@ pub struct Voice {
     pub(super) glide_from: f64,
     pub(super) glide_at: i64,
     pub(super) random: f64,
-    pub(super) accent_depth: f64,
-    pub(super) short_decay: Option<f64>,
     /// Whether the voice's release has been told to its instrument's envelope memories.
     pub(super) release_told: bool,
 }
@@ -140,8 +138,6 @@ impl Voice {
             glide_from: pitch,
             glide_at: start,
             random: 0.0,
-            accent_depth: 0.0,
-            short_decay: None,
             release_told: false,
         }
     }

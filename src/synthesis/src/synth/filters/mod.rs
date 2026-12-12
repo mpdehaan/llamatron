@@ -71,12 +71,6 @@ pub(crate) static CUTOFF: Setting<WholeKind> =
 pub(crate) static RESONANCE: Setting<WholeKind> =
     declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, STARTING_RESONANCE);
 
-/// The Resonance an acid gate's accent hears from the part in the Filter's place: the percent the part holds, and none
-/// where it leaves Resonance out.
-pub fn heard_resonance(filter: &Data) -> f64 {
-    RESONANCE.held_in(filter).map_or(0.0, |resonance| resonance as f64)
-}
-
 pub(crate) static ENV_AMOUNT: Setting<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);

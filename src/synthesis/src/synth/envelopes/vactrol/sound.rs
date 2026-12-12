@@ -51,20 +51,17 @@ mod tests {
         let slow_cell = (photocell::SLOW_RESPONSE * PERCENT).round() as i64;
         let (_, fall) = photocell::rested_times(photocell::SLOW_RESPONSE);
         let at_fall = |strike_tenths: i64| {
-            let part = compiled(
-                &spec(&[
-                    (spec::TYPE, Data::text(spec::VACTROL)),
-                    (spec::RESPONSE, Data::whole(slow_cell)),
-                    (spec::TRIGGER_TIME, Data::whole(strike_tenths)),
-                    (spec::MEMORY, Data::whole(0)),
-                ]),
-                0.0,
-            );
+            let part = compiled(&spec(&[
+                (spec::TYPE, Data::text(spec::VACTROL)),
+                (spec::RESPONSE, Data::whole(slow_cell)),
+                (spec::TRIGGER_TIME, Data::whole(strike_tenths)),
+                (spec::MEMORY, Data::whole(0)),
+            ]));
             let strike = seconds_from_tenths(strike_tenths);
             let mut memory = EnvelopeMemory::default();
-            let (mut state, _, _) = part.start(&mut memory, 1.0, 0.0);
+            let mut state = part.start(&mut memory, 1.0, 0.0);
             let level_at = |state: &mut EnvelopeState, age: f64| {
-                part.level(state, NoteTime { age, released: None }, None)
+                part.level(state, NoteTime { age, released: None })
             };
             let peak = level_at(&mut state, strike);
             (peak, level_at(&mut state, strike + fall) / peak)
@@ -85,30 +82,26 @@ mod tests {
     /// rest brings it back.
     #[test]
     fn a_vactrol_played_hard_rises_more_slowly_and_recovers_at_rest() {
-        let part = compiled(
-            &spec(&[
-                (spec::TYPE, Data::text(spec::VACTROL)),
-                (spec::TRIGGER, Data::text(spec::GATE)),
-                (spec::MEMORY, Data::whole(0)),
-            ]),
-            0.0,
-        );
+        let part = compiled(&spec(&[
+            (spec::TYPE, Data::text(spec::VACTROL)),
+            (spec::TRIGGER, Data::text(spec::GATE)),
+            (spec::MEMORY, Data::whole(0)),
+        ]));
         let mut memory = EnvelopeMemory::default();
-        let (rested, _, _) = part.start(&mut memory, 1.0, 0.0);
+        let rested = part.start(&mut memory, 1.0, 0.0);
         let (held, apart) = (1.0, 1.5);
         let notes = 8;
         memory.note_released(0.0, held);
         let mut tired = rested;
         for note in 1..=notes {
             let began = note as f64 * apart;
-            tired = part.start(&mut memory, 1.0, began).0;
+            tired = part.start(&mut memory, 1.0, began);
             memory.note_released(began, began + held);
         }
         let (slower, as_fast) = (1.5, 1.05);
         assert!(tired.rise > rested.rise * slower, "a tired cell rises more slowly");
         let long_rest = 600.0;
-        let (recovered, _, _) =
-            part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
+        let recovered = part.start(&mut memory, 1.0, notes as f64 * apart + held + long_rest);
         assert!(recovered.rise < rested.rise * as_fast, "a rested cell rises as fast as before");
     }
 }

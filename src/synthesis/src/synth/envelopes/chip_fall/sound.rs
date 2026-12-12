@@ -56,14 +56,11 @@ mod tests {
     fn a_chip_fall_ends_once_and_loops_for_ever() {
         let (pace, heard_seconds) = (1, 2.0);
         let played = |repeats: bool| {
-            let part = compiled(
-                &spec(&[
-                    (spec::TYPE, Data::text(spec::CHIP_FALL)),
-                    (spec::LEVEL_PACE, Data::whole(pace)),
-                    (spec::LOOP, Data::Bool(repeats)),
-                ]),
-                0.0,
-            );
+            let part = compiled(&spec(&[
+                (spec::TYPE, Data::text(spec::CHIP_FALL)),
+                (spec::LEVEL_PACE, Data::whole(pace)),
+                (spec::LOOP, Data::Bool(repeats)),
+            ]));
             play(&part, None, heard_seconds)
         };
         let (once, looped) = (false, true);

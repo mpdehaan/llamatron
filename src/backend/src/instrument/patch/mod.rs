@@ -5,7 +5,7 @@
 //!
 //! A voice of parts runs a sample at a time: its envelopes; the matrix, from the envelopes, the LFOs, its velocity, key and a
 //! random value; the oscillator, its pitch moved by glide and the matrix; its filter, its cutoff
-//! moved by Env2 through the Env amount (and an acid accent's extra depth), key tracking and the matrix; and the amp, Env1
+//! moved by Env2 through the Env amount, key tracking and the matrix; and the amp, Env1
 //! times its velocity, moved by the matrix. A filter is each note's own, or the instrument's, shared by every note and moved
 //! by the newest, as a paraphonic synth's is. A low-pass gate is always the note's own, lit by its Trigger, the note's own
 //! trigger unless set: in the Filter's place it is the filter, Env2 sweeping none, and in the Amp's place it is the amp,
@@ -208,16 +208,9 @@ impl Patch {
         voice.filter.seed(voice.random);
         voice.right_filter.seed(voice.random);
         let seconds = voice.start as f64 / rate;
-        // An accent's extra filter sweep and short decay come from whichever slot holds an envelope that accents, such as
-        // the acid gate, so that it accents in any slot, not only Env1's.
-        voice.accent_depth = 0.0;
-        voice.short_decay = None;
         for place in 0..ENVELOPE_COUNT {
-            let (state, depth, short) =
+            voice.envelopes[place] =
                 modular.envelopes[place].start(&mut modular.memory[place], voice.level, seconds);
-            voice.envelopes[place] = state;
-            voice.accent_depth = voice.accent_depth.max(depth);
-            voice.short_decay = voice.short_decay.or(short);
         }
         for (place, gate) in modular.gates.iter().enumerate() {
             if let Some(gate) = gate {
@@ -250,7 +243,7 @@ impl Patch {
             // Started without the instrument's memory, so that carrying a note changes nothing another note hears.
             let mut memory = EnvelopeMemory::default();
             let reached = voice.envelopes[place].last;
-            let (mut state, ..) = part.start(&mut memory, voice.level, seconds);
+            let mut state = part.start(&mut memory, voice.level, seconds);
             state.start_level = reached;
             voice.envelopes[place] = state;
         }
@@ -798,8 +791,8 @@ struct PreFilterSample<'m> {
     is_newest: bool,
 }
 
-/// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, its decay short where the note asks,
-/// and Env 3 where the matrix reads it. Inlined into the voice's per-sample loop.
+/// The envelopes' levels a sample: Env 1 always, Env 2 where something reads it, and Env 3 where the matrix reads it.
+/// Inlined into the voice's per-sample loop.
 #[inline]
 fn envelope_levels(
     modular: &PartsVoice,
@@ -809,22 +802,19 @@ fn envelope_levels(
 ) {
     let EnvelopeQuery { note, wants_env2 } = read;
     levels[ENV1_PLACE] =
-        modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note, None);
+        modular.envelopes[ENV1_PLACE].level(&mut voice.envelopes[ENV1_PLACE], note);
     if wants_env2 {
-        levels[ENV2_PLACE] = modular.envelopes[ENV2_PLACE].level(
-            &mut voice.envelopes[ENV2_PLACE],
-            note,
-            voice.short_decay,
-        );
+        levels[ENV2_PLACE] =
+            modular.envelopes[ENV2_PLACE].level(&mut voice.envelopes[ENV2_PLACE], note);
     }
     if modular.reads_env3 {
         levels[ENV3_PLACE] =
-            modular.envelopes[ENV3_PLACE].level(&mut voice.envelopes[ENV3_PLACE], note, None);
+            modular.envelopes[ENV3_PLACE].level(&mut voice.envelopes[ENV3_PLACE], note);
     }
 }
 
-/// A sample through the filter: its cutoff, in octaves, moved by the matrix, Env 2 through the filter's amount and the
-/// note's accent, and key tracking; filtered by the voice's own filter, or, for a filter the voices share, its cutoff
+/// A sample through the filter: its cutoff, in octaves, moved by the matrix, Env 2 through the filter's amount, and key
+/// tracking; filtered by the voice's own filter, or, for a filter the voices share, its cutoff
 /// and resonance kept by the newest voice for the shared filter to read. Inlined into the voice's per-sample loop.
 #[inline]
 fn filter_stage(
@@ -848,7 +838,7 @@ fn filter_stage(
     wave
 }
 
-/// How far Env 2, the note's accent and its key move a filter's cutoff, in octaves.
+/// How far Env 2 and the note's key move a filter's cutoff, in octaves.
 #[inline]
 fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, env2: f64) -> f64 {
     let Some(filter) = &modular.filter else {
@@ -856,7 +846,7 @@ fn cutoff_octaves(modular: &PartsVoice, voice: &Voice, env2: f64) -> f64 {
     };
     let mut octaves = 0.0;
     if modular.env2_to_filter {
-        octaves += env2 * (filter.amount + voice.accent_depth) * ENVELOPE_OCTAVES;
+        octaves += env2 * filter.amount * ENVELOPE_OCTAVES;
     }
     if filter.key_track != 0.0 {
         octaves += filter.key_track * (voice.gliding_pitch - MIDDLE_C) / SEMITONES_AN_OCTAVE;

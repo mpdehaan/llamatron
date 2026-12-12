@@ -74,31 +74,25 @@ pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelop
 }
 
 impl CompiledEnvelope {
-    pub(crate) fn adsr_level(
-        &self,
-        state: &mut EnvelopeState,
-        note: NoteTime,
-        short: Option<f64>,
-    ) -> f64 {
+    pub(crate) fn adsr_level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let CompiledEnvelope::Adsr { release, struck, attack, .. } = self else {
             return 0.0;
         };
         if *struck {
-            let level = self.held(note.age, short, state.start_level);
+            let level = self.held(note.age, state.start_level);
             if note.age > *attack && level < SILENT {
                 state.done = true;
             }
             return level;
         }
         let Some(released) = note.released else {
-            return self.held(note.age, short, state.start_level);
+            return self.held(note.age, state.start_level);
         };
-        let from = *state
-            .released_from
-            .get_or_insert_with(|| self.held(released, short, state.start_level));
+        let from =
+            *state.released_from.get_or_insert_with(|| self.held(released, state.start_level));
         let since = note.age - released;
         if since < 0.0 {
-            return self.held(note.age, short, state.start_level);
+            return self.held(note.age, state.start_level);
         }
         let falling = from * (-since / release).exp();
         if falling < SILENT {
@@ -109,7 +103,7 @@ impl CompiledEnvelope {
 
     /// The ADSR while its note is held: the attack from where it starts, the hold at the top, then the decay to the
     /// sustain.
-    pub(crate) fn held(&self, age: f64, short: Option<f64>, from: f64) -> f64 {
+    pub(crate) fn held(&self, age: f64, from: f64) -> f64 {
         let CompiledEnvelope::Adsr { attack, hold, decay, sustain, snap, target, bend, .. } = self
         else {
             return 0.0;
@@ -124,11 +118,10 @@ impl CompiledEnvelope {
             // A restruck note rises from the level it had reached, so the attack never starts from a jump to silence.
             return from + (1.0 - from) * rising;
         }
-        let decay = short.map(|time| time / T60).unwrap_or(*decay);
         let gone = (age - attack - hold).max(0.0);
         let mut fall = (-gone / decay).exp();
         if *snap > 0.0 {
-            fall = (1.0 - snap) * fall + snap * (-gone * (SNAP_SPEED / decay)).exp();
+            fall = (1.0 - snap) * fall + snap * (-gone * (SNAP_SPEED / *decay)).exp();
         }
         sustain + (1.0 - sustain) * fall
     }
@@ -146,16 +139,13 @@ mod tests {
     #[test]
     fn an_adsr_peaks_at_its_attack_holds_its_sustain_and_releases_to_silence() {
         let (attack, decay, release) = (10, 200, 100);
-        let part = compiled(
-            &spec(&[
-                (spec::TYPE, Data::text(spec::ADSR)),
-                (spec::ATTACK, Data::whole(attack)),
-                (spec::DECAY, Data::whole(decay)),
-                (spec::SUSTAIN, Data::whole(HALF_PERCENT)),
-                (spec::RELEASE, Data::whole(release)),
-            ]),
-            0.0,
-        );
+        let part = compiled(&spec(&[
+            (spec::TYPE, Data::text(spec::ADSR)),
+            (spec::ATTACK, Data::whole(attack)),
+            (spec::DECAY, Data::whole(decay)),
+            (spec::SUSTAIN, Data::whole(HALF_PERCENT)),
+            (spec::RELEASE, Data::whole(release)),
+        ]));
         let released = 0.5;
         let half = HALF_PERCENT as f64 / PERCENT;
         let (levels, done) = play(&part, Some(released), 1.0);

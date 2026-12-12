@@ -55,14 +55,11 @@ mod tests {
     #[test]
     fn chip_steps_fall_in_sixteen_steps() {
         let (pace, heard_seconds, tolerance) = (2, 2.0, 1e-9);
-        let part = compiled(
-            &spec(&[
-                (spec::TYPE, Data::text(spec::CHIP_STEPS)),
-                (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
-                (spec::LEVEL_PACE, Data::whole(pace)),
-            ]),
-            0.0,
-        );
+        let part = compiled(&spec(&[
+            (spec::TYPE, Data::text(spec::CHIP_STEPS)),
+            (spec::START_LEVEL, Data::whole(CHIP_TOP_LEVEL)),
+            (spec::LEVEL_PACE, Data::whole(pace)),
+        ]));
         let (levels, done) = play(&part, None, heard_seconds);
         assert!(
             levels.iter().all(

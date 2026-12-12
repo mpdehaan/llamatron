@@ -11,9 +11,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds, seconds_from_tenths, share};
 
-use super::{
-    AcidGate, ACCENT, ACCENT_DECAY, ACCENT_SWEEP, ACCENT_THRESHOLD, AMP_DECAY, CIRCUIT, SOFT_ATTACK,
-};
+use super::{AcidGate, ACCENT, ACCENT_DECAY, ACCENT_THRESHOLD, AMP_DECAY, CIRCUIT, SOFT_ATTACK};
 use crate::constants::spec;
 use crate::registry::part_heading;
 use crate::synth::circuit::CircuitRevision;
@@ -39,16 +37,14 @@ impl AcidGateEnvelope {
         self.get(&CIRCUIT) == CircuitRevision::Modded
     }
 
-    /// The envelope as the voice plays it, against the filter's resonance.
-    pub(crate) fn compiled(&self, resonance: f64) -> CompiledEnvelope {
+    /// The envelope as the voice plays it.
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         CompiledEnvelope::AcidGate(AcidGate {
             accent: share(self.get(&ACCENT)),
             threshold: self.get(&ACCENT_THRESHOLD) as f64,
-            sweep: share(self.modification(&ACCENT_SWEEP)),
             accent_decay: seconds(self.modification(&ACCENT_DECAY)).max(SHORTEST_TIME),
             amp_decay: seconds(self.modification(&AMP_DECAY)).max(SHORTEST_TIME),
             soft_attack: seconds_from_tenths(self.modification(&SOFT_ATTACK)).max(SHORTEST_ATTACK),
-            resonance,
         })
     }
 }
@@ -73,7 +69,6 @@ impl HasLayout for AcidGateEnvelope {
             ObjectSetting::of(&CIRCUIT),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&ACCENT_THRESHOLD),
-            ObjectSetting::of(&ACCENT_SWEEP).when(AcidGateEnvelope::is_modded),
             ObjectSetting::of(&ACCENT_DECAY).when(AcidGateEnvelope::is_modded),
             ObjectSetting::of(&AMP_DECAY).when(AcidGateEnvelope::is_modded),
             ObjectSetting::of(&SOFT_ATTACK).when(AcidGateEnvelope::is_modded),

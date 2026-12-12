@@ -20,7 +20,7 @@ use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
     self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{self, CompiledFilter, FilterState};
+use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
 use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
@@ -64,8 +64,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     let tuning_cents =
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
     let filter_spec = sound.part(SoundWords::FILTER);
-    let resonance = filters::heard_resonance(&filter_spec);
-    let envelope = |part: &str| envelopes::compiled(&sound.part(part), resonance);
+    let envelope = |part: &str| envelopes::compiled(&sound.part(part));
     let filter = CompiledFilter::compiled(&filter_spec, rate);
     let amp_spec = sound.part(AMP);
     let gates =
@@ -76,12 +75,10 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     let snail_reads = matrix.snail_outputs_read();
     let env2_to_filter = !sound.get(&DISCONNECT_FILTER);
     let env1_to_amp = !sound.get(&DISCONNECT_AMP);
-    // Env2 sweeps the cutoff only through an Env amount or an accent's extra sweep; with neither, nothing hears it, and
-    // its level is never worked out.
+    // Env2 sweeps the cutoff only through an Env amount; without one, nothing hears it, and its level is never worked
+    // out.
     let envelopes = [envelope(ENV1), envelope(ENV2), envelope(ENV3)];
-    let can_accent = envelopes.iter().any(CompiledEnvelope::accents);
-    let env2_sweeps =
-        env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0 || can_accent);
+    let env2_sweeps = env2_to_filter && filter.as_ref().is_some_and(|filter| filter.amount != 0.0);
     PartsVoice {
         oscillator,
         envelopes,

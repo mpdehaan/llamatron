@@ -5,7 +5,6 @@
 
 pub(crate) const ACCENT: &str = "accent";
 pub(crate) const ACCENT_DECAY: &str = "accent_decay";
-pub(crate) const ACCENT_SWEEP: &str = "accent_sweep";
 pub const ACCENT_THRESHOLD: &str = "accent_threshold";
 pub const ACID_GATE: &str = "acid_gate";
 pub(crate) const ACID_WAVE: &str = "acid_wave";
