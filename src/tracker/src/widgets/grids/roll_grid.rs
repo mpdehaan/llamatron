@@ -4,10 +4,12 @@
 //! Draws the pattern editor's piano roll.
 
 use crate::prelude::*;
+use crate::widgets::boxes::{Arms, Weight};
 use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::grids::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
-    PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH, MARK_COLUMN,
+    with_read_head_across, PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH,
+    MARK_COLUMN,
 };
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
@@ -43,11 +45,29 @@ impl RollGrid {
 
     fn pitch_line(&self, row: &RollRow) -> Text {
         let line = roll_row_line(row, self.label_width);
-        let read_head = self.sounding.and_then(|step| self.mark_column(step));
-        match read_head {
-            Some(column) => with_read_head(vec![line], column).remove(0),
+        match self.read_head_column() {
+            Some(column) => with_read_head(line, column),
             None => line,
         }
+    }
+
+    /// The column of the read head's bar, where a step sounds on screen.
+    fn read_head_column(&self) -> Option<usize> {
+        self.sounding.and_then(|step| self.mark_column(step))
+    }
+
+    /// A rule as the read head's bar crosses it, joined to the bar in the pitch row above it and the one below.
+    fn rule_crossed(&self, line: Text, place: usize) -> Text {
+        let Some(column) = self.read_head_column() else {
+            return line;
+        };
+        let is_pitch = |at: Option<usize>| {
+            matches!(at.and_then(|at| self.parts.get(at)), Some(RollPart::Pitch(_)))
+        };
+        let bar = |reaches: bool| if reaches { Weight::Light } else { Weight::None };
+        let up = bar(is_pitch(place.checked_sub(1)));
+        let down = bar(is_pitch(Some(place + 1)));
+        with_read_head_across(line, column, Arms { up, down, ..Arms::default() })
     }
 
     fn part_line(&self, part: &RollPart) -> Text {
@@ -91,8 +111,11 @@ impl Widget for RollGrid {
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut lights_drawn = self.keyswitched.is_empty();
-        for part in &self.parts {
+        for (place, part) in self.parts.iter().enumerate() {
             let mut line = self.part_line(part);
+            if let RollPart::Rule(_) = part {
+                line = self.rule_crossed(line, place);
+            }
             if let RollPart::Pitch(row) = part {
                 if let Some(area) = self.cursor_cell(row, lines.len()) {
                     map.mark_cursor(area);
@@ -112,6 +135,7 @@ impl Widget for RollGrid {
 mod tests {
 
     use super::*;
+    use crate::widgets::boxes::arms_of;
     use crate::widgets::grids::pattern_grid::{
         CellEdge, CellKind, LabelKind, RollCell, RuledLineKind,
     };
@@ -158,6 +182,26 @@ mod tests {
             keyswitched: vec![first],
             label_width,
         }
+    }
+
+    /// The bar a sounding step draws down the pitch rows joins every rule it meets: the heading above the first row
+    /// and the bottom below the last, each drawn by the junction of its line and the bar.
+    #[test]
+    fn the_read_head_joins_the_rules_it_crosses() {
+        let mut grid = roll_with_cursor();
+        let sounding = 2;
+        grid.sounding = Some(sounding);
+        let width = 80;
+        let lines = grid.draw(width, &mut Map::default());
+        let column = grid.mark_column(sounding).expect("the sounding step on screen");
+        let arms_at = |line: usize| {
+            let character = lines[line].char_at(column).map(String::from).unwrap_or_default();
+            arms_of(&character).unwrap_or_default()
+        };
+        let (heading, pitch, bottom) = (2, 3, 4);
+        assert_eq!(lines[pitch].char_at(column), marks::MSG_READ_HEAD.chars().next());
+        assert!(arms_at(heading).down != Weight::None && arms_at(heading).up == Weight::None);
+        assert!(arms_at(bottom).up != Weight::None && arms_at(bottom).down == Weight::None);
     }
 
     #[test]

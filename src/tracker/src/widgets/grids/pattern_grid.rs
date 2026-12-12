@@ -6,7 +6,7 @@
 use crate::prelude::*;
 use crate::screen::drawing::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
 use crate::screen::text::cell_width;
-use crate::widgets::boxes::{junction, Arms, Weight};
+use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
 use crate::widgets::panels::frame::Frame;
 use crate::widgets::theme::{style_of, TextRole};
 
@@ -402,31 +402,37 @@ fn solid_note_cell(cell: &RollCell) -> Text {
     }
 }
 
-pub(crate) fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
-    let mut changed = line.clone();
-    for column in columns {
-        let after = changed.slice(column + 1, changed.len());
-        let mut before = changed.slice(0, *column);
-        before.append(marks::MSG_KEYSWITCH_LIGHT, Styles::KEYSWITCH_LIGHT);
-        before.append_text(&after);
-        changed = before;
-    }
+/// A line with one cell's character drawn as a mark in a style.
+fn marked_at(line: &Text, column: usize, mark: &str, style: &str) -> Text {
+    let mut changed = line.slice(0, column);
+    changed.append(mark, style);
+    changed.append_text(&line.slice(column + 1, line.len()));
     changed
 }
 
-pub(crate) fn with_read_head(lines: Vec<Text>, column: usize) -> Vec<Text> {
-    lines
-        .into_iter()
-        .map(|line| {
-            let character = line.char_at(column);
-            if character.is_none() || character.is_some_and(|character| "█▓░▒".contains(character))
-            {
-                return line;
-            }
-            let mut changed = line.slice(0, column);
-            changed.append(marks::MSG_READ_HEAD, Styles::READ_HEAD);
-            changed.append_text(&line.slice(column + 1, line.len()));
-            changed
-        })
-        .collect()
+pub(crate) fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
+    let mark = |line: Text, column: &usize| {
+        marked_at(&line, *column, marks::MSG_KEYSWITCH_LIGHT, Styles::KEYSWITCH_LIGHT)
+    };
+    columns.iter().fold(line.clone(), mark)
+}
+
+/// A row with the read head's bar at a column, but over a note's cell.
+pub(crate) fn with_read_head(line: Text, column: usize) -> Text {
+    match line.char_at(column) {
+        Some(character) if !"█▓░▒".contains(character) => {
+            marked_at(&line, column, marks::MSG_READ_HEAD, Styles::READ_HEAD)
+        }
+        _ => line,
+    }
+}
+
+/// A rule the read head's bar crosses at a column, its box character joined to the bar's arms, up to the row above or
+/// down to the row below.
+pub(crate) fn with_read_head_across(line: Text, column: usize, bar: Arms) -> Text {
+    let arms = line.char_at(column).and_then(|character| arms_of(&character.to_string()));
+    match arms {
+        Some(arms) => marked_at(&line, column, junction(arms.with(bar)), Styles::READ_HEAD),
+        None => line,
+    }
 }
