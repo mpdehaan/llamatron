@@ -59,6 +59,7 @@ const FIELD_BUILDING_PAGES: [&str; 7] = [
     "src/tracker/src/pages/generators/drift_values.rs",
     "src/tracker/src/pages/generators/editors.rs",
     "src/tracker/src/pages/generators/musician_sections.rs",
+    // 1215 A: a draw's slots and their count are declared on the draw; the page keeps drawing them itself.
     "src/tracker/src/pages/set/draws_page/mod.rs",
     "src/tracker/src/pages/wizard/chords_row.rs",
     "src/tracker/src/pages/wizard/form_tab.rs",

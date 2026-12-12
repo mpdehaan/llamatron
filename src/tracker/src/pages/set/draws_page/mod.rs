@@ -20,7 +20,6 @@ use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node};
-use crate::fields::setting_specs::draw::slots_of;
 use crate::fields::settings_target::{DrawRef, LayoutObjectTarget as _};
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
@@ -78,7 +77,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
 }
 
 fn set_slot(draw: &mut Draw, slot: usize, value: Option<i64>) -> Result<(), Refusal> {
-    let mut slots = slots_of(draw);
+    let mut slots = draw.slots();
     if let Some(found) = slots.get_mut(slot) {
         *found = value;
     }
@@ -104,7 +103,7 @@ impl DrawsPage {
         let draw = app.document.song().draw(name);
         let strip =
             DrawFields { draw: name, lowest: draw.get(&LOWEST), highest: draw.get(&HIGHEST) };
-        let cells = slot_cells(&strip, &slots_of(&draw));
+        let cells = slot_cells(&strip, &draw.slots());
         let lit =
             app.transport.draw_places().and_then(|places| places.get(place).copied().flatten());
         let strip = StripControl { cells, lit };

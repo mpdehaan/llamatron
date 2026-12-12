@@ -4,12 +4,15 @@
 //! The settings of a draw, each declared once, in the file's order: the order it takes its slots in, its slots, the
 //! lowest and highest value a slot may hold, and whether a step's condition draws again.
 
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use std::ops::RangeInclusive;
+
+use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::{errors, labels};
 
 use crate::file::constants::file_format::{DrawWords, DRAW_DIRECTIONS};
@@ -58,11 +61,29 @@ pub static CONDITIONS_REDRAW: SettingDeclaration<FlagKind> = SettingDeclaration:
 )
 .refused_with(errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE);
 
+/// How many blank slots a draw that holds none starts with.
+pub(crate) const STARTING_SLOTS: usize = 8;
+
+/// The slots shown as their count: the draw's own count, set by adding blank slots at the end or taking the last
+/// away, and the count of the slots it starts with where it holds none.
+fn slot_count() -> ValueAccess<Draw> {
+    ValueAccess::of(
+        |draw: &Draw| draw.own(&SLOTS).map(|slots| slots.len() as i64),
+        Draw::set_slot_count,
+        |draw: &Draw| draw.slots().len() as i64,
+    )
+}
+
+/// The counts of slots a draw takes.
+fn slot_counts(_draw: &Draw, _around: &()) -> RangeInclusive<i64> {
+    MIN_DRAW_SLOTS..=MAX_DRAW_SLOTS
+}
+
 /// A draw's settings in the file's order, which is the order its page shows them in.
 pub(crate) fn draw_layout() -> ObjectLayout<Draw> {
     ObjectLayout::filed(vec![
         ObjectSetting::of(&DIRECTION),
-        ObjectSetting::of(&SLOTS),
+        ObjectSetting::with_access(&SLOTS, slot_count).ranged(slot_counts),
         ObjectSetting::of(&LOWEST),
         ObjectSetting::of(&HIGHEST),
         ObjectSetting::of(&CONDITIONS_REDRAW),

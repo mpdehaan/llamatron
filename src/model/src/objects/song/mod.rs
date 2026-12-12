@@ -39,12 +39,13 @@ use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENG
 use crate::objects::named_list::sort_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
-use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
+use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS, STARTING_SLOTS};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::tables::defaults;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
+use crate::schema::tables::limits::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS};
 use crate::schema::validation::KnownNames;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
@@ -127,6 +128,24 @@ impl Draw {
 
     pub(crate) fn to_data(&self) -> Data {
         Data::map_of(draw_layout().written(&self.settings))
+    }
+
+    /// The draw's slots, or the blank slots it starts with where it holds none.
+    pub fn slots(&self) -> Vec<Option<i64>> {
+        self.own(&SLOTS).unwrap_or_else(|| vec![None; STARTING_SLOTS])
+    }
+
+    /// Gives the draw as many slots as the count, adding blank slots at the end or taking the last away; None takes its
+    /// slots out.
+    pub fn set_slot_count(&mut self, count: Option<i64>) -> Result<(), Refusal> {
+        // A count past the limits stops one past them, so that the slots' own declaration refuses it.
+        let counted = |count: i64| count.clamp(MIN_DRAW_SLOTS - 1, MAX_DRAW_SLOTS + 1) as usize;
+        let resized = count.map(|count| {
+            let mut slots = self.slots();
+            slots.resize(counted(count), None);
+            slots
+        });
+        self.set(&SLOTS, resized)
     }
 
     /// Whether any of the draw's slots holds a value.
