@@ -213,7 +213,7 @@ impl ChosenSection {
         let mut chosen =
             <ChosenSection as HasLayout<WizardChoicesContext<'_>>>::of(Settings::default());
         chosen.put(&KIND, Some(section.part));
-        // A form's bars are within a section's limits, so they are never refused.
+        // The program's own value, the wizard's form's bars, so a refusal is not guarded against.
         let _ = chosen.set(&BARS, Some(section.bars as i64));
         chosen
     }

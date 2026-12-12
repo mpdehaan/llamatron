@@ -48,7 +48,7 @@ impl ArrangePage {
                 // The solo switch is set where the track is soloed, and taken out where it is not.
                 let solo = Some(on).filter(|soloed| *soloed);
                 if let Some(held) = song.track_mut(name) {
-                    // Soloed or not, a track's solo switch takes either.
+                    // The program's own value, soloed or not, so a refusal is not guarded against.
                     let _ = held.set(&track::SOLO, solo);
                 }
             }

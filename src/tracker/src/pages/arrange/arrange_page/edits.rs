@@ -116,7 +116,7 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
             let pattern = name.clone();
             app.document.change_set(|setlist| {
                 if let Some(held) = setlist.pattern_mut(&pattern) {
-                    // The length is held within the scale lengths a pattern takes.
+                    // The program's own value, the length of the pattern's scale, so a refusal is not guarded against.
                     let _ = held.set(&SCALE_LENGTH, Some(length));
                 }
             });

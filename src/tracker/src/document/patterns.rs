@@ -89,7 +89,7 @@ impl Document {
             for name in names {
                 if let Some(pattern) = setlist.pattern_mut(name) {
                     let group = group.filter(|group| !group.is_empty()).map(str::to_string);
-                    // A group's name is text, which a pattern's group never refuses.
+                    // The program's own value, the group its prompt took, so a refusal is not guarded against.
                     let _ = pattern.set(&GROUP, group);
                 }
             }
@@ -138,7 +138,7 @@ impl Document {
             .iter()
             .filter_map(|(name, copied)| {
                 let mut copy = setlist.pattern(name)?.clone();
-                // A group's name is text, which a pattern's group never refuses.
+                // The program's own value, a group name checked above, so a refusal is not guarded against.
                 let _ = copy.set(&GROUP, Some(new.to_string()));
                 Some((copied.clone(), Item::Pattern(copy)))
             })

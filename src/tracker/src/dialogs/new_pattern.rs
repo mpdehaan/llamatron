@@ -39,7 +39,7 @@ pub struct NewPattern {
 impl NewPattern {
     fn new() -> NewPattern {
         let mut pattern = NewPattern { settings: Settings::default() };
-        // The scale length a new pattern starts with is within the setting's range.
+        // The program's own value, a new pattern's scale length, so a refusal is not guarded against.
         let _ = pattern.set(&SCALE_LENGTH, Some(NEW_PATTERN_SCALE_LENGTH));
         pattern
     }

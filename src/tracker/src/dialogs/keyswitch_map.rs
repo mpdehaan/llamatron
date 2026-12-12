@@ -137,7 +137,7 @@ impl KeyswitchMapDialog {
         let prompt = prompt.then(move |_, text| {
             let text = text.trim();
             let name = (!text.is_empty()).then(|| text.to_string());
-            // A name typed in the prompt is at most a name's length, which a keyswitch's name takes.
+            // The program's own value, a name its prompt took, so a refusal is not guarded against.
             let _ = keyswitches.borrow_mut()[place].set(&NAME, name);
         });
         app.show_dialog(Box::new(prompt));
@@ -369,7 +369,7 @@ impl KeyswitchMapDialog {
         let Some(note) = self.picker_note else {
             return;
         };
-        // The picker reaches only MIDI notes, which a keyswitch's note takes.
+        // The program's own value, a note its picker reached, so a refusal is not guarded against.
         let _ = self.keyswitches.borrow_mut()[self.cursor].set(&NOTE, Some(note));
         self.picker_note = None;
     }

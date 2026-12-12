@@ -125,7 +125,7 @@ impl SynthSound {
             ENVELOPE_PARTS.iter().map(|part| data.get(part).cloned().unwrap_or_else(empty));
         sound.put(&ENVELOPES, Some(Data::List(envelopes.collect())));
         if let Some(voices) = entry.voices {
-            // A type's own Voices are within the Voices' limits, which a walk of the registry holds.
+            // The program's own value, from a table built once, so a refusal is not guarded against.
             let _ = sound.set(&VOICES, Some(voices));
         }
         sound

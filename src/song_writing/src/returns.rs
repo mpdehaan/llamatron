@@ -167,7 +167,7 @@ impl VerseReturns {
         let verses = form.iter_mut().filter(|own| own.section().part == SectionKind::Verse);
         for (number, own) in (1..).zip(verses) {
             let bars = self.bars_of(number, own.section().bars);
-            // Half a verse of whole statements of its tune is still a bar or more, so the bars are never refused.
+            // The program's own value, half the wizard's form's bars, so a refusal is not guarded against.
             let _ = own.set(&section::BARS, Some(bars as i64));
         }
         form
