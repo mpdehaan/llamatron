@@ -50,6 +50,21 @@ impl ClosedSet for DelayMode {
     const WORDS: &'static [&'static str] = &[spec::ANALOG, spec::DIGITAL];
 }
 
+/// The tap the echoes feed back from, written as its number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FeedbackTap {
+    First,
+    Second,
+    Third,
+    Fourth,
+}
+
+impl ClosedSet for FeedbackTap {
+    const ALL: &'static [FeedbackTap] =
+        &[FeedbackTap::First, FeedbackTap::Second, FeedbackTap::Third, FeedbackTap::Fourth];
+    const WORDS: &'static [&'static str] = constants::TAP_NUMBERS;
+}
+
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
 pub(crate) struct TapSettings {

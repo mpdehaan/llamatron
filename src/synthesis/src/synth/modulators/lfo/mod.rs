@@ -32,8 +32,8 @@ pub(crate) static SHAPE: Setting<WordListKind> =
         .short(synth_text::MSG_SHORT_SHAPE);
 pub(crate) static SYNC: Setting<FlagKind> =
     Setting::new(spec::SYNC, text::MSG_SYNC, FlagKind).short(text::MSG_SHORT_SYNC);
-pub(crate) static SPEED: Setting<WordListKind> =
-    Setting::new(spec::SPEED, text::MSG_SPEED, WordListKind::named(shared::MSG_SPEED_NAMES))
+pub(crate) static SPEED: Setting<ChoiceKind<speed::LfoSpeed>> =
+    Setting::new(spec::SPEED, text::MSG_SPEED, ChoiceKind::named(shared::MSG_SPEED_NAMES))
         .defaulting_to(speed::DEFAULT_SPEED)
         .short(synth_text::MSG_SHORT_SPEED);
 pub(crate) static DIVISION: Setting<WordListKind> = Setting::new(

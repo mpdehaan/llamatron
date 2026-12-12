@@ -6,16 +6,17 @@
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::kind::SoundPartKind;
 use super::SynthSound;
-use crate::constants::file_format::{FilterSharing, GlideShape, SoundWords};
+use crate::constants::file_format::{FilterSharingWords, GlideShapeWords, SoundWords};
 use crate::constants::spec;
 use crate::declared::{gauge, milliseconds};
 use crate::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
@@ -32,6 +33,37 @@ const STARTING_VOLUME: i64 = 90;
 /// The fewest notes a sound plays at once, as it plays where nothing gives its Voices.
 const ONE_VOICE: i64 = 1;
 
+/// How a glide moves from one pitch to the next.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlideShape {
+    /// A capacitor charging: fast at first, then settling.
+    FixedLog,
+    /// A straight line that takes the glide's time whatever the distance.
+    FixedLinear,
+    /// A straight line that takes the glide's time to cross an octave.
+    Linear,
+}
+
+impl ClosedSet for GlideShape {
+    const ALL: &'static [GlideShape] =
+        &[GlideShape::FixedLog, GlideShape::FixedLinear, GlideShape::Linear];
+    const WORDS: &'static [&'static str] =
+        &[GlideShapeWords::FIXED_LOG, GlideShapeWords::FIXED_LINEAR, GlideShapeWords::LINEAR];
+}
+
+/// Whether a sound's notes share one filter or each have a filter of their own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FilterSharing {
+    Shared,
+    PerNote,
+}
+
+impl ClosedSet for FilterSharing {
+    const ALL: &'static [FilterSharing] = &[FilterSharing::Shared, FilterSharing::PerNote];
+    const WORDS: &'static [&'static str] =
+        &[FilterSharingWords::SHARED, FilterSharingWords::PER_NOTE];
+}
+
 /// How loud it plays, stepped a percent at a time.
 pub static VOLUME: Setting<WholeKind> =
     gauge(spec::VOLUME, synths::MSG_VOLUME_LABEL, (0, MAX_VOLUME_PERCENT), Unit::Percent)
@@ -43,23 +75,21 @@ pub static GLIDES: Setting<FlagKind> =
 /// How long a glide takes, in milliseconds.
 pub static GLIDE: Setting<WholeKind> =
     milliseconds(spec::GLIDE, synths::MSG_GLIDE_TIME_LABEL, (0, MAX_GLIDE_MS));
-pub static GLIDE_SHAPE: Setting<WordListKind> = Setting::new(
+pub static GLIDE_SHAPE: Setting<ChoiceKind<GlideShape>> = Setting::new(
     spec::GLIDE_SHAPE,
     synths::MSG_GLIDE_SHAPE_LABEL,
-    WordListKind::named(MSG_GLIDE_SHAPE_NAMES),
-)
-.defaulting_to(GlideShape::FIXED_LOG);
+    ChoiceKind::named(MSG_GLIDE_SHAPE_NAMES),
+);
 /// How many notes it plays at once.
 pub static VOICES: Setting<WholeKind> =
     Setting::new(spec::VOICES, synths::MSG_VOICES_LABEL, WholeKind::between(ONE_VOICE, MAX_VOICES))
         .defaulting_to(ONE_VOICE);
 /// Whether its notes each have a filter of their own or share one.
-pub static FILTER_SHARING: Setting<WordListKind> = Setting::new(
+pub static FILTER_SHARING: Setting<ChoiceKind<FilterSharing>> = Setting::new(
     spec::FILTER_SHARING,
     synths::MSG_FILTER_SHARING_LABEL,
-    WordListKind::named(MSG_FILTER_SHARING_NAMES),
-)
-.defaulting_to(FilterSharing::SHARED);
+    ChoiceKind::named(MSG_FILTER_SHARING_NAMES),
+);
 /// Whether Env 2's connection to the filter is off.
 pub static DISCONNECT_FILTER: Setting<FlagKind> =
     Setting::new(spec::DISCONNECT_FILTER, synths::MSG_TO_FILTER_LABEL, FlagKind);

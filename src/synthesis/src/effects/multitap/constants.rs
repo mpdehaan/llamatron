@@ -8,6 +8,8 @@ pub const NAME: &str = "multitap";
 
 pub(crate) const TIME_CHANGE: &str = "time_change";
 pub(crate) const FEEDBACK_FROM: &str = "feedback_from";
+/// The taps' numbers, first to fourth, as Feedback from writes them.
+pub(crate) const TAP_NUMBERS: &[&str] = &["1", "2", "3", "4"];
 pub(crate) const LOW_CUT: &str = "low_cut";
 pub(crate) const DARKNESS: &str = "darkness";
 pub(crate) const WOW: &str = "wow";

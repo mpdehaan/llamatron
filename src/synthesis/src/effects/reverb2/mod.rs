@@ -12,12 +12,11 @@ pub(crate) mod text;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{marks, synths};
 
-pub(crate) use self::settings::{Reverb2Effect, Reverb2Program};
+pub(crate) use self::settings::{HallDiffusion, Reverb2Effect, Reverb2Program};
 pub(crate) use self::sound::*;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
@@ -65,12 +64,12 @@ pub(crate) static POSITION: Setting<WholeKind> = declared::bounded(
 )
 .defaulting_to(5)
 .short(text::MSG_POSITION_SHOWN);
-pub(crate) static DIFFUSION: Setting<WordListKind> = Setting::new(
+pub(crate) static DIFFUSION: Setting<ChoiceKind<HallDiffusion>> = Setting::new(
     constants::DIFFUSION,
     shared::MSG_DIFFUSION_LABEL,
-    WordListKind::named(text::MSG_DIFFUSION_NAMES),
+    ChoiceKind::named(text::MSG_DIFFUSION_NAMES),
 )
-.defaulting_to(constants::HIGH)
+.defaulting_to(HallDiffusion::High)
 .short(shared::MSG_DIFFUSION_SHOWN);
 pub(crate) static LOW_FACTOR: Setting<WholeKind> = declared::bounded(
     constants::LOW_FACTOR,

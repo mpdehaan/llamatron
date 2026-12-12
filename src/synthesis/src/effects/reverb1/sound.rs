@@ -5,15 +5,16 @@
 //! behind steep filters and ranging converters.
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet as _;
 
 use super::chorus::Reverb1Chorus;
 use super::converter::{to_sample, to_word};
 use super::filters::{Elliptic, EMPHASIS};
 use super::machine_settings::Reverb1Values;
 use super::programs::{Reverb1Structure, HALVES, PROGRAMS};
-use super::settings::Reverb1Effect;
+use super::settings::{Reverb1Effect, Reverb1Program};
 use super::tank::Reverb1Tank;
-use super::{constants, INNER_RATE, PROGRAM};
+use super::{INNER_RATE, PROGRAM};
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
 use crate::dsp::resample::{Resampler, StereoPair};
 use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
@@ -65,11 +66,8 @@ impl SideFilters {
 }
 
 /// The program a name stands for; the Chorus program is none of them.
-fn program_of(name: &str) -> Option<&'static Reverb1Structure> {
-    if name == constants::CHORUS {
-        return None;
-    }
-    PROGRAMS.iter().find(|program| program.name == name).or(PROGRAMS.first())
+fn program_of(chosen: Reverb1Program) -> Option<&'static Reverb1Structure> {
+    PROGRAMS.iter().find(|program| program.name == chosen.word())
 }
 
 impl Reverb1 {
@@ -151,6 +149,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::effects::reverb1::constants;
     use crate::effects::{REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     const TONE_HERTZ: f64 = 1_000.0;

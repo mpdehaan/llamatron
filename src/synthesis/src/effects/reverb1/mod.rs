@@ -17,13 +17,13 @@ pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_strings::synths;
 
-pub(crate) use self::settings::Reverb1Effect;
+pub(crate) use self::settings::{Reverb1Effect, Reverb1Program};
 pub(crate) use self::sound::*;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
@@ -39,10 +39,10 @@ const DEPTHS: (i64, i64) = (0, 71);
 const PRE_DELAYS: (i64, i64) = (0, 100);
 const DIFFUSIONS: (i64, i64) = (1, 63);
 
-pub(crate) static PROGRAM: Setting<WordListKind> = Setting::new(
+pub(crate) static PROGRAM: Setting<ChoiceKind<Reverb1Program>> = Setting::new(
     constants::PROGRAM,
     shared::MSG_PROGRAM_LABEL,
-    WordListKind::named(text::MSG_PROGRAM_NAMES),
+    ChoiceKind::named(text::MSG_PROGRAM_NAMES),
 )
 .short(shared::MSG_PROGRAM_SHOWN);
 pub(crate) static BASS: Setting<WholeKind> =

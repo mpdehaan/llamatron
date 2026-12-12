@@ -36,19 +36,19 @@ impl VactrolLight {
     pub const STRIKE: &'static str = "strike";
 }
 
-pub struct FilterSharing;
+pub(crate) struct FilterSharingWords;
 
-impl FilterSharing {
-    pub const PER_NOTE: &'static str = "per_note";
+impl FilterSharingWords {
+    pub(crate) const PER_NOTE: &'static str = "per_note";
     pub(crate) const SHARED: &'static str = "shared";
 }
 
-pub struct GlideShape;
+pub(crate) struct GlideShapeWords;
 
-impl GlideShape {
+impl GlideShapeWords {
     pub(crate) const FIXED_LOG: &'static str = "fixed_log";
-    pub const FIXED_LINEAR: &'static str = "fixed_linear";
-    pub const LINEAR: &'static str = "linear";
+    pub(crate) const FIXED_LINEAR: &'static str = "fixed_linear";
+    pub(crate) const LINEAR: &'static str = "linear";
 }
 
 pub(crate) struct MatrixDestination;

@@ -36,6 +36,20 @@ impl ClosedSet for Reverb2Program {
         &[constants::STEREO_ROOM, constants::ROOM, constants::PLATE, constants::DENSE_PLATE];
 }
 
+/// How much a hall's input diffusers smear its echoes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HallDiffusion {
+    Low,
+    Medium,
+    High,
+}
+
+impl ClosedSet for HallDiffusion {
+    const ALL: &'static [HallDiffusion] =
+        &[HallDiffusion::Low, HallDiffusion::Medium, HallDiffusion::High];
+    const WORDS: &'static [&'static str] = &[constants::LOW, constants::MEDIUM, constants::HIGH];
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Reverb2Effect {
     settings: Settings,

@@ -37,7 +37,7 @@ impl LfoModulator {
 
     /// Whether it runs free at audio rate, where it may follow the key.
     fn is_free_at_audio_rate(&self) -> bool {
-        self.is_free() && self.get(&SPEED) == speed::AUDIO_SPEED
+        self.is_free() && self.get(&SPEED) == speed::LfoSpeed::VeryHigh
     }
 
     /// Whether it follows the key, running at its ratio to the note in place of its Rate.
@@ -52,7 +52,7 @@ impl LfoModulator {
 
     /// The hertz it runs at free: its Rate across its Speed's span.
     pub(crate) fn hertz(&self) -> f64 {
-        speed::hertz(self.get(&SPEED), self.get(&RATE) as f64)
+        speed::hertz(self.get(&SPEED).word(), self.get(&RATE) as f64)
     }
 
     /// Its settings as its sound reads them.
@@ -120,7 +120,7 @@ mod tests {
         let mut lfo = LfoModulator::from_data(&part_of(spec::LFO, &[]));
         assert!(lfo.set(&KEY, Some(true)).is_ok());
         assert!(lfo.compiled().ratio.is_none(), "at a slow speed it keeps its Rate");
-        assert!(lfo.set(&SPEED, Some(speed::AUDIO_SPEED)).is_ok());
+        assert!(lfo.set(&SPEED, Some(speed::LfoSpeed::VeryHigh)).is_ok());
         assert!(lfo.compiled().ratio.is_some(), "at audio rate it runs at its ratio");
     }
 }

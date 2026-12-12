@@ -13,6 +13,7 @@
 use std::f64::consts::PI;
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet as _;
 
 use super::bucket_brigade::{BucketBrigade, Design};
 use super::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
@@ -121,8 +122,7 @@ pub(crate) struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
 fn feedback_tap(effect: &MultiTapEffect) -> usize {
-    let tap = effect.get(&FEEDBACK_FROM).parse::<usize>().unwrap_or(TAP_COUNT);
-    tap.clamp(1, TAP_COUNT) - 1
+    effect.get(&FEEDBACK_FROM).place()
 }
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any

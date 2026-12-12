@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
-use llamatron_synthesis::constants::file_format::{FilterSharing, SoundWords};
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS,
 };
@@ -29,7 +29,7 @@ use llamatron_synthesis::synth::oscillators::drum::DrumOscillators;
 use llamatron_synthesis::synth::oscillators::drum_voice::KNOBS;
 use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 use llamatron_synthesis::synth::sound::settings::{
-    DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDES, VOICES, VOLUME,
+    FilterSharing, DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDES, VOICES, VOLUME,
 };
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, oscillators};
@@ -84,7 +84,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         envelopes,
         memory: [EnvelopeMemory::default(); ENVELOPE_COUNT],
         own_filter: gates[FILTER_GATE].is_some()
-            || sound.get(&FILTER_SHARING) == FilterSharing::PER_NOTE,
+            || sound.get(&FILTER_SHARING) == FilterSharing::PerNote,
         reads_env2: env2_sweeps || matrix_reads_env2 || gates_read(ENV2_PLACE),
         env2_to_filter,
         env1_to_amp,

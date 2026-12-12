@@ -11,10 +11,10 @@ use llamatron_core::editing::described::HasSettings;
 use super::programs::{
     EarlyTap, Reverb2Structure, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
 };
-use super::settings::{Reverb2Effect, Reverb2Program};
+use super::settings::{HallDiffusion, Reverb2Effect, Reverb2Program};
 use super::{
-    constants, DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY,
-    HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
+    DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY, HIGH_FACTOR,
+    HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
 };
 use crate::dsp::delay_line::DelayLine;
 use crate::dsp::resample::{Resampler, StereoPair};
@@ -49,8 +49,10 @@ const PLATE_HIGH_HERTZ: f64 = 6_500.0;
 /// How much of the early reflections and of the tail are heard at the front and the back.
 const EARLY_FADE: f64 = 0.85;
 const LATE_FRONT: f64 = 0.2;
-const DIFFUSIONS: [(&str, f64); 3] =
-    [(constants::LOW, 0.3), (constants::MEDIUM, 0.5), (constants::HIGH, 0.68)];
+/// Each Diffusion's amount.
+const LOW_DIFFUSION: f64 = 0.3;
+const MEDIUM_DIFFUSION: f64 = 0.5;
+const HIGH_DIFFUSION: f64 = 0.68;
 /// The signs the lines are heard with on the left and the right.
 const LEFT_SIGNS: [f64; LINES] = [1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0];
 const RIGHT_SIGNS: [f64; LINES] = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0];
@@ -188,11 +190,12 @@ fn plate(program: &'static Reverb2Structure, decay_tenths: f64, pre_delay: f64) 
     }
 }
 
-fn diffusion_of(name: &str) -> f64 {
-    DIFFUSIONS
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map_or(ROOM_DIFFUSION, |(_, diffusion)| *diffusion)
+fn diffusion_of(diffusion: HallDiffusion) -> f64 {
+    match diffusion {
+        HallDiffusion::Low => LOW_DIFFUSION,
+        HallDiffusion::Medium => MEDIUM_DIFFUSION,
+        HallDiffusion::High => HIGH_DIFFUSION,
+    }
 }
 
 impl Reverb2 {
@@ -441,6 +444,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::effects::reverb2::constants;
     use crate::effects::{REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     /// A tone in the band whose decay is the one set.

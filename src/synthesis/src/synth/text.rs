@@ -8,13 +8,13 @@ use crate::constants::file_format;
 use crate::constants::spec::OSCILLATORS;
 
 pub(crate) static MSG_FILTER_SHARING_NAMES: &[(&str, &str)] = &[
-    (file_format::FilterSharing::PER_NOTE, "Per note"),
-    (file_format::FilterSharing::SHARED, "Shared"),
+    (file_format::FilterSharingWords::PER_NOTE, "Per note"),
+    (file_format::FilterSharingWords::SHARED, "Shared"),
 ];
-pub static MSG_GLIDE_SHAPE_NAMES: &[(&str, &str)] = &[
-    (file_format::GlideShape::FIXED_LOG, "fixed log"),
-    (file_format::GlideShape::FIXED_LINEAR, "fixed linear"),
-    (file_format::GlideShape::LINEAR, "linear"),
+pub(crate) static MSG_GLIDE_SHAPE_NAMES: &[(&str, &str)] = &[
+    (file_format::GlideShapeWords::FIXED_LOG, "fixed log"),
+    (file_format::GlideShapeWords::FIXED_LINEAR, "fixed linear"),
+    (file_format::GlideShapeWords::LINEAR, "linear"),
 ];
 pub static MSG_PART_NAMES: &[(&str, &str)] = &[
     (OSCILLATORS, "Osc"),

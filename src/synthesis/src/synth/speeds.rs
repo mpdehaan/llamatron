@@ -13,12 +13,27 @@ pub(crate) const SPEEDS: &[(&str, f64, f64)] = &[
     (spec::HIGH, 1.0, 100.0),
     (spec::VERY_HIGH, 20.0, 5000.0),
 ];
-/// The Speed a new LFO has, and the only one a Key ratio is offered at.
-pub(crate) const DEFAULT_SPEED: &str = spec::MEDIUM;
+/// An LFO's Speed: the span of rates its Rate sweeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LfoSpeed {
+    Low,
+    Medium,
+    High,
+    /// At audio rate, the only Speed a Key ratio is offered at.
+    VeryHigh,
+}
+
+impl ClosedSet for LfoSpeed {
+    const ALL: &'static [LfoSpeed] =
+        &[LfoSpeed::Low, LfoSpeed::Medium, LfoSpeed::High, LfoSpeed::VeryHigh];
+    const WORDS: &'static [&'static str] =
+        &[spec::LOW, spec::MEDIUM, spec::HIGH, part_values::VERY_HIGH];
+}
+
+/// The Speed a new LFO has.
+pub(crate) const DEFAULT_SPEED: LfoSpeed = LfoSpeed::Medium;
 /// The default Speed's lowest and highest rate in hertz, which a name the Speeds do not know takes too.
 const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
-/// The Speed at which an LFO runs at audio rate, as a modulator rather than a slow sweep.
-pub(crate) const AUDIO_SPEED: &str = part_values::VERY_HIGH;
 pub(crate) const MOST_PERCENT: f64 = 100.0;
 /// A new Rate, in percent across its Speed's span.
 pub(crate) const DEFAULT_RATE_PERCENT: i64 = 74;
@@ -78,6 +93,7 @@ pub fn hertz(speed: &str, percent: f64) -> f64 {
 }
 
 /// A ratio's multiple of the note's frequency, such as 1.5 for 3:2, or 1 for text that is not one.
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::characters;
 
 use crate::constants::characters::RATIO_SEPARATOR;

@@ -19,7 +19,7 @@ use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
-pub(crate) use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
+pub(crate) use self::settings::{DelayMode, FeedbackTap, MultiTapEffect, TapSettings, TimeChange};
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
@@ -54,7 +54,7 @@ pub(crate) const DELAY_DIVISIONS: [(&str, f64); 13] = [
     ("1/1", 4.0),
 ];
 /// The tap fed back from unless another is chosen, the last; and the shortest tap time in milliseconds.
-const LAST_TAP: &str = "4";
+const LAST_TAP: FeedbackTap = FeedbackTap::Fourth;
 const SHORTEST_TAP_MS: i64 = 1;
 /// Every tap starts switched on.
 const TAP_STARTS_ON: bool = true;
@@ -68,7 +68,7 @@ const ANALOG_TAP4_LEVEL: i64 = 35;
 const ANALOG_FEEDBACK_PERCENT: i64 = 40;
 const ANALOG_TONE_HERTZ: i64 = 3500;
 const ANALOG_LOW_CUT_HERTZ: i64 = 120;
-const ANALOG_FEEDBACK_FROM: &str = "3";
+const ANALOG_FEEDBACK_FROM: FeedbackTap = FeedbackTap::Third;
 
 pub(crate) static MODE: Setting<ChoiceKind<DelayMode>> = Setting::new(
     spec::MODE,
@@ -132,10 +132,10 @@ pub(crate) static TAPS: [TapSettings; TAP_COUNT] = [
     ),
 ];
 
-pub(crate) static FEEDBACK_FROM: Setting<WordListKind> = Setting::new(
+pub(crate) static FEEDBACK_FROM: Setting<ChoiceKind<FeedbackTap>> = Setting::new(
     constants::FEEDBACK_FROM,
     text::MSG_EFFECT_FEEDBACK_FROM_LABEL,
-    WordListKind::named(text::MSG_FEEDBACK_FROM_NAMES),
+    ChoiceKind::named(text::MSG_FEEDBACK_FROM_NAMES),
 )
 .defaulting_to(LAST_TAP)
 .short(text::MSG_EFFECT_FEEDBACK_FROM_SHOWN);

@@ -8,6 +8,7 @@
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
@@ -24,8 +25,8 @@ use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polyphony, Suitability};
+use llamatron_synthesis::synth::sound::settings::GlideShape;
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
-use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
 use llamatron_tests::sounds::{
     list, modded_only, moved, sent_spec, settings, shown_rows, source_word,
 };
@@ -514,7 +515,7 @@ fn unheard_glide_shapes() -> Vec<String> {
         ]);
         slid(&instrument(basic), PITCH, PITCH + a_fifth)
     };
-    let shapes: Vec<&str> = MSG_GLIDE_SHAPE_NAMES.iter().map(|(shape, _)| *shape).collect();
+    let shapes = GlideShape::WORDS;
     let heard: Vec<_> = shapes.iter().map(|shape| shaped(shape)).collect();
     let mut unwired = Vec::new();
     for (place, shape) in shapes.iter().enumerate() {
