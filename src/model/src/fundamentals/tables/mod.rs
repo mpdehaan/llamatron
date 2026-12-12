@@ -8,4 +8,4 @@
 pub mod scale_shapes;
 #[rustfmt::skip]
 pub mod chord_shapes;
-pub mod enums;
+pub(crate) mod enums;

@@ -11,7 +11,7 @@ use crate::dialogs::PromptDialog;
 use crate::prelude::*;
 
 /// A name to ask for: its title, the name the line starts on, the names it cannot be, and what takes the answer.
-pub struct NameQuestion {
+pub(crate) struct NameQuestion {
     title: String,
     initial: String,
     taken: Vec<String>,
@@ -25,7 +25,7 @@ type OnNameGiven = Box<dyn Fn(&mut App, &str)>;
 
 impl NameQuestion {
     /// Asks a new thing's name, starting on a free one.
-    pub fn naming(
+    pub(crate) fn naming(
         title: &str,
         suggested: &str,
         taken: Vec<String>,
@@ -42,7 +42,7 @@ impl NameQuestion {
     }
 
     /// Asks a thing's new name, starting on its own; the prompt is filled with the old name.
-    pub fn renaming(
+    pub(crate) fn renaming(
         prompt: &str,
         old: &str,
         taken: Vec<String>,
@@ -53,7 +53,7 @@ impl NameQuestion {
     }
 
     /// Asks a new name of an item of a section of the set, which renames it there and tells the pages.
-    pub fn renaming_item(
+    pub(crate) fn renaming_item(
         app: &App,
         section: &'static str,
         old: &str,
@@ -70,11 +70,11 @@ impl NameQuestion {
     }
 
     /// The most characters the name may have.
-    pub fn at_most(self, most: usize) -> NameQuestion {
+    pub(crate) fn at_most(self, most: usize) -> NameQuestion {
         NameQuestion { most, ..self }
     }
 
-    pub fn ask(self, app: &mut App) {
+    pub(crate) fn ask(self, app: &mut App) {
         let dialog = PromptDialog::new(&self.title, &self.initial).at_most(self.most);
         let dialog = dialog.then(move |app, typed| self.answer(app, typed.trim()));
         app.show_dialog(Box::new(dialog));

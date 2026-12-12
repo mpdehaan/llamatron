@@ -22,7 +22,7 @@ use llamatron_synthesis::dsp::{
     MOST_FRAMES,
 };
 
-pub const RUNAWAY: f32 = 16.0;
+pub(crate) const RUNAWAY: f32 = 16.0;
 const LOWEST_KEPT: f64 = 18.0;
 const HIGHEST_KEPT: f64 = 18000.0;
 const CEILING: f64 = 0.891;
@@ -45,7 +45,7 @@ const SECTIONS: usize = 3;
 const QUIETEST: f64 = 1e-12;
 
 /// Whether an instrument's chunk is a fault: a number not finite, or far louder than any patch makes.
-pub fn is_runaway(buffer: &[f32]) -> bool {
+pub(crate) fn is_runaway(buffer: &[f32]) -> bool {
     buffer.iter().any(|sample| !sample.is_finite() || sample.abs() > RUNAWAY)
 }
 
@@ -60,7 +60,7 @@ fn gain_of(decibels: f64) -> f64 {
 }
 
 /// The output's guard.
-pub struct OutputGuard {
+pub(crate) struct OutputGuard {
     sections: [Biquad; SECTIONS],
     gain: f64,
     loudness: f64,
@@ -72,13 +72,13 @@ pub struct OutputGuard {
     hard_for: usize,
     played: usize,
     rate: f64,
-    pub faults: u64,
+    pub(crate) faults: u64,
     ahead: Vec<f64>,
     work: Vec<f64>,
 }
 
 impl OutputGuard {
-    pub fn new(rate: f64) -> OutputGuard {
+    pub(crate) fn new(rate: f64) -> OutputGuard {
         let sections = [
             Biquad::high_pass(LOWEST_KEPT, BUTTERWORTH_FOUR_Q[0], rate),
             Biquad::high_pass(LOWEST_KEPT, BUTTERWORTH_FOUR_Q[1], rate),
@@ -102,12 +102,12 @@ impl OutputGuard {
         }
     }
 
-    pub fn is_muted(&self) -> bool {
+    pub(crate) fn is_muted(&self) -> bool {
         self.muted
     }
 
     /// Clear the latch, as the tracker's silence does: the output fades back in.
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         if self.muted {
             self.muted = false;
             self.unmuting = 0.0;
@@ -117,7 +117,7 @@ impl OutputGuard {
     }
 
     /// Count a fault; enough of them close together latch the output silent.
-    pub fn fault(&mut self) {
+    pub(crate) fn fault(&mut self) {
         self.faults += 1;
         let now = self.played as f64 / self.rate;
         self.fault_times[self.fault_count % FAULTS_TO_LATCH] = now;
@@ -128,7 +128,7 @@ impl OutputGuard {
     }
 
     /// Make a chunk of the mix safe, in place.
-    pub fn guard(&mut self, mix: &mut [f32]) {
+    pub(crate) fn guard(&mut self, mix: &mut [f32]) {
         let count = mix.len().min(MOST_FRAMES);
         self.played += count;
         if mix.iter().any(|sample| !sample.is_finite()) {

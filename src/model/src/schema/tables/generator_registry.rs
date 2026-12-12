@@ -25,7 +25,7 @@ pub struct GeneratorEntry {
     /// The word an undo's message names one of the kind by.
     pub changed_word: &'static str,
     /// Its settings in its file's order and where its page places them.
-    pub layout: fn() -> ObjectLayout<GeneratorSettings>,
+    pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings>,
 }
 
 pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[

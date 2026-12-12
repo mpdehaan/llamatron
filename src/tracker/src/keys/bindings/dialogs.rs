@@ -8,132 +8,125 @@
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-pub mod MessageDialog {
+pub(crate) mod MessageDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static CLOSE: Binding =
+    pub(crate) static CLOSE: Binding =
         Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER, LegendWord::CLOSE);
-    pub static CLASS: KeyClass =
+    pub(crate) static CLASS: KeyClass =
         KeyClass { name: "MessageDialog", keys: &[&CLOSE], help_only: &[] };
 }
 
-pub mod ConfirmDialog {
-    pub use crate::keys::bindings::ButtonRow::{ANSWER, SELECT};
+pub(crate) mod ConfirmDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::{ANSWER, SELECT};
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, LegendWord::NO);
-    pub static CLASS: KeyClass =
+    pub(crate) static NO: Binding = Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, LegendWord::NO);
+    pub(crate) static CLASS: KeyClass =
         KeyClass { name: "ConfirmDialog", keys: &[&NO, &SELECT, &ANSWER], help_only: &[] };
 }
 
-pub mod QuitDialog {
-    pub use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
-    pub use crate::keys::bindings::Dialog::CANCEL;
+pub(crate) mod QuitDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static QUIT: Binding =
+    pub(crate) static QUIT: Binding =
         Binding::one(keys::Q, KeyName::Q, legends::MSG_QUIT_WITHOUT_SAVING_WHAT);
-    pub static SAVE: Binding = Binding::one(keys::S, KeyName::S, legends::MSG_SAVE_THEN_QUIT_WHAT);
-    pub use crate::keys::bindings::ButtonRow::SELECT;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static SAVE: Binding =
+        Binding::one(keys::S, KeyName::S, legends::MSG_SAVE_THEN_QUIT_WHAT);
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "QuitDialog",
         keys: &[&CANCEL, &SELECT, &PRESS, &QUIT, &SAVE],
         help_only: &[&CANCEL, &QUIT, &SAVE],
     };
 }
 
-pub mod CorrectionsDialog {
-    pub use crate::keys::bindings::ConfirmDialog::{ANSWER, NO, SELECT};
-}
-
-pub mod ImportedDialog {
+pub(crate) mod ImportedDialog {
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::MessageDialog::CLOSE;
-    pub static CLASS: KeyClass =
+    pub(crate) use crate::keys::bindings::MessageDialog::CLOSE;
+    pub(crate) static CLASS: KeyClass =
         KeyClass { name: "ImportedDialog", keys: &[&CLOSE], help_only: &[] };
 }
 
-pub mod ImportDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS};
+pub(crate) mod ImportDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::Shared::{
+        LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS,
+    };
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::RENAME);
-    pub use crate::keys::bindings::Picker::MOVE as SELECT;
-    pub use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static RENAME: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::RENAME);
+    pub(crate) use crate::keys::bindings::Picker::MOVE as SELECT;
+    pub(crate) use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ImportDialog",
         keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &CLEAR, &RENAME, &PRESS],
         help_only: &[],
     };
 }
 
-pub mod NewPatternDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE};
+pub(crate) mod NewPatternDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
-    pub use crate::keys::bindings::Picker::MOVE as SELECT;
-    pub use crate::keys::bindings::Shared::PRESS;
-    pub use crate::keys::bindings::ValueField::CLEAR;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
+    pub(crate) use crate::keys::bindings::Picker::MOVE as SELECT;
+    pub(crate) use crate::keys::bindings::Shared::PRESS;
+    pub(crate) use crate::keys::bindings::ValueField::CLEAR;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "NewPatternDialog",
         keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &CLEAR, &OK, &PRESS],
         help_only: &[],
     };
 }
 
-pub mod PromptDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
-    pub use crate::keys::bindings::Dialog::CANCEL;
+pub(crate) mod PromptDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT as MOVE;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::PickMany::DONE;
-    pub use crate::keys::bindings::Picker::ERASE;
-    pub static CLASS: KeyClass =
+    pub(crate) use crate::keys::bindings::PickMany::DONE;
+    pub(crate) use crate::keys::bindings::Picker::ERASE;
+    pub(crate) static CLASS: KeyClass =
         KeyClass { name: "PromptDialog", keys: &[&CANCEL, &MOVE, &DONE, &ERASE], help_only: &[] };
 }
 
-pub mod ChoiceDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
+pub(crate) mod ChoiceDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::Picker::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Picker::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ChoiceDialog",
         keys: &[&CANCEL, &MOVE, &CHOOSE, &SEARCH, &ERASE, &COMPLETE],
         help_only: &[],
     };
 }
 
-pub mod PdfExportPage {
-    pub use crate::keys::bindings::GridPicker::MOVE;
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::Picker::CHOOSE as PICK;
-    pub use crate::keys::bindings::ValueField::{LESS, MORE};
-}
-
-pub mod ExportDialog {
-    pub use crate::keys::bindings::ChoiceDialog::CHOOSE;
-    pub use crate::keys::bindings::Dialog::CANCEL;
+pub(crate) mod ExportDialog {
+    pub(crate) use crate::keys::bindings::ChoiceDialog::CHOOSE;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
-    pub static CLOSE_FLYOUT: Binding =
+    pub(crate) static CLOSE_FLYOUT: Binding =
         Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, LegendWord::BACK);
-    pub use crate::keys::bindings::ChoiceDialog::{COMPLETE, ERASE};
-    pub static EXPORT: Binding =
+    pub(crate) use crate::keys::bindings::ChoiceDialog::{COMPLETE, ERASE};
+    pub(crate) static EXPORT: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EXPORT_WHAT);
-    pub use crate::keys::bindings::ChoiceDialog::{MOVE, SEARCH};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::ChoiceDialog::{MOVE, SEARCH};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ExportDialog",
         keys: &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &CHOOSE, &EXPORT, &SEARCH, &ERASE, &COMPLETE],
         help_only: &[],
     };
 }
 
-pub mod GroupedChoiceDialog {
-    pub use crate::keys::bindings::ChoiceDialog::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::TreeView::{CLOSE, OPEN, SECTION};
+pub(crate) mod GroupedChoiceDialog {
+    pub(crate) use crate::keys::bindings::ChoiceDialog::{CHOOSE, COMPLETE, ERASE, MOVE, SEARCH};
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::TreeView::{CLOSE, OPEN, SECTION};
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static START_SEARCH: Binding =
+    pub(crate) static START_SEARCH: Binding =
         Binding::many(keys::SEARCH_STARTS, KeyName::SEARCH_CHARACTERS, LegendWord::SEARCH);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "GroupedChoiceDialog",
         keys: &[
             &CANCEL,
@@ -151,18 +144,18 @@ pub mod GroupedChoiceDialog {
     };
 }
 
-pub mod SoundDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::GridPicker::MOVE as MOVE_IN_FLYOUT;
-    pub use crate::keys::bindings::ListPage::SEARCH;
-    pub use crate::keys::bindings::Picker::{
+pub(crate) mod SoundDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::GridPicker::MOVE as MOVE_IN_FLYOUT;
+    pub(crate) use crate::keys::bindings::ListPage::SEARCH;
+    pub(crate) use crate::keys::bindings::Picker::{
         CHOOSE, CHOOSE as TAKE_NOTE, COMPLETE, ERASE, MOVE, SEARCH as TYPE,
     };
-    pub use crate::keys::bindings::Shared::{CLOSE, LISTEN, OPEN as FIND, STOP_LISTENING};
-    pub use crate::keys::bindings::TreeView::OPEN;
-    pub use crate::keys::bindings::ValueField::{LESS as NOTE_LESS, MORE as NOTE_MORE};
+    pub(crate) use crate::keys::bindings::Shared::{CLOSE, LISTEN, OPEN as FIND, STOP_LISTENING};
+    pub(crate) use crate::keys::bindings::TreeView::OPEN;
+    pub(crate) use crate::keys::bindings::ValueField::{LESS as NOTE_LESS, MORE as NOTE_MORE};
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static TYPE_NOTE: Binding = Binding::many(
+    pub(crate) static TYPE_NOTE: Binding = Binding::many(
         &[
             keys::A,
             keys::B,
@@ -186,7 +179,7 @@ pub mod SoundDialog {
         KeyName::NOTE_LETTERS,
         legends::MSG_TYPE_NOTE_WHAT,
     );
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "SoundDialog",
         keys: &[
             &CANCEL,
@@ -211,41 +204,41 @@ pub mod SoundDialog {
     };
 }
 
-pub mod PickManyDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
+pub(crate) mod PickManyDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::PickMany::{DONE, FLIP, MOVE};
-    pub static CLASS: KeyClass =
+    pub(crate) use crate::keys::bindings::PickMany::{DONE, FLIP, MOVE};
+    pub(crate) static CLASS: KeyClass =
         KeyClass { name: "PickManyDialog", keys: &[&CANCEL, &MOVE, &FLIP, &DONE], help_only: &[] };
 }
 
-pub mod KeyswitchMapDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as ALONG_BUTTONS;
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::Picker::MOVE;
-    pub use crate::keys::bindings::Shared::CLOSE as CLOSE_PICKER;
-    pub use crate::keys::bindings::ValueField::CLEAR;
+pub(crate) mod KeyswitchMapDialog {
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT as ALONG_BUTTONS;
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::Picker::MOVE;
+    pub(crate) use crate::keys::bindings::Shared::CLOSE as CLOSE_PICKER;
+    pub(crate) use crate::keys::bindings::ValueField::CLEAR;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static NOTE: Binding =
+    pub(crate) static NOTE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_PLACE_NOTE_WHAT);
-    pub static PICK_NOTE: Binding = Binding::many(
+    pub(crate) static PICK_NOTE: Binding = Binding::many(
         &[keys::LEFT, keys::RIGHT],
         KeyName::LEFT_RIGHT,
         legends::MSG_PLACE_NOTE_WHAT,
     );
-    pub static PICK_OCTAVE: Binding = Binding::many(
+    pub(crate) static PICK_OCTAVE: Binding = Binding::many(
         &[keys::UP, keys::DOWN],
         KeyName::UP_DOWN,
         legends::MSG_KEYSWITCH_OCTAVE_WHAT,
     );
-    pub use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
-    pub use crate::keys::bindings::ListPage::RENAME;
-    pub use crate::keys::bindings::Picker::CHOOSE as TAKE_NOTE;
-    pub static TO_NAME: Binding =
+    pub(crate) use crate::keys::bindings::ButtonRow::ANSWER as PRESS;
+    pub(crate) use crate::keys::bindings::ListPage::RENAME;
+    pub(crate) use crate::keys::bindings::Picker::CHOOSE as TAKE_NOTE;
+    pub(crate) static TO_NAME: Binding =
         Binding::one(keys::LEFT, KeyName::TO_THE_LEFT, legends::MSG_KEYSWITCH_NAME_WHAT);
-    pub static TO_NOTE: Binding =
+    pub(crate) static TO_NOTE: Binding =
         Binding::one(keys::RIGHT, KeyName::TO_THE_RIGHT, legends::MSG_PLACE_NOTE_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "KeyswitchMapDialog",
         keys: &[
             &CANCEL,
@@ -266,20 +259,11 @@ pub mod KeyswitchMapDialog {
     };
 }
 
-pub mod RowDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as MOVE;
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::PickMany::DONE;
-    pub use crate::keys::bindings::Shared::{
-        INSERT_CELL, LESS_OR_DOWN as LESS, MORE_OR_UP as MORE, REMOVE_CELL,
-    };
-}
-
-pub mod KeyswitchDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::PickManyDialog::{DONE, FLIP, MOVE};
+pub(crate) mod KeyswitchDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::PickManyDialog::{DONE, FLIP, MOVE};
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static TOGGLE_SLOT: Binding = Binding::many(
+    pub(crate) static TOGGLE_SLOT: Binding = Binding::many(
         &[
             keys::DIGIT_0,
             keys::DIGIT_1,
@@ -295,54 +279,56 @@ pub mod KeyswitchDialog {
         KeyName::DIGITS,
         LegendWord::TOGGLE,
     );
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "KeyswitchDialog",
         keys: &[&CANCEL, &MOVE, &FLIP, &TOGGLE_SLOT, &DONE],
         help_only: &[],
     };
 }
 
-pub mod ChordDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::GridPicker::MOVE;
-    pub use crate::keys::bindings::PickMany::FLIP;
-    pub use crate::keys::bindings::Picker::CHOOSE;
-    pub use crate::keys::bindings::Shared::CLOSE as CLOSE_FLYOUT;
+pub(crate) mod ChordDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::GridPicker::MOVE;
+    pub(crate) use crate::keys::bindings::PickMany::FLIP;
+    pub(crate) use crate::keys::bindings::Picker::CHOOSE;
+    pub(crate) use crate::keys::bindings::Shared::CLOSE as CLOSE_FLYOUT;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static NEXT_LIST: Binding =
+    pub(crate) static NEXT_LIST: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_NEXT_LIST_WHAT);
-    pub use crate::keys::bindings::TreeView::OPEN;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::TreeView::OPEN;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ChordDialog",
         keys: &[&CANCEL, &CLOSE_FLYOUT, &MOVE, &NEXT_LIST, &FLIP, &OPEN, &CHOOSE],
         help_only: &[],
     };
 }
 
-pub mod GridChoiceDialog {
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::GridPicker::{CHOOSE, MOVE, OTHER_PAGE};
+pub(crate) mod GridChoiceDialog {
+    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
+    pub(crate) use crate::keys::bindings::GridPicker::{CHOOSE, MOVE, OTHER_PAGE};
     use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "GridChoiceDialog",
         keys: &[&CANCEL, &MOVE, &CHOOSE, &OTHER_PAGE],
         help_only: &[],
     };
 }
 
-pub mod HelpDialog {
+pub(crate) mod HelpDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static CLOSE: Binding = Binding::many(
+    pub(crate) static CLOSE: Binding = Binding::many(
         &[keys::ENTER, keys::ESCAPE, keys::F1],
         KeyName::ENTER_ESCAPE,
         LegendWord::CLOSE,
     );
-    pub static CLASS: KeyClass = KeyClass { name: "HelpDialog", keys: &[&CLOSE], help_only: &[] };
+    pub(crate) static CLASS: KeyClass =
+        KeyClass { name: "HelpDialog", keys: &[&CLOSE], help_only: &[] };
 }
 
-pub mod AboutDialog {
+pub(crate) mod AboutDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
-    pub static CLOSE: Binding =
+    pub(crate) static CLOSE: Binding =
         Binding::many(&[keys::ENTER, keys::ESCAPE], KeyName::ENTER_ESCAPE, LegendWord::CLOSE);
-    pub static CLASS: KeyClass = KeyClass { name: "AboutDialog", keys: &[&CLOSE], help_only: &[] };
+    pub(crate) static CLASS: KeyClass =
+        KeyClass { name: "AboutDialog", keys: &[&CLOSE], help_only: &[] };
 }

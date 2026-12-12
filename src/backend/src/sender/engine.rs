@@ -27,7 +27,7 @@ use crate::constants::wire::NO_VELOCITY;
 use crate::sender::outputs::PortOutput;
 
 const SILENCING_CONTROLS: [u8; 2] = [ALL_NOTES_OFF, ALL_SOUND_OFF];
-pub const HORIZON_SECONDS: f64 = 0.1;
+pub(crate) const HORIZON_SECONDS: f64 = 0.1;
 const GUARD_SECONDS: f64 = 0.001;
 /// Note offs and program changes go before note ons at one instant, so that a repeated pitch is never cut by the off of the
 /// note before it.
@@ -41,14 +41,14 @@ const PROGRAM_CHANGE_BYTES: usize = 2;
 /// An event's bytes as they are sent: held in place, with how many of them count, so that sending an event asks the
 /// heap for nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct EventBytes {
+pub(crate) struct EventBytes {
     bytes: [u8; MOST_BYTES],
     count: usize,
 }
 
 impl EventBytes {
     /// The bytes that count, in the order they are sent.
-    pub fn as_slice(&self) -> &[u8] {
+    pub(crate) fn as_slice(&self) -> &[u8] {
         &self.bytes[..self.count]
     }
 }
@@ -67,7 +67,7 @@ pub struct TimedEvent {
 
 impl TimedEvent {
     /// The event's bytes: two for a program change, which has no value, three for the rest.
-    pub fn data(&self) -> EventBytes {
+    pub(crate) fn data(&self) -> EventBytes {
         let count = if self.kind == PROGRAM_CHANGE { PROGRAM_CHANGE_BYTES } else { MOST_BYTES };
         EventBytes { bytes: [self.kind | self.channel, self.number, self.value], count }
     }
@@ -139,7 +139,7 @@ pub struct SenderLoop {
 
 impl SenderLoop {
     /// An engine sending through its outputs, scheduled or immediate.
-    pub fn new(outputs: Vec<PortOutput>, scheduled: bool) -> SenderLoop {
+    pub(crate) fn new(outputs: Vec<PortOutput>, scheduled: bool) -> SenderLoop {
         SenderLoop {
             outputs,
             scheduled,
@@ -154,21 +154,21 @@ impl SenderLoop {
     }
 
     /// Take a reading of the clock as the timeline's zero.
-    pub fn start(&mut self, at: f64) {
+    pub(crate) fn start(&mut self, at: f64) {
         self.started = Some(at);
     }
 
-    pub fn is_started(&self) -> bool {
+    pub(crate) fn is_started(&self) -> bool {
         self.started.is_some()
     }
 
     /// How many seconds the timeline has run.
-    pub fn elapsed(&self) -> f64 {
+    pub(crate) fn elapsed(&self) -> f64 {
         clock::now() - self.started.unwrap_or_else(clock::now)
     }
 
     /// Queue events, in any order, to be sent at their seconds.
-    pub fn add(&mut self, events: Vec<TimedEvent>) {
+    pub(crate) fn add(&mut self, events: Vec<TimedEvent>) {
         for event in events {
             self.count += 1;
             self.pending.push(QueuedEvent { order: event.order(), count: self.count, event });
@@ -180,7 +180,7 @@ impl SenderLoop {
     }
 
     /// When the loop next has something to do: the next event's moment, or the horizon before it when scheduled.
-    pub fn next_action(&self) -> Option<f64> {
+    pub(crate) fn next_action(&self) -> Option<f64> {
         let due = self.next_due()?;
         if self.scheduled {
             return Some(due - HORIZON_SECONDS);
@@ -189,12 +189,12 @@ impl SenderLoop {
     }
 
     /// Whether the loop spins up to the next action, for an event sent the moment it is due.
-    pub fn spins(&self) -> bool {
+    pub(crate) fn spins(&self) -> bool {
         !self.scheduled
     }
 
     /// Send, or hand, every event whose time has come.
-    pub fn send_due(&mut self) {
+    pub(crate) fn send_due(&mut self) {
         let now = self.elapsed();
         if !self.scheduled {
             self.send_until(now);
@@ -216,7 +216,7 @@ impl SenderLoop {
     }
 
     /// Forget a tag's queued events from a time on, leaving what sounds alone.
-    pub fn forget(&mut self, tag: u32, after: f64) {
+    pub(crate) fn forget(&mut self, tag: u32, after: f64) {
         self.pending
             .retain(|pending| !(pending.event.tag == tag && pending.event.seconds >= after));
         if self.scheduled {
@@ -225,7 +225,7 @@ impl SenderLoop {
     }
 
     /// Forget a tag's events and silence its sounding notes.
-    pub fn stop_tag(&mut self, tag: u32) {
+    pub(crate) fn stop_tag(&mut self, tag: u32) {
         if self.scheduled {
             self.take_back(|event| event.tag == tag);
         }
@@ -242,7 +242,7 @@ impl SenderLoop {
     }
 
     /// Forget everything, silence every sounding note, and send all notes off and all sound off on every channel used.
-    pub fn stop_all(&mut self) {
+    pub(crate) fn stop_all(&mut self) {
         if self.scheduled {
             let now = self.elapsed();
             self.let_go_before(now);
@@ -269,7 +269,7 @@ impl SenderLoop {
     }
 
     /// A note off for every note, then all notes off and all sound off, on each (port, channel): the emergency stop.
-    pub fn silence(&mut self, channels: &[(usize, u8)]) {
+    pub(crate) fn silence(&mut self, channels: &[(usize, u8)]) {
         for (port, channel) in channels {
             if *port >= self.outputs.len() {
                 continue;
@@ -300,7 +300,7 @@ impl SenderLoop {
     }
 
     /// Stop everything and close the outputs.
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.stop_all();
         for output in self.outputs.iter_mut() {
             output.close();
@@ -308,7 +308,7 @@ impl SenderLoop {
     }
 
     /// What each recording output was given, in the order of the ports: every (seconds, bytes).
-    pub fn recordings(&self) -> Vec<Vec<(f64, Vec<u8>)>> {
+    pub(crate) fn recordings(&self) -> Vec<Vec<(f64, Vec<u8>)>> {
         self.outputs.iter().map(PortOutput::recorded).collect()
     }
 

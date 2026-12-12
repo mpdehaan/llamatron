@@ -27,19 +27,19 @@ use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 #[derive(Clone)]
-pub enum GeneratorRef {
+pub(crate) enum GeneratorRef {
     Named { section: &'static str, name: String },
     BuiltIn { holder: GeneratorOwner, kind: &'static str, opener_crumbs: Vec<String> },
 }
 
 impl GeneratorRef {
-    pub fn is_built_in(&self) -> bool {
+    pub(crate) fn is_built_in(&self) -> bool {
         matches!(self, GeneratorRef::BuiltIn { .. })
     }
 
     /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
     /// that is not there yet reads as its kind's settings with nothing written.
-    pub fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
+    pub(crate) fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
         match self {
             GeneratorRef::Named { section, name } => {
                 document.setlist().generator(section, name).cloned()
@@ -51,7 +51,7 @@ impl GeneratorRef {
     }
 
     /// Changes the generator's settings through their own setters, as one step of the set's history.
-    pub fn change(
+    pub(crate) fn change(
         &self,
         app: &mut App,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
@@ -70,7 +70,7 @@ impl GeneratorRef {
         }
     }
 
-    pub fn follow_renames(&mut self, renames: &Renames) {
+    pub(crate) fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorRef::Named { section, name } => {
                 follow_name(name, section, renames);
@@ -79,7 +79,7 @@ impl GeneratorRef {
         }
     }
 
-    pub fn crumbs(&self, editor: &str) -> Vec<String> {
+    pub(crate) fn crumbs(&self, editor: &str) -> Vec<String> {
         let mut crumbs = match self {
             GeneratorRef::Named { name, .. } => {
                 vec![labels::Crumb::GENERATORS.to_string(), item_crumb(name.as_str())]
@@ -90,7 +90,7 @@ impl GeneratorRef {
         crumbs
     }
 
-    pub fn caption(&self, app: &App, what: &str) -> String {
+    pub(crate) fn caption(&self, app: &App, what: &str) -> String {
         let what = what.to_uppercase();
         match self {
             GeneratorRef::Named { name, .. } => editing_caption(&what, name.as_str()),
@@ -152,13 +152,13 @@ impl SettingsTarget for GeneratorRef {
 
 impl GeneratorRef {
     /// Whether the generator plays: as it is written, else a built-in generator off and a generator of the set on.
-    pub fn is_enabled(&self, document: &Document) -> bool {
+    pub(crate) fn is_enabled(&self, document: &Document) -> bool {
         let written = self.settings(document).and_then(|settings| settings.own(&ENABLED));
         written.unwrap_or(!self.is_built_in())
     }
 
     /// The field that switches the generator on and off.
-    pub fn enabled_field(&self, app: &App) -> Field {
+    pub(crate) fn enabled_field(&self, app: &App) -> Field {
         let on = self.is_enabled(&app.document);
         let generator_ref = self.clone();
         Field::toggle(labels::MSG_ENABLED_LABEL, on)
@@ -193,7 +193,7 @@ impl GeneratorRef {
     /// The tab of a generator, as its layout places the settings it shows, a table setting drawn as its table's rows and
     /// a column left with none left out, its Enabled at its top, standing in for the tab's mark, above the settings drawn
     /// there; None for no kind.
-    pub fn declared_tab(&self, app: &App) -> Option<FieldTab> {
+    pub(crate) fn declared_tab(&self, app: &App) -> Option<FieldTab> {
         let (top, placed) = self.shown_tab(&self.settings(&app.document)?)?;
         let context = TargetContext { app, target: self };
         let placed_ids: Vec<Vec<SettingId>> =
@@ -226,7 +226,7 @@ impl GeneratorRef {
     /// or on a page of sections each headed column under its heading, marked where one of its settings is set, an
     /// unheaded column between headings going on under the heading before it, and an unheaded column before the first
     /// heading or after the last above them all, always shown; None for no kind.
-    pub fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
+    pub(crate) fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
         let settings = self.settings(&app.document)?;
         let layout = settings.layout()?;
         let tab = self.declared_tab(app)?;

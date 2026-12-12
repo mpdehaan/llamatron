@@ -20,14 +20,14 @@ const SQUARE_SHAPER_GAIN: f64 = 69.8232412342666;
 const SQUARE_SHAPER_OFFSET: f64 = 4.37;
 const SQUARE_LEVEL: f64 = 0.5;
 /// The high-pass coupling the oscillator into the filter.
-pub const COUPLING_HIGHPASS_HZ: f64 = 44.486;
+pub(crate) const COUPLING_HIGHPASS_HZ: f64 = 44.486;
 
 /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSquare303`, the 303 square
 /// table.
 /// After Open303 by Robin Schmidt (Copyright (c) 2009, www.rs-met.com), MIT license: its `fillWithSaw303`, the 303 saw
 /// table.
 /// One cycle of the saw as Open303 draws it: rising from 0 to 1 over the first half, then from -1 to 0.
-pub fn saw_cycle(length: usize) -> Vec<f64> {
+pub(crate) fn saw_cycle(length: usize) -> Vec<f64> {
     let half = length / 2;
     (0..length)
         .map(|place| {
@@ -41,7 +41,7 @@ pub fn saw_cycle(length: usize) -> Vec<f64> {
 }
 
 /// One cycle of the square, from one cycle of a rising saw of a length.
-pub fn square_cycle(length: usize) -> Vec<f64> {
+pub(crate) fn square_cycle(length: usize) -> Vec<f64> {
     let half = length / 2;
     (0..length)
         .map(|place| {
@@ -59,7 +59,7 @@ pub fn square_cycle(length: usize) -> Vec<f64> {
 
 /// Oh3's oscillator from its settings: Open303's saw or its shaped square, as band-limited tables, and its tuning in half
 /// steps.
-pub fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &Oh3Oscillators, rate: f64) -> CompiledOscillators {
     let cycle = match settings.get(&ACID_WAVE) {
         AcidWave::Saw => saw_cycle(TABLE_SIZE),
         AcidWave::Square => square_cycle(TABLE_SIZE),

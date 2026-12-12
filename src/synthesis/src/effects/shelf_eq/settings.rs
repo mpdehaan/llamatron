@@ -18,10 +18,10 @@ use crate::registry::part_heading;
 /// One shelf's keys: where it starts, in hertz, how far it lifts or cuts, in half decibels, and its slope, in decibels
 /// an octave.
 #[derive(Clone, Copy)]
-pub struct ShelfBand {
-    pub frequency: &'static SettingDeclaration<ListedNumber>,
-    pub gain: &'static SettingDeclaration<WholeKind>,
-    pub slope: &'static SettingDeclaration<ListedNumber>,
+pub(crate) struct ShelfBand {
+    pub(crate) frequency: &'static SettingDeclaration<ListedNumber>,
+    pub(crate) gain: &'static SettingDeclaration<WholeKind>,
+    pub(crate) slope: &'static SettingDeclaration<ListedNumber>,
 }
 
 impl ShelfBand {
@@ -36,7 +36,7 @@ impl ShelfBand {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ShelfEqEffect {
+pub(crate) struct ShelfEqEffect {
     settings: Settings,
 }
 

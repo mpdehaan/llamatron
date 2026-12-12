@@ -18,7 +18,7 @@ use crate::synth::oscillators::{
 };
 
 /// The handheld chip's oscillator from its settings.
-pub fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &PocketOscillators, rate: f64) -> CompiledOscillators {
     let (tables, noise) = match settings.get(&CHIP_VOICE) {
         ChipChannel::Pulse => (Some(tables::duty_tables(settings.get(&DUTY).share(), rate)), None),
         ChipChannel::Wave => {

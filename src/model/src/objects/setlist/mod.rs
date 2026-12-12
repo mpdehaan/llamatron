@@ -8,7 +8,7 @@
 
 mod generator_order;
 mod list_actions;
-pub mod settings;
+pub(crate) mod settings;
 #[cfg(test)]
 mod tests;
 pub mod uses;
@@ -78,9 +78,9 @@ impl Item {
 
 /// A section: its name, and its items by name in order, or None where the file leaves it out.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NamedItems {
-    pub section: &'static str,
-    pub items: Option<Vec<(String, Item)>>,
+pub(crate) struct NamedItems {
+    pub(crate) section: &'static str,
+    pub(crate) items: Option<Vec<(String, Item)>>,
 }
 
 impl NamedItems {
@@ -107,19 +107,19 @@ pub struct SongFileError {
 
 impl SongFileError {
     /// A value refused at a place in the file.
-    pub fn at(place: &str, problem: RefusalWithNearest) -> SongFileError {
+    pub(crate) fn at(place: &str, problem: RefusalWithNearest) -> SongFileError {
         let problem = problem.refusal.into_message();
         let fields = [(problem_keys::WHERE, place.into()), (problem_keys::PROBLEM, problem.into())];
         SongFileError { message: named(errors::ERR_AT, &fields) }
     }
 
-    pub fn plain(message: String) -> SongFileError {
+    pub(crate) fn plain(message: String) -> SongFileError {
         SongFileError { message }
     }
 }
 
 /// The set's sections, in the order a file writes them.
-pub fn setlist_sections() -> Vec<&'static str> {
+pub(crate) fn setlist_sections() -> Vec<&'static str> {
     let mut sections = vec![SetSectionWords::SCALES, SetSectionWords::PATTERNS];
     sections.extend(GENERATOR_REGISTRY.iter().map(|entry| entry.section));
     sections.extend([SetSectionWords::CHAINS, SetSectionWords::GROOVES, SetSectionWords::SONGS]);
@@ -354,7 +354,7 @@ impl Setlist {
         }
     }
 
-    pub fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
+    pub(crate) fn item_mut(&mut self, section: &str, name: &str) -> Option<&mut Item> {
         let held = self.sections.iter_mut().find(|held| held.section == section)?;
         held.items.as_mut()?.iter_mut().find(|(found, _)| found == name).map(|(_, item)| item)
     }
@@ -704,7 +704,10 @@ impl Setlist {
 
     /// Stores the visualizers to leave out, each a visualizer's word, in the visualizers' own order; the setting left
     /// out where they name none.
-    pub fn set_hidden_visualizers(&mut self, names: Option<Vec<String>>) -> Result<(), Refusal> {
+    pub(crate) fn set_hidden_visualizers(
+        &mut self,
+        names: Option<Vec<String>>,
+    ) -> Result<(), Refusal> {
         let names = names.unwrap_or_default();
         let kept: Vec<String> = Visualizer::ALL
             .iter()

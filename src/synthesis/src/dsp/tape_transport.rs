@@ -10,7 +10,7 @@ use crate::dsp::resample::StereoPair;
 use crate::dsp::{Biquad, Random};
 
 /// How many times a second each part turns.
-pub struct TransportRates {
+pub(crate) struct TransportRates {
     reel: f64,
     roller: f64,
     capstan: f64,
@@ -19,13 +19,13 @@ pub struct TransportRates {
     belt_share: f64,
 }
 
-pub static STUDIO_REEL: TransportRates =
+pub(crate) static STUDIO_REEL: TransportRates =
     TransportRates { reel: 0.67, roller: 2.43, capstan: 4.85, belt: 1.0, belt_share: 0.0 };
-pub static HOME_REEL: TransportRates =
+pub(crate) static HOME_REEL: TransportRates =
     TransportRates { reel: 0.6, roller: 2.0, capstan: 7.6, belt: 1.0, belt_share: 0.0 };
-pub static CASSETTE: TransportRates =
+pub(crate) static CASSETTE: TransportRates =
     TransportRates { reel: 0.5, roller: 1.5, capstan: 6.3, belt: 0.9, belt_share: 0.1 };
-pub static PORTABLE: TransportRates =
+pub(crate) static PORTABLE: TransportRates =
     TransportRates { reel: 0.45, roller: 1.9, capstan: 7.6, belt: 1.1, belt_share: 0.4 };
 
 /// The most the pitch moves, as a share of it.
@@ -136,37 +136,37 @@ struct StickSlip {
 
 /// How much of each kind of movement there is, from 0 to 1.
 #[derive(Clone, Copy, Default)]
-pub struct MotionAmounts {
-    pub wow: f64,
-    pub flutter: f64,
-    pub uneven: f64,
-    pub drift: f64,
-    pub scrape: f64,
-    pub catches: f64,
+pub(crate) struct MotionAmounts {
+    pub(crate) wow: f64,
+    pub(crate) flutter: f64,
+    pub(crate) uneven: f64,
+    pub(crate) drift: f64,
+    pub(crate) scrape: f64,
+    pub(crate) catches: f64,
 }
 
 /// Both sides of a tape going past its heads.
-pub struct Transports {
+pub(crate) struct Transports {
     left: TapePath,
     right: TapePath,
 }
 
 /// Whether the two sides of a tape move a little apart.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Sway {
+pub(crate) enum Sway {
     Alike,
     Apart,
 }
 
 impl Transports {
-    pub fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> Transports {
+    pub(crate) fn new(machine: &TransportRates, movement: &MotionAmounts, rate: f64) -> Transports {
         Transports {
             left: TapePath::new(machine, movement, rate),
             right: TapePath::new(machine, movement, rate),
         }
     }
 
-    pub fn seed(&mut self, number: u64, sway: Sway) {
+    pub(crate) fn seed(&mut self, number: u64, sway: Sway) {
         let step = number * SEED_STEP;
         self.left.seed(LEFT_SEED + step);
         self.right.seed(LEFT_SEED + step);
@@ -177,19 +177,19 @@ impl Transports {
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.left.line.reset();
         self.right.line.reset();
     }
 
     /// One side, as a mono sound plays.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.left.process(input)
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: StereoPair) -> StereoPair {
+    pub(crate) fn process_sides(&mut self, input: StereoPair) -> StereoPair {
         StereoPair { left: self.left.process(input.left), right: self.right.process(input.right) }
     }
 }

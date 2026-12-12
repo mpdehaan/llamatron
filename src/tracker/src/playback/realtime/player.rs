@@ -28,7 +28,7 @@ use crate::playback::realtime::timeline::{
 };
 
 /// How far ahead moments are turned into queued events, and how far ahead each play's events are handed to the sender.
-pub const LOOKAHEAD_SECONDS: f64 = 0.5;
+pub(crate) const LOOKAHEAD_SECONDS: f64 = 0.5;
 /// How far ahead of now each tick hands moments to the sender: the lookahead itself.
 const WINDOW_SECONDS: f64 = LOOKAHEAD_SECONDS;
 /// How soon after now an edit made while playing is heard at its quickest.
@@ -37,7 +37,7 @@ const LIVE_LATENCY_SECONDS: f64 = 0.05;
 const SAME_MOMENT_SECONDS: f64 = 1e-6;
 const FIRST_SCENE: usize = 0;
 /// What a forget forgets from: every event of a tag, however early.
-pub const BEFORE_EVERYTHING: f64 = f64::NEG_INFINITY;
+pub(crate) const BEFORE_EVERYTHING: f64 = f64::NEG_INFINITY;
 
 /// What the player hands its events to: the backend's sender, or a recording one in the comparison.
 pub trait Sender {
@@ -281,12 +281,12 @@ impl Player {
         }
     }
 
-    pub fn score(&self) -> &PlayableSong {
+    pub(crate) fn score(&self) -> &PlayableSong {
         &self.score
     }
 
     /// Take a score rendered afresh, which the next launch plays from; what plays already keeps its events.
-    pub fn set_score(&mut self, score: PlayableSong) {
+    pub(crate) fn set_score(&mut self, score: PlayableSong) {
         self.score = score;
     }
 
@@ -354,7 +354,7 @@ impl Player {
 
     /// When the next bar starts, counted from the start of the earliest clip playing, or that clip's end if it comes
     /// first, or None when nothing plays.
-    pub fn next_bar(&self, now: f64) -> Option<f64> {
+    pub(crate) fn next_bar(&self, now: f64) -> Option<f64> {
         let first = self
             .plays
             .iter()
@@ -508,7 +508,7 @@ impl Player {
     }
 
     /// The scenes with a clip playing now, in order.
-    pub fn playing_scenes(&self, now: f64) -> Vec<usize> {
+    pub(crate) fn playing_scenes(&self, now: f64) -> Vec<usize> {
         let mut scenes: Vec<usize> =
             self.plays.iter().filter(|play| play.is_running(now)).map(|play| play.scene).collect();
         scenes.sort_unstable();
@@ -517,12 +517,12 @@ impl Player {
     }
 
     /// Whether a scene's clip on a track plays now.
-    pub fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
+    pub(crate) fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
         self.running_on(now, track).is_some_and(|place| self.plays[place].scene == scene)
     }
 
     /// Whether a note sounds on a track now, read from the score.
-    pub fn is_track_sounding(&self, now: f64, track: &str) -> bool {
+    pub(crate) fn is_track_sounding(&self, now: f64, track: &str) -> bool {
         self.running_on(now, track).is_some_and(|place| {
             let play = &self.plays[place];
             clip_notes::is_sounding(self.score.clip_events(play.scene, track), now - play.start)
@@ -531,13 +531,13 @@ impl Player {
 
     /// How far into a scene its earliest running clip is, in seconds, or None when none plays.
     /// Where every draw stands in the first scene that plays, for the Draws page's lights, or None while nothing plays.
-    pub fn draw_places(&self, now: f64) -> Option<DrawPlaces> {
+    pub(crate) fn draw_places(&self, now: f64) -> Option<DrawPlaces> {
         let scene = *self.playing_scenes(now).first()?;
         let elapsed = self.scene_elapsed(now, scene)?;
         self.score.draw_places_at(scene, elapsed)
     }
 
-    pub fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
+    pub(crate) fn scene_elapsed(&self, now: f64, scene: usize) -> Option<f64> {
         let start = self
             .plays
             .iter()
@@ -548,7 +548,7 @@ impl Player {
     }
 
     /// How far into its play a clip is, in seconds, or None when it isn't playing.
-    pub fn clip_elapsed(&self, now: f64, scene: usize, track: &str) -> Option<f64> {
+    pub(crate) fn clip_elapsed(&self, now: f64, scene: usize, track: &str) -> Option<f64> {
         let place = self.running_on(now, track)?;
         let play = &self.plays[place];
         if play.scene != scene {
@@ -558,7 +558,7 @@ impl Player {
     }
 
     /// How many repeats a playing clip has left, or None.
-    pub fn repeats_left(&self, now: f64, scene: usize, track: &str) -> Option<i64> {
+    pub(crate) fn repeats_left(&self, now: f64, scene: usize, track: &str) -> Option<i64> {
         let place = self.running_on(now, track)?;
         let play = &self.plays[place];
         if play.scene != scene {
@@ -568,14 +568,14 @@ impl Player {
     }
 
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
-    pub fn song_position(&self, now: f64) -> Option<f64> {
+    pub(crate) fn song_position(&self, now: f64) -> Option<f64> {
         let scene = *self.playing_scenes(now).first()?;
         Some(self.score.scene_start(scene) + self.scene_elapsed(now, scene)?)
     }
 
     /// The notes heard on each track with a clip running, those started after since and those still sounding, for the
     /// visualizer.
-    pub fn heard(
+    pub(crate) fn heard(
         &self,
         now: f64,
         since: f64,

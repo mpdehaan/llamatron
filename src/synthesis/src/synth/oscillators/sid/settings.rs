@@ -26,7 +26,7 @@ impl ClosedSet for SidWave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SidOscillators {
+pub(crate) struct SidOscillators {
     settings: Settings,
 }
 

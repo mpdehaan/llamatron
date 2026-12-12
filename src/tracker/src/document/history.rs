@@ -19,17 +19,17 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 
-pub const HISTORY_DEPTH: usize = 100;
+pub(crate) const HISTORY_DEPTH: usize = 100;
 const FIRST_SCENE_NUMBER: usize = 1;
 
 /// A step of the history: a copy of the set's objects, and the song open.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Snapshot {
-    pub set: Setlist,
-    pub song: String,
+pub(crate) struct Snapshot {
+    pub(crate) set: Setlist,
+    pub(crate) song: String,
 }
 
-pub struct History {
+pub(crate) struct History {
     current: Snapshot,
     undo: VecDeque<Snapshot>,
     redo: Vec<Snapshot>,
@@ -65,11 +65,11 @@ const SET_SETTINGS: [(SettingId, &str); 9] = [
 ];
 
 impl History {
-    pub fn new(current: Snapshot) -> History {
+    pub(crate) fn new(current: Snapshot) -> History {
         History { current, undo: VecDeque::new(), redo: Vec::new() }
     }
 
-    pub fn record(&mut self, snapshot: Snapshot) -> bool {
+    pub(crate) fn record(&mut self, snapshot: Snapshot) -> bool {
         if snapshot == self.current {
             return false;
         }
@@ -81,7 +81,7 @@ impl History {
         true
     }
 
-    pub fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
+    pub(crate) fn extend_last_step(&mut self, snapshot: Snapshot) -> bool {
         if snapshot == self.current {
             return false;
         }
@@ -99,13 +99,13 @@ impl History {
         true
     }
 
-    pub fn undo(&mut self) -> Option<Snapshot> {
+    pub(crate) fn undo(&mut self) -> Option<Snapshot> {
         let before = self.undo.pop_back()?;
         self.redo.push(std::mem::replace(&mut self.current, before));
         Some(self.current.clone())
     }
 
-    pub fn redo(&mut self) -> Option<Snapshot> {
+    pub(crate) fn redo(&mut self) -> Option<Snapshot> {
         let after = self.redo.pop()?;
         self.undo.push_back(std::mem::replace(&mut self.current, after));
         Some(self.current.clone())
@@ -184,7 +184,7 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
 
 /// What an undo or a redo changes, as its message says it: the first item that differs, in the order the set holds
 /// its sections, else the first of the set's settings, compared object by object.
-pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
+pub(crate) fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
     let (before, after) = (&leaving.set, &arriving.set);
     for section in SETLIST_SECTIONS {
         let Some(name) = differing_name(before.items(section), after.items(section)) else {
@@ -210,35 +210,32 @@ pub fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String {
 
 #[derive(Clone, Debug, Default)]
 pub struct Renames {
-    pub named: Vec<(String, String, String)>,
+    pub(crate) named: Vec<(String, String, String)>,
     /// Indexed by the old index of each scene. Empty if no scene moved.
     moved_scenes: Vec<usize>,
-    /// True for a rename on a page, and false for undo and redo.
-    pub made_here: bool,
 }
 
 impl Renames {
-    pub fn new_name(&self, section: &str, old: &str) -> Option<&str> {
+    pub(crate) fn new_name(&self, section: &str, old: &str) -> Option<&str> {
         self.named
             .iter()
             .find(|(found, before, _)| found == section && before == old)
             .map(|(_, _, after)| after.as_str())
     }
 
-    pub fn scene_index(&self, old: usize) -> usize {
+    pub(crate) fn scene_index(&self, old: usize) -> usize {
         self.moved_scenes.get(old).copied().unwrap_or(old)
     }
 
-    pub fn one(section: &str, old: &str, new: &str) -> Renames {
+    pub(crate) fn one(section: &str, old: &str, new: &str) -> Renames {
         Renames {
             named: vec![(section.to_string(), old.to_string(), new.to_string())],
             moved_scenes: Vec::new(),
-            made_here: true,
         }
     }
 }
 
-pub fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
+pub(crate) fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames {
     let mut renames = Renames::default();
     for section in SETLIST_SECTIONS {
         let before = leaving.set.items(section);

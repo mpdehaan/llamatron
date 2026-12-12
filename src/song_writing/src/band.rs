@@ -25,7 +25,7 @@ pub enum Intensity {
 /// The states in order, each at its index in a player's ways and entries.
 pub const STATES: [Intensity; 4] =
     [Intensity::Light, Intensity::Medium, Intensity::Strong, Intensity::Full];
-pub const STATE_COUNT: usize = STATES.len();
+pub(crate) const STATE_COUNT: usize = STATES.len();
 
 impl Intensity {
     /// The state's index among a player's ways and entries.
@@ -80,20 +80,20 @@ pub enum HitTone {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hit {
     pub at: usize,
-    pub eighths: usize,
+    pub(crate) eighths: usize,
     pub tone: HitTone,
     pub touch: Touch,
 }
 
 /// A hit as a subgenre's file writes it: the eighth it starts on, the eighths it lasts, its tone and its touch.
-pub const fn hit(at: usize, eighths: usize, tone: HitTone, touch: Touch) -> Hit {
+pub(crate) const fn hit(at: usize, eighths: usize, tone: HitTone, touch: Touch) -> Hit {
     Hit { at, eighths, tone, touch }
 }
 
 /// A way of playing: a bar of hits over the home chord, which a Musician moves onto each bar's chord.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Way {
-    pub hits: &'static [Hit],
+    pub(crate) hits: &'static [Hit],
 }
 
 /// The kind of player a band member is, which sets how the player's Musician plays the ways (WIZ-21.4).
@@ -108,20 +108,20 @@ pub enum MemberType {
 
 /// A bar of a guitarist's strokes, an eighth each, each a stroke word that an Accompaniment in guitar mode plays (down, up, mute, nothing
 /// and the rest of file_format::StrokeWords).
-pub type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
+pub(crate) type StrokeBar = [&'static str; EIGHTHS_IN_A_BAR];
 
 /// How a guitarist plays a held chord through an Accompaniment in guitar mode: a bar of strokes for each state, or None where the state's
 /// way is played as written, and how wide and how loose each strum is.
 #[derive(Debug)]
 pub struct GuitarStyle {
-    pub bars: [Option<StrokeBar>; STATE_COUNT],
-    pub spread: i64,
-    pub loose_timing: i64,
+    pub(crate) bars: [Option<StrokeBar>; STATE_COUNT],
+    pub(crate) spread: i64,
+    pub(crate) loose_timing: i64,
 }
 
 impl GuitarStyle {
     /// The strokes of a state, where it has them.
-    pub fn bar_in(&self, state: Intensity) -> Option<&StrokeBar> {
+    pub(crate) fn bar_in(&self, state: Intensity) -> Option<&StrokeBar> {
         self.bars[state.index()].as_ref()
     }
 }
@@ -130,7 +130,7 @@ impl GuitarStyle {
 /// Accompaniment in keys/band mode: a style for each state, or None where the state's way is played as written.
 #[derive(Debug)]
 pub struct KeysBandStyle {
-    pub styles: [Option<AccompanimentStyle>; STATE_COUNT],
+    pub(crate) styles: [Option<AccompanimentStyle>; STATE_COUNT],
 }
 
 impl KeysBandStyle {
@@ -174,14 +174,14 @@ pub struct MemberStyle {
     /// The player's track's name, a text of the strings crate.
     pub track: &'static str,
     /// The General MIDI sound, counted from 1.
-    pub sound: i64,
+    pub(crate) sound: i64,
     /// The kind of Musician that plays the ways over the chords.
-    pub musician: &'static str,
-    pub player_type: MemberType,
+    pub(crate) musician: &'static str,
+    pub(crate) player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
-    pub octave: i64,
+    pub(crate) octave: i64,
     /// The way of each state, light to full; None where the state plays nothing.
-    pub ways: [Option<&'static Way>; STATE_COUNT],
+    pub(crate) ways: [Option<&'static Way>; STATE_COUNT],
     /// The Energy, 1 to 10, at which the player enters each state.
     pub enters: [i64; STATE_COUNT],
     /// How the ways reach the song: as written, through a guitar's strokes, or through a keys/band style.

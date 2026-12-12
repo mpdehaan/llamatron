@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 #[cfg(test)]
 use llamatron_model::objects::choices::constants::visualizers;
 
-pub const SPLASH_SECONDS: f64 = 6.0;
+pub(crate) const SPLASH_SECONDS: f64 = 6.0;
 const LEAD_IN: Duration = Duration::from_secs(1);
 /// The last notes ring out during this time.
 const LEAD_OUT: Duration = Duration::from_secs(2);
@@ -17,23 +17,23 @@ const HOLD: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StartupOptions {
-    pub autoplay: bool,
-    pub quit_when_finished: bool,
-    pub max_seconds: Option<f64>,
-    pub visualizer: Option<String>,
-    pub details: bool,
-    pub for_recording: bool,
-    pub interactive: bool,
+    pub(crate) autoplay: bool,
+    pub(crate) quit_when_finished: bool,
+    pub(crate) max_seconds: Option<f64>,
+    pub(crate) visualizer: Option<String>,
+    pub(crate) details: bool,
+    pub(crate) for_recording: bool,
+    pub(crate) interactive: bool,
     /// What a take is played through instead of the set's own instruments: text a MIDI output port's name holds, and
     /// each track's channel on it, as `1,1,2` or `1,-,3` lists them (take_routes).
-    pub midi_port: Option<String>,
-    pub track_assign: Option<String>,
+    pub(crate) midi_port: Option<String>,
+    pub(crate) track_assign: Option<String>,
     /// The audio output the set's own sound goes to, by its name, such as a loopback device a recording records.
-    pub sound_output: Option<String>,
+    pub(crate) sound_output: Option<String>,
 }
 
 impl StartupOptions {
-    pub fn plays(&self) -> bool {
+    pub(crate) fn plays(&self) -> bool {
         (self.autoplay
             || self.quit_when_finished
             || self.visualizer.is_some()
@@ -41,13 +41,13 @@ impl StartupOptions {
             && !self.interactive
     }
 
-    pub fn opens_arrange(&self) -> bool {
+    pub(crate) fn opens_arrange(&self) -> bool {
         self.plays() || self.details || self.for_recording
     }
 
     /// Whether the visualizer fills the whole window: in a take that plays by itself, never a performed one, which
     /// needs Arrange to be played from.
-    pub fn fills_screen(&self) -> bool {
+    pub(crate) fn fills_screen(&self) -> bool {
         self.for_recording && !self.interactive && self.visualizer.is_some()
     }
 
@@ -67,14 +67,14 @@ enum LaunchPhase {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum LaunchAction {
+pub(crate) enum LaunchAction {
     Title { elapsed: f64, seconds: f64 },
     Tracker,
     Start,
     Quit,
 }
 
-pub struct LaunchProgress {
+pub(crate) struct LaunchProgress {
     launch: StartupOptions,
     started: Instant,
     phase: LaunchPhase,
@@ -83,14 +83,14 @@ pub struct LaunchProgress {
 }
 
 impl LaunchProgress {
-    pub fn new(launch: StartupOptions) -> LaunchProgress {
+    pub(crate) fn new(launch: StartupOptions) -> LaunchProgress {
         let now = Instant::now();
         let phase =
             if launch.for_recording { LaunchPhase::Opening(now) } else { LaunchPhase::Running };
         LaunchProgress { launch, started: now, phase, has_played: false, lead_out: LEAD_OUT }
     }
 
-    pub fn tick(&mut self, playing: bool, on_arrange: bool) -> LaunchAction {
+    pub(crate) fn tick(&mut self, playing: bool, on_arrange: bool) -> LaunchAction {
         let now = Instant::now();
         if let Some(max_seconds) = self.launch.max_seconds {
             if now.duration_since(self.started) >= Duration::from_secs_f64(max_seconds.max(0.0)) {

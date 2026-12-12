@@ -26,7 +26,7 @@ fn parts_of(operator: &str) -> &'static [&'static str] {
 const NEW_NUMBER: i128 = 0;
 const NEW_DIVISOR: i128 = 1;
 
-pub fn new_statement(register: &str) -> Data {
+pub(crate) fn new_statement(register: &str) -> Data {
     Data::Map(vec![
         (Data::text(file_format::StatementPart::REGISTER), Data::text(register)),
         (Data::text(file_format::StatementPart::OPERATOR), Data::text(Operator::LESS)),
@@ -34,7 +34,7 @@ pub fn new_statement(register: &str) -> Data {
     ])
 }
 
-pub fn with_part(statement: &Data, part: &str, value: Data) -> Data {
+pub(crate) fn with_part(statement: &Data, part: &str, value: Data) -> Data {
     let mut pairs: Vec<(Data, Data)> =
         statement.as_map().map(<[(Data, Data)]>::to_vec).unwrap_or_default();
     match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(part)) {
@@ -45,7 +45,7 @@ pub fn with_part(statement: &Data, part: &str, value: Data) -> Data {
 }
 
 /// Keeps the parts that the new operator takes, and fills in the rest.
-pub fn with_operator(statement: &Data, operator: &str) -> Data {
+pub(crate) fn with_operator(statement: &Data, operator: &str) -> Data {
     let divides = DIVIDING_OPERATORS.contains(&operator);
     let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };
     let mut pairs = vec![

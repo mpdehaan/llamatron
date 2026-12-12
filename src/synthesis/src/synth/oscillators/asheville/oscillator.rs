@@ -34,7 +34,7 @@ const STARTS_ON: bool = true;
 
 /// How fast an oscillator runs: at the note, or at one of an LFO's speeds whatever the note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AshevilleSpeed {
+pub(crate) enum AshevilleSpeed {
     Audio,
     Low,
     Medium,
@@ -70,24 +70,24 @@ impl ClosedSet for Wave {
 }
 
 /// The declared settings of one oscillator.
-pub struct AshevilleOscillatorSettings {
-    pub speed: SettingDeclaration<ChoiceKind<AshevilleSpeed>>,
-    pub rate: SettingDeclaration<WholeKind>,
-    pub range: SettingDeclaration<ListedNumber>,
-    pub wave: SettingDeclaration<ChoiceKind<Wave>>,
-    pub shape: SettingDeclaration<WholeKind>,
-    pub tune: SettingDeclaration<WholeKind>,
-    pub fine: SettingDeclaration<WholeKind>,
-    pub mix: SettingDeclaration<WholeKind>,
-    pub sub: SettingDeclaration<ListedNumber>,
-    pub on: SettingDeclaration<FlagKind>,
+pub(crate) struct AshevilleOscillatorSettings {
+    pub(crate) speed: SettingDeclaration<ChoiceKind<AshevilleSpeed>>,
+    pub(crate) rate: SettingDeclaration<WholeKind>,
+    pub(crate) range: SettingDeclaration<ListedNumber>,
+    pub(crate) wave: SettingDeclaration<ChoiceKind<Wave>>,
+    pub(crate) shape: SettingDeclaration<WholeKind>,
+    pub(crate) tune: SettingDeclaration<WholeKind>,
+    pub(crate) fine: SettingDeclaration<WholeKind>,
+    pub(crate) mix: SettingDeclaration<WholeKind>,
+    pub(crate) sub: SettingDeclaration<ListedNumber>,
+    pub(crate) on: SettingDeclaration<FlagKind>,
 }
 
 impl AshevilleOscillatorSettings {
     /// One oscillator's settings, each by its word in the file and its label, in the order Speed, Rate, Range, Wave,
     /// Shape, Tune, Fine, Mix, Sub, On; the footages its Range offers and the waves its Wave offers with their names;
     /// and where it starts: its Range in feet, its Wave, its Tune in cents and its Mix in percent.
-    pub const fn of(
+    pub(crate) const fn of(
         named: [(&'static str, &'static str); SETTINGS_AN_OSCILLATOR],
         (footages, waves): (&'static [i64], &'static [(&'static str, &'static str)]),
         (starting_range, starting_wave, starting_tune, starting_mix): (i64, Wave, i64, i64),

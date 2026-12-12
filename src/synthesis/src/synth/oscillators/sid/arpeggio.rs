@@ -15,15 +15,15 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths, TemplateValue};
 
 /// The most steps an arpeggio holds, and the most half steps one moves from the note either way.
-pub const MOST_STEPS: i64 = 8;
-pub const MOST_INTERVAL: i64 = 24;
+pub(crate) const MOST_STEPS: i64 = 8;
+pub(crate) const MOST_INTERVAL: i64 = 24;
 
 /// The steps as typed, numbers apart; written as the list of their numbers, or as the text where one is no whole number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ArpeggioKind;
+pub(crate) struct ArpeggioKind;
 
 /// The steps typed as numbers apart; None where one is not a whole number.
-pub fn steps(typed: &str) -> Option<Vec<i64>> {
+pub(crate) fn steps(typed: &str) -> Option<Vec<i64>> {
     typed.split_whitespace().map(|word| word.parse().ok()).collect()
 }
 

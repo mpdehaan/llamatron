@@ -25,7 +25,7 @@ use crate::synth::speeds;
 
 /// Whether each oscillator switches among the panel's waves, or sweeps one Shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AshevilleModel {
+pub(crate) enum AshevilleModel {
     Classic,
     Continuous,
 }
@@ -49,24 +49,24 @@ const OSC2: usize = 1;
 const OSC3: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct AshevilleOscillators {
+pub(crate) struct AshevilleOscillators {
     settings: Settings,
 }
 
 impl AshevilleOscillators {
     /// Whether the oscillator of a place, from 0, runs at an LFO's speed, at its Rate, rather than at the note.
-    pub fn runs_as_lfo(&self, place: usize) -> bool {
+    pub(crate) fn runs_as_lfo(&self, place: usize) -> bool {
         self.get(&OSCILLATORS[place].speed) != AshevilleSpeed::Audio
     }
 
     /// The hertz the Rate of the oscillator of a place gives at its Speed.
-    pub fn rate_hertz(&self, place: usize) -> f64 {
+    pub(crate) fn rate_hertz(&self, place: usize) -> f64 {
         let oscillator = &OSCILLATORS[place];
         speeds::hertz(self.get(&oscillator.speed).word(), self.get(&oscillator.rate) as f64)
     }
 
     /// Whether each oscillator sweeps its Shape rather than switching among the panel's waves.
-    pub fn is_continuous(&self) -> bool {
+    pub(crate) fn is_continuous(&self) -> bool {
         self.get(&MODEL) == AshevilleModel::Continuous
     }
 

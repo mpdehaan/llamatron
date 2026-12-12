@@ -8,8 +8,8 @@
 
 pub mod above;
 pub mod allowed;
-pub mod band;
-pub mod column;
+pub(crate) mod band;
+pub(crate) mod column;
 pub mod control;
 pub mod described;
 pub mod edited;
@@ -24,6 +24,6 @@ pub mod row;
 pub mod setting_declaration;
 pub mod settings;
 pub mod shown;
-pub mod tab;
+pub(crate) mod tab;
 pub mod value;
 pub mod word;

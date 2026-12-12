@@ -67,7 +67,7 @@ const FLOAT_BYTES: usize = 4;
 const RATE_BYTES: usize = 4;
 
 /// Where FluidSynth's program is: the Mac's own Homebrew's, else wherever PATH finds it.
-pub fn fluidsynth_path() -> Option<PathBuf> {
+pub(crate) fn fluidsynth_path() -> Option<PathBuf> {
     if let Some(found) = HOMEBREW_FLUIDSYNTHS.iter().map(PathBuf::from).find(|path| path.is_file())
     {
         return Some(found);
@@ -79,7 +79,7 @@ pub fn fluidsynth_path() -> Option<PathBuf> {
 }
 
 /// Where FluidSynth's SoundFont is: where LLAMATRON_SOUNDFONT says, else in the soundfonts folder of the home folder.
-pub fn soundfont_path() -> PathBuf {
+pub(crate) fn soundfont_path() -> PathBuf {
     chosen_soundfont(
         std::env::var_os(environment::LLAMATRON_SOUNDFONT),
         std::env::var_os(environment::HOME),

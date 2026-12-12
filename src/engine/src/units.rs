@@ -10,17 +10,18 @@ use llamatron_math::constants::units;
 /// quarter notes of a whole note, in the exact numbers the engine reckons in; and the seconds of a minute, in its
 /// seconds.
 pub const PERCENT: i128 = units::PERCENT as i128;
-pub const UNCHANGED_PERCENT: i128 = units::UNCHANGED_PERCENT as i128;
+pub(crate) const UNCHANGED_PERCENT: i128 = units::UNCHANGED_PERCENT as i128;
 pub const QUARTERS_A_WHOLE_NOTE: i128 =
     llamatron_music_theory::constants::units::QUARTERS_A_WHOLE_NOTE as i128;
-pub const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
+pub(crate) const SECONDS_A_MINUTE: f64 = units::SECONDS_A_MINUTE as f64;
 /// The two halves a thing is cut into, in the exact numbers the engine reckons in.
-pub const HALVES: i128 = units::HALVES as i128;
+pub(crate) const HALVES: i128 = units::HALVES as i128;
 
 /// The tempo a song plays at where it names none, in quarter notes a minute.
 pub const DEFAULT_TEMPO: i128 = llamatron_model::schema::tables::defaults::DEFAULT_TEMPO as i128;
 /// A whole note's seconds at one quarter note a minute: four quarters of sixty seconds.
-pub const WHOLE_NOTE_SECONDS_AT_ONE: i128 = QUARTERS_A_WHOLE_NOTE * units::SECONDS_A_MINUTE as i128;
+pub(crate) const WHOLE_NOTE_SECONDS_AT_ONE: i128 =
+    QUARTERS_A_WHOLE_NOTE * units::SECONDS_A_MINUTE as i128;
 
 /// The seconds a length in whole notes lasts at a tempo in quarter notes a minute.
 pub fn seconds_at(
@@ -35,7 +36,7 @@ const MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE: i128 = 240_000;
 const TEMPO_DENOMINATOR: i128 = 1000;
 
 /// A time in milliseconds as a share of a whole note at a tempo, a whole note lasting four beats.
-pub fn milliseconds_as_whole_notes(
+pub(crate) fn milliseconds_as_whole_notes(
     milliseconds: i64,
     tempo: llamatron_math::Rational,
 ) -> llamatron_math::Rational {
@@ -45,13 +46,13 @@ pub fn milliseconds_as_whole_notes(
 }
 
 /// The intervals above a root, in half steps, by the names a musician gives them.
-pub const MAJOR_SECOND: i64 = 2;
+pub(crate) const MAJOR_SECOND: i64 = 2;
 pub const MINOR_THIRD: i64 = 3;
 pub const MAJOR_THIRD: i64 = 4;
-pub const PERFECT_FOURTH: i64 = 5;
+pub(crate) const PERFECT_FOURTH: i64 = 5;
 pub const TRITONE: i64 = 6;
 pub const PERFECT_FIFTH: i64 = 7;
-pub const MINOR_SIXTH: i64 = 8;
+pub(crate) const MINOR_SIXTH: i64 = 8;
 pub const MAJOR_SIXTH: i64 = 9;
 pub const MINOR_SEVENTH: i64 = 10;
 pub const MAJOR_SEVENTH: i64 = 11;
@@ -62,5 +63,5 @@ pub const DIMINISHED_FIFTH: i64 = TRITONE;
 pub const AUGMENTED_FIFTH: i64 = MINOR_SIXTH;
 
 /// The song's draws, AD to HD, and the kinds of statement a step holds.
-pub const DRAW_COUNT: usize = 8;
-pub const STATEMENT_KINDS: usize = 3;
+pub(crate) const DRAW_COUNT: usize = 8;
+pub(crate) const STATEMENT_KINDS: usize = 3;

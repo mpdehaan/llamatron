@@ -24,13 +24,13 @@ impl ClosedSet for FilterMode {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct MultimodeFilter {
+pub(crate) struct MultimodeFilter {
     settings: Settings,
 }
 
 impl MultimodeFilter {
     /// The filter as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> CompiledFilter {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
         let own = TypeSettings::of(&common);
         let (kind, mode, push) = (FilterType::Multimode, self.get(&MODE), EVEN_PUSH);

@@ -3,10 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
 
-pub const HIGHEST: &str = "highest";
-pub const LOWEST: &str = "lowest";
-pub const NAME: &str = "name";
-pub const NOTE: &str = "note";
+pub(crate) const NAME: &str = "name";
 pub const SONG: &str = "song";
-pub const VALUE: &str = "value";
-pub const WHAT: &str = "what";
+pub(crate) const WHAT: &str = "what";

@@ -4,12 +4,12 @@
 //! The pop subgenres the song wizard writes, read from the retired sixties pop template, a file each, and the chord
 //! loops several of them share, each named for the template's progression and the kind of section it serves.
 
-pub mod baroque;
-pub mod big_studio;
-pub mod bubblegum;
-pub mod folk_pop;
-pub mod soul_pop;
-pub mod sunshine;
+pub(crate) mod baroque;
+pub(crate) mod big_studio;
+pub(crate) mod bubblegum;
+pub(crate) mod folk_pop;
+pub(crate) mod soul_pop;
+pub(crate) mod sunshine;
 
 use llamatron_music_theory::numeral::{FLAT_VII, I, II, III, IV, V, VI};
 

@@ -4,20 +4,20 @@
 //! Small pieces of signal processing every part shares: a biquad section and its designs (Butterworth low and high
 //! passes, a band pass by center and Q), and a seeded random source, so that a drum hit renders the same every time.
 
-pub mod blep;
-pub mod cutoff;
-pub mod delay_line;
-pub mod ear;
-pub mod first_order_shelf;
-pub mod four_stages;
-pub mod one_pole;
-pub mod oversample;
-pub mod resample;
-pub mod saturation;
-pub mod smoother;
+pub(crate) mod blep;
+pub(crate) mod cutoff;
+pub(crate) mod delay_line;
+pub(crate) mod ear;
+pub(crate) mod first_order_shelf;
+pub(crate) mod four_stages;
+pub(crate) mod one_pole;
+pub(crate) mod oversample;
+pub(crate) mod resample;
+pub(crate) mod saturation;
+pub(crate) mod smoother;
 pub mod stereo_chorus;
-pub mod svf;
-pub mod tape_transport;
+pub(crate) mod svf;
+pub(crate) mod tape_transport;
 
 #[cfg(test)]
 pub(crate) mod spectrum;
@@ -42,16 +42,17 @@ pub const MAX_CC_VALUE: f64 = llamatron_midi::MAX_CC_VALUE as f64;
 pub const MIDDLE_C: f64 = llamatron_midi::MIDDLE_C as f64;
 /// The highest note number and controller number, as the bytes of a message.
 pub const HIGHEST_NOTE: u8 = MAX_MIDI_NUMBER as u8;
-pub const HIGHEST_CONTROL: u8 = MAX_CC_NUMBER as u8;
+pub(crate) const HIGHEST_CONTROL: u8 = MAX_CC_NUMBER as u8;
 
 /// The ratio an octave multiplies a frequency by, and the semitones of an octave.
-pub const OCTAVE: f64 = 2.0;
+pub(crate) const OCTAVE: f64 = 2.0;
 pub const SEMITONES_AN_OCTAVE: f64 = HALF_STEPS_PER_OCTAVE as f64;
 /// Decibels as an amplitude, ten to the power of a twentieth of them: the base, and twenty decibels a tenfold; and
 /// decibels as a power, ten a tenfold.
 pub const DECIBEL_BASE: f64 = 10.0;
 pub const DECIBELS_A_DECADE: f64 = 20.0;
-pub const DECIBELS_A_POWER_DECADE: f64 = 10.0;
+#[cfg(test)]
+pub(crate) const DECIBELS_A_POWER_DECADE: f64 = 10.0;
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.
 pub const NANOSECONDS_A_SECOND: f64 = 1e9;
 pub const MILLISECONDS_A_SECOND: f64 = units::MILLISECONDS_A_SECOND as f64;
@@ -59,30 +60,30 @@ pub const NANOSECONDS_A_MILLISECOND: f64 = 1e6;
 /// The xorshift's three shifts, Marsaglia's, which the backend's quick noises step by; the shift and the mantissa's bits
 /// by which its state becomes a number from -1 to 1; and how a note's random number from -1 to 1 becomes the seed of a
 /// noise of its own.
-pub const XORSHIFT_SHIFTS: [u32; 3] = [13, 7, 17];
+pub(crate) const XORSHIFT_SHIFTS: [u32; 3] = [13, 7, 17];
 const SIGNED_SHIFT: u32 = 11;
 const SIGNED_BITS: u32 = 52;
-pub const NOISE_SEED_SCALE: f64 = 1e9;
+pub(crate) const NOISE_SEED_SCALE: f64 = 1e9;
 /// How a Unipolar route of a source from -1 to 1 moves its destination from 0 to its amount: by half the amount, lifted
 /// by half.
-pub const UNIPOLAR_HALVING: f64 = 2.0;
+pub(crate) const UNIPOLAR_HALVING: f64 = 2.0;
 /// Twice, in the two per-sample functions that scale a one-pole's noise by it.
-pub const TWICE: f64 = 2.0;
+pub(crate) const TWICE: f64 = 2.0;
 /// Half, as a level or a place the sound code names: the middle of a cycle, of a knob's travel or of a mix.
-pub const HALF: f64 = 0.5;
+pub(crate) const HALF: f64 = 0.5;
 /// The power a value is raised to when squared, for its energy or to give a knob's top more of its range.
-pub const SQUARED: i32 = 2;
+pub(crate) const SQUARED: i32 = 2;
 /// A biquad's coefficients, three a side.
 const COEFFICIENTS: usize = 3;
 /// The golden ratio's bits, SplitMix64's step: every seeded source in the backend steps or mixes by it.
-pub const GOLDEN_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
+pub(crate) const GOLDEN_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
 /// SplitMix64's three shifts and two multipliers, and the shift and bits by which a draw's top 53 bits become a share
 /// from 0 to 1.
-pub const SPLITMIX_SHIFTS: [u32; 3] = [30, 27, 31];
-pub const SPLITMIX_MULTIPLIERS: [u64; 2] = [0xBF58_476D_1CE4_E5B9, 0x94D0_49BB_1331_11EB];
-pub const SPLITMIX_LAST: usize = 2;
-pub const SHARE_SHIFT: u32 = 11;
-pub const SHARE_BITS: u32 = 53;
+pub(crate) const SPLITMIX_SHIFTS: [u32; 3] = [30, 27, 31];
+pub(crate) const SPLITMIX_MULTIPLIERS: [u64; 2] = [0xBF58_476D_1CE4_E5B9, 0x94D0_49BB_1331_11EB];
+pub(crate) const SPLITMIX_LAST: usize = 2;
+pub(crate) const SHARE_SHIFT: u32 = 11;
+pub(crate) const SHARE_BITS: u32 = 53;
 /// The smallest uniform draw Box and Muller's transform takes the logarithm of, so that it never takes zero's.
 const SMALLEST_DRAW: f64 = 1e-300;
 /// The bits of a byte, which CRC-32 shifts through one at a time, and its reversed polynomial, zlib's.
@@ -90,28 +91,28 @@ const BITS_A_BYTE: usize = 8;
 const CRC32_POLYNOMIAL: u32 = 0xEDB8_8320;
 
 /// Below this a filter's state is flushed to zero, so that a decaying tail never falls into denormal numbers, which are slow.
-pub const TINY: f64 = 1e-20;
+pub(crate) const TINY: f64 = 1e-20;
 /// The highest share of the sample rate a cutoff may reach.
 pub const HIGHEST_SHARE: f64 = 0.45;
 /// The lowest cutoff a filter, the ladder's converter or the low-pass gate reaches, the bottom of hearing; and how many
 /// samples a cutoff's coefficients are worked out once for, which no ear hears as steps.
-pub const LOWEST_CUTOFF: f64 = 20.0;
-pub const COEFFICIENT_STEP: usize = 4;
+pub(crate) const LOWEST_CUTOFF: f64 = 20.0;
+pub(crate) const COEFFICIENT_STEP: usize = 4;
 /// A Fine setting's tenths of a cent.
-pub const TENTHS_A_CENT: f64 = 10.0;
+pub(crate) const TENTHS_A_CENT: f64 = 10.0;
 /// A uniform draw from -1 to 1 has a variance of a third, so the square root of three scales its spread to one.
-pub const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
+pub(crate) const UNIFORM_VARIANCE_DIVISOR: f64 = 3.0;
 
 /// One second-order section in transposed direct form II, its coefficients normalized so that a0 is 1.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Biquad {
-    pub b0: f64,
-    pub b1: f64,
-    pub b2: f64,
-    pub a1: f64,
-    pub a2: f64,
-    pub s1: f64,
-    pub s2: f64,
+    pub(crate) b0: f64,
+    pub(crate) b1: f64,
+    pub(crate) b2: f64,
+    pub(crate) a1: f64,
+    pub(crate) a2: f64,
+    pub(crate) s1: f64,
+    pub(crate) s2: f64,
 }
 
 impl Biquad {
@@ -147,7 +148,7 @@ impl Biquad {
 
     /// A peak or dip of some decibels at a center, its width the center over its Q, flat far from it: the bilinear
     /// transform's peaking section (Bristow-Johnson, "Cookbook formulae for audio equalizer biquad filter coefficients").
-    pub fn peaking(center: f64, quality: f64, decibels: f64, rate: f64) -> Biquad {
+    pub(crate) fn peaking(center: f64, quality: f64, decibels: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
         let gain = DECIBEL_BASE.powf(decibels / (2.0 * DECIBELS_A_DECADE));
         Biquad::normalized(
@@ -157,7 +158,7 @@ impl Biquad {
     }
 
     /// A band pass of unit gain at its center, its width the center over its Q.
-    pub fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
+    pub(crate) fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
         Biquad::normalized([alpha, 0.0, -alpha], [1.0 + alpha, -2.0 * cosine, 1.0 - alpha])
     }
@@ -195,7 +196,7 @@ fn angle(frequency: f64, quality: f64, rate: f64) -> (f64, f64) {
 /// A xorshift's next draw from -1 to 1, its state the caller's own, restarted from a seed of the caller's where it is
 /// empty, since a xorshift's empty state never leaves itself.
 #[inline]
-pub fn signed_draw(state: &mut u64, restart: u64) -> f64 {
+pub(crate) fn signed_draw(state: &mut u64, restart: u64) -> f64 {
     if *state == 0 {
         *state = restart;
     }
@@ -208,7 +209,7 @@ pub fn signed_draw(state: &mut u64, restart: u64) -> f64 {
 
 /// A filter's state flushed to zero when too small to hear or not a number at all.
 #[inline]
-pub fn flushed(value: f64) -> f64 {
+pub(crate) fn flushed(value: f64) -> f64 {
     if value.abs() >= TINY {
         value
     } else {
@@ -222,7 +223,7 @@ pub const BUTTERWORTH_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 pub const BUTTERWORTH_FOUR_Q: [f64; 2] = [0.541_196_100_146_197, 1.306_562_964_876_376_5];
 
 /// A whole signal through a cascade of sections, from rest.
-pub fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
+pub(crate) fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
     for section in sections.iter_mut() {
         section.reset();
         for sample in signal.iter_mut() {
@@ -233,7 +234,7 @@ pub fn filtered(sections: &mut [Biquad], signal: &mut [f64]) {
 
 /// A band pass as the drum recipes ask for it: two sections of a center and Q, steeper than one, as a fourth-order band
 /// pass is.
-pub fn band_pass_pair(center: f64, quality: f64, rate: f64) -> [Biquad; PAIR] {
+pub(crate) fn band_pass_pair(center: f64, quality: f64, rate: f64) -> [Biquad; PAIR] {
     let section = Biquad::band_pass(center, quality * std::f64::consts::SQRT_2, rate);
     [section, section]
 }
@@ -249,7 +250,7 @@ impl Random {
         Random { state: seed, spare: None }
     }
 
-    pub fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(GOLDEN_GAMMA);
         let mut value = self.state;
         value = (value ^ (value >> SPLITMIX_SHIFTS[0])).wrapping_mul(SPLITMIX_MULTIPLIERS[0]);
@@ -258,7 +259,7 @@ impl Random {
     }
 
     /// A uniform number from 0 up to 1.
-    pub fn uniform(&mut self) -> f64 {
+    pub(crate) fn uniform(&mut self) -> f64 {
         (self.next_u64() >> SHARE_SHIFT) as f64 / (1u64 << SHARE_BITS) as f64
     }
 
@@ -268,7 +269,7 @@ impl Random {
     }
 
     /// A standard normal number, by Box and Muller's transform, two at a time.
-    pub fn normal(&mut self) -> f64 {
+    pub(crate) fn normal(&mut self) -> f64 {
         if let Some(spare) = self.spare.take() {
             return spare;
         }
@@ -282,7 +283,7 @@ impl Random {
 }
 
 /// The CRC-32 of some bytes, as zlib computes it, to seed a drum hit by what it is.
-pub fn crc32(bytes: &[u8]) -> u32 {
+pub(crate) fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = !0u32;
     for byte in bytes {
         crc ^= *byte as u32;
@@ -297,7 +298,7 @@ pub fn crc32(bytes: &[u8]) -> u32 {
 /// The most frames a chunk of audio holds, which every buffer that a chunk fills is made for.
 pub const MOST_FRAMES: usize = 8192;
 /// The tempo a song is taken to play at until it says, in quarter notes a minute.
-pub const FIRST_TEMPO: f64 = 120.0;
+pub(crate) const FIRST_TEMPO: f64 = 120.0;
 
 #[cfg(test)]
 mod tests {

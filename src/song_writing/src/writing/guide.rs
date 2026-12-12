@@ -20,7 +20,7 @@ use crate::chart::Section;
 const GUIDE_OCTAVE: i64 = 4;
 
 /// The guide pattern of a section's chords.
-pub fn guide_pattern(section: &Section) -> Result<Pattern, String> {
+pub(crate) fn guide_pattern(section: &Section) -> Result<Pattern, String> {
     let bars = section.bars() as i64;
     let group = Some(MSG_WIZARD_CHORDS_TRACK);
     let mut pattern = Pattern::blank(bars, group, TrackType::Normal, Rational::whole(1))

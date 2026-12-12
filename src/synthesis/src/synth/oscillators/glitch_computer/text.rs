@@ -6,12 +6,12 @@
 use super::tones::{DRIVER_COUNT, TONE_COUNT};
 use crate::constants::spec;
 
-pub const MSG_GLITCH_COMPUTER_NAME: &str = "Glitch Computer";
-pub const MSG_TONE: &str = "Tone";
-pub const MSG_DRIVEN_BY: &str = "Driven by";
-pub const MSG_DRIVEN_BY_OFF: &str = "Off";
+pub(crate) const MSG_GLITCH_COMPUTER_NAME: &str = "Glitch Computer";
+pub(crate) const MSG_TONE: &str = "Tone";
+pub(crate) const MSG_DRIVEN_BY: &str = "Driven by";
+pub(crate) const MSG_DRIVEN_BY_OFF: &str = "Off";
 /// The tones' names beside the words the file writes, and the drivers', Off first and then the tones.
-pub const MSG_TONE_NAMES: [(&str, &str); TONE_COUNT] = [
+pub(crate) const MSG_TONE_NAMES: [(&str, &str); TONE_COUNT] = [
     (spec::TONE_A, "A  Square"),
     (spec::TONE_B, "B  Stumbling"),
     (spec::TONE_C, "C  Broken"),
@@ -23,7 +23,7 @@ pub const MSG_TONE_NAMES: [(&str, &str); TONE_COUNT] = [
     (spec::TONE_I, "I  Coarse static"),
     (spec::TONE_J, "J  Noise"),
 ];
-pub static MSG_DRIVEN_BY_NAMES: [(&str, &str); DRIVER_COUNT] = with_off_first();
+pub(crate) static MSG_DRIVEN_BY_NAMES: [(&str, &str); DRIVER_COUNT] = with_off_first();
 
 const fn with_off_first() -> [(&'static str, &'static str); DRIVER_COUNT] {
     let mut names = [(spec::OFF, MSG_DRIVEN_BY_OFF); DRIVER_COUNT];

@@ -42,16 +42,16 @@ fn glide_overlap() -> Rational {
 /// fade and loose timing as percentages, how many top notes an upstroke catches, the beat, the seed its loose timing draws
 /// from, how far into its run the clip starts, and how many chords its track strummed earlier in the run.
 #[derive(Clone, Debug, PartialEq)]
-pub struct StrumPlan {
-    pub direction: String,
-    pub gap: Rational,
-    pub fade: i64,
-    pub loose_timing: i64,
-    pub upstroke_count: Option<i64>,
-    pub beat: Rational,
-    pub seed: Option<i128>,
-    pub offset: Rational,
-    pub chords_before: i64,
+pub(crate) struct StrumPlan {
+    pub(crate) direction: String,
+    pub(crate) gap: Rational,
+    pub(crate) fade: i64,
+    pub(crate) loose_timing: i64,
+    pub(crate) upstroke_count: Option<i64>,
+    pub(crate) beat: Rational,
+    pub(crate) seed: Option<i128>,
+    pub(crate) offset: Rational,
+    pub(crate) chords_before: i64,
 }
 
 /// A chord a strum plays: its notes with their MIDI numbers, when it starts, how many chords the run has strummed
@@ -295,7 +295,7 @@ fn place(
 
 /// The note a degree plays in its scale, keeping the degree's length, and nothing for a sound that is no degree.
 /// Refused where the degree has no scale, or its note is outside the MIDI range.
-pub fn degree_note(sound: &Playable, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
+pub(crate) fn degree_note(sound: &Playable, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
     let Playable::Degree { length, number, octave, scale_notes, half_steps } = sound else {
         return Ok(None);
     };

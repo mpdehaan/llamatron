@@ -15,7 +15,7 @@ use crate::editing::plain::PlainValue;
 pub struct ShownChoice {
     pub value: PlainValue,
     pub shown: String,
-    pub short: Option<String>,
+    pub(crate) short: Option<String>,
 }
 
 impl ShownChoice {
@@ -70,7 +70,7 @@ impl<O, C> From<KindValues> for AllowedValues<O, C> {
 
 impl<O, C> AllowedValues<O, C> {
     /// The whole numbers allowed, where the setting is a range.
-    pub fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {
+    pub(crate) fn range(&self, object: &O, context: &C) -> Option<RangeInclusive<i64>> {
         match self {
             AllowedValues::Range(range) => Some(range(object, context)),
             AllowedValues::Between(lowest, highest) => Some(*lowest..=*highest),
@@ -79,7 +79,7 @@ impl<O, C> AllowedValues<O, C> {
     }
 
     /// Whether the setting is one of a list of choices, which may be empty where it stands.
-    pub fn is_one_of(&self) -> bool {
+    pub(crate) fn is_one_of(&self) -> bool {
         matches!(self, AllowedValues::OneOf(_) | AllowedValues::Listed(_))
     }
 

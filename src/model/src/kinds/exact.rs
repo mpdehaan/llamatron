@@ -24,7 +24,7 @@ pub struct ExactKind {
 }
 
 impl ExactKind {
-    pub const fn between(lowest: i64, highest: i64) -> ExactKind {
+    pub(crate) const fn between(lowest: i64, highest: i64) -> ExactKind {
         ExactKind { lowest, highest }
     }
 }

@@ -28,12 +28,12 @@ use crate::widgets::grids::keyboard::{Keyboard, KeyboardView};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-pub fn scale_kind_name(kind: &str) -> Option<ScaleType> {
+pub(crate) fn scale_kind_name(kind: &str) -> Option<ScaleType> {
     ScaleType::named(kind)
 }
 
-pub struct ScalePage {
-    pub name: String,
+pub(crate) struct ScalePage {
+    pub(crate) name: String,
 }
 
 impl ScalePage {

@@ -12,7 +12,7 @@ use super::{constants, BITS, DITHER, MIX, RATE};
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct BitcrushEffect {
+pub(crate) struct BitcrushEffect {
     settings: Settings,
 }
 

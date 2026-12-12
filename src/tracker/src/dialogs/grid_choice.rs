@@ -13,7 +13,7 @@ use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerChoices};
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct GridPickerDialog {
+pub(crate) struct GridPickerDialog {
     title: String,
     grid: GridPickerChoices,
     details: Option<Vec<String>>,
@@ -124,7 +124,7 @@ impl Dialog for GridPickerDialog {
 }
 
 /// Each column is a list of groups, and each group is a heading and the indexes of its choices.
-pub fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridPickerCell>> {
+pub(crate) fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridPickerCell>> {
     let built: Vec<Vec<GridPickerCell>> = columns
         .iter()
         .map(|groups| {

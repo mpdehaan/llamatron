@@ -12,7 +12,7 @@ use super::{constants, PIVOT, TILT};
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct TiltEqEffect {
+pub(crate) struct TiltEqEffect {
     settings: Settings,
 }
 

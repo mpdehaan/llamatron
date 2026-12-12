@@ -65,7 +65,7 @@ impl PlainValue {
     }
 
     /// The value, a number past the lowest or highest taking the nearest of them.
-    pub fn clamped(self, (lowest, highest): (i64, i64)) -> PlainValue {
+    pub(crate) fn clamped(self, (lowest, highest): (i64, i64)) -> PlainValue {
         let exact = |whole: i64| Rational::whole(whole.into());
         match self {
             PlainValue::Whole(whole) => PlainValue::Whole(whole.clamp(lowest, highest)),

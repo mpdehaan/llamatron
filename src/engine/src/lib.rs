@@ -4,27 +4,27 @@
 //! llamatron's engine: the realizer that plays a song into clips, its generators, and the timing that turns a clip's
 //! positions into notes with exact times.
 
-pub mod chord_source;
+pub(crate) mod chord_source;
 pub mod clip;
-pub mod clip_player;
+pub(crate) mod clip_player;
 pub(crate) mod constants;
-pub mod drift;
+pub(crate) mod drift;
 pub mod error;
 pub mod generators;
-pub mod grab_source;
+pub(crate) mod grab_source;
 pub mod groove;
-pub mod keyswitch;
-pub mod morph;
+pub(crate) mod keyswitch;
+pub(crate) mod morph;
 pub mod order;
-pub mod pattern_player;
+pub(crate) mod pattern_player;
 pub mod positions;
 pub mod realizer;
 pub mod registers;
 pub(crate) mod render_cache;
 pub mod shapes;
 pub mod sound;
-pub mod statements;
+pub(crate) mod statements;
 pub mod tables;
 pub mod timing;
-pub mod tune_source;
+pub(crate) mod tune_source;
 pub mod units;

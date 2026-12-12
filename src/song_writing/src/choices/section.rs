@@ -27,51 +27,53 @@ use crate::writing::section_drums::DrumShape;
 use crate::writing::subgenre_entry;
 
 /// The kind of section.
-pub static KIND: SettingDeclaration<ChoiceKind<SectionKind>> =
+pub(crate) static KIND: SettingDeclaration<ChoiceKind<SectionKind>> =
     SettingDeclaration::new(ChoiceWord::KIND, labels::MSG_KIND_LABEL, ChoiceKind::as_written());
 /// How many bars a section lasts where nothing says otherwise: a phrase of eight.
 const USUAL_BARS: i64 = 8;
 /// How many bars the section lasts.
-pub static BARS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub(crate) static BARS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     ChoiceWord::BARS,
     labels::MSG_WIZARD_BARS_LABEL,
     WholeKind::between(FEWEST_BARS as i64, MOST_BARS as i64),
 )
 .defaulting_to(USUAL_BARS);
 /// The section's Energy; the arc's where it is left out.
-pub static ENERGY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub(crate) static ENERGY: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     ChoiceWord::ENERGY,
     labels::MSG_WIZARD_ENERGY_LABEL,
     WholeKind::between(LEAST_ENERGY, MOST_ENERGY),
 )
 .drawn(GAUGED);
 /// How the drums shape the section; the subgenre's for its kind where it is left out.
-pub static DRUMS: SettingDeclaration<ChoiceKind<DrumShape>> = SettingDeclaration::optional(
+pub(crate) static DRUMS: SettingDeclaration<ChoiceKind<DrumShape>> = SettingDeclaration::optional(
     ChoiceWord::DRUMS,
     labels::MSG_WIZARD_SECTION_DRUMS_LABEL,
     ChoiceKind::as_written(),
 );
 /// How the band crosses into the section; the fill its join asks for where it is left out.
-pub static ENTERS: SettingDeclaration<ChoiceKind<SectionEntry>> = SettingDeclaration::optional(
-    ChoiceWord::ENTERS,
-    labels::MSG_WIZARD_ENTERS_WITH_LABEL,
-    ChoiceKind::as_written(),
-);
+pub(crate) static ENTERS: SettingDeclaration<ChoiceKind<SectionEntry>> =
+    SettingDeclaration::optional(
+        ChoiceWord::ENTERS,
+        labels::MSG_WIZARD_ENTERS_WITH_LABEL,
+        ChoiceKind::as_written(),
+    );
 /// Whether the section fades in or out; not at all where it is left out.
-pub static FADE: SettingDeclaration<ChoiceKind<Fade>> = SettingDeclaration::new(
+pub(crate) static FADE: SettingDeclaration<ChoiceKind<Fade>> = SettingDeclaration::new(
     ChoiceWord::FADE,
     labels::MSG_WIZARD_FADES_LABEL,
     ChoiceKind::as_written(),
 )
 .defaulting_to(Fade::Not);
 /// A returning verse's first change; the wizard's draw where it is left out.
-pub static CHANGE: SettingDeclaration<ChoiceKind<VerseChange>> = SettingDeclaration::optional(
-    ChoiceWord::CHANGE,
-    labels::MSG_WIZARD_CHANGE_LABEL,
-    ChoiceKind::as_written(),
-);
+pub(crate) static CHANGE: SettingDeclaration<ChoiceKind<VerseChange>> =
+    SettingDeclaration::optional(
+        ChoiceWord::CHANGE,
+        labels::MSG_WIZARD_CHANGE_LABEL,
+        ChoiceKind::as_written(),
+    );
 /// A returning verse's second change, or none; the wizard's draw where it is left out.
-pub static SECOND_CHANGE: SettingDeclaration<ChoiceKind<SecondChange>> =
+pub(crate) static SECOND_CHANGE: SettingDeclaration<ChoiceKind<SecondChange>> =
     SettingDeclaration::optional(
         ChoiceWord::SECOND_CHANGE,
         labels::MSG_WIZARD_SECOND_CHANGE_LABEL,
@@ -86,7 +88,7 @@ pub struct ChosenSection {
     pub plays: Vec<Option<bool>>,
     /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
     /// the song does not change under an edit elsewhere; empty where the wizard draws them.
-    pub drawn_changes: Vec<VerseChange>,
+    pub(crate) drawn_changes: Vec<VerseChange>,
 }
 
 impl HasSettings for ChosenSection {
@@ -216,7 +218,7 @@ impl ChosenSection {
 
     /// A section of a written song as a person's own: its kind, bars, players, drums, entry and fade as the song has
     /// them, and the changes the wizard drew for it; its Energy left to the arc.
-    pub fn as_written(section: &Section, chart: &Chart) -> ChosenSection {
+    pub(crate) fn as_written(section: &Section, chart: &Chart) -> ChosenSection {
         let mut own =
             ChosenSection::of_form(FormSection { part: section.part, bars: section.bars() });
         own.plays = section.plays.clone();
@@ -229,12 +231,12 @@ impl ChosenSection {
     }
 
     /// The section's kind and bars.
-    pub fn section(&self) -> FormSection {
+    pub(crate) fn section(&self) -> FormSection {
         FormSection { part: self.get(&KIND), bars: self.get(&BARS) as usize }
     }
 
     /// The changes a verse takes: the person's over the drawn ones, a second that repeats the first left out.
-    pub fn changes_over(&self, drawn: &[VerseChange]) -> Vec<VerseChange> {
+    pub(crate) fn changes_over(&self, drawn: &[VerseChange]) -> Vec<VerseChange> {
         let drawn_first = drawn.first().copied().unwrap_or(VerseChange::NewPickups);
         let first = self.own(&CHANGE).unwrap_or(drawn_first);
         let second = match self.own(&SECOND_CHANGE) {

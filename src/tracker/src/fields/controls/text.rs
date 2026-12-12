@@ -15,13 +15,13 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TextControl {
-    pub current: String,
-    pub blank: String,
+pub(crate) struct TextControl {
+    pub(crate) current: String,
+    pub(crate) blank: String,
 }
 
 impl TextControl {
-    pub fn shown(&self) -> &str {
+    pub(crate) fn shown(&self) -> &str {
         if self.current.is_empty() {
             marks::MSG_NONE_SHOWN
         } else {
@@ -29,11 +29,11 @@ impl TextControl {
         }
     }
 
-    pub fn question(&self, title: &str) -> Question {
+    pub(crate) fn question(&self, title: &str) -> Question {
         Question::Text { title: title.to_string(), value: self.current.clone() }
     }
 
-    pub fn clear(&self) -> Edit {
+    pub(crate) fn clear(&self) -> Edit {
         Edit::Text(self.blank.clone())
     }
 }

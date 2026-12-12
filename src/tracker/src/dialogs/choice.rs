@@ -12,9 +12,9 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::PickerList;
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct PickerDialog {
-    pub title: String,
-    pub list: PickerList,
+pub(crate) struct PickerDialog {
+    pub(crate) title: String,
+    pub(crate) list: PickerList,
     when_chosen: OnChoice,
 }
 
@@ -61,7 +61,7 @@ fn split_picks<T>(picks: Vec<PickerOption<T>>) -> (Vec<String>, Vec<T>) {
 }
 
 impl PickerDialog {
-    pub fn answering(
+    pub(crate) fn answering(
         title: &str,
         picks: Vec<PickerOption<String>>,
         opens_on: usize,
@@ -74,7 +74,7 @@ impl PickerDialog {
         }
     }
 
-    pub fn running<T: 'static>(
+    pub(crate) fn running<T: 'static>(
         title: &str,
         picks: Vec<PickerOption<T>>,
         opens_on: usize,

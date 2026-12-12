@@ -18,7 +18,7 @@ pub struct NamedKeyswitch {
 
 impl NamedKeyswitch {
     /// The slot as the file writes it: its settings, or nothing where it holds none.
-    pub fn slot_data(&self) -> Data {
+    pub(crate) fn slot_data(&self) -> Data {
         let written = named_keyswitch_layout().written(&self.settings);
         if written.is_empty() {
             return Data::Null;

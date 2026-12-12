@@ -124,7 +124,7 @@ impl SoundHits {
 
 impl KitHits {
     /// The hits a file writes, every list as long as the pattern.
-    pub fn from_data(
+    pub(crate) fn from_data(
         voices: Option<&Data>,
         step_count: usize,
     ) -> Result<KitHits, RefusalWithNearest> {
@@ -137,7 +137,7 @@ impl KitHits {
     }
 
     /// The sounds that have a hit, as a file writes them, or None where none has.
-    pub fn to_data(&self) -> Option<Data> {
+    pub(crate) fn to_data(&self) -> Option<Data> {
         let hit = self.sounds.iter().filter(|sound| sound.has_hits());
         let voices: Vec<Data> = hit.map(SoundHits::to_data).collect();
         (!voices.is_empty()).then_some(Data::List(voices))

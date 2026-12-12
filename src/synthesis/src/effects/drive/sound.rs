@@ -44,7 +44,7 @@ const SATURATING_STAGES: usize = 1;
 const DC_POLE: f64 = 0.9993;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum DriveCurve {
+pub(crate) enum DriveCurve {
     Soft,
     Warm,
     Hard,
@@ -54,7 +54,7 @@ pub enum DriveCurve {
 
 /// Drive: its curve, how hard it pushes, the scale and offset that keep the curve at full scale and silence silent, the
 /// oversampling's halfband, and the last driven input at twice the rate.
-pub struct Drive {
+pub(crate) struct Drive {
     curve: DriveCurve,
     gain: f64,
     scale: f64,
@@ -76,7 +76,7 @@ pub struct Drive {
 
 impl Drive {
     /// Drive by a curve at an amount from 0 to 1.
-    pub fn new(curve: DriveCurve, amount: f64) -> Drive {
+    pub(crate) fn new(curve: DriveCurve, amount: f64) -> Drive {
         let most = if matches!(curve, DriveCurve::Fold | DriveCurve::Wrap) {
             MOST_FOLDING_GAIN
         } else {
@@ -179,7 +179,7 @@ impl Drive {
 
     /// One sample shaped and blended with the sound by a Mix from 0 to 1.
     #[inline]
-    pub fn process(&mut self, dry: f64, mix: f64) -> f64 {
+    pub(crate) fn process(&mut self, dry: f64, mix: f64) -> f64 {
         if self.bypassed {
             return dry;
         }
@@ -224,7 +224,7 @@ impl Drive {
     }
 
     /// Back to rest: the halfbands, the last input and the DC blocker silent.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.halfbands = [LinearHalfband::default(); FOLDING_STAGES];
         *self.last_step_down = SteepDecimator::default();
         self.previous = 0.0;

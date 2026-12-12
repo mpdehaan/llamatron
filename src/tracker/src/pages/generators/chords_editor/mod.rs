@@ -53,10 +53,10 @@ const MAX_CELL_TEXT: usize = 5;
 
 const ACCIDENTAL_CYCLE: [&str; 2] = [file_format::Accidental::SHARP, file_format::Accidental::FLAT];
 
-pub struct ChordsEditor {
-    pub section: &'static str,
-    pub name: String,
-    pub edited_row: usize,
+pub(crate) struct ChordsEditor {
+    pub(crate) section: &'static str,
+    pub(crate) name: String,
+    pub(crate) edited_row: usize,
 }
 
 #[derive(Default)]

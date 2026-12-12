@@ -16,13 +16,13 @@ use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 use crate::synth::photocell::CellLighting;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct VactrolEnvelope {
+pub(crate) struct VactrolEnvelope {
     settings: Settings,
 }
 
 impl VactrolEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         vactrol(VactrolCell {
             response: share(self.get(&RESPONSE)),
             age: share(self.get(&AGE)),

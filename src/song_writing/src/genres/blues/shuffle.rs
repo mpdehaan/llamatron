@@ -230,7 +230,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
 
-pub static SHUFFLE_PRESETS: Subgenre = Subgenre {
+pub(crate) static SHUFFLE_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: SHUFFLE,
     tempo: TempoLimits { slowest: 110, fastest: 132 },

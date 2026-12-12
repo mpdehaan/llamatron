@@ -22,17 +22,18 @@ use crate::synth::oscillators::text;
 const OSCILLATOR_EDITOR: SavedObjectAccess = SavedObjectAccess::of::<BasicOscillator>();
 
 /// How the page edits Basic's oscillators: through the one it shows.
-pub const EDITOR: SavedObjectAccess = SavedObjectAccess { columns: shown_columns, store: stored };
+pub(crate) const EDITOR: SavedObjectAccess =
+    SavedObjectAccess { columns: shown_columns, store: stored };
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct BasicOscillators {
+pub(crate) struct BasicOscillators {
     /// The oscillators the part plays, its own or those it starts with, at least as many as it plays.
     oscillators: Vec<BasicOscillator>,
 }
 
 impl BasicOscillators {
     /// The oscillators a part's data holds, its own list else the one it starts with, at least as many as it plays.
-    pub fn from_data(data: &Data) -> BasicOscillators {
+    pub(crate) fn from_data(data: &Data) -> BasicOscillators {
         let own = data.get(spec::OSCILLATORS).and_then(Data::as_list);
         let mut oscillators = own
             .map_or_else(starting, |items| items.iter().map(BasicOscillator::from_data).collect());
@@ -44,7 +45,7 @@ impl BasicOscillators {
 
     /// The part's data: its list, those at the end holding nothing of their own left out, and the whole list left out
     /// where it is the one the part starts with.
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         let mut pairs = part_heading(spec::BASIC);
         let list = listed(&self.oscillators);
         pairs.extend((list != listed(&starting())).then_some((spec::OSCILLATORS, list)));
@@ -52,12 +53,12 @@ impl BasicOscillators {
     }
 
     /// The words of its settings in its file: its list of oscillators.
-    pub fn names() -> Vec<&'static str> {
+    pub(crate) fn names() -> Vec<&'static str> {
         vec![spec::OSCILLATORS]
     }
 
     /// The oscillators it plays, its first alone.
-    pub fn played(&self) -> &[BasicOscillator] {
+    pub(crate) fn played(&self) -> &[BasicOscillator] {
         &self.oscillators[..PLAYED]
     }
 

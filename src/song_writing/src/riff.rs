@@ -17,7 +17,7 @@ use crate::subgenre::TICKS_IN_A_BAR;
 use crate::touch::Touch;
 
 /// The parts a riff's carrier plays its riff in, in place of its way of playing.
-pub const RIFF_PARTS: [SectionKind; 3] =
+pub(crate) const RIFF_PARTS: [SectionKind; 3] =
     [SectionKind::Intro, SectionKind::Verse, SectionKind::Chorus];
 
 /// The kind of a style's riff: what it is made of.

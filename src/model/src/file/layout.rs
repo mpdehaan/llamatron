@@ -16,13 +16,13 @@ use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// The key under which a set written by objects holds its chains.
-pub const OBJECT_CHAINS: &str = SetSectionWords::CHAINS;
+pub(crate) const OBJECT_CHAINS: &str = SetSectionWords::CHAINS;
 /// The key under which a scene written by objects holds its tracks' clips.
 pub const OBJECT_SCENE_TRACKS: &str = SetSectionWords::TRACKS;
 /// The key under which a chain written by objects holds its steps.
-pub const OBJECT_CHAIN_STEPS: &str = file_format::PatternWords::STEPS;
+pub(crate) const OBJECT_CHAIN_STEPS: &str = file_format::PatternWords::STEPS;
 /// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
-pub const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
+pub(crate) const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
 const LISTED_SECTIONS: &[&str] =
     &[SetSectionWords::SCALES, SetSectionWords::PATTERNS, SetSectionWords::GROOVES];
@@ -52,7 +52,7 @@ fn map(pairs: Vec<(Data, Data)>) -> Data {
 }
 
 /// Things kept by name as a list, each item the thing's settings with its name first under key.
-pub fn as_items(mapping: &Data, key: &str) -> Data {
+pub(crate) fn as_items(mapping: &Data, key: &str) -> Data {
     let items = mapping
         .as_map()
         .unwrap_or(&[])
@@ -266,7 +266,7 @@ fn set_in(pairs: &mut Vec<(Data, Data)>, key: String, value: Data) {
 }
 
 /// A list of named items as the objects keep them, by name, each without its name.
-pub fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, LayoutError> {
+pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, LayoutError> {
     let Some(listed) = items.as_list() else {
         return Err(refusal(
             section,

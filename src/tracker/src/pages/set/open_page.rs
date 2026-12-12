@@ -35,13 +35,13 @@ static COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     picks: false,
 }];
 
-pub struct OpenPage {
+pub(crate) struct OpenPage {
     folder: PathBuf,
     midi: bool,
 }
 
 impl OpenPage {
-    pub fn new(app: &App) -> ListPage<OpenPage> {
+    pub(crate) fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ if Path::new(pages::EXAMPLES).is_dir() => PathBuf::from(pages::EXAMPLES),
@@ -50,7 +50,7 @@ impl OpenPage {
         ListPage::new(OpenPage { folder, midi: false })
     }
 
-    pub fn for_midi(app: &App) -> ListPage<OpenPage> {
+    pub(crate) fn for_midi(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
@@ -135,7 +135,7 @@ impl OpenPage {
     }
 }
 
-pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
+pub(crate) fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document.path().map(|path| path.display().to_string()).unwrap_or_default();
     app.document = document;
     app.say(

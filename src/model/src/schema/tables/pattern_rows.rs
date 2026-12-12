@@ -13,7 +13,7 @@ use crate::schema::tables::{defaults, limits};
 
 /// How a pattern keeps and writes a row's steps.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum RowStorage {
+pub(crate) enum RowStorage {
     Plain,
     Toggle,
     ChosenSet(&'static [Plain]),
@@ -26,10 +26,10 @@ pub enum RowStorage {
 pub struct RowDescription {
     pub name: &'static str,
     /// The row's label on the pattern editor's pages.
-    pub label: &'static str,
-    pub kind: RowStorage,
+    pub(crate) label: &'static str,
+    pub(crate) kind: RowStorage,
     /// Whether a rest still holds the row's value, which erasing a step's note leaves.
-    pub held_by_rest: bool,
+    pub(crate) held_by_rest: bool,
     pub lowest: Option<i64>,
     pub highest: Option<i64>,
     pub default: Option<Plain>,
@@ -45,7 +45,7 @@ pub struct RowDescription {
 impl RowDescription {
     /// A row as most are: kept as it is written, part of a step's note, meaning the same on drums, any value, nothing chosen from, a blank step holding nothing and sounding as the row before
     /// it does, in drum patterns too, reading no Draw. A row's description names only what differs.
-    pub const fn plain(name: &'static str, label: &'static str) -> RowDescription {
+    pub(crate) const fn plain(name: &'static str, label: &'static str) -> RowDescription {
         RowDescription {
             name,
             label,
@@ -931,7 +931,7 @@ pub static ROW_DESCRIPTIONS: &[RowDescription] = &[
 ];
 
 /// A row's description, by the row's name.
-pub fn described(row: &str) -> Option<&'static RowDescription> {
+pub(crate) fn described(row: &str) -> Option<&'static RowDescription> {
     ROW_DESCRIPTIONS.iter().find(|found| found.name == row)
 }
 

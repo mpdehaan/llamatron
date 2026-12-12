@@ -80,7 +80,7 @@ enum PatternTab {
 }
 
 #[derive(Default)]
-pub struct PatternsPage {
+pub(crate) struct PatternsPage {
     new_groups: Rc<RefCell<Vec<String>>>,
 }
 

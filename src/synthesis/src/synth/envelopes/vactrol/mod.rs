@@ -11,8 +11,8 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::VactrolEnvelope;
-pub use self::sound::*;
+pub(crate) use self::settings::VactrolEnvelope;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::synth::photocell::CellLighting;
@@ -26,28 +26,29 @@ const STARTING_RESPONSE: i64 = 67;
 const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
-pub static TRIGGER: SettingDeclaration<ChoiceKind<CellLighting>> = SettingDeclaration::new(
+pub(crate) static TRIGGER: SettingDeclaration<ChoiceKind<CellLighting>> = SettingDeclaration::new(
     spec::TRIGGER,
     text::MSG_TRIGGER,
     ChoiceKind::named(text::MSG_VACTROL_TRIGGER_NAMES),
 )
 .defaulting_to(CellLighting::ByFlash);
-pub static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
     spec::TRIGGER_TIME,
     text::MSG_TRIGGER_TIME,
     FLASH_TENTHS,
     Unit::TenthMilliseconds,
 )
 .defaulting_to(STARTING_FLASH);
-pub static RESPONSE: SettingDeclaration<WholeKind> =
+pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
     declared::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static MEMORY: SettingDeclaration<WholeKind> =
+pub(crate) static MEMORY: SettingDeclaration<WholeKind> =
     declared::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
-pub static AGE: SettingDeclaration<WholeKind> = declared::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: SettingDeclaration<WholeKind> =
+pub(crate) static AGE: SettingDeclaration<WholeKind> =
+    declared::percent(spec::AGE, text::MSG_AGE, 0);
+pub(crate) static STABILITY: SettingDeclaration<WholeKind> =
     declared::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
 
-pub static VACTROL: Part = Part {
+pub(crate) static VACTROL: Part = Part {
     name: spec::VACTROL,
     shown_name: text::MSG_VACTROL_NAME,
     offers: MatrixOffers::NOTHING,

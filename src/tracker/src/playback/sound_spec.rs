@@ -31,12 +31,12 @@ pub fn synth_spec(sound: &Sound, drums_from: i64) -> Data {
 #[derive(Clone, Debug, Default)]
 pub struct FluidChannels {
     pub submixers: Vec<i64>,
-    pub effects: Vec<Data>,
+    pub(crate) effects: Vec<Data>,
 }
 
 /// The effect blocks a FluidSynth channel plays its instrument through, as the backend compiles them; a built-in
 /// synth's go in its own spec (synth_spec).
-pub fn fluid_channel_effects(instrument: &Instrument) -> Data {
+pub(crate) fn fluid_channel_effects(instrument: &Instrument) -> Data {
     effects::playing_blocks(&Sound::of(instrument).synth().items(EFFECTS), EFFECT_BLOCKS as usize)
 }
 

@@ -15,11 +15,11 @@ use crate::rename_only::NAME_MARK;
 use crate::rust_names::{self, KEYWORDS};
 
 /// One step of a chain: the method called, and the shape of the closure it is given, where it is given one.
-pub struct IteratorStep {
+pub(crate) struct IteratorStep {
     /// The method's name.
-    pub name: String,
+    pub(crate) name: String,
     /// The closure's shape: its tokens with every local name replaced by one mark.
-    pub closure: Option<String>,
+    pub(crate) closure: Option<String>,
 }
 
 /// One chain of iterator steps: the name it starts from, its steps from the one that starts the walk, and its line.
@@ -27,9 +27,7 @@ pub struct IteratorChain {
     /// The last name of the expression the walk starts on: a table, a field, a variable or a method.
     pub start: String,
     /// The steps, from the one that starts the walk.
-    pub steps: Vec<IteratorStep>,
-    /// The line the chain's last step is called on.
-    pub line: usize,
+    pub(crate) steps: Vec<IteratorStep>,
 }
 
 impl IteratorChain {
@@ -85,7 +83,7 @@ pub fn chains_of(file: &syn::File) -> FileChains {
 }
 
 /// The chains of one block, such as a function's body.
-pub fn block_chains(block: &syn::Block) -> FileChains {
+pub(crate) fn block_chains(block: &syn::Block) -> FileChains {
     let mut found = FileChains::default();
     found.visit_block(block);
     found
@@ -93,7 +91,7 @@ pub fn block_chains(block: &syn::Block) -> FileChains {
 
 /// How many calls of the chain that ends at a method call are given a closure: the steps of it that do work, whether
 /// it walks a data structure or passes an option or a result along.
-pub fn working_steps(last: &ExprMethodCall) -> usize {
+pub(crate) fn working_steps(last: &ExprMethodCall) -> usize {
     let calls = calls_in_order(last);
     calls.iter().filter(|call| takes_closure(call)).count()
 }
@@ -125,7 +123,6 @@ fn read_chain(last: &ExprMethodCall) -> Option<IteratorChain> {
     Some(IteratorChain {
         start: last_name(&starter.receiver),
         steps: walking.iter().map(|call| read_step(call)).collect(),
-        line: last.method.span().start().line,
     })
 }
 

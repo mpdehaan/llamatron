@@ -16,7 +16,7 @@ use super::{
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ProgramEqEffect {
+pub(crate) struct ProgramEqEffect {
     settings: Settings,
 }
 

@@ -65,7 +65,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
     ])
 }
 
-pub fn new_set() -> Result<Setlist, String> {
+pub(crate) fn new_set() -> Result<Setlist, String> {
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);

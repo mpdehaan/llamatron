@@ -128,12 +128,14 @@ impl Tracker {
         }
     }
 
-    pub fn available_keys(&self) -> Vec<KeyItem> {
-        self.top().page_key_table(&self.app)
+    /// How many pages are open, for the page tests.
+    #[cfg(test)]
+    pub(crate) fn depth(&self) -> usize {
+        self.pages.count()
     }
 
-    pub fn depth(&self) -> usize {
-        self.pages.count()
+    pub fn available_keys(&self) -> Vec<KeyItem> {
+        self.top().page_key_table(&self.app)
     }
 
     pub fn top(&self) -> &dyn Keyed {
@@ -174,7 +176,7 @@ impl Tracker {
     }
 
     /// How many pages are open up to the one whose leaving would stop a Listen started now.
-    pub fn listen_depth(&self) -> usize {
+    pub(crate) fn listen_depth(&self) -> usize {
         let depth = self.pages.count();
         match self.top_page().map(Page::listen_owner) {
             Some(ListenOwner::PageUnder) => depth - 1,
@@ -272,7 +274,7 @@ impl Tracker {
         }
     }
 
-    pub fn process_requests(&mut self) {
+    pub(crate) fn process_requests(&mut self) {
         // A request can lead to more requests.
         loop {
             let requests = self.app.take_requests();

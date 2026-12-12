@@ -12,13 +12,13 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::pick_many::MultiPickerList;
 use crate::widgets::{PressOutcome, Widget};
 
-pub struct MultiPickerDialog {
+pub(crate) struct MultiPickerDialog {
     title: String,
     list: MultiPickerList,
 }
 
 impl MultiPickerDialog {
-    pub fn new(title: &str, list: MultiPickerList) -> MultiPickerDialog {
+    pub(crate) fn new(title: &str, list: MultiPickerList) -> MultiPickerDialog {
         MultiPickerDialog { title: title.to_string(), list }
     }
 }

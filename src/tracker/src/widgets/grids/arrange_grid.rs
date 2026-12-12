@@ -14,7 +14,7 @@ use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum TextKind {
+pub(crate) enum TextKind {
     Plain,
     Name,
     Faint,
@@ -26,7 +26,7 @@ pub enum TextKind {
 }
 
 impl TextKind {
-    pub fn style(self) -> &'static str {
+    pub(crate) fn style(self) -> &'static str {
         style_of(self.role())
     }
 
@@ -44,14 +44,14 @@ impl TextKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AboveRule {
+pub(crate) enum AboveRule {
     Headings,
     HeadingsOverVisualizer,
     Scene,
 }
 
 #[derive(Clone)]
-pub enum Piece {
+pub(crate) enum Piece {
     Text {
         column: usize,
         text: String,
@@ -86,12 +86,12 @@ pub enum Piece {
     },
 }
 
-pub struct CellFrame {
-    pub left: usize,
-    pub right: usize,
-    pub top: usize,
-    pub inside: usize,
-    pub style: &'static str,
+pub(crate) struct CellFrame {
+    pub(crate) left: usize,
+    pub(crate) right: usize,
+    pub(crate) top: usize,
+    pub(crate) inside: usize,
+    pub(crate) style: &'static str,
 }
 
 impl CellFrame {
@@ -105,9 +105,9 @@ impl CellFrame {
     }
 }
 
-pub struct ArrangeGrid<'a> {
-    pub lines: &'a [Vec<Piece>],
-    pub frames: &'a [CellFrame],
+pub(crate) struct ArrangeGrid<'a> {
+    pub(crate) lines: &'a [Vec<Piece>],
+    pub(crate) frames: &'a [CellFrame],
 }
 
 impl Widget for ArrangeGrid<'_> {
@@ -247,17 +247,17 @@ const UNPLAYED: char = '▒';
 const PARTIAL_BLOCKS: [char; 7] = ['▏', '▎', '▍', '▌', '▋', '▊', '▉'];
 const EIGHTHS: usize = 8;
 
-pub struct LengthBar {
-    pub width: usize,
-    pub hatched: bool,
+pub(crate) struct LengthBar {
+    pub(crate) width: usize,
+    pub(crate) hatched: bool,
 }
 
 impl LengthBar {
-    pub fn full(&self) -> String {
+    pub(crate) fn full(&self) -> String {
         FULL_BLOCK.to_string().repeat(self.width)
     }
 
-    pub fn draw_played(
+    pub(crate) fn draw_played(
         &self,
         amount: Option<f64>,
         total: Option<f64>,

@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::{self, Song};
-use llamatron_strings::{legends, messages};
+use llamatron_strings::messages;
 
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::pickers::{groove_answer, groove_question};
@@ -18,7 +18,7 @@ use crate::fields::settings_target::{SceneRef, SettingsTarget};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::InheritedLabel;
 
-pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
         prompt_initial: Some(|app, scene| scene.name_in(app.document.song())),
@@ -30,11 +30,7 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     },
     SettingSpec {
         title: Some(messages::MSG_SCENE_SCALE_TITLE),
-        reset: Some(ResetOption {
-            legend: legends::MSG_FROM_SONG_WHAT,
-            option: labels::MSG_SONG_OPTION,
-            description: "",
-        }),
+        reset: Some(ResetOption { option: labels::MSG_SONG_OPTION, description: "" }),
         ..SettingSpec::hints(scene::SCALE.id())
     },
     SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(scene::GROOVE.id()) },

@@ -150,7 +150,7 @@ impl Shelf {
 }
 
 /// The Shelf EQ: its two shelves and its knobs gliding.
-pub struct ShelfEq {
+pub(crate) struct ShelfEq {
     low: Shelf,
     high: Shelf,
     knobs: GlidingKnobs,
@@ -160,7 +160,7 @@ pub struct ShelfEq {
 
 impl ShelfEq {
     /// The Shelf EQ from its object, at a sample rate: each shelf's frequency, its gain in its steps and its slope.
-    pub fn compiled(effect: &ShelfEqEffect, rate: f64) -> ShelfEq {
+    pub(crate) fn compiled(effect: &ShelfEqEffect, rate: f64) -> ShelfEq {
         let mut set = [0.0; KNOB_COUNT];
         for settings in [&LOW, &HIGH] {
             let steps = settings.steps;
@@ -182,7 +182,7 @@ impl ShelfEq {
 
     /// One sample through the low shelf, then the high.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         if self.knobs.is_gliding() {
             self.knobs.glide();
             self.set_shelves();
@@ -192,12 +192,12 @@ impl ShelfEq {
     }
 
     /// Move the gains and the frequencies by what the Mod Matrix moves them by, a share of their whole turn.
-    pub fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
+    pub(crate) fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
         self.knobs.move_by(moved);
     }
 
     /// Go on from the Shelf EQ an edit replaces, gliding from where it stood.
-    pub fn carry(&mut self, from: &ShelfEq) {
+    pub(crate) fn carry(&mut self, from: &ShelfEq) {
         self.low.carry(&from.low);
         self.high.carry(&from.high);
         self.knobs.carry(&from.knobs);
@@ -205,7 +205,7 @@ impl ShelfEq {
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.low.reset();
         self.high.reset();
     }
@@ -227,7 +227,7 @@ impl ShelfEq {
     }
 
     /// Play one side of a stereo sound, its corners spread from the page's as that side's parts are.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         self.side = side;
         self.set_shelves();
     }

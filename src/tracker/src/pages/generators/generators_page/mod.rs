@@ -45,7 +45,7 @@ const COLUMNS: [TableColumn<'static>; 3] = [
     },
 ];
 
-pub fn label_of(kind: &str) -> &'static str {
+pub(crate) fn label_of(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
@@ -71,7 +71,7 @@ struct ListedGenerator<'g> {
 }
 
 /// Returns each kind with its section and its label.
-pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
+pub(crate) fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
     let mut kinds: Vec<(&str, &str, &str)> = GENERATOR_REGISTRY
         .iter()
         .map(|entry| (entry.name, entry.section, label_of(entry.name)))
@@ -81,7 +81,7 @@ pub fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
     kinds
 }
 
-pub fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
+pub(crate) fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
         Some(entry) => {
             Box::new(FieldPage::new(GeneratorEditor { kind: entry.name, name: name.to_string() }))
@@ -94,9 +94,9 @@ fn suggested_word(label: &str) -> String {
     label.trim().to_lowercase().replace(' ', "_")
 }
 
-pub type OnGeneratorChosen = dyn Fn(&mut App, &str, &str);
+pub(crate) type OnGeneratorChosen = dyn Fn(&mut App, &str, &str);
 
-pub fn new_generator(
+pub(crate) fn new_generator(
     app: &mut App,
     kinds: Vec<(&'static str, &'static str, &'static str)>,
     then: Box<OnGeneratorChosen>,
@@ -122,7 +122,7 @@ pub fn new_generator(
     app.show_dialog(Box::new(dialog));
 }
 
-pub struct GeneratorsPage;
+pub(crate) struct GeneratorsPage;
 
 fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
     let setlist = app.document.setlist();

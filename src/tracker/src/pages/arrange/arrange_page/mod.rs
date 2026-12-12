@@ -19,14 +19,14 @@ mod scene_edits;
 mod track_edits;
 mod visualizer;
 
-pub use edits::new_pattern_steps;
+pub(crate) use edits::new_pattern_steps;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::messages;
-pub use playing::play_through;
+pub(crate) use playing::play_through;
 
 use self::grid_cursor::ArrangeGridCursor;
 use crate::constants::pages;
@@ -118,7 +118,7 @@ struct ArrangeGridDrawing<'a> {
     window: (usize, usize),
 }
 
-pub struct ArrangePage {
+pub(crate) struct ArrangePage {
     inset: Option<SceneView>,
     copied: Option<ClipSlot>,
     locked: bool,
@@ -222,7 +222,7 @@ impl ArrangePage {
         app.show_page(Box::new(FieldPage::new(page)));
     }
 
-    pub fn new() -> ArrangePage {
+    pub(crate) fn new() -> ArrangePage {
         ArrangePage {
             inset: None,
             copied: None,

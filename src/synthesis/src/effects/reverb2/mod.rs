@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reverb 2: rooms and plates, dense and smooth from their first moment.
 
-pub mod constants;
+pub(crate) mod constants;
 mod programs;
 mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout;
@@ -18,8 +18,8 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{marks, synths};
 
-pub use self::settings::{Reverb2Effect, Reverb2Program};
-pub use self::sound::*;
+pub(crate) use self::settings::{Reverb2Effect, Reverb2Program};
+pub(crate) use self::sound::*;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
 
@@ -38,25 +38,26 @@ const fn tenth_seconds(
         .short(text::MSG_DECAY_SHOWN)
 }
 
-pub static PROGRAM: SettingDeclaration<ChoiceKind<Reverb2Program>> = SettingDeclaration::new(
-    constants::PROGRAM,
-    text::MSG_PROGRAM_LABEL,
-    ChoiceKind::named(text::MSG_PROGRAM_NAMES),
-)
-.short(text::MSG_PROGRAM_SHOWN);
-pub static HALL_DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static PROGRAM: SettingDeclaration<ChoiceKind<Reverb2Program>> =
+    SettingDeclaration::new(
+        constants::PROGRAM,
+        text::MSG_PROGRAM_LABEL,
+        ChoiceKind::named(text::MSG_PROGRAM_NAMES),
+    )
+    .short(text::MSG_PROGRAM_SHOWN);
+pub(crate) static HALL_DECAY: SettingDeclaration<WholeKind> =
     tenth_seconds(constants::HALL_DECAY, 300, 30);
-pub static DECAY: SettingDeclaration<WholeKind> = tenth_seconds(constants::DECAY, 100, 30);
-pub static DENSE_DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static DECAY: SettingDeclaration<WholeKind> = tenth_seconds(constants::DECAY, 100, 30);
+pub(crate) static DENSE_DECAY: SettingDeclaration<WholeKind> =
     tenth_seconds(constants::DENSE_DECAY, 1000, 25);
-pub static HALL_PRE_DELAY: SettingDeclaration<WholeKind> =
+pub(crate) static HALL_PRE_DELAY: SettingDeclaration<WholeKind> =
     declared::milliseconds(constants::HALL_PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (1, 250))
         .defaulting_to(25)
         .short(text::MSG_PRE_DELAY_SHOWN);
-pub static PRE_DELAY: SettingDeclaration<WholeKind> =
+pub(crate) static PRE_DELAY: SettingDeclaration<WholeKind> =
     declared::milliseconds(constants::PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (0, 999))
         .short(text::MSG_PRE_DELAY_SHOWN);
-pub static HALL_POSITION: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static HALL_POSITION: SettingDeclaration<WholeKind> = declared::bounded(
     constants::HALL_POSITION,
     text::MSG_POSITION_LABEL,
     (1, 14),
@@ -64,7 +65,7 @@ pub static HALL_POSITION: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(10)
 .short(text::MSG_POSITION_SHOWN);
-pub static POSITION: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static POSITION: SettingDeclaration<WholeKind> = declared::bounded(
     constants::POSITION,
     text::MSG_POSITION_LABEL,
     (1, 7),
@@ -72,14 +73,14 @@ pub static POSITION: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(5)
 .short(text::MSG_POSITION_SHOWN);
-pub static DIFFUSION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+pub(crate) static DIFFUSION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     constants::DIFFUSION,
     text::MSG_DIFFUSION_LABEL,
     WordListKind::named(text::MSG_DIFFUSION_NAMES),
 )
 .defaulting_to(constants::HIGH)
 .short(text::MSG_DIFFUSION_SHOWN);
-pub static LOW_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static LOW_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
     constants::LOW_FACTOR,
     text::MSG_LOW_FACTOR_LABEL,
     (-8, 4),
@@ -87,11 +88,11 @@ pub static LOW_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(-4)
 .short(text::MSG_LOW_FACTOR_SHOWN);
-pub static LOW_ROLLOFF: SettingDeclaration<WholeKind> =
+pub(crate) static LOW_ROLLOFF: SettingDeclaration<WholeKind> =
     declared::gauge(constants::LOW_ROLLOFF, text::MSG_LOW_ROLLOFF_LABEL, (50, 500), Unit::Hertz)
         .defaulting_to(250)
         .short(text::MSG_LOW_ROLLOFF_SHOWN);
-pub static HIGH_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static HIGH_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
     constants::HIGH_FACTOR,
     text::MSG_HIGH_FACTOR_LABEL,
     (-8, 0),
@@ -99,7 +100,7 @@ pub static HIGH_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(-4)
 .short(text::MSG_HIGH_FACTOR_SHOWN);
-pub static HIGH_ROLLOFF: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static HIGH_ROLLOFF: SettingDeclaration<WholeKind> = declared::gauge(
     constants::HIGH_ROLLOFF,
     text::MSG_HIGH_ROLLOFF_LABEL,
     (1000, 8000),
@@ -107,9 +108,9 @@ pub static HIGH_ROLLOFF: SettingDeclaration<WholeKind> = declared::gauge(
 )
 .defaulting_to(5000)
 .short(text::MSG_HIGH_ROLLOFF_SHOWN);
-pub static MIX: SettingDeclaration<WholeKind> = mix(START_MIX);
+pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(START_MIX);
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,

@@ -14,14 +14,14 @@ use crate::widgets::panels::key_columns::KeyColumns;
 
 const HELP_COLUMNS: usize = 2;
 
-pub struct HelpDialog {
+pub(crate) struct HelpDialog {
     place: String,
     everywhere: Vec<KeyItem>,
     own: Vec<KeyItem>,
 }
 
 impl HelpDialog {
-    pub fn new(place: &str, everywhere: Vec<KeyItem>, own: Vec<KeyItem>) -> HelpDialog {
+    pub(crate) fn new(place: &str, everywhere: Vec<KeyItem>, own: Vec<KeyItem>) -> HelpDialog {
         HelpDialog { place: place.to_string(), everywhere, own }
     }
 

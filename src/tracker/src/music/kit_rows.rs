@@ -19,9 +19,9 @@ use crate::document::Document;
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct KitRow {
-    pub sound: i64,
-    pub name: String,
+pub(crate) struct KitRow {
+    pub(crate) sound: i64,
+    pub(crate) name: String,
 }
 
 /// What General MIDI calls a drum sound, or its number if it has no name.
@@ -53,7 +53,11 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
 
 /// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit, and after them the
 /// sounds that the pattern hits and the instrument has no voice for.
-pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) -> Vec<KitRow> {
+pub(crate) fn kit_rows(
+    document: &Document,
+    pattern: &str,
+    opened_track: Option<&str>,
+) -> Vec<KitRow> {
     let setlist = document.setlist();
     let instrument = match document.listened_instrument(pattern, opened_track) {
         ListenInstrument::Held(key) => setlist.instrument(&key),

@@ -21,7 +21,7 @@ use crate::draws::{DrawSource, SeededPicks};
 
 /// Whether a style's songs may change key for the last chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LiftAllowed {
+pub(crate) enum LiftAllowed {
     Never,
     HalfTheSongs,
 }
@@ -34,7 +34,7 @@ const HALF_STEPS_IN_AN_OCTAVE: i64 = 12;
 
 impl LiftAllowed {
     /// The key the last chorus rises to from a song's key, drawn, or None where the song keeps its key.
-    pub fn drawn(self, key: &'static str, draws: &SeededPicks) -> Option<&'static str> {
+    pub(crate) fn drawn(self, key: &'static str, draws: &SeededPicks) -> Option<&'static str> {
         if self == LiftAllowed::Never {
             return None;
         }
@@ -44,7 +44,7 @@ impl LiftAllowed {
 }
 
 /// The key a whole step above another, spelled with flats where the key is, else with sharps.
-pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
+pub(crate) fn whole_step_above(key: &'static str) -> Option<&'static str> {
     let above_c = *lookup(SEMITONES_ABOVE_C, &key)?;
     let raised = (above_c + WHOLE_STEP).rem_euclid(HALF_STEPS_IN_AN_OCTAVE) as usize;
     let names = if key.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
@@ -52,7 +52,7 @@ pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
 }
 
 /// The place of a song's last chorus among its sections, where it has two choruses or more, a chorus that returns.
-pub fn last_chorus_place(sections: &[Section]) -> Option<usize> {
+pub(crate) fn last_chorus_place(sections: &[Section]) -> Option<usize> {
     let choruses = sections.iter().filter(|section| section.part == SectionKind::Chorus).count();
     let returns = choruses > 1;
     let place = sections.iter().rposition(|section| section.part == SectionKind::Chorus);
@@ -146,7 +146,7 @@ impl Pitches {
 /// A line the lead plays alone, its solo or its answers, moved by the octaves that keep every note inside the
 /// instrument's range: as written where it fits, else an octave down, else up; as written where none fits or the
 /// lead's range is not known.
-pub fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<TuneNote> {
+pub(crate) fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<TuneNote> {
     let Some(range) = lookup(&LEAD_RANGES, &sound) else {
         return notes.to_vec();
     };

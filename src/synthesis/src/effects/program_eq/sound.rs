@@ -134,7 +134,7 @@ const TURNED: [Knob; 8] = [
 ];
 
 /// The Program EQ: its network, its knobs and frequencies gliding, and its color.
-pub struct ProgramEq {
+pub(crate) struct ProgramEq {
     network: Network,
     rate: f64,
     /// Every knob's place, its frequencies' among their steps evenly in pitch.
@@ -147,7 +147,7 @@ pub struct ProgramEq {
 
 impl ProgramEq {
     /// The Program EQ from its object, at a sample rate: its knobs from 0 to 1 and its frequency steps.
-    pub fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
+    pub(crate) fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
         let mut set = [0.0; KNOB_COUNT];
         for each in &EQ_KNOBS {
             set[each.knob.index()] = (effect.get(each.percent) as f64 / PERCENT).clamp(0.0, 1.0);
@@ -171,7 +171,7 @@ impl ProgramEq {
 
     /// One sample through the network and the color.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         if self.knobs.is_gliding() {
             self.knobs.glide();
             self.set_network();
@@ -185,13 +185,13 @@ impl ProgramEq {
     }
 
     /// Move each knob by what the Mod Matrix moves it by, a share of its whole turn, from where it is set.
-    pub fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
+    pub(crate) fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
         self.knobs.move_by(moved);
     }
 
     /// Go on from the Program EQ an edit replaces: its network's memory, and its knobs and frequencies gliding from
     /// where they stood to where this one sets them.
-    pub fn carry(&mut self, from: &ProgramEq) {
+    pub(crate) fn carry(&mut self, from: &ProgramEq) {
         self.network = from.network;
         self.knobs.carry(&from.knobs);
         self.color = from.color;
@@ -201,14 +201,14 @@ impl ProgramEq {
 
     /// Play one side of a stereo sound, its network's parts and its make-up gain spread from the page's as that side's
     /// parts are.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         self.side = side;
         self.make_up = make_up_gain() * side.spread_level(MAKE_UP_SPREAD_DECIBELS);
         self.set_network();
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.network.reset();
         self.color = Halfband::default();
         self.color_dc.reset();

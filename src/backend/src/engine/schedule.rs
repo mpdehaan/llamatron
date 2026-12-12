@@ -33,21 +33,21 @@ impl AudioEngine {
     }
 
     /// Put the song's mixers in place, the old ones thrown away, every effect starting from rest.
-    pub fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
+    pub(crate) fn set_mixers(&mut self, mut mixers: Box<Mixers>) {
         mixers.seed();
         let old = std::mem::replace(&mut self.mixers, mixers);
         self.throw_away(Trash::Mixers(old));
     }
 
     /// Put FluidSynth in place, its old self thrown away.
-    pub fn set_fluid(&mut self, fluid: Box<Fluid>) {
+    pub(crate) fn set_fluid(&mut self, fluid: Box<Fluid>) {
         if let Some(old) = self.fluid.replace(fluid) {
             self.throw_away(Trash::Fluid(old));
         }
     }
 
     /// Schedule a MIDI message for FluidSynth at an exact sample.
-    pub fn schedule_midi(&mut self, mut event: FluidMidiEvent) {
+    pub(crate) fn schedule_midi(&mut self, mut event: FluidMidiEvent) {
         if self.midi.len() >= MOST_EVENTS {
             self.counts.dropped_notes += 1;
             return;
@@ -58,7 +58,7 @@ impl AudioEngine {
     }
 
     /// Take back every MIDI message for FluidSynth still to play from a sample on, as a MIDI port's flush does.
-    pub fn forget_midi(&mut self, sample: i64) {
+    pub(crate) fn forget_midi(&mut self, sample: i64) {
         self.midi.retain(|event| event.sample < sample);
     }
 
@@ -83,7 +83,7 @@ impl AudioEngine {
     }
 
     /// Take back every event still to play from a sample on, of the instruments numbered first to last.
-    pub fn forget(&mut self, first: usize, last: usize, sample: i64) {
+    pub(crate) fn forget(&mut self, first: usize, last: usize, sample: i64) {
         let mut kept = std::mem::take(&mut self.events).into_vec();
         let mut place = 0;
         while place < kept.len() {
@@ -101,7 +101,7 @@ impl AudioEngine {
     }
 
     /// Forget every event, stop every voice at once, and clear the output's latch.
-    pub fn silence(&mut self) {
+    pub(crate) fn silence(&mut self) {
         let mut events = std::mem::take(&mut self.events).into_vec();
         for mut event in events.drain(..) {
             if let Some(hit) = event.hit.take() {

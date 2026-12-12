@@ -34,7 +34,7 @@ struct ArpPass<'s> {
     scale: Option<&'s Scale>,
 }
 
-pub struct Arp {
+pub(crate) struct Arp {
     step: Rational,
     order: ArpOrder,
     seed: Option<i128>,
@@ -49,7 +49,7 @@ pub struct Arp {
 impl Arp {
     /// An arpeggiator from its settings at a clip's place: the clip's pattern's step unless its own is set, a step in bars
     /// that many of the song's bars, and the seed its place gives.
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
         place: &GeneratorContext,
@@ -77,7 +77,7 @@ impl Arp {
         })
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let random = match (self.seed, &self.start_state) {
             (Some(_), Some(state)) => state.clone(),
             (Some(seed), None) => MersenneTwister::new(Seed::Whole(seed)),
@@ -103,7 +103,7 @@ impl Arp {
     }
 
     /// Where its draws reached, for the same track's next clip in its run to carry on from.
-    pub fn end_state(&self) -> Option<GeneratorState> {
+    pub(crate) fn end_state(&self) -> Option<GeneratorState> {
         self.end_state.borrow().clone().map(|random| GeneratorState::Random(Box::new(random)))
     }
 

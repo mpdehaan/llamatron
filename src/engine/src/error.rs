@@ -19,7 +19,7 @@ pub type Rendered<T> = Result<T, RenderError>;
 /// per-note path leaves that path as small, and as fast, as it is without one.
 #[cold]
 #[inline(never)]
-pub fn refused(template: &str, fields: &[(&str, &dyn Display)]) -> RenderError {
+pub(crate) fn refused(template: &str, fields: &[(&str, &dyn Display)]) -> RenderError {
     let mut values: Vec<(&str, TemplateValue)> = Vec::new();
     for (name, shown) in fields {
         values.push((name, TemplateValue::Text(shown.to_string())));

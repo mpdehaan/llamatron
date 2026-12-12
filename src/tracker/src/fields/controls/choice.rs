@@ -18,23 +18,23 @@ use crate::widgets::Widget;
 /// The picker opens on `picked`, or else on `current`. The `unavailable` choices are dim in the
 /// picker, and stepping passes over them.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChoiceControl {
-    pub choices: Vec<String>,
-    pub current: String,
-    pub unavailable: Vec<String>,
-    pub leaves_out: Option<String>,
-    pub names: Option<Vec<String>>,
-    pub picked: Option<String>,
+pub(crate) struct ChoiceControl {
+    pub(crate) choices: Vec<String>,
+    pub(crate) current: String,
+    pub(crate) unavailable: Vec<String>,
+    pub(crate) leaves_out: Option<String>,
+    pub(crate) names: Option<Vec<String>>,
+    pub(crate) picked: Option<String>,
 }
 
 impl ChoiceControl {
-    pub fn step(&self, offset: i64) -> Edit {
+    pub(crate) fn step(&self, offset: i64) -> Edit {
         let mut available = self.choices.clone();
         available.retain(|choice| *choice == self.current || !self.unavailable.contains(choice));
         Edit::Choice(stepped(&available, &self.current, offset))
     }
 
-    pub fn question(&self, title: &str) -> Question {
+    pub(crate) fn question(&self, title: &str) -> Question {
         let opens_on = self.picked.as_deref().unwrap_or(&self.current);
         let options = self.names.clone().unwrap_or_else(|| self.choices.clone());
         Question::choice_starting_at(title, options, self.choices.clone(), opens_on)

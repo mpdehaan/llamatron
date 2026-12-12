@@ -14,18 +14,18 @@ use crate::subgenre::ChordLoop;
 
 /// The loops a song's sections draw on, the chord that sets a chorus up, and the chords a person chose for each kind
 /// of section, laid over its sections bar by bar.
-pub struct Loops {
-    pub verse: Vec<Numeral>,
-    pub pre_chorus: Vec<Numeral>,
-    pub chorus: Vec<Numeral>,
-    pub bridge: Vec<Numeral>,
-    pub approach: Numeral,
-    pub own: ChosenChords,
+pub(crate) struct Loops {
+    pub(crate) verse: Vec<Numeral>,
+    pub(crate) pre_chorus: Vec<Numeral>,
+    pub(crate) chorus: Vec<Numeral>,
+    pub(crate) bridge: Vec<Numeral>,
+    pub(crate) approach: Numeral,
+    pub(crate) own: ChosenChords,
 }
 
 /// A section's chords, a bar each, and the chord it ends on where the next section is a chorus; the chords a person
 /// chose for its kind laid over them, the approach chord included.
-pub fn chords_of(
+pub(crate) fn chords_of(
     part: SectionKind,
     bars: usize,
     next: Option<SectionKind>,
@@ -54,13 +54,13 @@ fn repeated(chord_loop: &[Numeral], bars: usize) -> Vec<Numeral> {
 /// How a song's loops are drawn: by how well each fits its section's job, in a song with a chorus of its own, or by
 /// their weights alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LoopPick {
+pub(crate) enum LoopPick {
     ByJob,
     ByWeight,
 }
 
 impl LoopPick {
-    pub fn for_kind(kind: SongKind) -> LoopPick {
+    pub(crate) fn for_kind(kind: SongKind) -> LoopPick {
         if kind.has_chorus() {
             LoopPick::ByJob
         } else {
@@ -69,7 +69,7 @@ impl LoopPick {
     }
 
     /// How well a loop fits, as this way of drawing weighs it.
-    pub fn fit(self, fit: fn(&ChordLoop) -> f64, chords: &ChordLoop) -> f64 {
+    pub(crate) fn fit(self, fit: fn(&ChordLoop) -> f64, chords: &ChordLoop) -> f64 {
         match self {
             LoopPick::ByJob => fit(chords),
             LoopPick::ByWeight => 1.0,

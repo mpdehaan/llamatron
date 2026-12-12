@@ -27,13 +27,13 @@ pub(crate) const TAB_ROW_LINES: usize = 3;
 const BLANK_LINES_UNDER: usize = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct VisibleRows {
-    pub max_rows: usize,
-    pub first_row: usize,
+pub(crate) struct VisibleRows {
+    pub(crate) max_rows: usize,
+    pub(crate) first_row: usize,
 }
 
 /// The height of the tallest tab, so that nothing under the box moves when the tab changes.
-pub fn box_rows(options: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> usize {
+pub(crate) fn box_rows(options: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
     tab_box
         .tabs
@@ -63,20 +63,24 @@ fn foot_line(tab: &FieldTab, inner: usize, rule: Option<usize>) -> Text {
 #[cfg(test)]
 const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 
-pub struct BoxView {
-    pub chosen: usize,
-    pub cursor: Option<BoxCursor>,
-    pub width: usize,
-    pub window: Option<VisibleRows>,
+pub(crate) struct BoxView {
+    pub(crate) chosen: usize,
+    pub(crate) cursor: Option<BoxCursor>,
+    pub(crate) width: usize,
+    pub(crate) window: Option<VisibleRows>,
 }
 
-pub struct BoxImage {
-    pub lines: Vec<Text>,
-    pub cursor_line: Option<usize>,
-    pub first_row: usize,
+pub(crate) struct BoxImage {
+    pub(crate) lines: Vec<Text>,
+    pub(crate) cursor_line: Option<usize>,
+    pub(crate) first_row: usize,
 }
 
-pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView) -> BoxImage {
+pub(crate) fn draw_tab_box(
+    options: &DrawOptions<'_>,
+    tab_box: &TabBox,
+    view: &BoxView,
+) -> BoxImage {
     let BoxView { chosen, cursor, width, window } = *view;
     let inner = inner_width(width);
     let height = box_rows(options, tab_box, width);
@@ -298,7 +302,7 @@ fn column_positions(
     positions
 }
 
-pub fn field_positions(
+pub(crate) fn field_positions(
     options: &DrawOptions<'_>,
     tab: &FieldTab,
     width: usize,

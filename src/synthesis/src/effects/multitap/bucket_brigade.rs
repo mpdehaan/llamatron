@@ -252,21 +252,21 @@ impl Level {
 
 /// What the Analog mode is made from: its taps' times as shares of the longest and their levels, the tap fed back, and
 /// its own settings.
-pub struct Design {
-    pub shares: [f64; POLES],
-    pub levels: [f64; POLES],
-    pub feedback_from: Option<usize>,
-    pub darkness: f64,
-    pub noise: f64,
-    pub drive: f64,
-    pub wow: f64,
-    pub flutter: f64,
+pub(crate) struct Design {
+    pub(crate) shares: [f64; POLES],
+    pub(crate) levels: [f64; POLES],
+    pub(crate) feedback_from: Option<usize>,
+    pub(crate) darkness: f64,
+    pub(crate) noise: f64,
+    pub(crate) drive: f64,
+    pub(crate) wow: f64,
+    pub(crate) flutter: f64,
 }
 
 /// The device: its stages, made ahead, where the clock writes next and each tap's stages behind it; the clock's place in
 /// the host's sample, its ticks' length and parity; the longest time now and where it glides to; the filters and
 /// their weights; the compander; the saturation; the hiss; the wow and flutter.
-pub struct BucketBrigade {
+pub(crate) struct BucketBrigade {
     stages: Vec<f32>,
     mask: usize,
     count: usize,
@@ -313,7 +313,7 @@ pub struct BucketBrigade {
 
 impl BucketBrigade {
     /// The device for a design whose longest tap lasts some seconds, at the host's rate.
-    pub fn new(design: &Design, longest: f64, rate: f64) -> BucketBrigade {
+    pub(crate) fn new(design: &Design, longest: f64, rate: f64) -> BucketBrigade {
         let wanted =
             MOST_STAGES * (FEWEST_STAGES / MOST_STAGES).powf(design.darkness.clamp(0.0, 1.0));
         let affordable = longest * rate * MOST_TICKS_PER_SAMPLE / CLOCK_PHASES;
@@ -385,7 +385,7 @@ impl BucketBrigade {
 
     /// The longest tap's new time, in seconds, as a tempo change gives it: the clock glides there, bending every echo
     /// together, except at the first tempo heard, which is taken at once since nothing has played yet.
-    pub fn set_longest(&mut self, seconds: f64) {
+    pub(crate) fn set_longest(&mut self, seconds: f64) {
         self.target = seconds;
         if !self.heard_tempo {
             self.heard_tempo = true;
@@ -445,7 +445,7 @@ impl BucketBrigade {
     /// One sample in, the echoes and the fed-back tap out: the clock's ticks in this sample write the chain and read its
     /// taps, then the filters and the compander finish the sample.
     #[inline]
-    pub fn process(&mut self, input: f64) -> (f64, f64) {
+    pub(crate) fn process(&mut self, input: f64) -> (f64, f64) {
         if self.countdown == 0 {
             self.control();
         }
@@ -510,14 +510,14 @@ impl BucketBrigade {
 
     /// Play one side of a stereo sound: the side's own chip noise, and its compander's level spread as that side's
     /// parts are; the clock stays the one both sides share.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         self.hiss_random =
             Random::new(HISS_SEED + self.count as u64 + side.seed_offset() * HISS_SEED_STEP);
         self.gain *= side.spread_level(COMPANDER_SPREAD_DECIBELS);
     }
 
     /// Back to rest: the chain, the filters and the compander silent.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.stages.fill(0.0);
         self.input_state = [Complex::default(); POLES];
         self.wet = OutputFilterState::default();

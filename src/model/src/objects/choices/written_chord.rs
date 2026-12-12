@@ -145,7 +145,7 @@ impl ClosedSet for StoredChord {
 
 impl StoredChord {
     /// The name a page shows the value by.
-    pub fn shown_name(self) -> &'static str {
+    pub(crate) fn shown_name(self) -> &'static str {
         match self {
             StoredChord::Major => labels::MSG_MAJOR_CHORD_SAID,
             StoredChord::Minor => labels::MSG_MINOR_CHORD_SAID,

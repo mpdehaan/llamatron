@@ -18,7 +18,7 @@ use crate::registry::part_heading;
 
 /// Reverb 2's programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Reverb2Program {
+pub(crate) enum Reverb2Program {
     StereoRoom,
     Room,
     Plate,
@@ -37,7 +37,7 @@ impl ClosedSet for Reverb2Program {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Reverb2Effect {
+pub(crate) struct Reverb2Effect {
     settings: Settings,
 }
 

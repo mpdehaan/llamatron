@@ -56,7 +56,7 @@ use crate::widgets::panels::dialog::TitleKind;
 type SharedState = Rc<RefCell<WizardState>>;
 
 /// The song wizard's page: a tab box of Genre, Form, Band, Composition and Apply over the state it keeps.
-pub struct SongWizard {
+pub(crate) struct SongWizard {
     state: SharedState,
 }
 
@@ -77,7 +77,7 @@ impl SongWizard {
 }
 
 /// Opens the song wizard on a new song.
-pub fn open_wizard(app: &mut App) {
+pub(crate) fn open_wizard(app: &mut App) {
     let page = FieldPage::new(SongWizard::starting_in(app));
     app.show_page(Box::new(page));
 }

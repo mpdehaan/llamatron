@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Wow & Flutter: the pitch of an unsteady tape machine.
 
-pub mod constants;
+pub(crate) mod constants;
 mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout;
@@ -16,8 +16,8 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::{TapeMachine, WowFlutterEffect};
-pub use self::sound::*;
+pub(crate) use self::settings::{TapeMachine, WowFlutterEffect};
+pub(crate) use self::sound::*;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
@@ -25,36 +25,36 @@ use crate::{declared, MatrixOffers, FULL_PERCENT};
 const HALF: i64 = FULL_PERCENT / 2;
 const SOME: i64 = 30;
 
-pub static MACHINE: SettingDeclaration<ChoiceKind<TapeMachine>> = SettingDeclaration::new(
+pub(crate) static MACHINE: SettingDeclaration<ChoiceKind<TapeMachine>> = SettingDeclaration::new(
     constants::MACHINE,
     text::MSG_MACHINE_LABEL,
     ChoiceKind::named(text::MSG_MACHINE_NAMES),
 )
 .defaulting_to(TapeMachine::Cassette)
 .short(text::MSG_MACHINE_SHOWN);
-pub static WOW: SettingDeclaration<WholeKind> =
+pub(crate) static WOW: SettingDeclaration<WholeKind> =
     declared::percent(constants::WOW, text::MSG_WOW_LABEL, HALF).short(text::MSG_WOW_SHOWN);
-pub static FLUTTER: SettingDeclaration<WholeKind> =
+pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
     declared::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, SOME)
         .short(text::MSG_FLUTTER_SHOWN);
-pub static UNEVEN: SettingDeclaration<WholeKind> =
+pub(crate) static UNEVEN: SettingDeclaration<WholeKind> =
     declared::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF)
         .short(text::MSG_UNEVEN_SHOWN);
-pub static DRIFT: SettingDeclaration<WholeKind> =
+pub(crate) static DRIFT: SettingDeclaration<WholeKind> =
     declared::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, SOME).short(text::MSG_DRIFT_SHOWN);
-pub static SCRAPE: SettingDeclaration<WholeKind> =
+pub(crate) static SCRAPE: SettingDeclaration<WholeKind> =
     declared::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, SOME)
         .short(text::MSG_SCRAPE_SHOWN);
-pub static CATCHES: SettingDeclaration<WholeKind> =
+pub(crate) static CATCHES: SettingDeclaration<WholeKind> =
     declared::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME)
         .short(text::MSG_CATCHES_SHOWN);
-pub static STEREO: SettingDeclaration<FlagKind> =
+pub(crate) static STEREO: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, FlagKind)
         .defaulting_to(true)
         .short(text::MSG_STEREO_SHOWN);
-pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,

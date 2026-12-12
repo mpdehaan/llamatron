@@ -170,28 +170,33 @@ fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     line_from_cells(&cells)
 }
 
-pub fn title_lines(width: usize, height: usize, elapsed: f64, duration: Option<f64>) -> Vec<Text> {
+pub(crate) fn title_lines(
+    width: usize,
+    height: usize,
+    elapsed: f64,
+    duration: Option<f64>,
+) -> Vec<Text> {
     let card = TitleCard { height, elapsed, duration, prompt: PromptVisibility::Hidden };
     card.draw(width, &mut Map::default())
 }
 
-pub fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
+pub(crate) fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
     let card = TitleCard { height, elapsed, duration: None, prompt: PromptVisibility::Shown };
     card.draw(width, &mut Map::default())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PromptVisibility {
+pub(crate) enum PromptVisibility {
     Shown,
     Hidden,
 }
 
 /// `elapsed` and `duration` are in seconds.
-pub struct TitleCard {
-    pub height: usize,
-    pub elapsed: f64,
-    pub duration: Option<f64>,
-    pub prompt: PromptVisibility,
+pub(crate) struct TitleCard {
+    pub(crate) height: usize,
+    pub(crate) elapsed: f64,
+    pub(crate) duration: Option<f64>,
+    pub(crate) prompt: PromptVisibility,
 }
 
 struct TitleLayout {

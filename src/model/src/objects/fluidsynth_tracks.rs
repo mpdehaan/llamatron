@@ -36,7 +36,7 @@ impl Song {
     }
 
     /// Whether FluidSynth has a channel for one more melodic track.
-    pub fn has_fluidsynth_channel(&self) -> bool {
+    pub(crate) fn has_fluidsynth_channel(&self) -> bool {
         let one_track = 1;
         self.has_channels_for(one_track)
     }
@@ -49,7 +49,7 @@ impl Song {
     }
 
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
-    pub fn can_play_fluidsynth(&self, owner: &str) -> bool {
+    pub(crate) fn can_play_fluidsynth(&self, owner: &str) -> bool {
         let gains_channel = |name: &str, track: &Track| {
             (name == owner || self.instrument_owner(name).as_deref() == Some(owner))
                 && is_heard_melody(track)
@@ -60,7 +60,7 @@ impl Song {
     }
 
     /// Whether a track can play through another track's instrument.
-    pub fn can_use_instrument(&self, track: &str, other: &str) -> bool {
+    pub(crate) fn can_use_instrument(&self, track: &str, other: &str) -> bool {
         let (Some(track), Some(other)) = (self.track(track), self.track(other)) else {
             return false;
         };

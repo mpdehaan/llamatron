@@ -44,49 +44,49 @@ static BAND_FIGURE_CELLS: [Weighted<CellSource>; 2] =
     [share(CellSource::BandFigure, 70.0), share(CellSource::New, 30.0)];
 
 /// Pop on a loop: usually the calmest section, long rising notes over a band that thins and rebuilds, cut short.
-pub static LOOP_POP: PreChorusStyle = PreChorusStyle {
+pub(crate) static LOOP_POP: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&LOOP_POP_PLANS),
     cells: WeightedChoices::new(&NEW_CELLS),
     ending: PreChorusEnding::Cut,
 };
 
 /// 1960s pop: the old verse's departure, newly separate, its cell from the verse's tail, its last note held.
-pub static SIXTIES_POP: PreChorusStyle = PreChorusStyle {
+pub(crate) static SIXTIES_POP: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&SIXTIES_POP_PLANS),
     cells: WeightedChoices::new(&VERSES_TAIL_CELLS),
     ending: PreChorusEnding::Held,
 };
 
 /// The rock anthem: climbing steps or one note tightening, a long high note held under the chorus.
-pub static ROCK_ANTHEM: PreChorusStyle = PreChorusStyle {
+pub(crate) static ROCK_ANTHEM: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&ROCK_ANTHEM_PLANS),
     cells: WeightedChoices::new(&NEW_OR_VERSES_TAIL_CELLS),
     ending: PreChorusEnding::Held,
 };
 
 /// Riff-led rock: the cell doubles the riff's rhythm, one note tightening over the moving chords.
-pub static RIFF_ROCK: PreChorusStyle = PreChorusStyle {
+pub(crate) static RIFF_ROCK: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&RIFF_ROCK_PLANS),
     cells: WeightedChoices::new(&BAND_FIGURE_CELLS),
     ending: PreChorusEnding::Held,
 };
 
 /// Pop punk: after a busy verse it pulls back to long notes, then a fill into the chorus, cut short.
-pub static POP_PUNK: PreChorusStyle = PreChorusStyle {
+pub(crate) static POP_PUNK: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&POP_PUNK_PLANS),
     cells: WeightedChoices::new(&NEW_CELLS),
     ending: PreChorusEnding::Cut,
 };
 
 /// The ballad: the gentlest climb, a line and the line raised, its last note held.
-pub static BALLAD: PreChorusStyle = PreChorusStyle {
+pub(crate) static BALLAD: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&BALLAD_PLANS),
     cells: WeightedChoices::new(&VERSES_TAIL_CELLS),
     ending: PreChorusEnding::Held,
 };
 
 /// Funk and soul: rarely a tune; where it is one, one note tightening on the band's figure, cut short.
-pub static FUNK_AND_SOUL: PreChorusStyle = PreChorusStyle {
+pub(crate) static FUNK_AND_SOUL: PreChorusStyle = PreChorusStyle {
     plans: WeightedChoices::new(&FUNK_AND_SOUL_PLANS),
     cells: WeightedChoices::new(&BAND_FIGURE_CELLS),
     ending: PreChorusEnding::Cut,

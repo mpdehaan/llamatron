@@ -15,7 +15,7 @@ const TIMER_TARGET_SHARE: f64 = 0.5;
 /// How an envelope of the ADSR's sound shapes its note: every stage, an attack falling at once (the AR), or an attack
 /// held at full while the key is (the ASR).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EnvelopeStages {
+pub(crate) enum EnvelopeStages {
     EveryStage,
     Struck,
     Held,
@@ -25,25 +25,25 @@ pub enum EnvelopeStages {
 /// attack's curve from -100 (a swell) to 100 (a punch). An AR or an ASR gives its attack and release, and its shape
 /// stands in for the stages it does not have.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Stages {
-    pub attack: f64,
-    pub curve: f64,
-    pub hold: f64,
-    pub decay: f64,
-    pub snap: f64,
-    pub sustain: f64,
-    pub release: f64,
+pub(crate) struct Stages {
+    pub(crate) attack: f64,
+    pub(crate) curve: f64,
+    pub(crate) hold: f64,
+    pub(crate) decay: f64,
+    pub(crate) snap: f64,
+    pub(crate) sustain: f64,
+    pub(crate) release: f64,
 }
 
 impl Stages {
     /// An attack and a release alone, as an AR or an ASR has them.
-    pub fn two(attack: f64, curve: f64, release: f64) -> Stages {
+    pub(crate) fn two(attack: f64, curve: f64, release: f64) -> Stages {
         Stages { attack, curve, hold: 0.0, decay: release, snap: 0.0, sustain: 0.0, release }
     }
 }
 
 /// An envelope of the ADSR's sound from its stages, shaped as its type is.
-pub fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelope {
+pub(crate) fn compiled(stages: Stages, shape: EnvelopeStages) -> CompiledEnvelope {
     let struck = shape == EnvelopeStages::Struck;
     let release = stages.release.max(SHORTEST_TIME) / T60;
     let mut sustain = stages.sustain;

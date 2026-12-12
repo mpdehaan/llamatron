@@ -6,7 +6,7 @@
 //! vactrol envelope's and the low-pass gate's (`photocell`), and what a whole sound shares (`sound`).
 
 pub mod amp;
-pub mod circuit;
+pub(crate) mod circuit;
 pub mod constants;
 pub mod envelopes;
 pub mod filters;
@@ -14,7 +14,7 @@ pub mod low_pass_gate;
 pub mod matrix;
 pub mod modulators;
 pub mod oscillators;
-pub mod photocell;
+pub(crate) mod photocell;
 pub mod sound;
 pub mod speeds;
 #[cfg(test)]

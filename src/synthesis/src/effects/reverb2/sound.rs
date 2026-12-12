@@ -55,7 +55,7 @@ const DIFFUSIONS: [(&str, f64); 3] =
 const LEFT_SIGNS: [f64; LINES] = [1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0];
 const RIGHT_SIGNS: [f64; LINES] = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0];
 
-pub struct Reverb2 {
+pub(crate) struct Reverb2 {
     resampler: Resampler,
     tank: Reverb2Tank,
     decay_seconds: f64,
@@ -197,7 +197,7 @@ fn diffusion_of(name: &str) -> f64 {
 
 impl Reverb2 {
     /// Reverb 2 from its object, at a sample rate.
-    pub fn compiled(effect: &Reverb2Effect, rate: f64) -> Reverb2 {
+    pub(crate) fn compiled(effect: &Reverb2Effect, rate: f64) -> Reverb2 {
         let tuning = ProgramValues::compiled(effect);
         let decay_seconds = longest_decay(&tuning) + tuning.pre_delay;
         Reverb2 {
@@ -208,17 +208,17 @@ impl Reverb2 {
         }
     }
 
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         (self.decay_seconds * self.rate) as usize
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.resampler.reset();
         self.tank.reset();
     }
 
     #[inline]
-    pub fn process(&mut self, input: StereoPair) -> StereoPair {
+    pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
         let tank = &mut self.tank;
         self.resampler.process(input, |sides| tank.process(sides))
     }

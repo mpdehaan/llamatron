@@ -18,19 +18,19 @@ use crate::synth::modulators::{slot_layout, ON};
 /// A Snail's settings as its sound reads them: its weightings, each a share from -1 to 1, and about how long a trip of
 /// each lane takes, in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CompiledSnail {
-    pub weightings: [f64; WEIGHTED_COUNT],
-    pub trips: [Option<f64>; CIRCUIT_COUNT],
+pub(crate) struct CompiledSnail {
+    pub(crate) weightings: [f64; WEIGHTED_COUNT],
+    pub(crate) trips: [Option<f64>; CIRCUIT_COUNT],
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SnailModulator {
+pub(crate) struct SnailModulator {
     settings: Settings,
 }
 
 impl SnailModulator {
     /// Its settings as its sound reads them.
-    pub fn compiled(&self) -> CompiledSnail {
+    pub(crate) fn compiled(&self) -> CompiledSnail {
         let weighting = |percent: i64| share(percent).clamp(-1.0, 1.0);
         CompiledSnail {
             weightings: [weighting(self.get(&SLOW)), weighting(self.get(&SLOWER))],

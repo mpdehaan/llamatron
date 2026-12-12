@@ -13,31 +13,31 @@ use crate::widgets::Widget;
 const CELLS_AFTER_MIDDLE_WITH_GAP: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BarFill {
+pub(crate) enum BarFill {
     Every,
     First,
 }
 
 /// One column of a row, before zoom. `ends` is true if a note ends here. `shared` is true if notes
 /// of several tracks sound here.
-pub struct DrawnColumn {
-    pub character: char,
-    pub style: Option<Style>,
-    pub ends: bool,
-    pub shared: bool,
-    pub fill: BarFill,
+pub(crate) struct DrawnColumn {
+    pub(crate) character: char,
+    pub(crate) style: Option<Style>,
+    pub(crate) ends: bool,
+    pub(crate) shared: bool,
+    pub(crate) fill: BarFill,
 }
 
-pub struct RollLine {
-    pub label: Text,
-    pub columns: Vec<DrawnColumn>,
+pub(crate) struct RollLine {
+    pub(crate) label: Text,
+    pub(crate) columns: Vec<DrawnColumn>,
 }
 
 /// `zoom` is how many cells a column takes.
-pub struct SceneRoll {
-    pub lines: Vec<RollLine>,
-    pub zoom: usize,
-    pub cursor: Option<(usize, usize)>,
+pub(crate) struct SceneRoll {
+    pub(crate) lines: Vec<RollLine>,
+    pub(crate) zoom: usize,
+    pub(crate) cursor: Option<(usize, usize)>,
 }
 
 impl SceneRoll {

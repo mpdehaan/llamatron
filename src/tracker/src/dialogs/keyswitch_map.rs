@@ -51,9 +51,9 @@ const COLUMNS: [TableColumn<'static>; 2] = [
     },
 ];
 
-pub type OnSlotsMapped = dyn Fn(&mut App, Vec<NamedKeyswitch>);
+pub(crate) type OnSlotsMapped = dyn Fn(&mut App, Vec<NamedKeyswitch>);
 
-pub struct KeyswitchMapDialog {
+pub(crate) struct KeyswitchMapDialog {
     title: String,
     keyswitches: Rc<RefCell<Vec<NamedKeyswitch>>>,
     cursor: usize,
@@ -91,7 +91,7 @@ fn suggest_note(keyswitches: &[NamedKeyswitch]) -> i64 {
 }
 
 impl KeyswitchMapDialog {
-    pub fn new(
+    pub(crate) fn new(
         title: &str,
         keyswitches: Vec<NamedKeyswitch>,
         then: Box<OnSlotsMapped>,

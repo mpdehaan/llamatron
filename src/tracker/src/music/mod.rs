@@ -6,11 +6,11 @@
 pub mod chord_text;
 pub mod chord_tones;
 pub mod heard_chords;
-pub mod keyswitches;
-pub mod kit_rows;
-pub mod lengths;
-pub mod numerals;
+pub(crate) mod keyswitches;
+pub(crate) mod kit_rows;
+pub(crate) mod lengths;
+pub(crate) mod numerals;
 pub mod patterns;
-pub mod scales;
+pub(crate) mod scales;
 pub mod scene_notes;
 pub mod voice_leading;

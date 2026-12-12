@@ -25,7 +25,7 @@ impl ClosedSet for ChipChannel {
 
 /// The shapes the wave channel's table is drawn in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WaveShape {
+pub(crate) enum WaveShape {
     Triangle,
     Saw,
     Square,
@@ -46,7 +46,7 @@ impl ClosedSet for WaveShape {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PocketOscillators {
+pub(crate) struct PocketOscillators {
     settings: Settings,
 }
 

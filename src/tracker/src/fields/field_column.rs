@@ -9,25 +9,25 @@ use crate::prelude::*;
 use crate::screen::text::cell_width;
 
 #[derive(Clone, Copy)]
-pub struct FieldColumn<'a> {
-    pub fields: &'a [Field],
-    pub gap: &'a str,
-    pub cursor: Option<usize>,
-    pub width: usize,
+pub(crate) struct FieldColumn<'a> {
+    pub(crate) fields: &'a [Field],
+    pub(crate) gap: &'a str,
+    pub(crate) cursor: Option<usize>,
+    pub(crate) width: usize,
     /// The fewest cells its labels take, so that it lines up with the columns of the same tab.
-    pub least_label: usize,
+    pub(crate) least_label: usize,
 }
 
-pub struct FieldsImage {
-    pub lines: Vec<Text>,
-    pub cursor_line: Option<usize>,
-    pub starts: Vec<usize>,
+pub(crate) struct FieldsImage {
+    pub(crate) lines: Vec<Text>,
+    pub(crate) cursor_line: Option<usize>,
+    pub(crate) starts: Vec<usize>,
 }
 
 impl FieldColumn<'_> {
     /// The room its labels take with the gap after them: its widest label's, a button's name being no label, or the
     /// least it shares with the columns beside it, so that their values start alike.
-    pub fn label_width(&self) -> usize {
+    pub(crate) fn label_width(&self) -> usize {
         let widest = self
             .fields
             .iter()
@@ -38,7 +38,7 @@ impl FieldColumn<'_> {
         widest.max(self.least_label) + cell_width(self.gap)
     }
 
-    pub fn drawn(&self, options: &DrawOptions<'_>) -> FieldsImage {
+    pub(crate) fn drawn(&self, options: &DrawOptions<'_>) -> FieldsImage {
         let label_width = self.label_width();
         let mut drawn = FieldsImage { lines: Vec::new(), cursor_line: None, starts: Vec::new() };
         for (index, field) in self.fields.iter().enumerate() {

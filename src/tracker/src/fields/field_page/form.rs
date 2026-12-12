@@ -11,7 +11,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::Identity;
 use crate::prelude::*;
 
-pub trait FieldPageContent: Identity + 'static {
+pub(crate) trait FieldPageContent: Identity + 'static {
     fn edited_kind(&self) -> String {
         String::new()
     }
@@ -73,20 +73,20 @@ const SIDE_COUNT: usize = 2;
 
 /// The two top-level tabs of a page whose sides are pages of their own, and which is open.
 #[derive(Clone, Copy)]
-pub struct PageSides {
-    pub names: [&'static str; SIDE_COUNT],
-    pub open: usize,
+pub(crate) struct PageSides {
+    pub(crate) names: [&'static str; SIDE_COUNT],
+    pub(crate) open: usize,
 }
 
-pub struct FormKeyEntry<F: 'static> {
-    pub binding: &'static Binding,
-    pub when: fn(&F, &App, Option<&Field>) -> bool,
-    pub action: fn(&mut F, &mut App, &FormKeyPress<'_>),
+pub(crate) struct FormKeyEntry<F: 'static> {
+    pub(crate) binding: &'static Binding,
+    pub(crate) when: fn(&F, &App, Option<&Field>) -> bool,
+    pub(crate) action: fn(&mut F, &mut App, &FormKeyPress<'_>),
 }
 
 #[derive(Clone, Copy)]
-pub struct FormKeyPress<'a> {
-    pub item: &'a KeyItem,
-    pub key: &'a str,
-    pub row: Option<&'a Field>,
+pub(crate) struct FormKeyPress<'a> {
+    pub(crate) item: &'a KeyItem,
+    pub(crate) key: &'a str,
+    pub(crate) row: Option<&'a Field>,
 }

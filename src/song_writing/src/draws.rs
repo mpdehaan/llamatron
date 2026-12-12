@@ -10,7 +10,7 @@ use crate::constants::wizard::{SourceWord, SEED_JOIN};
 
 /// A source a song draws from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DrawSource {
+pub(crate) enum DrawSource {
     Tempo,
     Key,
     Scale,
@@ -69,24 +69,24 @@ impl DrawSource {
 
 /// The song's seed, from which each source's generator is made.
 #[derive(Clone, Copy, Debug)]
-pub struct SeededPicks {
+pub(crate) struct SeededPicks {
     seed: i64,
 }
 
 impl SeededPicks {
-    pub fn new(seed: i64) -> SeededPicks {
+    pub(crate) fn new(seed: i64) -> SeededPicks {
         SeededPicks { seed }
     }
 
     /// A generator for one source, the same for the same seed and source every time.
-    pub fn from(&self, source: DrawSource) -> MersenneTwister {
+    pub(crate) fn from(&self, source: DrawSource) -> MersenneTwister {
         let text = [self.seed.to_string().as_str(), source.word()].join(SEED_JOIN);
         MersenneTwister::new(Seed::Text(&text))
     }
 
     /// A generator for one source in a take of its node: the first take is the source's own generator, and each later
     /// take another, the same for the same seed, source and take every time.
-    pub fn from_take(&self, source: DrawSource, take: u32) -> MersenneTwister {
+    pub(crate) fn for_take(&self, source: DrawSource, take: u32) -> MersenneTwister {
         if take == 0 {
             return self.from(source);
         }

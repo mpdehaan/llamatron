@@ -13,9 +13,9 @@ use llamatron_strings::errors;
 use crate::document::patterns::BlankPattern;
 use crate::document::Document;
 
-pub struct NewClipPattern<'a> {
-    pub name: &'a str,
-    pub steps: i64,
+pub(crate) struct NewClipPattern<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) steps: i64,
 }
 
 impl Document {
@@ -42,20 +42,20 @@ impl Document {
 
     /// None means that the clip plays once; the clip takes its morph out with its repeat, since a clip that does
     /// not repeat cannot morph.
-    pub fn set_clip_repeat(&mut self, index: usize, track: &str, repeat: Option<Data>) {
+    pub(crate) fn set_clip_repeat(&mut self, index: usize, track: &str, repeat: Option<Data>) {
         let repeat = repeat.and_then(|repeat| repeat.as_i64());
         // The count comes from the Repeat field's own range, so the clip's check passes it.
         let _ = self.change_clip(index, track, |clip| clip.set_repeat(repeat));
     }
 
     /// The clip keeps its morph's target and direction together, the direction its own or the default.
-    pub fn set_clip_morph_to(&mut self, index: usize, track: &str, pattern: Option<Data>) {
+    pub(crate) fn set_clip_morph_to(&mut self, index: usize, track: &str, pattern: Option<Data>) {
         let pattern = pattern.and_then(|pattern| pattern.as_text());
         // The target is one of the song's patterns, which the field offers, so the clip's check passes it.
         let _ = self.change_clip(index, track, |clip| clip.set_morph_to(pattern));
     }
 
-    pub fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
+    pub(crate) fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
         let scene = self.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
         clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
@@ -66,14 +66,14 @@ impl Document {
         let _ = self.change_clip(index, track, |clip| clip.set_patterns(Some(names)));
     }
 
-    pub fn add_clip_pattern(&mut self, index: usize, track: &str, name: &str) {
+    pub(crate) fn add_clip_pattern(&mut self, index: usize, track: &str, name: &str) {
         let mut names = self.clip_patterns(index, track);
         names.push(name.to_string());
         self.write_clip_patterns(index, track, names);
     }
 
     /// Refuses to remove the last one, because a clip must play something.
-    pub fn remove_clip_pattern(
+    pub(crate) fn remove_clip_pattern(
         &mut self,
         index: usize,
         track: &str,
@@ -88,7 +88,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn add_new_clip_pattern(
+    pub(crate) fn add_new_clip_pattern(
         &mut self,
         index: usize,
         track: &str,
@@ -118,7 +118,12 @@ impl Document {
         scene.clip_slot(track)?.own(&clip::GRAB_TRACK)
     }
 
-    pub fn grab_circle(&self, index: usize, track: &str, other: &str) -> Option<Vec<String>> {
+    pub(crate) fn grab_circle(
+        &self,
+        index: usize,
+        track: &str,
+        other: &str,
+    ) -> Option<Vec<String>> {
         let mut circle = vec![track.to_string(), other.to_string()];
         let mut current = other.to_string();
         loop {

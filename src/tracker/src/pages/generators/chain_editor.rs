@@ -37,12 +37,12 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
 }];
 const FIRST_REPEAT: usize = 2;
 
-pub struct ChainEditor {
-    pub name: String,
+pub(crate) struct ChainEditor {
+    pub(crate) name: String,
 }
 
 /// Numbers a generator that the chain repeats, from its second step on.
-pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
+pub(crate) fn step_texts(steps: &[(String, String)]) -> Vec<String> {
     let mut seen: Vec<(&(String, String), usize)> = Vec::new();
     let mut shown = Vec::new();
     for step in steps {

@@ -15,7 +15,7 @@ use crate::widgets::{PressOutcome, Widget};
 const YES: usize = 0;
 const NO: usize = 1;
 
-pub struct ConfirmDialog {
+pub(crate) struct ConfirmDialog {
     title: String,
     messages: Vec<String>,
     asks: TitleKind,
@@ -27,13 +27,13 @@ pub struct ConfirmDialog {
 type OnYes = Box<dyn FnMut(&mut App)>;
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum DefaultAnswer {
+pub(crate) enum DefaultAnswer {
     Yes,
     No,
 }
 
 impl ConfirmDialog {
-    pub fn new(
+    pub(crate) fn new(
         title: &str,
         messages: Vec<String>,
         opens_on: DefaultAnswer,
@@ -53,7 +53,7 @@ impl ConfirmDialog {
     }
 
     /// `then` runs when the question is answered YES.
-    pub fn then(self, then: impl FnMut(&mut App) + 'static) -> ConfirmDialog {
+    pub(crate) fn then(self, then: impl FnMut(&mut App) + 'static) -> ConfirmDialog {
         ConfirmDialog { then: Some(Box::new(then)), ..self }
     }
 

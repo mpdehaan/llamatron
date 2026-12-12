@@ -15,14 +15,14 @@ use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
 /// What an instrument can sound through on this computer: FluidSynth where it is installed, and the ports connected.
-pub struct Outputs {
-    pub fluidsynth_installed: bool,
-    pub connected: Vec<String>,
+pub(crate) struct Outputs {
+    pub(crate) fluidsynth_installed: bool,
+    pub(crate) connected: Vec<String>,
 }
 
 /// The dialog's lines: FluidSynth's once, where an instrument played through uses it and it is not installed, then each
 /// instrument played through whose device is not connected.
-pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
+pub(crate) fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<String> {
     let mut lines = Vec::new();
     let instruments = setlist.sounding_instruments();
     if !outputs.fluidsynth_installed && instruments.iter().any(|(_, held)| held.uses_fluidsynth()) {
@@ -41,7 +41,7 @@ pub fn silent_instrument_lines(setlist: &Setlist, outputs: &Outputs) -> Vec<Stri
 }
 
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
-pub fn warn_of_silent_instruments(app: &mut App) {
+pub(crate) fn warn_of_silent_instruments(app: &mut App) {
     let outputs =
         Outputs { fluidsynth_installed: app.fluidsynth_installed, connected: device_port_names() };
     let lines = silent_instrument_lines(app.document.setlist(), &outputs);

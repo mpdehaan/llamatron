@@ -21,7 +21,7 @@ use crate::synth::filters::{
 };
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct DiodeFilter {
+pub(crate) struct DiodeFilter {
     settings: Settings,
 }
 
@@ -29,7 +29,7 @@ impl DiodeFilter {
     /// The filter as the voice plays it, at a sample rate. The acid bass's measured mapping: the Env amount sets how
     /// far the envelope sweeps, and lowers where the sweep starts, by the cutoff's place in the circuit's range; an
     /// amount below zero closes the filter instead. Filter FM is heard only on the Modded circuit.
-    pub fn compiled(&self, rate: f64) -> CompiledFilter {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
         let mut own = TypeSettings::of(&common);
         if own.amount >= 0.0 {

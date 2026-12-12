@@ -31,8 +31,8 @@ use crate::screen::themes::{self, Color};
 
 const MAX_LISTED_CLIPS: usize = 3;
 
-pub struct TrackEditor {
-    pub name: String,
+pub(crate) struct TrackEditor {
+    pub(crate) name: String,
 }
 
 impl TrackEditor {

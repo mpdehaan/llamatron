@@ -31,10 +31,10 @@ use crate::verse_tune::{written_verse_tune, VerseInputs, VerseTune};
 
 /// The choices, the form, the scale and the kind the song's tunes and sections are written from.
 pub(crate) struct TuneInputs<'a> {
-    pub choices: &'a WizardChoices,
-    pub form: &'a [ChosenSection],
-    pub scale: KeyScale,
-    pub kind: SongKind,
+    pub(crate) choices: &'a WizardChoices,
+    pub(crate) form: &'a [ChosenSection],
+    pub(crate) scale: KeyScale,
+    pub(crate) kind: SongKind,
 }
 
 impl<'a> TuneInputs<'a> {
@@ -86,11 +86,11 @@ impl TuneInputs<'_> {
 }
 
 /// The tunes a song is written from.
-pub struct SongTunes {
-    pub riff: Option<Riff>,
-    pub chorus: Option<ChorusTune>,
-    pub verse: Option<VerseTune>,
-    pub pre_chorus: Option<PreChorusTune>,
+pub(crate) struct SongTunes {
+    pub(crate) riff: Option<Riff>,
+    pub(crate) chorus: Option<ChorusTune>,
+    pub(crate) verse: Option<VerseTune>,
+    pub(crate) pre_chorus: Option<PreChorusTune>,
 }
 
 /// The song's tunes, each written from those before it.
@@ -140,7 +140,7 @@ fn song_verse_tune(
         chorus.filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
     let composition = song.choices.composition();
     let arrival = arrival_of(song.form);
-    let mut generator = draws.from_take(DrawSource::VerseTune, composition.take(TuneNode::Verse));
+    let mut generator = draws.for_take(DrawSource::VerseTune, composition.take(TuneNode::Verse));
     let writer = song.writer_choice().writer(song.scale, &mut generator);
     let chords = chords_of(SectionKind::Verse, CHORUS_TUNE_BARS, None, loops);
     let frame = VerseInputs {
@@ -172,7 +172,7 @@ fn song_pre_chorus_tune(
     }
     let composition = song.choices.composition();
     let mut generator =
-        draws.from_take(DrawSource::PreChorusTune, composition.take(TuneNode::PreChorus));
+        draws.for_take(DrawSource::PreChorusTune, composition.take(TuneNode::PreChorus));
     let writer = song.writer_choice().writer(song.scale, &mut generator);
     let chords =
         chords_of(SectionKind::PreChorus, PRE_CHORUS_BARS, Some(SectionKind::Chorus), loops);

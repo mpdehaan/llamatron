@@ -4,17 +4,17 @@
 //! The names of the rotary speaker's own settings, as the set file and the spec write them.
 
 pub const SPEED: &str = "rotary_speed_step";
-pub const DRIVE: &str = "rotary_drive";
-pub const DISTANCE: &str = "rotary_distance";
-pub const WIDTH: &str = "rotary_width";
-pub const BALANCE: &str = "rotary_balance";
-pub const DRUM_SPEED: &str = "rotary_drum_speed";
-pub const ACCELERATION: &str = "rotary_acceleration";
+pub(crate) const DRIVE: &str = "rotary_drive";
+pub(crate) const DISTANCE: &str = "rotary_distance";
+pub(crate) const WIDTH: &str = "rotary_width";
+pub(crate) const BALANCE: &str = "rotary_balance";
+pub(crate) const DRUM_SPEED: &str = "rotary_drum_speed";
+pub(crate) const ACCELERATION: &str = "rotary_acceleration";
 /// What the drum's speed does: follow the horn's, stay slow, or stay stopped.
-pub const WITH_HORN: &str = "with_horn";
-pub const DRUM_SLOW: &str = "slow";
-pub const DRUM_STOPPED: &str = "stopped";
+pub(crate) const WITH_HORN: &str = "with_horn";
+pub(crate) const DRUM_SLOW: &str = "slow";
+pub(crate) const DRUM_STOPPED: &str = "stopped";
 /// The steps of the speed.
 pub const STOP: i64 = 0;
-pub const SLOW: i64 = 1;
-pub const FAST: i64 = 2;
+pub(crate) const SLOW: i64 = 1;
+pub(crate) const FAST: i64 = 2;

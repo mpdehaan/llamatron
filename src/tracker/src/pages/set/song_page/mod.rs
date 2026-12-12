@@ -17,7 +17,7 @@ use crate::playback::exporting::export;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
-pub struct SongPage;
+pub(crate) struct SongPage;
 
 impl HasKeyClass for SongPage {
     fn name(&self) -> &'static str {

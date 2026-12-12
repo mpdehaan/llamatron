@@ -14,13 +14,13 @@ use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChipFallEnvelope {
+pub(crate) struct ChipFallEnvelope {
     settings: Settings,
 }
 
 impl ChipFallEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         let repeat = if self.get(&LOOP) { Repeat::Loop } else { Repeat::Once };
         CompiledEnvelope::ChipFall(ChipFall { pace: self.get(&PACE) as f64, repeat })
     }

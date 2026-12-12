@@ -51,12 +51,12 @@ fn random_quote() -> String {
     random.choice(about::MSG_ABOUT_QUOTES).to_string()
 }
 
-pub struct AboutDialog {
+pub(crate) struct AboutDialog {
     quote: String,
 }
 
 impl AboutDialog {
-    pub fn new() -> AboutDialog {
+    pub(crate) fn new() -> AboutDialog {
         AboutDialog { quote: random_quote() }
     }
 

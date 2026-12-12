@@ -6,7 +6,7 @@
 //! make-up stage after the network that colors gently.
 
 mod adaptors;
-pub mod constants;
+pub(crate) mod constants;
 mod network;
 mod settings;
 mod sound;
@@ -22,8 +22,8 @@ use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::ProgramEqEffect;
-pub use self::sound::*;
+pub(crate) use self::settings::ProgramEqEffect;
+pub(crate) use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::constants::spec;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
@@ -32,30 +32,30 @@ use crate::{declared, MatrixOffers, FULL_PERCENT};
 /// The place the bandwidth starts on, its middle.
 const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
 
-pub static LOW_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_BOOST: SettingDeclaration<WholeKind> =
+pub(crate) static LOW_BOOST: SettingDeclaration<WholeKind> =
     declared::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);
-pub static LOW_ATTEN: SettingDeclaration<WholeKind> =
+pub(crate) static LOW_ATTEN: SettingDeclaration<WholeKind> =
     declared::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0)
         .short(text::MSG_ATTEN_SHOWN);
-pub static HIGH_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_BOOST: SettingDeclaration<WholeKind> =
+pub(crate) static HIGH_BOOST: SettingDeclaration<WholeKind> =
     declared::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);
-pub static BANDWIDTH: SettingDeclaration<WholeKind> =
+pub(crate) static BANDWIDTH: SettingDeclaration<WholeKind> =
     declared::percent(constants::BANDWIDTH, text::MSG_BANDWIDTH_LABEL, BANDWIDTH_MIDDLE)
         .short(text::MSG_BANDWIDTH_SHOWN);
-pub static HIGH_ATTEN: SettingDeclaration<WholeKind> =
+pub(crate) static HIGH_ATTEN: SettingDeclaration<WholeKind> =
     declared::percent(constants::HIGH_ATTEN, text::MSG_HIGH_ATTEN_LABEL, 0)
         .short(text::MSG_ATTEN_SHOWN);
-pub static SHELF: SettingDeclaration<ListedNumber> =
+pub(crate) static SHELF: SettingDeclaration<ListedNumber> =
     SHELF_STEPS.key(constants::SHELF, text::MSG_SHELF_LABEL).short(text::MSG_SHELF_SHOWN);
-pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers {

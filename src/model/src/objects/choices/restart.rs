@@ -18,7 +18,7 @@ impl ClosedSet for GeneratorRestart {
 }
 
 /// Each Restart's word and the name a page shows it by.
-pub static GENERATOR_RESTART_NAMES: &[(&str, &str)] = &[
+pub(crate) static GENERATOR_RESTART_NAMES: &[(&str, &str)] = &[
     (GeneratorRestart::EveryClip.word(), labels::MSG_EVERY_CLIP_RESTART),
     (GeneratorRestart::OnNewScene.word(), labels::MSG_ON_NEW_SCENE_RESTART),
     (GeneratorRestart::WholeSong.word(), labels::MSG_WHOLE_SONG_RESTART),

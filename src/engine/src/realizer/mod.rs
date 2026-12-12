@@ -57,19 +57,19 @@ use crate::tune_source::TuneSource;
 use crate::units::milliseconds_as_whole_notes;
 
 /// A scene's place in the song, counted from 1, with the name and scale it plays with.
-pub struct SceneRepeat<'a> {
-    pub number: i64,
-    pub name: String,
-    pub scale_name: Option<String>,
+pub(crate) struct SceneRepeat<'a> {
+    pub(crate) number: i64,
+    pub(crate) name: String,
+    pub(crate) scale_name: Option<String>,
     /// The tempo it plays at where it changes the song's, or None where it plays at the song's.
-    pub tempo: Option<Rational>,
-    pub scene: &'a Scene,
-    pub first_play: bool,
+    pub(crate) tempo: Option<Rational>,
+    pub(crate) scene: &'a Scene,
+    pub(crate) first_play: bool,
 }
 
 impl SceneRepeat<'_> {
     /// Every scene of a song in order, a scene that repeats written out once for each repeat, a repeat's name with its number.
-    pub fn write_out(song: &Song) -> Vec<SceneRepeat<'_>> {
+    pub(crate) fn write_out(song: &Song) -> Vec<SceneRepeat<'_>> {
         let mut written = Vec::new();
         for scene in song.scenes() {
             let scale_name = scene.own(&scene::SCALE).or_else(|| song.own(&song::SCALE));
@@ -97,7 +97,7 @@ impl SceneRepeat<'_> {
     }
 
     /// How error messages name it, like "scene 3 (verse)".
-    pub fn describe(&self) -> String {
+    pub(crate) fn describe(&self) -> String {
         named(
             names::MSG_SCENE_DESCRIPTION,
             &[
@@ -145,9 +145,9 @@ pub struct SongRealizer<'a> {
 
 /// A clip by where it is: the written-out scene and the track that plays it.
 #[derive(Clone, Copy)]
-pub struct ClipLocation<'s, 'a> {
-    pub scene: &'s SceneRepeat<'a>,
-    pub track: &'s str,
+pub(crate) struct ClipLocation<'s, 'a> {
+    pub(crate) scene: &'s SceneRepeat<'a>,
+    pub(crate) track: &'s str,
 }
 
 /// Every drift of a set, by its name, with its settings.
@@ -249,24 +249,24 @@ impl<'a> SongRealizer<'a> {
             .collect()
     }
 
-    pub fn setlist(&self) -> &'a Setlist {
+    pub(crate) fn setlist(&self) -> &'a Setlist {
         self.setlist
     }
 
-    pub fn song(&self) -> &'a Song {
+    pub(crate) fn song(&self) -> &'a Song {
         self.song
     }
 
     /// The song's time signature.
-    pub fn time_signature(&self) -> TimeSignature {
+    pub(crate) fn time_signature(&self) -> TimeSignature {
         self.time_signature
     }
 
-    pub fn seed(&self) -> Option<i64> {
+    pub(crate) fn seed(&self) -> Option<i64> {
         self.seed
     }
 
-    pub fn track(&self, name: &str) -> Rendered<&'a Track> {
+    pub(crate) fn track(&self, name: &str) -> Rendered<&'a Track> {
         self.song
             .track(name)
             .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &name)]))
@@ -330,7 +330,11 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The drifts a track's clip in a written-out scene hears, or None where its chains name none.
-    pub fn hearing(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Option<ClipDrifts>> {
+    pub(crate) fn hearing(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: &str,
+    ) -> Rendered<Option<ClipDrifts>> {
         let mut names = Vec::new();
         let mut origins = Vec::new();
         for step in self.chains_of(scene, track)?.iter() {
@@ -556,7 +560,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A track's clip in a scene after its chains, played once a render and shared by every clip that reads it.
-    pub fn realized_clip(
+    pub(crate) fn realized_clip(
         &self,
         scene: &SceneRepeat<'a>,
         track: &str,
@@ -598,7 +602,7 @@ impl<'a> SongRealizer<'a> {
 
     /// What a track's grab steps take notes from in a written-out scene: the finished clip of the track it grabs, or None
     /// where that track plays nothing there.
-    pub fn grab_source(
+    pub(crate) fn grab_source(
         &self,
         scene: &SceneRepeat<'a>,
         track: &str,
@@ -660,7 +664,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The chords a track followed plays in a written-out scene, after its own chains, or None.
-    pub fn chords_followed(
+    pub(crate) fn chords_followed(
         &self,
         scene: &SceneRepeat<'a>,
         track: &str,
@@ -670,7 +674,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// When the tune sounds on the track a musician reads it from, in a written-out scene, or None.
-    pub fn tune_heard(
+    pub(crate) fn tune_heard(
         &self,
         scene: &SceneRepeat<'a>,
         track: &str,
@@ -680,7 +684,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a track's clip in a written-out scene plays a drum pattern.
-    pub fn plays_drums(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+    pub(crate) fn plays_drums(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };

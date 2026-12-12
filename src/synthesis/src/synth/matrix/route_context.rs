@@ -62,7 +62,7 @@ struct SlotType<'a> {
 
 impl RouteContext {
     /// Where a route of a sound stands.
-    pub fn of(sound: &SynthSound) -> RouteContext {
+    pub(crate) fn of(sound: &SynthSound) -> RouteContext {
         let mut around = RouteContext {
             oscillators: PartNames::default(),
             slots: PartNames::default(),

@@ -80,7 +80,7 @@ fn text(value: &str) -> Data {
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
-pub fn fraction_text(value: Rational) -> Data {
+pub(crate) fn fraction_text(value: Rational) -> Data {
     if value.is_whole() {
         return Data::Whole(value.numerator());
     }
@@ -222,7 +222,7 @@ fn without_group(data: &Data) -> Data {
 
 /// A tempo in microseconds a quarter note as a song's tempo: a whole number of beats a minute where one gives the very same
 /// microseconds, else exact.
-pub fn tempo_of(microseconds: i64) -> Data {
+pub(crate) fn tempo_of(microseconds: i64) -> Data {
     let exact = Rational::new(MICROSECONDS_PER_MINUTE, microseconds as i128);
     let whole = exact.round();
     if whole != 0 && microseconds_a_quarter(whole as f64) == microseconds {
@@ -260,14 +260,14 @@ fn is_default_scale_name(name: &str, key: &MusicalKey) -> bool {
         || name.to_lowercase() == legacy.to_lowercase()
 }
 
-pub struct ImportedSongBuilder<'w> {
-    pub setlist: &'w Setlist,
-    pub voices: &'w [ImportedLine],
-    pub cut: &'w CutSong,
-    pub bars: &'w [Rational],
-    pub step_size: Rational,
+pub(crate) struct ImportedSongBuilder<'w> {
+    pub(crate) setlist: &'w Setlist,
+    pub(crate) voices: &'w [ImportedLine],
+    pub(crate) cut: &'w CutSong,
+    pub(crate) bars: &'w [Rational],
+    pub(crate) step_size: Rational,
     /// Whether a pattern the set has already, note for note, is played in place of a new one.
-    pub share: bool,
+    pub(crate) share: bool,
 }
 
 /// A clip's data: its pattern, or its patterns where it plays several, by the names the import gave them, and its
@@ -299,7 +299,7 @@ struct SongNames<'n> {
 }
 
 impl ImportedSongBuilder<'_> {
-    pub fn track_names(&self) -> Vec<String> {
+    pub(crate) fn track_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for voice in self.voices {
             names.push(unique_name(&voice.name, &names));
@@ -307,7 +307,7 @@ impl ImportedSongBuilder<'_> {
         names
     }
 
-    pub fn written(&self, name: &str, time_signature: Option<String>) -> ImportedSong {
+    pub(crate) fn written(&self, name: &str, time_signature: Option<String>) -> ImportedSong {
         let track_names = self.track_names();
         let (patterns, shared, pattern_names) = self.patterns(&track_names);
         let (scales, scale_names) = self.scales();

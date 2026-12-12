@@ -11,12 +11,12 @@
 
 mod events;
 mod mixing;
-pub mod safety;
+pub(crate) mod safety;
 mod schedule;
 #[cfg(test)]
 mod tests;
 mod voices;
-pub mod workers;
+pub(crate) mod workers;
 
 use std::collections::BinaryHeap;
 
@@ -33,21 +33,21 @@ const OVERLAP_TOLERANCE_SECONDS: f64 = 0.003;
 /// What a tempo's two parts are counted in, as the engine reckons them.
 const TEMPO_PART: f64 = wire::TEMPO_PART as f64;
 const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
-pub const MOST_INSTRUMENTS: usize = 1024;
-pub const MOST_VOICES: usize = 512;
-pub const MOST_EVENTS: usize = 1 << 16;
+pub(crate) const MOST_INSTRUMENTS: usize = 1024;
+pub(crate) const MOST_VOICES: usize = 512;
+pub(crate) const MOST_EVENTS: usize = 1 << 16;
 
 /// What the engine counts for the tracker's timing statistics.
 #[derive(Clone, Copy, Default)]
-pub struct Counts {
-    pub late: u64,
-    pub runaways: u64,
-    pub dropped_notes: u64,
-    pub voices: u64,
+pub(crate) struct Counts {
+    pub(crate) late: u64,
+    pub(crate) runaways: u64,
+    pub(crate) dropped_notes: u64,
+    pub(crate) voices: u64,
 }
 
 pub struct AudioEngine {
-    pub rate: f64,
+    pub(crate) rate: f64,
     instruments: Vec<Option<Box<Patch>>>,
     /// The song's submixers and master, which every built-in instrument plays into.
     mixers: Box<Mixers>,
@@ -56,11 +56,11 @@ pub struct AudioEngine {
     midi: BinaryHeap<FluidMidiEvent>,
     /// FluidSynth's block: each MIDI channel's pair, which plays into its submixer, and its own effects'.
     fluid_block: FluidBlock,
-    pub right_guard: OutputGuard,
+    pub(crate) right_guard: OutputGuard,
     order: u64,
     next_voice: u64,
-    pub guard: OutputGuard,
-    pub counts: Counts,
+    pub(crate) guard: OutputGuard,
+    pub(crate) counts: Counts,
     bin: Bin,
     /// The helper threads a block's busy instruments are shared among, and where on their board each was put.
     workers: workers::Workers,
@@ -116,7 +116,7 @@ impl AudioEngine {
 
     /// An engine for a render to a file: its instruments always shared among the helper threads, since a render runs
     /// as fast as it can; the mix is the same as one thread's, the instruments mixed in their order.
-    pub fn offline(rate: f64) -> AudioEngine {
+    pub(crate) fn offline(rate: f64) -> AudioEngine {
         AudioEngine { sharing: Sharing::Always, ..AudioEngine::new(rate, None) }
     }
 

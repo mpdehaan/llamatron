@@ -7,7 +7,7 @@ use crate::constants::file_format::{FilterSharing, SoundWords};
 use crate::constants::spec::{self, EFFECTS, FILTER_SHARING, OSCILLATORS};
 use crate::PartConfig;
 
-pub static PART_CONFIG: PartConfig = PartConfig::Map(&[
+pub(crate) static PART_CONFIG: PartConfig = PartConfig::Map(&[
     (spec::VOICES, PartConfig::Whole(1)),
     (FILTER_SHARING, PartConfig::Text(FilterSharing::SHARED)),
     (OSCILLATORS, PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::KIT))])),

@@ -23,8 +23,8 @@ pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> Str
 /// A number the object holds, and the measure its row works out beside it, where it has one.
 #[derive(Clone, Copy)]
 pub(crate) struct ReadoutNumber {
-    pub held: i64,
-    pub measured: Option<f64>,
+    pub(crate) held: i64,
+    pub(crate) measured: Option<f64>,
 }
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided

@@ -22,7 +22,7 @@ use crate::synth::oscillators::{
 };
 
 /// A low G, about 49 Hz.
-pub const PERCUSSION_PITCH: f64 = 31.0;
+pub(crate) const PERCUSSION_PITCH: f64 = 31.0;
 const TONES: usize = 6;
 const OVERSAMPLING: usize = 2;
 const LEVEL: f64 = 0.95;
@@ -75,7 +75,7 @@ pub struct GlitchDrum {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct GlitchDrumState {
+pub(crate) struct GlitchDrumState {
     positions: [f64; TONES],
     last_values: [f64; TONES],
     seconds: f64,
@@ -90,7 +90,7 @@ pub struct GlitchDrumState {
 }
 
 /// Glitch1 from its settings, its shares as fractions and its times in seconds.
-pub fn compiled(settings: &GlitchDrumOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &GlitchDrumOscillators, rate: f64) -> CompiledOscillators {
     let share = |percent: i64| percent as f64 / PERCENT;
     let seconds = |milliseconds: i64| milliseconds as f64 / MILLISECONDS_A_SECOND;
     CompiledOscillators::GlitchDrum(Box::new(GlitchDrum {
@@ -179,7 +179,7 @@ impl ControlValues {
 
 impl GlitchDrum {
     /// Starts the hit again, and lets what was sounding fade quickly.
-    pub fn strike(&self, state: &mut OscillatorState) {
+    pub(crate) fn strike(&self, state: &mut OscillatorState) {
         let state = &mut state.glitch_drum;
         *state = GlitchDrumState {
             noise: GOLDEN_GAMMA,
@@ -222,7 +222,7 @@ impl GlitchDrum {
 
     /// One sample, and whether the hit is over.
     #[inline]
-    pub fn sample(
+    pub(crate) fn sample(
         &self,
         state: &mut OscillatorState,
         pitch: f64,

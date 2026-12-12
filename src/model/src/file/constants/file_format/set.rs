@@ -53,7 +53,7 @@ impl FileLayout {
     pub const NAME: &'static str = "name";
     pub const KIND: &'static str = "kind";
     pub const GENERATORS: &'static str = "generators";
-    pub const CHAIN: &'static str = "chain";
+    pub(crate) const CHAIN: &'static str = "chain";
     pub const CLIPS: &'static str = "clips";
     pub const TRACK: &'static str = "track";
 }

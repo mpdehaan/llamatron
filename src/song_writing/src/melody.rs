@@ -41,29 +41,29 @@ const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
 const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 
 /// What every section's tune is written from: the main idea, and the song's draws.
-pub struct SectionTuneInputs<'c> {
-    pub main_idea: &'c MainIdea,
-    pub draws: &'c SeededPicks,
+pub(crate) struct SectionTuneInputs<'c> {
+    pub(crate) main_idea: &'c MainIdea,
+    pub(crate) draws: &'c SeededPicks,
     /// The song's one chorus tune, where its kind has a chorus of its own.
-    pub chorus: Option<&'c ChorusTune>,
+    pub(crate) chorus: Option<&'c ChorusTune>,
     /// The song's verse tune, written against its chorus, where it has one.
-    pub verse: Option<&'c VerseTune>,
+    pub(crate) verse: Option<&'c VerseTune>,
     /// The song's pre-chorus tune, written from its verse and chorus, where it has one.
-    pub pre_chorus: Option<&'c PreChorusTune>,
+    pub(crate) pre_chorus: Option<&'c PreChorusTune>,
     /// How each section's lines are written beyond its tune: the returning verses' changes and the solo's setting.
-    pub plan: &'c SectionPlan,
+    pub(crate) plan: &'c SectionPlan,
 }
 
 /// How a song's sections are written beyond their tunes: the changes each returning verse takes, and how the lead
 /// solos.
-pub struct SectionPlan {
-    pub returns: VerseReturns,
-    pub solo: SoloInputs,
+pub(crate) struct SectionPlan {
+    pub(crate) returns: VerseReturns,
+    pub(crate) solo: SoloInputs,
 }
 
 impl<'c> SectionTuneInputs<'c> {
     /// The context of a song's main idea, draws and tunes.
-    pub fn new(
+    pub(crate) fn new(
         main_idea: &'c MainIdea,
         draws: &'c SeededPicks,
         tunes: &'c SongTunes,
@@ -87,7 +87,7 @@ const BRIDGE_UNDER_PEAK: i64 = 0;
 
 /// A section's tune, its notes placed from the section's start, over its chords a bar each, by its part and its number
 /// among its part's sections. A solo has none: the lead plays it.
-pub fn tune_of(
+pub(crate) fn tune_of(
     part: SectionKind,
     number: i64,
     chords: &[Numeral],
@@ -127,7 +127,7 @@ fn verse_tune_over(
 }
 
 /// The lead's fills in a verse that returns with them, in the breaths of its tune; empty in any other section.
-pub fn verse_fills(
+pub(crate) fn verse_fills(
     part: SectionKind,
     number: i64,
     tune: &[TuneNote],
@@ -169,7 +169,7 @@ fn reciting_tune(
 }
 
 /// The solo the lead plays over a section's chords, from the song's hook (235 A), as the song's plan says it solos.
-pub fn solo_line(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
+pub(crate) fn solo_line(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
     let mut generator = context.draws.from(DrawSource::SoloLine);
     written_solo(chords, &context.main_idea.notes, context.plan.solo, &mut generator)
 }

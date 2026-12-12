@@ -17,7 +17,7 @@ pub static SOURCE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(generators::SOURCE, hocket::MSG_SOURCE_TRACK_LABEL, TypedTextKind);
 
 /// A Hocket's settings in its file's order, its page showing all but Enabled.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let entries =
         vec![ObjectSetting::of(&ENABLED), ObjectSetting::of(&SOURCE), ObjectSetting::of(&RESTART)];
     ObjectLayout::filed(entries)

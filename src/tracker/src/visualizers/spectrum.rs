@@ -20,7 +20,7 @@ use crate::screen::drawing::SPACE;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizers::SPECTRUM;
+pub(crate) const OPTION: &str = visualizers::SPECTRUM;
 
 /// The bars: each this many columns wide with a gap after it, and the pitches they span, low to high.
 const BAR_COLUMNS: usize = 2;
@@ -70,7 +70,7 @@ fn gradient_color(height: f64) -> Color {
 }
 
 /// Bars of bands of pitches, rising with the notes heard and falling after, with caps that hang and drop.
-pub struct Spectrum {
+pub(crate) struct Spectrum {
     levels: Vec<f64>,
     targets: Vec<f64>,
     caps: Vec<f64>,
@@ -79,7 +79,7 @@ pub struct Spectrum {
 }
 
 impl Spectrum {
-    pub fn new() -> Spectrum {
+    pub(crate) fn new() -> Spectrum {
         let mut spectrum = Spectrum {
             levels: Vec::new(),
             targets: Vec::new(),

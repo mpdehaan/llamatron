@@ -20,7 +20,7 @@ use crate::synth::oscillators::{detuning, CompiledOscillators, OscillatorSetting
 
 /// The console chip's voices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CartChannel {
+pub(crate) enum CartChannel {
     Pulse,
     Triangle,
     Noise,
@@ -34,7 +34,7 @@ impl ClosedSet for CartChannel {
 
 /// Which of the chip's two pulse channels the sweep is: the first sweeps up a period further than the second.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Channel {
+pub(crate) enum Channel {
     First,
     Second,
 }
@@ -45,7 +45,7 @@ impl ClosedSet for Channel {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct PowerCartOscillators {
+pub(crate) struct PowerCartOscillators {
     settings: Settings,
 }
 

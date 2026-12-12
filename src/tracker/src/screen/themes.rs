@@ -7,20 +7,20 @@ use llamatron_math::constants::units::HALVES;
 
 use crate::screen::style::Style;
 
-pub type Color = (u8, u8, u8);
+pub(crate) type Color = (u8, u8, u8);
 
-pub const SONGS: Color = (0, 90, 255);
-pub const PATTERNS: Color = (220, 0, 0);
-pub const GENERATORS: Color = (220, 0, 220);
-pub const SCALES: Color = (0, 170, 170);
-pub const GROOVES: Color = (255, 128, 0);
-pub const MIXERS: Color = (230, 60, 110);
-pub const INSTRUMENTS: Color = (230, 200, 0);
-pub const DRAWS: Color = (190, 90, 255);
-pub const SET_FILE: Color = (128, 128, 128);
-pub const MAIN_SCREEN: Color = (0, 200, 0);
-pub const FROM_ARRANGE: Color = (0, 200, 230);
-pub const WIZARD: Color = (0, 255, 255);
+pub(crate) const SONGS: Color = (0, 90, 255);
+pub(crate) const PATTERNS: Color = (220, 0, 0);
+pub(crate) const GENERATORS: Color = (220, 0, 220);
+pub(crate) const SCALES: Color = (0, 170, 170);
+pub(crate) const GROOVES: Color = (255, 128, 0);
+pub(crate) const MIXERS: Color = (230, 60, 110);
+pub(crate) const INSTRUMENTS: Color = (230, 200, 0);
+pub(crate) const DRAWS: Color = (190, 90, 255);
+pub(crate) const SET_FILE: Color = (128, 128, 128);
+pub(crate) const MAIN_SCREEN: Color = (0, 200, 0);
+pub(crate) const FROM_ARRANGE: Color = (0, 200, 230);
+pub(crate) const WIZARD: Color = (0, 255, 255);
 
 const EDGE_LUMINANCE: f64 = 0.22;
 const BALANCE_STEPS: usize = 24;
@@ -35,7 +35,7 @@ const BLACK: Color = (0, 0, 0);
 const CHANNEL_WEIGHTS: [f64; 3] = [0.2126, 0.7152, 0.0722];
 const CAPTION_LIGHT_ABOVE: f64 = 0.35;
 
-pub fn luminance(color: Color) -> f64 {
+pub(crate) fn luminance(color: Color) -> f64 {
     let mut total = 0.0;
     for (place, channel) in [color.0, color.1, color.2].into_iter().enumerate() {
         let value = channel as f64 / CHANNEL_TOP;
@@ -54,13 +54,13 @@ fn mixed(low: Color, high: Color, share: f64) -> Color {
     (part(low.0, high.0), part(low.1, high.1), part(low.2, high.2))
 }
 
-pub fn balanced(color: Color) -> Color {
+pub(crate) fn balanced(color: Color) -> Color {
     balanced_to(color, EDGE_LUMINANCE)
 }
 
 const TEXT_LUMINANCE: f64 = 0.3;
 
-pub fn text_style(color: Color) -> String {
+pub(crate) fn text_style(color: Color) -> String {
     let (red, green, blue) = balanced_to(color, TEXT_LUMINANCE);
     Style::rgb_parts(red.into(), green.into(), blue.into())
 }
@@ -80,7 +80,7 @@ fn balanced_to(color: Color, target: f64) -> Color {
     mixed(low, high, (start + end) / halves)
 }
 
-pub fn caption_color(theme: Color) -> Color {
+pub(crate) fn caption_color(theme: Color) -> Color {
     if luminance(theme) > CAPTION_LIGHT_ABOVE {
         BLACK
     } else {

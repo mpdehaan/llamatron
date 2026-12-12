@@ -32,24 +32,24 @@ const NAMES_ROW: usize = 2;
 const HALVES: i64 = units::HALVES as i64;
 
 /// `chord` holds key numbers that count up from the lowest C.
-pub struct Keyboard {
-    pub root: String,
-    pub half_steps: Vec<i64>,
-    pub chord: Vec<i64>,
+pub(crate) struct Keyboard {
+    pub(crate) root: String,
+    pub(crate) half_steps: Vec<i64>,
+    pub(crate) chord: Vec<i64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum KeyKind {
+pub(crate) enum KeyKind {
     Chord,
     Scale,
     Outside,
 }
 
-pub type KeyRow = Vec<(String, Option<KeyKind>)>;
+pub(crate) type KeyRow = Vec<(String, Option<KeyKind>)>;
 
 const KEY_COUNT: i64 = OCTAVES as i64 * HALF_STEPS_PER_OCTAVE;
 
-pub fn chord_keys(
+pub(crate) fn chord_keys(
     note_names: &[String],
     inversion: Option<usize>,
     doubling: Option<&str>,
@@ -108,7 +108,7 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
     all_keys
 }
 
-pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
+pub(crate) fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
     let keyboard = Keyboard {
         root: SHARP_NAMES[pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize].to_string(),
         half_steps: Vec::new(),
@@ -227,7 +227,7 @@ impl Keyboard {
         characters.into_iter().collect::<String>().trim_end().to_string()
     }
 
-    pub fn plain_rows(&self) -> Vec<KeyRow> {
+    pub(crate) fn plain_rows(&self) -> Vec<KeyRow> {
         [self.black_row(), self.white_row(), self.names_row()]
             .into_iter()
             .map(|line| vec![(line, None)])
@@ -254,7 +254,7 @@ impl Keyboard {
         (text.to_string(), Some(kind))
     }
 
-    pub fn rows(&self) -> Vec<KeyRow> {
+    pub(crate) fn rows(&self) -> Vec<KeyRow> {
         let mut black: KeyRow = vec![(" ".repeat(WHITE_ROW_INDENT + BLACK_KEY_SHIFT), None)];
         let mut white: KeyRow = vec![(" ".repeat(WHITE_ROW_INDENT), None)];
         for octave in 0..OCTAVES as i64 {
@@ -273,8 +273,8 @@ impl Keyboard {
     }
 }
 
-pub struct KeyboardView {
-    pub rows: Vec<KeyRow>,
+pub(crate) struct KeyboardView {
+    pub(crate) rows: Vec<KeyRow>,
 }
 
 impl KeyboardView {

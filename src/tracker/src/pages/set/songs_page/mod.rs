@@ -58,7 +58,7 @@ const COLUMNS: [TableColumn<'static>; 6] = [
     },
 ];
 
-pub struct SongsPage;
+pub(crate) struct SongsPage;
 
 impl HasKeyClass for SongsPage {
     fn name(&self) -> &'static str {

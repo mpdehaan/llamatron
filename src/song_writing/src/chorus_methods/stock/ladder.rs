@@ -17,7 +17,7 @@ use crate::chorus_methods::stock::figures::MelodicFigure;
 /// A scale's pentatonic: its degrees, a rung each from the home note, and each degree a long note avoids over a
 /// chord holding the tone a half step under it.
 #[derive(Clone, Copy, Debug)]
-pub struct PentatonicRungs {
+pub(crate) struct PentatonicRungs {
     degrees: [i64; PENTATONIC_NOTES],
     avoided: [(i64, i64); 1],
 }
@@ -37,7 +37,7 @@ const COLOR_WEIGHT: f64 = 1.0;
 
 impl PentatonicRungs {
     /// The ladder of a scale.
-    pub fn of(scale: KeyScale) -> PentatonicRungs {
+    pub(crate) fn of(scale: KeyScale) -> PentatonicRungs {
         match scale {
             KeyScale::Major => MAJOR_LADDER,
             KeyScale::Minor => MINOR_LADDER,
@@ -45,14 +45,14 @@ impl PentatonicRungs {
     }
 
     /// The step of a rung of the ladder, rung 0 the home note in the tune's octave.
-    pub fn step_of_rung(&self, rung: i64) -> i64 {
+    pub(crate) fn step_of_rung(&self, rung: i64) -> i64 {
         let rungs = self.degrees.len() as i64;
         let degree = self.degrees[rung.rem_euclid(rungs) as usize];
         step_of(degree, TUNE_OCTAVE + rung.div_euclid(rungs))
     }
 
     /// The rung whose step lies nearest a step, the lower where two are as near.
-    pub fn rung_near(&self, step: i64) -> i64 {
+    pub(crate) fn rung_near(&self, step: i64) -> i64 {
         let rungs = self.degrees.len() as i64;
         let around = (step - step_of(1, TUNE_OCTAVE)) * rungs / DEGREES_IN_A_SCALE;
         (around - rungs..=around + rungs)
@@ -62,7 +62,7 @@ impl PentatonicRungs {
 
     /// A figure placed in a bar starting at a tick, moved whole to fit the chord's tones; None where no placement
     /// passes.
-    pub fn fitted(
+    pub(crate) fn fitted(
         &self,
         figure: &MelodicFigure,
         placing: &FigurePlacement<'_>,
@@ -112,12 +112,12 @@ impl PentatonicRungs {
 }
 
 /// Where a figure is placed: the tick its bar starts on, and the tones of the chord over the bar.
-pub struct FigurePlacement<'a> {
-    pub bar_start: usize,
-    pub tones: &'a [i64],
+pub(crate) struct FigurePlacement<'a> {
+    pub(crate) bar_start: usize,
+    pub(crate) tones: &'a [i64],
 }
 
 /// The tones of a chord, or none where there is no chord.
-pub fn tones_of(chord: Option<&Numeral>) -> Vec<i64> {
+pub(crate) fn tones_of(chord: Option<&Numeral>) -> Vec<i64> {
     chord.map(|chord| chord.tones_in_key()).unwrap_or_default()
 }

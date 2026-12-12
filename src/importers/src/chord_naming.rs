@@ -64,15 +64,15 @@ fn omitted_symbol_rank(symbol: &str) -> i64 {
 /// A chord named: its symbol, None for a note doubled alone, its inversion, the MIDI number its degree is written from, its
 /// Double and Omit, its Bass with whether the Bass Octave plays, and its one tension.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NamedChord {
-    pub symbol: Option<&'static str>,
-    pub inversion: i64,
-    pub root: i64,
-    pub doubling: Option<&'static str>,
-    pub omission: Option<&'static str>,
-    pub bass: Option<i64>,
-    pub bass_octave: bool,
-    pub tension: Option<&'static str>,
+pub(crate) struct NamedChord {
+    pub(crate) symbol: Option<&'static str>,
+    pub(crate) inversion: i64,
+    pub(crate) root: i64,
+    pub(crate) doubling: Option<&'static str>,
+    pub(crate) omission: Option<&'static str>,
+    pub(crate) bass: Option<i64>,
+    pub(crate) bass_octave: bool,
+    pub(crate) tension: Option<&'static str>,
 }
 
 impl NamedChord {
@@ -87,9 +87,9 @@ impl NamedChord {
 
 /// What a chord is heard against: the key's pitch classes, or None where it isn't known, and the reading of the step before.
 #[derive(Clone, Debug, Default)]
-pub struct ChordNamingContext {
-    pub in_key: Option<Vec<i64>>,
-    pub before: Option<NamedChord>,
+pub(crate) struct ChordNamingContext {
+    pub(crate) in_key: Option<Vec<i64>>,
+    pub(crate) before: Option<NamedChord>,
 }
 
 impl ChordNamingContext {
@@ -107,7 +107,7 @@ impl ChordNamingContext {
             .is_none_or(|key| key.contains(&named.root.rem_euclid(HALF_STEPS_PER_OCTAVE)))
     }
 
-    pub fn after(&self, named: &NamedChord) -> ChordNamingContext {
+    pub(crate) fn after(&self, named: &NamedChord) -> ChordNamingContext {
         ChordNamingContext { in_key: self.in_key.clone(), before: Some(named.clone()) }
     }
 }
@@ -413,7 +413,7 @@ fn slash_chord(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedCho
 }
 
 /// The chord some pitches, lowest first, sound, or None for none a pattern's step can play.
-pub fn chord_named(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
+pub(crate) fn chord_named(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
     for reading in [plain_chord, chord_with_one_change, chord_with_two_changes, slash_chord] {
         if let Some(named) = reading(pitches, hearing) {
             return Some(named);

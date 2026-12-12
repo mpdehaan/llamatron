@@ -7,18 +7,18 @@
 use crate::chart::SectionKind;
 
 /// The fewest and the most bars a person may give a section.
-pub const FEWEST_BARS: usize = 1;
-pub const MOST_BARS: usize = 64;
+pub(crate) const FEWEST_BARS: usize = 1;
+pub(crate) const MOST_BARS: usize = 64;
 
 /// One section of a form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FormSection {
     pub part: SectionKind,
-    pub bars: usize,
+    pub(crate) bars: usize,
 }
 
 /// A form as a subgenre's file lists it.
-pub type Form = &'static [FormSection];
+pub(crate) type Form = &'static [FormSection];
 
 /// A section of a kind and a length, as a subgenre's file writes it.
 pub const fn section(part: SectionKind, bars: usize) -> FormSection {
@@ -35,7 +35,7 @@ const REFRAIN_FORM_VERSES: usize = 3;
 const PRE_CHORUS_BARS: usize = 4;
 
 /// A form with a pre-chorus of four bars before each chorus that follows a verse.
-pub fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
+pub(crate) fn with_pre_choruses(form: &[FormSection]) -> Vec<FormSection> {
     let mut given = Vec::new();
     for (place, each) in form.iter().enumerate() {
         let after_a_verse =

@@ -4,13 +4,13 @@
 //! The widgets that pages and dialogs are built from.
 
 pub mod boxes;
-pub mod controls;
+pub(crate) mod controls;
 pub mod geometry;
-pub mod grids;
-pub mod map;
-pub mod panels;
-pub mod theme;
-pub mod viewport;
+pub(crate) mod grids;
+pub(crate) mod map;
+pub(crate) mod panels;
+pub(crate) mod theme;
+pub(crate) mod viewport;
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;

@@ -151,11 +151,11 @@ impl PreChorusDrums {
 /// How the song's drummer and band play: the grid, the swing, the drummer's feel and fill style, a person's where
 /// chosen, else the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RhythmFeel {
-    pub grid: RhythmGrid,
-    pub swing: Swing,
-    pub feel: DrumFeel,
-    pub fills: FillStyle,
+pub(crate) struct RhythmFeel {
+    pub(crate) grid: RhythmGrid,
+    pub(crate) swing: Swing,
+    pub(crate) feel: DrumFeel,
+    pub(crate) fills: FillStyle,
 }
 
 impl RhythmFeel {
@@ -174,8 +174,8 @@ impl RhythmFeel {
 /// rises, and how the drums start its pre-choruses. A page marks these as the subgenre's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SubgenrePicks {
-    pub kind: SongKind,
-    pub key_change: ChosenLift,
+    pub(crate) kind: SongKind,
+    pub(crate) key_change: ChosenLift,
     pub pre_chorus_drums: PreChorusDrums,
 }
 
@@ -204,9 +204,9 @@ pub struct TempoAndKey {
     /// The key the last chorus rises to, where the song changes key.
     pub raised_key: Option<&'static str>,
     /// How the drummer and band play.
-    pub drummer: RhythmFeel,
+    pub(crate) drummer: RhythmFeel,
     pub scale: KeyScale,
-    pub chosen_scale: Option<ScaleType>,
+    pub(crate) chosen_scale: Option<ScaleType>,
 }
 
 impl TempoAndKey {
@@ -235,7 +235,7 @@ pub struct Chart {
     /// The song's one chorus tune, in the scale's steps before the key places it, where its kind has a chorus.
     pub chorus: Option<ChorusTune>,
     /// The song's riff, written first, where its style's first hook is a riff or a groove.
-    pub riff: Option<Riff>,
+    pub(crate) riff: Option<Riff>,
     /// The song's verse tune, written against its chorus tune, where the song has a chorus apart from its verse.
     pub verse: Option<VerseTune>,
     /// The song's pre-chorus tune, written from its verse and chorus tunes, where a pre-chorus leads into its chorus.
@@ -251,7 +251,7 @@ pub struct Chart {
     /// What the subgenre drew where a person chose nothing.
     pub subgenre_draws: SubgenrePicks,
     /// The changes each returning verse takes, as drawn and as a person chose.
-    pub verse_returns: VerseReturns,
+    pub(crate) verse_returns: VerseReturns,
 }
 
 impl Chart {
@@ -298,14 +298,14 @@ impl Chart {
     }
 
     /// Whether a section is the song's last chorus, where the chorus returns: the chorus the song dresses.
-    pub fn is_last_chorus(&self, section: &Section) -> bool {
+    pub(crate) fn is_last_chorus(&self, section: &Section) -> bool {
         let choruses =
             self.sections.iter().filter(|each| each.part == SectionKind::Chorus).count() as i64;
         section.part == SectionKind::Chorus && choruses > 1 && section.number == choruses
     }
 
     /// How a member's instrument doubles the tune of a section in the key the section plays in.
-    pub fn fitting_double(&self, member: &BandMember, section: &Section) -> LeadDouble {
+    pub(crate) fn fitting_double(&self, member: &BandMember, section: &Section) -> LeadDouble {
         let key = self.frame.raised_key.unwrap_or(self.frame.key);
         let pitches = Pitches::of(key, self.frame.shape());
         fitting_double(&section.tune, member.sound, &pitches)
@@ -313,7 +313,7 @@ impl Chart {
 
     /// How the lead at a place doubles the last chorus where a person chooses nothing; None where the song has no
     /// last chorus.
-    pub fn subgenre_double(&self, place: usize) -> Option<LeadDouble> {
+    pub(crate) fn subgenre_double(&self, place: usize) -> Option<LeadDouble> {
         let member = self.band.get(place)?;
         let last = self.sections.iter().find(|section| self.is_last_chorus(section))?;
         Some(self.fitting_double(member, last))

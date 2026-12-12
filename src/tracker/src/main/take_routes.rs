@@ -126,7 +126,7 @@ fn port_holding(text: &str) -> Result<String, String> {
 
 /// Reroute a document's song for the take a launch names, for the take alone, handing back the lines that say which
 /// port it plays out of and which channel each track plays on; nothing where the launch names no port.
-pub fn reroute_take(
+pub(crate) fn reroute_take(
     document: &mut Document,
     launch: &StartupOptions,
 ) -> Result<Option<Vec<String>>, String> {

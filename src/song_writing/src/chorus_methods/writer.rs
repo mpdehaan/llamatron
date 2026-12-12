@@ -10,15 +10,15 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{eighths, TuneNote, TICKS_IN_AN_EIGHTH};
 
 /// A rhythm: each note's start and length in ticks from the line's start.
-pub type Rhythm = Vec<(usize, usize)>;
+pub(crate) type Rhythm = Vec<(usize, usize)>;
 /// The shortest note a rhythm splits in two: a quarter.
 const SPLITTABLE: usize = eighths(2);
 
 /// A line to fill with new notes: its rhythm, the step its first note starts near, and its chords.
 pub struct NewLineInputs<'a> {
-    pub rhythm: &'a [(usize, usize)],
-    pub from: i64,
-    pub chords: &'a [Numeral],
+    pub(crate) rhythm: &'a [(usize, usize)],
+    pub(crate) from: i64,
+    pub(crate) chords: &'a [Numeral],
 }
 
 pub trait Writer {
@@ -38,13 +38,13 @@ pub trait Writer {
 }
 
 /// A line's rhythm.
-pub fn rhythm_of(notes: &[TuneNote]) -> Rhythm {
+pub(crate) fn rhythm_of(notes: &[TuneNote]) -> Rhythm {
     notes.iter().map(|note| (note.start, note.length)).collect()
 }
 
 /// A rhythm with each note of a quarter or longer split in two on the eighth grid: the first part the most whole eighths
 /// up to half the note, so that a dotted quarter becomes an eighth and a quarter.
-pub fn split_long(rhythm: &[(usize, usize)]) -> Rhythm {
+pub(crate) fn split_long(rhythm: &[(usize, usize)]) -> Rhythm {
     let mut split = Vec::new();
     for (start, length) in rhythm {
         if *length < SPLITTABLE {

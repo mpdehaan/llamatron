@@ -70,7 +70,7 @@ impl AllpassPair {
 
 /// What one part's oversampling keeps: the interpolator's chains and the decimator's.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Halfband {
+pub(crate) struct Halfband {
     up_chains: AllpassPair,
     down_chains: AllpassPair,
 }
@@ -78,32 +78,32 @@ pub struct Halfband {
 impl Halfband {
     /// A sample made two at twice the rate, in order of time.
     #[inline]
-    pub fn up(&mut self, input: f64) -> (f64, f64) {
+    pub(crate) fn up(&mut self, input: f64) -> (f64, f64) {
         self.up_chains.run(input, input)
     }
 
     /// Two samples at twice the rate, in order of time, made one at the rate: the later through one chain, the earlier
     /// through the other, averaged.
     #[inline]
-    pub fn down(&mut self, first: f64, second: f64) -> f64 {
+    pub(crate) fn down(&mut self, first: f64, second: f64) -> f64 {
         let (later, earlier) = self.down_chains.run(second, first);
         0.5 * (later + earlier)
     }
 }
 
 /// The most halfbands a part may run behind, each doubling the rate.
-pub const MOST_HALFBANDS: usize = 3;
+pub(crate) const MOST_HALFBANDS: usize = 3;
 
 /// Halfbands one inside another, for a part that runs at four or eight times the rate.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct StackedHalfbands {
+pub(crate) struct StackedHalfbands {
     halfbands: [Halfband; MOST_HALFBANDS],
 }
 
 impl StackedHalfbands {
     /// A sample through a part's steps at the fast rate, behind a number of the halfbands.
     #[inline]
-    pub fn run<Step: FnMut(f64) -> f64>(
+    pub(crate) fn run<Step: FnMut(f64) -> f64>(
         &mut self,
         count: usize,
         input: f64,
@@ -171,7 +171,7 @@ const RING: usize = CHAINS * SIDE_TAPS;
 /// What one part's linear-phase oversampling keeps: the taps, and the last inputs of the interpolator and the decimator, each in a
 /// ring written twice over so that reading needs no wrapping.
 #[derive(Clone, Copy, Debug)]
-pub struct LinearHalfband {
+pub(crate) struct LinearHalfband {
     taps: [f64; SIDE_TAPS],
     /// The interpolator's last low-rate inputs.
     up: [f64; COPIES * RING],
@@ -225,7 +225,7 @@ impl LinearHalfband {
     /// A sample made two at twice the rate: the first an input delayed to the center, the second the taps between it and
     /// the input after it.
     #[inline]
-    pub fn up(&mut self, input: f64) -> (f64, f64) {
+    pub(crate) fn up(&mut self, input: f64) -> (f64, f64) {
         self.place = (self.place + 1) % RING;
         written(&mut self.up, self.place, input);
         // At twice the gain, so that the two samples carry the one's level.
@@ -234,7 +234,7 @@ impl LinearHalfband {
 
     /// Two samples at twice the rate made one at the rate: the center's phase halved, the other phase through the odd taps.
     #[inline]
-    pub fn down(&mut self, first: f64, second: f64) -> f64 {
+    pub(crate) fn down(&mut self, first: f64, second: f64) -> f64 {
         written(&mut self.down_odd, self.place, second);
         written(&mut self.down_even, self.place, first);
         CENTER * self.back(&self.down_even, SIDE_TAPS - 1) + self.between(&self.down_odd)
@@ -367,7 +367,7 @@ fn steep_taps() -> [f64; STEEP_TAPS] {
 /// It is longer than a halfband and every tap counts, so it is kept for the last step down of a curve that makes strong
 /// harmonics up there, such as Drive's. Textbook Kaiser-window design, our own implementation.
 #[derive(Clone, Copy, Debug)]
-pub struct SteepDecimator {
+pub(crate) struct SteepDecimator {
     taps: [f64; STEEP_TAPS],
     /// The last samples at the doubled rate, written twice over so that reading needs no wrapping.
     ring: [f64; COPIES * STEEP_TAPS],
@@ -393,7 +393,7 @@ impl SteepDecimator {
 
     /// Two samples at twice the rate, in order of time, made one at the rate.
     #[inline]
-    pub fn down(&mut self, first: f64, second: f64) -> f64 {
+    pub(crate) fn down(&mut self, first: f64, second: f64) -> f64 {
         self.push(first);
         self.push(second);
         // The newest sample sits at place + STEEP_TAPS, so the window of the last STEEP_TAPS reads straight from place + 1.

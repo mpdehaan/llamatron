@@ -25,7 +25,7 @@ impl ClosedSet for LfoRestart {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LfoModulator {
+pub(crate) struct LfoModulator {
     settings: Settings,
 }
 
@@ -51,12 +51,12 @@ impl LfoModulator {
     }
 
     /// The hertz it runs at free: its Rate across its Speed's span.
-    pub fn hertz(&self) -> f64 {
+    pub(crate) fn hertz(&self) -> f64 {
         speed::hertz(self.get(&SPEED), self.get(&RATE) as f64)
     }
 
     /// Its settings as its sound reads them.
-    pub fn compiled(&self) -> CompiledLfo {
+    pub(crate) fn compiled(&self) -> CompiledLfo {
         CompiledLfo {
             shape: registry::named(SHAPES, self.get(&SHAPE)).unwrap_or(LfoShape::Sine),
             quarters: self.get(&SYNC).then(|| speed::quarters_of(self.get(&DIVISION))),

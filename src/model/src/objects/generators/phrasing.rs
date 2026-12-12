@@ -97,7 +97,7 @@ pub static NOTES: SettingDeclaration<ChoiceKind<NoteJoin>> =
         .defaulting_to(NoteJoin::AsWritten);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let shown = vec![
         ObjectSetting::of(&LINE_BARS),
         ObjectSetting::of(&BREATH),

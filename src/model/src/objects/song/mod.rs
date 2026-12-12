@@ -16,7 +16,6 @@ use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
@@ -49,9 +48,9 @@ use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::schema::validation::KnownNames;
 
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
-pub struct SongKnownNames<'a> {
-    pub set: &'a dyn KnownNames,
-    pub tracks: Vec<String>,
+pub(crate) struct SongKnownNames<'a> {
+    pub(crate) set: &'a dyn KnownNames,
+    pub(crate) tracks: Vec<String>,
 }
 
 impl KnownNames for SongKnownNames<'_> {
@@ -108,7 +107,7 @@ pub struct Draw {
 impl Draw {
     /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
     /// them taking the nearer; refused where its data holds no settings.
-    pub fn from_data(data: &Data) -> Result<Draw, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Draw, RefusalWithNearest> {
         if !data.is_null() && !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(named(
                 errors::ERR_DRAW_EXPECTED_SETTINGS,
@@ -126,7 +125,7 @@ impl Draw {
         Ok(draw)
     }
 
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         Data::map_of(draw_layout().written(&self.settings))
     }
 
@@ -260,7 +259,7 @@ impl Song {
     }
 
     /// A new song of no tracks and no scenes, at a tempo.
-    pub fn at_tempo(tempo: i64) -> Song {
+    pub(crate) fn at_tempo(tempo: i64) -> Song {
         let mut song = Song {
             settings: Settings::default(),
             draws: None,
@@ -360,7 +359,7 @@ impl Song {
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song:
     /// every setting taken by its declaration, a scale, groove or preview instrument the set and the song lack left out,
     /// and its genre and subgenre made sensible; then its draws, tracks and scenes.
-    pub fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(named(
@@ -395,11 +394,6 @@ impl Song {
         let (genre, subgenre) = (song.own(&GENRE), song.own(&SUBGENRE));
         song.put_style(genre.as_deref(), subgenre.as_deref());
         Ok(song)
-    }
-
-    /// The row of one of the song's settings, as its page draws it.
-    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Song, SongContext<'a>>> {
-        layout().row(id)
     }
 
     /// Every one of the song's rows, in the file's order.
@@ -472,7 +466,7 @@ impl Song {
     }
 
     /// The settings the file writes, in the file's order, then its draws, tracks and scenes, each where it has any.
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         let mut pairs = layout().written(&self.settings);
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
             pairs.push((
@@ -654,7 +648,7 @@ impl Song {
 
     /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
     /// setting of the song that names it follows.
-    pub fn rename_track(&mut self, old: &str, new: &str) {
+    pub(crate) fn rename_track(&mut self, old: &str, new: &str) {
         if let Some(tracks) = self.tracks.as_mut() {
             rename_named(tracks, old, new);
         }
@@ -742,7 +736,7 @@ impl Song {
     }
 
     /// The song's instruments, by track, without the tracks that play through another's.
-    pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
+    pub(crate) fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
         let mut found = Vec::new();
         for (name, track) in self.tracks() {
             let instrument = track.own_instrument();
@@ -849,7 +843,7 @@ impl Song {
     }
 
     /// The other tracks of the song whose instruments a track may use, in the song's order.
-    pub fn tracks_to_use(&self, track: &str) -> Vec<String> {
+    pub(crate) fn tracks_to_use(&self, track: &str) -> Vec<String> {
         let mut names = Vec::new();
         for (other, _) in self.sounding_instruments() {
             if other != track && self.can_use_instrument(track, other) {

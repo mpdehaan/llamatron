@@ -94,7 +94,7 @@ impl Instrument {
 
     /// Starts a built-in synth's oscillators again on the first type a track of a type takes, where they are of a type
     /// the track does not take, as choosing that type would; any other instrument is left as it is.
-    pub fn fit_sound(&mut self, track: TrackType) {
+    pub(crate) fn fit_sound(&mut self, track: TrackType) {
         if self.get(&SOUND_ENGINE) != SoundEngine::Synth {
             return;
         }
@@ -153,7 +153,7 @@ impl Instrument {
     }
 
     /// The preview pattern, to change, or None until one is made.
-    pub fn preview_mut(&mut self) -> Option<&mut Pattern> {
+    pub(crate) fn preview_mut(&mut self) -> Option<&mut Pattern> {
         self.preview.as_mut()
     }
 
@@ -199,7 +199,7 @@ impl Instrument {
 /// What the instrument's settings come to for whoever plays it.
 impl Instrument {
     /// Whether it plays into a submixer, counted from 1: a built-in synth or FluidSynth that chose it.
-    pub fn plays_into(&self, submixer: i64) -> bool {
+    pub(crate) fn plays_into(&self, submixer: i64) -> bool {
         let mixed = matches!(self.get(&SOUND_ENGINE), SoundEngine::Synth | SoundEngine::Fluidsynth);
         mixed && self.get(&MIXER) == submixer
     }

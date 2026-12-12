@@ -154,13 +154,13 @@ struct SceneRollCell {
 }
 
 #[derive(Clone, Copy)]
-pub struct InsetFrame<'a> {
-    pub size: Size,
-    pub title: &'a str,
-    pub closing: &'a str,
+pub(crate) struct InsetFrame<'a> {
+    pub(crate) size: Size,
+    pub(crate) title: &'a str,
+    pub(crate) closing: &'a str,
 }
 
-pub struct SceneView {
+pub(crate) struct SceneView {
     index: usize,
     written: bool,
     cached: RefCell<[Option<SceneNotesResult>; VIEWS]>,
@@ -215,7 +215,7 @@ pub(crate) static KEYS: KeyTable<SceneView> = KeyTable {
 };
 
 impl SceneView {
-    pub fn new(app: &App, index: usize) -> SceneView {
+    pub(crate) fn new(app: &App, index: usize) -> SceneView {
         let mut view = SceneView {
             index,
             written: true,
@@ -232,21 +232,21 @@ impl SceneView {
         view
     }
 
-    pub fn is_open(&self) -> bool {
+    pub(crate) fn is_open(&self) -> bool {
         self.open
     }
 
-    pub fn index(&self) -> usize {
+    pub(crate) fn index(&self) -> usize {
         self.index
     }
 
-    pub fn switch(&mut self, app: &App) {
+    pub(crate) fn switch(&mut self, app: &App) {
         self.written = !self.written;
         let count = self.rows(app).len();
         self.row = self.row.min(count.saturating_sub(1));
     }
 
-    pub fn jump_bar(&mut self, app: &App, step: StepWay) {
+    pub(crate) fn jump_bar(&mut self, app: &App, step: StepWay) {
         let bar = self
             .notes(app)
             .ok()
@@ -259,17 +259,17 @@ impl SceneView {
         }
     }
 
-    pub fn zoom_by(&mut self, step: StepWay) {
+    pub(crate) fn zoom_by(&mut self, step: StepWay) {
         let zoom = self.zoom as i64 + step.offset();
         self.zoom = zoom.clamp(MIN_CELLS as i64, MAX_CELLS as i64) as usize;
     }
 
-    pub fn scroll_sidebar(&mut self, step: StepWay) {
+    pub(crate) fn scroll_sidebar(&mut self, step: StepWay) {
         let top = self.sidebar_top as i64 + step.offset() * SIDEBAR_SCROLL;
         self.sidebar_top = top.max(0) as usize;
     }
 
-    pub fn move_cursor(&mut self, app: &App, key: &str) {
+    pub(crate) fn move_cursor(&mut self, app: &App, key: &str) {
         let Some(direction) = ArrowDirection::of_key(key) else {
             return;
         };
@@ -360,7 +360,7 @@ impl SceneView {
         }
     }
 
-    pub fn lay_out(&mut self, app: &App, screen: Size) {
+    pub(crate) fn lay_out(&mut self, app: &App, screen: Size) {
         if let Some(view) = InsetWindow::inner_size(screen) {
             let room = self.roll_size(view);
             self.scroll(app, room.columns, room.rows);

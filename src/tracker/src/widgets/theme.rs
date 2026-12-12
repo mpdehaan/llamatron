@@ -6,7 +6,7 @@
 use crate::screen::drawing::Styles;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextRole {
+pub(crate) enum TextRole {
     Plain,
     Label,
     Chosen,
@@ -29,7 +29,7 @@ pub enum TextRole {
     GridLine,
 }
 
-pub fn style_of(role: TextRole) -> &'static str {
+pub(crate) fn style_of(role: TextRole) -> &'static str {
     match role {
         TextRole::Plain | TextRole::Label | TextRole::Value | TextRole::Edge => Styles::PLAIN,
         TextRole::Chosen | TextRole::Heading => Styles::BOLD,

@@ -14,13 +14,13 @@ use crate::prelude::*;
 
 /// Where the cursor starts on a side that opens.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum SideCursor {
+pub(crate) enum SideCursor {
     OnSides,
     InSide,
 }
 
 /// The row of two with a side open, or None for a track that is gone.
-pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<PageSides> {
+pub(crate) fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<PageSides> {
     app.document.song().track(track)?;
     let open = match open {
         TrackSide::Track => 0,
@@ -30,7 +30,12 @@ pub fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<PageSides>
 }
 
 /// A track's page on a side.
-pub fn track_page(app: &App, track: &str, side: TrackSide, cursor: SideCursor) -> Box<dyn Page> {
+pub(crate) fn track_page(
+    app: &App,
+    track: &str,
+    side: TrackSide,
+    cursor: SideCursor,
+) -> Box<dyn Page> {
     if side == TrackSide::Instrument {
         let held = InstrumentOwner { song: app.document.current_song_name(), track };
         return on_side(InstrumentEditor { name: held.key() }, cursor);
@@ -46,7 +51,7 @@ fn on_side<F: FieldPageContent>(form: F, cursor: SideCursor) -> Box<dyn Page> {
 }
 
 /// Open a side of a track's page in place of the other, and remember it for the next track opened.
-pub fn open_side(app: &mut App, track: &str, side: TrackSide, cursor: SideCursor) {
+pub(crate) fn open_side(app: &mut App, track: &str, side: TrackSide, cursor: SideCursor) {
     app.session.track_side = side;
     let page = track_page(app, track, side, cursor);
     app.replace_page(page);

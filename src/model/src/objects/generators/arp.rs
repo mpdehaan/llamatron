@@ -102,7 +102,7 @@ fn step_choices(arp: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
 }
 
 /// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let notes = vec![
         ObjectSetting::of(&STEP).offering(step_choices),
         ObjectSetting::of(&ORDER),

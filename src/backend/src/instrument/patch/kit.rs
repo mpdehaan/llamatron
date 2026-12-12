@@ -25,7 +25,7 @@ pub(super) struct StereoGains {
 
 /// One voice of a kit: its drum, the note that plays it, and how loud it is on each side.
 #[derive(Clone)]
-pub struct KitVoice {
+pub(crate) struct KitVoice {
     drum: Drum,
     note: i64,
     sides: StereoGains,
@@ -33,7 +33,7 @@ pub struct KitVoice {
 
 /// The drums of an instrument.
 #[derive(Clone)]
-pub enum Drums {
+pub(crate) enum Drums {
     One(Drum),
     Kit(Vec<KitVoice>),
 }
@@ -82,7 +82,7 @@ impl Drums {
     }
 
     /// The drum that a note plays, or none for a note that no voice of a kit answers.
-    pub fn drum(&self, pitch: f64) -> Option<&Drum> {
+    pub(crate) fn drum(&self, pitch: f64) -> Option<&Drum> {
         match self {
             Drums::One(drum) => Some(drum),
             Drums::Kit(_) => self.voice(pitch).map(|voice| &voice.drum),
@@ -90,7 +90,7 @@ impl Drums {
     }
 
     /// Whether two notes play the same drum.
-    pub fn is_same_drum(&self, pitch: f64, other: f64) -> bool {
+    pub(crate) fn is_same_drum(&self, pitch: f64, other: f64) -> bool {
         match self {
             Drums::One(_) => true,
             Drums::Kit(_) => pitch.round() == other.round(),
@@ -98,7 +98,7 @@ impl Drums {
     }
 
     /// The choke group of the drum that a note plays.
-    pub fn choke(&self, pitch: f64) -> Option<i64> {
+    pub(crate) fn choke(&self, pitch: f64) -> Option<i64> {
         self.drum(pitch)?.choke
     }
 

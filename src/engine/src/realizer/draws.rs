@@ -106,7 +106,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Which of the song's draws a statement reading them draws from.
-    pub fn redrawing(&self) -> [bool; DRAW_COUNT] {
+    pub(crate) fn redrawing(&self) -> [bool; DRAW_COUNT] {
         std::array::from_fn(|name| self.draws[name].redraws_in_conditions)
     }
 
@@ -116,7 +116,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
-    pub fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+    pub(crate) fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
         scene.scene.clip_slot(track).is_some_and(|clip| clip.get(&clip::LOOP))
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
@@ -143,7 +143,7 @@ impl<'a> SongRealizer<'a> {
 
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
     /// its first play sent back to their start; a scene before it that can't be played changes nothing.
-    pub fn draw_timeline(&self, scene: &SceneRepeat<'a>) -> Rendered<Rc<Timeline>> {
+    pub(crate) fn draw_timeline(&self, scene: &SceneRepeat<'a>) -> Rendered<Rc<Timeline>> {
         if let Some(found) = self.draw_cache.timeline(scene.number) {
             return Ok(found);
         }

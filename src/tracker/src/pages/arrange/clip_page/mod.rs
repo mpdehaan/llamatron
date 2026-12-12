@@ -42,14 +42,14 @@ use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
-pub struct ClipPage {
+pub(crate) struct ClipPage {
     index: usize,
     track: String,
     moving: MoveModeState,
 }
 
 impl ClipPage {
-    pub fn new(index: usize, track: String) -> ClipPage {
+    pub(crate) fn new(index: usize, track: String) -> ClipPage {
         ClipPage { index, track, moving: MoveModeState::default() }
     }
 

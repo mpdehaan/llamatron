@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
 
-pub mod oscillator;
-pub mod part_config;
-pub mod settings;
+pub(crate) mod oscillator;
+pub(crate) mod part_config;
+pub(crate) mod settings;
 mod sound;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -13,29 +13,30 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::oscillator::OscillatorWave;
-pub use self::sound::*;
+pub(crate) use self::sound::*;
 use super::{detuning, text};
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
-pub const PLAYED: usize = 1;
+pub(crate) const PLAYED: usize = 1;
 /// The number of the oscillator the page shows, counted from 1: the first, the one Basic plays.
-pub const SHOWN_NUMBER: usize = 1;
+pub(crate) const SHOWN_NUMBER: usize = 1;
 
 /// Each oscillator's Wave, off where it is left out.
-pub static WAVEFORM: SettingDeclaration<ChoiceKind<OscillatorWave>> = SettingDeclaration::new(
-    spec::WAVEFORM,
-    text::MSG_OSCILLATOR_HEADING,
-    ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
-)
-.short(text::MSG_SHORT_WAVE);
-pub static DETUNE: SettingDeclaration<WholeKind> =
+pub(crate) static WAVEFORM: SettingDeclaration<ChoiceKind<OscillatorWave>> =
+    SettingDeclaration::new(
+        spec::WAVEFORM,
+        text::MSG_OSCILLATOR_HEADING,
+        ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
+    )
+    .short(text::MSG_SHORT_WAVE);
+pub(crate) static DETUNE: SettingDeclaration<WholeKind> =
     detuning::detune(text::MSG_OSCILLATOR_DETUNE).short(text::MSG_SHORT_DETUNE);
-pub static FINE: SettingDeclaration<WholeKind> =
+pub(crate) static FINE: SettingDeclaration<WholeKind> =
     detuning::fine(text::MSG_OSCILLATOR_FINE).short(text::MSG_SHORT_FINE);
 /// Each oscillator's Level in percent, full where it is left out.
-pub static LEVEL: SettingDeclaration<WholeKind> =
+pub(crate) static LEVEL: SettingDeclaration<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_OSCILLATOR_LEVEL, FULL_PERCENT)
         .short(text::MSG_SHORT_LEVEL);
 

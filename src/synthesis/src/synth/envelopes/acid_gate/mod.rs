@@ -11,8 +11,8 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::AcidGateEnvelope;
-pub use self::sound::*;
+pub(crate) use self::settings::AcidGateEnvelope;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
@@ -31,30 +31,31 @@ const STARTING_AMP_DECAY: i64 = 1_500;
 const SOFT_ATTACK_TENTHS: (i64, i64) = (3, 300);
 const STARTING_SOFT_ATTACK: i64 = 30;
 
-pub static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> = SettingDeclaration::new(
-    part_values::CIRCUIT,
-    text::MSG_CIRCUIT,
-    ChoiceKind::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
-)
-.defaulting_to(CircuitRevision::Stock);
-pub static ACCENT: SettingDeclaration<WholeKind> =
+pub(crate) static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> =
+    SettingDeclaration::new(
+        part_values::CIRCUIT,
+        text::MSG_CIRCUIT,
+        ChoiceKind::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
+    )
+    .defaulting_to(CircuitRevision::Stock);
+pub(crate) static ACCENT: SettingDeclaration<WholeKind> =
     declared::percent(spec::ACCENT, text::MSG_ACCENT, STARTING_ACCENT);
-pub static ACCENT_THRESHOLD: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static ACCENT_THRESHOLD: SettingDeclaration<WholeKind> = declared::bounded(
     spec::ACCENT_THRESHOLD,
     text::MSG_ACCENT_THRESHOLD,
     THRESHOLD_VELOCITY,
     text::MSG_ACID_GATE_ACCENT_THRESHOLD_UNIT,
 )
 .defaulting_to(STARTING_THRESHOLD);
-pub static ACCENT_SWEEP: SettingDeclaration<WholeKind> =
+pub(crate) static ACCENT_SWEEP: SettingDeclaration<WholeKind> =
     declared::percent(spec::ACCENT_SWEEP, text::MSG_ACCENT_SWEEP, STARTING_SWEEP);
-pub static ACCENT_DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static ACCENT_DECAY: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::ACCENT_DECAY, text::MSG_ACCENT_DECAY, ACCENT_DECAY_MILLISECONDS)
         .defaulting_to(STARTING_ACCENT_DECAY);
-pub static AMP_DECAY: SettingDeclaration<WholeKind> =
+pub(crate) static AMP_DECAY: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::AMP_DECAY, text::MSG_AMP_DECAY, AMP_DECAY_MILLISECONDS)
         .defaulting_to(STARTING_AMP_DECAY);
-pub static SOFT_ATTACK: SettingDeclaration<WholeKind> = declared::gauge(
+pub(crate) static SOFT_ATTACK: SettingDeclaration<WholeKind> = declared::gauge(
     spec::SOFT_ATTACK,
     text::MSG_SOFT_ATTACK,
     SOFT_ATTACK_TENTHS,
@@ -62,7 +63,7 @@ pub static SOFT_ATTACK: SettingDeclaration<WholeKind> = declared::gauge(
 )
 .defaulting_to(STARTING_SOFT_ATTACK);
 
-pub static ACID_GATE: Part = Part {
+pub(crate) static ACID_GATE: Part = Part {
     name: spec::ACID_GATE,
     shown_name: text::MSG_ACID_GATE_NAME,
     offers: MatrixOffers::NOTHING,

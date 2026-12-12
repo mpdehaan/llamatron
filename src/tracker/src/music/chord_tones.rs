@@ -22,7 +22,7 @@ use crate::music::patterns::value;
 use crate::tables::choices::doubled_notes::{doubled_notes, DoubleChoice};
 
 /// Degree, octave and accidental.
-pub type SpelledDegreeTuple = (i64, i64, Option<String>);
+pub(crate) type SpelledDegreeTuple = (i64, i64, Option<String>);
 
 const SCALE_CHORD_ROLES: [(i64, &str); 2] = [(2, chord_shapes::THIRD), (4, chord_shapes::FIFTH)];
 const HALF_STEP_DOWN: i64 = -1;
@@ -39,13 +39,13 @@ fn accidental_steps(accidental: Option<&str>) -> i64 {
 }
 
 #[derive(Clone, Copy)]
-pub struct SpelledDegree<'a> {
-    pub degree: i64,
-    pub octave: i64,
-    pub accidental: Option<&'a str>,
+pub(crate) struct SpelledDegree<'a> {
+    pub(crate) degree: i64,
+    pub(crate) octave: i64,
+    pub(crate) accidental: Option<&'a str>,
 }
 
-pub fn degree_above(
+pub(crate) fn degree_above(
     scale: &ChordScale,
     from: &SpelledDegree<'_>,
     half_steps: i64,

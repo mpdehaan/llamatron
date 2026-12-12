@@ -14,8 +14,8 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
 use llamatron_strings::{errors, messages};
 
-pub use self::munging::munge;
-pub use self::reconfiguring::{load_over, reconfigure};
+pub(crate) use self::munging::munge;
+pub(crate) use self::reconfiguring::{load_over, reconfigure};
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, IntegerRange, PromptDialog};
 use crate::prelude::*;
@@ -32,17 +32,17 @@ const MIN_STEPS_TO_REORDER: usize = 2;
 const DOUBLED: usize = 2;
 
 #[derive(Clone)]
-pub struct PatternTarget {
-    pub name: String,
-    pub step: usize,
-    pub steps: usize,
-    pub kind: TrackType,
-    pub default_octave: i64,
-    pub scale_size: Option<i64>,
-    pub step_size: Rational,
+pub(crate) struct PatternTarget {
+    pub(crate) name: String,
+    pub(crate) step: usize,
+    pub(crate) steps: usize,
+    pub(crate) kind: TrackType,
+    pub(crate) default_octave: i64,
+    pub(crate) scale_size: Option<i64>,
+    pub(crate) step_size: Rational,
 }
 
-pub fn change_pattern(
+pub(crate) fn change_pattern(
     app: &mut App,
     name: &str,
     change: impl FnOnce(&mut Pattern) -> Result<(), String>,
@@ -70,7 +70,7 @@ fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut Ap
     app.show_dialog(Box::new(dialog));
 }
 
-pub fn ask_steps(app: &mut App, target: &PatternTarget) {
+pub(crate) fn ask_steps(app: &mut App, target: &PatternTarget) {
     let name = target.name.clone();
     let range = IntegerRange::refused_as(MIN_STEPS, MAX_STEPS, errors::ERR_STEPS_OUT_OF_RANGE);
     ask_text(app, messages::MSG_STEPS_PROMPT, &target.steps.to_string(), move |app, text| {
@@ -96,7 +96,7 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
     });
 }
 
-pub fn rename(app: &mut App, name: &str) {
+pub(crate) fn rename(app: &mut App, name: &str) {
     NameQuestion::renaming_item(
         app,
         SetSectionWords::PATTERNS,

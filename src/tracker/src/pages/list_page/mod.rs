@@ -15,7 +15,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::messages;
 
-pub use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
+pub(crate) use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
 use crate::constants::pages;
 use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
@@ -35,18 +35,18 @@ use crate::widgets::PressOutcome;
 pub(crate) const HEADING_LINES: usize = 2;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ListRow {
-    pub key: String,
-    pub cells: Vec<String>,
+pub(crate) struct ListRow {
+    pub(crate) key: String,
+    pub(crate) cells: Vec<String>,
 }
 
 impl ListRow {
-    pub fn new(key: String, cells: Vec<String>) -> ListRow {
+    pub(crate) fn new(key: String, cells: Vec<String>) -> ListRow {
         ListRow { key, cells }
     }
 }
 
-pub trait ListPageContent: Identity + 'static {
+pub(crate) trait ListPageContent: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
     fn rows(&self, app: &App) -> Vec<ListRow>;
 
@@ -129,7 +129,7 @@ pub trait ListPageContent: Identity + 'static {
 
 /// What a list page's rows are, which says what the list can do to them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RowSource {
+pub(crate) enum RowSource {
     /// Items of the set's sections, which the set says what may be done to.
     SetItems,
     /// Places in a list the page holds in order, as a chain's steps are: it adds at the end and carries a row by place.
@@ -139,10 +139,10 @@ pub enum RowSource {
 }
 
 /// The section of a list's items, the prompt that renames one and the words for one, each text filling in its name.
-pub struct ItemWords {
-    pub section: &'static str,
-    pub rename_prompt: String,
-    pub what: String,
+pub(crate) struct ItemWords {
+    pub(crate) section: &'static str,
+    pub(crate) rename_prompt: String,
+    pub(crate) what: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -152,17 +152,17 @@ enum CursorMark {
 }
 
 /// A key of the page's own. The action returns the row to move the cursor to, if it moves.
-pub struct ListKeyEntry<L: 'static> {
-    pub binding: &'static Binding,
-    pub when: fn(&L, &App, Option<&str>) -> bool,
-    pub action: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
+pub(crate) struct ListKeyEntry<L: 'static> {
+    pub(crate) binding: &'static Binding,
+    pub(crate) when: fn(&L, &App, Option<&str>) -> bool,
+    pub(crate) action: fn(&mut L, &mut App, Option<&str>) -> Option<String>,
 }
 
-pub fn on_item<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
+pub(crate) fn on_item<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
     row.is_some()
 }
 
-pub fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
+pub(crate) fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
     true
 }
 
@@ -178,8 +178,8 @@ fn binding_of(action: ListActionKind) -> &'static Binding {
     }
 }
 
-pub struct ListPage<L: ListPageContent> {
-    pub listing: L,
+pub(crate) struct ListPage<L: ListPageContent> {
+    pub(crate) listing: L,
     list: ListCursor,
     move_mode: MoveMode,
     /// The most lines the legend takes with the cursor on any row, kept for it.
@@ -218,7 +218,7 @@ impl<L: ListPageContent> ListPage<L> {
         self.listing.row_kind(app, &row)
     }
 
-    pub fn new(listing: L) -> ListPage<L> {
+    pub(crate) fn new(listing: L) -> ListPage<L> {
         ListPage {
             listing,
             list: ListCursor::default(),

@@ -50,7 +50,7 @@ impl ClosedSet for GateSignal {
 
 /// The place a gate stands in: its type's name there, its choices of what lights it and what it shuts, and the tab its
 /// settings are drawn on.
-pub trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
+pub(crate) trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const TRIGGER: &'static SettingDeclaration<ChoiceKind<GateTrigger>>;
     const GATE_MODE: &'static SettingDeclaration<ChoiceKind<GateMode>>;
@@ -59,7 +59,7 @@ pub trait GatePosition: Clone + std::fmt::Debug + PartialEq + 'static {
 
 /// The Filter's place, where the gate is the filter and the Amp still follows it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct InFilter;
+pub(crate) struct InFilter;
 
 impl GatePosition for InFilter {
     const NAME: &'static str = IN_FILTER.name;
@@ -70,7 +70,7 @@ impl GatePosition for InFilter {
 
 /// The Amp's place, where the gate is the note's last stage.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct InAmp;
+pub(crate) struct InAmp;
 
 impl GatePosition for InAmp {
     const NAME: &'static str = IN_AMP.name;
@@ -80,23 +80,23 @@ impl GatePosition for InAmp {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LowPassGate<P: GatePosition> {
+pub(crate) struct LowPassGate<P: GatePosition> {
     settings: Settings,
     place: PhantomData<P>,
 }
 
 /// The gate in the Filter's place, and in the Amp's.
-pub type GateInFilter = LowPassGate<InFilter>;
-pub type GateInAmp = LowPassGate<InAmp>;
+pub(crate) type GateInFilter = LowPassGate<InFilter>;
+pub(crate) type GateInAmp = LowPassGate<InAmp>;
 
 impl<P: GatePosition> LowPassGate<P> {
     /// Its cell's Response as a share, which the Clean amp beside a gate in the Amp's place opens along.
-    pub fn response_share(&self) -> f64 {
+    pub(crate) fn response_share(&self) -> f64 {
         share(self.get(&RESPONSE))
     }
 
     /// The gate as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> CompiledGate {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledGate {
         let settings = GateValues {
             trigger: self.get(P::TRIGGER),
             mode: self.get(P::GATE_MODE),

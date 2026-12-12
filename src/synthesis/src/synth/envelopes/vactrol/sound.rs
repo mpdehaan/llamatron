@@ -9,18 +9,18 @@ use crate::synth::photocell::{self, CellLighting, Photocell, PhotocellSettings};
 /// The vactrol's cell as the sound reads it: its Response, Age, Stability and Memory as shares, how it is lit, and a
 /// flash's length in seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct VactrolCell {
-    pub response: f64,
-    pub age: f64,
-    pub stability: f64,
-    pub memory: f64,
-    pub lit: CellLighting,
-    pub flash: f64,
+pub(crate) struct VactrolCell {
+    pub(crate) response: f64,
+    pub(crate) age: f64,
+    pub(crate) stability: f64,
+    pub(crate) memory: f64,
+    pub(crate) lit: CellLighting,
+    pub(crate) flash: f64,
 }
 
 /// The vactrol: one photoresistor cell, its Response its rise and fall, struck by a flash as long as its Trigger time,
 /// or lit while the key is held on a Trigger of Gate.
-pub fn vactrol(cell: VactrolCell) -> CompiledEnvelope {
+pub(crate) fn vactrol(cell: VactrolCell) -> CompiledEnvelope {
     let (rise, fall) = photocell::rested_times(cell.response);
     CompiledEnvelope::Photocell(Photocell::of(&PhotocellSettings {
         rise,

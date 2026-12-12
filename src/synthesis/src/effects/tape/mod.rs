@@ -4,13 +4,13 @@
 //! Tape: a reel-to-reel's saturation, its head bump and its top, at three speeds.
 
 mod bump;
-pub mod constants;
+pub(crate) mod constants;
 mod hiss;
 mod magnetic;
 mod settings;
 mod side;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 mod wear;
 
 use llamatron_core::data::Data;
@@ -21,9 +21,9 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::{TapeEffect, TapeSpeed};
-pub use self::side::TapeSample;
-pub use self::sound::*;
+pub(crate) use self::settings::{TapeEffect, TapeSpeed};
+pub(crate) use self::side::TapeSample;
+pub(crate) use self::sound::*;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
@@ -32,39 +32,39 @@ const HALF: i64 = FULL_PERCENT / 2;
 /// How rough the tape's surface starts, in percent.
 const STARTING_ASPERITY: i64 = 25;
 
-pub static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
     declared::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, HALF).short(text::MSG_DRIVE_SHOWN);
-pub static SPEED: SettingDeclaration<ChoiceKind<TapeSpeed>> = SettingDeclaration::new(
+pub(crate) static SPEED: SettingDeclaration<ChoiceKind<TapeSpeed>> = SettingDeclaration::new(
     constants::SPEED,
     text::MSG_SPEED_LABEL,
     ChoiceKind::named(text::MSG_SPEED_NAMES),
 )
 .defaulting_to(TapeSpeed::Middle)
 .short(text::MSG_SPEED_SHOWN);
-pub static BUMP: SettingDeclaration<WholeKind> =
+pub(crate) static BUMP: SettingDeclaration<WholeKind> =
     declared::percent(constants::BUMP, text::MSG_BUMP_LABEL, HALF).short(text::MSG_BUMP_SHOWN);
 /// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.
-pub static STEREO: SettingDeclaration<FlagKind> =
+pub(crate) static STEREO: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, FlagKind)
         .short(text::MSG_STEREO_SHOWN);
-pub static WOW: SettingDeclaration<WholeKind> =
+pub(crate) static WOW: SettingDeclaration<WholeKind> =
     declared::percent(constants::WOW, text::MSG_WOW_LABEL, 0).short(text::MSG_WOW_SHOWN);
-pub static FLUTTER: SettingDeclaration<WholeKind> =
+pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
     declared::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, 0)
         .short(text::MSG_FLUTTER_SHOWN);
-pub static ASPERITY: SettingDeclaration<WholeKind> =
+pub(crate) static ASPERITY: SettingDeclaration<WholeKind> =
     declared::percent(constants::ASPERITY, text::MSG_ASPERITY_LABEL, STARTING_ASPERITY)
         .short(text::MSG_ASPERITY_SHOWN);
-pub static HISS: SettingDeclaration<WholeKind> =
+pub(crate) static HISS: SettingDeclaration<WholeKind> =
     declared::percent(constants::HISS, text::MSG_HISS_LABEL, 0).short(text::MSG_HISS_SHOWN);
-pub static WEAR: SettingDeclaration<WholeKind> =
+pub(crate) static WEAR: SettingDeclaration<WholeKind> =
     declared::percent(constants::WEAR, text::MSG_WEAR_LABEL, 0).short(text::MSG_WEAR_SHOWN);
-pub static DROPOUTS: SettingDeclaration<WholeKind> =
+pub(crate) static DROPOUTS: SettingDeclaration<WholeKind> =
     declared::percent(constants::DROPOUTS, text::MSG_DROPOUTS_LABEL, 0)
         .short(text::MSG_DROPOUTS_SHOWN);
-pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,

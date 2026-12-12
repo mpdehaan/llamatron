@@ -22,7 +22,7 @@ const MIDI_KINDS: [&str; 4] =
 
 pub(super) type OnExportChoice = Box<dyn FnMut(&mut App, &'static str)>;
 
-pub struct ExportDialog {
+pub(crate) struct ExportDialog {
     list: PickerDialog,
     flyout_open: bool,
     flyout_row: usize,
@@ -30,7 +30,7 @@ pub struct ExportDialog {
 }
 
 impl ExportDialog {
-    pub fn new(title: &str, then: OnExportChoice) -> ExportDialog {
+    pub(crate) fn new(title: &str, then: OnExportChoice) -> ExportDialog {
         let categories = labels::MSG_EXPORT_CATEGORIES
             .iter()
             .take(CATEGORIES.len())

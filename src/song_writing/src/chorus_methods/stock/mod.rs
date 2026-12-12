@@ -7,8 +7,8 @@
 //! is a middle figure and an open closer. New notes on a given rhythm walk the pentatonic ladder by small steps from
 //! where they start. Which line is which, and how each ends, is the line plan's.
 
-pub mod figures;
-pub mod ladder;
+pub(crate) mod figures;
+pub(crate) mod ladder;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::hook_measures::longest_note;

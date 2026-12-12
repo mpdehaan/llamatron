@@ -8,8 +8,8 @@
 //! time as the LFOs advance. A slot may hold a Snail in place of an LFO (`snail`), its nine outputs worked out over the
 //! chunk as the LFOs' are, its weightings moved by the bank's own sources.
 
-pub mod constants;
-pub mod lfo;
+pub(crate) mod constants;
+pub(crate) mod lfo;
 pub mod snail;
 #[cfg(test)]
 mod tests;
@@ -60,7 +60,7 @@ pub enum LfoShape {
 /// When an LFO's cycle starts again: at each note, at each scene, when playback starts from silence, or never, standing
 /// still while playback is stopped and going on from there when it starts again.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum LfoRestart {
+pub(crate) enum LfoRestart {
     EachNote,
     EachScene,
     OnPlay,
@@ -119,14 +119,14 @@ pub struct LfoBank {
 }
 
 /// A slot's switch, which every type has, standing last under the settings it turns on; each slot starts on.
-pub static ON: SettingDeclaration<FlagKind> =
+pub(crate) static ON: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::ON, text::MSG_ON, FlagKind)
         .defaulting_to(true)
         .short(text::MSG_SHORT_ON);
 
 /// Which type a Modulators slot holds, each building its type's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum ModulatorType {
+pub(crate) enum ModulatorType {
     Lfo,
     Snail,
 }
@@ -165,7 +165,7 @@ fn switched_on<O: HasLayout>(slot: &Data) -> bool {
 /// One type a Modulators slot may hold: its description, and which type it is.
 pub struct ModulatorEntry {
     pub part: &'static Part,
-    pub kind: ModulatorType,
+    pub(crate) kind: ModulatorType,
 }
 
 impl Registered for ModulatorEntry {
@@ -194,7 +194,7 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 }
 
 /// The editor of the slot type of a name, for its page; None for a name no registry holds.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
+pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.kind.editor())
 }
 
@@ -205,7 +205,7 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 
 /// Whether a slot, as its data holds it, is on: its type's On switch, as set or as it starts; never for a type no
 /// registry holds.
-pub fn is_on(slot: &Data) -> bool {
+pub(crate) fn is_on(slot: &Data) -> bool {
     registry::entry(REGISTRY, word(slot, spec::TYPE, spec::LFO))
         .is_some_and(|entry| entry.kind.is_on(slot))
 }
@@ -218,13 +218,13 @@ pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> Objec
 
 /// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
 /// and `lfo1_rate` for an LFO in Mod 1.
-pub fn in_slot(names: &[&str], number: usize) -> Vec<String> {
+pub(crate) fn in_slot(names: &[&str], number: usize) -> Vec<String> {
     names.iter().map(|name| format!("{}{number}{name}", spec::LFO)).collect()
 }
 
 /// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it
 /// reads one.
-pub fn slot_read(name: &str) -> Option<usize> {
+pub(crate) fn slot_read(name: &str) -> Option<usize> {
     let rest = name.strip_prefix(spec::LFO)?;
     let number = rest.split(spec::KEY_JOINER).next()?;
     number.parse::<usize>().ok()
@@ -242,13 +242,13 @@ fn snail_outputs(snail: &Option<Snail>) -> Vec<[f64; OUTPUT_COUNT]> {
 /// notes where it is synced, else its hertz free; the multiple of the note's frequency it runs at where it follows the
 /// key; how long it fades in, in seconds; and when its cycle starts again.
 #[derive(Clone, Copy, Debug)]
-pub struct CompiledLfo {
-    pub shape: LfoShape,
-    pub quarters: Option<f64>,
-    pub hertz: f64,
-    pub ratio: Option<f64>,
-    pub fade: f64,
-    pub restart: LfoRestart,
+pub(crate) struct CompiledLfo {
+    pub(crate) shape: LfoShape,
+    pub(crate) quarters: Option<f64>,
+    pub(crate) hertz: f64,
+    pub(crate) ratio: Option<f64>,
+    pub(crate) fade: f64,
+    pub(crate) restart: LfoRestart,
 }
 
 impl Lfo {

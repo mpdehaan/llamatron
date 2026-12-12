@@ -14,13 +14,13 @@ use crate::chorus_methods::stock::StockWriter;
 use crate::chorus_methods::writer::{NewLineInputs, Writer};
 
 /// The hook from the stock figures, the rest from expectation.
-pub struct MixedWriter {
+pub(crate) struct MixedWriter {
     stock: StockWriter,
     expected: ExpectationWriter,
 }
 
 impl MixedWriter {
-    pub fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> MixedWriter {
+    pub(crate) fn drawn(scale: KeyScale, generator: &mut MersenneTwister) -> MixedWriter {
         MixedWriter {
             stock: StockWriter::on(scale),
             expected: ExpectationWriter::drawn(scale, generator),

@@ -52,7 +52,7 @@ use crate::subgenre::Subgenre;
 
 /// Whether a person chose that the last chorus rises a whole step, or keeps the song's key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChosenLift {
+pub(crate) enum ChosenLift {
     Rises,
     Kept,
 }
@@ -65,14 +65,14 @@ impl ClosedSet for ChosenLift {
 }
 
 /// A number the wizard draws as a gauge, stepped one at a time.
-pub const GAUGED: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
+pub(crate) const GAUGED: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
 /// The genre the song is written in; choosing another starts every choice again from its first subgenre.
-pub static GENRE: SettingDeclaration<TypedTextKind> =
+pub(crate) static GENRE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(ChoiceWord::GENRE, labels::MSG_GENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// The subgenre whose presets the song is written from; choosing another starts every choice again.
-pub static SUBGENRE: SettingDeclaration<TypedTextKind> =
+pub(crate) static SUBGENRE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(ChoiceWord::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// The key the song is in, by its root; the subgenre's draw where it is left out.
@@ -82,7 +82,7 @@ pub static KEY: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
     WordListKind::as_written(ROOT_NAMES),
 );
 /// The song's tempo, in beats a minute.
-pub static TEMPO: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
+pub(crate) static TEMPO: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     ChoiceWord::TEMPO,
     labels::MSG_TEMPO_LABEL,
     WholeKind::between(MIN_TEMPO, MAX_TEMPO),
@@ -107,37 +107,39 @@ pub static CONTRAST: SettingDeclaration<WholeKind> = SettingDeclaration::optiona
 )
 .drawn(GAUGED);
 /// The kind of song.
-pub static KIND: SettingDeclaration<ChoiceKind<SongKind>> = SettingDeclaration::optional(
+pub(crate) static KIND: SettingDeclaration<ChoiceKind<SongKind>> = SettingDeclaration::optional(
     ChoiceWord::KIND,
     labels::MSG_WIZARD_KIND_OF_SONG_LABEL,
     ChoiceKind::as_written(),
 );
 /// Whether the last chorus rises a whole step.
-pub static KEY_CHANGE: SettingDeclaration<ChoiceKind<ChosenLift>> = SettingDeclaration::optional(
-    ChoiceWord::KEY_CHANGE,
-    labels::MSG_WIZARD_KEY_CHANGE_LABEL,
-    ChoiceKind::as_written(),
-);
+pub(crate) static KEY_CHANGE: SettingDeclaration<ChoiceKind<ChosenLift>> =
+    SettingDeclaration::optional(
+        ChoiceWord::KEY_CHANGE,
+        labels::MSG_WIZARD_KEY_CHANGE_LABEL,
+        ChoiceKind::as_written(),
+    );
 /// How far the chorus's tune stands above the verse's.
-pub static HEIGHT: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static HEIGHT: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
     ChoiceWord::HEIGHT,
     labels::MSG_WIZARD_HEIGHT_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much busier the verse's tune is than the chorus's.
-pub static BUSYNESS: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static BUSYNESS: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
     ChoiceWord::BUSYNESS,
     labels::MSG_WIZARD_BUSYNESS_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much more the chorus's tune holds long notes.
-pub static LONG_NOTES: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
-    ChoiceWord::LONG_NOTES,
-    labels::MSG_WIZARD_LONG_NOTES_LABEL,
-    ChoiceKind::as_written(),
-);
+pub(crate) static LONG_NOTES: SettingDeclaration<ChoiceKind<Strength>> =
+    SettingDeclaration::optional(
+        ChoiceWord::LONG_NOTES,
+        labels::MSG_WIZARD_LONG_NOTES_LABEL,
+        ChoiceKind::as_written(),
+    );
 /// How much more of the band plays in the chorus.
-pub static BAND: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
+pub(crate) static BAND: SettingDeclaration<ChoiceKind<Strength>> = SettingDeclaration::optional(
     ChoiceWord::BAND,
     labels::MSG_WIZARD_BAND_CONTRAST_LABEL,
     ChoiceKind::as_written(),
@@ -345,7 +347,7 @@ impl WizardChoices {
         self.subgenre
     }
 
-    pub fn seed(&self) -> i64 {
+    pub(crate) fn seed(&self) -> i64 {
         self.seed
     }
 
@@ -378,12 +380,12 @@ impl WizardChoices {
     }
 
     /// The scale a person chose, as its type.
-    pub fn scale(&self) -> Option<ScaleType> {
+    pub(crate) fn scale(&self) -> Option<ScaleType> {
         self.own(&SCALE).and_then(|name| ScaleType::named(&name))
     }
 
     /// A person's own form, where one was made.
-    pub fn form(&self) -> Option<&[ChosenSection]> {
+    pub(crate) fn form(&self) -> Option<&[ChosenSection]> {
         self.form.as_deref()
     }
 
@@ -420,7 +422,7 @@ impl WizardChoices {
     }
 
     /// The song's four strengths of contrast: a person's where chosen, else the subgenre's.
-    pub fn contrast_strengths(&self) -> ContrastStrengths {
+    pub(crate) fn contrast_strengths(&self) -> ContrastStrengths {
         let given = self.subgenre.contrast;
         ContrastStrengths {
             height: self.own(&HEIGHT).unwrap_or(given.height),

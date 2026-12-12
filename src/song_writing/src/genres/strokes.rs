@@ -12,7 +12,7 @@ use crate::band::StrokeBar;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 
 /// One strum on the first beat, left to ring through the bar.
-pub const ONE_STRUM: StrokeBar = [
+pub(crate) const ONE_STRUM: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
@@ -24,7 +24,7 @@ pub const ONE_STRUM: StrokeBar = [
 ];
 
 /// A strum on one and on three, each ringing for half the bar.
-pub const HALF_STRUMS: StrokeBar = [
+pub(crate) const HALF_STRUMS: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
@@ -36,7 +36,7 @@ pub const HALF_STRUMS: StrokeBar = [
 ];
 
 /// A downstroke on every beat.
-pub const QUARTER_DOWNS: StrokeBar = [
+pub(crate) const QUARTER_DOWNS: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::NOTHING,
     StrokeWords::DOWN,
@@ -48,10 +48,10 @@ pub const QUARTER_DOWNS: StrokeBar = [
 ];
 
 /// A downstroke on every eighth: the retired templates' "downstrokes".
-pub const EIGHTH_DOWNS: StrokeBar = [StrokeWords::DOWN; EIGHTHS_IN_A_BAR];
+pub(crate) const EIGHTH_DOWNS: StrokeBar = [StrokeWords::DOWN; EIGHTHS_IN_A_BAR];
 
 /// Every eighth palm-muted but the first, which is struck open.
-pub const PALM_MUTED: StrokeBar = [
+pub(crate) const PALM_MUTED: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::MUTE,
     StrokeWords::MUTE,
@@ -63,7 +63,7 @@ pub const PALM_MUTED: StrokeBar = [
 ];
 
 /// The strummed bar of the retired templates: down, a gap, down and up, a gap, up, down and up.
-pub const FOLK_STRUM: StrokeBar = [
+pub(crate) const FOLK_STRUM: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::NOTHING,
     StrokeWords::DOWN,
@@ -75,7 +75,7 @@ pub const FOLK_STRUM: StrokeBar = [
 ];
 
 /// Down on every beat and up on every and: the strum at its fullest.
-pub const DOWN_UP_EIGHTHS: StrokeBar = [
+pub(crate) const DOWN_UP_EIGHTHS: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::UP,
     StrokeWords::DOWN,
@@ -87,7 +87,7 @@ pub const DOWN_UP_EIGHTHS: StrokeBar = [
 ];
 
 /// A chord struck on one and again on the and of two, held: the retired rock template's "held power chords".
-pub const HELD_PUSH: StrokeBar = [
+pub(crate) const HELD_PUSH: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
@@ -99,7 +99,7 @@ pub const HELD_PUSH: StrokeBar = [
 ];
 
 /// An upstroke on the and of two and of four alone.
-pub const OFFBEAT_UPS_HALF: StrokeBar = [
+pub(crate) const OFFBEAT_UPS_HALF: StrokeBar = [
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
@@ -111,7 +111,7 @@ pub const OFFBEAT_UPS_HALF: StrokeBar = [
 ];
 
 /// An upstroke on every and: the retired rock template's "clipped offbeats".
-pub const OFFBEAT_UPS: StrokeBar = [
+pub(crate) const OFFBEAT_UPS: StrokeBar = [
     StrokeWords::NOTHING,
     StrokeWords::UP,
     StrokeWords::NOTHING,
@@ -123,7 +123,7 @@ pub const OFFBEAT_UPS: StrokeBar = [
 ];
 
 /// A short stab on every and.
-pub const OFFBEAT_STABS: StrokeBar = [
+pub(crate) const OFFBEAT_STABS: StrokeBar = [
     StrokeWords::NOTHING,
     StrokeWords::STAB,
     StrokeWords::NOTHING,
@@ -135,7 +135,7 @@ pub const OFFBEAT_STABS: StrokeBar = [
 ];
 
 /// A short chop on two and four: the retired templates' "chops on two and four", cut short.
-pub const CHOPS_TWO_FOUR: StrokeBar = [
+pub(crate) const CHOPS_TWO_FOUR: StrokeBar = [
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
     StrokeWords::STAB,
@@ -147,7 +147,7 @@ pub const CHOPS_TWO_FOUR: StrokeBar = [
 ];
 
 /// Chops on two and four, the second answered by one more on its and.
-pub const CHOPS_WITH_PICKUP: StrokeBar = [
+pub(crate) const CHOPS_WITH_PICKUP: StrokeBar = [
     StrokeWords::NOTHING,
     StrokeWords::NOTHING,
     StrokeWords::STAB,
@@ -159,7 +159,7 @@ pub const CHOPS_WITH_PICKUP: StrokeBar = [
 ];
 
 /// The bass string then one higher string on each beat, picked.
-pub const PICKED_HALVES: StrokeBar = [
+pub(crate) const PICKED_HALVES: StrokeBar = [
     StrokeWords::BASS,
     StrokeWords::NOTHING,
     StrokeWords::STRING_3,
@@ -171,7 +171,7 @@ pub const PICKED_HALVES: StrokeBar = [
 ];
 
 /// The strings picked one an eighth, up the chord and back: the retired templates' "chiming arpeggio".
-pub const ARPEGGIO_UP_DOWN: StrokeBar = [
+pub(crate) const ARPEGGIO_UP_DOWN: StrokeBar = [
     StrokeWords::BASS,
     StrokeWords::STRING_3,
     StrokeWords::STRING_2,
@@ -183,7 +183,7 @@ pub const ARPEGGIO_UP_DOWN: StrokeBar = [
 ];
 
 /// A downstroke on each beat and a mute on each and: the shuffle's chug, played straight.
-pub const BOOGIE_CHUG: StrokeBar = [
+pub(crate) const BOOGIE_CHUG: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::MUTE,
     StrokeWords::DOWN,
@@ -195,7 +195,7 @@ pub const BOOGIE_CHUG: StrokeBar = [
 ];
 
 /// A muted stroke on each beat and the chord sounded up on each and.
-pub const MUTED_UPBEATS: StrokeBar = [
+pub(crate) const MUTED_UPBEATS: StrokeBar = [
     StrokeWords::MUTE,
     StrokeWords::UP,
     StrokeWords::MUTE,
@@ -208,7 +208,7 @@ pub const MUTED_UPBEATS: StrokeBar = [
 
 /// Most strokes muted scratches and a few let sound: the retired soul template's "scratch sixteenths", folded onto
 /// eighths.
-pub const SCRATCH: StrokeBar = [
+pub(crate) const SCRATCH: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::MUTE,
     StrokeWords::MUTE,
@@ -220,7 +220,7 @@ pub const SCRATCH: StrokeBar = [
 ];
 
 /// Scratches on the ands alone, the chord sounding on one.
-pub const SCRATCH_SPARSE: StrokeBar = [
+pub(crate) const SCRATCH_SPARSE: StrokeBar = [
     StrokeWords::DOWN,
     StrokeWords::MUTE,
     StrokeWords::NOTHING,

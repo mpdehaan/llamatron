@@ -25,7 +25,7 @@ use llamatron_model::values::scale::ScaleType;
 
 use crate::prelude::*;
 
-pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {
+pub(crate) fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {
     pattern.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())
 }
 
@@ -33,11 +33,11 @@ fn is_true(value: Option<&Data>) -> bool {
     value.is_some_and(Data::is_true)
 }
 
-pub fn has_sound(pattern: &Pattern, step: usize) -> bool {
+pub(crate) fn has_sound(pattern: &Pattern, step: usize) -> bool {
     pattern.has_sound(step)
 }
 
-pub fn note_steps(pattern: &Pattern) -> Vec<usize> {
+pub(crate) fn note_steps(pattern: &Pattern) -> Vec<usize> {
     (0..pattern.step_count() as usize).filter(|step| has_sound(pattern, *step)).collect()
 }
 
@@ -50,7 +50,7 @@ fn tied_end(pattern: &Pattern, step: usize) -> usize {
     end
 }
 
-pub fn gate_length(pattern: &Pattern, step: usize) -> Option<Rational> {
+pub(crate) fn gate_length(pattern: &Pattern, step: usize) -> Option<Rational> {
     let gate = value(pattern, PatternRowWords::GATE, step)?;
     let length = written_length(gate, Rational::whole(MAX_GATE as i128)).ok()?;
     match value(pattern, PatternRowWords::DOT, step).and_then(Data::as_str) {
@@ -69,7 +69,7 @@ fn round_up_to_steps(length: Rational, step_size: Rational) -> usize {
     }
 }
 
-pub fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
+pub(crate) fn note_span(pattern: &Pattern, step: usize, step_size: Rational) -> usize {
     let steps = pattern.step_count() as usize;
     let mut end = tied_end(pattern, step);
     if let Some(gate) = gate_length(pattern, step) {
@@ -96,7 +96,11 @@ pub fn covering_notes(pattern: &Pattern, step_size: Rational) -> BTreeMap<usize,
     covering
 }
 
-pub fn partial_cell(pattern: &Pattern, step: usize, step_size: Rational) -> Option<Rational> {
+pub(crate) fn partial_cell(
+    pattern: &Pattern,
+    step: usize,
+    step_size: Rational,
+) -> Option<Rational> {
     let gate = gate_length(pattern, step)?;
     let steps = gate / step_size;
     let whole = steps.numerator().div_euclid(steps.denominator());
@@ -127,7 +131,7 @@ fn scales_in_song(song: &Song, name: &str) -> Vec<String> {
     names
 }
 
-pub fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
+pub(crate) fn scales_for_pattern(setlist: &Setlist, name: &str) -> Vec<String> {
     let mut names = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -151,7 +155,7 @@ fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
     vec![instrument_previews::PREVIEW_SCALE_KEY.to_string()]
 }
 
-pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
+pub(crate) fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
     if let Some(instrument) = instrument_previews::preview_instrument(name) {
         return scales_of_preview(setlist, instrument);
     }
@@ -169,12 +173,12 @@ pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<Stri
     unique
 }
 
-pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<String> {
+pub(crate) fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<String> {
     let scales = scales_of_pattern(setlist, song, name);
     (scales.len() == 1).then(|| scales[0].clone())
 }
 
-pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
+pub(crate) fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
     match setlist.named_scale(name) {
         Some(scale) => {
             ScaleType::named(&scale.get(&KIND)).map_or(Vec::new(), |kind| kind.shape().to_vec())
@@ -183,14 +187,14 @@ pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
     }
 }
 
-pub fn scale_root(setlist: &Setlist, name: &str) -> String {
+pub(crate) fn scale_root(setlist: &Setlist, name: &str) -> String {
     match setlist.named_scale(name) {
         Some(scale) => scale.get(&ROOT),
         _ => String::new(),
     }
 }
 
-pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
+pub(crate) fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
     let mut names: Vec<String> = song.own(&song::SCALE).into_iter().collect();
     names.extend(scales_for_pattern(setlist, name));
     names
@@ -200,9 +204,9 @@ pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
         .unwrap_or(DEGREE_LIMIT_WITHOUT_A_SCALE)
 }
 
-pub const DEGREE_LIMIT_WITHOUT_A_SCALE: usize = 7;
+pub(crate) const DEGREE_LIMIT_WITHOUT_A_SCALE: usize = 7;
 
-pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)> {
+pub(crate) fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)> {
     let mut plays: Vec<(String, String)> =
         clip_slots_naming(setlist, SetSectionWords::PATTERNS, name)
             .into_iter()
@@ -243,7 +247,7 @@ fn round_down_to_steps(length: Rational, step_size: Rational) -> usize {
     (steps.numerator().div_euclid(steps.denominator()) as usize).max(1)
 }
 
-pub fn tied_note_start(pattern: &Pattern, step: usize) -> Option<usize> {
+pub(crate) fn tied_note_start(pattern: &Pattern, step: usize) -> Option<usize> {
     let mut step = step as i64;
     while value(pattern, PatternRowWords::DEGREE, step as usize).is_none() {
         if !value(pattern, PatternRowWords::TIE, step as usize).is_some_and(|tie| tie.is_true()) {
@@ -257,7 +261,7 @@ pub fn tied_note_start(pattern: &Pattern, step: usize) -> Option<usize> {
     Some(step as usize)
 }
 
-pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
+pub(crate) fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
     let Some(start) = tied_note_start(pattern, step).filter(|start| *start != step) else {
         return Ok(false);
     };
@@ -270,16 +274,16 @@ pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
 }
 
 #[derive(Clone)]
-pub struct StepNote {
-    pub degree: Data,
-    pub octave: i64,
-    pub accidental: Option<&'static str>,
+pub(crate) struct StepNote {
+    pub(crate) degree: Data,
+    pub(crate) octave: i64,
+    pub(crate) accidental: Option<&'static str>,
 }
 
-pub struct NoteSpan {
-    pub step: usize,
-    pub length: Rational,
-    pub step_size: Rational,
+pub(crate) struct NoteSpan {
+    pub(crate) step: usize,
+    pub(crate) length: Rational,
+    pub(crate) step_size: Rational,
 }
 
 struct StepPlacement {
@@ -328,7 +332,7 @@ fn cut_gate_before(pattern: &mut Pattern, step: usize, step_size: Rational) -> E
     set_step_value(pattern, PatternRowWords::DOT, start, None)
 }
 
-pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> EditResult {
+pub(crate) fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> EditResult {
     let NoteSpan { step, length, step_size } = *span;
     let starts_chord = value(pattern, PatternRowWords::DEGREE, step).is_some()
         && value(pattern, PatternRowWords::CHORD, step).is_some();
@@ -351,7 +355,7 @@ pub fn draw_note(pattern: &mut Pattern, note: StepNote, span: &NoteSpan) -> Edit
     place_note(pattern, note, placement)
 }
 
-pub fn lengthen_note(
+pub(crate) fn lengthen_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
@@ -369,7 +373,7 @@ pub fn lengthen_note(
     Ok(true)
 }
 
-pub fn shorten_note(
+pub(crate) fn shorten_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
@@ -397,7 +401,7 @@ pub fn shorten_note(
     Ok(true)
 }
 
-pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
+pub(crate) fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
     let current = value(pattern, PatternRowWords::ACCIDENTAL, start)
         .and_then(Data::as_str)
         .map(str::to_string);
@@ -407,7 +411,7 @@ pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, start, following.map(Data::text))
 }
 
-pub fn shown_pattern_name(name: &str) -> String {
+pub(crate) fn shown_pattern_name(name: &str) -> String {
     match instrument_previews::preview_instrument(name) {
         Some(instrument) => named(
             llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
@@ -417,7 +421,7 @@ pub fn shown_pattern_name(name: &str) -> String {
     }
 }
 
-pub fn shown_scale_name(name: &str) -> String {
+pub(crate) fn shown_scale_name(name: &str) -> String {
     if name == instrument_previews::PREVIEW_SCALE_KEY {
         return llamatron_strings::names::MSG_PREVIEW_SCALE_NAME.to_string();
     }

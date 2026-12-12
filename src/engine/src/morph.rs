@@ -19,15 +19,15 @@ use crate::units::HALVES;
 const AMOUNT_PRECISION: i128 = 1_000_000;
 const ALL_OF_THE_TARGET: i128 = 100;
 
-pub struct Blend<'c> {
-    pub target: &'c Clip,
-    pub amount: Rational,
-    pub mode: String,
+pub(crate) struct Blend<'c> {
+    pub(crate) target: &'c Clip,
+    pub(crate) amount: Rational,
+    pub(crate) mode: String,
 }
 
 impl Blend<'_> {
     /// Where the target plays in the result, from start to end.
-    pub fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
+    pub(crate) fn region(&self, clip: &Clip) -> Rendered<(Rational, Rational)> {
         let total = clip.total_length()?;
         let share = total * self.amount.limit_denominator(AMOUNT_PRECISION)
             / Rational::whole(ALL_OF_THE_TARGET);
@@ -54,7 +54,7 @@ impl Blend<'_> {
     }
 
     /// The clip's sounds moved towards the target, which lasts as long.
-    pub fn sounds(&self, clip: &Clip) -> Rendered<Vec<Playable>> {
+    pub(crate) fn sounds(&self, clip: &Clip) -> Rendered<Vec<Playable>> {
         let total = clip.total_length()?;
         let other = self.target.total_length()?;
         if other != total {
@@ -96,7 +96,7 @@ fn closest(edges: &[Rational], time: Rational) -> Rational {
 
 /// The CC values of a morph: the target's from start to end and the source's elsewhere, each side's lanes holding across
 /// the edges what they would hold there.
-pub fn morph_controls(
+pub(crate) fn morph_controls(
     source: &Clip,
     target: &Clip,
     start: Rational,

@@ -21,7 +21,7 @@ use crate::FULL_PERCENT;
 
 /// The tape machine whose transport sways the sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TapeMachine {
+pub(crate) enum TapeMachine {
     StudioReel,
     HomeReel,
     Cassette,
@@ -41,7 +41,7 @@ impl ClosedSet for TapeMachine {
 
 impl TapeMachine {
     /// How the machine's transport moves its tape.
-    pub fn transport(self) -> &'static TransportRates {
+    pub(crate) fn transport(self) -> &'static TransportRates {
         match self {
             TapeMachine::StudioReel => &STUDIO_REEL,
             TapeMachine::HomeReel => &HOME_REEL,
@@ -52,13 +52,13 @@ impl TapeMachine {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct WowFlutterEffect {
+pub(crate) struct WowFlutterEffect {
     settings: Settings,
 }
 
 impl WowFlutterEffect {
     /// How much each of its movements sways the tape, each a share from 0 to 1.
-    pub fn movement(&self) -> MotionAmounts {
+    pub(crate) fn movement(&self) -> MotionAmounts {
         let share = |key: &SettingDeclaration<WholeKind>| {
             (self.get(key) as f64 / FULL_PERCENT as f64).clamp(0.0, 1.0)
         };

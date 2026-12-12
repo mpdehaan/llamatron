@@ -151,7 +151,7 @@ pub struct GlitchComputer {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct GlitchComputerState {
+pub(crate) struct GlitchComputerState {
     /// How many cycles the note has lasted, from a start that the instrument and the note decide.
     cycles: f64,
     choice: ToneChoice,
@@ -164,7 +164,7 @@ pub struct GlitchComputerState {
 }
 
 /// Glitch Computer from its settings, its tone and its driver each by its place among them.
-pub fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> CompiledOscillators {
     CompiledOscillators::GlitchComputer(Box::new(GlitchComputer {
         bank: ToneBank::shared(),
         choice: ToneChoice {
@@ -178,11 +178,11 @@ pub fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> CompiledOsci
 }
 
 impl GlitchComputer {
-    pub fn seed(&mut self, seed: u64) {
+    pub(crate) fn seed(&mut self, seed: u64) {
         self.seed = seed;
     }
 
-    pub fn begin(&self, state: &mut OscillatorState, pitch: f64) {
+    pub(crate) fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         let mut seed = pitch.to_bits() ^ self.seed.wrapping_mul(GOLDEN_GAMMA);
         let most_cycles = 64.0;
         let start = (signed_draw(&mut seed, GOLDEN_GAMMA).abs() * most_cycles).floor();
@@ -190,12 +190,12 @@ impl GlitchComputer {
         state.glitch_computer.choice = self.choice;
     }
 
-    pub fn free_run(&self, state: &mut OscillatorState, start_phase: f64) {
+    pub(crate) fn free_run(&self, state: &mut OscillatorState, start_phase: f64) {
         state.glitch_computer.cycles += start_phase;
     }
 
     #[inline]
-    pub fn sample(
+    pub(crate) fn sample(
         &self,
         state: &mut OscillatorState,
         pitch: f64,

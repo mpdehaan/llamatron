@@ -252,7 +252,7 @@ impl SynthSound {
     }
 
     /// Whether it plays one note at a time: a one-voice type of oscillators, or a type of voices set to one.
-    pub fn plays_one_note(&self) -> bool {
+    pub(crate) fn plays_one_note(&self) -> bool {
         match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
             Polyphony::OneVoice => true,
             Polyphony::Voices => self.get(&VOICES) <= 1,
@@ -261,24 +261,24 @@ impl SynthSound {
     }
 
     /// Whether it plays voices, more than one at a time, which share a filter or have one each.
-    pub fn plays_chords(&self) -> bool {
+    pub(crate) fn plays_chords(&self) -> bool {
         let plays = oscillators::plays(&self.part_type(spec::OSCILLATORS));
         plays.has_voices() && !self.plays_one_note()
     }
 
     /// Whether its oscillators' type plays as many voices as its Voices says.
-    pub fn has_voices(&self) -> bool {
+    pub(crate) fn has_voices(&self) -> bool {
         oscillators::plays(&self.part_type(spec::OSCILLATORS)) == Polyphony::Voices
     }
 
     /// Whether its notes may glide: its oscillators' type offers Glide, and it plays one note at a time, the only time
     /// a note slides.
-    pub fn glides_offered(&self) -> bool {
+    pub(crate) fn glides_offered(&self) -> bool {
         oscillators::offers_glide(&self.part_type(spec::OSCILLATORS)) && self.plays_one_note()
     }
 
     /// Whether Env 2 reaches a filter it may be switched off from: it is on, and the filter does not take it apart.
-    pub fn reaches_filter(&self) -> bool {
+    pub(crate) fn reaches_filter(&self) -> bool {
         let filter_unhooks = self.part_unhooks(SoundWords::FILTER, DISCONNECT_FILTER.name());
         self.part_type(spec::ENV2) != spec::NONE && !filter_unhooks
     }
@@ -291,7 +291,7 @@ impl SynthSound {
 
     /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in
     /// its place switches it off, as the low-pass gate does.
-    pub fn connection_off(&self, connection: &str) -> bool {
+    pub(crate) fn connection_off(&self, connection: &str) -> bool {
         if let Some(own) = self.settings.held(connection) {
             return own.is_true();
         }
@@ -299,7 +299,7 @@ impl SynthSound {
     }
 
     /// Whether a part's type switches a connection off.
-    pub fn part_unhooks(&self, part: &str, connection: &str) -> bool {
+    pub(crate) fn part_unhooks(&self, part: &str, connection: &str) -> bool {
         description(part, &self.part_type(part))
             .is_some_and(|described| described.unhooks.contains(&connection))
     }

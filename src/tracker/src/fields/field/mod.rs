@@ -13,9 +13,8 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeyContext, SlotKeys};
-pub(crate) use self::kinds::ChosenName;
-pub use self::kinds::{ButtonFace, ChoiceField, NumberField};
-pub use self::steps::{stepped, ChoiceStepper, EndBehavior};
+pub(crate) use self::kinds::{ButtonFace, ChoiceField, ChosenName, NumberField};
+pub(crate) use self::steps::{stepped, ChoiceStepper, EndBehavior};
 use crate::dialogs::MessageDialog;
 use crate::fields::controls::FieldControl;
 use crate::fields::handlers::Handlers;
@@ -26,7 +25,7 @@ use crate::prelude::*;
 use crate::widgets::controls::button::Button;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Edit {
+pub(crate) enum Edit {
     Toggle(bool),
     Number(i64),
     Choice(String),
@@ -50,9 +49,9 @@ impl Edit {
 }
 
 #[derive(Clone, Copy)]
-pub struct Explanation {
-    pub title: &'static str,
-    pub line: &'static str,
+pub(crate) struct Explanation {
+    pub(crate) title: &'static str,
+    pub(crate) line: &'static str,
 }
 
 impl Explanation {
@@ -84,7 +83,7 @@ impl EnterAction {
 /// What `Bksp` does to a field, which its legend says in one word, never the value it gives: puts the setting back to
 /// its default or its value from above, empties it, or removes an item from a list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Clearing {
+pub(crate) enum Clearing {
     Reset,
     Clear,
     Remove,
@@ -92,7 +91,7 @@ pub enum Clearing {
 
 impl Clearing {
     /// The word the legend says beside `Bksp`.
-    pub fn word(self) -> &'static str {
+    pub(crate) fn word(self) -> &'static str {
         match self {
             Clearing::Reset => legends::LegendWord::RESET,
             Clearing::Clear => legends::LegendWord::CLEAR,
@@ -102,9 +101,9 @@ impl Clearing {
 }
 
 #[derive(Clone, Debug)]
-pub struct Field {
-    pub label: String,
-    pub label_override: Option<String>,
+pub(crate) struct Field {
+    pub(crate) label: String,
+    pub(crate) label_override: Option<String>,
     value: String,
     pub(crate) control: Box<dyn FieldControl>,
     pub(crate) clear: Option<Clearing>,
@@ -121,7 +120,7 @@ impl Field {
     }
 
     /// The field, its tab box's bottom edge saying a remark while the cursor is on it.
-    pub fn with_remark(mut self, remark: &str) -> Field {
+    pub(crate) fn with_remark(mut self, remark: &str) -> Field {
         self.remark = Some(remark.to_string());
         self
     }
@@ -138,17 +137,17 @@ impl Field {
         self.control.is_last_in_list()
     }
 
-    pub fn is_table_row(&self) -> bool {
+    pub(crate) fn is_table_row(&self) -> bool {
         self.control.is_table_row()
     }
 
-    pub fn with_clear(mut self, clearing: Clearing) -> Field {
+    pub(crate) fn with_clear(mut self, clearing: Clearing) -> Field {
         self.clear = Some(clearing);
         self
     }
 
     /// The field with a blank line above it in its column.
-    pub fn with_gap_above(mut self) -> Field {
+    pub(crate) fn with_gap_above(mut self) -> Field {
         self.gap_above = true;
         self
     }
@@ -162,28 +161,28 @@ impl Field {
         self.control.choices()
     }
 
-    pub fn choice_labels(&self) -> Vec<String> {
+    pub(crate) fn choice_labels(&self) -> Vec<String> {
         self.control.choice_labels()
     }
 
-    pub fn with_label_override(mut self, label: &str) -> Field {
+    pub(crate) fn with_label_override(mut self, label: &str) -> Field {
         self.label_override = Some(label.to_string());
         self
     }
 
-    pub fn is_button(&self) -> bool {
+    pub(crate) fn is_button(&self) -> bool {
         self.control.is_button()
     }
 
-    pub fn is_heading(&self) -> bool {
+    pub(crate) fn is_heading(&self) -> bool {
         self.control.is_heading()
     }
 
-    pub fn is_name(&self) -> bool {
+    pub(crate) fn is_name(&self) -> bool {
         self.control.is_name()
     }
 
-    pub fn is_open_by_default(&self) -> bool {
+    pub(crate) fn is_open_by_default(&self) -> bool {
         self.control.is_open_by_default()
     }
 
@@ -191,11 +190,11 @@ impl Field {
         self.control.has_gap_above()
     }
 
-    pub fn is_cells(&self) -> bool {
+    pub(crate) fn is_cells(&self) -> bool {
         self.control.is_cells()
     }
 
-    pub fn cells(&self) -> &[Field] {
+    pub(crate) fn cells(&self) -> &[Field] {
         self.control.cells()
     }
 
@@ -207,33 +206,33 @@ impl Field {
         self.control.is_chosen_node()
     }
 
-    pub fn value(&self) -> &str {
+    pub(crate) fn value(&self) -> &str {
         &self.value
     }
 
-    pub fn pad_value(mut self, width: usize) -> Field {
+    pub(crate) fn pad_value(mut self, width: usize) -> Field {
         self.value = format!("{:<width$}", self.value);
         self
     }
 
-    pub fn cursor_line(&self) -> usize {
+    pub(crate) fn cursor_line(&self) -> usize {
         self.control.cursor_line()
     }
 
-    pub fn allows_gap_below(&self) -> bool {
+    pub(crate) fn allows_gap_below(&self) -> bool {
         self.control.allows_gap_below()
     }
 
-    pub fn display_label(&self) -> String {
+    pub(crate) fn display_label(&self) -> String {
         self.control.label(self)
     }
 
-    pub fn step_edit(&self, offset: i64) -> Edit {
+    pub(crate) fn step_edit(&self, offset: i64) -> Edit {
         self.control.step_edit(offset)
     }
 
     /// The edit of a step key that is held down, or None for another key.
-    pub fn held_edit(&self, item: &KeyItem) -> Option<Edit> {
+    pub(crate) fn held_edit(&self, item: &KeyItem) -> Option<Edit> {
         let (up, down) = (1, -1);
         if item.is(&ValueKeys::MORE) {
             return Some(self.control.held_step_edit(up));
@@ -244,15 +243,15 @@ impl Field {
         None
     }
 
-    pub fn enter_outcome(&self) -> KeyOutcome {
+    pub(crate) fn enter_outcome(&self) -> KeyOutcome {
         self.control.enter_outcome(self)
     }
 
-    pub fn clear_edit(&self) -> Edit {
+    pub(crate) fn clear_edit(&self) -> Edit {
         self.control.clear_edit()
     }
 
-    pub fn press_outcome(&self, item: &KeyItem) -> Option<KeyOutcome> {
+    pub(crate) fn press_outcome(&self, item: &KeyItem) -> Option<KeyOutcome> {
         let step_up = 1;
         let step_down = -1;
         if item.is(&ValueKeys::MORE) {

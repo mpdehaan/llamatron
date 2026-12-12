@@ -27,7 +27,7 @@ impl ClosedSet for LiveResponsiveness {
 }
 
 /// Each responsiveness's word and the name a page shows it by.
-pub static LIVE_RESPONSIVENESS_NAMES: &[(&str, &str)] = &[
+pub(crate) static LIVE_RESPONSIVENESS_NAMES: &[(&str, &str)] = &[
     (LiveResponsivenessWords::NEXT_BAR, labels::MSG_NEXT_BAR_RESPONSE),
     (LiveResponsivenessWords::CLIP_RESTART, labels::MSG_CLIP_RESTART_RESPONSE),
     (LiveResponsivenessWords::ASAP, labels::MSG_ASAP_RESPONSE),

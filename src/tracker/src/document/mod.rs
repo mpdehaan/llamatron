@@ -5,12 +5,12 @@
 
 mod adding;
 mod arrangement;
-pub mod clips;
-pub mod history;
-pub mod listened_instrument;
-pub mod named;
-pub mod new_set;
-pub mod patterns;
+pub(crate) mod clips;
+pub(crate) mod history;
+pub(crate) mod listened_instrument;
+pub(crate) mod named;
+pub(crate) mod new_set;
+pub(crate) mod patterns;
 pub mod settings;
 
 use std::path::{Path, PathBuf};
@@ -34,9 +34,9 @@ use crate::prelude::*;
 use crate::version::PROGRAM_VERSION;
 
 /// What an undo or a redo did: what it changed, as its message says it, and the items it renamed.
-pub struct HistoryStep {
-    pub what: String,
-    pub renames: Renames,
+pub(crate) struct HistoryStep {
+    pub(crate) what: String,
+    pub(crate) renames: Renames,
 }
 
 pub struct Document {
@@ -75,7 +75,7 @@ impl Document {
         }
     }
 
-    pub fn new_set() -> Result<Document, String> {
+    pub(crate) fn new_set() -> Result<Document, String> {
         Ok(Document::new(new_set::new_set()?, None))
     }
 
@@ -93,7 +93,7 @@ impl Document {
         dump_file_layout(&file)
     }
 
-    pub fn save(&mut self, path: &Path) -> Result<(), String> {
+    pub(crate) fn save(&mut self, path: &Path) -> Result<(), String> {
         if self.file_is_protected(Some(path)) {
             let words = [(fill::PATH, path.display().to_string().as_str().into())];
             return Err(named(errors::ERR_FILE_PROTECTED, &words));
@@ -109,7 +109,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
+    pub(crate) fn save_as(&mut self, path: &Path) -> Result<(), String> {
         if self.setlist.get(&setlist::PROTECTED)
             && self.path.as_deref().is_some_and(|own| own != path)
         {
@@ -119,7 +119,7 @@ impl Document {
         self.save(path)
     }
 
-    pub fn file_is_protected(&self, path: Option<&Path>) -> bool {
+    pub(crate) fn file_is_protected(&self, path: Option<&Path>) -> bool {
         let path = path.or(self.path.as_deref());
         self.setlist.get(&setlist::PROTECTED)
             && path.is_some()
@@ -134,7 +134,7 @@ impl Document {
         Some(without_version(&setlist.to_data()))
     }
 
-    pub fn mark_saved_if_file_matches(&mut self) -> bool {
+    pub(crate) fn mark_saved_if_file_matches(&mut self) -> bool {
         let holds = self
             .read_file_data()
             .is_some_and(|held| held == without_version(&self.setlist.to_data()));
@@ -145,7 +145,7 @@ impl Document {
     }
 
     /// A file that cannot be read counts as changed, so that saving asks first.
-    pub fn file_changed_elsewhere(&self) -> bool {
+    pub(crate) fn file_changed_elsewhere(&self) -> bool {
         let Some(path) = self.path.as_ref() else {
             return false;
         };
@@ -183,7 +183,7 @@ impl Document {
         self.setlist.song(&self.current).expect("the current song is always in the set")
     }
 
-    pub fn current_song_name(&self) -> &str {
+    pub(crate) fn current_song_name(&self) -> &str {
         &self.current
     }
 
@@ -194,22 +194,22 @@ impl Document {
         }
     }
 
-    pub fn path(&self) -> Option<&Path> {
+    pub(crate) fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
 
-    pub fn is_dirty(&self) -> bool {
+    pub(crate) fn is_dirty(&self) -> bool {
         self.dirty
     }
 
-    pub fn file_name(&self) -> Option<String> {
+    pub(crate) fn file_name(&self) -> Option<String> {
         self.path
             .as_ref()
             .and_then(|path| path.file_name())
             .map(|name| name.to_string_lossy().to_string())
     }
 
-    pub fn revision(&self) -> u64 {
+    pub(crate) fn revision(&self) -> u64 {
         self.revision
     }
 
@@ -225,7 +225,7 @@ impl Document {
         clippy::expect_used,
         reason = "the document's own methods keep the current song in the set"
     )]
-    pub fn change_song_for_take<T>(&mut self, change: impl FnOnce(&mut Song) -> T) -> T {
+    pub(crate) fn change_song_for_take<T>(&mut self, change: impl FnOnce(&mut Song) -> T) -> T {
         let song =
             self.setlist.song_mut(&self.current).expect("the current song is always in the set");
         let changed = change(song);
@@ -234,7 +234,7 @@ impl Document {
     }
 
     /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
-    pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
+    pub(crate) fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
         let made = change(&mut self.setlist);
         if made {
             self.dirty = true;
@@ -247,7 +247,7 @@ impl Document {
         Snapshot { set: self.setlist.clone(), song: self.current.clone() }
     }
 
-    pub fn record_edit(&mut self) -> bool {
+    pub(crate) fn record_edit(&mut self) -> bool {
         let snapshot = self.snapshot();
         if std::mem::take(&mut self.continues_last_step) {
             let recorded = self.history.extend_last_step(snapshot);
@@ -262,21 +262,21 @@ impl Document {
         recorded
     }
 
-    pub fn undo_step_count(&self) -> u64 {
+    pub(crate) fn undo_step_count(&self) -> u64 {
         self.steps_made
     }
 
-    pub fn continue_edit(&mut self) {
+    pub(crate) fn continue_edit(&mut self) {
         self.continues_last_step = true;
     }
 
-    pub fn undo(&mut self) -> Option<HistoryStep> {
+    pub(crate) fn undo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.undo()?;
         Some(self.restore(&leaving, arriving))
     }
 
-    pub fn redo(&mut self) -> Option<HistoryStep> {
+    pub(crate) fn redo(&mut self) -> Option<HistoryStep> {
         let leaving = self.snapshot();
         let arriving = self.history.redo()?;
         Some(self.restore(&leaving, arriving))
@@ -313,7 +313,7 @@ fn without_version(data: &Data) -> Data {
 }
 
 impl Document {
-    pub fn title(&self) -> String {
+    pub(crate) fn title(&self) -> String {
         self.path
             .as_ref()
             .and_then(|path| path.file_stem())
@@ -340,7 +340,7 @@ impl Document {
 
 pub struct LoadedDocument {
     pub document: Document,
-    pub note: Option<String>,
+    pub(crate) note: Option<String>,
 }
 
 /// Refuses a set without songs, because every page works on the current one.

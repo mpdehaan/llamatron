@@ -23,52 +23,52 @@ const EVEN: i64 = 2;
 
 /// What a step's degree row holds: a scale degree, or for a drum the letter of its note.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum StepDegree {
+pub(crate) enum StepDegree {
     Number(i64),
     Letter(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct NoteStep {
-    pub degree: StepDegree,
-    pub accidental: Option<&'static str>,
-    pub octave: i64,
-    pub chord: Option<&'static str>,
-    pub gate: Option<Rational>,
-    pub velocity: i64,
-    pub inversion: i64,
-    pub glide: bool,
-    pub doubling: Option<&'static str>,
-    pub omission: Option<&'static str>,
-    pub bass: Option<&'static str>,
-    pub bass_octave: bool,
-    pub tension: Option<&'static str>,
+pub(crate) struct NoteStep {
+    pub(crate) degree: StepDegree,
+    pub(crate) accidental: Option<&'static str>,
+    pub(crate) octave: i64,
+    pub(crate) chord: Option<&'static str>,
+    pub(crate) gate: Option<Rational>,
+    pub(crate) velocity: i64,
+    pub(crate) inversion: i64,
+    pub(crate) glide: bool,
+    pub(crate) doubling: Option<&'static str>,
+    pub(crate) omission: Option<&'static str>,
+    pub(crate) bass: Option<&'static str>,
+    pub(crate) bass_octave: bool,
+    pub(crate) tension: Option<&'static str>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum Step {
+pub(crate) enum Step {
     Note(Box<NoteStep>),
     Tied,
 }
 
 /// A pass's CC values at one step: each lane's value or None, and whether they slide to the next.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct ControlStep {
-    pub values: Vec<Option<i64>>,
-    pub slide: bool,
+pub(crate) struct ControlStep {
+    pub(crate) values: Vec<Option<i64>>,
+    pub(crate) slide: bool,
 }
 
-pub type ImportedSteps = Vec<Option<Step>>;
-pub type ControlSteps = Vec<Option<ControlStep>>;
+pub(crate) type ImportedSteps = Vec<Option<Step>>;
+pub(crate) type ControlSteps = Vec<Option<ControlStep>>;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SceneSteps {
-    pub steps: ImportedSteps,
-    pub gated: Vec<(i64, Rational)>,
-    pub lanes: Vec<Vec<Option<i64>>>,
-    pub changes: bool,
-    pub lengths_changed: i64,
-    pub too_low: i64,
+pub(crate) struct SceneSteps {
+    pub(crate) steps: ImportedSteps,
+    pub(crate) gated: Vec<(i64, Rational)>,
+    pub(crate) lanes: Vec<Vec<Option<i64>>>,
+    pub(crate) changes: bool,
+    pub(crate) lengths_changed: i64,
+    pub(crate) too_low: i64,
 }
 
 fn rational_floor(value: Rational) -> i64 {
@@ -77,10 +77,10 @@ fn rational_floor(value: Rational) -> i64 {
 
 /// The steps a scene plays of a voice: from its first step to the step it ends before, each so long.
 #[derive(Clone, Copy)]
-pub struct SceneSpan {
-    pub start: i64,
-    pub end: i64,
-    pub step_size: Rational,
+pub(crate) struct SceneSpan {
+    pub(crate) start: i64,
+    pub(crate) end: i64,
+    pub(crate) step_size: Rational,
 }
 
 impl SceneSpan {
@@ -98,7 +98,7 @@ struct StoredNote {
 }
 
 /// A voice's steps over a scene's span, in a key.
-pub fn scene_steps(voice: &ImportedLine, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
+pub(crate) fn scene_steps(voice: &ImportedLine, span: SceneSpan, key: &MusicalKey) -> SceneSteps {
     let SceneSpan { start, end, step_size } = span;
     let mut steps = held_on_steps(voice, span);
     let mut gated = Vec::new();
@@ -409,7 +409,7 @@ struct PlacedControl {
 const SLIDE_STEP: (i128, i128) = (1, 64);
 
 /// How many of a voice's CC messages from start to end a pattern's CC steps don't send where and as the file does.
-pub fn controls_between_steps(
+pub(crate) fn controls_between_steps(
     voice: &ImportedLine,
     span: SceneSpan,
     controls: &ControlSteps,
@@ -494,7 +494,7 @@ fn pass_slides(controls: &ControlSteps, span: SceneSpan, pass_start: i64) -> Vec
 }
 
 /// How far the file's CC values stray from what a scene's steps send, the most of any message.
-pub fn control_error(voice: &ImportedLine, span: SceneSpan, found: &SceneSteps) -> i64 {
+pub(crate) fn control_error(voice: &ImportedLine, span: SceneSpan, found: &SceneSteps) -> i64 {
     let begin = span.time_of(span.start);
     let finish = span.time_of(span.end);
     let mut error = 0;
@@ -558,7 +558,7 @@ fn gate_crosses_a_pass(gated: &[(i64, Rational)], length: i64) -> bool {
 
 /// The shortest pattern the steps repeat, its CC steps, and how many times it plays: every pass but the first the same
 /// steps, the first the same with the ties at its start left empty, and no gate running past a pass's end.
-pub fn repeated_pattern(
+pub(crate) fn repeated_pattern(
     steps: &[Option<Step>],
     gated: &[(i64, Rational)],
     lanes: &[Vec<Option<i64>>],

@@ -17,8 +17,8 @@ use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
-pub struct ScenePage {
-    pub index: usize,
+pub(crate) struct ScenePage {
+    pub(crate) index: usize,
 }
 
 impl ScenePage {

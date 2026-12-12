@@ -20,7 +20,7 @@ pub struct AdsrEnvelope {
 
 impl AdsrEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         let stages = Stages {
             attack: seconds(self.get(&ATTACK)),
             curve: self.get(&ATTACK_CURVE) as f64,

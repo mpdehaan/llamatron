@@ -10,14 +10,14 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Resolution {
+pub(crate) enum Resolution {
     Whole,
     Halves,
 }
 
 const LEVELS_PER_LINE: i64 = 2;
 
-pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
+pub(crate) fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
     let (upper, lower) = match resolution {
         Resolution::Whole => (line, line),
         Resolution::Halves => {
@@ -35,14 +35,14 @@ pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct VerticalGauge {
-    pub value: i64,
-    pub lines: Vec<i64>,
-    pub resolution: Resolution,
+pub(crate) struct VerticalGauge {
+    pub(crate) value: i64,
+    pub(crate) lines: Vec<i64>,
+    pub(crate) resolution: Resolution,
 }
 
 impl VerticalGauge {
-    pub fn from_rows(value: i64, rows: usize) -> VerticalGauge {
+    pub(crate) fn from_rows(value: i64, rows: usize) -> VerticalGauge {
         VerticalGauge {
             value,
             lines: (1..=rows as i64).rev().collect(),
@@ -50,7 +50,7 @@ impl VerticalGauge {
         }
     }
 
-    pub fn cells(&self) -> Vec<String> {
+    pub(crate) fn cells(&self) -> Vec<String> {
         self.lines
             .iter()
             .map(|line| gauge_cell(self.value, *line, self.resolution).to_string())

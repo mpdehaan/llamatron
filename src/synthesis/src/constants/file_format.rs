@@ -10,7 +10,7 @@ pub struct SoundWords;
 
 impl SoundWords {
     pub const VOICES: &'static str = "voices";
-    pub const LEGATO: &'static str = "legato";
+    pub(crate) const LEGATO: &'static str = "legato";
     pub const FILTER: &'static str = "filter";
 }
 
@@ -18,14 +18,14 @@ pub struct SoundPart;
 
 impl SoundPart {
     pub const ENV1: &'static str = "env1";
-    pub const ENV2: &'static str = "env2";
-    pub const ENV3: &'static str = "env3";
+    pub(crate) const ENV2: &'static str = "env2";
+    pub(crate) const ENV3: &'static str = "env3";
 }
 
 pub struct PartWords;
 
 impl PartWords {
-    pub const PULSE_WIDTH: &'static str = "pulse_width";
+    pub(crate) const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
     pub const CUTOFF: &'static str = "cutoff";
     pub const RESONANCE: &'static str = "resonance";
@@ -41,42 +41,42 @@ pub struct FilterSharing;
 
 impl FilterSharing {
     pub const PER_NOTE: &'static str = "per_note";
-    pub const SHARED: &'static str = "shared";
+    pub(crate) const SHARED: &'static str = "shared";
 }
 
 pub struct GlideShape;
 
 impl GlideShape {
-    pub const FIXED_LOG: &'static str = "fixed_log";
+    pub(crate) const FIXED_LOG: &'static str = "fixed_log";
     pub const FIXED_LINEAR: &'static str = "fixed_linear";
     pub const LINEAR: &'static str = "linear";
 }
 
-pub struct MatrixSource;
+pub(crate) struct MatrixSource;
 
 impl MatrixSource {
-    pub const NONE: &'static str = "none";
-    pub const LFO1: &'static str = "lfo1";
-    pub const LFO2: &'static str = "lfo2";
-    pub const LFO3: &'static str = "lfo3";
-    pub const LFO4: &'static str = "lfo4";
+    pub(crate) const NONE: &'static str = "none";
+    pub(crate) const LFO1: &'static str = "lfo1";
+    pub(crate) const LFO2: &'static str = "lfo2";
+    pub(crate) const LFO3: &'static str = "lfo3";
+    pub(crate) const LFO4: &'static str = "lfo4";
 }
 
-pub struct MatrixDestination;
+pub(crate) struct MatrixDestination;
 
 impl MatrixDestination {
-    pub const PITCH: &'static str = "pitch";
-    pub const DETUNE: &'static str = "detune";
-    pub const AMP: &'static str = "amp";
+    pub(crate) const PITCH: &'static str = "pitch";
+    pub(crate) const DETUNE: &'static str = "detune";
+    pub(crate) const AMP: &'static str = "amp";
 }
 
-pub struct DutyWords;
+pub(crate) struct DutyWords;
 
 impl DutyWords {
-    pub const EIGHTH: &'static str = "eighth";
-    pub const QUARTER: &'static str = "quarter";
-    pub const HALF: &'static str = "half";
-    pub const THREE_QUARTERS: &'static str = "three_quarters";
+    pub(crate) const EIGHTH: &'static str = "eighth";
+    pub(crate) const QUARTER: &'static str = "quarter";
+    pub(crate) const HALF: &'static str = "half";
+    pub(crate) const THREE_QUARTERS: &'static str = "three_quarters";
 }
 
 pub struct ChipDirection;
@@ -93,17 +93,15 @@ impl LfoWords {
     pub const RESTART: &'static str = "restart";
 }
 
-pub struct DriveCurveWords;
+pub(crate) struct DriveCurveWords;
 
 impl DriveCurveWords {
-    pub const SOFT: &'static str = "soft";
-    pub const WARM: &'static str = "warm";
-    pub const HARD: &'static str = "hard";
-    pub const FOLD: &'static str = "fold";
-    pub const WRAP: &'static str = "wrap";
+    pub(crate) const SOFT: &'static str = "soft";
+    pub(crate) const WARM: &'static str = "warm";
+    pub(crate) const HARD: &'static str = "hard";
+    pub(crate) const FOLD: &'static str = "fold";
+    pub(crate) const WRAP: &'static str = "wrap";
 }
-
-pub static ENVELOPE_PARTS: &[&str] = &["env1", "env2", "env3"];
 
 /// The sources that swing from -1 to 1 rather than rising from 0 to 1.
 pub static BIPOLAR_SOURCES: &[&str] = &[

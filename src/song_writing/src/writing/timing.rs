@@ -50,7 +50,7 @@ const MOST_SHARE: i64 = 50;
 
 /// The lean of a drum track whose drummer plays with a feel, at a tempo: the feel's milliseconds as a share of an
 /// eighth there, so that a song made at that tempo sounds as measured; None for a drummer on the beat.
-pub fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
+pub(crate) fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
     let offset = feel.offset_of(track);
     let eighth = MILLISECONDS_IN_A_MINUTE / tempo.max(1) as f64 / EIGHTHS_IN_A_BEAT;
     let share = ((offset.abs() / eighth * PERCENT).round() as i64).min(MOST_SHARE);
@@ -65,7 +65,7 @@ pub fn drum_lean(feel: DrumFeel, track: DrumTrack, tempo: i64) -> Option<Lean> {
 }
 
 /// The Timing that plays a lean on every eighth, or None where Timing is not offered.
-pub fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
+pub(crate) fn timing_for(lean: Lean) -> Option<GeneratorSettings> {
     let mut timing = GeneratorSettings::of_kind(TIMING)?;
     let (part, share) = match lean {
         Lean::Ahead(share) => (TimingPart::Rush, share),

@@ -36,10 +36,10 @@ const CELL_WIDTH: usize = 3;
 const MAX_CELLS: usize = 32;
 
 #[derive(Clone, PartialEq)]
-pub struct GuitarBar {
-    pub strokes: Vec<String>,
-    pub accents: Vec<bool>,
-    pub cell: String,
+pub(crate) struct GuitarBar {
+    pub(crate) strokes: Vec<String>,
+    pub(crate) accents: Vec<bool>,
+    pub(crate) cell: String,
 }
 
 /// A step's stroke shown one way, or its word where no stroke has it.
@@ -49,7 +49,7 @@ fn stroke_text(word: &str, shown: fn(GuitarStroke) -> &'static str) -> String {
 }
 
 impl GuitarBar {
-    pub fn ready(ready: &ReadyBar) -> GuitarBar {
+    pub(crate) fn ready(ready: &ReadyBar) -> GuitarBar {
         let mut strokes = Vec::new();
         for stroke in ready.strokes {
             strokes.push(stroke.to_string());
@@ -59,7 +59,7 @@ impl GuitarBar {
 
     /// The bar an Accompaniment's settings play: its strokes, its accents and its cell, each the folk strum's where
     /// the Accompaniment writes none.
-    pub fn of(settings: &GeneratorSettings) -> GuitarBar {
+    pub(crate) fn of(settings: &GeneratorSettings) -> GuitarBar {
         GuitarBar {
             strokes: accompaniment::bar(settings),
             accents: accompaniment::accents(settings),
@@ -68,14 +68,14 @@ impl GuitarBar {
     }
 
     /// The name of the ready-made bar the bar matches, as the picker shows it.
-    pub fn ready_shown_name(&self) -> Option<&'static str> {
+    pub(crate) fn ready_shown_name(&self) -> Option<&'static str> {
         READY_BARS.iter().find(|ready| GuitarBar::ready(ready) == *self).map(|ready| ready.shown)
     }
 }
 
 #[derive(Clone)]
-pub struct GuitarBarEditor {
-    pub generator_ref: GeneratorRef,
+pub(crate) struct GuitarBarEditor {
+    pub(crate) generator_ref: GeneratorRef,
 }
 
 impl GuitarBarEditor {

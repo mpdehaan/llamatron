@@ -7,7 +7,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_music_theory::constants::scales;
 
 /// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
-pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
+pub(crate) static SCALE_TYPES_IN_ORDER: &[&str] = &[
     file_format::ChordQualityWords::MAJOR,
     scales::ScaleTypeWords::DORIAN,
     scales::ScaleTypeWords::PHRYGIAN,
@@ -58,7 +58,7 @@ pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
 ];
 
 /// The scale types in the categories the Chord dialog offers, each category by its name, the common ones first.
-pub static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
+pub(crate) static SCALE_CATEGORIES: &[(&str, &[&str])] = &[
     (
         "Common",
         &[

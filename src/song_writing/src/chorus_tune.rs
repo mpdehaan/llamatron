@@ -39,7 +39,7 @@ const SHORT_CHORUS_LINES: usize = 2;
 
 /// Whether a pre-chorus leads into the chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChorusLeadIn {
+pub(crate) enum ChorusLeadIn {
     AfterPreChorus,
     FromTheVerse,
 }
@@ -55,27 +55,27 @@ pub struct ChorusTune {
     pub notes: Vec<TuneNote>,
     pub hook: Vec<TuneNote>,
     /// The answering instrument's answers in the room the tune leaves, where its form leaves room.
-    pub answers: Vec<TuneNote>,
+    pub(crate) answers: Vec<TuneNote>,
     /// The operation that made each line from another, where one did and the wizard wrote the line.
     pub operations: [Option<Operation>; LINES],
 }
 
 /// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the
 /// chords of its part over its eight bars, and how the chorus is reached.
-pub struct MainTuneInputs<'a> {
-    pub subgenre: &'static Subgenre,
-    pub composition: &'a Composition,
-    pub kind: SongKind,
-    pub scale: KeyScale,
-    pub chords: &'a [Numeral],
-    pub arrival: ChorusLeadIn,
+pub(crate) struct MainTuneInputs<'a> {
+    pub(crate) subgenre: &'static Subgenre,
+    pub(crate) composition: &'a Composition,
+    pub(crate) kind: SongKind,
+    pub(crate) scale: KeyScale,
+    pub(crate) chords: &'a [Numeral],
+    pub(crate) arrival: ChorusLeadIn,
     /// How much of the chorus's hook is long notes, as the song's contrast says.
-    pub long_notes: Strength,
+    pub(crate) long_notes: Strength,
 }
 
 /// The part a song's main tune is laid over: the chorus where it has one, is a twelve-bar, or is a groove whose chant is
 /// its chorus; the verse where it has a refrain.
-pub fn main_tune_part(kind: SongKind) -> Option<SectionKind> {
+pub(crate) fn main_tune_part(kind: SongKind) -> Option<SectionKind> {
     let chorus_kinds = [SongKind::TwelveBar, SongKind::GrooveAndChant];
     if kind.has_chorus() || chorus_kinds.contains(&kind) {
         return Some(SectionKind::Chorus);
@@ -84,7 +84,7 @@ pub fn main_tune_part(kind: SongKind) -> Option<SectionKind> {
 }
 
 /// The bars of a song's main tune as written: twelve for a twelve-bar, eight otherwise.
-pub fn main_tune_bars(kind: SongKind) -> usize {
+pub(crate) fn main_tune_bars(kind: SongKind) -> usize {
     if kind == SongKind::TwelveBar {
         TWELVE_BARS
     } else {
@@ -95,11 +95,14 @@ pub fn main_tune_bars(kind: SongKind) -> usize {
 /// The song's main tune, where its kind has a chorus or a refrain.
 /// The hook is drawn in the main idea's take, or written by hand; the other lines in the take of the main tune's own
 /// node (the chorus, or the verse that carries a refrain), or written by hand.
-pub fn written_chorus_tune(frame: &MainTuneInputs<'_>, draws: &SeededPicks) -> Option<ChorusTune> {
+pub(crate) fn written_chorus_tune(
+    frame: &MainTuneInputs<'_>,
+    draws: &SeededPicks,
+) -> Option<ChorusTune> {
     let part = main_tune_part(frame.kind)?;
     let composition = frame.composition;
     let mut generator =
-        draws.from_take(DrawSource::ChorusTune, composition.take(TuneNode::MainIdea));
+        draws.for_take(DrawSource::ChorusTune, composition.take(TuneNode::MainIdea));
     let writer = writer_choice(frame.subgenre, composition).writer(frame.scale, &mut generator);
     if frame.kind == SongKind::TwelveBar {
         return twelve_bar_main_tune(frame, writer.as_ref(), &mut generator);
@@ -112,7 +115,7 @@ pub fn written_chorus_tune(frame: &MainTuneInputs<'_>, draws: &SeededPicks) -> O
         None => written_hook(&request, &mut generator),
     };
     let node = own_node(part);
-    let mut lines = draws.from_take(DrawSource::ChorusLines, composition.take(node));
+    let mut lines = draws.for_take(DrawSource::ChorusLines, composition.take(node));
     let written = match composition.by_hand(node) {
         Some(notes) => ComposedChorus::by_hand(notes),
         None => written_chorus_on(&request, hook, &mut lines),
@@ -121,7 +124,7 @@ pub fn written_chorus_tune(frame: &MainTuneInputs<'_>, draws: &SeededPicks) -> O
 }
 
 /// The writer a song's tunes are written by: the person's choice, else the subgenre's.
-pub fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWriter {
+pub(crate) fn writer_choice(subgenre: &Subgenre, composition: &Composition) -> ChorusWriter {
     composition.own(&WRITER).unwrap_or(subgenre.chorus_writer)
 }
 
@@ -214,7 +217,7 @@ fn line_of(notes: &[TuneNote], line: usize) -> Vec<TuneNote> {
 
 impl ChorusTune {
     /// The tune laid over a chorus section of some bars; None where the length is not one the tune is laid over.
-    pub fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
+    pub(crate) fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
         if bars == SHORT_CHORUS_LINES * LINE_BARS && self.bars == CHORUS_TUNE_BARS {
             return Some(self.short());
         }
@@ -227,7 +230,7 @@ impl ChorusTune {
 
     /// The tune with its notes that would land on a riff's hits moved into the riff's gaps, its hook as well; itself
     /// where there is no riff.
-    pub fn in_gaps_of(self, riff: Option<&Riff>) -> ChorusTune {
+    pub(crate) fn in_gaps_of(self, riff: Option<&Riff>) -> ChorusTune {
         let Some(riff) = riff else {
             return self;
         };
@@ -240,7 +243,7 @@ impl ChorusTune {
 
     /// The answers laid over a section of some bars, a statement for each statement of the tune; none where the
     /// length is not one the tune is laid over.
-    pub fn answers_over_bars(&self, bars: usize) -> Vec<TuneNote> {
+    pub(crate) fn answers_over_bars(&self, bars: usize) -> Vec<TuneNote> {
         if self.answers.is_empty() || !bars.is_multiple_of(self.bars) {
             return Vec::new();
         }

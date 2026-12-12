@@ -8,13 +8,13 @@ use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::theme::{style_of, TextRole};
 
-pub struct KeyColumns<'a> {
-    pub keys: &'a [KeyItem],
-    pub columns: usize,
+pub(crate) struct KeyColumns<'a> {
+    pub(crate) keys: &'a [KeyItem],
+    pub(crate) columns: usize,
 }
 
 impl KeyColumns<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let rows = self.keys.len().div_ceil(self.columns);
         let column_width = width / self.columns;
         (0..rows).map(|row| self.row_line(row, rows, column_width)).collect()

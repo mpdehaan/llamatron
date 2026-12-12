@@ -32,18 +32,17 @@ pub struct NoteStart {
 
 /// A sounding note.
 pub struct Voice {
-    pub id: u64,
-    pub instrument: usize,
-    pub pitch: f64,
+    pub(crate) id: u64,
+    pub(crate) pitch: f64,
     /// The pitch as it glides to the note's.
     pub(super) gliding_pitch: f64,
-    pub start: i64,
-    pub age: usize,
+    pub(crate) start: i64,
+    pub(crate) age: usize,
     pub release_at: Option<i64>,
-    pub cut_at: Option<i64>,
-    pub level: f64,
-    pub silent: bool,
-    pub hit: Option<HitSamples>,
+    pub(crate) cut_at: Option<i64>,
+    pub(crate) level: f64,
+    pub(crate) silent: bool,
+    pub(crate) hit: Option<HitSamples>,
     pub(super) oscillator: OscillatorState,
     /// Where each Key LFO is in its cycles on this voice, since each follows the voice's own note.
     pub(super) lfo_cycles: [f64; LFO_COUNT],
@@ -85,7 +84,7 @@ impl Voice {
     /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
     /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
     /// restruck one-voice instrument neither clicks nor restarts its waves.
-    pub fn restrike_from(&mut self, old: &Voice) {
+    pub(crate) fn restrike_from(&mut self, old: &Voice) {
         self.oscillator = old.oscillator;
         self.filter = old.filter;
         self.gates = old.gates;
@@ -115,10 +114,9 @@ impl Voice {
     }
 
     pub fn new(struck: NoteStart) -> Voice {
-        let NoteStart { id, instrument, pitch, start, level, hit } = struck;
+        let NoteStart { id, pitch, start, level, hit, .. } = struck;
         Voice {
             id,
-            instrument,
             pitch,
             gliding_pitch: pitch,
             start,

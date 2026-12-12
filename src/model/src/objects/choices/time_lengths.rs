@@ -21,7 +21,7 @@ pub fn time_name(length: &str) -> Option<&'static str> {
 }
 
 /// The plain lengths, and after them the length held where they lack it, each shown by its name.
-pub fn time_choices(held: Option<&str>) -> Vec<ShownChoice> {
+pub(crate) fn time_choices(held: Option<&str>) -> Vec<ShownChoice> {
     let mut lengths: Vec<&str> = TIME_CHOICES.to_vec();
     lengths.extend(held.filter(|held| !TIME_CHOICES.contains(held)));
     let choice =

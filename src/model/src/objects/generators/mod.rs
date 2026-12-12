@@ -98,7 +98,10 @@ impl GeneratorSettings {
 
     /// A generator of a kind read from a file's data, each value its kind does not take taken at its nearest or passed
     /// over; a kind no generator has passes over every setting.
-    pub fn from_data(kind: &str, data: &Data) -> Result<GeneratorSettings, RefusalWithNearest> {
+    pub(crate) fn from_data(
+        kind: &str,
+        data: &Data,
+    ) -> Result<GeneratorSettings, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(named(

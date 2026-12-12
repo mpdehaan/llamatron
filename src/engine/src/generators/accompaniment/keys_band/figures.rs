@@ -37,8 +37,8 @@ pub(super) enum ChordTone {
 /// A tone of the chord and how many octaves above or below the chord's own root it sounds.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct FigureTone {
-    pub tone: ChordTone,
-    pub octaves: i64,
+    pub(crate) tone: ChordTone,
+    pub(crate) octaves: i64,
 }
 
 const ROOT: FigureTone = FigureTone { tone: ChordTone::Root, octaves: 0 };
@@ -77,17 +77,17 @@ const LOW_FIFTH_ALONE: &[FigureTone] = &[LOW_FIFTH];
 /// One strike of a figure: the eighth of the bar it starts on, how many sixteenths it lasts, and the voices struck.
 #[derive(Debug)]
 pub(super) struct FigureHit {
-    pub at: i64,
-    pub lasts: i64,
-    pub voices: &'static [FigureTone],
+    pub(crate) at: i64,
+    pub(crate) lasts: i64,
+    pub(crate) voices: &'static [FigureTone],
 }
 
 /// A style's strikes over a bar of four beats, and how many sixteenths the approach to the next chord's root lasts
 /// at the end of each chord, for a style that approaches it.
 #[derive(Debug)]
 pub(super) struct BarFigure {
-    pub strikes: &'static [FigureHit],
-    pub approach: Option<i64>,
+    pub(crate) strikes: &'static [FigureHit],
+    pub(crate) approach: Option<i64>,
 }
 
 /// What a style plays over each chord: its strikes, or the clip's first bar.

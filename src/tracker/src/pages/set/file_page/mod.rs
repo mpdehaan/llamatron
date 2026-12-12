@@ -19,7 +19,7 @@ use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
-pub struct FilePage;
+pub(crate) struct FilePage;
 
 fn exports_note(document: &Document) -> String {
     let Some(path) = document.path() else {

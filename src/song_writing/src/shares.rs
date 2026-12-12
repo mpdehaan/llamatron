@@ -14,7 +14,7 @@ pub struct Weighted<T: 'static> {
 }
 
 /// A choice and its weight, as a subgenre's file writes it.
-pub const fn share<T>(value: T, weight: f64) -> Weighted<T> {
+pub(crate) const fn share<T>(value: T, weight: f64) -> Weighted<T> {
     Weighted { value, weight }
 }
 
@@ -24,7 +24,7 @@ pub struct WeightedChoices<T: 'static> {
 }
 
 impl<T> WeightedChoices<T> {
-    pub const fn new(entries: &'static [Weighted<T>]) -> WeightedChoices<T> {
+    pub(crate) const fn new(entries: &'static [Weighted<T>]) -> WeightedChoices<T> {
         WeightedChoices { entries }
     }
 
@@ -33,7 +33,7 @@ impl<T> WeightedChoices<T> {
     }
 
     /// One choice, drawn by weight.
-    pub fn draw(&self, generator: &mut MersenneTwister) -> &'static T {
+    pub(crate) fn draw(&self, generator: &mut MersenneTwister) -> &'static T {
         let weights: Vec<f64> = self.entries.iter().map(|share| share.weight).collect();
         let drawn = generator.choices_places(weights.len(), Some(&weights), 1);
         let place = drawn.first().copied().unwrap_or(0);
@@ -42,7 +42,7 @@ impl<T> WeightedChoices<T> {
 
     /// One choice drawn by its weight times how well it fits, so that a choice that fits better is likelier and every
     /// choice stays possible; the same as a plain draw where every choice fits alike.
-    pub fn draw_by_fit(
+    pub(crate) fn draw_by_fit(
         &self,
         fit: impl Fn(&T) -> f64,
         generator: &mut MersenneTwister,
@@ -55,7 +55,7 @@ impl<T> WeightedChoices<T> {
     }
 
     /// One choice drawn by weight from those allowed; None where none is.
-    pub fn draw_among(
+    pub(crate) fn draw_among(
         &self,
         is_allowed: impl Fn(&T) -> bool,
         generator: &mut MersenneTwister,

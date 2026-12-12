@@ -43,7 +43,12 @@ impl<'a> RowsViewInputs<'a> {
         LINES_AROUND_GRID + pinned - gauge
     }
 
-    pub fn fit_gauge(&mut self, screen_height: usize, header_lines: usize, legend_lines: usize) {
+    pub(crate) fn fit_gauge(
+        &mut self,
+        screen_height: usize,
+        header_lines: usize,
+        legend_lines: usize,
+    ) {
         let reachable_rows = self.reachable_rows();
         let scrolled = &reachable_rows[PINNED_ROWS..];
         let tallest = scrolled
@@ -66,7 +71,7 @@ impl<'a> RowsViewInputs<'a> {
         (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize
     }
 
-    pub fn scroll_to_row(&self, height: usize, cursor: usize, first: usize) -> usize {
+    pub(crate) fn scroll_to_row(&self, height: usize, cursor: usize, first: usize) -> usize {
         let reachable_rows = self.reachable_rows();
         let rows = &reachable_rows[PINNED_ROWS..];
         let window = VariableSizeList {
@@ -77,7 +82,7 @@ impl<'a> RowsViewInputs<'a> {
         window.scroll_to_cursor(first, cursor.checked_sub(PINNED_ROWS))
     }
 
-    pub fn visible_rows_from(&self, height: usize, first: usize) -> Vec<RowName> {
+    pub(crate) fn visible_rows_from(&self, height: usize, first: usize) -> Vec<RowName> {
         let reachable_rows = self.reachable_rows();
         let rows = &reachable_rows[PINNED_ROWS..];
         let window = VariableSizeList {

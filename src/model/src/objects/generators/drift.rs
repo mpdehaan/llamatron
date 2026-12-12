@@ -50,7 +50,7 @@ impl ClosedSet for DriftPath {
 }
 
 /// How many versions a drifting value has: A and B.
-pub const VERSIONS: usize = 2;
+pub(crate) const VERSIONS: usize = 2;
 
 /// A drifting value's two versions, A's and B's, each left out where the drift does not write it.
 pub struct DriftVersions<K: ValueKind> {
@@ -72,7 +72,7 @@ impl<K: ValueKind> DriftVersions<K> {
     }
 
     /// The versions' keys, A's and B's.
-    pub fn ids(&self) -> [SettingId; VERSIONS] {
+    pub(crate) fn ids(&self) -> [SettingId; VERSIONS] {
         [self.a.id(), self.b.id()]
     }
 
@@ -157,7 +157,7 @@ pub fn drift_at_defaults() -> GeneratorSettings {
 
 /// A Drift's settings in its file's order, each value's A version and then each one's B; its page showing its Every,
 /// Steps to B, Direction and Restart, then a row of each value's two versions, standing at its A version.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let versions = [
         VELOCITY.entries(),
         PROBABILITY.entries(),

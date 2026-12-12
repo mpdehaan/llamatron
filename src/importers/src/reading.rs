@@ -28,53 +28,53 @@ const TWO_DATA_BYTES: usize = 2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PartNote {
     pub start: Rational,
-    pub end: Rational,
+    pub(crate) end: Rational,
     pub pitch: i64,
     pub velocity: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HeardControl {
-    pub time: Rational,
-    pub number: i64,
-    pub value: i64,
+    pub(crate) time: Rational,
+    pub(crate) number: i64,
+    pub(crate) value: i64,
 }
 
 #[derive(Clone, Debug)]
 pub struct MidiPart {
     pub name: String,
-    pub channel: i64,
+    pub(crate) channel: i64,
     pub notes: Vec<PartNote>,
-    pub controls: Vec<HeardControl>,
-    pub program: Option<i64>,
+    pub(crate) controls: Vec<HeardControl>,
+    pub(crate) program: Option<i64>,
 }
 
 impl MidiPart {
-    pub fn is_drums(&self) -> bool {
+    pub(crate) fn is_drums(&self) -> bool {
         self.channel == i64::from(DRUM_CHANNEL)
     }
 }
 
 /// Something the file sets from a time on.
 #[derive(Clone, Debug, PartialEq)]
-pub struct TimedFileChange<T> {
-    pub time: Rational,
-    pub value: T,
+pub(crate) struct TimedFileChange<T> {
+    pub(crate) time: Rational,
+    pub(crate) value: T,
 }
 
 #[derive(Clone, Debug)]
 pub struct MidiContents {
     pub parts: Vec<MidiPart>,
-    pub tempos: Vec<TimedFileChange<i64>>,
-    pub time_signatures: Vec<TimedFileChange<(i64, i64)>>,
-    pub keys: Vec<TimedFileChange<String>>,
-    pub unended: i64,
-    pub left_out: i64,
-    pub controls_without_notes: i64,
+    pub(crate) tempos: Vec<TimedFileChange<i64>>,
+    pub(crate) time_signatures: Vec<TimedFileChange<(i64, i64)>>,
+    pub(crate) keys: Vec<TimedFileChange<String>>,
+    pub(crate) unended: i64,
+    pub(crate) left_out: i64,
+    pub(crate) controls_without_notes: i64,
 }
 
 impl MidiContents {
-    pub fn note_count(&self) -> usize {
+    pub(crate) fn note_count(&self) -> usize {
         self.parts.iter().map(|part| part.notes.len()).sum()
     }
 }
@@ -439,7 +439,7 @@ fn read_track(
 }
 
 /// What a list of changes in time order sets at a time: the last change at or before it.
-pub fn value_at<T: Clone>(changes: &[TimedFileChange<T>], time: Rational) -> T {
+pub(crate) fn value_at<T: Clone>(changes: &[TimedFileChange<T>], time: Rational) -> T {
     let mut value = changes[0].value.clone();
     for change in changes {
         if change.time > time {

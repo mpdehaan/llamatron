@@ -11,8 +11,7 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::{labels, synths};
@@ -47,7 +46,7 @@ pub static MUTE: SettingDeclaration<FlagKind> =
 pub static CHARACTER: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::CHARACTER, synths::MSG_CHARACTER_LABEL, SoundPartKind);
 /// Its effect blocks, a list.
-pub static EFFECTS: SettingDeclaration<SoundPartKind> =
+pub(crate) static EFFECTS: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
 
 /// One of a song's mixers.
@@ -98,11 +97,6 @@ impl MixerChannel {
             (spec::CHARACTER, registered.unwrap_or_else(|| Data::Map(Vec::new()))),
             (spec::EFFECTS, effects::playing_blocks(blocks, MIXER_EFFECT_BLOCKS)),
         ])
-    }
-
-    /// The row of one of its settings, for its page.
-    pub fn row(setting: SettingId) -> Option<SettingRow<MixerChannel, ()>> {
-        MixerChannel::layout().row(setting)
     }
 }
 

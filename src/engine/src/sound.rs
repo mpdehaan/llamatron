@@ -19,14 +19,14 @@ use llamatron_strings::{errors, named};
 
 /// A note that would leave the MIDI range or the octaves, an error a caller may catch.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NoteRangeError(pub String);
+pub(crate) struct NoteRangeError(pub String);
 
 /// The finest a float length is taken to: the nearest millionth of a whole note.
-pub const FINEST_LENGTH: i128 = 1_000_000;
+pub(crate) const FINEST_LENGTH: i128 = 1_000_000;
 
 /// A number as an exact length: a rational or whole number as it is, a float, or a rational finer than a millionth, as the
 /// nearest length no finer than FINEST_LENGTH, so that three twelfths make a quarter.
-pub fn exact_length(value: Number) -> Rational {
+pub(crate) fn exact_length(value: Number) -> Rational {
     match value {
         Number::Exact(rational) if rational.denominator() <= FINEST_LENGTH => rational,
         Number::Whole(whole) => Rational::whole(whole),
@@ -37,11 +37,11 @@ pub fn exact_length(value: Number) -> Rational {
 /// A note's own parts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NoteSound {
-    pub length: Option<Rational>,
+    pub(crate) length: Option<Rational>,
     pub midi: i64,
-    pub velocity: Option<i64>,
-    pub glide: bool,
-    pub name: &'static str,
+    pub(crate) velocity: Option<i64>,
+    pub(crate) glide: bool,
+    pub(crate) name: &'static str,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -56,7 +56,7 @@ pub enum Playable {
 
 impl Playable {
     /// The note a name and an octave spell, or what a Note says is wrong with one outside the octaves or the MIDI range.
-    pub fn named_note(
+    pub(crate) fn named_note(
         spelling: Spelling<'_>,
         length: Option<Rational>,
         velocity: Option<i64>,
@@ -84,7 +84,10 @@ impl Playable {
     }
 
     /// A chord of a root and the notes some half steps above it, or what is wrong where one leaves the MIDI range.
-    pub fn chord_above(root: NoteSound, half_steps: &[i64]) -> Result<Playable, NoteRangeError> {
+    pub(crate) fn chord_above(
+        root: NoteSound,
+        half_steps: &[i64],
+    ) -> Result<Playable, NoteRangeError> {
         let mut notes = vec![root];
         for above in half_steps {
             notes.push(root.half_step(*above).ok_or_else(|| {
@@ -103,26 +106,26 @@ impl Playable {
     }
 
     /// A note, chord or degree held past its place: the next position starts after length while the sound lasts its own.
-    pub fn held(sound: Playable, length: Rational) -> Playable {
+    pub(crate) fn held(sound: Playable, length: Rational) -> Playable {
         Playable::Held { length, sound: Box::new(sound) }
     }
 
     /// Sounds played one after another from a held place, while the next position starts after length.
-    pub fn phrase(parts: Vec<Playable>, length: Rational) -> Playable {
+    pub(crate) fn phrase(parts: Vec<Playable>, length: Rational) -> Playable {
         Playable::Phrase { length, parts }
     }
 
-    pub fn is_rest(&self) -> bool {
+    pub(crate) fn is_rest(&self) -> bool {
         matches!(self, Playable::Rest(_))
     }
 
     /// The length a render's sound always has.
-    pub fn place(&self) -> Rational {
+    pub(crate) fn place(&self) -> Rational {
         self.length().unwrap_or(Rational::ZERO)
     }
 
     /// A chord of notes, as long as its longest note, or of no length where any note has none.
-    pub fn chord(notes: Vec<NoteSound>) -> Playable {
+    pub(crate) fn chord(notes: Vec<NoteSound>) -> Playable {
         let mut length: Option<Rational> = None;
         for note in &notes {
             let Some(own) = note.length else {
@@ -137,7 +140,7 @@ impl Playable {
     }
 
     /// How long until the next position starts, or none for a sound that takes the clip's note length.
-    pub fn length(&self) -> Option<Rational> {
+    pub(crate) fn length(&self) -> Option<Rational> {
         match self {
             Playable::Rest(length) => Some(*length),
             Playable::Note(note) => note.length,
@@ -147,7 +150,7 @@ impl Playable {
     }
 
     /// The same sound with another length; a held sound and a phrase keep sounding as they did.
-    pub fn with_length(&self, length: Option<Rational>) -> Playable {
+    pub(crate) fn with_length(&self, length: Option<Rational>) -> Playable {
         match self {
             Playable::Rest(_) => Playable::Rest(length.unwrap_or(Rational::ZERO)),
             Playable::Note(note) => Playable::Note(NoteSound { length, ..*note }),
@@ -169,7 +172,7 @@ impl Playable {
     }
 
     /// A note or chord with every note in it lasting a length.
-    pub fn lasting(&self, length: Option<Rational>) -> Playable {
+    pub(crate) fn lasting(&self, length: Option<Rational>) -> Playable {
         match self {
             Playable::Chord { notes, .. } => Playable::Chord {
                 length,
@@ -183,7 +186,7 @@ impl Playable {
 impl NoteSound {
     /// The note moved a number of half steps, spelled with flats if its name has one and with sharps otherwise; None outside
     /// the MIDI range, where it refuses.
-    pub fn half_step(&self, steps: i64) -> Option<NoteSound> {
+    pub(crate) fn half_step(&self, steps: i64) -> Option<NoteSound> {
         let midi = self.midi + steps;
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi) {
             return None;
@@ -205,7 +208,7 @@ fn spelled(name: &str) -> &'static str {
 /// A degree of a scale as a note is to play it: the degree, moved by some scale notes and half steps, and for how long,
 /// how hard and whether it glides.
 #[derive(Clone, Copy)]
-pub struct ScaleNote {
+pub(crate) struct ScaleNote {
     degree: i64,
     scale_notes: i64,
     half_steps: i64,
@@ -216,7 +219,7 @@ pub struct ScaleNote {
 
 impl ScaleNote {
     /// A degree moved by some scale notes and half steps, for so long, with no velocity of its own and no glide.
-    pub fn new(
+    pub(crate) fn new(
         degree: i64,
         scale_notes: i64,
         half_steps: i64,
@@ -226,19 +229,19 @@ impl ScaleNote {
     }
 
     /// The same note played as hard as a velocity says.
-    pub fn with_velocity(self, velocity: Option<i64>) -> ScaleNote {
+    pub(crate) fn with_velocity(self, velocity: Option<i64>) -> ScaleNote {
         ScaleNote { velocity, ..self }
     }
 
     /// The same note gliding to the next where glide is on.
-    pub fn with_glide(self, glide: bool) -> ScaleNote {
+    pub(crate) fn with_glide(self, glide: bool) -> ScaleNote {
         ScaleNote { glide, ..self }
     }
 
     /// The note it plays in a scale, as the render makes it: the root's MIDI number, moved by the scale's steps, the
     /// scale notes and the half steps, spelled with flats where the root is; or what is wrong with a note outside the
     /// MIDI range.
-    pub fn sound_in(
+    pub(crate) fn sound_in(
         &self,
         scale: &llamatron_model::values::scale::Scale,
     ) -> Result<NoteSound, NoteRangeError> {
@@ -273,7 +276,7 @@ impl ScaleNote {
 
 /// Each note, chord or degree a run of sounds strikes before an end, with when it strikes, from the run's start; the
 /// first struck at each time is kept. A held sound strikes what it holds, and a phrase each of its parts in turn.
-pub fn struck_sounds(sounds: &[Playable], end: Rational) -> Vec<(Rational, &Playable)> {
+pub(crate) fn struck_sounds(sounds: &[Playable], end: Rational) -> Vec<(Rational, &Playable)> {
     let mut struck = Vec::new();
     let mut start = Rational::ZERO;
     for sound in sounds {
@@ -311,7 +314,7 @@ fn strike<'a>(
 impl Playable {
     /// A chord with its lowest notes, as many as its inversion says but never all of them, moved up an octave; anything but
     /// a chord, or no inversion, as it is. A note that would leave the MIDI range stays where it is.
-    pub fn inverted(&self, inversion: Option<i64>) -> Playable {
+    pub(crate) fn inverted(&self, inversion: Option<i64>) -> Playable {
         let (Some(inversion), Playable::Chord { notes, .. }) =
             (inversion.filter(|inversion| *inversion != 0), self)
         else {
@@ -332,7 +335,7 @@ impl Playable {
 
 /// A note moved a number of notes along a scale, or by half steps without one; a note not in the scale keeps its distance
 /// from the scale note below it.
-pub fn along_scale(
+pub(crate) fn along_scale(
     note: NoteSound,
     steps: i64,
     scale: Option<&llamatron_model::values::scale::Scale>,
@@ -368,7 +371,7 @@ pub fn along_scale(
 }
 
 /// Which note of a scale's octave, counted from 0, is at or just below some half steps above its root.
-pub fn scale_place(shape: &[i64], half_steps: i64) -> usize {
+pub(crate) fn scale_place(shape: &[i64], half_steps: i64) -> usize {
     shape.iter().rposition(|step| *step <= half_steps).unwrap_or(0)
 }
 
@@ -377,7 +380,7 @@ const TRIAD_STEPS_ABOVE: [i64; 2] = [2, 4];
 
 /// The half steps above a note to the third and fifth its place in the scale builds, or None for a note not in the scale:
 /// the triad the Accompaniment's Scale chord and the Chords generator's Auto chord build on a single note.
-pub fn triad_above(
+pub(crate) fn triad_above(
     note: &NoteSound,
     scale: &llamatron_model::values::scale::Scale,
 ) -> Option<Vec<i64>> {

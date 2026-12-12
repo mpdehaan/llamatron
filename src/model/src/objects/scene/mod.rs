@@ -12,7 +12,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -45,7 +44,10 @@ fn layout<'a>() -> ObjectLayout<Scene, SceneContext<'a>> {
 impl Scene {
     /// A scene read from its data in the set its names are looked up in: every setting taken by its key, a scale,
     /// groove or chain the set lacks left out, then its clips.
-    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Scene, RefusalWithNearest> {
+    pub(crate) fn from_data(
+        data: &Data,
+        names: &dyn KnownNames,
+    ) -> Result<Scene, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
@@ -82,11 +84,6 @@ impl Scene {
         // A name a set gives is text, which a scene's name always takes.
         let _ = settings.set(&NAME, Some(name.to_string()));
         Scene { settings, clip_slots: Some(Vec::new()) }
-    }
-
-    /// The row of one of the scene's keys, as its page draws it.
-    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Scene, SceneContext<'a>>> {
-        layout().row(id)
     }
 
     /// Every one of the scene's rows, in the file's order.
@@ -136,7 +133,7 @@ impl Scene {
     }
 
     /// Takes a clip out of the scene's cell on a track, and hands it back.
-    pub fn take_clip(&mut self, track: &str) -> Option<ClipSlot> {
+    pub(crate) fn take_clip(&mut self, track: &str) -> Option<ClipSlot> {
         let clips = self.clip_slots.as_mut()?;
         let place = clips.iter().position(|(found, _)| found == track)?;
         Some(clips.remove(place).1)
@@ -153,7 +150,7 @@ impl Scene {
     }
 
     /// Puts a clip in the scene's cell on a track, its clips kept in the order of the song's tracks.
-    pub fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
+    pub(crate) fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
         let clips = self.clip_slots.get_or_insert_with(Vec::new);
         clips.retain(|(found, _)| found != track);
         let rank = |name: &str| order.iter().position(|each| each == name).unwrap_or(usize::MAX);

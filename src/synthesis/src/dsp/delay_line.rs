@@ -5,7 +5,7 @@
 
 use crate::dsp::flushed;
 
-pub struct DelayLine {
+pub(crate) struct DelayLine {
     samples: Vec<f64>,
     mask: usize,
     latest: usize,
@@ -15,30 +15,30 @@ pub struct DelayLine {
 const READ_AHEAD: usize = 4;
 
 impl DelayLine {
-    pub fn new(longest: usize) -> DelayLine {
+    pub(crate) fn new(longest: usize) -> DelayLine {
         let length = (longest + READ_AHEAD).next_power_of_two();
         DelayLine { samples: vec![0.0; length], mask: length - 1, latest: 0 }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.samples.fill(0.0);
     }
 
     #[inline]
-    pub fn push(&mut self, sample: f64) {
+    pub(crate) fn push(&mut self, sample: f64) {
         self.latest = (self.latest + 1) & self.mask;
         self.samples[self.latest] = flushed(sample);
     }
 
     /// The sample pushed a whole number of samples ago.
     #[inline]
-    pub fn at(&self, delay: usize) -> f64 {
+    pub(crate) fn at(&self, delay: usize) -> f64 {
         self.samples[(self.latest + self.samples.len() - delay) & self.mask]
     }
 
     /// What was pushed a number of samples ago, at least one, by a cubic through the four samples around it.
     #[inline]
-    pub fn read(&self, delay: f64) -> f64 {
+    pub(crate) fn read(&self, delay: f64) -> f64 {
         let delay = delay.max(1.0);
         let whole = delay as usize;
         let share = delay - whole as f64;
@@ -57,7 +57,7 @@ impl DelayLine {
     /// read 53 dB true against the cubic's 30), at about four times its cost. Each point's weight is the product of
     /// the read's distances to the other points, over its divisor, worked out by running products from either end.
     #[inline]
-    pub fn read_fine(&self, delay: f64) -> f64 {
+    pub(crate) fn read_fine(&self, delay: f64) -> f64 {
         let delay = delay.max(FINE_NEAREST);
         let whole = delay as usize;
         let share = delay - whole as f64;

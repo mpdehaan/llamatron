@@ -18,7 +18,7 @@ use crate::screen::drawing::{Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-pub struct PromptDialog {
+pub(crate) struct PromptDialog {
     title: String,
     value: String,
     cursor: usize,
@@ -30,7 +30,7 @@ pub struct PromptDialog {
 type OnTyped = Box<dyn FnMut(&mut App, &str)>;
 
 impl PromptDialog {
-    pub fn new(title: &str, value: &str) -> PromptDialog {
+    pub(crate) fn new(title: &str, value: &str) -> PromptDialog {
         PromptDialog {
             title: title.to_string(),
             value: value.to_string(),
@@ -41,12 +41,12 @@ impl PromptDialog {
     }
 
     /// The text typed goes to `then` when the prompt is answered.
-    pub fn then(self, then: impl FnMut(&mut App, &str) + 'static) -> PromptDialog {
+    pub(crate) fn then(self, then: impl FnMut(&mut App, &str) + 'static) -> PromptDialog {
         PromptDialog { then: Some(Box::new(then)), ..self }
     }
 
     /// The most characters the line takes.
-    pub fn at_most(self, most: usize) -> PromptDialog {
+    pub(crate) fn at_most(self, most: usize) -> PromptDialog {
         PromptDialog { max_length: Some(most), ..self }
     }
 

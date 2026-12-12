@@ -21,7 +21,7 @@ const HALF_CYCLE: f64 = 0.5;
 const FULL_JUMP: f64 = 2.0;
 
 /// The SID's oscillator from its settings, its pulse width a share of a cycle.
-pub fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillators {
     let (chip_saw, triangle) = tables::sid_wave_tables(rate);
     CompiledOscillators::Sid {
         wave: settings.get(&WAVE),

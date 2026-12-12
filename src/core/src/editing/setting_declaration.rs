@@ -153,7 +153,7 @@ impl<K: ValueKind> SettingDeclaration<K> {
         &self.kind
     }
 
-    pub fn control(&self) -> ControlKind {
+    pub(crate) fn control(&self) -> ControlKind {
         self.control.unwrap_or_else(|| self.kind.control())
     }
 
@@ -161,12 +161,12 @@ impl<K: ValueKind> SettingDeclaration<K> {
         self.format
     }
 
-    pub fn wording(&self) -> Wording {
+    pub(crate) fn wording(&self) -> Wording {
         Wording { name: self.name, text: self.refusal }
     }
 
     /// Whether the setting plays nothing of its own when left out.
-    pub fn is_optional(&self) -> bool {
+    pub(crate) fn is_optional(&self) -> bool {
         self.left_out == LeftOut::PlaysNothing
     }
 
@@ -178,7 +178,7 @@ impl<K: ValueKind> SettingDeclaration<K> {
     }
 
     /// What the setting shows and steps from while it is left out, where it names a value for that.
-    pub fn resting_value(&self) -> Option<K::Value> {
+    pub(crate) fn resting_value(&self) -> Option<K::Value> {
         self.resting.map(|resting| self.kind.default_value(resting))
     }
 
@@ -188,7 +188,7 @@ impl<K: ValueKind> SettingDeclaration<K> {
     }
 
     /// The value, where the key takes it; otherwise its refusal.
-    pub fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
+    pub(crate) fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
         self.taken(&self.kind.written(value)).map_err(|refused| refused.refusal)
     }
 }

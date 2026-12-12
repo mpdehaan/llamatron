@@ -69,8 +69,8 @@ use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 #[derive(Clone)]
-pub struct InstrumentEditor {
-    pub name: String,
+pub(crate) struct InstrumentEditor {
+    pub(crate) name: String,
 }
 
 impl InstrumentEditor {

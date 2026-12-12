@@ -10,12 +10,12 @@ impl SceneWords {
     pub const REPEAT: &'static str = "repeat";
     pub const SCALE: &'static str = "scale";
     pub const TEMPO: &'static str = "tempo";
-    pub const TEMPO_IN_START: &'static str = "tempo_in_start";
-    pub const TEMPO_IN_END: &'static str = "tempo_in_end";
-    pub const TEMPO_IN_OVER: &'static str = "tempo_in_over";
-    pub const TEMPO_OUT_START: &'static str = "tempo_out_start";
-    pub const TEMPO_OUT_END: &'static str = "tempo_out_end";
-    pub const TEMPO_OUT_OVER: &'static str = "tempo_out_over";
+    pub(crate) const TEMPO_IN_START: &'static str = "tempo_in_start";
+    pub(crate) const TEMPO_IN_END: &'static str = "tempo_in_end";
+    pub(crate) const TEMPO_IN_OVER: &'static str = "tempo_in_over";
+    pub(crate) const TEMPO_OUT_START: &'static str = "tempo_out_start";
+    pub(crate) const TEMPO_OUT_END: &'static str = "tempo_out_end";
+    pub(crate) const TEMPO_OUT_OVER: &'static str = "tempo_out_over";
     pub const RESET_DRAWS: &'static str = "reset_draws";
     pub const GROOVE: &'static str = "groove";
     pub const LAUNCH_TOGETHER: &'static str = "launch_together";
@@ -31,30 +31,15 @@ impl SceneWords {
     pub const ARTICULATE_THEN: &'static str = "articulate_then";
 }
 
-pub struct RampWayWords;
-
-impl RampWayWords {
-    pub const IN: &'static str = "in";
-    pub const OUT: &'static str = "out";
-}
-
-pub struct RampPartWords;
-
-impl RampPartWords {
-    pub const START: &'static str = "start";
-    pub const END: &'static str = "end";
-    pub const OVER: &'static str = "over";
-}
-
 pub struct VelocityWords;
 
 impl VelocityWords {
-    pub const IN_START: &'static str = "velocity_in_start";
-    pub const IN_END: &'static str = "velocity_in_end";
-    pub const IN_OVER: &'static str = "velocity_in_over";
-    pub const OUT_START: &'static str = "velocity_out_start";
-    pub const OUT_END: &'static str = "velocity_out_end";
-    pub const OUT_OVER: &'static str = "velocity_out_over";
+    pub(crate) const IN_START: &'static str = "velocity_in_start";
+    pub(crate) const IN_END: &'static str = "velocity_in_end";
+    pub(crate) const IN_OVER: &'static str = "velocity_in_over";
+    pub(crate) const OUT_START: &'static str = "velocity_out_start";
+    pub(crate) const OUT_END: &'static str = "velocity_out_end";
+    pub(crate) const OUT_OVER: &'static str = "velocity_out_over";
 }
 
 pub struct SectionKindWords;
@@ -64,17 +49,17 @@ impl SectionKindWords {
     pub const VERSE: &'static str = "verse";
     pub const PRE_CHORUS: &'static str = "pre-chorus";
     pub const CHORUS: &'static str = "chorus";
-    pub const POST_CHORUS: &'static str = "post-chorus";
+    pub(crate) const POST_CHORUS: &'static str = "post-chorus";
     pub const BRIDGE: &'static str = "bridge";
     pub const SOLO: &'static str = "solo";
-    pub const BREAKDOWN: &'static str = "breakdown";
-    pub const BUILD: &'static str = "build";
-    pub const DROP: &'static str = "drop";
+    pub(crate) const BREAKDOWN: &'static str = "breakdown";
+    pub(crate) const BUILD: &'static str = "build";
+    pub(crate) const DROP: &'static str = "drop";
     pub const GROOVE: &'static str = "groove";
-    pub const INTERLUDE: &'static str = "interlude";
-    pub const THEME: &'static str = "theme";
-    pub const VARIATION: &'static str = "variation";
-    pub const DEVELOPMENT: &'static str = "development";
+    pub(crate) const INTERLUDE: &'static str = "interlude";
+    pub(crate) const THEME: &'static str = "theme";
+    pub(crate) const VARIATION: &'static str = "variation";
+    pub(crate) const DEVELOPMENT: &'static str = "development";
     pub const ENDING: &'static str = "ending";
 }
 

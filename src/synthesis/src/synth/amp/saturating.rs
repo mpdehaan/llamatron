@@ -18,7 +18,7 @@ use crate::registry::part_heading;
 use crate::synth::amp::{amp_layout, ota_vca, transistor, AmpCircuit, CompiledAmp};
 
 /// A saturating circuit: its type's name, its kind, and its Response and Drive, each starting where the circuit does.
-pub trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
+pub(crate) trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const KIND: AmpCircuit;
     const RESPONSE: &'static SettingDeclaration<WholeKind>;
@@ -26,7 +26,7 @@ pub trait SaturatingCircuit: Clone + std::fmt::Debug + PartialEq + 'static {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Transistor;
+pub(crate) struct Transistor;
 
 impl SaturatingCircuit for Transistor {
     const NAME: &'static str = spec::TRANSISTOR;
@@ -36,7 +36,7 @@ impl SaturatingCircuit for Transistor {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Ota;
+pub(crate) struct Ota;
 
 impl SaturatingCircuit for Ota {
     const NAME: &'static str = spec::OTA_VCA;
@@ -46,17 +46,17 @@ impl SaturatingCircuit for Ota {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SaturatingAmp<C: SaturatingCircuit> {
+pub(crate) struct SaturatingAmp<C: SaturatingCircuit> {
     settings: Settings,
     circuit: PhantomData<C>,
 }
 
-pub type TransistorAmp = SaturatingAmp<Transistor>;
-pub type OtaAmp = SaturatingAmp<Ota>;
+pub(crate) type TransistorAmp = SaturatingAmp<Transistor>;
+pub(crate) type OtaAmp = SaturatingAmp<Ota>;
 
 impl<C: SaturatingCircuit> SaturatingAmp<C> {
     /// The Amp as the voice, or a mixer holding it open, plays it.
-    pub fn compiled(&self) -> CompiledAmp {
+    pub(crate) fn compiled(&self) -> CompiledAmp {
         CompiledAmp::of(C::KIND, share(self.get(C::RESPONSE)), share(self.get(C::DRIVE)), 0.0)
     }
 }

@@ -79,7 +79,7 @@ impl Pattern {
     }
 
     /// The step after the last tie following a note's step, which is the step after the note when nothing ties to it.
-    pub fn tied_end(&self, step: usize) -> usize {
+    pub(crate) fn tied_end(&self, step: usize) -> usize {
         let mut end = step + 1;
         while end < self.steps as usize && self.is_on(file_format::PatternRowWords::TIE, end) {
             end += 1;

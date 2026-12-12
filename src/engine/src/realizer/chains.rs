@@ -25,10 +25,10 @@ use crate::render_cache::GeneratorOfClip;
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's chains.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct GeneratorRunId {
-    pub kind: GeneratorKind,
-    pub name: String,
-    pub times_before: i64,
+pub(crate) struct GeneratorRunId {
+    pub(crate) kind: GeneratorKind,
+    pub(crate) name: String,
+    pub(crate) times_before: i64,
 }
 
 /// The state a generator leaves a clip in, for the next to carry on from: a voicing's last chord, or none.
@@ -36,15 +36,15 @@ pub(crate) type EndState = Option<GeneratorState>;
 
 /// A step of a clip's chains: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
 /// named generator's the set's.
-pub struct ChainStep {
-    pub kind: GeneratorKind,
-    pub name: String,
-    pub settings: GeneratorSettings,
+pub(crate) struct ChainStep {
+    pub(crate) kind: GeneratorKind,
+    pub(crate) name: String,
+    pub(crate) settings: GeneratorSettings,
 }
 
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
-    pub fn restart(&self) -> Option<GeneratorRestart> {
+    pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
         self.settings.own(&RESTART)
     }
 }
@@ -66,7 +66,11 @@ impl<'a> SongRealizer<'a> {
     /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
-    pub fn chains_of(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
+    pub(crate) fn chains_of(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: &str,
+    ) -> Rendered<Rc<Vec<ChainStep>>> {
         if let Some(kept) = self.clip_cache.chain(scene.number, track) {
             return Ok(kept);
         }
@@ -138,7 +142,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Where a generator carries on from in a track's clip: how far into its run the clip starts, and the state the same
     /// track's latest clip before in the run left it in, the clips before played first if they are not yet.
-    pub fn continuation(
+    pub(crate) fn continuation(
         &self,
         clip: ClipLocation<'_, 'a>,
         key: &GeneratorRunId,
@@ -176,7 +180,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
-    pub fn cache_end_state(
+    pub(crate) fn cache_end_state(
         &self,
         clip: ClipLocation<'_, '_>,
         key: GeneratorRunId,
@@ -187,7 +191,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
-    pub fn chain_step_seed(
+    pub(crate) fn chain_step_seed(
         &self,
         scene: &SceneRepeat<'_>,
         track: &str,

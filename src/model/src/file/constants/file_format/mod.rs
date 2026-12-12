@@ -42,9 +42,7 @@ pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
     CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
-pub use scene::{
-    RampPartWords, RampWayWords, SceneWords, SectionKindWords, VelocityWords, SECTION_KINDS,
-};
+pub use scene::{SceneWords, SectionKindWords, VelocityWords, SECTION_KINDS};
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
     OPEN_GENERATOR_TYPES,

@@ -13,24 +13,24 @@ use llamatron_music_theory::tune::TuneNote;
 use crate::chorus_methods::expectation::weights::LineWeighingInputs;
 
 /// A note this surprising or more is a surprise, in bits.
-pub const SURPRISING_BITS: f64 = 4.0;
+pub(crate) const SURPRISING_BITS: f64 = 4.0;
 /// A hook's notes before its leap stay below this many bits.
-pub const HOOK_LEAD_BITS: f64 = 3.5;
+pub(crate) const HOOK_LEAD_BITS: f64 = 3.5;
 /// A plain line's notes average between these, in bits.
 const PLAIN_LEAST_BITS: f64 = 2.0;
 const PLAIN_MOST_BITS: f64 = 2.6;
 /// How many times a line is drawn before the last draw is kept.
-pub const TRIES: usize = 40;
+pub(crate) const TRIES: usize = 40;
 
 /// Steps drawn for a line's first places, and each drawn note's surprise in bits.
-pub struct DrawnSteps {
-    pub steps: Vec<i64>,
-    pub bits: Vec<f64>,
+pub(crate) struct DrawnSteps {
+    pub(crate) steps: Vec<i64>,
+    pub(crate) bits: Vec<f64>,
 }
 
 impl DrawnSteps {
     /// Whether a plain line's notes are as surprising as a plain line should be.
-    pub fn is_plain(&self) -> bool {
+    pub(crate) fn is_plain(&self) -> bool {
         let Some(mean) = mean_of(&self.bits) else {
             return true;
         };
@@ -39,14 +39,14 @@ impl DrawnSteps {
     }
 
     /// Whether every note is below a mark, in bits.
-    pub fn is_below(&self, most: f64) -> bool {
+    pub(crate) fn is_below(&self, most: f64) -> bool {
         self.bits.iter().all(|bits| *bits < most)
     }
 }
 
 impl LineWeighingInputs<'_> {
     /// The steps already given, then drawn up to a place of the row.
-    pub fn drawn_until(
+    pub(crate) fn drawn_until(
         &self,
         given: &[i64],
         until: usize,
@@ -62,7 +62,7 @@ impl LineWeighingInputs<'_> {
     }
 
     /// A whole line from its first step, drawn until it is plain, or the last of the tries.
-    pub fn plain_line(&self, first: i64, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    pub(crate) fn plain_line(&self, first: i64, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let mut drawn = self.drawn_until(&[first], self.row.len(), generator);
         let mut tries = 1;
         while !drawn.is_plain() && tries < TRIES {
@@ -73,7 +73,7 @@ impl LineWeighingInputs<'_> {
     }
 
     /// The row's notes on steps.
-    pub fn notes_of(&self, steps: &[i64]) -> Vec<TuneNote> {
+    pub(crate) fn notes_of(&self, steps: &[i64]) -> Vec<TuneNote> {
         self.row
             .iter()
             .zip(steps)

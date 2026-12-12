@@ -21,7 +21,7 @@ use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
 /// How the hit plays: its pitch bent down, its tones pushed into metal, or plain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GlitchDrumMode {
+pub(crate) enum GlitchDrumMode {
     Bent,
     Metal,
     Normal,
@@ -40,7 +40,7 @@ impl ClosedSet for WaveSource {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GlitchDrumOscillators {
+pub(crate) struct GlitchDrumOscillators {
     settings: Settings,
 }
 

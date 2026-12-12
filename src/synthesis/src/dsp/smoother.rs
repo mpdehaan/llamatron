@@ -7,11 +7,11 @@
 /// How near its target a gliding value counts as there, where it stops gliding.
 const ARRIVED: f64 = 1e-9;
 /// How long a setting moved while a sound plays takes to glide to its new place, in seconds.
-pub const GLIDE_SECONDS: f64 = 0.01;
+pub(crate) const GLIDE_SECONDS: f64 = 0.01;
 
 /// A value gliding toward its target along a one-pole curve.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Smoother {
+pub(crate) struct Smoother {
     value: f64,
     target: f64,
     /// What the distance left is multiplied by each sample.
@@ -20,30 +20,30 @@ pub struct Smoother {
 
 impl Smoother {
     /// A value standing at a place, which glides to a new target in about a time, in seconds, at a sample rate.
-    pub fn at(value: f64, seconds: f64, rate: f64) -> Smoother {
+    pub(crate) fn at(value: f64, seconds: f64, rate: f64) -> Smoother {
         Smoother { value, target: value, keeps: (-1.0 / (seconds * rate)).exp() }
     }
 
     /// Where it now stands.
     #[inline]
-    pub fn value(&self) -> f64 {
+    pub(crate) fn value(&self) -> f64 {
         self.value
     }
 
     /// Where it glides to.
-    pub fn set_target(&mut self, target: f64) {
+    pub(crate) fn set_target(&mut self, target: f64) {
         self.target = target;
     }
 
     /// Whether it is still on its way.
     #[inline]
-    pub fn is_moving(&self) -> bool {
+    pub(crate) fn is_moving(&self) -> bool {
         self.value != self.target
     }
 
     /// One sample's glide.
     #[inline]
-    pub fn advance(&mut self) {
+    pub(crate) fn advance(&mut self) {
         let left = self.target - self.value;
         if left.abs() < ARRIVED {
             self.value = self.target;
@@ -53,7 +53,7 @@ impl Smoother {
     }
 
     /// Stand where another one stands, keeping its own target, so that it glides on from there.
-    pub fn carry(&mut self, from: &Smoother) {
+    pub(crate) fn carry(&mut self, from: &Smoother) {
         self.value = from.value;
     }
 }

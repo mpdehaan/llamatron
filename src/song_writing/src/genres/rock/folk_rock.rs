@@ -277,7 +277,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 static VERSE_PLANS: [Weighted<LinePlan>; 2] =
     [share(LinePlan::VerseTwoPairs, 60.0), share(LinePlan::VerseLineAndAnswer, 40.0)];
 
-pub static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
+pub(crate) static FOLK_ROCK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: FOLK_ROCK,
     tempo: TempoLimits { slowest: 108, fastest: 132 },

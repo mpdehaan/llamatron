@@ -24,7 +24,7 @@ use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::InheritedLabel;
 
-pub static SETTINGS: &[SettingSpec<TrackRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(TRACK_TYPE.id()) },
     SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
     SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(track::GROOVE.id()) },

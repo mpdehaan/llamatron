@@ -18,24 +18,18 @@ use crate::fields::setting_spec::{ResetOption, SettingSpec};
 use crate::fields::settings_target::{ClipRef, SettingsTarget};
 use crate::prelude::*;
 
-const TO_NONE: ResetOption =
-    ResetOption { legend: marks::MSG_NONE_SHOWN, option: marks::MSG_NONE_SHOWN, description: "" };
+const TO_NONE: ResetOption = ResetOption { option: marks::MSG_NONE_SHOWN, description: "" };
 
-pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<ClipRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_CLIP_PROMPT),
-        reset: Some(ResetOption {
-            legend: legends::MSG_FROM_PATTERN_WHAT,
-            option: "",
-            description: "",
-        }),
+        reset: Some(ResetOption { option: "", description: "" }),
         ..SettingSpec::hints(clip::NAME.id())
     },
     SettingSpec {
         title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
         descriptions: Some(StepDirection::description_of),
         reset: Some(ResetOption {
-            legend: legends::MSG_FROM_PATTERN_WHAT,
             option: labels::MSG_PATTERN_DIRECTION_OPTION,
             description: legends::MSG_PATTERN_DIRECTION_WHAT,
         }),
@@ -54,11 +48,7 @@ pub static SETTINGS: &[SettingSpec<ClipRef>] = &[
     },
     SettingSpec {
         title: Some(messages::MSG_CLIP_SCALE_TITLE),
-        reset: Some(ResetOption {
-            legend: legends::MSG_FROM_SCENE_WHAT,
-            option: labels::MSG_SCENE_OPTION,
-            description: "",
-        }),
+        reset: Some(ResetOption { option: labels::MSG_SCENE_OPTION, description: "" }),
         ..SettingSpec::hints(clip::SCALE.id())
     },
     SettingSpec {
@@ -83,7 +73,7 @@ fn first_pattern(app: &App, clip: &ClipRef) -> String {
     pattern_names(app, clip).into_iter().next().unwrap_or_default()
 }
 
-pub fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
+pub(crate) fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
     let setlist = app.document.setlist();
     let first = setlist.pattern(&first_pattern(app, clip));
     let kind = first.map_or(TrackType::Normal, Pattern::kind);

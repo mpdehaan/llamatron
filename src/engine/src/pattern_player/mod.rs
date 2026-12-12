@@ -63,14 +63,14 @@ const MAX_OCTAVE_CHANGE: i64 = 10;
 
 /// One pass through a pattern: its sounds, how long the ties at its start last, and how long the pass lasts.
 #[derive(Clone, Debug)]
-pub struct Pass {
-    pub sounds: Vec<Playable>,
-    pub tied_from_before: Rational,
-    pub length: Rational,
-    pub done: bool,
-    pub controls: Vec<ControlChange>,
+pub(crate) struct Pass {
+    pub(crate) sounds: Vec<Playable>,
+    pub(crate) tied_from_before: Rational,
+    pub(crate) length: Rational,
+    pub(crate) done: bool,
+    pub(crate) controls: Vec<ControlChange>,
     /// The keyswitch slots its steps' notes are played with, in time order, which no morph or generator touches.
-    pub keyswitches: Vec<SwitchedSlots>,
+    pub(crate) keyswitches: Vec<SwitchedSlots>,
 }
 
 /// What a step plays with, worked out once a step: its values, the length of each of its slices, its velocity and
@@ -89,7 +89,7 @@ struct StepInputs<'a> {
 /// What a pass through a pattern is for: one the clip plays, which grabs and changes the registers, or the target a
 /// morph aims at, which does neither.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum PassUse {
+pub(crate) enum PassUse {
     Played,
     Target,
 }
@@ -97,12 +97,12 @@ pub enum PassUse {
 /// What a clip asks of one pass through a pattern: the pattern by name, the direction it overrides the pattern's
 /// with, where the pass starts in the clip, the registers its statements read, and what the pass is for.
 #[derive(Clone, Copy)]
-pub struct PassCall<'a> {
-    pub pattern_name: &'a str,
-    pub direction: Option<&'a str>,
-    pub start: Rational,
-    pub registers: &'a DrawAccess,
-    pub pass_use: PassUse,
+pub(crate) struct PassCall<'a> {
+    pub(crate) pattern_name: &'a str,
+    pub(crate) direction: Option<&'a str>,
+    pub(crate) start: Rational,
+    pub(crate) registers: &'a DrawAccess,
+    pub(crate) pass_use: PassUse,
 }
 
 /// What a pass hands one step: its values, its gate, whether its pattern is a drum's and the octave it plays in where
@@ -146,7 +146,7 @@ struct PlayedPattern {
 }
 
 /// Plays a track's patterns in one scene, a pass at a time.
-pub struct PatternPlayer<'a> {
+pub(crate) struct PatternPlayer<'a> {
     setlist: &'a Setlist,
     scene_number: i64,
     scale_name: Option<String>,
@@ -174,21 +174,21 @@ pub struct PatternPlayer<'a> {
 
 /// The drifts a clip hears: the song's play of them, the ones its chains name, where each one's clock starts, and where the
 /// clip's scene starts from the song's top.
-pub struct ClipDrifts {
-    pub drift: Rc<RefCell<SongDrifts>>,
-    pub names: Vec<String>,
-    pub origins: Vec<(String, Rational)>,
-    pub scene_start: Rational,
+pub(crate) struct ClipDrifts {
+    pub(crate) drift: Rc<RefCell<SongDrifts>>,
+    pub(crate) names: Vec<String>,
+    pub(crate) origins: Vec<(String, Rational)>,
+    pub(crate) scene_start: Rational,
 }
 
 /// What a pattern player is made for: the set, the song and the track whose patterns it plays, and the scene's number
 /// and the name of the scale the scene's clip plays in.
-pub struct PatternPlayerContext<'a, 's> {
-    pub setlist: &'a Setlist,
-    pub song: &'s Song,
-    pub track: &'s Track,
-    pub scene_number: i64,
-    pub scale_name: Option<String>,
+pub(crate) struct PatternPlayerContext<'a, 's> {
+    pub(crate) setlist: &'a Setlist,
+    pub(crate) song: &'s Song,
+    pub(crate) track: &'s Track,
+    pub(crate) scene_number: i64,
+    pub(crate) scale_name: Option<String>,
     /// The render's cache of its patterns' steps, which every clip's player shares.
     pub(crate) pattern_cache: Rc<PatternCache>,
 }
@@ -263,7 +263,7 @@ fn played_by_chance(
 }
 
 impl<'a> PatternPlayer<'a> {
-    pub fn new(played: PatternPlayerContext<'a, '_>) -> PatternPlayer<'a> {
+    pub(crate) fn new(played: PatternPlayerContext<'a, '_>) -> PatternPlayer<'a> {
         let PatternPlayerContext { setlist, song, track, scene_number, scale_name, pattern_cache } =
             played;
         PatternPlayer {
@@ -286,7 +286,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// The player with the clip's scale and what its grab steps take notes from.
-    pub fn grabbing(
+    pub(crate) fn grabbing(
         self,
         clip_scale: Option<Scale>,
         grab: Option<GrabSource>,
@@ -295,7 +295,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// The player knowing which of the song's draws redraw in conditions.
-    pub fn redrawing(self, redrawing: [bool; DRAW_COUNT]) -> PatternPlayer<'a> {
+    pub(crate) fn redrawing(self, redrawing: [bool; DRAW_COUNT]) -> PatternPlayer<'a> {
         PatternPlayer { redrawing, ..self }
     }
 
@@ -310,11 +310,11 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// The player hearing the drifts its clip's chains name.
-    pub fn hearing(self, hearing: Option<ClipDrifts>) -> PatternPlayer<'a> {
+    pub(crate) fn hearing(self, hearing: Option<ClipDrifts>) -> PatternPlayer<'a> {
         PatternPlayer { hearing, ..self }
     }
 
-    pub fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
+    pub(crate) fn pattern(&self, name: &str) -> Rendered<&'a Pattern> {
         self.setlist
             .pattern(name)
             .ok_or_else(|| refused(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, &name)]))
@@ -353,7 +353,7 @@ impl<'a> PatternPlayer<'a> {
     }
 
     /// How long one pass through a pattern lasts.
-    pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
+    pub(crate) fn pattern_length(&self, pattern: &Pattern) -> Rational {
         self.setlist.pattern_length(pattern)
     }
 
@@ -371,7 +371,7 @@ impl<'a> PatternPlayer<'a> {
 
     /// One pass through a pattern, its steps in the pattern's direction unless the call's direction overrides it,
     /// starting where the call says in the clip, where a grab step looks.
-    pub fn play_pass(
+    pub(crate) fn play_pass(
         &self,
         call: &PassCall<'_>,
         rolls: &mut SeededRandom,

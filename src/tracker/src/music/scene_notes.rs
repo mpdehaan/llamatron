@@ -36,12 +36,12 @@ pub struct SceneNote {
 }
 
 pub struct SceneNotes {
-    pub names: Vec<String>,
+    pub(crate) names: Vec<String>,
     pub notes: Vec<SceneNote>,
-    pub tracks_reading_draws: Vec<usize>,
+    pub(crate) tracks_reading_draws: Vec<usize>,
     pub length: Rational,
     pub beat: Rational,
-    pub bar: Rational,
+    pub(crate) bar: Rational,
 }
 
 const SHAPES_SETTINGS: [&str; 8] = [

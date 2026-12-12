@@ -22,11 +22,11 @@ use crate::synth::text::{MSG_FILTER_SHARING_NAMES, MSG_GLIDE_SHAPE_NAMES};
 use crate::Unit;
 
 /// The loudest a sound's Volume goes, in percent.
-pub const MAX_VOLUME_PERCENT: i64 = 150;
+pub(crate) const MAX_VOLUME_PERCENT: i64 = 150;
 /// The most notes a sound plays at once.
 pub const MAX_VOICES: i64 = 8;
 /// The longest Glide time, in milliseconds.
-pub const MAX_GLIDE_MS: i64 = 2000;
+pub(crate) const MAX_GLIDE_MS: i64 = 2000;
 /// The Volume a sound plays at where it leaves it out, in percent.
 const STARTING_VOLUME: i64 = 90;
 /// The fewest notes a sound plays at once, as it plays where nothing gives its Voices.
@@ -72,20 +72,20 @@ pub static DISCONNECT_AMP: SettingDeclaration<FlagKind> =
 pub static OSCILLATORS: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::OSCILLATORS, synths::MSG_OSCILLATORS_TAB, SoundPartKind);
 /// Its three envelopes, a list in their slots' order.
-pub static ENVELOPES: SettingDeclaration<SoundPartKind> =
+pub(crate) static ENVELOPES: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::ENVELOPES, synths::MSG_ENVELOPES_TAB, SoundPartKind);
-pub static FILTER: SettingDeclaration<SoundPartKind> =
+pub(crate) static FILTER: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(SoundWords::FILTER, synths::MSG_FILTER_TAB, SoundPartKind);
-pub static AMP: SettingDeclaration<SoundPartKind> =
+pub(crate) static AMP: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::AMP, synths::MSG_AMP_TAB, SoundPartKind);
 /// Its Modulators slots, a list.
-pub static LFOS: SettingDeclaration<SoundPartKind> =
+pub(crate) static LFOS: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::LFOS, synths::MSG_LFOS_TAB, SoundPartKind);
 /// Its effect blocks, a list.
-pub static EFFECTS: SettingDeclaration<SoundPartKind> =
+pub(crate) static EFFECTS: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::EFFECTS, synths::MSG_FX_TAB, SoundPartKind);
 /// Its Mod Matrix routes, a list.
-pub static MATRIX: SettingDeclaration<SoundPartKind> =
+pub(crate) static MATRIX: SettingDeclaration<SoundPartKind> =
     SettingDeclaration::optional(spec::MATRIX, synths::MSG_MATRIX_TAB, SoundPartKind);
 
 /// The parts and lists a sound holds as their data, each by its word in the file.

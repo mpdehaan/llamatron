@@ -292,7 +292,7 @@ pub fn set_played_in_section(
 
 /// A Musician's settings in its file's order; its page showing its player, then its touch, its tracks and range only
 /// where they apply, then its sections.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let player = vec![PLAYER.id(), CHORDS_FROM.id(), TUNE_FROM.id(), ACTIVITY.id()];
     let touch =
         vec![LOUDNESS.id(), LOOSENESS.id(), GIVES_WAY.id(), ACCENTS.id(), NOTES.id(), RANGE.id()];

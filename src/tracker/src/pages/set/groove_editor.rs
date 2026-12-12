@@ -31,7 +31,7 @@ use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
 use crate::widgets::panels::frame::FrameEdge;
 
-pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
+pub(crate) fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     if let Some((_, cells, (numerator, denominator))) =
         FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
     {
@@ -46,8 +46,8 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
 }
 
-pub struct GrooveEditor {
-    pub name: String,
+pub(crate) struct GrooveEditor {
+    pub(crate) name: String,
 }
 
 impl GrooveEditor {

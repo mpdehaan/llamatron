@@ -26,7 +26,7 @@ use crate::dsp::{
 use crate::effects::sides::Side;
 
 /// The taps, and the longest time a tap reaches, in seconds: a bar of 4/4 at 60 quarter notes a minute.
-pub const TAP_COUNT: usize = 4;
+pub(crate) const TAP_COUNT: usize = 4;
 /// The 4-point Hermite interpolation's points, the farthest's place past the sample read, and its coefficients:
 /// half, the near point's two and a half, the far point's two, and the cube's one and a half.
 const HERMITE_POINTS: usize = 4;
@@ -103,7 +103,7 @@ impl OnePole {
 
 /// MultiTap: the line, made ahead and never grown while it plays, its mask and where it writes next; the taps; which tap
 /// feeds back and how much; the loop's darkening low pass and its low cut; and how a changed time is reached.
-pub struct MultiTap {
+pub(crate) struct MultiTap {
     line: Vec<f32>,
     mask: usize,
     write: usize,
@@ -145,7 +145,7 @@ fn read_tap(tap: &mut Tap, effect: &MultiTapEffect, keys: &TapSettings, synced: 
 impl MultiTap {
     /// MultiTap from its object: its taps, its feedback and where from, its tone and low cut in hertz, and how a time
     /// changes, at the song's tempo until told another.
-    pub fn compiled(effect: &MultiTapEffect, rate: f64) -> MultiTap {
+    pub(crate) fn compiled(effect: &MultiTapEffect, rate: f64) -> MultiTap {
         let mut taps = [Tap {
             time: TapTime::Seconds(0.0),
             on: true,
@@ -221,7 +221,7 @@ impl MultiTap {
     }
 
     /// The song's tempo now, in quarter notes a minute: each synced tap moves to its new time, by Fade or Glide.
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         let targets = self.targets(tempo);
         if let Some(device) = &mut self.analog {
             let longest = targets.iter().copied().fold(SHORTEST_DELAY, f64::max);
@@ -275,7 +275,7 @@ impl MultiTap {
     /// One sample: the sounding taps' sum; the chosen tap, if it sounds, fed back through the low cut and the tone with
     /// the sample into the line; and each tap's read head moved on toward its time.
     #[inline]
-    pub fn process(&mut self, dry: f64) -> f64 {
+    pub(crate) fn process(&mut self, dry: f64) -> f64 {
         if let Some(device) = &mut self.analog {
             let (wet, fed) = device.process(dry + self.looped);
             let darkened = self.tone.low(fed);
@@ -311,7 +311,7 @@ impl MultiTap {
 
     /// How many samples the delay keeps sounding after its input falls silent: its longest sounding tap, repeated through
     /// the feedback until the echoes have fallen 120 dB, never past the line's length a few times over.
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         let longest = self
             .taps
             .iter()
@@ -328,13 +328,13 @@ impl MultiTap {
     /// Back to rest: the line and the loop's filters silent.
     /// Play one side of a stereo sound: in the Analog mode, the device's parts are that side's; the Digital mode has
     /// no parts to differ.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         if let Some(device) = &mut self.analog {
             device.place_on(side);
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.line.fill(0.0);
         self.looped = 0.0;
         if let Some(device) = &mut self.analog {

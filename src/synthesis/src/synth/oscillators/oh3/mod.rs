@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Oh3: the acid bass's one oscillator, a saw or its square, tuned in half steps.
 
-pub mod settings;
+pub(crate) mod settings;
 mod sound;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -12,7 +12,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::marks;
 
 use self::settings::AcidWave;
-pub use self::sound::*;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::{declared, Part};
@@ -20,20 +20,20 @@ use crate::{declared, Part};
 /// How far the Tuning reaches either way, in half steps: an octave.
 const MOST_TUNING: i64 = 12;
 
-pub static ACID_WAVE: SettingDeclaration<ChoiceKind<AcidWave>> = SettingDeclaration::new(
+pub(crate) static ACID_WAVE: SettingDeclaration<ChoiceKind<AcidWave>> = SettingDeclaration::new(
     spec::ACID_WAVE,
     text::MSG_ACID_WAVE,
     ChoiceKind::named(text::MSG_ACID_ACID_WAVE_NAMES),
 )
 .defaulting_to(AcidWave::Saw);
-pub static TUNING: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static TUNING: SettingDeclaration<WholeKind> = declared::bounded(
     spec::TUNING,
     text::MSG_TUNING,
     (-MOST_TUNING, MOST_TUNING),
     marks::MSG_SEMITONES_SHOWN,
 );
 
-pub static ACID: Part = Part {
+pub(crate) static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
     offers: super::ONE_OSCILLATOR,

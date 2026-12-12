@@ -15,7 +15,7 @@ use crate::fields::setting_specs::scale_pickers::{kind_picker, root_and_kind, ro
 use crate::fields::settings_target::ScaleRef;
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<ScaleRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<ScaleRef>] = &[
     SettingSpec { build_with: Some(root_field), ..SettingSpec::hints(ROOT.id()) },
     SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(KIND.id()) },
 ];

@@ -31,15 +31,15 @@ pub static MACHINE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     WordListKind::named(text::MSG_DRUM_MACHINE_NAMES),
 )
 .defaulting_to(spec::KICK);
-pub static KICK_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static KICK_MODEL: SettingDeclaration<WordListKind> =
     model(spec::KICK_MODEL, text::MSG_KICK_MODEL_NAMES);
-pub static SNARE_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static SNARE_MODEL: SettingDeclaration<WordListKind> =
     model(spec::SNARE_MODEL, text::MSG_SNARE_MODEL_NAMES);
-pub static CLAP_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static CLAP_MODEL: SettingDeclaration<WordListKind> =
     model(spec::CLAP_MODEL, text::MSG_CLAP_MODEL_NAMES);
-pub static RIM_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static RIM_MODEL: SettingDeclaration<WordListKind> =
     model(spec::RIM_MODEL, text::MSG_RIM_MODEL_NAMES);
-pub static TOM_MODEL: SettingDeclaration<WordListKind> =
+pub(crate) static TOM_MODEL: SettingDeclaration<WordListKind> =
     model(spec::TOM_MODEL, text::MSG_TOM_MODEL_NAMES);
 
 /// The Model of a machine, starting on its first.
@@ -85,7 +85,7 @@ pub fn model_of(voice: &impl HasSettings) -> &'static str {
 
 /// A drum voice's entries in its file's order, for a drum track's voice and each of a kit's: its Machine, the Model of
 /// each machine with one, shown while that machine is chosen, its Choke, its Overlap, and a gauge for each knob.
-pub fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
+pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
     let mut entries = vec![
         ObjectSetting::of(&MACHINE),
         ObjectSetting::of(&KICK_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::KICK),

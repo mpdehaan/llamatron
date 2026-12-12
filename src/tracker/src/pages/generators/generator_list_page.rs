@@ -33,8 +33,8 @@ const COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
     picks: false,
 }];
 
-pub struct GeneratorListPage {
-    pub holder: GeneratorOwner,
+pub(crate) struct GeneratorListPage {
+    pub(crate) holder: GeneratorOwner,
 }
 
 impl GeneratorListPage {
@@ -54,7 +54,7 @@ impl GeneratorListPage {
     }
 }
 
-pub fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
+pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
     {
         let setlist = app.document.setlist();
         let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));

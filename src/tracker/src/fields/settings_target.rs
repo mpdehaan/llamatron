@@ -37,23 +37,23 @@ use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
 /// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
-pub struct FieldLabels {
-    pub full: String,
-    pub shown: String,
+pub(crate) struct FieldLabels {
+    pub(crate) full: String,
+    pub(crate) shown: String,
 }
 
-pub struct EditScope<'a> {
-    pub setlist: &'a mut Setlist,
-    pub song: &'a str,
+pub(crate) struct EditScope<'a> {
+    pub(crate) setlist: &'a mut Setlist,
+    pub(crate) song: &'a str,
 }
 
 impl EditScope<'_> {
-    pub fn song(&mut self) -> Option<&mut Song> {
+    pub(crate) fn song(&mut self) -> Option<&mut Song> {
         self.setlist.song_mut(self.song)
     }
 }
 
-pub trait SettingsTarget: Clone + 'static {
+pub(crate) trait SettingsTarget: Clone + 'static {
     /// How the target's settings are named: a moved object's typed key, else the setting's name in the file.
     type SettingId: Copy + PartialEq + std::fmt::Debug + 'static;
 
@@ -112,7 +112,7 @@ pub trait SettingsTarget: Clone + 'static {
 
 /// A target whose object lists its settings in its layout, so that its settings are read, written and described through
 /// the object's rows, written once below for every such target.
-pub trait LayoutObjectTarget: Clone + 'static {
+pub(crate) trait LayoutObjectTarget: Clone + 'static {
     type Object: for<'a> HasLayout<Self::Context<'a>>;
     /// Where the object stands, which its rows read.
     type Context<'a>;
@@ -223,46 +223,46 @@ fn changed<O>(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SetRef;
+pub(crate) struct SetRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ScaleRef {
-    pub name: String,
+pub(crate) struct ScaleRef {
+    pub(crate) name: String,
 }
 
 /// One of the current song's draws, AD to HD, by its name.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DrawRef {
-    pub name: String,
+pub(crate) struct DrawRef {
+    pub(crate) name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct InstrumentRef {
-    pub name: String,
+pub(crate) struct InstrumentRef {
+    pub(crate) name: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SongRef;
+pub(crate) struct SongRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TrackRef {
-    pub name: String,
+pub(crate) struct TrackRef {
+    pub(crate) name: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SceneRef {
-    pub index: usize,
+pub(crate) struct SceneRef {
+    pub(crate) index: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ClipRef {
-    pub scene: usize,
-    pub track: String,
+pub(crate) struct ClipRef {
+    pub(crate) scene: usize,
+    pub(crate) track: String,
 }
 
 impl TrackRef {
     /// Stores the settings of the track's built-in generator of a kind, or takes it out with None.
-    pub fn write_built_in_in(
+    pub(crate) fn write_built_in_in(
         &self,
         edited: &mut EditScope<'_>,
         kind: &str,
@@ -274,22 +274,22 @@ impl TrackRef {
         }
     }
 
-    pub fn named(name: &str) -> TrackRef {
+    pub(crate) fn named(name: &str) -> TrackRef {
         TrackRef { name: name.to_string() }
     }
 
-    pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
+    pub(crate) fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
         song.track(&self.name)
     }
 }
 
 impl SceneRef {
-    pub fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
+    pub(crate) fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
         song.scenes().get(self.index)
     }
 
     /// The scene's name, or Scene and its number where it is left unnamed.
-    pub fn name_in(&self, song: &Song) -> String {
+    pub(crate) fn name_in(&self, song: &Song) -> String {
         let own = self.scene_in(song).and_then(|scene| scene.own(&scene::NAME));
         own.unwrap_or_else(|| {
             named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (self.index + 1).into())])
@@ -298,15 +298,15 @@ impl SceneRef {
 }
 
 impl ClipRef {
-    pub fn scene_ref(&self) -> SceneRef {
+    pub(crate) fn scene_ref(&self) -> SceneRef {
         SceneRef { index: self.scene }
     }
 
-    pub fn track_ref(&self) -> TrackRef {
+    pub(crate) fn track_ref(&self) -> TrackRef {
         TrackRef::named(&self.track)
     }
 
-    pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
+    pub(crate) fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
         self.scene_ref().scene_in(song)?.clip_slot(&self.track)
     }
 }
@@ -377,12 +377,12 @@ impl LayoutObjectTarget for DrawRef {
 }
 
 impl InstrumentRef {
-    pub fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
+    pub(crate) fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
         app.document.setlist().instrument(&self.name)
     }
 
     /// Stores the instrument's built-in sound whole, as the sound's fields change it.
-    pub fn write_sound(&self, app: &mut App, sound: &Data) {
+    pub(crate) fn write_sound(&self, app: &mut App, sound: &Data) {
         self.change(app, |instrument| instrument.set(&SOUND, Some(SynthSound::from_data(sound))));
     }
 }
@@ -553,14 +553,14 @@ impl LayoutObjectTarget for MixerPlace {
 }
 
 /// An object a page or dialog holds itself, which nothing saves, such as the choices of a pattern about to be made.
-pub trait LocalObject: HasLayout {
+pub(crate) trait LocalObject: HasLayout {
     /// How its page or dialog draws those of its settings it draws its own way.
     fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<Self>>];
 }
 
 /// An object a page or dialog holds itself: its settings are read from it and stored in it through its rows, the set
 /// untouched.
-pub struct LocalObjectTarget<O> {
+pub(crate) struct LocalObjectTarget<O> {
     object: Rc<RefCell<O>>,
 }
 
@@ -571,12 +571,12 @@ impl<O> Clone for LocalObjectTarget<O> {
 }
 
 impl<O: LocalObject> LocalObjectTarget<O> {
-    pub fn holding(object: O) -> LocalObjectTarget<O> {
+    pub(crate) fn holding(object: O) -> LocalObjectTarget<O> {
         LocalObjectTarget { object: Rc::new(RefCell::new(object)) }
     }
 
     /// The object as it now stands.
-    pub fn object(&self) -> O {
+    pub(crate) fn object(&self) -> O {
         self.object.borrow().clone()
     }
 }
@@ -611,7 +611,7 @@ impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
 
 impl ClipRef {
     /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
-    pub fn write_built_in_in(
+    pub(crate) fn write_built_in_in(
         &self,
         edited: &mut EditScope<'_>,
         kind: &str,
@@ -629,7 +629,7 @@ impl ClipRef {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum GeneratorOwner {
+pub(crate) enum GeneratorOwner {
     Track(TrackRef),
     Scene(SceneRef),
     Clip(ClipRef),
@@ -637,7 +637,7 @@ pub enum GeneratorOwner {
 
 impl GeneratorOwner {
     /// The chains the holder lists, as the settings library holds them.
-    pub fn chains(&self, document: &Document) -> Option<Data> {
+    pub(crate) fn chains(&self, document: &Document) -> Option<Data> {
         match self {
             GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
             GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
@@ -645,7 +645,7 @@ impl GeneratorOwner {
         }
     }
 
-    pub fn set_chains(&self, app: &mut App, chains: Option<Data>) {
+    pub(crate) fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
             GeneratorOwner::Track(held) => held.write(app, track::CHAINS.id(), chains),
             GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
@@ -654,7 +654,7 @@ impl GeneratorOwner {
     }
 
     /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
-    pub fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
+    pub(crate) fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
         match self {
             GeneratorOwner::Track(track) => track.track_in(song)?.built_in(kind),
             GeneratorOwner::Scene(_) => None,
@@ -662,7 +662,7 @@ impl GeneratorOwner {
         }
     }
 
-    pub fn write_built_in_in(
+    pub(crate) fn write_built_in_in(
         &self,
         edited: &mut EditScope<'_>,
         kind: &str,
@@ -675,7 +675,7 @@ impl GeneratorOwner {
         }
     }
 
-    pub fn exists(&self, song: &Song) -> bool {
+    pub(crate) fn exists(&self, song: &Song) -> bool {
         match self {
             GeneratorOwner::Track(track) => track.track_in(song).is_some(),
             GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
@@ -683,7 +683,7 @@ impl GeneratorOwner {
         }
     }
 
-    pub fn follow_renames(&mut self, renames: &Renames) {
+    pub(crate) fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorOwner::Track(track) => {
                 follow_name(&mut track.name, SetSectionWords::TRACKS, renames);
@@ -697,7 +697,7 @@ impl GeneratorOwner {
     }
 
     /// The crumbs of the holder's own page: the arrangement's, then the track, the scene or the clip by its name.
-    pub fn crumbs(&self, app: &App) -> Vec<String> {
+    pub(crate) fn crumbs(&self, app: &App) -> Vec<String> {
         let crumb = match self {
             GeneratorOwner::Track(track) => {
                 named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
@@ -719,7 +719,7 @@ impl GeneratorOwner {
     }
 
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
-    pub fn track_kind(&self, song: &Song) -> TrackType {
+    pub(crate) fn track_kind(&self, song: &Song) -> TrackType {
         match self {
             GeneratorOwner::Track(track) => song.track_type(&track.name),
             GeneratorOwner::Clip(clip) => song.track_type(&clip.track),

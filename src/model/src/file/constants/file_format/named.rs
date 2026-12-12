@@ -16,13 +16,13 @@ impl GrooveWords {
     pub const CELLS: &'static str = "cells";
     pub const CELL_LENGTH: &'static str = "cell_length";
     /// The groove a set, song or scene names to play straight, with no groove.
-    pub const NO_GROOVE: &'static str = "none";
+    pub(crate) const NO_GROOVE: &'static str = "none";
 }
 
 pub struct ChainWords;
 
 impl ChainWords {
-    pub const STEPS: &'static str = "steps";
+    pub(crate) const STEPS: &'static str = "steps";
 }
 
 pub const CHAIN_KIND: &str = "chain";

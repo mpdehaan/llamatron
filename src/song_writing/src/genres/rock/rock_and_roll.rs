@@ -272,7 +272,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
 
-pub static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
+pub(crate) static ROCK_AND_ROLL_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: ROCK_AND_ROLL,
     tempo: TempoLimits { slowest: 150, fastest: 180 },

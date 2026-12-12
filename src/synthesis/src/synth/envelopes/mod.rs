@@ -8,20 +8,20 @@
 //! Each answers a level from 0 to about 1 at a time into its note, in closed form, so that no sample ever depends on the
 //! chunk it falls in. Env1 is the amp, Env2 the filter's sweep and Env3 the pitch envelope.
 
-pub mod acid_gate;
+pub(crate) mod acid_gate;
 pub mod adsr;
-pub mod ar;
-pub mod asr;
-pub mod chip_fall;
-pub mod chip_steps;
-pub mod sid_adsr;
+pub(crate) mod ar;
+pub(crate) mod asr;
+pub(crate) mod chip_fall;
+pub(crate) mod chip_steps;
+pub(crate) mod sid_adsr;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
 pub mod text;
-pub mod two_stage;
-pub mod vactrol;
+pub(crate) mod two_stage;
+pub(crate) mod vactrol;
 
 /// The envelopes a voice has, Env 1 to Env 3, and each one's place among them.
 pub const ENVELOPE_COUNT: usize = 3;
@@ -94,16 +94,16 @@ pub struct NoteTime {
 /// accent, and whether it has fallen silent.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeState {
-    pub released_from: Option<f64>,
+    pub(crate) released_from: Option<f64>,
     /// Where the note's envelope starts from: 0 for a fresh note, or the level a restruck voice's envelope had reached,
     /// so that striking a note again never jumps to silence and clicks.
     pub start_level: f64,
     /// The level it gave last, which a restruck voice's envelope starts from.
     pub last: f64,
-    pub drive: f64,
-    pub rise: f64,
-    pub hyperbola: f64,
-    pub accented: bool,
+    pub(crate) drive: f64,
+    pub(crate) rise: f64,
+    pub(crate) hyperbola: f64,
+    pub(crate) accented: bool,
     pub done: bool,
 }
 
@@ -137,18 +137,18 @@ pub enum CompiledEnvelope {
 /// light, and when each was left, in seconds on the voice's clock, with how many hits the vactrol has had.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeMemory {
-    pub charge: f64,
-    pub charged_at: f64,
-    pub left: f64,
-    pub left_at: f64,
-    pub hits: u64,
+    pub(crate) charge: f64,
+    pub(crate) charged_at: f64,
+    pub(crate) left: f64,
+    pub(crate) left_at: f64,
+    pub(crate) hits: u64,
     /// The vactrol's last note: its state as it started, and when, from which its light at any later moment is worked out.
-    pub last_note: Option<(EnvelopeState, f64)>,
+    pub(crate) last_note: Option<(EnvelopeState, f64)>,
     /// The vactrol cell's light history, 0 when rested to 1 when long lit, and when it was last worked out.
-    pub history: f64,
-    pub history_at: f64,
+    pub(crate) history: f64,
+    pub(crate) history_at: f64,
     /// When the vactrol's last note was released, once it has been, in seconds on the voice's clock.
-    pub released_at: Option<f64>,
+    pub(crate) released_at: Option<f64>,
 }
 
 impl EnvelopeMemory {
@@ -176,7 +176,7 @@ pub fn compiled(spec: &Data, resonance: f64) -> CompiledEnvelope {
 
 /// Which envelope type an entry is, each building its type's object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EnvelopeType {
+pub(crate) enum EnvelopeType {
     AcidGate,
     Adsr,
     Ar,
@@ -242,7 +242,7 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 }
 
 /// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
+pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
     registry::entry(REGISTRY, name)?.kind.editor()
 }
 
@@ -263,13 +263,13 @@ const STARTING_RELEASE: i64 = 200;
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
-pub static ATTACK: SettingDeclaration<WholeKind> =
+pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_ATTACK);
 pub static RELEASE: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_RELEASE);
-pub static ATTACK_CURVE: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static ATTACK_CURVE: SettingDeclaration<WholeKind> = declared::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
     (-MOST_CURVE, MOST_CURVE),
@@ -284,7 +284,7 @@ pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 pub struct EnvelopeEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub kind: EnvelopeType,
+    pub(crate) kind: EnvelopeType,
 }
 
 impl Registered for EnvelopeEntry {

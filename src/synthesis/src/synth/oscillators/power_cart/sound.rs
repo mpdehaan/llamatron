@@ -87,7 +87,7 @@ pub struct PowerCart {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct PowerCartState {
+pub(crate) struct PowerCartState {
     phase: f64,
     /// The period the note's sweep started from, and the one it has reached.
     start_period: i64,
@@ -100,7 +100,7 @@ pub struct PowerCartState {
 }
 
 /// PowerCart's voice from its settings.
-pub fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &PowerCartOscillators, rate: f64) -> CompiledOscillators {
     let voice = match settings.get(&VOICE) {
         CartChannel::Triangle => CompiledCartChannel::Triangle { tables: triangle_tables(rate) },
         CartChannel::Noise => CompiledCartChannel::Noise {
@@ -173,7 +173,7 @@ fn noise_chip_clock(wanted: f64) -> f64 {
 }
 
 impl PowerCart {
-    pub fn free_run(&self, state: &mut OscillatorState, random: f64) {
+    pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let cycle = match self.voice {
             CompiledCartChannel::Triangle { .. } => TABLE_SIZE as f64,
             CompiledCartChannel::Pulse { .. } | CompiledCartChannel::Noise { .. } => 1.0,
@@ -182,7 +182,7 @@ impl PowerCart {
     }
 
     /// Set the period that a struck note's sweep starts from.
-    pub fn retune(&self, state: &mut OscillatorState, pitch: f64, sweep: Sweep) {
+    pub(crate) fn retune(&self, state: &mut OscillatorState, pitch: f64, sweep: Sweep) {
         let state = &mut state.power_cart;
         state.start_period = pulse_period(frequency_of(pitch));
         state.period = state.start_period;
@@ -195,7 +195,7 @@ impl PowerCart {
     }
 
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> (f64, bool) {
+    pub(crate) fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> (f64, bool) {
         let band = state.band;
         let state = &mut state.power_cart;
         let frequency = frequency_of(note.pitch + note.moves.pitch);

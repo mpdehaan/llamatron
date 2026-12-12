@@ -1,20 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab of a page: its label and its bands, top to bottom.
+//! A tab of a page: its bands, top to bottom.
 
 use crate::editing::band::ColumnGroup;
 use crate::editing::row::SettingRow;
 
-/// A tab: its label and its bands.
+/// A tab: its bands.
 pub struct Tab<O, C> {
-    pub label: &'static str,
-    pub bands: Vec<ColumnGroup<O, C>>,
+    pub(crate) bands: Vec<ColumnGroup<O, C>>,
 }
 
 impl<O, C> Tab<O, C> {
     /// Every row of the tab, band by band, each band's columns left to right.
-    pub fn rows(&self) -> impl Iterator<Item = &SettingRow<O, C>> {
+    pub(crate) fn rows(&self) -> impl Iterator<Item = &SettingRow<O, C>> {
         self.bands.iter().flat_map(|band| band.columns.iter()).flat_map(|column| column.rows())
     }
 }
@@ -37,7 +36,6 @@ mod tests {
     }
 
     const COUNT_LABEL: &str = "Count";
-    const PANEL_LABEL: &str = "Panel";
     const ON_LABEL: &str = "On";
 
     impl CountAndSwitchPanel {
@@ -130,7 +128,6 @@ mod tests {
 
     fn panel_tab() -> Tab<CountAndSwitchPanel, ()> {
         Tab {
-            label: PANEL_LABEL,
             bands: vec![
                 ColumnGroup { columns: vec![Column::of_rows(vec![CountAndSwitchPanel::on_row()])] },
                 ColumnGroup {

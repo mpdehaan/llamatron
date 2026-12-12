@@ -6,9 +6,10 @@
 mod drawing;
 mod layout;
 
-pub(crate) use self::drawing::TAB_ROW_LINES;
-pub use self::drawing::{box_rows, draw_tab_box, field_positions, BoxView, VisibleRows};
-pub use self::layout::{BoxMove, TabCursorMap, TabPosition};
+pub(crate) use self::drawing::{
+    box_rows, draw_tab_box, field_positions, BoxView, VisibleRows, TAB_ROW_LINES,
+};
+pub(crate) use self::layout::{BoxMove, TabCursorMap};
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
@@ -16,13 +17,13 @@ use crate::screen::text::cell_width;
 use crate::widgets::panels::tab_bar::TabName;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BoxCursor {
+pub(crate) enum BoxCursor {
     Tabs,
     Field(usize),
 }
 
 impl BoxCursor {
-    pub fn field(self) -> Option<usize> {
+    pub(crate) fn field(self) -> Option<usize> {
         match self {
             BoxCursor::Tabs => None,
             BoxCursor::Field(index) => Some(index),
@@ -31,53 +32,53 @@ impl BoxCursor {
 }
 
 #[derive(Clone, Debug)]
-pub struct TabColumn {
-    pub heading: Option<String>,
-    pub fields: Vec<Field>,
-    pub beside: Vec<SidePanel>,
-    pub footer: bool,
-    pub boxed: bool,
+pub(crate) struct TabColumn {
+    pub(crate) heading: Option<String>,
+    pub(crate) fields: Vec<Field>,
+    pub(crate) beside: Vec<SidePanel>,
+    pub(crate) footer: bool,
+    pub(crate) boxed: bool,
     /// Whether it is drawn inside the box of the column before it, as one more column of the same thing.
-    pub joined: bool,
+    pub(crate) joined: bool,
     /// The fewest lines it takes, its fields' and blank ones after them, so that a column whose fields come and go
     /// keeps its height.
-    pub reserved_lines: usize,
+    pub(crate) reserved_lines: usize,
     /// How many of its fields stand above its heading, which otherwise stands at its top, such as an effect's choice
     /// above the heading of the effect's first column of settings.
-    pub fields_above_heading: usize,
+    pub(crate) fields_above_heading: usize,
     /// Blank lines at its top, so that its heading stands beside a heading lower in the column before it.
-    pub blank_lines_above: usize,
+    pub(crate) blank_lines_above: usize,
     /// Whether a rule stands after it, between it and the column beside, as between a tree of nodes and the panel of
     /// the node under its cursor.
-    pub ruled: bool,
+    pub(crate) ruled: bool,
     /// Lines under its fields that only report, such as what a panel's node sums up, which take no cursor.
-    pub remarks: Vec<String>,
+    pub(crate) remarks: Vec<String>,
     /// Whether a blank line stands between its heading and its fields.
-    pub gap_under_heading: bool,
+    pub(crate) gap_under_heading: bool,
 }
 
 #[derive(Clone, Debug)]
-pub struct SidePanel {
-    pub of: usize,
-    pub label: String,
-    pub field: Option<Field>,
+pub(crate) struct SidePanel {
+    pub(crate) of: usize,
+    pub(crate) label: String,
+    pub(crate) field: Option<Field>,
 }
 
 impl TabColumn {
     /// Whether it takes its tab's shared label width: a boxed column of settings, not a table.
-    pub fn shares_labels(&self) -> bool {
+    pub(crate) fn shares_labels(&self) -> bool {
         self.boxed && !self.fields.iter().all(Field::is_table_row)
     }
 
-    pub fn fields_beside(&self) -> impl Iterator<Item = &Field> {
+    pub(crate) fn fields_beside(&self) -> impl Iterator<Item = &Field> {
         self.beside.iter().filter_map(|beside| beside.field.as_ref())
     }
 
-    pub fn field_count(&self) -> usize {
+    pub(crate) fn field_count(&self) -> usize {
         self.fields.len() + self.fields_beside().count()
     }
 
-    pub fn new(heading: Option<&str>, fields: Vec<Field>) -> TabColumn {
+    pub(crate) fn new(heading: Option<&str>, fields: Vec<Field>) -> TabColumn {
         TabColumn {
             heading: heading.map(str::to_string),
             fields,
@@ -95,14 +96,14 @@ impl TabColumn {
     }
 
     /// A panel: its heading, a blank line, then its fields.
-    pub fn panel(heading: &str, fields: Vec<Field>) -> TabColumn {
+    pub(crate) fn panel(heading: &str, fields: Vec<Field>) -> TabColumn {
         let mut column = TabColumn::new(Some(heading), fields);
         column.gap_under_heading = true;
         column
     }
 
     /// The lines its heading takes, with the blank line under it where it has one.
-    pub fn heading_lines(&self) -> usize {
+    pub(crate) fn heading_lines(&self) -> usize {
         match self.heading {
             Some(_) => 1 + usize::from(self.gap_under_heading),
             None => 0,
@@ -110,20 +111,20 @@ impl TabColumn {
     }
 
     /// A tree of nodes, with a rule after it between it and the panel of the node under its cursor.
-    pub fn tree(nodes: Vec<Field>) -> TabColumn {
+    pub(crate) fn tree(nodes: Vec<Field>) -> TabColumn {
         let mut column = TabColumn::new(None, nodes);
         column.ruled = true;
         column
     }
 
     /// The column with lines under its fields that only report.
-    pub fn with_remarks(mut self, remarks: Vec<String>) -> TabColumn {
+    pub(crate) fn with_remarks(mut self, remarks: Vec<String>) -> TabColumn {
         self.remarks = remarks;
         self
     }
 
     /// A row of its own under the tab's other columns, such as a button for the whole tab.
-    pub fn footer_row(fields: Vec<Field>) -> TabColumn {
+    pub(crate) fn footer_row(fields: Vec<Field>) -> TabColumn {
         let mut column = TabColumn::new(None, fields);
         column.footer = true;
         column
@@ -131,7 +132,7 @@ impl TabColumn {
 
     /// The line of the drawn column each line of its fields takes, after the blank lines above and the heading, which
     /// stands before the field that starts at a line of the fields.
-    pub fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {
+    pub(crate) fn line_of_field_line(&self, line: usize, heading_before: usize) -> usize {
         let past_heading = line >= heading_before;
         let heading = if past_heading { self.heading_lines() } else { 0 };
         self.blank_lines_above + line + heading
@@ -139,45 +140,45 @@ impl TabColumn {
 }
 
 #[derive(Clone, Debug, Default)]
-pub struct FieldTab {
-    pub label: String,
-    pub top: Vec<Field>,
-    pub columns: Vec<TabColumn>,
-    pub on: Option<bool>,
-    pub remarks: Vec<String>,
-    pub not_ready: bool,
+pub(crate) struct FieldTab {
+    pub(crate) label: String,
+    pub(crate) top: Vec<Field>,
+    pub(crate) columns: Vec<TabColumn>,
+    pub(crate) on: Option<bool>,
+    pub(crate) remarks: Vec<String>,
+    pub(crate) not_ready: bool,
     /// Whether the tab starts a group of unlike tabs, drawn with a gap before it.
-    pub starts_group: bool,
+    pub(crate) starts_group: bool,
     /// Keys said on the box's last line while the tab is chosen, such as the keys that turn to the tab before and
     /// after.
-    pub foot: Vec<KeyItem>,
+    pub(crate) foot: Vec<KeyItem>,
 }
 
 impl FieldTab {
-    pub fn new(label: &str, columns: Vec<TabColumn>) -> FieldTab {
+    pub(crate) fn new(label: &str, columns: Vec<TabColumn>) -> FieldTab {
         FieldTab { label: label.to_string(), columns, ..FieldTab::default() }
     }
 
     /// The tab with keys said on the box's last line while it is chosen.
-    pub fn with_foot(mut self, foot: Vec<KeyItem>) -> FieldTab {
+    pub(crate) fn with_foot(mut self, foot: Vec<KeyItem>) -> FieldTab {
         self.foot = foot;
         self
     }
 
     /// Whether its first column is a tree of nodes beside a panel.
-    pub fn has_tree(&self) -> bool {
+    pub(crate) fn has_tree(&self) -> bool {
         self.columns.first().is_some_and(|column| column.ruled)
     }
 
     /// The tab, drawn after a gap that sets it and the tabs after it apart from those before.
-    pub fn after_gap(mut self) -> FieldTab {
+    pub(crate) fn after_gap(mut self) -> FieldTab {
         self.starts_group = true;
         self
     }
 
     /// The widest label of its fields above its columns and in its boxes, which each of them takes so that their values
     /// start alike. Columns side by side without boxes keep their own, so that they still fit beside each other.
-    pub fn widest_label(&self) -> usize {
+    pub(crate) fn widest_label(&self) -> usize {
         let in_columns = self
             .columns
             .iter()
@@ -191,7 +192,7 @@ impl FieldTab {
             .unwrap_or(0)
     }
 
-    pub fn every_field(&self) -> Vec<&Field> {
+    pub(crate) fn every_field(&self) -> Vec<&Field> {
         let mut fields: Vec<&Field> = self.top.iter().collect();
         for column in &self.columns {
             fields.extend(column.fields.iter());
@@ -200,15 +201,15 @@ impl FieldTab {
         fields
     }
 
-    pub fn tab_name(&self) -> TabName {
+    pub(crate) fn tab_name(&self) -> TabName {
         TabName { name: self.shown_name(), dim: self.is_dim(), starts_group: self.starts_group }
     }
 
-    pub fn is_dim(&self) -> bool {
+    pub(crate) fn is_dim(&self) -> bool {
         self.on == Some(false) || self.not_ready
     }
 
-    pub fn shown_name(&self) -> String {
+    pub(crate) fn shown_name(&self) -> String {
         match self.on {
             None => self.label.clone(),
             Some(on) => {
@@ -223,13 +224,13 @@ impl FieldTab {
 }
 
 #[derive(Clone, Debug)]
-pub struct TabBox {
-    pub label: String,
-    pub tabs: Vec<FieldTab>,
+pub(crate) struct TabBox {
+    pub(crate) label: String,
+    pub(crate) tabs: Vec<FieldTab>,
 }
 
 impl TabBox {
-    pub fn tab_named(&self, name: Option<&str>) -> usize {
+    pub(crate) fn tab_named(&self, name: Option<&str>) -> usize {
         self.tabs.iter().position(|tab| Some(tab.label.as_str()) == name).unwrap_or(0)
     }
 }

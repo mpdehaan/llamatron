@@ -11,13 +11,13 @@ use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-pub struct MessageDialog {
+pub(crate) struct MessageDialog {
     title: String,
     messages: Vec<String>,
 }
 
 impl MessageDialog {
-    pub fn new(title: &str, messages: Vec<String>) -> MessageDialog {
+    pub(crate) fn new(title: &str, messages: Vec<String>) -> MessageDialog {
         MessageDialog { title: title.to_string(), messages }
     }
 }

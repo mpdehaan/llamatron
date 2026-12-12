@@ -8,7 +8,7 @@ use crate::constants::spec;
 /// One version of a drum, and the recipe that renders it.
 pub struct Model {
     pub name: &'static str,
-    pub recipe: &'static str,
+    pub(crate) recipe: &'static str,
 }
 
 /// A drum: its models, its first the one it starts on, and the setting that chooses among them if it has several.

@@ -66,7 +66,7 @@ pub enum PortKind {
 
 impl OpenedPort {
     /// The number of a built-in port's first instrument, or None for a port of another kind.
-    pub fn first_instrument(&self) -> Option<usize> {
+    pub(crate) fn first_instrument(&self) -> Option<usize> {
         match self.kind {
             PortKind::BuiltIn { group } => Some(group * INSTRUMENTS_PER_PORT),
             PortKind::Midi | PortKind::FluidSynth => None,

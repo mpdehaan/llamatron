@@ -35,7 +35,7 @@ impl Sound {
     }
 
     /// A song's mixer as the FX and Character settings read it: its Character in the Amp's place, and its effects.
-    pub fn of_mixer(mixer: &MixerChannel) -> Sound {
+    pub(crate) fn of_mixer(mixer: &MixerChannel) -> Sound {
         Sound { synth: mixer.sound(), mixer: FIRST_SUBMIXER, pan: DEFAULT_PAN }
     }
 
@@ -45,17 +45,17 @@ impl Sound {
     }
 
     /// The submixer the instrument plays into, counted from 1.
-    pub fn mixer(&self) -> i64 {
+    pub(crate) fn mixer(&self) -> i64 {
         self.mixer
     }
 
     /// Where the instrument stands between the speakers, 0 left to 100 right.
-    pub fn pan(&self) -> i64 {
+    pub(crate) fn pan(&self) -> i64 {
         self.pan
     }
 
     /// What the instrument's starting preview pattern is for.
-    pub fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
+    pub(crate) fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
         if !is_built_in(instrument) {
             return PreviewKind::Melody;
         }
@@ -102,7 +102,7 @@ impl Sound {
     }
 
     /// The sound with one of its own settings changed.
-    pub fn with_value(&self, name: &str, value: Data) -> Data {
+    pub(crate) fn with_value(&self, name: &str, value: Data) -> Data {
         let mut sound = self.synth.to_data();
         put(&mut sound, name, value);
         sound
@@ -114,12 +114,12 @@ impl Sound {
     }
 
     /// The sound with a part as its type starts.
-    pub fn with_part_reset(&self, part: &str) -> Data {
+    pub(crate) fn with_part_reset(&self, part: &str) -> Data {
         self.with_part(part, self.synth.starting_part(part, &self.part_type(part)))
     }
 
     /// The sound with an item of one of its lists as its type starts, by its number from 1 and the key of its type.
-    pub fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
+    pub(crate) fn with_item_reset(&self, list: &str, number: usize, type_key: &str) -> Data {
         let mut items = self.synth.items(list);
         if let Some(item) = items.get_mut(number - 1) {
             let kind = item.get(type_key).cloned();

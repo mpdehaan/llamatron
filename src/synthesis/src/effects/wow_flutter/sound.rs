@@ -10,14 +10,14 @@ use super::{MACHINE, STEREO};
 use crate::dsp::resample::StereoPair;
 use crate::dsp::tape_transport::{Sway, Transports};
 
-pub struct WowFlutter {
+pub(crate) struct WowFlutter {
     transports: Transports,
     sway: Sway,
 }
 
 impl WowFlutter {
     /// Wow & Flutter from its object, at a sample rate.
-    pub fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
+    pub(crate) fn compiled(effect: &WowFlutterEffect, rate: f64) -> WowFlutter {
         let machine = effect.get(&MACHINE).transport();
         WowFlutter {
             transports: Transports::new(machine, &effect.movement(), rate),
@@ -25,25 +25,25 @@ impl WowFlutter {
         }
     }
 
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.transports.seed(number, self.sway);
     }
 
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         self.sway == Sway::Apart
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.transports.reset();
     }
 
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.transports.process(input)
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: StereoPair) -> StereoPair {
+    pub(crate) fn process_sides(&mut self, input: StereoPair) -> StereoPair {
         self.transports.process_sides(input)
     }
 }

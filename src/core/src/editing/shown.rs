@@ -21,7 +21,7 @@ impl<O, C> Copy for Visibility<O, C> {}
 
 /// The text a row shows fixed in place of its value where its object, standing where it stands, locks it, such as a
 /// setting that means nothing on a drum track; None where it is free.
-pub type LockRule<O, C> = fn(&O, &C) -> Option<&'static str>;
+pub(crate) type LockRule<O, C> = fn(&O, &C) -> Option<&'static str>;
 
 /// The text a row shows in place of a value its object, standing where it stands, leaves out, such as the step size an
 /// import works out of its file; None where it shows what it then plays.

@@ -93,7 +93,7 @@ impl DrumShape {
 
     /// The shape the subgenre gives a section's drums, by its part, its bars and, for a pre-chorus, how the song's
     /// pre-choruses start.
-    pub fn given(part: SectionKind, bars: usize, pre_chorus: PreChorusDrums) -> DrumShape {
+    pub(crate) fn given(part: SectionKind, bars: usize, pre_chorus: PreChorusDrums) -> DrumShape {
         match part {
             SectionKind::PreChorus if pre_chorus == PreChorusDrums::DropThenBuild => {
                 DrumShape::DropThenBuild

@@ -38,7 +38,7 @@ impl DrumTrack {
     }
 
     /// The track's instrument: the kit for the kick, every other drum track playing through the kick's.
-    pub fn instrument(self) -> Instrument {
+    pub(crate) fn instrument(self) -> Instrument {
         match self {
             DrumTrack::Kick => Instrument::general_midi(None),
             _ => Instrument::through_track(DrumTrack::Kick.track_name()),
@@ -69,17 +69,17 @@ fn strikes_on(bar: &DrumBar, track: DrumTrack) -> bool {
 }
 
 /// A drum bar's strokes on one track, as a bar on a grid.
-pub fn groove_on(bar: &DrumBar, track: DrumTrack, grid: RhythmGrid) -> StepFigure {
+pub(crate) fn groove_on(bar: &DrumBar, track: DrumTrack, grid: RhythmGrid) -> StepFigure {
     SectionBar::of(bar, grid).on_track(track)
 }
 
 /// The crash on a section's first beat.
-pub fn crash(grid: RhythmGrid) -> StepFigure {
+pub(crate) fn crash(grid: RhythmGrid) -> StepFigure {
     struck_on_the_one(KitPieceKind::Crash, CRASH_HIT, grid)
 }
 
 /// The snare struck with the crash and the kick on the song's last hit.
-pub fn last_snare(grid: RhythmGrid) -> StepFigure {
+pub(crate) fn last_snare(grid: RhythmGrid) -> StepFigure {
     struck_on_the_one(KitPieceKind::Snare, LAST_SNARE_HIT, grid)
 }
 

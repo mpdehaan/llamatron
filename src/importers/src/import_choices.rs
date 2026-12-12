@@ -77,7 +77,7 @@ impl ImportChoices {
     }
 
     /// The step size the import cuts to: the one chosen, else the one the file's notes give.
-    pub fn step_size(&self) -> Rational {
+    pub(crate) fn step_size(&self) -> Rational {
         self.own(&STEP_SIZE).unwrap_or(self.found_step_size)
     }
 }

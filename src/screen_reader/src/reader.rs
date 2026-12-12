@@ -24,8 +24,8 @@ pub struct Screen {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Boxed {
-    pub top: usize,
-    pub bottom: usize,
+    pub(crate) top: usize,
+    pub(crate) bottom: usize,
     pub left: usize,
     pub right: usize,
 }
@@ -199,7 +199,7 @@ impl Screen {
 
     /// Whether the button of a name is the one under the cursor: boxed and double-lined, or on one line in brackets
     /// beside the cursor's mark.
-    pub fn cursor_on_button(&self, name: &str) -> bool {
+    pub(crate) fn cursor_on_button(&self, name: &str) -> bool {
         let bracketed = named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, name.into())]);
         let in_brackets = self.at_cursor().is_some_and(|after| after.starts_with(&bracketed));
         in_brackets || self.selected_button().as_deref() == Some(name)
@@ -229,7 +229,7 @@ impl Screen {
             .map(String::as_str)
     }
 
-    pub fn selected_button(&self) -> Option<String> {
+    pub(crate) fn selected_button(&self) -> Option<String> {
         let line = self.row_with(self.marks.double_bar)?;
         let face = line.split(self.marks.double_bar).nth(1)?;
         Some(face.trim().to_string())
@@ -249,7 +249,7 @@ impl Screen {
 
 /// Goes to the top, where a person starts to look, then down to the first row that shows what is sought, so that the
 /// page scrolls as it does for a person reading down to it.
-pub fn can_go_to(program: &mut impl Screenable, shown: &[&str]) -> bool {
+pub(crate) fn can_go_to(program: &mut impl Screenable, shown: &[&str]) -> bool {
     can_go_down_from_top(program, &|screen: &Screen| cursor_shows(screen, shown))
 }
 
@@ -346,7 +346,7 @@ pub fn can_press_to_label(program: &mut impl Screenable, key: &str, label: &str)
 
 impl Screen {
     /// Whether the line the cursor stands on is labeled with a text, as `can_press_to_label` says.
-    pub fn cursor_label_is(&self, label: &str) -> bool {
+    pub(crate) fn cursor_label_is(&self, label: &str) -> bool {
         let Some(line) = self.cursor_area().and_then(|area| self.lines().get(area.top)) else {
             return false;
         };
@@ -468,27 +468,31 @@ impl Screen {
     }
 }
 
-pub fn can_go_up_to(program: &mut impl Screenable, label: &str) -> bool {
+pub(crate) fn can_go_up_to(program: &mut impl Screenable, label: &str) -> bool {
     let up = program.arrow_key(Arrow::Up);
     press_until(program, up, &|screen| screen.cursor_on(label))
 }
 
-pub fn can_go_down_to_line(program: &mut impl Screenable, text: &str) -> bool {
+pub(crate) fn can_go_down_to_line(program: &mut impl Screenable, text: &str) -> bool {
     let down = program.arrow_key(Arrow::Down);
     can_press_to_line(program, down, text)
 }
 
-pub fn can_press_until_visible(program: &mut impl Screenable, key: &str, text: &str) -> bool {
+pub(crate) fn can_press_until_visible(
+    program: &mut impl Screenable,
+    key: &str,
+    text: &str,
+) -> bool {
     press_until(program, key, &|screen| screen.shows(text))
 }
 
-pub fn can_go_right_to_button(program: &mut impl Screenable, name: &str) -> bool {
+pub(crate) fn can_go_right_to_button(program: &mut impl Screenable, name: &str) -> bool {
     let right = program.arrow_key(Arrow::Right);
     press_until(program, right, &|screen| screen.cursor_on_button(name))
 }
 
 /// Press a key until the page offers a key, which only some places do.
-pub fn can_go_until_available(
+pub(crate) fn can_go_until_available(
     program: &mut impl Screenable,
     key: &str,
     wanted: &impl LegendKey,

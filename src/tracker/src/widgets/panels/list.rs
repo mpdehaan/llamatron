@@ -4,20 +4,20 @@
 //! Draws the headings and rows of a list page.
 
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, fit_aligned, Styles};
+use crate::screen::drawing::{cursor_text, fit_aligned, Styles, SELECTED_MARK};
 use crate::screen::text::cell_width;
 use crate::widgets::panels::table::TableColumn;
 
 const MARK_AND_GAPS: usize = 3;
 const MIN_NAME_WIDTH: usize = 8;
 
-pub struct ListTable<'a> {
-    pub columns: &'a [TableColumn<'static>],
-    pub widths: Vec<usize>,
+pub(crate) struct ListTable<'a> {
+    pub(crate) columns: &'a [TableColumn<'static>],
+    pub(crate) widths: Vec<usize>,
 }
 
 impl<'a> ListTable<'a> {
-    pub fn across(
+    pub(crate) fn across(
         columns: &'a [TableColumn<'static>],
         name_width: Option<usize>,
         width: usize,
@@ -33,14 +33,14 @@ impl<'a> ListTable<'a> {
         ListTable { columns, widths }
     }
 
-    pub fn heading_lines(&self) -> Vec<Text> {
+    pub(crate) fn heading_lines(&self) -> Vec<Text> {
         let headings: Vec<String> =
             self.columns.iter().map(|column| column.heading.to_string()).collect();
         let selected = false;
         vec![self.row(&headings, Styles::BOLD, selected), Text::default()]
     }
 
-    pub fn row(&self, values: &[String], style: &str, selected: bool) -> Text {
+    pub(crate) fn row(&self, values: &[String], style: &str, selected: bool) -> Text {
         let mut line = Text::styled("", style);
         line.append_text(&cursor_text(selected));
         for ((value, width), column) in values.iter().zip(&self.widths).zip(self.columns) {
@@ -50,11 +50,9 @@ impl<'a> ListTable<'a> {
     }
 
     /// Draws the row being moved. The name's brackets replace spaces so that nothing shifts.
-    pub fn moving_row(&self, values: &[String], style: &str) -> Text {
-        let selected = true;
-        let mark = cursor_mark(selected);
+    pub(crate) fn moving_row(&self, values: &[String], style: &str) -> Text {
         let mut line = Text::styled("", style);
-        line.append(mark.trim_end(), Styles::CURSOR);
+        line.append(SELECTED_MARK.trim_end(), Styles::CURSOR);
         line.append(marks::MSG_MOVING_OPEN, Styles::PLAIN);
         let cells = values.iter().zip(&self.widths).zip(self.columns);
         for (column, ((value, width), place)) in cells.enumerate() {

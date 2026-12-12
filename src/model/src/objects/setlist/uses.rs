@@ -109,7 +109,7 @@ pub fn scenes_naming<'a>(
     found
 }
 
-pub fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
+pub(crate) fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<(String, String)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -153,7 +153,7 @@ pub fn clip_slots_naming<'a>(
     found
 }
 
-pub fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
+pub(crate) fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     let Some(entry) = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section) else {
         return Vec::new();
     };

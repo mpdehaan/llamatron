@@ -22,7 +22,7 @@ pub struct StepLengthKind {
 
 impl StepLengthKind {
     /// Lengths up to a longest, in whole notes.
-    pub const fn at_most(longest: i64) -> StepLengthKind {
+    pub(crate) const fn at_most(longest: i64) -> StepLengthKind {
         StepLengthKind { longest }
     }
 }

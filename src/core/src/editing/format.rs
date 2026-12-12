@@ -56,8 +56,8 @@ pub struct ReadoutField {
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Zone {
-    pub from: i64,
-    pub shown: &'static str,
+    pub(crate) from: i64,
+    pub(crate) shown: &'static str,
 }
 
 impl Zone {
@@ -66,7 +66,7 @@ impl Zone {
     }
 
     /// The text of the zone that a number is in; empty where it is in none.
-    pub fn shown_of(zones: &[Zone], number: i64) -> &'static str {
+    pub(crate) fn shown_of(zones: &[Zone], number: i64) -> &'static str {
         let reached = zones.iter().rev().find(|zone| zone.from <= number);
         reached.map_or("", |zone| zone.shown)
     }

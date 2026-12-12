@@ -22,13 +22,13 @@ const MOST_PASSES: usize = 8;
 
 /// What a Multimode is asked for: its mode, and how hard Drive pushes the sound in, at least 1.
 #[derive(Clone, Copy)]
-pub struct CompiledMultimode {
-    pub mode: FilterMode,
-    pub push: f64,
+pub(crate) struct CompiledMultimode {
+    pub(crate) mode: FilterMode,
+    pub(crate) push: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub struct MultimodeState {
+pub(crate) struct MultimodeState {
     halfbands: StackedHalfbands,
     drive: DrivenInput,
     circuit: MultimodeCircuit,
@@ -45,7 +45,7 @@ struct MultimodeCircuit {
 
 impl MultimodeState {
     #[inline]
-    pub fn process(
+    pub(crate) fn process(
         &mut self,
         settings: CompiledMultimode,
         tuned: CutoffAndResonance,

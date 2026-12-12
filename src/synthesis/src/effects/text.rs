@@ -7,6 +7,6 @@
 pub const MSG_EFFECT_BLOCK_LABEL: &str = "FX {number}";
 pub const MSG_EFFECT_MIX_LABEL: &str = "FX {number} mix";
 /// The short labels the tab shows beside each setting.
-pub const MSG_EFFECT_MIX_SHOWN: &str = "Mix";
+pub(crate) const MSG_EFFECT_MIX_SHOWN: &str = "Mix";
 /// An effect block holding no effect, as the effect picker shows it.
-pub const MSG_NO_EFFECT_SHOWN: &str = "(empty)";
+pub(crate) const MSG_NO_EFFECT_SHOWN: &str = "(empty)";

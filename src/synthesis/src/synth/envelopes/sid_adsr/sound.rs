@@ -19,11 +19,11 @@ const TOP_SUSTAIN_STEP: f64 = 15.0;
 /// The chip's envelope as its registers hold it: the step of its rate table each of attack, decay and release takes,
 /// and its sustain, of its sixteen steps.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SidSteps {
-    pub attack: f64,
-    pub decay: f64,
-    pub sustain: f64,
-    pub release: f64,
+pub(crate) struct SidSteps {
+    pub(crate) attack: f64,
+    pub(crate) decay: f64,
+    pub(crate) sustain: f64,
+    pub(crate) release: f64,
 }
 
 /// A step of the chip's rate table, in seconds a counter step takes.
@@ -31,7 +31,7 @@ fn rate(step: f64) -> f64 {
     SID_PERIODS[(step as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
 }
 
-pub fn sid_adsr(steps: SidSteps) -> CompiledEnvelope {
+pub(crate) fn sid_adsr(steps: SidSteps) -> CompiledEnvelope {
     let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
     let rise = SID_TOP * rate(steps.attack);
     let mut held = vec![(0.0, 0.0)];

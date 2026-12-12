@@ -14,7 +14,7 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use super::picture::{Color, Picture, CHANNELS};
 
 /// Each track's color, in the song's order, going round.
-pub const TRACK_COLORS: [Color; 8] = [
+pub(crate) const TRACK_COLORS: [Color; 8] = [
     [226, 42, 48],
     [36, 96, 232],
     [246, 196, 36],
@@ -35,13 +35,13 @@ const LOWEST_PITCH: f64 = 24.0;
 const HIGHEST_PITCH: f64 = 96.0;
 
 /// A track's color by its place in the song.
-pub fn track_color(track: usize) -> Color {
+pub(crate) fn track_color(track: usize) -> Color {
     TRACK_COLORS[track % TRACK_COLORS.len()]
 }
 
 /// The color a note paints: its track's, leaning toward the next by its pitch in the octave, brighter for a higher
 /// octave; a drum's pale.
-pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
+pub(crate) fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
     if drum {
         return DRUM_COLOR;
     }
@@ -62,7 +62,7 @@ pub fn note_color(track: usize, pitch: i64, drum: bool) -> Color {
 /// A level from nothing to full that every note heard pushes up and silence lets fall: a note raises what the level moves
 /// toward, by its loudness; the level follows no faster than its rise allows, so that nothing flashes, and what it moves
 /// toward dies away each second.
-pub struct NoteGlow {
+pub(crate) struct NoteGlow {
     level: f64,
     target: f64,
     per_note: f64,
@@ -71,21 +71,21 @@ pub struct NoteGlow {
 }
 
 impl NoteGlow {
-    pub fn new(per_note: f64, rise_per_second: f64, kept_per_second: f64) -> NoteGlow {
+    pub(crate) fn new(per_note: f64, rise_per_second: f64, kept_per_second: f64) -> NoteGlow {
         NoteGlow { level: 0.0, target: 0.0, per_note, rise_per_second, kept_per_second }
     }
 
-    pub fn level(&self) -> f64 {
+    pub(crate) fn level(&self) -> f64 {
         self.level
     }
 
     /// Take a note heard, as loud as loudness, from nothing to full.
-    pub fn strike(&mut self, loudness: f64) {
+    pub(crate) fn strike(&mut self, loudness: f64) {
         self.target = (self.target + self.per_note * loudness).min(1.0);
     }
 
     /// Move the level toward what the notes struck over some seconds, and let that die away.
-    pub fn ease(&mut self, seconds: f64) {
+    pub(crate) fn ease(&mut self, seconds: f64) {
         let rise = self.rise_per_second * seconds;
         self.level += (self.target - self.level).clamp(-rise, rise);
         self.target *= self.kept_per_second.powf(seconds);
@@ -95,7 +95,7 @@ impl NoteGlow {
 /// Holds a picture's mean brightness under a level, lets it rise and fall only so fast, and caps every channel under a
 /// ceiling, so that nothing ever flashes or strobes: however suddenly the picture underneath brightens, as when every
 /// track hits at once, what is shown brightens by at most its rise a second, by a gain of at most its most.
-pub struct Limiter {
+pub(crate) struct Limiter {
     shown: Option<f64>,
     brightness: Brightness,
 }
@@ -103,22 +103,22 @@ pub struct Limiter {
 /// How bright a picture may be shown and how fast that may change: the most its mean brightness may be, the most any
 /// channel may be, how far the mean may rise and fall a second, and the most it may be brightened.
 #[derive(Clone, Copy)]
-pub struct Brightness {
-    pub mean_level: f64,
-    pub ceiling: i32,
-    pub rise_per_second: f64,
-    pub fall_per_second: f64,
-    pub most_gain: f64,
+pub(crate) struct Brightness {
+    pub(crate) mean_level: f64,
+    pub(crate) ceiling: i32,
+    pub(crate) rise_per_second: f64,
+    pub(crate) fall_per_second: f64,
+    pub(crate) most_gain: f64,
 }
 
 impl Limiter {
-    pub fn new(brightness: Brightness) -> Limiter {
+    pub(crate) fn new(brightness: Brightness) -> Limiter {
         Limiter { shown: None, brightness }
     }
 
     /// A picture whose mean brightness is held under the level and within the rise and fall allowed over the seconds since
     /// the last, every channel under the ceiling.
-    pub fn limited(&mut self, mut picture: Picture, seconds: f64) -> Picture {
+    pub(crate) fn limited(&mut self, mut picture: Picture, seconds: f64) -> Picture {
         let channels = (picture.cells.len() * CHANNELS).max(1) as f64;
         let mean =
             picture.cells.iter().flatten().map(|channel| *channel as f64).sum::<f64>() / channels;

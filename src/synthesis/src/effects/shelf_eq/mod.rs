@@ -5,13 +5,13 @@
 //! 6 dB an octave as the classic hi-fi tone control does, or firmly at 12 dB. At its defaults it is that tone control,
 //! at 100 Hz and 10 kHz.
 
-pub mod constants;
+pub(crate) mod constants;
 mod gentle;
 mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout;
@@ -21,8 +21,8 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
-pub use self::settings::{ShelfBand, ShelfEqEffect};
-pub use self::sound::*;
+pub(crate) use self::settings::{ShelfBand, ShelfEqEffect};
+pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::{CompiledEffect, EffectEntry};
@@ -55,17 +55,17 @@ const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<Li
         .short(text::MSG_SLOPE_SHOWN)
 }
 
-pub static LOW_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_GAIN: SettingDeclaration<WholeKind> =
+pub(crate) static LOW_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
-pub static LOW_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
-pub static HIGH_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_GAIN: SettingDeclaration<WholeKind> =
+pub(crate) static HIGH_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
-pub static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
     slope(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL);
 
 /// Each shelf's keys.
@@ -73,7 +73,7 @@ const LOW_BAND: ShelfBand = ShelfBand { frequency: &LOW_FREQ, gain: &LOW_GAIN, s
 const HIGH_BAND: ShelfBand =
     ShelfBand { frequency: &HIGH_FREQ, gain: &HIGH_GAIN, slope: &HIGH_SLOPE };
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers {

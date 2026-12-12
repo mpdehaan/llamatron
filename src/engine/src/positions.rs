@@ -9,7 +9,7 @@ use llamatron_math::Rational;
 use crate::sound::{NoteSound, Playable};
 
 /// A position that lasts no longer than a length.
-pub fn cut_position(position: &Playable, length: Rational) -> Playable {
+pub(crate) fn cut_position(position: &Playable, length: Rational) -> Playable {
     if position.place() <= length {
         return position.clone();
     }
@@ -29,7 +29,7 @@ fn cut_note(note: &NoteSound, length: Rational) -> NoteSound {
 }
 
 /// Positions that last exactly a length, cutting notes off or adding a final rest.
-pub fn fit_to_length(positions: &[Playable], length: Rational) -> Vec<Playable> {
+pub(crate) fn fit_to_length(positions: &[Playable], length: Rational) -> Vec<Playable> {
     let mut result = Vec::new();
     let mut remaining = length;
     for position in positions {
@@ -46,7 +46,7 @@ pub fn fit_to_length(positions: &[Playable], length: Rational) -> Vec<Playable> 
 }
 
 /// The part of a position that starts offset into it and lasts length; the whole position is the position itself.
-pub fn piece_of(position: &Playable, offset: Rational, length: Rational) -> Playable {
+pub(crate) fn piece_of(position: &Playable, offset: Rational, length: Rational) -> Playable {
     let own = position.place();
     if offset == Rational::ZERO && own <= length {
         return position.clone();
@@ -125,7 +125,7 @@ pub fn sound_from(held: &Playable, offset: Rational) -> Option<Playable> {
 }
 
 /// The notes of a note or chord.
-pub fn notes_of(sound: &Playable) -> Vec<NoteSound> {
+pub(crate) fn notes_of(sound: &Playable) -> Vec<NoteSound> {
     match sound {
         Playable::Note(note) => vec![*note],
         Playable::Chord { notes, .. } => notes.clone(),

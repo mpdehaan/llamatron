@@ -18,17 +18,17 @@ use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName};
 const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
 
-pub fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
+pub(crate) fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
     let held = app.session.chosen_tabs.get(page);
     let chosen = tabs.iter().find(|tab| Some(*tab) == held);
     chosen.or(tabs.first()).cloned().unwrap_or_default()
 }
 
-pub fn choose_tab(app: &mut App, page: &str, label: &str) {
+pub(crate) fn choose_tab(app: &mut App, page: &str, label: &str) {
     app.session.chosen_tabs.insert(page.to_string(), label.to_string());
 }
 
-pub trait TabbedListing: ListPageContent {
+pub(crate) trait TabbedListing: ListPageContent {
     fn tabs(&self, app: &App) -> Vec<String>;
 
     fn tab_key_entries(&self) -> &'static [ListKeyEntry<Self>]
@@ -38,13 +38,13 @@ pub trait TabbedListing: ListPageContent {
     fn tab_of(&self, app: &App, row: &str) -> String;
 }
 
-pub struct TabbedListPage<L: TabbedListing> {
+pub(crate) struct TabbedListPage<L: TabbedListing> {
     list: ListPage<L>,
     on_tabs: bool,
 }
 
 impl<L: TabbedListing> TabbedListPage<L> {
-    pub fn new(listing: L) -> TabbedListPage<L> {
+    pub(crate) fn new(listing: L) -> TabbedListPage<L> {
         TabbedListPage { list: ListPage::new(listing), on_tabs: false }
     }
 

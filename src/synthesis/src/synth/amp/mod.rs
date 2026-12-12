@@ -9,12 +9,12 @@
 //! (The low-pass gate, the fourth type, is the filters' gate standing in the Amp's place.)
 
 pub mod clean;
-pub mod ota_vca;
-pub mod saturating;
+pub(crate) mod ota_vca;
+pub(crate) mod saturating;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
-pub mod transistor;
+pub(crate) mod transistor;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
@@ -34,7 +34,7 @@ use crate::Part;
 
 /// The kinds of Amp, each a circuit.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AmpCircuit {
+pub(crate) enum AmpCircuit {
     Clean,
     Transistor,
     Ota,
@@ -43,7 +43,7 @@ pub enum AmpCircuit {
 /// An Amp as a patch compiles it.
 #[derive(Clone, Copy, Debug)]
 pub struct CompiledAmp {
-    pub kind: AmpCircuit,
+    pub(crate) kind: AmpCircuit,
     /// How Env 1 opens it, 0 linear to 1 exponential.
     response: f64,
     /// How hard the loudest notes saturate, 0 to 1.
@@ -122,7 +122,7 @@ impl Default for CompiledAmp {
 /// Which Amp type an entry is, each building its type's object: one of the three circuits, or the low-pass gate in
 /// the Amp's place.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AmpType {
+pub(crate) enum AmpType {
     Clean,
     Transistor,
     Ota,
@@ -171,14 +171,14 @@ impl AmpType {
 pub struct AmpEntry {
     pub name: &'static str,
     pub part: &'static Part,
-    pub amp_type: AmpType,
-    pub mixers: InMixers,
-    pub held_open: &'static [SettingId],
+    pub(crate) amp_type: AmpType,
+    pub(crate) mixers: InMixers,
+    pub(crate) held_open: &'static [SettingId],
 }
 
 /// Whether an Amp type is offered as a mixer's Character, which holds it open over everything the mixer plays.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum InMixers {
+pub(crate) enum InMixers {
     Offered,
     Never,
 }
@@ -232,7 +232,7 @@ pub static REGISTRY: &[AmpEntry] = &[
 ];
 
 /// The Amp types a mixer's Character offers, each its name and its name on the picker.
-pub fn character_types() -> Vec<(&'static str, &'static str)> {
+pub(crate) fn character_types() -> Vec<(&'static str, &'static str)> {
     REGISTRY
         .iter()
         .filter(|entry| entry.mixers == InMixers::Offered)
@@ -255,7 +255,7 @@ pub fn compiled(spec: &Data) -> CompiledAmp {
 
 /// The editor of the Amp type of a name, for its page, the low-pass gate's in the Amp's place among them; None for a
 /// name no registry holds.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
+pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
     Some(registry::entry(REGISTRY, name)?.amp_type.editor())
 }
 

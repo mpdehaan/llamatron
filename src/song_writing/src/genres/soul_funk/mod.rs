@@ -5,12 +5,12 @@
 //! the chord loops several of them share. Where the template gives a progression no chorus of its own, the chorus
 //! plays the progression itself.
 
-pub mod disco;
-pub mod funk;
-pub mod new_orleans;
-pub mod sixties_soul;
-pub mod soul_ballad;
-pub mod southern_soul;
+pub(crate) mod disco;
+pub(crate) mod funk;
+pub(crate) mod new_orleans;
+pub(crate) mod sixties_soul;
+pub(crate) mod soul_ballad;
+pub(crate) mod southern_soul;
 
 use llamatron_music_theory::numeral::{I, II, III, IV, V, VI};
 

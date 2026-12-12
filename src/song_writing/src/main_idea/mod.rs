@@ -6,8 +6,8 @@
 //! scored on the measures of a good hook, weighted; and one is drawn from the top band by the song's seed, never simply
 //! the single highest, so that two songs do not share the safest hook.
 
-pub mod rhythm;
-pub mod shape;
+pub(crate) mod rhythm;
+pub(crate) mod shape;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::hook_measures::{
@@ -59,7 +59,7 @@ struct Candidate {
 }
 
 /// The main idea over the chorus's first two chords, chosen from the candidates' top band by the song's seed.
-pub fn choose_main_idea(chords: &[Numeral], draws: &SeededPicks) -> MainIdea {
+pub(crate) fn choose_main_idea(chords: &[Numeral], draws: &SeededPicks) -> MainIdea {
     let mut band = top_band(candidates(chords, draws));
     let place = draws.from(DrawSource::HookPick).choice_place(band.len().max(1));
     let notes = if place < band.len() { band.swap_remove(place).notes } else { Vec::new() };

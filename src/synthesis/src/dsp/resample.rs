@@ -92,12 +92,12 @@ fn sinc(x: f64) -> f64 {
 
 /// A pair of sides.
 #[derive(Clone, Copy, Default, Debug)]
-pub struct StereoPair {
-    pub left: f64,
-    pub right: f64,
+pub(crate) struct StereoPair {
+    pub(crate) left: f64,
+    pub(crate) right: f64,
 }
 
-pub struct Resampler {
+pub(crate) struct Resampler {
     down: Kernel,
     up: Kernel,
     /// How many of the process's samples pass for each of the engine's.
@@ -110,7 +110,7 @@ pub struct Resampler {
 }
 
 impl Resampler {
-    pub fn new(inner_rate: f64, rate: f64) -> Resampler {
+    pub(crate) fn new(inner_rate: f64, rate: f64) -> Resampler {
         let ratio = (inner_rate / rate).min(1.0);
         Resampler {
             down: Kernel::new(ratio * BAND),
@@ -124,7 +124,7 @@ impl Resampler {
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.clock = 0.0;
         self.input_left = Ring::new();
         self.input_right = Ring::new();
@@ -134,7 +134,7 @@ impl Resampler {
 
     /// One of the engine's samples through a process that runs at its own rate.
     #[inline]
-    pub fn process(
+    pub(crate) fn process(
         &mut self,
         input: StereoPair,
         mut inner: impl FnMut(StereoPair) -> StereoPair,

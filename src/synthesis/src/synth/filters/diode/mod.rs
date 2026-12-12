@@ -10,8 +10,8 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
-pub use self::settings::DiodeFilter;
-pub use self::sound::*;
+pub(crate) use self::settings::DiodeFilter;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
@@ -25,16 +25,17 @@ const ENV_MOD_DIP: f64 = 0.5;
 /// How many octaves Filter FM moves the cutoff at full, by the oscillator at full level.
 const FM_OCTAVES: f64 = 2.0;
 
-pub static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> = SettingDeclaration::new(
-    part_values::CIRCUIT,
-    text::MSG_CIRCUIT,
-    ChoiceKind::named(text::MSG_CIRCUITS),
-)
-.defaulting_to(CircuitRevision::Stock);
-pub static FILTER_FM: SettingDeclaration<WholeKind> =
+pub(crate) static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> =
+    SettingDeclaration::new(
+        part_values::CIRCUIT,
+        text::MSG_CIRCUIT,
+        ChoiceKind::named(text::MSG_CIRCUITS),
+    )
+    .defaulting_to(CircuitRevision::Stock);
+pub(crate) static FILTER_FM: SettingDeclaration<WholeKind> =
     declared::percent(spec::FILTER_FM, text::MSG_FILTER_FM, 0);
 
-pub static DIODE: Part = Part {
+pub(crate) static DIODE: Part = Part {
     name: spec::DIODE,
     shown_name: text::MSG_DIODE_NAME,
     offers: MatrixOffers::NOTHING,

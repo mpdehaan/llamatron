@@ -181,7 +181,7 @@ impl MersenneTwister {
     }
 
     /// A whole number from 0 up to below a bound, by drawing just enough bits and drawing again past the bound.
-    pub fn randbelow(&mut self, bound: u128) -> u128 {
+    pub(crate) fn randbelow(&mut self, bound: u128) -> u128 {
         let bits = u128::BITS - bound.leading_zeros();
         let mut drawn = self.getrandbits(bits);
         while drawn >= bound {

@@ -39,7 +39,7 @@ enum Decoration {
 
 const DECORATIONS: [Decoration; 3] = [Decoration::Passing, Decoration::Neighbor, Decoration::Held];
 
-pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let start = home_step(*generator.choice(&STARTING_DEGREES));
     let starts = [start, start, start + LIFT, start];
     let mut lines: [Vec<TuneNote>; LINES] =

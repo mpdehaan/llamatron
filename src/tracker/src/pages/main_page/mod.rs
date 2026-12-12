@@ -237,7 +237,7 @@ fn next_position(
     Some((row as usize, column as usize))
 }
 
-pub struct MainPage {
+pub(crate) struct MainPage {
     chosen: &'static Binding,
     position: Option<(usize, usize)>,
 }
@@ -249,7 +249,7 @@ impl Default for MainPage {
 }
 
 impl MainPage {
-    pub fn new() -> MainPage {
+    pub(crate) fn new() -> MainPage {
         MainPage { chosen: &Keys::ARRANGE, position: None }
     }
 

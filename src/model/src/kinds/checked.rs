@@ -40,7 +40,7 @@ impl<V> CheckedKind<V> {
     }
 
     /// The kind, a typed text of it taking at most so many characters, such as a clip's name.
-    pub const fn at_most(self, longest: usize) -> CheckedKind<V> {
+    pub(crate) const fn at_most(self, longest: usize) -> CheckedKind<V> {
         CheckedKind { longest: Some(longest), ..self }
     }
 }
@@ -102,12 +102,12 @@ pub struct CheckedDataKind {
 }
 
 impl CheckedDataKind {
-    pub const fn by(check: Check) -> CheckedDataKind {
+    pub(crate) const fn by(check: Check) -> CheckedDataKind {
         CheckedDataKind { check, arguments: &[] }
     }
 
     /// Data held to a check that takes the values given, such as a progression's row of the values each chord may name.
-    pub const fn among(check: Check, arguments: &'static [Plain]) -> CheckedDataKind {
+    pub(crate) const fn among(check: Check, arguments: &'static [Plain]) -> CheckedDataKind {
         CheckedDataKind { check, arguments }
     }
 }
@@ -153,7 +153,7 @@ impl ValueKind for CheckedDataKind {
 
 /// The settings with a checked setting left out where a name it holds is none the set it is read in has, for a check
 /// that looks a name up there, such as a scene's scale.
-pub fn leave_out_unnamed<V>(
+pub(crate) fn leave_out_unnamed<V>(
     settings: &mut Settings,
     key: &SettingDeclaration<CheckedKind<V>>,
     set: &dyn KnownNames,
@@ -169,7 +169,7 @@ pub fn leave_out_unnamed<V>(
 
 /// The settings with a name taken out of a checked list of names, the list left out where none is left, such as a
 /// generator taken out of a scene's chains.
-pub fn leave_out_listed(
+pub(crate) fn leave_out_listed(
     settings: &mut Settings,
     key: &SettingDeclaration<CheckedKind<Vec<String>>>,
     name: &str,

@@ -21,7 +21,7 @@ use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHAR
 use crate::ValueError;
 
 /// A number as Python's repr writes it, for a message.
-pub fn number_value(number: &Number) -> TemplateValue {
+pub(crate) fn number_value(number: &Number) -> TemplateValue {
     match number {
         Number::Whole(whole) => TemplateValue::Whole(*whole as i64),
         Number::Float(float) => TemplateValue::Float(*float),
@@ -36,7 +36,7 @@ pub fn number_value(number: &Number) -> TemplateValue {
 }
 
 /// Check that a length is a finite number of whole notes above zero.
-pub fn checked_length(length: Number) -> Result<Number, ValueError> {
+pub(crate) fn checked_length(length: Number) -> Result<Number, ValueError> {
     if length.is_finite() && length > Number::Whole(0) {
         return Ok(length);
     }
@@ -51,18 +51,6 @@ pub fn semitones_above_c(name: &str) -> Option<i64> {
 /// The static spelling a name is, so that a note holds no text of its own.
 fn known_name(name: &str) -> Option<&'static str> {
     SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(known, _)| *known)
-}
-
-/// A silence of a length.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Rest {
-    length: Number,
-}
-
-impl Rest {
-    pub fn new(length: Number) -> Result<Rest, ValueError> {
-        Ok(Rest { length: checked_length(length)? })
-    }
 }
 
 /// A spelled pitch with a length, a velocity and a glide.
@@ -159,10 +147,6 @@ impl Note {
         self.octave_number
     }
 
-    pub fn length(&self) -> Option<Number> {
-        self.length
-    }
-
     pub fn midi_number(&self) -> i64 {
         self.midi_number
     }
@@ -215,6 +199,5 @@ mod tests {
         assert_eq!(b_sharp.midi_number(), b_sharp_number);
         assert!(Note::new(Spelling { name: "H", octave: middle_octave }, Expression::default())
             .is_err());
-        assert!(Rest::new(Number::Whole(0)).is_err());
     }
 }

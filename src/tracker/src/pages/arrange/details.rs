@@ -33,26 +33,26 @@ use crate::screen::text::{cell_width, cut_name};
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::arrange_grid::TextKind;
 
-pub const DETAIL_WIDTH: usize = 24;
-pub const ADD_CHAIN: &str = "add chain";
+pub(crate) const DETAIL_WIDTH: usize = 24;
+pub(crate) const ADD_CHAIN: &str = "add chain";
 
 /// The item that a line of details opens. `place` is a chain's index among the cell's chains.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Target {
-    pub kind: &'static str,
-    pub name: String,
-    pub place: Option<usize>,
+pub(crate) struct Target {
+    pub(crate) kind: &'static str,
+    pub(crate) name: String,
+    pub(crate) place: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
-pub struct DetailLine {
-    pub text: String,
-    pub kind: TextKind,
-    pub target: Option<Target>,
+pub(crate) struct DetailLine {
+    pub(crate) text: String,
+    pub(crate) kind: TextKind,
+    pub(crate) target: Option<Target>,
 }
 
 impl DetailLine {
-    pub fn color(&self) -> Option<Color> {
+    pub(crate) fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
         if kind == SetSectionWords::CHAINS
             || GENERATOR_REGISTRY.iter().any(|entry| entry.section == kind || entry.name == kind)
@@ -70,21 +70,20 @@ impl DetailLine {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum CellPlace {
+pub(crate) enum CellPlace {
     Track(String),
     Scene(usize),
     Clip(usize, String),
 }
 
-pub struct DetailsLayout {
-    pub track_details: Vec<Vec<DetailLine>>,
-    pub track_widths: Vec<usize>,
-    pub scene_details: Vec<Vec<DetailLine>>,
-    pub clip_details: HashMap<(usize, String), Vec<DetailLine>>,
-    pub clip_names: HashMap<(usize, String), String>,
-    pub scene_extra_lines: Vec<usize>,
-    pub header_extra_lines: usize,
-    pub cell_widths: HashMap<CellPlace, usize>,
+pub(crate) struct DetailsLayout {
+    pub(crate) track_details: Vec<Vec<DetailLine>>,
+    pub(crate) track_widths: Vec<usize>,
+    pub(crate) scene_details: Vec<Vec<DetailLine>>,
+    pub(crate) clip_details: HashMap<(usize, String), Vec<DetailLine>>,
+    pub(crate) scene_extra_lines: Vec<usize>,
+    pub(crate) header_extra_lines: usize,
+    pub(crate) cell_widths: HashMap<CellPlace, usize>,
 }
 
 fn detail(text: String, kind: TextKind, target: Option<Target>) -> DetailLine {
@@ -201,7 +200,7 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
     }
 }
 
-pub fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
+pub(crate) fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(clip.get(&clip::CHAINS));
     lines.extend(scale_lines(song, clip.own(&clip::SCALE)));
     if let Some(pattern) = clip.own(&clip::MORPH_TO) {
@@ -270,7 +269,7 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
             || scene.own(&scene::TEMPO_OUT.end).is_some())
 }
 
-pub fn track_lines(track: &Track) -> Vec<DetailLine> {
+pub(crate) fn track_lines(track: &Track) -> Vec<DetailLine> {
     let mut lines = chain_names_lines(track.get(&track::CHAINS));
     if let Some(other_track) = track.own_instrument().other_track() {
         let shown =
@@ -293,7 +292,7 @@ pub fn track_lines(track: &Track) -> Vec<DetailLine> {
 }
 
 /// Adds a line that says "stock" if there is nothing but the line that adds a chain.
-pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
+pub(crate) fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     if lines.iter().all(|line| line.target.as_ref().is_some_and(|target| target.kind == ADD_CHAIN))
     {
         let mut stocked = vec![detail(marks::MSG_DETAILS_STOCK.to_string(), TextKind::Stock, None)];
@@ -303,7 +302,7 @@ pub fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     lines
 }
 
-pub fn detailed_clip_text(clip: &ClipSlot) -> String {
+pub(crate) fn detailed_clip_text(clip: &ClipSlot) -> String {
     let mut shown = Vec::new();
     if clip.get(&clip::LOOP) {
         shown.push(marks::MSG_LOOP_MARK.to_string());
@@ -324,14 +323,14 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     )
 }
 
-pub struct CellPadding {
-    pub min_width: usize,
-    pub name_padding: usize,
-    pub detail_padding: usize,
-    pub track_name_padding: usize,
+pub(crate) struct CellPadding {
+    pub(crate) min_width: usize,
+    pub(crate) name_padding: usize,
+    pub(crate) detail_padding: usize,
+    pub(crate) track_name_padding: usize,
 }
 
-pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
+pub(crate) fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
     let setlist = app.document.setlist();
     let song = app.document.song();
     let names: Vec<String> = song.shown_tracks().iter().map(|(name, _)| name.clone()).collect();
@@ -353,7 +352,6 @@ pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
     let mut widths: Vec<usize> =
         names.iter().map(|name| cells[&CellPlace::Track(name.clone())]).collect();
     let mut clip_details = HashMap::new();
-    let mut clip_names = HashMap::new();
     let mut extra = Vec::new();
     for (index, scene) in song.scenes().iter().enumerate() {
         let mut tallest = in_scenes[index].len();
@@ -371,7 +369,6 @@ pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
             cells.insert(CellPlace::Clip(index, name.clone()), width);
             widths[place] = widths[place].max(width);
             clip_details.insert((index, name.clone()), lines);
-            clip_names.insert((index, name.clone()), shown);
         }
         extra.push(tallest);
     }
@@ -381,7 +378,6 @@ pub fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
         track_widths: widths,
         scene_details: in_scenes,
         clip_details,
-        clip_names,
         scene_extra_lines: extra,
         header_extra_lines: header,
         cell_widths: cells,

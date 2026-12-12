@@ -18,7 +18,7 @@ pub(super) fn play_from_scene(app: &mut App, index: usize) {
 }
 
 /// `play` returns whether the playback waits for the next bar.
-pub fn play_through(
+pub(crate) fn play_through(
     app: &mut App,
     what: &str,
     message: &str,

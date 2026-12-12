@@ -9,17 +9,17 @@
 //! pixels (`picture.rs`), two columns wide and one row tall; a few draw their own characters. Every mode keeps its picture
 //! under a limiter (`color.rs`), so that nothing ever strobes or flashes.
 
-pub mod area;
-pub mod color;
-pub mod cycle;
-pub mod fields;
-pub mod lava_lamp;
-pub mod piano_roll;
-pub mod picture;
-pub mod plasma;
-pub mod showing;
-pub mod spectrum;
-pub mod warp;
+pub(crate) mod area;
+pub(crate) mod color;
+pub(crate) mod cycle;
+pub(crate) mod fields;
+pub(crate) mod lava_lamp;
+pub(crate) mod piano_roll;
+pub(crate) mod picture;
+pub(crate) mod plasma;
+pub(crate) mod showing;
+pub(crate) mod spectrum;
+pub(crate) mod warp;
 
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units;
@@ -32,46 +32,46 @@ use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 /// A value squared, as the modes' distances are reckoned.
-pub fn squared(value: f64) -> f64 {
+pub(crate) fn squared(value: f64) -> f64 {
     value * value
 }
 
 /// Halves, by which the modes, the piano roll and the theme's balance find the middle of a span, in the decimal numbers
 /// the drawing reckons in; and a half, the middle of a span from 0 to 1.
-pub const HALVES: f64 = units::HALVES as f64;
-pub const HALF: f64 = 1.0 / HALVES;
+pub(crate) const HALVES: f64 = units::HALVES as f64;
+pub(crate) const HALF: f64 = 1.0 / HALVES;
 
 /// A song plays at 120 quarter notes a minute when nothing says otherwise, which is what motion is scaled against.
-pub const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
+pub(crate) const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
 /// The longest a frame is taken to have lasted, in seconds, however late it comes, so that nothing jumps after a pause.
 const LONGEST_FRAME_SECONDS: f64 = 0.2;
 /// A note at full velocity.
-pub const MAX_VELOCITY: f64 = llamatron_midi::MAX_VELOCITY as f64;
+pub(crate) const MAX_VELOCITY: f64 = llamatron_midi::MAX_VELOCITY as f64;
 
 /// A note heard this frame: its track's place in the song's order, its MIDI number, its velocity, whether it started this
 /// frame, and whether its track is a drum's.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FrameNote {
-    pub track: usize,
-    pub pitch: i64,
-    pub velocity: i64,
-    pub started: bool,
-    pub drum: bool,
+pub(crate) struct FrameNote {
+    pub(crate) track: usize,
+    pub(crate) pitch: i64,
+    pub(crate) velocity: i64,
+    pub(crate) started: bool,
+    pub(crate) drum: bool,
 }
 
 /// What a frame hears: its notes, the seconds a beat lasts now, how many beats the song has played, and the song's track
 /// names by the places the notes give.
 #[derive(Clone, Debug, PartialEq)]
-pub struct FrameInput {
-    pub notes: Vec<FrameNote>,
-    pub seconds_per_beat: f64,
-    pub beats: f64,
-    pub names: Vec<String>,
+pub(crate) struct FrameInput {
+    pub(crate) notes: Vec<FrameNote>,
+    pub(crate) seconds_per_beat: f64,
+    pub(crate) beats: f64,
+    pub(crate) names: Vec<String>,
 }
 
 impl FrameInput {
     /// What a frame hears when nothing plays: no notes, at the reference tempo, on no beat.
-    pub fn silence() -> FrameInput {
+    pub(crate) fn silence() -> FrameInput {
         FrameInput {
             notes: Vec::new(),
             seconds_per_beat: REFERENCE_SECONDS_PER_BEAT,
@@ -81,21 +81,21 @@ impl FrameInput {
     }
 
     /// How much faster than 120 quarter notes a minute the song goes, which scales a mode's motion.
-    pub fn tempo_factor(&self) -> f64 {
+    pub(crate) fn tempo_factor(&self) -> f64 {
         REFERENCE_SECONDS_PER_BEAT / self.seconds_per_beat
     }
 }
 
 /// The seconds from one frame to the next, as a mode's motion counts them.
 #[derive(Default)]
-pub struct FrameClock {
+pub(crate) struct FrameClock {
     last: Option<f64>,
 }
 
 impl FrameClock {
     /// The seconds since the frame before this one, none for the first and never more than LONGEST_FRAME_SECONDS, taking
     /// now as the last frame's moment: a frame that comes late moves the picture on as one long frame would and no further.
-    pub fn seconds_since_last_frame(&mut self, now: f64) -> f64 {
+    pub(crate) fn seconds_since_last_frame(&mut self, now: f64) -> f64 {
         let seconds = self.last.map_or(0.0, |last| (now - last).clamp(0.0, LONGEST_FRAME_SECONDS));
         self.last = Some(now);
         seconds
@@ -103,7 +103,7 @@ impl FrameClock {
 }
 
 /// One mode of the visualizer.
-pub trait VisualizerDrawing {
+pub(crate) trait VisualizerDrawing {
     /// The mode's name in a set file and on the command line, such as `lava_lamp`.
     fn option(&self) -> &'static str;
 
@@ -130,7 +130,7 @@ pub fn ported_modes() -> Vec<&'static str> {
 
 /// A new mode by its name in a set file, hidden naming the modes the set leaves out, which only the mode of modes heeds;
 /// None for a name no mode has, or one not built yet.
-pub fn made(option: &str, hidden: &[String]) -> Option<Box<dyn VisualizerDrawing>> {
+pub(crate) fn made(option: &str, hidden: &[String]) -> Option<Box<dyn VisualizerDrawing>> {
     let mode: Box<dyn VisualizerDrawing> = match option {
         lava_lamp::OPTION => Box::new(picture::SizedPainter::new(lava_lamp::LavaLamp::new())),
         spectrum::OPTION => Box::new(spectrum::Spectrum::new()),

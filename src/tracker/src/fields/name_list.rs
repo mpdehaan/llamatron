@@ -19,15 +19,15 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::{say_carried, MoveMode};
 use crate::prelude::*;
 
-pub struct NameList<T: SettingsTarget> {
-    pub setting: T::SettingId,
-    pub label: &'static str,
-    pub add: fn(&mut App, &T),
-    pub open: fn(&mut App, &T, usize),
-    pub remove: fn(&mut App, &T, usize),
+pub(crate) struct NameList<T: SettingsTarget> {
+    pub(crate) setting: T::SettingId,
+    pub(crate) label: &'static str,
+    pub(crate) add: fn(&mut App, &T),
+    pub(crate) open: fn(&mut App, &T, usize),
+    pub(crate) remove: fn(&mut App, &T, usize),
 }
 
-pub fn listed_names<T: SettingsTarget>(
+pub(crate) fn listed_names<T: SettingsTarget>(
     app: &App,
     target: &T,
     setting: T::SettingId,
@@ -37,7 +37,7 @@ pub fn listed_names<T: SettingsTarget>(
     names.iter().map(Data::as_written).collect()
 }
 
-pub fn write_names<T: SettingsTarget>(
+pub(crate) fn write_names<T: SettingsTarget>(
     app: &mut App,
     target: &T,
     setting: T::SettingId,
@@ -81,12 +81,12 @@ pub(crate) fn rows<T: SettingsTarget>(
     rows
 }
 
-pub fn list_index(row: Option<&Field>) -> Option<usize> {
+pub(crate) fn list_index(row: Option<&Field>) -> Option<usize> {
     row?.list_index()
 }
 
 #[derive(Default)]
-pub struct MoveModeState {
+pub(crate) struct MoveModeState {
     mode: MoveMode,
     index: usize,
     cursor_step: Option<StepWay>,
@@ -102,19 +102,19 @@ impl MoveModeState {
     }
 }
 
-pub fn is_moving<P: SettingsPage>(page: &P, _app: &App, _row: Option<&Field>) -> bool {
+pub(crate) fn is_moving<P: SettingsPage>(page: &P, _app: &App, _row: Option<&Field>) -> bool {
     page.moving().is_some_and(MoveModeState::is_carrying)
 }
 
-pub fn not_moving<P: SettingsPage>(page: &P, app: &App, row: Option<&Field>) -> bool {
+pub(crate) fn not_moving<P: SettingsPage>(page: &P, app: &App, row: Option<&Field>) -> bool {
     !is_moving(page, app, row)
 }
 
-pub fn on_listed_name<P: SettingsPage>(page: &P, app: &App, row: Option<&Field>) -> bool {
+pub(crate) fn on_listed_name<P: SettingsPage>(page: &P, app: &App, row: Option<&Field>) -> bool {
     not_moving(page, app, row) && list_index(row).is_some()
 }
 
-pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<'_>) {
+pub(crate) fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<'_>) {
     let (Some(index), Some(row)) = (list_index(press.row), press.row) else {
         return;
     };
@@ -125,7 +125,7 @@ pub fn pick_up<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPres
     moving.mode.pick_up(app, row.value());
 }
 
-pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<'_>) {
+pub(crate) fn carry<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<'_>) {
     let target = page.target();
     let Some(list) = page.layout(app).list else {
         return;
@@ -148,7 +148,7 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<
     say_carried(app, &names[to]);
 }
 
-pub fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &FormKeyPress<'_>) {
+pub(crate) fn put_down<P: SettingsPage>(page: &mut P, _app: &mut App, _pressed: &FormKeyPress<'_>) {
     if let Some(moving) = page.moving_mut() {
         moving.mode.put_down();
     }

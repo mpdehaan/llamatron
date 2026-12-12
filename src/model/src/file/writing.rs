@@ -104,7 +104,7 @@ fn reads_back_as_itself(text: &str) -> bool {
 }
 
 /// A value as YAML that is safe inside brackets and braces.
-pub fn text(value: &Data) -> String {
+pub(crate) fn text(value: &Data) -> String {
     match value {
         Data::Null => NULL.into(),
         Data::Bool(flag) => if *flag { yaml_words::TRUE } else { yaml_words::FALSE }.into(),

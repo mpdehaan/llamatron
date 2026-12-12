@@ -15,12 +15,12 @@ use crate::{declared, MatrixOffers, Part};
 const STARTING_RESPONSE: i64 = 30;
 const STARTING_DRIVE: i64 = 25;
 
-pub static RESPONSE: SettingDeclaration<WholeKind> =
+pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
     declared::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
     declared::percent(spec::DRIVE, text::MSG_DRIVE, STARTING_DRIVE);
 
-pub static TRANSISTOR: Part = Part {
+pub(crate) static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,
     shown_name: text::MSG_TRANSISTOR_NAME,
     offers: MatrixOffers::NOTHING,

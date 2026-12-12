@@ -101,7 +101,7 @@ pub static RUSH_STEPS: SettingDeclaration<CheckedDataKind> =
     steps_of(generators::RUSH_STEPS, timing::MSG_RUSH_STEPS_LABEL);
 pub static RUSH_STEP: SettingDeclaration<CheckedKind<String>> =
     step_of(generators::RUSH_STEP, timing::MSG_RUSH_STEP_LABEL);
-pub static RUSH_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static RUSH_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::RUSH_AMOUNT,
     timing::MSG_RUSH_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
@@ -111,7 +111,7 @@ pub static DRAG_STEPS: SettingDeclaration<CheckedDataKind> =
     steps_of(generators::DRAG_STEPS, timing::MSG_DRAG_STEPS_LABEL);
 pub static DRAG_STEP: SettingDeclaration<CheckedKind<String>> =
     step_of(generators::DRAG_STEP, timing::MSG_DRAG_STEP_LABEL);
-pub static DRAG_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static DRAG_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::DRAG_AMOUNT,
     timing::MSG_DRAG_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
@@ -121,7 +121,7 @@ pub static SHORTEN_STEPS: SettingDeclaration<CheckedDataKind> =
     steps_of(generators::SHORTEN_STEPS, timing::MSG_SHORTEN_STEPS_LABEL);
 pub static SHORTEN_STEP: SettingDeclaration<CheckedKind<String>> =
     step_of(generators::SHORTEN_STEP, timing::MSG_SHORTEN_STEP_LABEL);
-pub static SHORTEN_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
+pub(crate) static SHORTEN_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::SHORTEN_AMOUNT,
     timing::MSG_SHORTEN_AMOUNT_LABEL,
     (MIN_SHORTEN, MAX_SHORTEN),
@@ -132,7 +132,7 @@ pub static GLIDE_STEPS: SettingDeclaration<CheckedDataKind> =
 pub static GLIDE_STEP: SettingDeclaration<CheckedKind<String>> =
     step_of(generators::GLIDE_STEP, timing::MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
-pub static GLIDE_AMOUNT: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::new(
+pub(crate) static GLIDE_AMOUNT: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::new(
     generators::GLIDE_AMOUNT,
     timing::MSG_GLIDE_AMOUNT_LABEL,
     CheckedKind::by(Check::Glide),
@@ -189,7 +189,7 @@ fn glide_choices(_: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
 
 /// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart, then each
 /// part under its heading, its step and amount above its row.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let parts = [
         (
             timing::MSG_RUSH_HEADING,

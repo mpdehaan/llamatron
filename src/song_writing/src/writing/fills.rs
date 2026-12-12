@@ -50,7 +50,7 @@ const PICKUP_STRENGTH: [i64; 2] = [100, 118];
 
 /// How long a fill lasts, or the stop, a fill of silence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FillSize {
+pub(crate) enum FillSize {
     OneBeat,
     TwoBeats,
     OneBar,
@@ -74,7 +74,7 @@ impl FillSize {
 
 /// Whether the music grows louder across a join.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LoudnessChange {
+pub(crate) enum LoudnessChange {
     Rising,
     Level,
     Falling,
@@ -82,7 +82,7 @@ pub enum LoudnessChange {
 
 /// Whether the section after a join is the song's last chorus, the biggest arrival.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LastChorusLeadIn {
+pub(crate) enum LastChorusLeadIn {
     LastChorus,
     Other,
 }
@@ -121,7 +121,7 @@ impl ClosedSet for SectionEntry {
 
 impl SectionEntry {
     /// The entry a join's fill makes: straight in where it asks for none.
-    pub fn of_fill(size: Option<FillSize>) -> SectionEntry {
+    pub(crate) fn of_fill(size: Option<FillSize>) -> SectionEntry {
         match size {
             None => SectionEntry::StraightIn,
             Some(FillSize::OneBeat) => SectionEntry::OneBeatFill,
@@ -132,7 +132,7 @@ impl SectionEntry {
     }
 
     /// The fill the section before plays into it; none for straight in or a build.
-    pub fn fill_size(self) -> Option<FillSize> {
+    pub(crate) fn fill_size(self) -> Option<FillSize> {
         match self {
             SectionEntry::StraightIn | SectionEntry::Build => None,
             SectionEntry::OneBeatFill => Some(FillSize::OneBeat),
@@ -145,7 +145,7 @@ impl SectionEntry {
 
 /// Whether a song's choruses are twelve-bar choruses, which turn around into each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChorusForm {
+pub(crate) enum ChorusForm {
     TwelveBar,
     Other,
 }
@@ -153,17 +153,17 @@ pub enum ChorusForm {
 /// A join between two sections: the part that ends, the part that follows, how the loudness moves, whether the
 /// last chorus follows, and whether the choruses are twelve-bar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SectionJoin {
-    pub from: SectionKind,
-    pub to: SectionKind,
-    pub loudness: LoudnessChange,
-    pub arrival: LastChorusLeadIn,
-    pub choruses: ChorusForm,
+pub(crate) struct SectionJoin {
+    pub(crate) from: SectionKind,
+    pub(crate) to: SectionKind,
+    pub(crate) loudness: LoudnessChange,
+    pub(crate) arrival: LastChorusLeadIn,
+    pub(crate) choruses: ChorusForm,
 }
 
 impl SectionJoin {
     /// The fill the join asks for, or none.
-    pub fn fill_size(self) -> Option<FillSize> {
+    pub(crate) fn fill_size(self) -> Option<FillSize> {
         if self.to == SectionKind::Ending {
             return Some(FillSize::OneBar);
         }
@@ -189,7 +189,7 @@ impl SectionJoin {
 impl SectionJoin {
     /// Whether the join turns one twelve-bar chorus around into the next, as the blues drummer does on bar 12 (the
     /// drumming styles), whatever the loudness.
-    pub fn is_a_turnaround(self) -> bool {
+    pub(crate) fn is_a_turnaround(self) -> bool {
         self.choruses == ChorusForm::TwelveBar
             && self.from == SectionKind::Chorus
             && self.to == SectionKind::Chorus
@@ -223,7 +223,7 @@ fn into_the_last_chorus_from(from: SectionKind) -> FillSize {
 /// A fill the drums play into the next section: two that take turns, and the pre-chorus's own, the snare and the floor
 /// tom struck together on every eighth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Fill {
+pub(crate) enum Fill {
     SnareIntoToms,
     DownTheToms,
     SnareWithFloorTom,
@@ -239,13 +239,18 @@ const FILLS: [Fill; 2] = [Fill::SnareIntoToms, Fill::DownTheToms];
 
 impl Fill {
     /// The fill at the end of a section, by the section's place in the song: the two take turns.
-    pub fn at(place: usize) -> Fill {
+    pub(crate) fn at(place: usize) -> Fill {
         FILLS[place % FILLS.len()]
     }
 
     /// The fill that ends a section of a part, by the drummer's style: funk's snare alone; a ballad's beat of silence
     /// in place of every other beat's fill; the pre-chorus's own; else the two taking turns by the scene's place.
-    pub fn ending(part: SectionKind, scene: usize, style: FillStyle, size: FillSize) -> Fill {
+    pub(crate) fn ending(
+        part: SectionKind,
+        scene: usize,
+        style: FillStyle,
+        size: FillSize,
+    ) -> Fill {
         if style == FillStyle::OneBeatOfSnare {
             return Fill::SnareAlone;
         }
@@ -285,16 +290,20 @@ impl Fill {
 
 /// A fill as played: which of the two, and how long.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct PlayedFill {
-    pub fill: Fill,
-    pub size: FillSize,
-    pub grid: RhythmGrid,
-    pub style: FillStyle,
+pub(crate) struct PlayedFill {
+    pub(crate) fill: Fill,
+    pub(crate) size: FillSize,
+    pub(crate) grid: RhythmGrid,
+    pub(crate) style: FillStyle,
 }
 
 /// The bar a drum track plays to end a section in a fill: its groove until the fill, then its own strokes of the
 /// fill; for the crash, only the stop's, the crash otherwise waiting for the next section's first beat.
-pub fn fill_bar(track: DrumTrack, groove: &StepFigure, played: PlayedFill) -> Option<StepFigure> {
+pub(crate) fn fill_bar(
+    track: DrumTrack,
+    groove: &StepFigure,
+    played: PlayedFill,
+) -> Option<StepFigure> {
     let grid = played.grid;
     if played.size == FillSize::Stop {
         return Some(StepFigure::of_steps(grid, |place| stop_stroke(track, place, grid)));
@@ -378,7 +387,7 @@ impl PlayedFill {
 
 impl FillStyle {
     /// How long a drummer of this style fills where a join asks for a fill: funk a beat at most, its stop kept.
-    pub fn sized(self, size: FillSize) -> FillSize {
+    pub(crate) fn sized(self, size: FillSize) -> FillSize {
         let barely = self == FillStyle::OneBeatOfSnare && size != FillSize::Stop;
         if barely {
             FillSize::OneBeat

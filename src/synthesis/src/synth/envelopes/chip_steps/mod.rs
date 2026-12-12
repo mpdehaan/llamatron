@@ -14,8 +14,8 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::marks;
 use llamatron_strings::text::fill;
 
-pub use self::settings::{ChipStepDirection, ChipStepsEnvelope};
-pub use self::sound::*;
+pub(crate) use self::settings::{ChipStepDirection, ChipStepsEnvelope};
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
@@ -24,21 +24,21 @@ use crate::{declared, MatrixOffers, Part};
 const LOUDEST_LEVEL: i64 = 15;
 const SLOWEST_PACE: i64 = 7;
 
-pub static START_LEVEL: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static START_LEVEL: SettingDeclaration<WholeKind> = declared::bounded(
     spec::START_LEVEL,
     text::MSG_START_LEVEL,
     (0, LOUDEST_LEVEL),
     marks::MSG_LEVEL_SHOWN,
 )
 .defaulting_to(LOUDEST_LEVEL);
-pub static LEVEL_PACE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+pub(crate) static LEVEL_PACE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     spec::LEVEL_PACE,
     text::MSG_LEVEL_PACE,
     WholeKind::between(0, SLOWEST_PACE),
 )
 .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
 .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
-pub static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
+pub(crate) static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
     SettingDeclaration::new(
         spec::LEVEL_DIRECTION,
         text::MSG_LEVEL_DIRECTION,
@@ -46,7 +46,7 @@ pub static LEVEL_DIRECTION: SettingDeclaration<ChoiceKind<ChipStepDirection>> =
     )
     .defaulting_to(ChipStepDirection::Down);
 
-pub static CHIP_STEPS: Part = Part {
+pub(crate) static CHIP_STEPS: Part = Part {
     name: spec::CHIP_STEPS,
     shown_name: text::MSG_CHIP_STEPS_NAME,
     offers: MatrixOffers::NOTHING,

@@ -17,7 +17,7 @@ use crate::prelude::*;
 /// How many empty slots a draw that holds none shows.
 const DEFAULT_SLOT_COUNT: usize = 8;
 
-pub static SETTINGS: &[SettingSpec<DrawRef>] =
+pub(crate) static SETTINGS: &[SettingSpec<DrawRef>] =
     &[SettingSpec { build_with: Some(slot_count_field), ..SettingSpec::hints(SLOTS.id()) }];
 
 /// A draw's slots, or the starting count of empty slots where it holds none.

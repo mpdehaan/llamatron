@@ -13,7 +13,7 @@ use super::{constants, text, HIGH_FREQ, HIGH_SLOPE, LOW_FREQ, LOW_SLOPE};
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct CutFilterEffect {
+pub(crate) struct CutFilterEffect {
     settings: Settings,
 }
 

@@ -34,7 +34,7 @@ struct SideFilters {
     elliptic: Elliptic,
 }
 
-pub struct Reverb1 {
+pub(crate) struct Reverb1 {
     resampler: Resampler,
     machine: Reverb1Mode,
     input: [SideFilters; HALVES],
@@ -74,7 +74,7 @@ fn program_of(name: &str) -> Option<&'static Reverb1Structure> {
 
 impl Reverb1 {
     /// Reverb 1 from its object, at a sample rate.
-    pub fn compiled(effect: &Reverb1Effect, rate: f64) -> Reverb1 {
+    pub(crate) fn compiled(effect: &Reverb1Effect, rate: f64) -> Reverb1 {
         let settings = Reverb1Values::of(effect);
         let program = program_of(effect.get(&PROGRAM));
         let heard = program.map_or(CHORUS_HEARD, |program| {
@@ -100,11 +100,11 @@ impl Reverb1 {
         }
     }
 
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         (self.tail_seconds * self.rate) as usize
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.resampler.reset();
         for filters in self.input.iter_mut().chain(self.output.iter_mut()) {
             filters.reset();
@@ -116,7 +116,7 @@ impl Reverb1 {
     }
 
     #[inline]
-    pub fn process(&mut self, input: StereoPair) -> StereoPair {
+    pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
         let [left, right] = &mut self.input;
         let filtered =
             StereoPair { left: left.process(input.left), right: right.process(input.right) };

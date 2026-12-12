@@ -13,11 +13,11 @@ use crate::main_idea::shape::nearest_tone;
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The bars of a line, the lines of a chorus, and a line's ticks.
-pub const LINE_BARS: usize = 2;
+pub(crate) const LINE_BARS: usize = 2;
 pub const LINES: usize = 4;
 pub const LINE_TICKS: usize = LINE_BARS * TICKS_IN_A_BAR;
 /// The octave the tune's home note sits in: the singer's middle.
-pub const TUNE_OCTAVE: i64 = 4;
+pub(crate) const TUNE_OCTAVE: i64 = 4;
 /// The ticks of the half bar whose start is a strong beat.
 pub const STRONG_BEAT_TICKS: usize = eighths(4);
 /// The degrees a closed line ends on, those a half-closed one may (at rest, not home), and those an open one may.
@@ -28,7 +28,7 @@ const OPEN: [i64; 2] = [2, 5];
 const ENDING_REACH: i64 = 3;
 
 /// The tones in the key of the chord under a time, in ticks from the chorus's start.
-pub fn tones_at(chords: &[Numeral], tick: usize) -> Vec<i64> {
+pub(crate) fn tones_at(chords: &[Numeral], tick: usize) -> Vec<i64> {
     chords
         .get(tick / TICKS_IN_A_BAR)
         .or(chords.last())
@@ -37,23 +37,23 @@ pub fn tones_at(chords: &[Numeral], tick: usize) -> Vec<i64> {
 }
 
 /// The chords under a line, a bar each, from a chorus's chords.
-pub fn line_chords(chords: &[Numeral], place: usize) -> &[Numeral] {
+pub(crate) fn line_chords(chords: &[Numeral], place: usize) -> &[Numeral] {
     let first = (place * LINE_BARS).min(chords.len());
     &chords[first..(first + LINE_BARS).min(chords.len())]
 }
 
 /// The step of a degree in the tune's octave.
-pub fn home_step(degree: i64) -> i64 {
+pub(crate) fn home_step(degree: i64) -> i64 {
     step_of(degree, TUNE_OCTAVE)
 }
 
 /// Whether a time, in ticks, falls on beat 1 or 3.
-pub fn is_strong(tick: usize) -> bool {
+pub(crate) fn is_strong(tick: usize) -> bool {
     tick.is_multiple_of(STRONG_BEAT_TICKS)
 }
 
 /// Notes moved later by some ticks and up or down by some scale steps.
-pub fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneNote> {
+pub(crate) fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneNote> {
     notes
         .iter()
         .map(|note| TuneNote {
@@ -65,7 +65,7 @@ pub fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneNote> {
 }
 
 /// The notes on beats 1 and 3 moved to the nearest tone of the chord under them.
-pub fn settle_strong(notes: &mut [TuneNote], chords: &[Numeral]) {
+pub(crate) fn settle_strong(notes: &mut [TuneNote], chords: &[Numeral]) {
     for note in notes.iter_mut().filter(|note| is_strong(note.start)) {
         note.step = nearest_tone(note.step, &tones_at(chords, note.start));
     }
@@ -84,7 +84,7 @@ pub enum Ending {
 
 /// The endings of a chorus's lines as a period has them: open, half, open, closed, the first close weaker than the
 /// last (Caplin, *Classical Form*), so that the chorus does not end at its fourth bar.
-pub const PERIOD_ENDINGS: [Ending; LINES] =
+pub(crate) const PERIOD_ENDINGS: [Ending; LINES] =
     [Ending::Open, Ending::Half, Ending::Open, Ending::Closed];
 
 /// Each ending, by the name a person sees on the wizard's Composition tab.
@@ -109,17 +109,17 @@ impl Ending {
 }
 
 /// A line's last note moved to the nearest note of its ending.
-pub fn end(notes: &mut [TuneNote], ending: Ending) {
+pub(crate) fn end(notes: &mut [TuneNote], ending: Ending) {
     end_on(notes, ending.degrees());
 }
 
 /// A line's last note moved to the nearest home note, so that the line closes.
-pub fn close(notes: &mut [TuneNote]) {
+pub(crate) fn close(notes: &mut [TuneNote]) {
     end_on(notes, &CLOSED);
 }
 
 /// A line's last note moved to the nearest second or fifth, so that the line asks to go on.
-pub fn open(notes: &mut [TuneNote]) {
+pub(crate) fn open(notes: &mut [TuneNote]) {
     end_on(notes, &OPEN);
 }
 
@@ -134,7 +134,7 @@ fn end_on(notes: &mut [TuneNote], degrees: &[i64]) {
 }
 
 /// Four lines laid end to end, each fitted inside its line and moved to its place in the chorus.
-pub fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
+pub(crate) fn chorus_of(lines: &[Vec<TuneNote>; LINES]) -> Vec<TuneNote> {
     lines
         .iter()
         .enumerate()

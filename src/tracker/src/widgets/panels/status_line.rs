@@ -10,13 +10,13 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
-pub struct StatusLine<'a> {
-    pub message: &'a str,
-    pub is_refusal: bool,
+pub(crate) struct StatusLine<'a> {
+    pub(crate) message: &'a str,
+    pub(crate) is_refusal: bool,
 }
 
 impl StatusLine<'_> {
-    pub fn line(&self, width: usize) -> Text {
+    pub(crate) fn line(&self, width: usize) -> Text {
         let role = if self.is_refusal { TextRole::Refusal } else { TextRole::Remark };
         let fitted = fit(self.message, width.saturating_sub(SPACE.len()));
         Text::styled(&format!("{SPACE}{fitted}"), style_of(role))

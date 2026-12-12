@@ -22,7 +22,7 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, SongRef};
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<SongRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<SongRef>] = &[
     SettingSpec {
         build_with: Some(time_signature_field),
         ..SettingSpec::hints(song::TIME_SIGNATURE.id())

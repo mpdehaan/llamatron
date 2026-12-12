@@ -12,20 +12,20 @@ use crate::widgets::grids::pattern_grid::{
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-pub enum StepGridPart {
+pub(crate) enum StepGridPart {
     Rule(RuledLine),
     StepNumbers,
     Row(RowLines),
 }
 
 /// `first` to `last` are the steps on screen.
-pub struct StepGrid {
-    pub parts: Vec<StepGridPart>,
-    pub first: usize,
-    pub last: usize,
-    pub beats: Vec<usize>,
-    pub sounding: Option<usize>,
-    pub widths: PatternGridWidths,
+pub(crate) struct StepGrid {
+    pub(crate) parts: Vec<StepGridPart>,
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+    pub(crate) beats: Vec<usize>,
+    pub(crate) sounding: Option<usize>,
+    pub(crate) widths: PatternGridWidths,
 }
 
 impl StepGrid {

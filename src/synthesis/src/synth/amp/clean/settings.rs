@@ -15,13 +15,13 @@ use crate::registry::part_heading;
 use crate::synth::amp::{amp_layout, AmpCircuit, CompiledAmp};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct CleanAmp {
+pub(crate) struct CleanAmp {
     settings: Settings,
 }
 
 impl CleanAmp {
     /// The Amp as the voice, or a mixer holding it open, plays it.
-    pub fn compiled(&self) -> CompiledAmp {
+    pub(crate) fn compiled(&self) -> CompiledAmp {
         CompiledAmp::of(
             AmpCircuit::Clean,
             share(self.get(&RESPONSE)),

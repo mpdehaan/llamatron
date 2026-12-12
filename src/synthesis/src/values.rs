@@ -18,21 +18,16 @@ pub fn number(value: &Data, name: &str, default: f64) -> f64 {
 }
 
 /// A word of a mapping by name, or the default.
-pub fn word<'a>(value: &'a Data, name: &str, default: &'a str) -> &'a str {
+pub(crate) fn word<'a>(value: &'a Data, name: &str, default: &'a str) -> &'a str {
     field(value, name).and_then(Data::as_str).unwrap_or(default)
 }
 
 /// A truth of a mapping by name, which is off where the mapping says nothing.
-pub fn is_on(value: &Data, name: &str) -> bool {
+pub(crate) fn is_on(value: &Data, name: &str) -> bool {
     field(value, name).and_then(Data::as_bool).unwrap_or_default()
 }
 
 /// A list of a mapping by name, or an empty one.
 pub fn list<'a>(value: &'a Data, name: &str) -> &'a [Data] {
     field(value, name).and_then(Data::as_list).unwrap_or(&[])
-}
-
-/// A list of numbers of a mapping by name.
-pub fn numbers(value: &Data, name: &str) -> Vec<f64> {
-    list(value, name).iter().filter_map(Data::as_f64).collect()
 }

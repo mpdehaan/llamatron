@@ -44,13 +44,13 @@ fn stepped_on_grid(from: i64, offset: i64, stride: i64) -> i64 {
     }
 }
 
-pub fn clamp_number(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
+pub(crate) fn clamp_number(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
     let number = lowest.map_or(number, |low| number.max(low));
     highest.map_or(number, |high| number.min(high))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TypedWith {
+pub(crate) enum TypedWith {
     #[default]
     Enter,
     SpaceOrEnter,
@@ -58,28 +58,28 @@ pub enum TypedWith {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct NumberControl {
-    pub number: Option<i64>,
-    pub lowest: Option<i64>,
-    pub highest: Option<i64>,
-    pub start: i64,
-    pub strides: Strides,
-    pub prompt: Option<String>,
-    pub typed_with: TypedWith,
+pub(crate) struct NumberControl {
+    pub(crate) number: Option<i64>,
+    pub(crate) lowest: Option<i64>,
+    pub(crate) highest: Option<i64>,
+    pub(crate) start: i64,
+    pub(crate) strides: Strides,
+    pub(crate) prompt: Option<String>,
+    pub(crate) typed_with: TypedWith,
 }
 
 impl NumberControl {
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         self.number.unwrap_or(self.start).to_string()
     }
 
-    pub fn step(&self, offset: i64) -> Edit {
+    pub(crate) fn step(&self, offset: i64) -> Edit {
         let step = self.number.map_or(1, |number| stride(self.strides, number));
         let from = self.number.unwrap_or(self.start);
         Edit::Number(clamp_number(stepped_on_grid(from, offset, step), self.lowest, self.highest))
     }
 
-    pub fn held_step(&self, offset: i64) -> Edit {
+    pub(crate) fn held_step(&self, offset: i64) -> Edit {
         let is_long = match (self.lowest, self.highest) {
             (Some(lowest), Some(highest)) => highest - lowest >= LONG_RANGE,
             _ => false,
@@ -88,7 +88,7 @@ impl NumberControl {
         self.step(offset * pace)
     }
 
-    pub fn question(&self, title: &str) -> Question {
+    pub(crate) fn question(&self, title: &str) -> Question {
         let title = title.to_string();
         let value = self.number.unwrap_or(self.start).to_string();
         Question::Text { title, value }

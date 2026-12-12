@@ -18,7 +18,7 @@ pub struct ChipSteps {
 
 impl ChipSteps {
     /// The envelope's level at a time into its note.
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let ChipSteps { start_level, pace, up } = *self;
         let mut level = start_level;
         if pace > 0.0 {

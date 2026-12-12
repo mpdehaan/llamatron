@@ -13,7 +13,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, S
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
+use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -48,7 +48,10 @@ impl Track {
     /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
     /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument, its sound
     /// fitted to the track's type.
-    pub fn from_data(data: &Data, names: &dyn KnownNames) -> Result<Track, RefusalWithNearest> {
+    pub(crate) fn from_data(
+        data: &Data,
+        names: &dyn KnownNames,
+    ) -> Result<Track, RefusalWithNearest> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(named(
@@ -76,7 +79,7 @@ impl Track {
 
     /// A new track of a type, with no settings of its own but its type, playing an instrument whose sound is fitted to
     /// the type.
-    pub fn new(kind: TrackType, instrument: Instrument) -> Track {
+    pub(crate) fn new(kind: TrackType, instrument: Instrument) -> Track {
         let mut track = Track { settings: Settings::default(), instrument };
         // Every type is one a track takes.
         let _ = track.set(&TRACK_TYPE, Some(kind));
@@ -85,18 +88,13 @@ impl Track {
     }
 
     /// The settings the file writes, and the instrument last, unless it writes nothing: it is off with nothing else set.
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         let mut pairs = layout().written(&self.settings);
         let instrument = self.instrument.to_data();
         if instrument.as_map().is_some_and(|written| !written.is_empty()) {
             pairs.push((TrackWords::INSTRUMENT, instrument));
         }
         Data::map_of(pairs)
-    }
-
-    /// The row of one of the track's settings, as its page draws it.
-    pub fn row<'a>(id: SettingId) -> Option<SettingRow<Track, TrackContext<'a>>> {
-        layout().row(id)
     }
 
     /// Every one of the track's rows, in the file's order.
@@ -135,7 +133,7 @@ impl Track {
 
     /// Stores one end of the octaves the track's notes may reach; refused, and the track unchanged, where the Lowest
     /// would stand above the Highest.
-    pub fn set_octave(
+    pub(crate) fn set_octave(
         &mut self,
         end: &SettingDeclaration<WholeKind>,
         octave: Option<i64>,

@@ -16,10 +16,10 @@ use crate::form::FormSection;
 pub const LEAST_ENERGY: i64 = 1;
 pub const MOST_ENERGY: i64 = 10;
 /// The Contrast at which an arc is played as written.
-pub const PLAIN_CONTRAST: i64 = 5;
+pub(crate) const PLAIN_CONTRAST: i64 = 5;
 /// The least and the most Contrast a person may give a song.
-pub const LEAST_CONTRAST: i64 = 1;
-pub const MOST_CONTRAST: i64 = 10;
+pub(crate) const LEAST_CONTRAST: i64 = 1;
+pub(crate) const MOST_CONTRAST: i64 = 10;
 /// How far under the peak the valley before it falls, and the first chorus stays.
 const VALLEY_UNDER_PEAK: i64 = 3;
 const FIRST_CHORUS_UNDER_PEAK: i64 = 2;
@@ -30,20 +30,20 @@ const QUIET: i64 = 3;
 const BREAKDOWN: i64 = 2;
 
 /// A subgenre's Energy for each kind of section, and its peak, the last chorus's.
-pub struct SectionEnergy {
-    pub intro: i64,
-    pub verse: i64,
-    pub pre_chorus: i64,
-    pub chorus: i64,
-    pub bridge: i64,
-    pub solo: i64,
-    pub ending: i64,
-    pub peak: i64,
+pub(crate) struct SectionEnergy {
+    pub(crate) intro: i64,
+    pub(crate) verse: i64,
+    pub(crate) pre_chorus: i64,
+    pub(crate) chorus: i64,
+    pub(crate) bridge: i64,
+    pub(crate) solo: i64,
+    pub(crate) ending: i64,
+    pub(crate) peak: i64,
 }
 
 impl SectionEnergy {
     /// The subgenre's Energy for a kind of section.
-    pub fn of(&self, part: SectionKind) -> i64 {
+    pub(crate) fn of(&self, part: SectionKind) -> i64 {
         match part {
             SectionKind::Intro => self.intro,
             SectionKind::Verse => self.verse,
@@ -100,16 +100,16 @@ impl ClosedSet for Arc {
 }
 
 /// What an Energy plan is made from: the form, the subgenre's levels, the arc and the Contrast.
-pub struct EnergyInputs<'p> {
-    pub form: &'p [FormSection],
-    pub levels: &'p SectionEnergy,
-    pub arc: Arc,
-    pub contrast: i64,
+pub(crate) struct EnergyInputs<'p> {
+    pub(crate) form: &'p [FormSection],
+    pub(crate) levels: &'p SectionEnergy,
+    pub(crate) arc: Arc,
+    pub(crate) contrast: i64,
 }
 
 impl EnergyInputs<'_> {
     /// Each section's Energy, in the form's order.
-    pub fn energies(&self) -> Vec<i64> {
+    pub(crate) fn energies(&self) -> Vec<i64> {
         let shaped = match self.arc {
             Arc::RisingInSteps => self.rising_in_steps(),
             Arc::OneLongClimb => self.climb(0, self.form.len()),

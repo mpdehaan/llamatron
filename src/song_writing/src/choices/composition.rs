@@ -69,7 +69,7 @@ pub enum TuneNode {
 }
 
 /// The chain's nodes in the order they are written.
-pub const TUNE_NODES: [TuneNode; 4] =
+pub(crate) const TUNE_NODES: [TuneNode; 4] =
     [TuneNode::MainIdea, TuneNode::Chorus, TuneNode::Verse, TuneNode::PreChorus];
 
 impl TuneNode {
@@ -194,7 +194,7 @@ impl Composition {
     }
 
     /// Which take of a node is written: 0 for the first.
-    pub fn take(&self, node: TuneNode) -> u32 {
+    pub(crate) fn take(&self, node: TuneNode) -> u32 {
         self.takes[node.index()]
     }
 

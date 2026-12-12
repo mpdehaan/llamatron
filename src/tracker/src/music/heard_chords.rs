@@ -49,7 +49,7 @@ pub struct BeatChord {
     pub start: Rational,
     pub name: String,
     pub numeral: String,
-    pub root: i64,
+    pub(crate) root: i64,
 }
 
 /// Times are in whole notes.

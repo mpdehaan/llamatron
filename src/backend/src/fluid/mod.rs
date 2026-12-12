@@ -50,7 +50,7 @@ use crate::constants::wav::STEREO;
 
 /// Why FluidSynth could not be made ready.
 #[derive(Debug, thiserror::Error)]
-pub enum FluidError {
+pub(crate) enum FluidError {
     #[error("the FluidSynth library could not be loaded from {path}: {reason}")]
     Library { path: String, reason: String },
     #[error("the FluidSynth library has no {name}: {reason}")]
@@ -152,7 +152,7 @@ fn text(value: &str) -> CString {
 
 impl Fluid {
     /// Load the library, make a synth at a sample rate and gain, and load a SoundFont into it.
-    pub fn load(
+    pub(crate) fn load(
         library_path: &str,
         soundfont: &str,
         rate: f64,
@@ -190,7 +190,7 @@ impl Fluid {
     }
 
     /// Play one MIDI message, its status byte and two data bytes.
-    pub fn play(&mut self, status: u8, first: u8, second: u8) {
+    pub(crate) fn play(&mut self, status: u8, first: u8, second: u8) {
         let channel = (status & CHANNEL_MASK) as c_int;
         let (first, second) = (first as c_int, second as c_int);
         let calls = &self.calls;
@@ -211,7 +211,7 @@ impl Fluid {
     }
 
     /// Stop every sound at once, on every channel.
-    pub fn silence(&mut self) {
+    pub(crate) fn silence(&mut self) {
         // SAFETY: as in play; -1 is FluidSynth's every channel.
         unsafe {
             (self.calls.all_sounds_off)(self.synth, -1);
@@ -220,7 +220,7 @@ impl Fluid {
 
     /// Add the synth's next samples, from one place in the block to another, to the block's buffers: each MIDI channel
     /// to its own pair, and FluidSynth's reverb and chorus to theirs.
-    pub fn render(&mut self, block: &mut FluidBlock, from: usize, to: usize) {
+    pub(crate) fn render(&mut self, block: &mut FluidBlock, from: usize, to: usize) {
         let to = to.min(block.frames());
         if to <= from {
             return;
@@ -246,7 +246,7 @@ impl Fluid {
 
 /// The buffers one block of FluidSynth fills, made once with the engine so that the audio thread never allocates: a
 /// stereo pair for each MIDI channel, left then right, and a pair for each of its own effects.
-pub struct FluidBlock {
+pub(crate) struct FluidBlock {
     dry: Vec<Vec<f32>>,
     effects: Vec<Vec<f32>>,
     frames: usize,
@@ -254,7 +254,7 @@ pub struct FluidBlock {
 
 impl FluidBlock {
     /// Buffers for blocks of up to a number of frames.
-    pub fn new(most_frames: usize) -> FluidBlock {
+    pub(crate) fn new(most_frames: usize) -> FluidBlock {
         FluidBlock {
             dry: vec![vec![0.0; most_frames]; FLUID_CHANNELS * STEREO],
             effects: vec![vec![0.0; most_frames]; EFFECT_BUFFERS],
@@ -263,25 +263,25 @@ impl FluidBlock {
     }
 
     /// Silence the buffers for a block of a number of frames, which FluidSynth then adds to.
-    pub fn clear(&mut self, frames: usize) {
+    pub(crate) fn clear(&mut self, frames: usize) {
         self.frames = frames.min(self.dry.first().map_or(0, Vec::len));
         for buffer in self.dry.iter_mut().chain(self.effects.iter_mut()) {
             buffer[..self.frames].fill(0.0);
         }
     }
 
-    pub fn frames(&self) -> usize {
+    pub(crate) fn frames(&self) -> usize {
         self.frames
     }
 
     /// One MIDI channel's two sides in the block, counted from 0.
-    pub fn channel(&self, channel: usize) -> (&[f32], &[f32]) {
+    pub(crate) fn channel(&self, channel: usize) -> (&[f32], &[f32]) {
         let left = STEREO * channel;
         (&self.dry[left][..self.frames], &self.dry[left + 1][..self.frames])
     }
 
     /// One MIDI channel's two sides in the block, counted from 0, to shape in place.
-    pub fn channel_mut(&mut self, channel: usize) -> (&mut [f32], &mut [f32]) {
+    pub(crate) fn channel_mut(&mut self, channel: usize) -> (&mut [f32], &mut [f32]) {
         let frames = self.frames;
         let left = STEREO * channel;
         let (before, after) = self.dry.split_at_mut(left + 1);
@@ -289,7 +289,7 @@ impl FluidBlock {
     }
 
     /// Add FluidSynth's reverb and chorus to two channels, which stand outside every mixer.
-    pub fn add_effects(&self, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn add_effects(&self, left: &mut [f32], right: &mut [f32]) {
         for pair in self.effects.chunks(STEREO) {
             let [effect_left, effect_right] = pair else {
                 continue;

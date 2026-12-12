@@ -26,7 +26,7 @@ pub struct AcidGate {
 impl AcidGate {
     /// Start a note from what the instrument's gate remembers, its charge falling away since the last: an accented
     /// note charges it, and returns the accent's extra filter depth and its short decay.
-    pub fn start(
+    pub(crate) fn start(
         &self,
         memory: &mut EnvelopeMemory,
         velocity: f64,
@@ -46,7 +46,7 @@ impl AcidGate {
     }
 
     /// The gate's level at a time into its note.
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let AcidGate { accent, accent_decay, amp_decay, soft_attack, .. } = *self;
         let age = note.age;
         let mut level = if state.accented {

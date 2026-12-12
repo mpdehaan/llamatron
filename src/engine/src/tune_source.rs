@@ -9,12 +9,12 @@ use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::sound::Playable;
 
-pub struct TuneSource {
+pub(crate) struct TuneSource {
     stretches: Vec<(Rational, Rational)>,
 }
 
 impl TuneSource {
-    pub fn of(clip: &Clip) -> Rendered<TuneSource> {
+    pub(crate) fn of(clip: &Clip) -> Rendered<TuneSource> {
         let mut stretches = Vec::new();
         let mut start = Rational::ZERO;
         for sound in clip.resolved_sounds()? {
@@ -26,7 +26,7 @@ impl TuneSource {
     }
 
     /// Whether a note of the clip sounds at a time: one has started at or before it and not stopped.
-    pub fn sounds_at(&self, time: Rational) -> bool {
+    pub(crate) fn sounds_at(&self, time: Rational) -> bool {
         let started = self.stretches.partition_point(|(start, _)| *start <= time);
         started > 0 && time < self.stretches[started - 1].1
     }

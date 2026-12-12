@@ -4,7 +4,7 @@
 //! A song's mixers: four submixers, each the stereo sum of the instruments that play into it, and the master mixer the
 //! submixers feed, each with its Character, its effects and its Volume. Nothing in them is modulated.
 
-pub mod mixer;
+pub(crate) mod mixer;
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
@@ -43,7 +43,7 @@ pub struct MixerSend {
 
 impl Mixers {
     /// The mixers from their spec, a map of the submixers' list and the master's spec; a missing one changes nothing.
-    pub fn compiled(spec: &Data, rate: f64) -> Mixers {
+    pub(crate) fn compiled(spec: &Data, rate: f64) -> Mixers {
         let submixers = list(spec, MIXERS);
         let fluid = list(spec, FLUID_SUBMIXERS);
         let fluid_effects = list(spec, FLUID_EFFECTS);
@@ -58,7 +58,7 @@ impl Mixers {
     }
 
     /// Shape a FluidSynth channel's two sides, counted from 0, through its instrument's effect blocks.
-    pub fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
         if let Some(chain) = self.fluid_effects.get_mut(channel) {
             if chain.has_effects() {
                 chain.apply_stereo(left, right, ChainInput::Stereo);
@@ -68,7 +68,7 @@ impl Mixers {
 
     /// Where a FluidSynth channel, counted from 0, plays: into its submixer, in the middle, since FluidSynth pans its
     /// own channels, at full level.
-    pub fn fluid_placing(&self, channel: usize) -> MixerSend {
+    pub(crate) fn fluid_placing(&self, channel: usize) -> MixerSend {
         MixerSend {
             submixer: self.fluid_submixers.get(channel).copied().unwrap_or(0),
             pan: CENTER,
@@ -77,19 +77,19 @@ impl Mixers {
     }
 
     /// Mixers that change nothing, which a song has until it says otherwise.
-    pub fn plain(rate: f64) -> Mixers {
+    pub(crate) fn plain(rate: f64) -> Mixers {
         Mixers::compiled(&Data::Null, rate)
     }
 
     /// Empty every sum for a chunk of frames.
-    pub fn clear(&mut self, frames: usize) {
+    pub(crate) fn clear(&mut self, frames: usize) {
         for mixer in &mut self.submixers {
             mixer.clear(frames);
         }
     }
 
     /// Add an instrument's two sides into its submixer, at its volume and its pan.
-    pub fn add(&mut self, sides: (&[f32], &[f32]), placing: MixerSend) {
+    pub(crate) fn add(&mut self, sides: (&[f32], &[f32]), placing: MixerSend) {
         let place = placing.submixer.min(SUBMIXERS - 1);
         let (left, right) = balance(placing.pan);
         let volume = placing.volume as f32;
@@ -97,7 +97,7 @@ impl Mixers {
     }
 
     /// Run each submixer and sum them into the master, run it, and leave the chunk in the two channels.
-    pub fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len());
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
         let Mixers { submixers, master, .. } = self;
@@ -118,7 +118,7 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
         }
@@ -128,7 +128,7 @@ impl Mixers {
     }
 
     /// Seed what wanders in each mixer's effects, each mixer by its own place.
-    pub fn seed(&mut self) {
+    pub(crate) fn seed(&mut self) {
         for (place, mixer) in self.every_mut().enumerate() {
             mixer.seed(place as u64);
         }

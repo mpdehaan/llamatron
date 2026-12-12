@@ -34,7 +34,7 @@ const FIFTHS: i128 = 5;
 const START_HEIGHT: i128 = -2;
 const END_HEIGHT: i128 = -4;
 
-pub struct Phrasing {
+pub(crate) struct Phrasing {
     line: Rational,
     bar: Rational,
     breath: Rational,
@@ -43,7 +43,7 @@ pub struct Phrasing {
 }
 
 impl Phrasing {
-    pub fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
+    pub(crate) fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
         let line_bars = i128::from(settings.get(&LINE_BARS));
         let breath = match settings.get(&BREATH) {
             Breath::NoBreath => Rational::ZERO,
@@ -67,7 +67,7 @@ impl Phrasing {
         })
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut parts = parts_of(&clip.resolved_sounds()?);
         let mut lines: Vec<(i128, Vec<usize>)> = Vec::new();
         for (place, part) in parts.iter().enumerate() {

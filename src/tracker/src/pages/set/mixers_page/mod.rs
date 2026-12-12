@@ -26,7 +26,7 @@ use crate::screen::themes::{self, Color};
 const PLAYS_NAMED: usize = 3;
 
 #[derive(Clone)]
-pub struct MixersPage;
+pub(crate) struct MixersPage;
 
 impl MixersPage {
     fn tabs(app: &App) -> Vec<FieldTab> {

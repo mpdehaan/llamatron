@@ -9,7 +9,7 @@ use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
 use crate::prelude::*;
-use crate::screen::drawing::{self, Styles};
+use crate::screen::drawing::Styles;
 use crate::screen::themes::Color;
 use crate::widgets::boxes::Weight;
 use crate::widgets::geometry::{Size, WidgetArea};
@@ -62,7 +62,7 @@ pub struct PageImage {
 }
 
 impl PageImage {
-    pub fn unmapped(lines: Vec<Text>) -> PageImage {
+    pub(crate) fn unmapped(lines: Vec<Text>) -> PageImage {
         PageImage { lines, map: Map::default() }
     }
 }
@@ -99,48 +99,48 @@ pub trait Dialog: Keyed {
     }
 }
 
-pub enum Layer {
+pub(crate) enum Layer {
     Page(Box<dyn Page>),
     Dialog(Box<dyn Dialog>),
 }
 
 impl Layer {
-    pub fn keyed(&self) -> &dyn Keyed {
+    pub(crate) fn keyed(&self) -> &dyn Keyed {
         match self {
             Layer::Page(page) => page.as_ref(),
             Layer::Dialog(dialog) => dialog.as_ref(),
         }
     }
 
-    pub fn keyed_mut(&mut self) -> &mut dyn Keyed {
+    pub(crate) fn keyed_mut(&mut self) -> &mut dyn Keyed {
         match self {
             Layer::Page(page) => page.as_mut(),
             Layer::Dialog(dialog) => dialog.as_mut(),
         }
     }
 
-    pub fn page(&self) -> Option<&dyn Page> {
+    pub(crate) fn page(&self) -> Option<&dyn Page> {
         match self {
             Layer::Page(page) => Some(page.as_ref()),
             Layer::Dialog(_) => None,
         }
     }
 
-    pub fn page_mut(&mut self) -> Option<&mut Box<dyn Page>> {
+    pub(crate) fn page_mut(&mut self) -> Option<&mut Box<dyn Page>> {
         match self {
             Layer::Page(page) => Some(page),
             Layer::Dialog(_) => None,
         }
     }
 
-    pub fn dialog(&self) -> Option<&dyn Dialog> {
+    pub(crate) fn dialog(&self) -> Option<&dyn Dialog> {
         match self {
             Layer::Dialog(dialog) => Some(dialog.as_ref()),
             Layer::Page(_) => None,
         }
     }
 
-    pub fn is_dialog(&self) -> bool {
+    pub(crate) fn is_dialog(&self) -> bool {
         matches!(self, Layer::Dialog(_))
     }
 }
@@ -195,7 +195,7 @@ pub trait Page: Keyed {
     }
 }
 
-pub fn clock(seconds: Option<f64>) -> String {
+pub(crate) fn clock(seconds: Option<f64>) -> String {
     match seconds {
         None => marks::MSG_NO_TIME.to_string(),
         Some(seconds) => {
@@ -212,7 +212,7 @@ pub fn clock(seconds: Option<f64>) -> String {
 }
 
 /// Rounds half to even.
-pub fn clock_from_rational(seconds: Rational) -> String {
+pub(crate) fn clock_from_rational(seconds: Rational) -> String {
     let total = seconds.round();
     named(
         marks::MSG_CLOCK,
@@ -224,7 +224,7 @@ pub fn clock_from_rational(seconds: Rational) -> String {
 }
 
 /// The lines a page's legend takes with the cursor where it stands.
-pub fn legend_lines(page: &dyn Page, app: &App, width: usize) -> usize {
+pub(crate) fn legend_lines(page: &dyn Page, app: &App, width: usize) -> usize {
     Legend { keys: &arrows_joined(page.shown_keys(app)) }.lines(width).len()
 }
 
@@ -255,7 +255,7 @@ pub fn page_lines(page: &dyn Page, app: &App, width: usize, height: usize) -> Ve
     page_drawn(page, app, width, height).lines
 }
 
-pub fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> PageImage {
+pub(crate) fn page_drawn(page: &dyn Page, app: &App, width: usize, height: usize) -> PageImage {
     let top = header(page, app, width, height);
     let legend = Legend { keys: &arrows_joined(page.shown_keys(app)) };
     let bottom = legend.padded_lines(width, legend_height(page, app, width));
@@ -350,7 +350,7 @@ fn time_text(page: &dyn Page, app: &App) -> String {
     }
 }
 
-pub fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
+pub(crate) fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let length = time_text(page, app);
     let file = app.document.file_name().unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
     let song = app.document.current_song_name();
@@ -369,27 +369,26 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
     Header::height(page.identity().theme().is_some(), height)
 }
 
-pub use drawing::cursor_mark;
 use llamatron_math::constants::units::SECONDS_A_MINUTE;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 
-pub fn editing_caption(what: &str, name: &str) -> String {
+pub(crate) fn editing_caption(what: &str, name: &str) -> String {
     let words = [(fill::WHAT, what.into()), (fill::NAME, name.into())];
     named(labels::MSG_EDITING_CAPTION, &words)
 }
 
-pub fn item_crumb(name: &str) -> String {
+pub(crate) fn item_crumb(name: &str) -> String {
     named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, name.into())])
 }
 
-pub fn follow_name(name: &mut String, section: &str, renames: &Renames) {
+pub(crate) fn follow_name(name: &mut String, section: &str, renames: &Renames) {
     if let Some(new) = renames.new_name(section, name) {
         *name = new.to_string();
     }
 }
 
-pub fn named_exists(app: &App, section: &str, name: &str) -> bool {
+pub(crate) fn named_exists(app: &App, section: &str, name: &str) -> bool {
     use file_format::SetSectionWords;
     if section == SetSectionWords::TRACKS {
         return app.document.song().track(name).is_some();

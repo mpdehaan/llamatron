@@ -237,7 +237,7 @@ enum DirectRead {
 
 /// What the drum's speed does: the horn's, slow whatever the horn does, or stopped.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum DrumSpeed {
+pub(crate) enum DrumSpeed {
     WithHorn,
     Slow,
     Stopped,
@@ -267,7 +267,7 @@ impl RotorSpeed {
     }
 }
 
-pub struct Rotary {
+pub(crate) struct Rotary {
     speed: RotorSpeed,
     drum_speed: DrumSpeed,
     /// The setting's place, from 0 to 1, before anything moves it.
@@ -549,7 +549,7 @@ impl Cabinet {
 
 impl Rotary {
     /// The Rotary from its object, at a sample rate.
-    pub fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
+    pub(crate) fn compiled(effect: &RotaryEffect, rate: f64) -> Rotary {
         let share = |percent: i64| percent as f64 / PERCENT;
         let distance_share = share(effect.get(&DISTANCE)).clamp(0.0, 1.0);
         let distance = NEAREST_METERS * (FARTHEST_METERS / NEAREST_METERS).powf(distance_share);
@@ -607,7 +607,7 @@ impl Rotary {
     }
 
     /// Pick the speed at its setting's place, moved by a share of the whole.
-    pub fn move_speed(&mut self, moved: f64) {
+    pub(crate) fn move_speed(&mut self, moved: f64) {
         self.speed = RotorSpeed::at(self.set_place + moved);
     }
 
@@ -615,7 +615,7 @@ impl Rotary {
     /// turns, its delays' and filters' contents and its cabinet's taken over whole, since the old one is thrown away
     /// after, so that nothing is made or copied; and every value a setting moves gliding from the old one's place to its
     /// own.
-    pub fn carry(&mut self, from: &mut Rotary) {
+    pub(crate) fn carry(&mut self, from: &mut Rotary) {
         std::mem::swap(&mut self.crossover, &mut from.crossover);
         std::mem::swap(&mut self.horn_voice, &mut from.horn_voice);
         std::mem::swap(&mut self.woofer_voice, &mut from.woofer_voice);
@@ -631,7 +631,7 @@ impl Rotary {
     }
 
     /// How many samples the rotors take to reach their speed, so that they go on changing speed in silence.
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         let horn = self.horn.settling_seconds(self.speed) * self.horn.rate;
         let drum_speed = self.drum_speed.of(self.speed);
         let drum = self.drum.settling_seconds(drum_speed) * self.drum.rate;
@@ -640,14 +640,14 @@ impl Rotary {
 
     /// Make each rotor a unit of its own by a number, such as the instrument's: its speeds a little off the book's, its
     /// wander and ripple its own, and, unless it starts stopped, where it starts in its turn.
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         let starts_stopped = self.speed == RotorSpeed::Stop;
         self.horn.seed(number, starts_stopped);
         let drum_stopped = self.drum_speed.of(self.speed) == RotorSpeed::Stop;
         self.drum.seed(number.wrapping_add(1), drum_stopped);
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.amplifier.reset();
         self.crossover.reset();
         self.horn_voice.reset();
@@ -660,7 +660,7 @@ impl Rotary {
     }
 
     #[inline]
-    pub fn process(&mut self, input: StereoPair) -> StereoPair {
+    pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
         let amplified = self.amplifier.process((input.left + input.right) / 2.0);
         let halves = self.crossover.process(amplified);
         let woofer = self.woofer_voice.process(halves.low);

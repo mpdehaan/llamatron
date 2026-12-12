@@ -6,13 +6,13 @@
 use crate::keys::constants::keys;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StepWay {
+pub(crate) enum StepWay {
     Back,
     Forward,
 }
 
 impl StepWay {
-    pub fn offset(self) -> i64 {
+    pub(crate) fn offset(self) -> i64 {
         match self {
             StepWay::Back => -1,
             StepWay::Forward => 1,
@@ -21,7 +21,7 @@ impl StepWay {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ArrowDirection {
+pub(crate) enum ArrowDirection {
     Up,
     Down,
     Left,
@@ -29,7 +29,7 @@ pub enum ArrowDirection {
 }
 
 impl ArrowDirection {
-    pub fn of_key(key: &str) -> Option<ArrowDirection> {
+    pub(crate) fn of_key(key: &str) -> Option<ArrowDirection> {
         match key {
             keys::UP => Some(ArrowDirection::Up),
             keys::DOWN => Some(ArrowDirection::Down),
@@ -39,11 +39,11 @@ impl ArrowDirection {
         }
     }
 
-    pub fn is_vertical(self) -> bool {
+    pub(crate) fn is_vertical(self) -> bool {
         matches!(self, ArrowDirection::Up | ArrowDirection::Down)
     }
 
-    pub fn step(self) -> StepWay {
+    pub(crate) fn step(self) -> StepWay {
         match self {
             ArrowDirection::Up | ArrowDirection::Left => StepWay::Back,
             ArrowDirection::Down | ArrowDirection::Right => StepWay::Forward,
@@ -52,20 +52,20 @@ impl ArrowDirection {
 }
 
 /// Returns Right for a key that is not an arrow.
-pub fn arrow_direction(key: &str) -> ArrowDirection {
+pub(crate) fn arrow_direction(key: &str) -> ArrowDirection {
     ArrowDirection::of_key(key).unwrap_or(ArrowDirection::Right)
 }
 
 /// Returns Forward for a key that is not an arrow.
-pub fn arrow_step(key: &str) -> StepWay {
+pub(crate) fn arrow_step(key: &str) -> StepWay {
     ArrowDirection::of_key(key).map_or(StepWay::Forward, ArrowDirection::step)
 }
 
-pub fn stepped_place(place: usize, count: usize, step: StepWay) -> usize {
+pub(crate) fn stepped_place(place: usize, count: usize, step: StepWay) -> usize {
     offset_place(place, count, step.offset())
 }
 
-pub fn offset_place(place: usize, count: usize, offset: i64) -> usize {
+pub(crate) fn offset_place(place: usize, count: usize, offset: i64) -> usize {
     let last = count.saturating_sub(1);
     let moved = place.saturating_add_signed(offset as isize);
     moved.min(last)

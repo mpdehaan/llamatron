@@ -76,8 +76,6 @@ fn divided(value: i128, divisor: i128) -> i128 {
 impl Rational {
     /// Nothing, 0/1.
     pub const ZERO: Rational = Rational { numerator: 0, denominator: 1 };
-    /// One whole, 1/1.
-    pub const ONE: Rational = Rational { numerator: 1, denominator: 1 };
 
     /// A numerator over a denominator, which must not be zero.
     pub fn new(numerator: i128, denominator: i128) -> Rational {
@@ -400,13 +398,13 @@ mod tests {
         let three = 3;
         let wide_third = Rational::new(wide, three);
         assert_eq!(Rational::new(wide * three, three), Rational::whole(wide));
-        assert_eq!(wide_third * Rational::new(three, wide), Rational::ONE);
+        assert_eq!(wide_third * Rational::new(three, wide), Rational::new(three, three));
         assert_eq!(wide_third + wide_third + wide_third, Rational::whole(wide));
         // The same sums and products in 64 bits.
         let small = 80;
         let small_third = Rational::new(small, three);
         assert_eq!(Rational::new(small * three, three), Rational::whole(small));
-        assert_eq!(small_third * Rational::new(three, small), Rational::ONE);
+        assert_eq!(small_third * Rational::new(three, small), Rational::new(three, three));
         assert_eq!(small_third + small_third + small_third, Rational::whole(small));
         assert_eq!(small_third + Rational::ZERO, small_third);
         assert_eq!(Rational::ZERO + small_third, small_third);

@@ -22,12 +22,12 @@ const SEVENTH: i64 = 7;
 const LAST_CHORD: i64 = 104;
 
 /// A way of playing as a bar on a grid in an octave.
-pub fn way_figure(way: &Way, octave: i64, grid: RhythmGrid) -> StepFigure {
+pub(crate) fn way_figure(way: &Way, octave: i64, grid: RhythmGrid) -> StepFigure {
     hits_figure(way.hits, octave, grid)
 }
 
 /// Hits written in eighths as a bar on a grid in an octave, each placed on its eighth's step.
-pub fn hits_figure(hits: &[Hit], octave: i64, grid: RhythmGrid) -> StepFigure {
+pub(crate) fn hits_figure(hits: &[Hit], octave: i64, grid: RhythmGrid) -> StepFigure {
     let mut figure = StepFigure::silent(grid, 1);
     for hit in hits {
         if let Some(step) = figure.steps.get_mut(grid.step_of_eighth(hit.at)) {
@@ -72,7 +72,7 @@ fn tone_sound(tone: HitTone, octave: i64) -> StepSound {
 
 /// The last chord, struck together and held through the bar: the bass on the root, every other player on the tone
 /// its fullest way opens with, such as a guitar's power chord, or the triad.
-pub fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
+pub(crate) fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
     let fullest = style.ways.iter().rev().flatten().next();
     let opening = fullest.and_then(|way| way.hits.first()).map(|hit| hit.tone);
     let tone = match style.job {
@@ -91,7 +91,7 @@ pub fn last_chord(style: &MemberStyle, grid: RhythmGrid) -> StepFigure {
 
 /// How loud a line is struck: evenly, or growing from one loudness to another across it, as a solo builds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LineLoudness {
+pub(crate) enum LineLoudness {
     Even(i64),
     Rising { from: i64, to: i64 },
 }
@@ -111,7 +111,7 @@ impl LineLoudness {
 
 /// A line of notes as the steps of a number of bars on a grid, each note held through its length. A note starting
 /// on neither the grid's steps nor an eighth is left out.
-pub fn line_figure(
+pub(crate) fn line_figure(
     notes: &[TuneNote],
     bars: usize,
     loudness: LineLoudness,

@@ -11,26 +11,33 @@ use crate::constants::spec;
 use crate::Part;
 
 /// What a part's data starts with, before its settings: its type's word.
-pub fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
+pub(crate) fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
     vec![(spec::TYPE, Data::text(kind))]
 }
 
 /// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
 pub struct RegistryEntry<Build: 'static> {
     pub name: &'static str,
-    pub file: &'static str,
-    pub build: Build,
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "read only by the test that holds each folder's files to its registry"
+        )
+    )]
+    pub(crate) file: &'static str,
+    pub(crate) build: Build,
 }
 
 /// One registered choice of a setting that is no component of its own, such as an LFO's shape or a Mod Matrix source:
 /// the name a spec gives it and what it stands for.
 pub struct RegisteredChoice<Value: 'static> {
     pub name: &'static str,
-    pub value: Value,
+    pub(crate) value: Value,
 }
 
 /// What a registry of choices holds under a name, if any.
-pub fn named<Value: Copy>(
+pub(crate) fn named<Value: Copy>(
     choices: &'static [RegisteredChoice<Value>],
     name: &str,
 ) -> Option<Value> {
@@ -40,7 +47,7 @@ pub fn named<Value: Copy>(
 /// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
 /// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; and its name as a
 /// picker shows it.
-pub trait Registered {
+pub(crate) trait Registered {
     fn name(&self) -> &'static str;
     fn part(&self) -> Option<&'static Part>;
     fn shown_name(&self) -> &'static str;
@@ -62,23 +69,31 @@ impl<Build> Registered for RegistryEntry<Build> {
 }
 
 /// The entry a registry holds under a name, if any.
-pub fn entry<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Kind> {
+pub(crate) fn entry<Kind: Registered>(
+    entries: &'static [Kind],
+    name: &str,
+) -> Option<&'static Kind> {
     entries.iter().find(|entry| entry.name() == name)
 }
 
 /// The description of the part a registry holds under a name, where one is registered and has one.
-pub fn part<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Part> {
+pub(crate) fn part<Kind: Registered>(
+    entries: &'static [Kind],
+    name: &str,
+) -> Option<&'static Part> {
     entry(entries, name).and_then(Registered::part)
 }
 
 /// Every entry of a registry as a picker offers it, in the registry's order: its name and its name shown.
-pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn offered<Kind: Registered>(
+    entries: &'static [Kind],
+) -> Vec<(&'static str, &'static str)> {
     entries.iter().map(|entry| (entry.name(), entry.shown_name())).collect()
 }
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
-pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
+pub(crate) fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(
         spec::DRUMS,
         crate::drums::REGISTRY.iter().map(|entry| entry.file).collect(),

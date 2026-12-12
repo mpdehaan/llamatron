@@ -11,16 +11,16 @@ use llamatron_core::editing::word::ClosedSet;
 use super::text;
 use crate::constants::{file_format, spec};
 
-pub static DUTY: SettingDeclaration<ChoiceKind<Duty>> =
+pub(crate) static DUTY: SettingDeclaration<ChoiceKind<Duty>> =
     SettingDeclaration::new(spec::DUTY, text::MSG_DUTY, ChoiceKind::named(text::MSG_DUTY_NAMES))
         .defaulting_to(Duty::Quarter);
-pub static NOISE: SettingDeclaration<ChoiceKind<NoiseLength>> =
+pub(crate) static NOISE: SettingDeclaration<ChoiceKind<NoiseLength>> =
     SettingDeclaration::new(spec::NOISE, text::MSG_NOISE, ChoiceKind::named(text::MSG_NOISE_NAMES))
         .defaulting_to(NoiseLength::Long);
 
 /// The share of each cycle a pulse is high.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Duty {
+pub(crate) enum Duty {
     Eighth,
     Quarter,
     Half,
@@ -42,14 +42,14 @@ const DUTY_SHARES: [f64; 4] = [0.125, 0.25, 0.5, 0.75];
 
 impl Duty {
     /// The share of each cycle the pulse is high.
-    pub fn share(self) -> f64 {
+    pub(crate) fn share(self) -> f64 {
         DUTY_SHARES[self.place()]
     }
 }
 
 /// How long the noise's shift register runs before it repeats: long, a hiss, or short, a metallic buzz.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum NoiseLength {
+pub(crate) enum NoiseLength {
     Long,
     Short,
 }
@@ -61,7 +61,7 @@ impl ClosedSet for NoiseLength {
 
 /// Which way a sweep moves the pitch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SweepDirection {
+pub(crate) enum SweepDirection {
     Down,
     Up,
 }

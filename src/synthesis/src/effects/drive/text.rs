@@ -6,12 +6,12 @@
 
 use crate::constants::file_format;
 
-pub const MSG_EFFECT_CURVE_LABEL: &str = "FX {number} curve";
-pub const MSG_EFFECT_AMOUNT_LABEL: &str = "FX {number} amount";
+pub(crate) const MSG_EFFECT_CURVE_LABEL: &str = "FX {number} curve";
+pub(crate) const MSG_EFFECT_AMOUNT_LABEL: &str = "FX {number} amount";
 /// The short labels the tab shows beside each setting.
-pub const MSG_EFFECT_CURVE_SHOWN: &str = "Curve";
-pub const MSG_EFFECT_AMOUNT_SHOWN: &str = "Amount";
-pub static MSG_CURVE_NAMES: &[(&str, &str)] = &[
+pub(crate) const MSG_EFFECT_CURVE_SHOWN: &str = "Curve";
+pub(crate) const MSG_EFFECT_AMOUNT_SHOWN: &str = "Amount";
+pub(crate) static MSG_CURVE_NAMES: &[(&str, &str)] = &[
     (file_format::DriveCurveWords::SOFT, "Soft"),
     (file_format::DriveCurveWords::WARM, "Warm"),
     (file_format::DriveCurveWords::HARD, "Hard"),
@@ -19,4 +19,4 @@ pub static MSG_CURVE_NAMES: &[(&str, &str)] = &[
     (file_format::DriveCurveWords::WRAP, "Wrap"),
 ];
 /// The effect's name as the effect picker shows it.
-pub const MSG_NAME_SHOWN: &str = "Drive";
+pub(crate) const MSG_NAME_SHOWN: &str = "Drive";

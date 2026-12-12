@@ -3,4 +3,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tracker's tables, kept by hand: the lists the pages offer as choices.
 
-pub mod choices;
+pub(crate) mod choices;

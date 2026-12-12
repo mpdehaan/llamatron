@@ -42,7 +42,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How far into its run a generator is as a written-out scene starts.
-    pub fn run_offset(
+    pub(crate) fn run_offset(
         &self,
         scene: &SceneRepeat<'a>,
         restart: Option<GeneratorRestart>,
@@ -56,7 +56,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a generator's whole run lasts: the clip, every play of the scene in a row, or the whole song.
-    pub fn run_span(
+    pub(crate) fn run_span(
         &self,
         scene: &SceneRepeat<'a>,
         restart: Option<GeneratorRestart>,

@@ -31,7 +31,7 @@ const STEM_DIGITS: usize = 3;
 const LOOP_ERRORS_SHOWN: usize = 10;
 
 /// Ask which kind of export to write for the current song, and write it; a set with no file is saved first.
-pub fn export(app: &mut App) {
+pub(crate) fn export(app: &mut App) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -326,7 +326,7 @@ fn label_of(kind: &str) -> &'static str {
 
 /// The lines of the loop errors dialog: each scene in which every clip loops and no step can stop its clip, so that the
 /// scene would never end, or nothing when every scene can end.
-pub fn loop_error_lines(app: &App) -> Vec<String> {
+pub(crate) fn loop_error_lines(app: &App) -> Vec<String> {
     let setlist = app.document.setlist();
     let song = app.document.song();
     let can_stop = |pattern: &str| {

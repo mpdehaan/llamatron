@@ -22,13 +22,13 @@ use crate::synth::filters::{
 const DB_A_POLE: i64 = 6;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LadderFilter {
+pub(crate) struct LadderFilter {
     settings: Settings,
 }
 
 impl LadderFilter {
     /// The filter as the voice plays it, at a sample rate: as many poles as its slope runs, and the bass it gives back.
-    pub fn compiled(&self, rate: f64) -> CompiledFilter {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
         let poles = (self.get(&SLOPE) / DB_A_POLE).clamp(1, STAGES as i64) as usize;
         let own = TypeSettings {

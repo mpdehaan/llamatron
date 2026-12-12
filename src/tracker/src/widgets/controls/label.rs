@@ -10,17 +10,17 @@ use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Label {
-    pub text: String,
-    pub role: TextRole,
+pub(crate) struct Label {
+    pub(crate) text: String,
+    pub(crate) role: TextRole,
 }
 
 impl Label {
-    pub fn value(text: &str) -> Label {
+    pub(crate) fn value(text: &str) -> Label {
         Label { text: text.to_string(), role: TextRole::Value }
     }
 
-    pub fn line(&self) -> Text {
+    pub(crate) fn line(&self) -> Text {
         Text::styled(&self.text, style_of(self.role))
     }
 }

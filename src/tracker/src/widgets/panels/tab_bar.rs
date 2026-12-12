@@ -13,20 +13,20 @@ pub(crate) const NAME_LINE: usize = 1;
 
 pub(crate) const INSET: &str = SPACE;
 
-pub fn inner_width(width: usize) -> usize {
+pub(crate) fn inner_width(width: usize) -> usize {
     width.saturating_sub(BOX_SIDES + INSET.len() * BOX_SIDES)
 }
 
 #[derive(Clone, Debug)]
-pub struct TabName {
-    pub name: String,
-    pub dim: bool,
+pub(crate) struct TabName {
+    pub(crate) name: String,
+    pub(crate) dim: bool,
     /// Whether a gap stands before the tab, setting it and the tabs after it apart as a group.
-    pub starts_group: bool,
+    pub(crate) starts_group: bool,
 }
 
 impl TabName {
-    pub fn plain(name: &str) -> TabName {
+    pub(crate) fn plain(name: &str) -> TabName {
         TabName { name: name.to_string(), dim: false, starts_group: false }
     }
 
@@ -83,13 +83,13 @@ fn groups(names: &[TabName]) -> Vec<&[TabName]> {
 }
 
 #[derive(Clone, Copy)]
-pub struct TabBar<'a> {
-    pub tabs: &'a [TabName],
-    pub chosen: usize,
-    pub has_cursor: bool,
+pub(crate) struct TabBar<'a> {
+    pub(crate) tabs: &'a [TabName],
+    pub(crate) chosen: usize,
+    pub(crate) has_cursor: bool,
 }
 
-pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
+pub(crate) fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
     let inner = inner_width(width);
     let frame = Frame::new(Weight::Light);
     let mut result = tab_row(bar, width);

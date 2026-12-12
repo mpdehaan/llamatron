@@ -84,7 +84,7 @@ impl ShapeSettings {
     }
 
     /// The keys of its parts, in the file's order.
-    pub fn ids(&self) -> Vec<SettingId> {
+    pub(crate) fn ids(&self) -> Vec<SettingId> {
         vec![self.start.id(), self.end.id(), self.over.id(), self.then.id()]
     }
 }

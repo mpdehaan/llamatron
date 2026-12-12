@@ -34,11 +34,11 @@ use crate::widgets::grids::pattern_grid::{
 use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]
-pub struct RowsGridView<'a> {
-    pub span: StepSpan<'a>,
-    pub step: usize,
-    pub label_width: usize,
-    pub sounding: Option<usize>,
+pub(crate) struct RowsGridView<'a> {
+    pub(crate) span: StepSpan<'a>,
+    pub(crate) step: usize,
+    pub(crate) label_width: usize,
+    pub(crate) sounding: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -109,7 +109,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
 }
 
 impl<'a> RowsViewInputs<'a> {
-    pub fn labels(&self, row: &RowName) -> Vec<String> {
+    pub(crate) fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
                 let mark = if self.is_open(section) {
@@ -198,7 +198,7 @@ impl<'a> RowsViewInputs<'a> {
         )
     }
 
-    pub fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
+    pub(crate) fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
@@ -305,7 +305,7 @@ impl<'a> RowsViewInputs<'a> {
         format!("{degree}{over}")
     }
 
-    pub fn widest_label(&self) -> usize {
+    pub(crate) fn widest_label(&self) -> usize {
         self.every_row()
             .iter()
             .flat_map(|row| self.labels(row))
@@ -389,7 +389,12 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
+    pub(crate) fn grid(
+        &self,
+        rows: &[RowName],
+        cursor: &RowName,
+        view: &RowsGridView<'_>,
+    ) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,

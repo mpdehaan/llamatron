@@ -13,13 +13,13 @@ use crate::registry::part_heading;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SidAdsrEnvelope {
+pub(crate) struct SidAdsrEnvelope {
     settings: Settings,
 }
 
 impl SidAdsrEnvelope {
     /// The envelope as the voice plays it: each stage a step of the chip's rate table, its sustain a level.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         sid_adsr(SidSteps {
             attack: self.get(&ATTACK) as f64,
             decay: self.get(&DECAY) as f64,

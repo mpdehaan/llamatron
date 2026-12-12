@@ -157,7 +157,7 @@ fn munge_without_refusal(app: &mut App, name: &str, change: impl FnOnce(&mut Pat
     });
 }
 
-pub fn munge(app: &mut App, target: &PatternTarget) {
+pub(crate) fn munge(app: &mut App, target: &PatternTarget) {
     let mut groups = Vec::new();
     for (heading, choices) in munge_groups() {
         groups.push(Group {

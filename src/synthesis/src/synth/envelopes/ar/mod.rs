@@ -10,16 +10,16 @@ use crate::constants::spec;
 use crate::{MatrixOffers, Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Ar;
+pub(crate) struct Ar;
 
 impl TwoStageKind for Ar {
     const NAME: &'static str = spec::AR;
     const SHAPE: EnvelopeStages = EnvelopeStages::Struck;
 }
 
-pub type ArEnvelope = TwoStageEnvelope<Ar>;
+pub(crate) type ArEnvelope = TwoStageEnvelope<Ar>;
 
-pub static AR: Part = Part {
+pub(crate) static AR: Part = Part {
     name: spec::AR,
     shown_name: text::MSG_AR_NAME,
     offers: MatrixOffers::NOTHING,

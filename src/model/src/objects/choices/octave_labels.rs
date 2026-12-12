@@ -21,7 +21,7 @@ impl ClosedSet for OctaveLabels {
 }
 
 /// Each numbering's word and the name a page shows it by.
-pub static OCTAVE_LABELS_NAMES: &[(&str, &str)] = &[
+pub(crate) static OCTAVE_LABELS_NAMES: &[(&str, &str)] = &[
     (OctaveLabelsWords::LIVE, labels::MSG_LIVE_OCTAVES),
     (OctaveLabelsWords::LLAMATRON, labels::MSG_LLAMATRON_OCTAVES),
 ];

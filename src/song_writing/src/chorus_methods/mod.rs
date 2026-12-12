@@ -9,14 +9,14 @@
 pub mod chord_lock;
 pub mod expectation;
 pub mod lines;
-pub mod mixed;
-pub mod motif;
+pub(crate) mod mixed;
+pub(crate) mod motif;
 pub mod operations;
 pub mod plans;
-pub mod skeleton;
+pub(crate) mod skeleton;
 pub mod stock;
 pub mod twelve_bar;
-pub mod words;
+pub(crate) mod words;
 pub mod writer;
 
 use llamatron_core::editing::word::ClosedSet;
@@ -99,7 +99,11 @@ impl ClosedSet for ChorusWriter {
 
 impl ChorusWriter {
     /// The writer for one chorus on a scale, with whatever it draws for itself drawn.
-    pub fn writer(self, scale: KeyScale, generator: &mut MersenneTwister) -> Box<dyn Writer> {
+    pub(crate) fn writer(
+        self,
+        scale: KeyScale,
+        generator: &mut MersenneTwister,
+    ) -> Box<dyn Writer> {
         match self {
             ChorusWriter::StockFigures => Box::new(StockWriter::on(scale)),
             ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(scale, generator)),

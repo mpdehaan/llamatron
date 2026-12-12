@@ -37,30 +37,31 @@ const ACCENTED: i64 = ON_A_BEAT;
 const THERE_AND_BACK: i128 = 2;
 const DENSITY_STEP: i128 = 25;
 /// The shapes, in the order a file and a reshaping take them; Density and Articulate a clip or scene may set itself.
-pub const SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::SWELL, ShapeWords::ARTICULATE];
-pub const PLACED_SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::ARTICULATE];
+pub(crate) const SHAPES: &[&str] =
+    &[ShapeWords::DENSITY, ShapeWords::SWELL, ShapeWords::ARTICULATE];
+pub(crate) const PLACED_SHAPES: &[&str] = &[ShapeWords::DENSITY, ShapeWords::ARTICULATE];
 
 /// One shape as set somewhere: its start and end percentages, its over in whole notes or None for the whole span, its then,
 /// and a Swell's accent.
 #[derive(Clone, Debug)]
-pub struct ShapeValues {
-    pub start: Rational,
-    pub end: Rational,
-    pub over: Option<Rational>,
-    pub then: String,
-    pub accent: i64,
+pub(crate) struct ShapeValues {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) over: Option<Rational>,
+    pub(crate) then: String,
+    pub(crate) accent: i64,
 }
 
 /// A shape where it runs: its values, the span its whole ramp covers, and how far into that span the clip starts.
-pub struct PlacedShape {
-    pub values: ShapeValues,
-    pub span: Rational,
-    pub offset: Rational,
+pub(crate) struct PlacedShape {
+    pub(crate) values: ShapeValues,
+    pub(crate) span: Rational,
+    pub(crate) offset: Rational,
 }
 
 impl PlacedShape {
     /// A shape running over a span from the span's start.
-    pub fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
+    pub(crate) fn from_the_start(values: ShapeValues, span: Rational) -> PlacedShape {
         PlacedShape { values, span, offset: Rational::ZERO }
     }
 
@@ -76,8 +77,8 @@ impl PlacedShape {
 pub struct ShapeParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
-    pub over: Option<BarsOrLength>,
-    pub then: Option<String>,
+    pub(crate) over: Option<BarsOrLength>,
+    pub(crate) then: Option<String>,
 }
 
 impl ShapeParts {
@@ -96,7 +97,7 @@ impl ShapeParts {
 
 /// A shape's values from its parts, the over a length in whole notes of a bar, or None where both its start and end are
 /// blank.
-pub fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
+pub(crate) fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Option<ShapeValues> {
     if parts.start.is_none() && parts.end.is_none() {
         return None;
     }
@@ -142,28 +143,28 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
 /// A velocity ramp placed on a clip: the percentages it starts from and reaches, how long it lasts and when it begins, from
 /// the clip's start.
 #[derive(Clone, Debug)]
-pub struct PlacedRamp {
-    pub start: Rational,
-    pub end: Rational,
-    pub span: Rational,
-    pub begins: Rational,
+pub(crate) struct PlacedRamp {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) span: Rational,
+    pub(crate) begins: Rational,
 }
 
 /// How loud a clip plays over its time: the percentage that holds, and its ramps in and out.
 #[derive(Clone, Debug)]
-pub struct PlacedVelocity {
-    pub level: Rational,
-    pub ramp_in: Option<PlacedRamp>,
-    pub ramp_out: Option<PlacedRamp>,
+pub(crate) struct PlacedVelocity {
+    pub(crate) level: Rational,
+    pub(crate) ramp_in: Option<PlacedRamp>,
+    pub(crate) ramp_out: Option<PlacedRamp>,
 }
 
 /// One ramp as written, before it is placed: its ends as percentages of the written velocity, its bars, and whether the bars
 /// are the clip's own.
-pub struct VelocityRamp {
-    pub start: Rational,
-    pub end: Rational,
-    pub over: Rational,
-    pub of_clip: bool,
+pub(crate) struct VelocityRamp {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) over: Rational,
+    pub(crate) of_clip: bool,
 }
 
 /// A level scaled by a percentage, or kept where there is none.
@@ -181,7 +182,7 @@ pub struct StoredRampParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
     pub over: Option<Rational>,
-    pub of_clip: bool,
+    pub(crate) of_clip: bool,
 }
 
 impl StoredRampParts {
@@ -237,16 +238,16 @@ impl StoredLoudness {
 }
 
 /// How loud a clip plays: its level, and its ramps in and out.
-pub struct ClipLoudness {
-    pub level: Rational,
-    pub ramp_in: Option<VelocityRamp>,
-    pub ramp_out: Option<VelocityRamp>,
+pub(crate) struct ClipLoudness {
+    pub(crate) level: Rational,
+    pub(crate) ramp_in: Option<VelocityRamp>,
+    pub(crate) ramp_out: Option<VelocityRamp>,
 }
 
 impl ClipLoudness {
     /// How loud a clip plays from its scene's settings, its own, and the outer levels of its instrument and track: the levels
     /// stacking, each a percentage of the others, and a clip's ramp fields winning over its scene's, field by field.
-    pub fn of(
+    pub(crate) fn of(
         scene: &StoredLoudness,
         clip: &StoredLoudness,
         outer: &[Option<Rational>],
@@ -262,7 +263,7 @@ impl ClipLoudness {
         }
     }
 
-    pub fn changes_nothing(&self) -> bool {
+    pub(crate) fn changes_nothing(&self) -> bool {
         self.level == Rational::whole(UNCHANGED_PERCENT)
             && self.ramp_in.is_none()
             && self.ramp_out.is_none()
@@ -322,19 +323,19 @@ fn plays_at(density: Rational, level: i64) -> bool {
 }
 
 /// What shapes a clip's sounds, each shape where it runs or None, with its velocity, over the clip's span.
-pub struct ClipShapes {
-    pub density: Option<PlacedShape>,
-    pub swell: Option<PlacedShape>,
-    pub articulate: Option<PlacedShape>,
-    pub velocity: Option<PlacedVelocity>,
-    pub span: Rational,
-    pub bar: Rational,
-    pub beat: Rational,
+pub(crate) struct ClipShapes {
+    pub(crate) density: Option<PlacedShape>,
+    pub(crate) swell: Option<PlacedShape>,
+    pub(crate) articulate: Option<PlacedShape>,
+    pub(crate) velocity: Option<PlacedVelocity>,
+    pub(crate) span: Rational,
+    pub(crate) bar: Rational,
+    pub(crate) beat: Rational,
 }
 
 impl ClipShapes {
     /// A clip's sounds reshaped, each keeping its place.
-    pub fn reshaped(&self, sounds: &[Playable]) -> Vec<Playable> {
+    pub(crate) fn reshaped(&self, sounds: &[Playable]) -> Vec<Playable> {
         let mut starts = Vec::new();
         let mut now = Rational::ZERO;
         for sound in sounds {

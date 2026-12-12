@@ -7,7 +7,7 @@
 use crate::constants::file_format;
 use crate::constants::spec::OSCILLATORS;
 
-pub static MSG_FILTER_SHARING_NAMES: &[(&str, &str)] = &[
+pub(crate) static MSG_FILTER_SHARING_NAMES: &[(&str, &str)] = &[
     (file_format::FilterSharing::PER_NOTE, "Per note"),
     (file_format::FilterSharing::SHARED, "Shared"),
 ];

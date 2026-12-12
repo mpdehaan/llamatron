@@ -55,7 +55,7 @@ impl ClosedSet for SongKind {
 
 impl SongKind {
     /// Whether the song's hook is a refrain at the end of its verse, with no chorus of its own.
-    pub fn has_refrain(self) -> bool {
+    pub(crate) fn has_refrain(self) -> bool {
         self == SongKind::VerseWithRefrain
     }
 

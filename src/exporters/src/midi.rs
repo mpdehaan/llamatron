@@ -83,7 +83,7 @@ fn midi_text(text: &str) -> Vec<u8> {
 }
 
 /// A name with the characters a file name can't safely hold, whitespace and slashes, replaced by underscores.
-pub fn safe_file_name(text: &str) -> String {
+pub(crate) fn safe_file_name(text: &str) -> String {
     text.chars()
         .map(|character| {
             if character.is_whitespace() || character == '/' || character == '\\' {
@@ -252,11 +252,14 @@ fn tempo_event(tick: i128, tempo: f64) -> MidiFileEvent {
 }
 
 /// One value a CC lane takes: when, the value, and whether it slides to the next.
-pub type ControlPoint = (Rational, i64, bool);
+pub(crate) type ControlPoint = (Rational, i64, bool);
 
 /// A clip's CC values by number, each lane's in time order, a later value at a time replacing an earlier, the groove moving
 /// each with its step, those at or after the clip's length left out.
-pub fn control_points(clip: &FinishedClip, length: Rational) -> Vec<(i64, Vec<ControlPoint>)> {
+pub(crate) fn control_points(
+    clip: &FinishedClip,
+    length: Rational,
+) -> Vec<(i64, Vec<ControlPoint>)> {
     let mut lanes: Vec<(i64, Vec<ControlPoint>)> = Vec::new();
     for control in &clip.controls {
         let time = match &clip.timing.groove {
@@ -412,13 +415,13 @@ pub fn row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
 
 /// How long a scene with no clips lasts in an export, in whole notes: a bar of four beats, since a scene of no length
 /// would start where the scene after it does.
-pub fn empty_scene_length() -> Rational {
+pub(crate) fn empty_scene_length() -> Rational {
     Rational::new(EMPTY_SCENE_BEATS, BEATS_PER_WHOLE_NOTE)
 }
 
 /// Where each row starts in an export, and where the last ends: the rows laid end to end, each as long as its longest
 /// clip, and a row with no clips a bar.
-pub fn file_row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
+pub(crate) fn file_row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();
     let mut now = Rational::ZERO;
     for row in &grid.rows {
@@ -432,7 +435,7 @@ pub fn file_row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
 }
 
 /// A file's name and its bytes.
-pub type MidiExport = (String, Vec<u8>);
+pub(crate) type MidiExport = (String, Vec<u8>);
 
 /// A scene's or a track's part of a clip file's name: its kind's letter and its number from 1, then its name where it
 /// has one.
@@ -553,7 +556,7 @@ pub fn song_file(grid: &ExportedSong, name: &str, kind: SongFileKind) -> Rendere
 
 /// The whole song as song_file writes it, with only the unmuted tracks kept, as the WAV export keeps those that play
 /// through FluidSynth, the channels given among them alone.
-pub fn song_file_of(
+pub(crate) fn song_file_of(
     grid: &ExportedSong,
     name: &str,
     kind: SongFileKind,

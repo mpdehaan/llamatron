@@ -15,7 +15,7 @@ use crate::constants::wav::STEREO;
 /// An Amp held fully open, which is what a mixer's Character is: the Amp's curve with no note to follow.
 const OPEN: AmpLevel = AmpLevel { level: 1.0, moved: 1.0 };
 
-pub struct Mixer {
+pub(crate) struct Mixer {
     character: CompiledAmp,
     sides: [AmpState; STEREO],
     effects: EffectChain,
@@ -27,7 +27,7 @@ pub struct Mixer {
 impl Mixer {
     /// A mixer from its spec: its Volume from 0 to 1, its Character as an Amp's spec, and its effects; a missing spec is
     /// a mixer that changes nothing.
-    pub fn compiled(spec: Option<&Data>, rate: f64) -> Mixer {
+    pub(crate) fn compiled(spec: Option<&Data>, rate: f64) -> Mixer {
         let empty = Data::Null;
         let spec = spec.unwrap_or(&empty);
         let character = field(spec, CHARACTER).unwrap_or(&empty);
@@ -70,11 +70,11 @@ impl Mixer {
         }
     }
 
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.effects.seed(number);
     }
 
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.effects.set_tempo(tempo);
     }
 }

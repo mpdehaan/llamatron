@@ -19,7 +19,7 @@ use crate::band::{GuitarStyle, Intensity, StrokeBar, STATES};
 use crate::grid::RhythmGrid;
 
 /// The Accompaniment of each state that strums, with its state, its bar of eighths placed on a grid.
-pub fn guitar_accompaniments(
+pub(crate) fn guitar_accompaniments(
     guitar: &GuitarStyle,
     grid: RhythmGrid,
 ) -> Vec<(Intensity, GeneratorSettings)> {

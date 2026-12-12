@@ -27,7 +27,7 @@ use crate::values::tables::note::ROOT_NAMES;
 use crate::values::time_signature::TimeSignature;
 
 /// What a check asks of the song or the set a value is read in.
-pub trait KnownNames {
+pub(crate) trait KnownNames {
     fn has_scale(&self, name: &str) -> bool;
     fn has_pattern(&self, name: &str) -> bool;
     fn pattern_kind(&self, name: &str) -> Option<TrackType>;
@@ -52,7 +52,7 @@ pub fn plain_data(plain: &Plain) -> Data {
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
-pub fn fraction_data(value: Rational) -> Data {
+pub(crate) fn fraction_data(value: Rational) -> Data {
     if value.is_whole() {
         return Data::Whole(value.numerator());
     }
@@ -60,7 +60,7 @@ pub fn fraction_data(value: Rational) -> Data {
 }
 
 /// A number written like 2 or 1/8, as an exact fraction; true and false refused.
-pub fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
     if matches!(value, Data::Bool(_)) {
         return Err(RefusalWithNearest::new(named(
             errors::ERR_EXPECTED_NUMBER,
@@ -76,7 +76,7 @@ pub fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
 }
 
 /// A length in whole notes, which has to be more than zero.
-pub fn positive_length(value: &Data) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn positive_length(value: &Data) -> Result<Rational, RefusalWithNearest> {
     let length = number(value)?;
     if length <= Rational::ZERO {
         return Err(RefusalWithNearest::new(named(
@@ -88,7 +88,7 @@ pub fn positive_length(value: &Data) -> Result<Rational, RefusalWithNearest> {
 }
 
 /// Whether a value is a whole number, or text of a fraction of whole numbers.
-pub fn is_written_length(value: &Data) -> bool {
+pub(crate) fn is_written_length(value: &Data) -> bool {
     match value {
         Data::Whole(_) => true,
         Data::Text(text) => {
@@ -124,7 +124,10 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, RefusalW
 
 /// A length written as a whole number or a fraction, up to a longest; one too long has the longest nearest it, anything
 /// else that is not a length none.
-pub fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn length_up_to(
+    value: &Data,
+    longest: Rational,
+) -> Result<Rational, RefusalWithNearest> {
     written_length(value, longest).map_err(|refusal| {
         let too_long = positive_length(value).is_ok_and(|length| length > longest);
         RefusalWithNearest { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
@@ -132,7 +135,7 @@ pub fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, Refusal
 }
 
 /// A time signature written like 6/8.
-pub fn time_signature(value: &Data) -> Result<TimeSignature, RefusalWithNearest> {
+pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, RefusalWithNearest> {
     TimeSignature::from_text(&value.as_written())
         .map_err(|problem| RefusalWithNearest::new(problem.0))
 }
@@ -145,7 +148,7 @@ pub enum BarsOrLength {
 }
 
 /// The count of bars a text like `2 bars` or `1 bar` says, or None.
-pub fn bars_written(value: &Data) -> Option<i64> {
+pub(crate) fn bars_written(value: &Data) -> Option<i64> {
     let text = value.as_str()?;
     if text == file_format::ONE_BAR_WRITTEN {
         return Some(1);
@@ -178,7 +181,7 @@ pub fn time_length(value: &Data) -> Result<BarsOrLength, RefusalWithNearest> {
 const VERSION_PARTS: usize = 3;
 
 /// Whether a value is three whole numbers joined by dots, a version.
-pub fn is_version(value: &Data) -> bool {
+pub(crate) fn is_version(value: &Data) -> bool {
     let Some(text) = value.as_str() else {
         return false;
     };

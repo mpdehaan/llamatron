@@ -40,11 +40,11 @@ pub const BARS_WRITTEN: &str = "{count} bars";
 pub struct TimeLengthWords;
 
 impl TimeLengthWords {
-    pub const SIXTEENTH_TRIPLET: &'static str = "1/24";
-    pub const DOTTED_SIXTEENTH: &'static str = "3/32";
-    pub const EIGHTH_TRIPLET: &'static str = "1/12";
-    pub const DOTTED_EIGHTH: &'static str = "3/16";
-    pub const QUARTER_TRIPLET: &'static str = "1/6";
+    pub(crate) const SIXTEENTH_TRIPLET: &'static str = "1/24";
+    pub(crate) const DOTTED_SIXTEENTH: &'static str = "3/32";
+    pub(crate) const EIGHTH_TRIPLET: &'static str = "1/12";
+    pub(crate) const DOTTED_EIGHTH: &'static str = "3/16";
+    pub(crate) const QUARTER_TRIPLET: &'static str = "1/6";
 }
 
 pub static TIME_CHOICES: &[&str] = &[

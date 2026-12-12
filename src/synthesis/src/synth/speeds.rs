@@ -7,33 +7,33 @@
 //! An LFO+ adds the Tempo speed, its Rate a division of the beat that follows the song's tempo.
 
 /// Each Speed's name in the file and the span of hertz its Rate sweeps, from 0% to 100%.
-pub const SPEEDS: &[(&str, f64, f64)] = &[
+pub(crate) const SPEEDS: &[(&str, f64, f64)] = &[
     (spec::LOW, 0.01, 1.0),
     (spec::MEDIUM, DEFAULT_SPAN.0, DEFAULT_SPAN.1),
     (spec::HIGH, 1.0, 100.0),
     (spec::VERY_HIGH, 20.0, 5000.0),
 ];
 /// The Speed a new LFO has, and the only one a Key ratio is offered at.
-pub const DEFAULT_SPEED: &str = spec::MEDIUM;
+pub(crate) const DEFAULT_SPEED: &str = spec::MEDIUM;
 /// The default Speed's lowest and highest rate in hertz, which a name the Speeds do not know takes too.
 const DEFAULT_SPAN: (f64, f64) = (0.1, 20.0);
 /// The Speed at which an LFO runs at audio rate, as a modulator rather than a slow sweep.
-pub const AUDIO_SPEED: &str = part_values::VERY_HIGH;
-pub const MOST_PERCENT: f64 = 100.0;
+pub(crate) const AUDIO_SPEED: &str = part_values::VERY_HIGH;
+pub(crate) const MOST_PERCENT: f64 = 100.0;
 /// A new Rate, in percent across its Speed's span.
-pub const DEFAULT_RATE_PERCENT: i64 = 74;
+pub(crate) const DEFAULT_RATE_PERCENT: i64 = 74;
 /// The ratios to the note a Key LFO offers, as the file writes them, and the one a new one has.
-pub const RATIOS: &[&str] =
+pub(crate) const RATIOS: &[&str] =
     &["1:4", "1:2", "1:1", "3:2", "2:1", "3:1", "4:1", "5:1", "6:1", "7:1", "8:1"];
-pub const DEFAULT_RATIO: &str = "1:1";
+pub(crate) const DEFAULT_RATIO: &str = "1:1";
 /// The division of the beat a synced LFO starts on.
-pub const DEFAULT_DIVISION: &str = "1/4";
+pub(crate) const DEFAULT_DIVISION: &str = "1/4";
 const DOTTED: f64 = 1.5;
 const TRIPLET: f64 = 2.0 / 3.0;
 
 /// How many quarter notes a division's cycle lasts, such as 0.75 for a dotted eighth, or a quarter's for text that is
 /// not one.
-pub fn quarters_of(division: &str) -> f64 {
+pub(crate) fn quarters_of(division: &str) -> f64 {
     let (note, length) = match division.strip_suffix(DOTTED_MARK) {
         Some(note) => (note, DOTTED),
         None => match division.strip_suffix(TRIPLET_MARK) {
@@ -89,7 +89,7 @@ use crate::synth::constants::part_values;
 const DOTTED_MARK: char = 'd';
 /// The t after a triplet length, such as 1/8t.
 const TRIPLET_MARK: char = 't';
-pub fn ratio_multiple(ratio: &str) -> f64 {
+pub(crate) fn ratio_multiple(ratio: &str) -> f64 {
     let Some((above, below)) = ratio.split_once(RATIO_SEPARATOR) else {
         return 1.0;
     };

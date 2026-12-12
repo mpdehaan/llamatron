@@ -22,8 +22,8 @@ impl InstrumentWords {
     pub const VELOCITY: &'static str = "velocity";
     pub const LATENCY: &'static str = "latency";
     pub const SOUND: &'static str = "sound";
-    pub const PREVIEW: &'static str = "preview";
-    pub const PREVIEW_SCALE: &'static str = "preview_scale";
+    pub(crate) const PREVIEW: &'static str = "preview";
+    pub(crate) const PREVIEW_SCALE: &'static str = "preview_scale";
     pub const TRACK: &'static str = "track";
 }
 
@@ -31,11 +31,11 @@ impl InstrumentWords {
 pub struct SoundEngineWords;
 
 impl SoundEngineWords {
-    pub const OFF: &'static str = "off";
+    pub(crate) const OFF: &'static str = "off";
     pub const MIDI: &'static str = "midi";
     pub const FLUIDSYNTH: &'static str = "fluidsynth";
     pub const BUILT_IN: &'static str = "built_in";
-    pub const OTHER_TRACK: &'static str = "other_track";
+    pub(crate) const OTHER_TRACK: &'static str = "other_track";
 }
 
 pub struct KeyswitchWords;

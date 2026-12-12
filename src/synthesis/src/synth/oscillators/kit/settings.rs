@@ -72,7 +72,7 @@ impl Kit {
     }
 
     /// The words of its settings in its file: its list of voices.
-    pub fn names() -> Vec<&'static str> {
+    pub(crate) fn names() -> Vec<&'static str> {
         vec![KIT_VOICES]
     }
 

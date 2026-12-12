@@ -257,8 +257,8 @@ impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
 /// A part of the voice of an instrument's or a mixer's sound, by the place it stands in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::pages::set) struct VoicePartRef {
-    pub owner: SoundOwner,
-    pub place: VoicePlace,
+    pub(crate) owner: SoundOwner,
+    pub(crate) place: VoicePlace,
 }
 
 /// A voice part as its type's editor edits it: the owner's sound, the editor, the part's data, and what the part stands

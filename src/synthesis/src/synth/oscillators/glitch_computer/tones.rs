@@ -5,9 +5,9 @@
 
 use crate::constants::spec;
 
-pub const TONE_COUNT: usize = 10;
+pub(crate) const TONE_COUNT: usize = 10;
 
-pub const LETTERS: [&str; TONE_COUNT] = [
+pub(crate) const LETTERS: [&str; TONE_COUNT] = [
     spec::TONE_A,
     spec::TONE_B,
     spec::TONE_C,
@@ -20,9 +20,9 @@ pub const LETTERS: [&str; TONE_COUNT] = [
     spec::TONE_J,
 ];
 
-pub const DRIVER_COUNT: usize = TONE_COUNT + 1;
+pub(crate) const DRIVER_COUNT: usize = TONE_COUNT + 1;
 
-pub const DRIVERS: [&str; DRIVER_COUNT] = [
+pub(crate) const DRIVERS: [&str; DRIVER_COUNT] = [
     spec::OFF,
     spec::TONE_A,
     spec::TONE_B,
@@ -38,9 +38,9 @@ pub const DRIVERS: [&str; DRIVER_COUNT] = [
 
 /// A pattern of levels, and how many of them a cycle of the note lasts.
 #[derive(Clone, Debug)]
-pub struct LevelCycle {
-    pub levels: Vec<f64>,
-    pub steps_in_cycle: usize,
+pub(crate) struct LevelCycle {
+    pub(crate) levels: Vec<f64>,
+    pub(crate) steps_in_cycle: usize,
 }
 
 /// The index of a cycle, and of a step in it.
@@ -65,7 +65,7 @@ impl LevelCycle {
         LevelCycle { levels, steps_in_cycle }
     }
 
-    pub fn cycles(&self) -> usize {
+    pub(crate) fn cycles(&self) -> usize {
         self.levels.len() / self.steps_in_cycle
     }
 
@@ -76,7 +76,7 @@ impl LevelCycle {
     }
 
     /// The pattern, stepping only while its driver is high. It starts over in each cycle, so that it stays on the note.
-    pub fn driven_by(&self, driver: &LevelCycle) -> LevelCycle {
+    pub(crate) fn driven_by(&self, driver: &LevelCycle) -> LevelCycle {
         let most_cycles = 128;
         let cycles = (self.cycles() * driver.cycles()).min(most_cycles);
         let mut levels = Vec::with_capacity(cycles * self.steps_in_cycle);
@@ -141,7 +141,7 @@ const HISS_STEPS: usize = 64;
 const GROWL_STEPS: usize = 4;
 
 /// Every tone's pattern, in the order of the letters.
-pub fn patterns() -> Vec<LevelCycle> {
+pub(crate) fn patterns() -> Vec<LevelCycle> {
     let short = register(MASK_4_BITS, NOISE_STEPS);
     let middle = register(MASK_5_BITS, NOISE_STEPS);
     let long = register(MASK_9_BITS, NOISE_STEPS);

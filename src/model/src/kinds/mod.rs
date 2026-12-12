@@ -5,7 +5,7 @@
 //! keyswitch map, and a value held to one of the model's own checks, such as a scale's name or a shape's length.
 
 pub mod checked;
-pub mod exact;
-pub mod keyswitch_slots;
-pub mod step_length;
-pub mod written_length;
+pub(crate) mod exact;
+pub(crate) mod keyswitch_slots;
+pub(crate) mod step_length;
+pub(crate) mod written_length;

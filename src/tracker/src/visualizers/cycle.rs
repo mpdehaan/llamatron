@@ -18,7 +18,7 @@ use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizers::CYCLE;
+pub(crate) const OPTION: &str = visualizers::CYCLE;
 
 /// How long each mode shows before the next.
 pub(crate) const CYCLE_SECONDS: f64 = 15.0;
@@ -38,7 +38,7 @@ fn cycle_order() -> &'static [&'static str] {
 }
 
 /// Each of the other modes in turn, in the run's order, every CYCLE_SECONDS.
-pub struct Cycle {
+pub(crate) struct Cycle {
     order: Vec<&'static str>,
     place: usize,
     showing: Option<Box<dyn VisualizerDrawing>>,
@@ -47,7 +47,7 @@ pub struct Cycle {
 
 impl Cycle {
     /// Go through the run's order, leaving out the modes named in hidden, the ones the set hides, unless that leaves none.
-    pub fn new(hidden: &[String]) -> Cycle {
+    pub(crate) fn new(hidden: &[String]) -> Cycle {
         let every = cycle_order();
         let mut order: Vec<&'static str> =
             every.iter().copied().filter(|name| !hidden.iter().any(|each| each == name)).collect();

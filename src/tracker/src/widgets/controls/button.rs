@@ -22,13 +22,13 @@ const BOTTOM_LINE: usize = 2;
 const INSET: usize = 1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Button {
-    pub key_name: String,
-    pub label: String,
+pub(crate) struct Button {
+    pub(crate) key_name: String,
+    pub(crate) label: String,
 }
 
 impl Button {
-    pub fn new(key_name: &str, label: &str) -> Button {
+    pub(crate) fn new(key_name: &str, label: &str) -> Button {
         Button { key_name: key_name.to_string(), label: label.to_string() }
     }
 
@@ -48,35 +48,35 @@ impl Button {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ButtonRow {
-    pub buttons: Vec<Button>,
-    pub selected: Option<usize>,
+pub(crate) struct ButtonRow {
+    pub(crate) buttons: Vec<Button>,
+    pub(crate) selected: Option<usize>,
 }
 
 impl ButtonRow {
-    pub fn new(buttons: Vec<Button>, selected: Option<usize>) -> ButtonRow {
+    pub(crate) fn new(buttons: Vec<Button>, selected: Option<usize>) -> ButtonRow {
         ButtonRow { buttons, selected }
     }
 
-    pub fn named(names: &[&str], selected: Option<usize>) -> ButtonRow {
+    pub(crate) fn named(names: &[&str], selected: Option<usize>) -> ButtonRow {
         let buttons = names.iter().map(|name| Button::new("", name)).collect();
         ButtonRow::new(buttons, selected)
     }
 
-    pub fn boxed_lines(&self) -> Vec<Text> {
+    pub(crate) fn boxed_lines(&self) -> Vec<Text> {
         self.boxed(&mut Map::default())
     }
 
-    pub fn boxed_width(&self) -> usize {
+    pub(crate) fn boxed_width(&self) -> usize {
         let boxes: usize = self.buttons.iter().map(|button| button.inner_width() + BORDERS).sum();
         boxes + self.buttons.len().saturating_sub(1)
     }
 
-    pub fn stacks_at_width(&self, width: usize) -> bool {
+    pub(crate) fn stacks_at_width(&self, width: usize) -> bool {
         self.boxed_width() > width
     }
 
-    pub fn boxed(&self, map: &mut Map) -> Vec<Text> {
+    pub(crate) fn boxed(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = vec![Text::default(); BOXED_LINES];
         let mut left = 0;
         for (index, button) in self.buttons.iter().enumerate() {
@@ -95,7 +95,7 @@ impl ButtonRow {
         lines
     }
 
-    pub fn stacked(&self, map: &mut Map) -> Vec<Text> {
+    pub(crate) fn stacked(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for (index, button) in self.buttons.iter().enumerate() {
             let has_cursor = self.selected == Some(index);

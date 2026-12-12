@@ -4,12 +4,12 @@
 //! The texts the bitcrush shows: its labels, the short labels its tab shows beside them, and the names of its
 //! choices.
 
-pub const MSG_EFFECT_BITS_LABEL: &str = "FX {number} bits";
-pub const MSG_EFFECT_DITHER_LABEL: &str = "FX {number} dither";
-pub const MSG_EFFECT_RATE_LABEL: &str = "FX {number} rate";
+pub(crate) const MSG_EFFECT_BITS_LABEL: &str = "FX {number} bits";
+pub(crate) const MSG_EFFECT_DITHER_LABEL: &str = "FX {number} dither";
+pub(crate) const MSG_EFFECT_RATE_LABEL: &str = "FX {number} rate";
 /// The short labels the tab shows beside each setting.
-pub const MSG_EFFECT_BITS_SHOWN: &str = "Bits";
-pub const MSG_EFFECT_DITHER_SHOWN: &str = "Dither";
-pub const MSG_EFFECT_RATE_SHOWN: &str = "Rate";
+pub(crate) const MSG_EFFECT_BITS_SHOWN: &str = "Bits";
+pub(crate) const MSG_EFFECT_DITHER_SHOWN: &str = "Dither";
+pub(crate) const MSG_EFFECT_RATE_SHOWN: &str = "Rate";
 /// The effect's name as the effect picker shows it.
-pub const MSG_NAME_SHOWN: &str = "Bitcrush";
+pub(crate) const MSG_NAME_SHOWN: &str = "Bitcrush";

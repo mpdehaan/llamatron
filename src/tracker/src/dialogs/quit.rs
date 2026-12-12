@@ -16,7 +16,7 @@ use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum QuitAnswer {
+pub(crate) enum QuitAnswer {
     WithoutSaving,
     SaveFirst,
 }
@@ -26,13 +26,13 @@ const BUTTONS: [Option<QuitAnswer>; 3] =
 
 pub(super) type OnQuitAnswer = Box<dyn FnMut(&mut App, QuitAnswer)>;
 
-pub struct QuitDialog {
+pub(crate) struct QuitDialog {
     choice: usize,
     then: OnQuitAnswer,
 }
 
 impl QuitDialog {
-    pub fn new(then: OnQuitAnswer) -> QuitDialog {
+    pub(crate) fn new(then: OnQuitAnswer) -> QuitDialog {
         QuitDialog { choice: 0, then }
     }
 

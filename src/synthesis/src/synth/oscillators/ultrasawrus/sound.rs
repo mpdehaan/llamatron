@@ -86,7 +86,7 @@ struct SawDetuneInputs {
 }
 
 #[derive(Clone, Copy, Default)]
-pub struct UltrasawrusState {
+pub(crate) struct UltrasawrusState {
     groups: [LaneState; GROUPS],
     sub_phase: f64,
     detuned_for: Option<SawDetuneInputs>,
@@ -134,7 +134,7 @@ impl Layers {
 }
 
 /// Ultrasawrus from its settings, each layer's level a share of full.
-pub fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &UltrasawrusOscillators, rate: f64) -> CompiledOscillators {
     let share = |percent: i64| percent as f64 / PERCENT;
     let (width, stereo) = match settings.get(&WIDTH) {
         Width::Mono => (0.0, Stereo::Mono),
@@ -179,7 +179,7 @@ fn main_cents(saws: Saws) -> Vec<f64> {
 }
 
 impl Ultrasawrus {
-    pub fn free_run(&self, state: &mut OscillatorState, random: f64) {
+    pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let state = &mut state.ultrasawrus;
         for (group, lanes) in state.groups.iter_mut().enumerate() {
             for (lane, phase) in lanes.phases.iter_mut().enumerate() {
@@ -189,16 +189,16 @@ impl Ultrasawrus {
         state.sub_phase = free_phase(random, GROUPS * LANES);
     }
 
-    pub fn chorus(&self) -> Option<ChorusDepth> {
+    pub(crate) fn chorus(&self) -> Option<ChorusDepth> {
         self.chorus
     }
 
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         self.stereo == Stereo::Stereo || self.chorus.is_some()
     }
 
     #[inline]
-    pub fn sample(
+    pub(crate) fn sample(
         &self,
         state: &mut OscillatorState,
         pitch: f64,

@@ -22,9 +22,9 @@ const NUDGES_ACROSS: i64 = 20;
 /// A setting of an effect, nudged as a test moves it: the row of its object that stores it, its word in the file, and
 /// the value it is nudged to.
 pub(crate) struct NudgedSetting {
-    pub key: RowIndex,
-    pub name: &'static str,
-    pub value: PlainValue,
+    pub(crate) key: RowIndex,
+    pub(crate) name: &'static str,
+    pub(crate) value: PlainValue,
 }
 
 /// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along

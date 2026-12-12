@@ -18,30 +18,29 @@ use crate::widgets::Widget;
 const GRID_MARGIN: usize = 4;
 
 #[derive(Clone, Copy)]
-pub struct VisibleRowSteps {
-    pub first: usize,
-    pub last: usize,
-    pub height: usize,
-    pub step: usize,
+pub(crate) struct VisibleRowSteps {
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+    pub(crate) height: usize,
+    pub(crate) step: usize,
 }
 
-pub struct RowPress<'a> {
-    pub item: &'a KeyItem,
-    pub key: &'a str,
-    pub step: usize,
+pub(crate) struct RowPress<'a> {
+    pub(crate) key: &'a str,
+    pub(crate) step: usize,
 }
 
-pub struct StepKeyEntry<R: 'static> {
-    pub binding: &'static Binding,
-    pub when: fn(&R, &App, usize) -> bool,
-    pub action: fn(&mut R, &mut App, &RowPress<'_>),
+pub(crate) struct StepKeyEntry<R: 'static> {
+    pub(crate) binding: &'static Binding,
+    pub(crate) when: fn(&R, &App, usize) -> bool,
+    pub(crate) action: fn(&mut R, &mut App, &RowPress<'_>),
 }
 
-pub fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
+pub(crate) fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
     true
 }
 
-pub trait OneRow: Identity + 'static {
+pub(crate) trait OneRow: Identity + 'static {
     fn cell_width(&self) -> usize;
     /// The largest number either side of zero.
     fn max_value(&self) -> i64;
@@ -86,8 +85,8 @@ pub trait OneRow: Identity + 'static {
     ) -> Vec<RowGridLine>;
 }
 
-pub struct OneRowEditor<R: OneRow> {
-    pub row: R,
+pub(crate) struct OneRowEditor<R: OneRow> {
+    pub(crate) row: R,
     step: usize,
     first_step: usize,
     typed: TypedDigits,
@@ -97,7 +96,7 @@ const DEFAULT_VALUE: i64 = 0;
 const MIN_TYPED: i64 = 0;
 
 impl<R: OneRow> OneRowEditor<R> {
-    pub fn new(row: R) -> OneRowEditor<R> {
+    pub(crate) fn new(row: R) -> OneRowEditor<R> {
         OneRowEditor { row, step: 0, first_step: 0, typed: TypedDigits::default() }
     }
 
@@ -135,7 +134,7 @@ impl<R: OneRow> OneRowEditor<R> {
             return;
         };
         if (entry.when)(&self.row, app, step) {
-            (entry.action)(&mut self.row, app, &RowPress { item, key, step });
+            (entry.action)(&mut self.row, app, &RowPress { key, step });
         }
     }
 

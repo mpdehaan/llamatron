@@ -22,7 +22,7 @@ pub(super) enum Repeat {
 
 impl ChipFall {
     // After Mesen2 by Sour, GPL-3.0 (ApuEnvelope), as CHIP_TABLES.md records it.
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let steps = (note.age * QUARTER_FRAMES_A_SECOND / (self.pace + 1.0)).floor();
         let level = match self.repeat {
             Repeat::Once => (CHIP_LEVELS - steps).max(0.0),

@@ -54,26 +54,26 @@ enum BandRow<'a> {
 
 /// `size` is the size of the whole screen.
 #[derive(Clone, Copy, Debug)]
-pub struct InsetWindow<'a> {
-    pub size: Size,
-    pub title: &'a str,
-    pub closing: &'a str,
-    pub band: (u8, u8, u8),
+pub(crate) struct InsetWindow<'a> {
+    pub(crate) size: Size,
+    pub(crate) title: &'a str,
+    pub(crate) closing: &'a str,
+    pub(crate) band: (u8, u8, u8),
 }
 
 impl InsetWindow<'_> {
-    pub fn own_inner_size(&self) -> Option<Size> {
+    pub(crate) fn own_inner_size(&self) -> Option<Size> {
         Self::inner_size(self.size)
     }
 
-    pub fn inner_size(screen: Size) -> Option<Size> {
+    pub(crate) fn inner_size(screen: Size) -> Option<Size> {
         let edge = INSET + BORDER + PADDING;
         let width = screen.width.saturating_sub(BOX_SIDES * edge);
         let height = screen.height.saturating_sub(BOX_SIDES * edge + TITLE_LINES);
         (width > 0 && height > 0).then_some(Size { width, height })
     }
 
-    pub fn drawn_over(&self, screen: Vec<Text>, held: Vec<Text>) -> Vec<Text> {
+    pub(crate) fn drawn_over(&self, screen: Vec<Text>, held: Vec<Text>) -> Vec<Text> {
         let Some(inner) = self.own_inner_size() else {
             return screen;
         };

@@ -12,21 +12,21 @@ use crate::widgets::grids::pattern_grid::{
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
-pub enum RollPart {
+pub(crate) enum RollPart {
     Rule(RuledLine),
     StepNumbers,
     Pitch(RollRow),
 }
 
 /// `first` to `last` are the steps on screen.
-pub struct RollGrid {
-    pub parts: Vec<RollPart>,
-    pub first: usize,
-    pub last: usize,
-    pub beats: Vec<usize>,
-    pub sounding: Option<usize>,
-    pub keyswitched: Vec<usize>,
-    pub label_width: usize,
+pub(crate) struct RollGrid {
+    pub(crate) parts: Vec<RollPart>,
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+    pub(crate) beats: Vec<usize>,
+    pub(crate) sounding: Option<usize>,
+    pub(crate) keyswitched: Vec<usize>,
+    pub(crate) label_width: usize,
 }
 
 impl RollGrid {

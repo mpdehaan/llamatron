@@ -57,7 +57,7 @@ const FULL_SCALE: f64 = 0.35;
 const MOST_DRIVEN_LEVEL: f64 = 17.9;
 /// The output's coupling capacitor, whose corner keeps the transistors' offsets from leaving a steady level.
 const COUPLING_HERTZ: f64 = 5.0;
-pub static SPREAD: StageSpread =
+pub(crate) static SPREAD: StageSpread =
     StageSpread { capacitors: 0.015, least_offset: 0.02, most_offset: 0.06 };
 /// The thermal voltage's slow wander: how far it strays as a share, how quickly, and the cutoff the exponential
 /// converter is centered on, from which a stray moves a higher cutoff more.
@@ -68,11 +68,11 @@ const CONVERTER_CENTER_HERTZ: f64 = 500.0;
 /// A Ladder's own settings, shared by every note: its unit, Drive and Bass compensation from 0 to 1, the stage read,
 /// 1 to 4, and how many halfbands it runs behind, decided once so that its delay never changes mid-note.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CompiledLadder {
-    pub unit: StageUnit,
-    pub drive: f64,
-    pub compensation: f64,
-    pub poles: usize,
+pub(crate) struct CompiledLadder {
+    pub(crate) unit: StageUnit,
+    pub(crate) drive: f64,
+    pub(crate) compensation: f64,
+    pub(crate) poles: usize,
     halfbands: usize,
     /// The input's gain at full scale, by Drive's knob, and the output's level, which holds the level as Drive rises by
     /// the square root of the knob's gain: worked out once rather than at every sample, as they take two powers, a
@@ -86,7 +86,7 @@ pub struct CompiledLadder {
 
 impl CompiledLadder {
     /// A Ladder's settings, its unit the default until the instrument seeds its own.
-    pub fn new(drive: f64, compensation: f64, poles: usize) -> CompiledLadder {
+    pub(crate) fn new(drive: f64, compensation: f64, poles: usize) -> CompiledLadder {
         let drive = drive.clamp(0.0, 1.0);
         let gain = DriveGain::new(drive, FULL_SCALE, MOST_DRIVEN_LEVEL);
         CompiledLadder {
@@ -118,7 +118,7 @@ impl CompiledLadder {
 /// What one note's ladder keeps: the stages' voltages and the integrators' states, its coefficients, the halfbands up
 /// to four times the rate and back, the coupling capacitor, and the thermal voltage's wander and its seeded noise.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct LadderState {
+pub(crate) struct LadderState {
     voltages: [f64; STAGES],
     /// The stages' voltages a step before, from which the next step's are first guessed.
     earlier: [f64; STAGES],
@@ -135,12 +135,17 @@ pub struct LadderState {
 
 impl LadderState {
     /// Seed the thermal voltage's wander from the note's own random number, from -1 to 1.
-    pub fn seed(&mut self, random: f64) {
+    pub(crate) fn seed(&mut self, random: f64) {
         self.noise = ((random + 1.0) * NOISE_SEED_SCALE) as u64 + 1;
     }
 
     /// Work the coefficients out for a sample's cutoff and Resonance at a rate, moving the thermal voltage's wander on.
-    pub fn prepare(&mut self, settings: &CompiledLadder, tuned: CutoffAndResonance, rate: f64) {
+    pub(crate) fn prepare(
+        &mut self,
+        settings: &CompiledLadder,
+        tuned: CutoffAndResonance,
+        rate: f64,
+    ) {
         let CutoffAndResonance { cutoff, resonance } = tuned;
         let pull = TAU * DRIFT_HERTZ / rate;
         // Low-passed white noise, scaled so that it strays about DRIFT_DEPTH: its spread is the noise's times
@@ -165,7 +170,7 @@ impl LadderState {
     /// One sample through the ladder at the rate, by its settings: four times
     /// the rate through two halfbands, then the coupling capacitor.
     #[inline]
-    pub fn process(&mut self, settings: &CompiledLadder, input: f64, rate: f64) -> f64 {
+    pub(crate) fn process(&mut self, settings: &CompiledLadder, input: f64, rate: f64) -> f64 {
         // The tanh's scale moves with the thermal voltage, as the cutoff does.
         let thermal = 1.0 + self.drift;
         let fed = input * settings.input_gain / thermal;

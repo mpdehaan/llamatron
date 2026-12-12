@@ -23,7 +23,7 @@ pub(crate) mod kit;
 pub(crate) mod modular;
 pub(crate) mod right;
 pub mod voice;
-pub mod voice_list;
+pub(crate) mod voice_list;
 
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
@@ -53,11 +53,11 @@ use crate::mixers::MixerSend;
 
 const MOST_AMP: f64 = 2.0;
 const CUT_FADE_SECONDS: f64 = 0.003;
-pub const LONGEST_RING_SECONDS: f64 = 30.0;
-pub const VELOCITY_STEP: i64 = 8;
+pub(crate) const LONGEST_RING_SECONDS: f64 = 30.0;
+pub(crate) const VELOCITY_STEP: i64 = 8;
 
 /// What an instrument plays: a voice of parts, or drums whose hits stand in for its oscillators in a voice of parts.
-pub enum CompiledSound {
+pub(crate) enum CompiledSound {
     Modular(Box<PartsVoice>),
     Drums(Drums, Box<PartsVoice>),
 }
@@ -79,44 +79,44 @@ impl CompiledSound {
 
 /// A compiled instrument.
 pub struct Patch {
-    pub sound: CompiledSound,
+    pub(crate) sound: CompiledSound,
     /// Its volume, and the submixer and pan it plays into.
     pub placing: MixerSend,
-    pub voices: usize,
+    pub(crate) voices: usize,
     /// Whether a one-voice instrument slides into a note that overlaps the last, as a glided step does; when off, every
     /// note is struck afresh.
-    pub glides: bool,
+    pub(crate) glides: bool,
     glide: Glide,
-    pub effects: EffectChain,
+    pub(crate) effects: EffectChain,
     pub(crate) knob_routes: Vec<KnobRoute>,
     pub lfos: LfoBank,
     pub buffer: Vec<f32>,
     /// What the other voices have added, while a fading voice is worked out alone.
     set_aside: Vec<f32>,
     pub(crate) right: Option<Box<RightChannel>>,
-    pub used: bool,
+    pub(crate) used: bool,
     /// How many more samples the effects keep sounding after the last voice ended, so that a delay's echoes ring out.
-    pub tail_left: usize,
+    pub(crate) tail_left: usize,
     /// Each MIDI CC's last value, from 0 to 1, which the Mod Matrix's CC sources read.
-    pub controls: [f64; CONTROL_COUNT],
+    pub(crate) controls: [f64; CONTROL_COUNT],
     /// The coarse part of a tempo being sent, waiting for its fine part (engine/mod.rs, TEMPO_COARSE).
-    pub tempo_coarse: f64,
+    pub(crate) tempo_coarse: f64,
     /// The instrument's sounding voices, in the order they began, with room made when the patch is built so that the
     /// audio thread never makes more: an instrument is worked out whole, its voices with it.
-    pub playing: VoiceList,
+    pub(crate) playing: VoiceList,
     /// The hits of drum voices that ended this block, kept for the engine to throw away off the audio thread, since the
     /// instrument may be worked out on another thread.
-    pub spent: Vec<HitSamples>,
+    pub(crate) spent: Vec<HitSamples>,
     /// What the instrument's last block came to, and how long it took, in seconds.
-    pub worked: BlockOutcome,
-    pub work_seconds: f64,
+    pub(crate) worked: BlockOutcome,
+    pub(crate) work_seconds: f64,
     rate: f64,
 }
 
 /// What an instrument's block came to: nothing sounded and nothing rang, it ran away and must be recovered, or it
 /// sounded and is mixed in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum BlockOutcome {
+pub(crate) enum BlockOutcome {
     #[default]
     Silent,
     RanAway,
@@ -125,15 +125,15 @@ pub enum BlockOutcome {
 
 /// How many voices an instrument has room for at once, its held notes, their releases and a drum's ringing hits; a
 /// note past them is dropped, as a note past the engine's own limit is.
-pub const MOST_VOICES_AN_INSTRUMENT: usize = 64;
+pub(crate) const MOST_VOICES_AN_INSTRUMENT: usize = 64;
 
 /// How many MIDI CCs there are, and a CC's highest value.
-pub const CONTROL_COUNT: usize = 128;
+pub(crate) const CONTROL_COUNT: usize = 128;
 
 impl Patch {
     /// Seed what makes the instrument a unit of its own by its number: its filter's parts' spread, its oscillators'
     /// drift, and the paths its Snails wander.
-    pub fn seed_unit(&mut self, number: usize) {
+    pub(crate) fn seed_unit(&mut self, number: usize) {
         let seed = number as u64 + 1;
         self.lfos.seed(seed);
         self.effects.seed(seed);
@@ -145,7 +145,7 @@ impl Patch {
     }
 
     /// Go on from the motion of the effects of the sound an edit replaces, which is thrown away after.
-    pub fn carry_effects(&mut self, from: &mut Patch) {
+    pub(crate) fn carry_effects(&mut self, from: &mut Patch) {
         self.effects.carry(&mut from.effects);
         self.sound.modular_mut().noted_knobs = from.sound.modular().noted_knobs;
     }
@@ -158,7 +158,7 @@ impl Patch {
     }
 
     /// Back to rest after a runaway: filters and effects cleared, so that its next note plays clean.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.effects.reset();
         let modular = self.sound.modular_mut();
         modular.shared.reset();
@@ -172,14 +172,14 @@ impl Patch {
     }
 
     /// Whether a note rings past its end, by an envelope of its oscillator's own.
-    pub fn rings_out(&self) -> bool {
+    pub(crate) fn rings_out(&self) -> bool {
         match &self.sound {
             CompiledSound::Modular(modular) => modular.rings_out(),
             CompiledSound::Drums(..) => false,
         }
     }
 
-    pub fn drums(&self) -> Option<&Drums> {
+    pub(crate) fn drums(&self) -> Option<&Drums> {
         match &self.sound {
             CompiledSound::Drums(drums, _) => Some(drums),
             CompiledSound::Modular(_) => None,
@@ -234,7 +234,7 @@ impl Patch {
     /// each part of a kind the old sound's was not, its oscillators or an envelope, starts afresh for this one, an
     /// envelope rising from where the old one had reached; a part of the same kind goes on as it was. Its LFOs, its
     /// randomness and the instrument's memory are left as they are, since no new note is struck.
-    pub fn carry(&self, voice: &mut Voice, from: &Patch) {
+    pub(crate) fn carry(&self, voice: &mut Voice, from: &Patch) {
         let (new, old) = (self.sound.modular(), from.sound.modular());
         if std::mem::discriminant(&new.oscillator) != std::mem::discriminant(&old.oscillator) {
             new.oscillator.begin(&mut voice.oscillator, voice.pitch);
@@ -258,7 +258,7 @@ impl Patch {
 
     /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period), and
     /// start again the LFOs that each note restarts, since the restrike carried on from the old note's state.
-    pub fn retune(&self, voice: &mut Voice) {
+    pub(crate) fn retune(&self, voice: &mut Voice) {
         self.lfos.restart_in(&mut voice.lfo_cycles);
         self.sound.modular().oscillator.retune(
             &mut voice.oscillator,
@@ -268,7 +268,7 @@ impl Patch {
     }
 
     /// Slide a held note to a new pitch from a sample, legato, its envelopes going on.
-    pub fn slide_to(&mut self, voice: &mut Voice, pitch: f64, sample: i64) {
+    pub(crate) fn slide_to(&mut self, voice: &mut Voice, pitch: f64, sample: i64) {
         let glided = self.glided(voice, sample as f64);
         voice.glide_from = voice.pitch + glided;
         voice.pitch = pitch;
@@ -611,7 +611,7 @@ impl Patch {
     }
 
     /// The song's tempo now, in quarter notes a minute, which its LFOs and its effects that follow the tempo take.
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         self.lfos.set_tempo(tempo);
         self.effects.set_tempo(tempo);
     }
@@ -667,14 +667,14 @@ impl Patch {
     }
 
     /// Whether the effects are still sounding after the last voice ended, and so must still run.
-    pub fn rings(&self) -> bool {
+    pub(crate) fn rings(&self) -> bool {
         self.tail_left > 0
     }
 
     /// Work out the instrument's whole block from a sample: its voices, the shared filter and its effects, each
     /// voice that ended taken out, a drum's spent hit kept for the engine; what the block came to is kept in worked.
     /// It touches nothing but the instrument, so that each instrument can be worked out on a thread of its own.
-    pub fn work_out(&mut self, start: i64, frames: usize) {
+    pub(crate) fn work_out(&mut self, start: i64, frames: usize) {
         let began = std::time::Instant::now();
         self.work_out_untimed(start, frames);
         self.work_seconds = began.elapsed().as_secs_f64();
@@ -710,7 +710,7 @@ impl Patch {
     }
 
     /// The right channel, which is the left one again for a mono instrument.
-    pub fn right_buffer(&self) -> &[f32] {
+    pub(crate) fn right_buffer(&self) -> &[f32] {
         match &self.right {
             Some(channel) => &channel.buffer,
             None => &self.buffer,

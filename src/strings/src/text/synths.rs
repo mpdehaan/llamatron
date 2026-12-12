@@ -75,7 +75,7 @@ pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
 pub const MSG_DB_SHOWN: &str = "{number} dB";
 pub const MSG_TENTHS_DB_SHOWN: &str = "{number:.1f} dB";
 /// The equalizers' frequency steps, a cut that is off, and their slopes, as their pickers show them.
-pub const MSG_STEP_OFF: &str = "Off";
+pub(crate) const MSG_STEP_OFF: &str = "Off";
 pub const MSG_SIGNED_PERCENT_SHOWN: &str = "{number:+}%";
 /// A Mod Matrix amount as the range it moves its destination over, from what the source's lowest gives to its highest.
 pub const MSG_PERCENT_RANGE_SHOWN: &str = "{low} to {high}";
@@ -90,11 +90,11 @@ pub const MSG_MILLISECONDS_SHOWN: &str = "{number} ms";
 pub const MSG_TENTH_CENTS_SHOWN: &str = "{number:+.1f} c";
 pub const MSG_SID_RATE_SHOWN: &str = "{number} ({milliseconds} ms)";
 pub const MSG_HERTZ_SHOWN: &str = "{number} Hz";
-pub const MSG_STEP_KILOHERTZ_SHOWN: &str = "{number} kHz";
-pub const MSG_DECIBELS_SHOWN: &str = "{number} dB";
-pub const MSG_FOOTAGE_SHOWN: &str = "{number}'";
-pub const MSG_LOW_RANGE_SHOWN: &str = "LO";
-pub const MSG_SUB_OCTAVE_SHOWN: &str = "-{number} octave";
-pub const MSG_SUB_OCTAVES_SHOWN: &str = "-{number} octaves";
+pub(crate) const MSG_STEP_KILOHERTZ_SHOWN: &str = "{number} kHz";
+pub(crate) const MSG_DECIBELS_SHOWN: &str = "{number} dB";
+pub(crate) const MSG_FOOTAGE_SHOWN: &str = "{number}'";
+pub(crate) const MSG_LOW_RANGE_SHOWN: &str = "LO";
+pub(crate) const MSG_SUB_OCTAVE_SHOWN: &str = "-{number} octave";
+pub(crate) const MSG_SUB_OCTAVES_SHOWN: &str = "-{number} octaves";
 pub const MSG_RATE_OFF_SHOWN: &str = "off";
 pub const MSG_ARPEGGIO_SEPARATOR: &str = " ";

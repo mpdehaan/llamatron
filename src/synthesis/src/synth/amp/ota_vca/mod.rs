@@ -15,12 +15,12 @@ use crate::{declared, MatrixOffers, Part};
 const STARTING_RESPONSE: i64 = 60;
 const STARTING_DRIVE: i64 = 10;
 
-pub static RESPONSE: SettingDeclaration<WholeKind> =
+pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
     declared::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
     declared::percent(spec::DRIVE, text::MSG_DRIVE, STARTING_DRIVE);
 
-pub static OTA: Part = Part {
+pub(crate) static OTA: Part = Part {
     name: spec::OTA_VCA,
     shown_name: text::MSG_OTA_NAME,
     offers: MatrixOffers::NOTHING,

@@ -422,7 +422,7 @@ impl Pattern {
     }
 
     /// Put the steps in a new order, given as the old place of each new step, every value of a step moving together.
-    pub fn rearrange(&mut self, order: &[usize]) -> Result<(), RefusalWithNearest> {
+    pub(crate) fn rearrange(&mut self, order: &[usize]) -> Result<(), RefusalWithNearest> {
         let mut sorted = order.to_vec();
         sorted.sort_unstable();
         if sorted != (0..self.steps as usize).collect::<Vec<_>>() {
@@ -534,7 +534,7 @@ impl Pattern {
 
     /// Fill the blank steps between two values of each of some rows from a straight line between the two; with notes_only,
     /// a step that plays nothing is left blank, though it still counts along the line.
-    pub fn smooth_rows(&mut self, rows: &[&str], notes_only: bool) {
+    pub(crate) fn smooth_rows(&mut self, rows: &[&str], notes_only: bool) {
         let sounding: Vec<bool> =
             (0..self.steps as usize).map(|step| self.has_sound(step)).collect();
         for row in rows {

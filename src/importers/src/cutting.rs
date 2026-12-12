@@ -28,11 +28,11 @@ const FINEST_DENOMINATOR: i128 = 64;
 const NEAR_SHARE: i128 = 8;
 const ON_THE_GRID_PERCENT: i128 = 98;
 
-pub fn auto_step_sizes() -> Vec<Rational> {
+pub(crate) fn auto_step_sizes() -> Vec<Rational> {
     AUTO_STEP_DENOMINATORS.iter().map(|denominator| Rational::new(1, *denominator)).collect()
 }
 
-pub fn finest_step_size() -> Rational {
+pub(crate) fn finest_step_size() -> Rational {
     Rational::new(1, FINEST_DENOMINATOR)
 }
 
@@ -43,13 +43,13 @@ const OFF_THE_BAR_COST: f64 = 1.0;
 const CONTROL_TOLERANCE: i64 = 4;
 
 /// A pattern as the cut finds it: whether it is a drum's, its step size, its steps and its CC steps.
-pub type CutPattern = (bool, Rational, ImportedSteps, ControlSteps);
+pub(crate) type CutPattern = (bool, Rational, ImportedSteps, ControlSteps);
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct SceneClip {
-    pub voice: usize,
-    pub patterns: Vec<CutPattern>,
-    pub repeats: i64,
+pub(crate) struct SceneClip {
+    pub(crate) voice: usize,
+    pub(crate) patterns: Vec<CutPattern>,
+    pub(crate) repeats: i64,
 }
 
 #[derive(Clone, Debug)]
@@ -63,13 +63,13 @@ struct VoiceClip {
 }
 
 #[derive(Clone, Debug)]
-pub struct CutScene {
-    pub start: i64,
-    pub end: i64,
-    pub key: MusicalKey,
-    pub tempo: i64,
-    pub clips: Vec<SceneClip>,
-    pub repeat: i64,
+pub(crate) struct CutScene {
+    pub(crate) start: i64,
+    pub(crate) end: i64,
+    pub(crate) key: MusicalKey,
+    pub(crate) tempo: i64,
+    pub(crate) clips: Vec<SceneClip>,
+    pub(crate) repeat: i64,
 }
 
 /// A voice's part of a scene: the voice, the scene's start and end in the cut's steps, and the key.
@@ -91,19 +91,19 @@ impl CutScene {
 }
 
 #[derive(Clone, Debug)]
-pub struct CutSong {
-    pub scenes: Vec<CutScene>,
-    pub patterns: Vec<CutPattern>,
-    pub lengths_changed: i64,
-    pub too_low: i64,
-    pub controls_moved: i64,
-    pub long_patterns: i64,
-    pub cost: (i64, f64),
+pub(crate) struct CutSong {
+    pub(crate) scenes: Vec<CutScene>,
+    pub(crate) patterns: Vec<CutPattern>,
+    pub(crate) lengths_changed: i64,
+    pub(crate) too_low: i64,
+    pub(crate) controls_moved: i64,
+    pub(crate) long_patterns: i64,
+    pub(crate) cost: (i64, f64),
 }
 
 /// The step size a file's notes ask for, and whether every note starts on it: the longest step every note starts on, or else
 /// the longest nearly all start near, or else the finest allowed.
-pub fn step_size_for(parts: &[MidiPart], finest: Rational) -> (Rational, bool) {
+pub(crate) fn step_size_for(parts: &[MidiPart], finest: Rational) -> (Rational, bool) {
     let starts: Vec<Rational> =
         parts.iter().flat_map(|part| part.notes.iter().map(|note| note.start)).collect();
     let unique: HashSet<Rational> = starts.iter().copied().collect();
@@ -140,7 +140,7 @@ fn longest_step_for(times: &[Rational]) -> Option<Rational> {
 }
 
 /// The grid the cut works on: the step size, or a finer one every CC message falls on, or keeps every lane near the file.
-pub fn grid_for(voices: &[ImportedLine], step_size: Rational) -> Rational {
+pub(crate) fn grid_for(voices: &[ImportedLine], step_size: Rational) -> Rational {
     let times: Vec<Rational> = voices
         .iter()
         .flat_map(|voice| voice.controls.iter().map(|control| control.time))
@@ -190,7 +190,7 @@ fn most_off(voices: &[ImportedLine], step_size: Rational) -> i64 {
 }
 
 /// The parts with every note moved to the nearest step, keeping its length, and how many moved.
-pub fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) {
+pub(crate) fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) {
     let mut moved = 0;
     let mut snapped_parts = Vec::new();
     for part in parts {
@@ -212,7 +212,7 @@ pub fn snapped(parts: &[MidiPart], step_size: Rational) -> (Vec<MidiPart>, i64) 
 }
 
 /// Where each bar starts, to the end of the bar the last note ends in, and past holding, the last CC message's time.
-pub fn bar_lines(
+pub(crate) fn bar_lines(
     time_signatures: &[TimedFileChange<(i64, i64)>],
     end: Rational,
     holding: Option<Rational>,
@@ -230,10 +230,10 @@ pub fn bar_lines(
 
 /// The longest a pattern may be: its steps, or its bars where asked, and a bar's length.
 #[derive(Clone, Copy, Debug)]
-pub struct PatternLengthLimit {
-    pub steps: i64,
-    pub bars: Option<i64>,
-    pub bar: Rational,
+pub(crate) struct PatternLengthLimit {
+    pub(crate) steps: i64,
+    pub(crate) bars: Option<i64>,
+    pub(crate) bar: Rational,
 }
 
 impl PatternLengthLimit {
@@ -254,7 +254,7 @@ impl PatternLengthLimit {
     }
 }
 
-pub struct Cutter<'v> {
+pub(crate) struct Cutter<'v> {
     voices: &'v [ImportedLine],
     step_size: Rational,
     clip_step_sizes: Vec<Rational>,
@@ -269,18 +269,18 @@ pub struct Cutter<'v> {
 
 /// A song as the cutter is given it: its voices, its bar lines, key changes and tempo changes, and the step size it is
 /// read at, the step sizes its clips may take, and the longest a pattern may be.
-pub struct UncutSong<'v> {
-    pub voices: &'v [ImportedLine],
-    pub step_size: Rational,
-    pub clip_step_sizes: &'v [Rational],
-    pub bars: Vec<Rational>,
-    pub keys: Vec<TimedFileChange<MusicalKey>>,
-    pub tempos: Vec<TimedFileChange<i64>>,
-    pub longest: PatternLengthLimit,
+pub(crate) struct UncutSong<'v> {
+    pub(crate) voices: &'v [ImportedLine],
+    pub(crate) step_size: Rational,
+    pub(crate) clip_step_sizes: &'v [Rational],
+    pub(crate) bars: Vec<Rational>,
+    pub(crate) keys: Vec<TimedFileChange<MusicalKey>>,
+    pub(crate) tempos: Vec<TimedFileChange<i64>>,
+    pub(crate) longest: PatternLengthLimit,
 }
 
 impl<'v> Cutter<'v> {
-    pub fn new(song: UncutSong<'v>) -> Cutter<'v> {
+    pub(crate) fn new(song: UncutSong<'v>) -> Cutter<'v> {
         let UncutSong { voices, step_size, clip_step_sizes, bars, keys, tempos, longest } = song;
         let mut sizes: Vec<Rational> =
             clip_step_sizes.iter().copied().filter(|size| (*size / step_size).is_whole()).collect();
@@ -536,7 +536,7 @@ impl<'v> Cutter<'v> {
     }
 
     /// The cut of the lowest cost among every phrase length, the first of two as low.
-    pub fn best_cut(&self) -> CutSong {
+    pub(crate) fn best_cut(&self) -> CutSong {
         let mut best: Option<CutSong> = None;
         for length in self.phrase_lengths() {
             let cut = self.cut(length);

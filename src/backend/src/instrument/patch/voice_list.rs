@@ -13,44 +13,44 @@ use crate::instrument::patch::voice::{NoteStart, Voice};
 
 /// The empty list, with no boxes, which is made without allocating.
 #[derive(Default)]
-pub struct VoiceList {
+pub(crate) struct VoiceList {
     playing: Vec<Box<Voice>>,
     spare: Vec<Box<Voice>>,
 }
 
 impl VoiceList {
     /// A list with room for a number of voices, every box made now.
-    pub fn with_room(room: usize) -> VoiceList {
+    pub(crate) fn with_room(room: usize) -> VoiceList {
         VoiceList {
             playing: Vec::with_capacity(room),
             spare: (0..room).map(|_| Box::new(resting_voice())).collect(),
         }
     }
 
-    pub fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.playing.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.playing.is_empty()
     }
 
     /// Whether every box holds a sounding voice.
-    pub fn is_full(&self) -> bool {
+    pub(crate) fn is_full(&self) -> bool {
         self.spare.is_empty()
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = &Voice> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &Voice> {
         self.playing.iter().map(|voice| &**voice)
     }
 
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut Voice> {
+    pub(crate) fn iter_mut(&mut self) -> impl Iterator<Item = &mut Voice> {
         self.playing.iter_mut().map(|voice| &mut **voice)
     }
 
     /// Add a voice as the newest, in a spare box. A voice with no box left for it is not added, and the drum's hit it
     /// would play is handed back, to be thrown away off the audio thread.
-    pub fn push(&mut self, mut voice: Voice) -> Result<(), Option<HitSamples>> {
+    pub(crate) fn push(&mut self, mut voice: Voice) -> Result<(), Option<HitSamples>> {
         let Some(mut place) = self.spare.pop() else {
             return Err(voice.hit.take());
         };
@@ -60,19 +60,19 @@ impl VoiceList {
     }
 
     /// Put a voice in the place of another, keeping its place in the order.
-    pub fn replace(&mut self, at: usize, voice: Voice) {
+    pub(crate) fn replace(&mut self, at: usize, voice: Voice) {
         *self.playing[at] = voice;
     }
 
     /// Put a voice in the place of another, and make it the newest.
-    pub fn replace_as_newest(&mut self, at: usize, voice: Voice) {
+    pub(crate) fn replace_as_newest(&mut self, at: usize, voice: Voice) {
         let mut place = self.playing.remove(at);
         *place = voice;
         self.playing.push(place);
     }
 
     /// Take a voice out, its box back among the spares, and hand back the drum's hit it played, if it played one.
-    pub fn remove(&mut self, at: usize) -> Option<HitSamples> {
+    pub(crate) fn remove(&mut self, at: usize) -> Option<HitSamples> {
         let mut place = self.playing.remove(at);
         let hit = place.hit.take();
         self.spare.push(place);
@@ -80,14 +80,14 @@ impl VoiceList {
     }
 
     /// Take the newest voice out, as `remove` does, or None where no voice sounds.
-    pub fn remove_newest(&mut self) -> Option<Option<HitSamples>> {
+    pub(crate) fn remove_newest(&mut self) -> Option<Option<HitSamples>> {
         let at = self.playing.len().checked_sub(1)?;
         Some(self.remove(at))
     }
 
     /// Take over the oldest voices of another list, as many as this one has boxes for, each readied by a step, the boxes
     /// traded so that neither list makes or frees one.
-    pub fn take_over(&mut self, from: &mut VoiceList, ready: &mut dyn FnMut(&mut Voice)) {
+    pub(crate) fn take_over(&mut self, from: &mut VoiceList, ready: &mut dyn FnMut(&mut Voice)) {
         let count = from.playing.len().min(self.spare.len());
         for _ in 0..count {
             let mut voice = from.playing.remove(0);

@@ -9,33 +9,33 @@ pub(super) const TOP_BAND: i64 = -1;
 const FIRST_COLUMN: i64 = 0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TabPosition {
-    pub band: i64,
-    pub column: i64,
-    pub line: i64,
+pub(crate) struct TabPosition {
+    pub(crate) band: i64,
+    pub(crate) column: i64,
+    pub(crate) line: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BoxMove {
+pub(crate) enum BoxMove {
     Field(usize),
     Tabs,
     Below,
 }
 
-pub struct TabCursorMap {
+pub(crate) struct TabCursorMap {
     positions: Vec<TabPosition>,
 }
 
 impl TabCursorMap {
-    pub fn new(positions: Vec<TabPosition>) -> TabCursorMap {
+    pub(crate) fn new(positions: Vec<TabPosition>) -> TabCursorMap {
         TabCursorMap { positions }
     }
 
-    pub fn position(&self, index: usize) -> TabPosition {
+    pub(crate) fn position(&self, index: usize) -> TabPosition {
         self.positions[index]
     }
 
-    pub fn below(&self, index: usize) -> BoxMove {
+    pub(crate) fn below(&self, index: usize) -> BoxMove {
         let position = self.positions[index];
         let column = self.column_fields(position.band, position.column);
         if let Some(next) = column.into_iter().find(|field| *field > index) {
@@ -48,7 +48,7 @@ impl TabCursorMap {
         BoxMove::Field(self.column_fields(band, nearest)[0])
     }
 
-    pub fn above(&self, index: usize) -> BoxMove {
+    pub(crate) fn above(&self, index: usize) -> BoxMove {
         let position = self.positions[index];
         let column = self.column_fields(position.band, position.column);
         if let Some(previous) = column.into_iter().rfind(|field| *field < index) {
@@ -63,7 +63,7 @@ impl TabCursorMap {
             .map_or(BoxMove::Tabs, |field| BoxMove::Field(*field))
     }
 
-    pub fn beside(&self, index: usize, step: StepWay) -> usize {
+    pub(crate) fn beside(&self, index: usize, step: StepWay) -> usize {
         let position = self.positions[index];
         let fields = self.column_fields(position.band, position.column + step.offset());
         self.nearest(fields, position.line).unwrap_or(index)
@@ -71,13 +71,13 @@ impl TabCursorMap {
 
     /// The first field of the column after a field's, as ENTER on a tree's node goes to the top of its panel; the
     /// field itself where no column follows.
-    pub fn head_of_next_column(&self, index: usize) -> usize {
+    pub(crate) fn head_of_next_column(&self, index: usize) -> usize {
         let position = self.positions[index];
         let next = self.column_fields(position.band, position.column + 1);
         next.first().copied().unwrap_or(index)
     }
 
-    pub fn closest_field(&self, position: TabPosition) -> usize {
+    pub(crate) fn closest_field(&self, position: TabPosition) -> usize {
         let mut bands = self.bands();
         bands.sort_by_key(|band| (band - position.band).abs());
         for band in bands {
@@ -89,14 +89,14 @@ impl TabCursorMap {
         0
     }
 
-    pub fn has_columns_beside(&self, index: usize) -> bool {
+    pub(crate) fn has_columns_beside(&self, index: usize) -> bool {
         let position = self.positions[index];
         self.positions
             .iter()
             .any(|other| other.band == position.band && other.column != position.column)
     }
 
-    pub fn entry_from_below(&self) -> Option<usize> {
+    pub(crate) fn entry_from_below(&self) -> Option<usize> {
         let band = *self.bands().last()?;
         self.column_fields(band, FIRST_COLUMN).last().copied()
     }

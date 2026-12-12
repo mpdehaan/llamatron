@@ -23,7 +23,7 @@ impl ClosedSet for DrumSpeed {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct RotaryEffect {
+pub(crate) struct RotaryEffect {
     settings: Settings,
 }
 

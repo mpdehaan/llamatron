@@ -76,7 +76,7 @@ type OfferedValues = Box<dyn Fn() -> KindValues>;
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 /// A column of entries, headed or not.
-pub type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
+pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
 /// Where a setting's key stands on its object: what its key says of it, and what depends on the object and where it
 /// stands.
@@ -494,7 +494,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
 
     /// The page's tabs, each column's rows in the order the tab places its keys, the keys above its columns a band of
     /// their own first.
-    pub fn tabs(&self) -> Vec<Tab<O, C>> {
+    pub(crate) fn tabs(&self) -> Vec<Tab<O, C>> {
         let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
         let tab = |place: &SettingsTab| {
             let columns = place.columns.iter().map(|(heading, ids)| Column {
@@ -506,7 +506,7 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
             });
             let mut bands: Vec<ColumnGroup<O, C>> = top.into_iter().collect();
             bands.push(ColumnGroup { columns: columns.collect() });
-            Tab { label: place.label, bands }
+            Tab { bands }
         };
         self.tabs.iter().map(tab).collect()
     }

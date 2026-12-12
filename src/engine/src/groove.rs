@@ -49,7 +49,7 @@ impl GrooveOffsets {
     }
 
     /// A groove by name: a factory groove, or one of the set's own.
-    pub fn named(setlist: &Setlist, name: &str) -> Rendered<GrooveOffsets> {
+    pub(crate) fn named(setlist: &Setlist, name: &str) -> Rendered<GrooveOffsets> {
         if let Some((_, cells, (numerator, denominator))) =
             FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
         {
@@ -68,7 +68,7 @@ impl GrooveOffsets {
         Ok(GrooveOffsets::of(&written.get(&CELLS), cell_length))
     }
 
-    pub fn is_straight(&self) -> bool {
+    pub(crate) fn is_straight(&self) -> bool {
         self.offsets.iter().all(|offset| *offset == Rational::ZERO)
     }
 
@@ -82,7 +82,10 @@ impl GrooveOffsets {
 
 /// The groove choices, from the most specific to the least, settle on: a false anywhere switches grooving off; otherwise the
 /// first name wins, and a straight groove is none.
-pub fn groove_for(setlist: &Setlist, choices: &[Option<&Data>]) -> Rendered<Option<GrooveOffsets>> {
+pub(crate) fn groove_for(
+    setlist: &Setlist,
+    choices: &[Option<&Data>],
+) -> Rendered<Option<GrooveOffsets>> {
     if choices.contains(&Some(&Data::Bool(false))) {
         return Ok(None);
     }

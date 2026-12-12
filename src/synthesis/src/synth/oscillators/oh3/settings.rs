@@ -17,7 +17,7 @@ use crate::synth::oscillators::{
 
 /// Oh3's waves: the saw, or the square shaped from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AcidWave {
+pub(crate) enum AcidWave {
     Saw,
     Square,
 }
@@ -28,7 +28,7 @@ impl ClosedSet for AcidWave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Oh3Oscillators {
+pub(crate) struct Oh3Oscillators {
     settings: Settings,
 }
 

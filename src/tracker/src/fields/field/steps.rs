@@ -7,12 +7,12 @@ use crate::fields::question::Question;
 use crate::keys::stepping::offset_place;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EndBehavior {
+pub(crate) enum EndBehavior {
     Stop,
     Wrap,
 }
 
-pub struct ChoiceStepper {
+pub(crate) struct ChoiceStepper {
     pub(crate) choices: Vec<String>,
     pub(crate) current: usize,
     pub(crate) ends: EndBehavior,
@@ -48,7 +48,7 @@ impl ChoiceStepper {
 }
 
 /// Starts in the middle if the current value is not in the list. Stops at both ends.
-pub fn stepped(values: &[String], current: &str, offset: i64) -> String {
+pub(crate) fn stepped(values: &[String], current: &str, offset: i64) -> String {
     let index = values.iter().position(|value| value == current).unwrap_or(values.len() / 2) as i64;
     values[(index + offset).clamp(0, values.len() as i64 - 1) as usize].clone()
 }

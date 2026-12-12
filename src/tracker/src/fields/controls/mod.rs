@@ -5,18 +5,18 @@
 
 pub(crate) mod button;
 pub(crate) mod cells;
-pub mod choice;
+pub(crate) mod choice;
 pub(crate) mod heading;
 pub(crate) mod list_item;
 pub(crate) mod listed;
 pub(crate) mod name;
-pub mod number;
+pub(crate) mod number;
 pub(crate) mod plain;
 pub(crate) mod strip;
 pub(crate) mod tab_row;
 pub(crate) mod table_row;
-pub mod text;
-pub mod toggle;
+pub(crate) mod text;
+pub(crate) mod toggle;
 pub(crate) mod tree_node;
 
 use std::fmt::Debug;
@@ -35,16 +35,16 @@ use crate::widgets::controls::setting::{Settable, SettingLine};
 /// Cells have no padding of their own, so this is all that separates them.
 pub(crate) const TABLE_CELL_GAP: &str = SPACE;
 
-pub struct DrawOptions<'a> {
-    pub cell: usize,
-    pub open: &'a dyn Fn(&Field) -> bool,
+pub(crate) struct DrawOptions<'a> {
+    pub(crate) cell: usize,
+    pub(crate) open: &'a dyn Fn(&Field) -> bool,
 }
 
 #[derive(Clone, Copy)]
-pub struct RowDrawing {
-    pub is_selected: bool,
-    pub label_width: usize,
-    pub width: usize,
+pub(crate) struct RowDrawing {
+    pub(crate) is_selected: bool,
+    pub(crate) label_width: usize,
+    pub(crate) width: usize,
 }
 
 pub(crate) trait FieldControl: Debug {
@@ -208,7 +208,11 @@ impl Clone for Box<dyn FieldControl> {
     }
 }
 
-pub fn field_lines(field: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
+pub(crate) fn field_lines(
+    field: &Field,
+    options: &DrawOptions<'_>,
+    drawing: RowDrawing,
+) -> Vec<Text> {
     field.control.lines(field, options, drawing)
 }
 

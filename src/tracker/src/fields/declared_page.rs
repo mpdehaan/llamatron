@@ -12,7 +12,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::Identity;
 use crate::prelude::*;
 
-pub trait SettingsPage: Identity + Sized + 'static {
+pub(crate) trait SettingsPage: Identity + Sized + 'static {
     type Target: SettingsTarget;
 
     fn target(&self) -> Self::Target;

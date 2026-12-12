@@ -25,17 +25,17 @@ use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 /// What a key does to the cursor's step. `continues` is true if a typed digit extends the number in the last undo step.
 #[derive(Default)]
-pub struct RowEdit {
-    pub writes: Vec<(String, Option<Data>)>,
-    pub clear_sound: bool,
-    pub statement: Option<(&'static str, Option<Data>)>,
-    pub typed: Option<String>,
-    pub continues: bool,
-    pub refusal: Option<String>,
-    pub question: Option<RowQuestion>,
+pub(crate) struct RowEdit {
+    pub(crate) writes: Vec<(String, Option<Data>)>,
+    pub(crate) clear_sound: bool,
+    pub(crate) statement: Option<(&'static str, Option<Data>)>,
+    pub(crate) typed: Option<String>,
+    pub(crate) continues: bool,
+    pub(crate) refusal: Option<String>,
+    pub(crate) question: Option<RowQuestion>,
 }
 
-pub enum RowQuestion {
+pub(crate) enum RowQuestion {
     Number { row: String, title: String, value: i64, lowest: i64, highest: i64 },
     Length { row: String, title: String, value: String, most: Rational },
     Chord { opens_on: usize },
@@ -146,7 +146,7 @@ impl<'a> RowsViewInputs<'a> {
         RowEdit::write(PatternRowWords::KEYSWITCH, written)
     }
 
-    pub fn edit(&self, row: &str, step: usize, pressed: &RowKeyPress<'_>) -> RowEdit {
+    pub(crate) fn edit(&self, row: &str, step: usize, pressed: &RowKeyPress<'_>) -> RowEdit {
         let place = RowCell { row, step };
         let entries = Self::kind_of(row).key_entries();
         match entries.iter().find(|entry| pressed.item.is(entry.binding)) {

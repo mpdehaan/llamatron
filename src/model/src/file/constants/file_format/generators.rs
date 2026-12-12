@@ -59,36 +59,16 @@ pub struct DriftDirection;
 impl DriftDirection {
     pub const FORWARD: &'static str = "forward";
     pub const LOOP: &'static str = "loop";
-    pub const PENDULUM: &'static str = "pendulum";
-    pub const BROWNIAN: &'static str = "brownian";
+    pub(crate) const PENDULUM: &'static str = "pendulum";
+    pub(crate) const BROWNIAN: &'static str = "brownian";
 }
 
 pub struct NamedProgressionWords;
 
 impl NamedProgressionWords {
     pub const POP: &'static str = "pop";
-    pub const FIFTIES: &'static str = "fifties";
-    pub const SAD_POP: &'static str = "sad_pop";
-    pub const EPIC: &'static str = "epic";
-    pub const HOPEFUL: &'static str = "hopeful";
     pub const ROCK: &'static str = "rock";
-    pub const MIXOLYDIAN_ROCK: &'static str = "mixolydian_rock";
-    pub const POWER_BALLAD: &'static str = "power_ballad";
-    pub const GRUNGE: &'static str = "grunge";
     pub const PUNK: &'static str = "punk";
-    pub const ROYAL_ROAD: &'static str = "royal_road";
-    pub const HIP_HOP_LOOP: &'static str = "hip_hop_loop";
-    pub const TWELVE_BAR_BLUES: &'static str = "twelve_bar_blues";
-    pub const QUICK_CHANGE_BLUES: &'static str = "quick_change_blues";
-    pub const EIGHT_BAR_BLUES: &'static str = "eight_bar_blues";
-    pub const JAZZ_TURNAROUND: &'static str = "jazz_turnaround";
-    pub const LONG_TURNAROUND: &'static str = "long_turnaround";
-    pub const CIRCLE_OF_FIFTHS: &'static str = "circle_of_fifths";
-    pub const RHYTHM_CHANGES: &'static str = "rhythm_changes";
-    pub const FOLK: &'static str = "folk";
-    pub const GOSPEL: &'static str = "gospel";
-    pub const PACHELBEL: &'static str = "pachelbel";
-    pub const ANDALUSIAN: &'static str = "andalusian";
     pub const MINOR: &'static str = "minor";
 }
 
@@ -96,15 +76,15 @@ pub struct StrumDirection;
 
 impl StrumDirection {
     pub const BY_THE_BEAT: &'static str = "by_the_beat";
-    pub const DOWN: &'static str = "down";
-    pub const UP: &'static str = "up";
+    pub(crate) const DOWN: &'static str = "down";
+    pub(crate) const UP: &'static str = "up";
     pub const DOWN_UP: &'static str = "down_up";
 }
 
 pub struct TuningWords;
 
 impl TuningWords {
-    pub const STANDARD: &'static str = "standard";
+    pub(crate) const STANDARD: &'static str = "standard";
     pub const DROP_D: &'static str = "drop_d";
     pub const OPEN_G: &'static str = "open_g";
     pub const OPEN_D: &'static str = "open_d";
@@ -114,7 +94,7 @@ impl TuningWords {
 pub struct SingleNotes;
 
 impl SingleNotes {
-    pub const LEAVE: &'static str = "leave";
+    pub(crate) const LEAVE: &'static str = "leave";
     pub const POWER_CHORD: &'static str = "power_chord";
     pub const SCALE_CHORD: &'static str = "scale_chord";
     pub const OCTAVE: &'static str = "octave";
@@ -132,7 +112,7 @@ impl ChordColor {
     pub const ADD_9: &'static str = "add_9";
     pub const SUS_2: &'static str = "sus_2";
     pub const SUS_4: &'static str = "sus_4";
-    pub const NO_THIRD: &'static str = "no_third";
+    pub(crate) const NO_THIRD: &'static str = "no_third";
 }
 
 pub struct Approach;
@@ -140,7 +120,7 @@ pub struct Approach;
 impl Approach {
     pub const OFF: &'static str = "off";
     pub const FROM_BELOW: &'static str = "from_below";
-    pub const FROM_ABOVE: &'static str = "from_above";
+    pub(crate) const FROM_ABOVE: &'static str = "from_above";
 }
 
 pub static APPROACHES: &[&str] = &["off", "from_below", "from_above"];
@@ -184,30 +164,11 @@ pub struct ReadyBarWords;
 impl ReadyBarWords {
     pub const FOLK_STRUM: &'static str = "folk_strum";
     pub const BOOM_CHICK: &'static str = "boom_chick";
-    pub const TRAVIS_PICK: &'static str = "travis_pick";
-    pub const CROSSPICK: &'static str = "crosspick";
-    pub const FOUR_TO_THE_BAR: &'static str = "four_to_the_bar";
     pub const BACKBEAT: &'static str = "backbeat";
-    pub const BOOGIE: &'static str = "boogie";
     pub const SHUFFLE: &'static str = "shuffle";
     pub const SCRATCH: &'static str = "scratch";
-    pub const ARENA: &'static str = "arena";
-    pub const CHUG: &'static str = "chug";
-    pub const GALLOP: &'static str = "gallop";
-    pub const THRASH: &'static str = "thrash";
-    pub const TREMOLO: &'static str = "tremolo";
-    pub const CHIME: &'static str = "chime";
-    pub const ROLL_UP: &'static str = "roll_up";
-    pub const ROLL_DOWN: &'static str = "roll_down";
     pub const HELD: &'static str = "held";
-    pub const SKANK: &'static str = "skank";
     pub const DISCO: &'static str = "disco";
-    pub const PEDAL_RIFF: &'static str = "pedal_riff";
-    pub const POWER_GROOVE: &'static str = "power_groove";
-    pub const FIVE_BEAT: &'static str = "five_beat";
-    pub const STRUM_AND_CLICK: &'static str = "strum_and_click";
-    pub const SLOW_PICK: &'static str = "slow_pick";
-    pub const FOUR_STOMPS: &'static str = "four_stomps";
 }
 
 /// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.
@@ -220,21 +181,16 @@ pub enum GeneratorRestart {
 
 impl GeneratorRestart {
     /// Every Restart, in the order a page offers them.
-    pub const ALL: [GeneratorRestart; 3] =
+    pub(crate) const ALL: [GeneratorRestart; 3] =
         [GeneratorRestart::EveryClip, GeneratorRestart::OnNewScene, GeneratorRestart::WholeSong];
 
     /// The word a set's file writes the Restart as.
-    pub const fn word(self) -> &'static str {
+    pub(crate) const fn word(self) -> &'static str {
         match self {
             GeneratorRestart::EveryClip => "every_clip",
             GeneratorRestart::OnNewScene => "on_new_scene",
             GeneratorRestart::WholeSong => "whole_song",
         }
-    }
-
-    /// The Restart a word of a set's file names, or None for a word that names none.
-    pub fn named(word: &str) -> Option<GeneratorRestart> {
-        GeneratorRestart::ALL.into_iter().find(|restart| restart.word() == word)
     }
 }
 
@@ -248,23 +204,23 @@ impl AccompanimentWords {
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
-    pub const SHAPE: &'static str = "shape";
-    pub const TUNING: &'static str = "tuning";
-    pub const POSITION: &'static str = "position";
-    pub const CAPO: &'static str = "capo";
-    pub const STRINGS: &'static str = "strings";
+    pub(crate) const SHAPE: &'static str = "shape";
+    pub(crate) const TUNING: &'static str = "tuning";
+    pub(crate) const POSITION: &'static str = "position";
+    pub(crate) const CAPO: &'static str = "capo";
+    pub(crate) const STRINGS: &'static str = "strings";
     pub const SINGLE_NOTES: &'static str = "single_notes";
-    pub const COLOR: &'static str = "color";
+    pub(crate) const COLOR: &'static str = "color";
     pub const STROKES: &'static str = "strokes";
-    pub const BAR: &'static str = "bar";
-    pub const ACCENTS: &'static str = "accents";
-    pub const CELL: &'static str = "cell";
-    pub const LET_RING: &'static str = "let_ring";
-    pub const SPREAD: &'static str = "spread";
-    pub const FADE: &'static str = "fade";
-    pub const LOOSE_TIMING: &'static str = "loose_timing";
-    pub const UPSTROKE: &'static str = "upstroke";
-    pub const APPROACH: &'static str = "approach";
+    pub(crate) const BAR: &'static str = "bar";
+    pub(crate) const ACCENTS: &'static str = "accents";
+    pub(crate) const CELL: &'static str = "cell";
+    pub(crate) const LET_RING: &'static str = "let_ring";
+    pub(crate) const SPREAD: &'static str = "spread";
+    pub(crate) const FADE: &'static str = "fade";
+    pub(crate) const LOOSE_TIMING: &'static str = "loose_timing";
+    pub(crate) const UPSTROKE: &'static str = "upstroke";
+    pub(crate) const APPROACH: &'static str = "approach";
 }
 
 /// How an Accompaniment in keys/band mode plays each chord, a closed set of figures players build from a chord.
@@ -369,7 +325,7 @@ pub static SHAPE_THENS: &[&str] = &["hold", "repeat", "bounce"];
 pub struct DriftValue;
 
 impl DriftValue {
-    pub const DEGREE_RANDOM: &'static str = "degree_random";
-    pub const SCALE_PROBABILITY: &'static str = "scale_probability";
-    pub const ROOT_PROBABILITY: &'static str = "root_probability";
+    pub(crate) const DEGREE_RANDOM: &'static str = "degree_random";
+    pub(crate) const SCALE_PROBABILITY: &'static str = "scale_probability";
+    pub(crate) const ROOT_PROBABILITY: &'static str = "root_probability";
 }

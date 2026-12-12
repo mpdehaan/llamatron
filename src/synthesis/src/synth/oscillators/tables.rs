@@ -44,20 +44,20 @@ const ORGAN_SECOND: f64 = 0.5;
 const ORGAN_THIRD: f64 = 0.33;
 const ORGAN_PEAK: f64 = 1.5;
 
-pub const TABLE_SIZE: usize = 2048;
-pub const TABLE_MASK: usize = TABLE_SIZE - 1;
+pub(crate) const TABLE_SIZE: usize = 2048;
+pub(crate) const TABLE_MASK: usize = TABLE_SIZE - 1;
 /// How many steps of the SID-style chip's noise are kept.
-pub const SID_NOISE_STEPS: usize = 32768;
+pub(crate) const SID_NOISE_STEPS: usize = 32768;
 /// The lowest note a band serves, as a frequency, and how many octave bands there are above it.
-pub const LOWEST_FREQUENCY: f64 = 8.0;
-pub const OCTAVE_BANDS: usize = 12;
+pub(crate) const LOWEST_FREQUENCY: f64 = 8.0;
+pub(crate) const OCTAVE_BANDS: usize = 12;
 
 /// One waveform's tables, a band each, lowest first.
-pub type Tables = Arc<Vec<Vec<f32>>>;
+pub(crate) type Tables = Arc<Vec<Vec<f32>>>;
 
 /// The waveforms a table can hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Waveform {
+pub(crate) enum Waveform {
     Sine,
     Saw,
     Pulse,
@@ -88,7 +88,7 @@ fn highest_in_band(band: usize, rate: f64) -> usize {
 }
 
 /// The octave band a frequency reads its table from.
-pub fn band_of(frequency: f64) -> usize {
+pub(crate) fn band_of(frequency: f64) -> usize {
     if frequency <= LOWEST_FREQUENCY {
         return 0;
     }
@@ -98,7 +98,7 @@ pub fn band_of(frequency: f64) -> usize {
 /// The tables of any one cycle, such as a chip's duty pulse or its 32 steps of drawn wave: its harmonics measured by one
 /// transform, then each band keeping those under half the rate, so that a stepped wave keeps its steps up to where they would
 /// alias, and no further.
-pub fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
+pub(crate) fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
     let mut planner = FftPlanner::new();
     let repeat = TABLE_SIZE / cycle.len();
     let mut signal: Vec<Complex<f64>> = cycle
@@ -131,7 +131,7 @@ pub fn cycle_tables(cycle: &[f64], rate: f64) -> Tables {
 }
 
 /// The tables of a chip's pulse of a duty, the share of its eight steps it is high.
-pub fn duty_tables(duty: f64, rate: f64) -> Tables {
+pub(crate) fn duty_tables(duty: f64, rate: f64) -> Tables {
     let high = (duty * PULSE_STEPS_SHARE).round() as usize;
     let cycle: Vec<f64> =
         (0..PULSE_STEPS).map(|step| if step < high { 1.0 } else { -1.0 }).collect();
@@ -146,7 +146,7 @@ fn drawn(function: fn(f64) -> f64) -> Vec<f64> {
 }
 
 /// The tables of a drawn wave of 32 steps of four bits, by its shape's name; a triangle for a name it does not know.
-pub fn shape_tables(shape: &str, rate: f64) -> Tables {
+pub(crate) fn shape_tables(shape: &str, rate: f64) -> Tables {
     let steps = match shape {
         spec::SAW => drawn(|x| (x - HALF) / HALF),
         spec::SQUARE => drawn(|x| if x < HALF { 1.0 } else { -1.0 }),
@@ -165,7 +165,7 @@ pub fn shape_tables(shape: &str, rate: f64) -> Tables {
 
 /// A chip's noise as the values a shift register gives in turn, -1 or 1: 32767 of the long hiss from 15 bits, or 127 of the
 /// short metallic buzz from 7, the register's two lowest bits made one by exclusive or and fed back at the top.
-pub fn shift_register_noise(short: bool) -> Arc<Vec<f32>> {
+pub(crate) fn shift_register_noise(short: bool) -> Arc<Vec<f32>> {
     let width = if short { SHORT_NOISE_BITS } else { LONG_NOISE_BITS };
     let mut register: u32 = (1 << width) - 1;
     let mut values = Vec::with_capacity((1 << width) - 1);
@@ -236,7 +236,7 @@ fn sid_dac() -> Vec<f64> {
 
 /// The SID-style chip's saw and triangle as its oscillator makes them: the 12 top bits of its phase accumulator, the
 /// triangle those bits folded by the top one, each through the 6581's uneven DAC, then band-limited as every table is.
-pub fn sid_wave_tables(rate: f64) -> (Tables, Tables) {
+pub(crate) fn sid_wave_tables(rate: f64) -> (Tables, Tables) {
     let dac = sid_dac();
     let top = (1usize << SID_DAC_BITS) - 1;
     let words = |place: usize| place * (1 << SID_DAC_BITS) / TABLE_SIZE;
@@ -260,7 +260,7 @@ fn without_offset(cycle: Vec<f64>) -> Vec<f64> {
 
 /// The SID-style chip's noise: its 23-bit shift register's values in turn, each read as an eight-bit word of its bits into
 /// the top of its waveform DAC, -1 to 1, as the chip outputs it.
-pub fn sid_noise() -> Arc<Vec<f32>> {
+pub(crate) fn sid_noise() -> Arc<Vec<f32>> {
     let dac = sid_dac();
     let noise_shift = SID_DAC_BITS - SID_NOISE_WORD_WIDTH;
     let mut register: u32 = 0x7FFFF8;

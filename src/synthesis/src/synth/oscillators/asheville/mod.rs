@@ -4,8 +4,8 @@
 //! Asheville: three oscillators of the classic monosynth's panel, each at a footage or an LFO's speed, mixed with
 //! noise, ring modulation and feedback, and drifting as its circuit warms.
 
-pub mod oscillator;
-pub mod settings;
+pub(crate) mod oscillator;
+pub(crate) mod settings;
 mod sound;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -15,7 +15,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
-pub use self::sound::*;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
@@ -29,20 +29,20 @@ pub(super) const LOW_RANGE: i64 = 0;
 /// How far the oscillators drift where they start, in percent.
 const STARTING_DRIFT: i64 = 30;
 
-pub static MODEL: SettingDeclaration<ChoiceKind<AshevilleModel>> = SettingDeclaration::new(
+pub(crate) static MODEL: SettingDeclaration<ChoiceKind<AshevilleModel>> = SettingDeclaration::new(
     spec::MODEL,
     text::MSG_MODEL,
     ChoiceKind::named(text::MSG_ASHEVILLE_MODEL_NAMES),
 )
 .defaulting_to(AshevilleModel::Classic);
-pub static CHARACTER: SettingDeclaration<ChoiceKind<Character>> = SettingDeclaration::new(
+pub(crate) static CHARACTER: SettingDeclaration<ChoiceKind<Character>> = SettingDeclaration::new(
     spec::CHARACTER,
     text::MSG_CHARACTER,
     ChoiceKind::named(text::MSG_ASHEVILLE_CHARACTER_NAMES),
 )
 .defaulting_to(Character::Warm);
 /// Each oscillator's settings, Osc 1 to Osc 3.
-pub static OSCILLATORS: [AshevilleOscillatorSettings; OSCILLATOR_COUNT] = [
+pub(crate) static OSCILLATORS: [AshevilleOscillatorSettings; OSCILLATOR_COUNT] = [
     AshevilleOscillatorSettings::of(
         [
             (spec::OSC1_SPEED, text::MSG_OSC1_SPEED),
@@ -92,16 +92,17 @@ pub static OSCILLATORS: [AshevilleOscillatorSettings; OSCILLATOR_COUNT] = [
         (32, Wave::Square, -5, 50),
     ),
 ];
-pub static NOISE_LEVEL: SettingDeclaration<WholeKind> =
+pub(crate) static NOISE_LEVEL: SettingDeclaration<WholeKind> =
     declared::percent(spec::NOISE_LEVEL, text::MSG_NOISE_LEVEL, 0);
-pub static RING: SettingDeclaration<WholeKind> = declared::percent(spec::RING, text::MSG_RING, 0);
-pub static TUNE_SNAP: SettingDeclaration<FlagKind> =
+pub(crate) static RING: SettingDeclaration<WholeKind> =
+    declared::percent(spec::RING, text::MSG_RING, 0);
+pub(crate) static TUNE_SNAP: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::TUNE_SNAP, text::MSG_TUNE_SNAP, FlagKind);
-pub static DRIFT: SettingDeclaration<WholeKind> =
+pub(crate) static DRIFT: SettingDeclaration<WholeKind> =
     declared::percent(spec::DRIFT, text::MSG_DRIFT, STARTING_DRIFT);
-pub static FEEDBACK_ON: SettingDeclaration<FlagKind> =
+pub(crate) static FEEDBACK_ON: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::FEEDBACK_ON, text::MSG_FEEDBACK_ON, FlagKind);
-pub static FEEDBACK: SettingDeclaration<WholeKind> =
+pub(crate) static FEEDBACK: SettingDeclaration<WholeKind> =
     declared::percent(spec::FEEDBACK, text::MSG_FEEDBACK, 0);
 
 pub static ASHEVILLE: Part = Part {

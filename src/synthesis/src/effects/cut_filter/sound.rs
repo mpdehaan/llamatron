@@ -127,7 +127,7 @@ impl CutEdge {
 }
 
 /// The Cut Filter: its low cut, then its high cut.
-pub struct CutFilter {
+pub(crate) struct CutFilter {
     low: CutEdge,
     high: CutEdge,
     rate: f64,
@@ -135,7 +135,7 @@ pub struct CutFilter {
 
 impl CutFilter {
     /// The Cut Filter from its object, at a sample rate.
-    pub fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
+    pub(crate) fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
         let low = CompiledCutEdge {
             steps: LOW_STEPS,
             keeps: KeptBand::Over,
@@ -153,19 +153,19 @@ impl CutFilter {
 
     /// One sample through the low cut and the high cut.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         let low_cut = self.low.process(input, self.rate);
         self.high.process(low_cut, self.rate)
     }
 
     /// Go on from the Cut Filter an edit replaces.
-    pub fn carry(&mut self, from: &CutFilter) {
+    pub(crate) fn carry(&mut self, from: &CutFilter) {
         self.low.carry(&from.low, self.rate);
         self.high.carry(&from.high, self.rate);
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.low.reset();
         self.high.reset();
     }

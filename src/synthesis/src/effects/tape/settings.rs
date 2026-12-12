@@ -17,7 +17,7 @@ use crate::registry::part_heading;
 
 /// How fast the tape runs, in inches a second.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TapeSpeed {
+pub(crate) enum TapeSpeed {
     Slow,
     Middle,
     Fast,
@@ -30,7 +30,7 @@ impl ClosedSet for TapeSpeed {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct TapeEffect {
+pub(crate) struct TapeEffect {
     settings: Settings,
 }
 

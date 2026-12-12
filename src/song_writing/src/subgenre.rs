@@ -44,12 +44,12 @@ pub struct TempoLimits {
 /// The chords of each kind of section in one scale: the loops each draws from, and the chord a section ends on to
 /// lead into a chorus that starts at home.
 pub struct ScaleHarmony {
-    pub scale: KeyScale,
+    pub(crate) scale: KeyScale,
     pub verse: WeightedChoices<ChordLoop>,
     pub pre_chorus: WeightedChoices<ChordLoop>,
     pub chorus: WeightedChoices<ChordLoop>,
     pub bridge: WeightedChoices<ChordLoop>,
-    pub approach: Numeral,
+    pub(crate) approach: Numeral,
 }
 
 /// One subgenre's presets.
@@ -66,29 +66,29 @@ pub struct Subgenre {
     pub chorus_writer: ChorusWriter,
     pub chorus_plans: WeightedChoices<LinePlan>,
     /// The plans of the style's verses that carry a refrain, where a song is a verse with a refrain.
-    pub refrain_plans: WeightedChoices<LinePlan>,
+    pub(crate) refrain_plans: WeightedChoices<LinePlan>,
     /// The plans of the style's verses written against a chorus, and the one thread a verse borrows from the hook.
-    pub verse_plans: WeightedChoices<LinePlan>,
-    pub thread: HookBorrowing,
+    pub(crate) verse_plans: WeightedChoices<LinePlan>,
+    pub(crate) thread: HookBorrowing,
     /// How the style writes a pre-chorus's tune, where its songs have one.
-    pub pre_chorus_tune: Option<&'static PreChorusStyle>,
+    pub(crate) pre_chorus_tune: Option<&'static PreChorusStyle>,
     /// How strongly the style's chorus stands apart from its verse, and how often a pre-chorus comes before it.
     pub contrast: ContrastStrengths,
     pub pre_chorus_share: PreChorusShare,
     /// The grid its band and drums play on.
-    pub grid: RhythmGrid,
+    pub(crate) grid: RhythmGrid,
     /// Whether its songs may rise a whole step for the last chorus.
-    pub key_change: LiftAllowed,
+    pub(crate) key_change: LiftAllowed,
     /// How much its songs swing.
-    pub swing: Swing,
+    pub(crate) swing: Swing,
     /// How its lead solos.
     pub solo: SoloStyle,
     /// The forms of the style's twelve-bar choruses, where a song is a twelve-bar.
     pub twelve_bar_forms: WeightedChoices<TwelveBarForm>,
     /// The style's riff, where its first hook is a riff or a groove written first (WIZ-59.54).
-    pub riff: Option<RiffStyle>,
+    pub(crate) riff: Option<RiffStyle>,
     pub forms: WeightedChoices<Form>,
-    pub energy: SectionEnergy,
+    pub(crate) energy: SectionEnergy,
     pub arcs: WeightedChoices<Arc>,
     pub drums: DrumStyle,
     /// The melodic players, in the order their tracks stand: the chords first, then the lead and the backing, then
@@ -109,7 +109,7 @@ impl Subgenre {
     }
 
     /// The commonest arc of the style.
-    pub fn usual_arc(&self) -> Arc {
+    pub(crate) fn usual_arc(&self) -> Arc {
         self.arcs
             .entries()
             .iter()

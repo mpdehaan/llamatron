@@ -16,7 +16,7 @@ pub struct Conversion {
 }
 
 /// A version's three numbers, or None for text that is not one.
-pub fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
+pub(crate) fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
     let parts: Vec<&str> = text.split(characters::VERSION_SEPARATOR).collect();
     let [first, second, build] = parts.as_slice() else {
         return None;

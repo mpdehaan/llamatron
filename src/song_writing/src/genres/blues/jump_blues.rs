@@ -214,7 +214,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 2] =
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
 
-pub static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
+pub(crate) static JUMP_BLUES_PRESETS: Subgenre = Subgenre {
     genre: BLUES,
     name: JUMP_BLUES,
     tempo: TempoLimits { slowest: 160, fastest: 180 },

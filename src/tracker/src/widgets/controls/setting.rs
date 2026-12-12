@@ -14,23 +14,23 @@ use crate::widgets::Widget;
 pub(crate) const LABEL_GAP: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Settable {
+pub(crate) enum Settable {
     Yes,
     Not,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SettingLine {
-    pub label: String,
-    pub label_width: usize,
-    pub value: String,
-    pub has_cursor: bool,
-    pub chooses: bool,
-    pub settable: Settable,
+pub(crate) struct SettingLine {
+    pub(crate) label: String,
+    pub(crate) label_width: usize,
+    pub(crate) value: String,
+    pub(crate) has_cursor: bool,
+    pub(crate) chooses: bool,
+    pub(crate) settable: Settable,
 }
 
 impl SettingLine {
-    pub fn line(&self) -> Text {
+    pub(crate) fn line(&self) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(self.has_cursor));
         let label_role = if self.has_cursor { TextRole::Chosen } else { TextRole::Label };

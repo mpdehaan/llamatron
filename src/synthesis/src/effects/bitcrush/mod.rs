@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Bitcrush: fewer bits and a lower sample rate, with dither to soften the steps.
 
-pub mod constants;
+pub(crate) mod constants;
 mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout;
@@ -17,8 +17,8 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::{shown, synths};
 
-pub use self::settings::BitcrushEffect;
-pub use self::sound::*;
+pub(crate) use self::settings::BitcrushEffect;
+pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
@@ -28,12 +28,12 @@ const MIN_BITS: i64 = 1;
 const MAX_BITS: i64 = 16;
 const STARTING_BITS: i64 = 8;
 /// The sample rates Bitcrush may hold a sound to, the first leaving it as it is.
-pub const CRUSH_RATES: [i64; 11] =
+pub(crate) const CRUSH_RATES: [i64; 11] =
     [0, 32000, 22050, 16000, 11025, 8000, 6000, 4000, 3000, 2000, 1000];
 /// The sample rate that leaves the sound's own rate as it is.
 const OWN_RATE: i64 = 0;
 
-pub static BITS: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static BITS: SettingDeclaration<WholeKind> = declared::bounded(
     constants::BITS,
     text::MSG_EFFECT_BITS_LABEL,
     (MIN_BITS, MAX_BITS),
@@ -41,14 +41,14 @@ pub static BITS: SettingDeclaration<WholeKind> = declared::bounded(
 )
 .defaulting_to(STARTING_BITS)
 .short(text::MSG_EFFECT_BITS_SHOWN);
-pub static DITHER: SettingDeclaration<FlagKind> =
+pub(crate) static DITHER: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(constants::DITHER, text::MSG_EFFECT_DITHER_LABEL, FlagKind)
         .short(text::MSG_EFFECT_DITHER_SHOWN);
 /// The sample rate it holds a sound to, in hertz; 0 leaves the rate as it is.
-pub static RATE: SettingDeclaration<ListedNumber> =
+pub(crate) static RATE: SettingDeclaration<ListedNumber> =
     declared::steps(spec::RATE, text::MSG_EFFECT_RATE_LABEL, &CRUSH_RATES, rate_shown)
         .short(text::MSG_EFFECT_RATE_SHOWN);
-pub static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
+pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
 /// A sample rate in hertz, the sound's own rate by the word for it.
 fn rate_shown(hertz: i64) -> String {
@@ -59,7 +59,7 @@ fn rate_shown(hertz: i64) -> String {
     }
 }
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,

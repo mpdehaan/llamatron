@@ -22,7 +22,7 @@ use crate::pages::set::scale_page::ScalePage;
 use crate::prelude::*;
 
 impl ArrangePage {
-    pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
+    pub(crate) fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
         let circle = app.document.grab_circle(index, track, other);
         circle.is_some()
     }

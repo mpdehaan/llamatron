@@ -83,11 +83,11 @@ pub enum Command {
 
 /// The sender's queue of commands to the callback. Only the sender's thread holds it, its ports sharing it, so its lock
 /// is never waited on; the reader has a queue of its own, and the callback reads the other ends without a lock.
-pub type Commands = Arc<Mutex<rtrb::Producer<Command>>>;
+pub(crate) type Commands = Arc<Mutex<rtrb::Producer<Command>>>;
 
 /// Hand the callback a command on the sender's queue, waiting while it is full, which only a flood of notes could
 /// cause.
-pub fn send(commands: &Commands, command: Command) {
+pub(crate) fn send(commands: &Commands, command: Command) {
     let Ok(mut queue) = commands.lock() else {
         return;
     };
@@ -109,7 +109,7 @@ fn push_waiting(queue: &mut rtrb::Producer<Command>, mut command: Command) {
 
 /// Why the stream could not start.
 #[derive(Debug, thiserror::Error)]
-pub enum StreamStartError {
+pub(crate) enum StreamStartError {
     /// No output by the name asked for, or no default output; it holds the text that says which.
     #[error("{0}")]
     NoDevice(String),
@@ -123,7 +123,7 @@ pub enum StreamStartError {
 
 impl StreamStartError {
     /// What failed, as the sender answers the tracker.
-    pub fn failure_kind(&self) -> BackendErrorKind {
+    pub(crate) fn failure_kind(&self) -> BackendErrorKind {
         match self {
             StreamStartError::NoDevice(_) => BackendErrorKind::NoDevice,
             StreamStartError::Settings(_) => BackendErrorKind::Settings,
@@ -134,19 +134,19 @@ impl StreamStartError {
 }
 
 /// What the callback counts, read by the reporter and at close.
-pub struct Statistics {
-    pub chunks: AtomicU64,
-    pub stream_errors: AtomicU64,
-    pub failures: AtomicU64,
-    pub late: AtomicU64,
-    pub runaways: AtomicU64,
-    pub dropped: AtomicU64,
-    pub faults: AtomicU64,
-    pub voices: AtomicU64,
-    pub busy_ns: AtomicU64,
-    pub longest_ns: AtomicU64,
-    pub window_longest_ns: AtomicU64,
-    pub muted: AtomicBool,
+pub(crate) struct Statistics {
+    pub(crate) chunks: AtomicU64,
+    pub(crate) stream_errors: AtomicU64,
+    pub(crate) failures: AtomicU64,
+    pub(crate) late: AtomicU64,
+    pub(crate) runaways: AtomicU64,
+    pub(crate) dropped: AtomicU64,
+    pub(crate) faults: AtomicU64,
+    pub(crate) voices: AtomicU64,
+    pub(crate) busy_ns: AtomicU64,
+    pub(crate) longest_ns: AtomicU64,
+    pub(crate) window_longest_ns: AtomicU64,
+    pub(crate) muted: AtomicBool,
     histogram: Vec<AtomicU64>,
     latency_bits: AtomicU64,
     started: AtomicBool,
@@ -182,7 +182,7 @@ impl Statistics {
     }
 
     /// The callback's time at the 99th percentile, in milliseconds, to the histogram's step.
-    pub fn p99_ms(&self) -> f64 {
+    pub(crate) fn p99_ms(&self) -> f64 {
         let counts: Vec<u64> =
             self.histogram.iter().map(|bin| bin.load(Ordering::Relaxed)).collect();
         let total: u64 = counts.iter().sum();
@@ -199,22 +199,25 @@ impl Statistics {
 }
 
 /// The playing stream and the ends of its queues.
-pub struct AudioStream {
+pub(crate) struct AudioStream {
     _stream: cpal::Stream,
     /// The sender's queue, handed to its ports, and the reader's own.
-    pub commands: Commands,
+    pub(crate) commands: Commands,
     orders: rtrb::Producer<Command>,
-    pub statistics: Arc<Statistics>,
-    pub rate: f64,
-    pub block: usize,
-    pub delay: f64,
+    pub(crate) statistics: Arc<Statistics>,
+    pub(crate) rate: f64,
+    pub(crate) block: usize,
+    pub(crate) delay: f64,
     running: Arc<AtomicBool>,
     housekeeper: Option<std::thread::JoinHandle<()>>,
 }
 
 impl AudioStream {
     /// Open the output stream and wait for its first chunk, which tells the delay.
-    pub fn start(block: usize, device_name: Option<&str>) -> Result<AudioStream, StreamStartError> {
+    pub(crate) fn start(
+        block: usize,
+        device_name: Option<&str>,
+    ) -> Result<AudioStream, StreamStartError> {
         let host = cpal::default_host();
         let device = match device_name {
             Some(name) => host
@@ -268,12 +271,12 @@ impl AudioStream {
     }
 
     /// Hand the callback a command on the reader's own queue, waiting while it is full.
-    pub fn send(&mut self, command: Command) {
+    pub(crate) fn send(&mut self, command: Command) {
         push_waiting(&mut self.orders, command);
     }
 
     /// Stop the housekeeper; the stream closes when the player is dropped.
-    pub fn stop(&mut self) {
+    pub(crate) fn stop(&mut self) {
         self.running.store(false, Ordering::Relaxed);
         if let Some(housekeeper) = self.housekeeper.take() {
             let _ = housekeeper.join();

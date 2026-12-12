@@ -28,48 +28,48 @@ const READS_PLACES: ((i128, i128), (i128, i128)) = ((3, 10), (1, 2));
 const CLIP_START_PLACE: (i128, i128) = (9, 10);
 
 /// Every draw's value, in the draws' order.
-pub type Values = [i64; DRAW_COUNT];
+pub(crate) type Values = [i64; DRAW_COUNT];
 
 /// The place of a draw by its name, AD first.
-pub fn draw_place(name: &str) -> Option<usize> {
+pub(crate) fn draw_place(name: &str) -> Option<usize> {
     DRAW_NAMES.iter().position(|found| *found == name)
 }
 
 /// What one step does to the draws: at a time in its scene, from the track at a place in the song, the draws it takes, each
 /// once, and the draws it resets before it draws.
 #[derive(Clone, Debug, PartialEq)]
-pub struct StepDrawEvent {
-    pub time: Rational,
-    pub place: Rational,
-    pub draws: Vec<usize>,
-    pub resets: Vec<usize>,
+pub(crate) struct StepDrawEvent {
+    pub(crate) time: Rational,
+    pub(crate) place: Rational,
+    pub(crate) draws: Vec<usize>,
+    pub(crate) resets: Vec<usize>,
 }
 
 /// What one step does to the song's draws, before its statements read the values: the draws it resets, then those it
 /// takes.
 #[derive(Clone, Debug, Default)]
-pub struct StepDraws {
-    pub resets: Vec<usize>,
-    pub drawn: Vec<usize>,
+pub(crate) struct StepDraws {
+    pub(crate) resets: Vec<usize>,
+    pub(crate) drawn: Vec<usize>,
 }
 
 impl StepDraws {
     /// Whether the step neither resets nor takes a draw.
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.resets.is_empty() && self.drawn.is_empty()
     }
 }
 
 /// A draw as the set holds it: its direction and its slots.
 #[derive(Clone, Debug, PartialEq)]
-pub struct DrawSlots {
+pub(crate) struct DrawSlots {
     direction: String,
     slots: Vec<Option<i64>>,
-    pub redraws_in_conditions: bool,
+    pub(crate) redraws_in_conditions: bool,
 }
 
 impl DrawSlots {
-    pub fn of(draw: &Draw) -> DrawSlots {
+    pub(crate) fn of(draw: &Draw) -> DrawSlots {
         DrawSlots {
             direction: draw.get(&DIRECTION).to_string(),
             slots: draw.own(&SLOTS).unwrap_or_default(),
@@ -77,7 +77,7 @@ impl DrawSlots {
         }
     }
 
-    pub fn filled_places(&self) -> Vec<usize> {
+    pub(crate) fn filled_places(&self) -> Vec<usize> {
         (0..self.slots.len()).filter(|place| self.slots[*place].is_some()).collect()
     }
 }
@@ -85,7 +85,7 @@ impl DrawSlots {
 /// Where each of the song's draws stands: how far one that repeats exactly has gone, where one that chooses as it goes is,
 /// which slots a serial draw has left this round, and each draw's last slot.
 #[derive(Clone, Debug, PartialEq)]
-pub struct DrawPositions {
+pub(crate) struct DrawPositions {
     draws: Rc<Vec<DrawSlots>>,
     taken: [Option<usize>; DRAW_COUNT],
     places: [Option<i64>; DRAW_COUNT],
@@ -94,7 +94,7 @@ pub struct DrawPositions {
 }
 
 impl DrawPositions {
-    pub fn new(draws: Rc<Vec<DrawSlots>>) -> DrawPositions {
+    pub(crate) fn new(draws: Rc<Vec<DrawSlots>>) -> DrawPositions {
         DrawPositions {
             draws,
             taken: [None; DRAW_COUNT],
@@ -105,14 +105,14 @@ impl DrawPositions {
     }
 
     /// Send a draw back to its first slot, or a serial draw to a new round.
-    pub fn reset(&mut self, name: usize) {
+    pub(crate) fn reset(&mut self, name: usize) {
         self.taken[name] = None;
         self.places[name] = None;
         self.rounds[name] = None;
     }
 
     /// Take a draw's next value, by its direction, from the slots that hold one.
-    pub fn draw(&mut self, name: usize, chooser: &mut MersenneTwister) -> i64 {
+    pub(crate) fn draw(&mut self, name: usize, chooser: &mut MersenneTwister) -> i64 {
         let draw = self.draws[name].clone();
         let filled = draw.filled_places();
         if filled.is_empty() {
@@ -153,7 +153,7 @@ impl DrawPositions {
     }
 
     /// Each draw's last value, 0 for one that has drawn nothing yet.
-    pub fn values(&self) -> Values {
+    pub(crate) fn values(&self) -> Values {
         std::array::from_fn(|name| {
             self.last[name].and_then(|place| self.draws[name].slots[place]).unwrap_or(0)
         })
@@ -166,7 +166,7 @@ impl DrawPositions {
 
 /// The values of every draw through one scene, from what its steps draw.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Timeline {
+pub(crate) struct Timeline {
     start: Values,
     moments: Vec<(Rational, Rational)>,
     values: Vec<Values>,
@@ -181,7 +181,7 @@ pub type DrawPlaces = [Option<usize>; DRAW_COUNT];
 impl Timeline {
     /// The timeline the changes make from the values the scene starts with and where its draws stand, None in a song whose
     /// draws hold no value, drawn in time order and at the same time in track order.
-    pub fn new(
+    pub(crate) fn new(
         start: Values,
         changes: &[StepDrawEvent],
         chooser: &mut MersenneTwister,
@@ -218,7 +218,7 @@ impl Timeline {
     }
 
     /// Every draw's value as a track at a place sees it at a time, after any draw it takes then.
-    pub fn values_at(&self, time: Rational, place: Rational) -> Values {
+    pub(crate) fn values_at(&self, time: Rational, place: Rational) -> Values {
         let found = self.moments.partition_point(|moment| *moment <= (time, place));
         if found == 0 {
             return self.start;
@@ -227,15 +227,15 @@ impl Timeline {
     }
 
     /// Each moment in the scene at which a draw drew, in whole notes from its start, with where every draw then stood.
-    pub fn draw_moments(&self) -> &[(Rational, DrawPlaces)] {
+    pub(crate) fn draw_moments(&self) -> &[(Rational, DrawPlaces)] {
         &self.draw_moments
     }
 
-    pub fn end_values(&self) -> Values {
+    pub(crate) fn end_values(&self) -> Values {
         self.values.last().copied().unwrap_or(self.start)
     }
 
-    pub fn end_draws(&self) -> Option<&DrawPositions> {
+    pub(crate) fn end_draws(&self) -> Option<&DrawPositions> {
         self.draws.as_ref()
     }
 }
@@ -255,7 +255,7 @@ fn reads_place(first: bool) -> Rational {
 }
 
 /// How a clip's steps meet the draws.
-pub enum DrawAccess {
+pub(crate) enum DrawAccess {
     /// Played to note what its steps draw: every step sees no value, which doesn't matter, since what a step draws never
     /// depends on a value.
     Recorder { place: Rational, changes: RefCell<Vec<StepDrawEvent>> },
@@ -274,7 +274,7 @@ pub enum DrawAccess {
 }
 
 impl DrawAccess {
-    pub fn is_counting(&self) -> bool {
+    pub(crate) fn is_counting(&self) -> bool {
         !matches!(self, DrawAccess::Reader { .. })
     }
 
@@ -297,12 +297,12 @@ impl DrawAccess {
     }
 
     /// Every change noted, for a clip played to count them.
-    pub fn recorded_changes(&self) -> Vec<StepDrawEvent> {
+    pub(crate) fn recorded_changes(&self) -> Vec<StepDrawEvent> {
         self.changes().map(|changes| changes.borrow().clone()).unwrap_or_default()
     }
 
     /// The values a step sees at a time in the scene.
-    pub fn at_step(&self, time: Rational) -> Values {
+    pub(crate) fn at_step(&self, time: Rational) -> Values {
         match self {
             DrawAccess::Reader { timeline, place } => timeline.values_at(time, *place),
             _ => [0; DRAW_COUNT],
@@ -311,7 +311,7 @@ impl DrawAccess {
 
     /// The values as a step's statements read them, after its own draws and every earlier track's then; None while nothing
     /// is known of them.
-    pub fn before_step(&self, time: Rational, first: bool) -> Option<Values> {
+    pub(crate) fn before_step(&self, time: Rational, first: bool) -> Option<Values> {
         match self {
             DrawAccess::Recorder { .. } => None,
             DrawAccess::Reader { timeline, place } | DrawAccess::Trial { timeline, place, .. } => {
@@ -322,7 +322,7 @@ impl DrawAccess {
     }
 
     /// Note the draws a clip resets as it starts.
-    pub fn as_clip_starts(&self, resets: &[usize]) {
+    pub(crate) fn as_clip_starts(&self, resets: &[usize]) {
         let Some(changes) = self.changes() else {
             return;
         };
@@ -342,7 +342,7 @@ impl DrawAccess {
     }
 
     /// Note the draws a step resets and then takes at a time in the scene, just before its statements read the values.
-    pub fn before_statements(&self, time: Rational, step: &StepDraws, first: bool) {
+    pub(crate) fn before_statements(&self, time: Rational, step: &StepDraws, first: bool) {
         let Some(changes) = self.changes() else {
             return;
         };
@@ -366,6 +366,6 @@ impl DrawAccess {
 }
 
 /// Whether a step's statement holds for the values as the step is reached, which is never while they are not known.
-pub fn holds(statement: &Statement, values: Option<Values>) -> bool {
+pub(crate) fn holds(statement: &Statement, values: Option<Values>) -> bool {
     values.is_some_and(|values| statement.is_true(&values))
 }

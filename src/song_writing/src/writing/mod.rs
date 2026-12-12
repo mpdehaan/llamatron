@@ -9,16 +9,16 @@
 //! the set already uses is left alone: a scale or a pattern gets the next free name instead.
 
 pub mod drummer;
-pub mod figure;
+pub(crate) mod figure;
 pub mod fills;
-pub mod guide;
-pub mod guitarist;
-pub mod keys_band;
-pub mod kit;
-pub mod phrasing;
-pub mod players;
+pub(crate) mod guide;
+pub(crate) mod guitarist;
+pub(crate) mod keys_band;
+pub(crate) mod kit;
+pub(crate) mod phrasing;
+pub(crate) mod players;
 pub mod section_drums;
-pub mod timing;
+pub(crate) mod timing;
 pub mod tune;
 
 use llamatron_core::data::Data;
@@ -92,7 +92,7 @@ const DRUMMER_LOOSENESS: i64 = 1;
 const MILD_DRIVE: i64 = 20;
 
 /// A set with a chart's song added under a name; or why the set refuses it.
-pub fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, String> {
+pub(crate) fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Setlist, String> {
     let mut writer = SongWriter::start(set, chart, name)?;
     writer.add_song_settings()?;
     writer.add_tracks()?;
@@ -920,7 +920,7 @@ fn fill_after(chart: &Chart, place: usize, scene: usize) -> Option<PlayedFill> {
 
 /// How the band enters the section at a place where a person chooses nothing: by the fill the join into it asks for.
 /// None for the song's first section, which nothing joins.
-pub fn subgenre_entry(chart: &Chart, place: usize) -> Option<SectionEntry> {
+pub(crate) fn subgenre_entry(chart: &Chart, place: usize) -> Option<SectionEntry> {
     let before = place.checked_sub(1)?;
     let join = join_after(chart, before)?;
     Some(SectionEntry::of_fill(join.fill_size()))

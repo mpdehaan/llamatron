@@ -76,7 +76,7 @@ impl TimeSignature {
     }
 
     /// Whether the beat is a dotted note, as in 6/8, where the bar is counted in two.
-    pub fn is_compound(&self) -> bool {
+    pub(crate) fn is_compound(&self) -> bool {
         self.beats >= SMALLEST_COMPOUND && self.beats % COMPOUND_GROUP == 0
     }
 

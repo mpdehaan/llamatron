@@ -29,7 +29,7 @@ use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 const OK_BUTTON: usize = 0;
 
 /// Takes the pattern's kind, and its scale length, which is None for a pattern of drums or any scale.
-pub type OnKindChosen = dyn Fn(&mut App, TrackType, Option<i64>);
+pub(crate) type OnKindChosen = dyn Fn(&mut App, TrackType, Option<i64>);
 
 /// The pattern about to be made: its scale length, any where left out and none for drums, and its kind.
 #[derive(Clone)]
@@ -94,7 +94,7 @@ fn drums_lock(pattern: &NewPattern, _around: &()) -> Option<&'static str> {
     pattern.get(&TRACK_TYPE).is_drum().then_some(marks::MSG_BLOCKED_CELL)
 }
 
-pub struct NewPatternDialog {
+pub(crate) struct NewPatternDialog {
     fields: DialogFields<NewPattern>,
     row: usize,
     button: usize,
@@ -102,7 +102,7 @@ pub struct NewPatternDialog {
 }
 
 impl NewPatternDialog {
-    pub fn new(then: Box<OnKindChosen>) -> NewPatternDialog {
+    pub(crate) fn new(then: Box<OnKindChosen>) -> NewPatternDialog {
         NewPatternDialog {
             fields: DialogFields::holding(NewPattern::new()),
             row: 0,

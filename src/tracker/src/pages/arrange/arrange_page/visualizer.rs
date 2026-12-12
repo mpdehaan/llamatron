@@ -39,7 +39,7 @@ impl ArrangePage {
         chosen.or_else(|| shown.first().copied())
     }
 
-    pub fn show_visualizer(&self, app: &App, mode: &str) {
+    pub(crate) fn show_visualizer(&self, app: &App, mode: &str) {
         let hidden = app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
         *self.visualizer.borrow_mut() = RunningVisualizer::of(mode, &hidden);
     }
@@ -124,7 +124,7 @@ impl ArrangePage {
 
 #[derive(Clone, Copy)]
 pub(super) struct PageSize {
-    pub header: usize,
-    pub width: usize,
-    pub height: usize,
+    pub(crate) header: usize,
+    pub(crate) width: usize,
+    pub(crate) height: usize,
 }

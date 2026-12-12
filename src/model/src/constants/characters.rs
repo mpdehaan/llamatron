@@ -6,8 +6,8 @@
 //! digits with.
 
 /// The dash between a name and the number that tells copies apart, such as `pattern-2`.
-pub const NAME_DASH: char = '-';
+pub(crate) const NAME_DASH: char = '-';
 /// What joins the words of a name in a file, such as `harmonic_minor`, shown on screen as a space.
 pub const WORD_JOINER: char = '_';
 /// The point between a version's numbers, such as 1.1.592.
-pub const VERSION_SEPARATOR: char = '.';
+pub(crate) const VERSION_SEPARATOR: char = '.';

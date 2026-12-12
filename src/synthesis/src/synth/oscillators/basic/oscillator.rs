@@ -15,7 +15,7 @@ use crate::synth::oscillators::tables::Waveform;
 
 /// An oscillator's Wave, or Off.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OscillatorWave {
+pub(crate) enum OscillatorWave {
     Off,
     Square,
     Saw,
@@ -39,7 +39,7 @@ impl ClosedSet for OscillatorWave {
 
 impl OscillatorWave {
     /// The waveform it plays; None where it is off.
-    pub fn waveform(self) -> Option<Waveform> {
+    pub(crate) fn waveform(self) -> Option<Waveform> {
         match self {
             OscillatorWave::Off => None,
             OscillatorWave::Square => Some(Waveform::Square),
@@ -52,7 +52,7 @@ impl OscillatorWave {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct BasicOscillator {
+pub(crate) struct BasicOscillator {
     settings: Settings,
 }
 

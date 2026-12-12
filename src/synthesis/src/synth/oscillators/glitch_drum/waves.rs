@@ -28,7 +28,7 @@ const BIT_PATTERNS: [&[u8]; WAVE_COUNT] = [
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WaveSource {
+pub(crate) enum WaveSource {
     Waves,
     Pulses,
     Bits,
@@ -97,14 +97,14 @@ impl Integral {
 }
 
 /// The four waves of a source.
-pub struct SourceWaves {
+pub(crate) struct SourceWaves {
     integrals: Vec<Integral>,
 }
 
 static SOURCES: OnceLock<Vec<SourceWaves>> = OnceLock::new();
 
 impl SourceWaves {
-    pub fn of(source: WaveSource) -> &'static SourceWaves {
+    pub(crate) fn of(source: WaveSource) -> &'static SourceWaves {
         let sources = SOURCES.get_or_init(SourceWaves::build_all);
         &sources[source as usize]
     }
@@ -120,7 +120,7 @@ impl SourceWaves {
 
     /// The average from one position to another, in cycles, at a place from the first wave to the last.
     #[inline]
-    pub fn average(&self, morph: f64, span: Span) -> f64 {
+    pub(crate) fn average(&self, morph: f64, span: Span) -> f64 {
         let place = morph * (WAVE_COUNT - 1) as f64;
         let index = (place as usize).min(LAST_PAIR);
         let share = place - index as f64;
@@ -136,7 +136,7 @@ impl SourceWaves {
 
 /// From one position to another, in cycles.
 #[derive(Clone, Copy)]
-pub struct Span {
-    pub from: f64,
-    pub to: f64,
+pub(crate) struct Span {
+    pub(crate) from: f64,
+    pub(crate) to: f64,
 }

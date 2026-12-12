@@ -34,7 +34,7 @@ enum Reconfiguration {
     ScaleLength,
 }
 
-pub fn reconfigure(app: &mut App, target: &PatternTarget) {
+pub(crate) fn reconfigure(app: &mut App, target: &PatternTarget) {
     let mut actions = vec![
         (Reconfiguration::LoadOver, legends::MSG_LOAD_OVER_WHAT),
         (Reconfiguration::StepSize, legends::MSG_STEP_SIZE_WHAT),
@@ -83,7 +83,7 @@ fn has_notes(app: &App, name: &str) -> bool {
 }
 
 /// Asks which pattern of the same kind to load over a pattern.
-pub fn load_over(app: &mut App, target: &PatternTarget) {
+pub(crate) fn load_over(app: &mut App, target: &PatternTarget) {
     let mut others = other_pattern_names(app, &target.name);
     let setlist = app.document.setlist();
     let is_of_kind = |name: &str| {

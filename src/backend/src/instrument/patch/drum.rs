@@ -12,11 +12,11 @@ const RECIPES_TUNED_AT: f64 = 60.0;
 #[derive(Clone)]
 /// A drum: its recipe and knobs, its choke group and whether its hits overlap, and the note its recipe plays at its own
 /// pitch on.
-pub struct Drum {
-    pub recipe: &'static str,
-    pub knobs: Vec<f64>,
-    pub choke: Option<i64>,
-    pub overlap: bool,
+pub(crate) struct Drum {
+    pub(crate) recipe: &'static str,
+    pub(crate) knobs: Vec<f64>,
+    pub(crate) choke: Option<i64>,
+    pub(crate) overlap: bool,
     tuned_from: f64,
 }
 
@@ -41,7 +41,7 @@ impl Drum {
     }
 
     /// The note a recipe renders for a note played.
-    pub fn recipe_pitch(&self, pitch: f64) -> f64 {
+    pub(crate) fn recipe_pitch(&self, pitch: f64) -> f64 {
         pitch - self.tuned_from + RECIPES_TUNED_AT
     }
 }

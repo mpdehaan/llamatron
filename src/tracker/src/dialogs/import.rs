@@ -59,7 +59,7 @@ fn chords_field(_app: &App, target: &LocalObjectTarget<ImportChoices>) -> Field 
     field
 }
 
-pub struct ImportDialog {
+pub(crate) struct ImportDialog {
     import: Rc<MidiImport>,
     fields: DialogFields<ImportChoices>,
     row: usize,
@@ -68,7 +68,7 @@ pub struct ImportDialog {
 }
 
 impl ImportDialog {
-    pub fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
+    pub(crate) fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
         let taken: Vec<&str> = app.document.setlist().song_names();
         let name = if taken.contains(&song_name) {
             copy_name(song_name, &taken)

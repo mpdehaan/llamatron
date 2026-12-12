@@ -14,7 +14,7 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::pages::generators::generators_page::label_of;
 use crate::prelude::*;
 
-pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
+pub(crate) fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let kind = GENERATOR_REGISTRY
         .iter()
         .find(|entry| setlist.item(entry.section, name).is_some())
@@ -22,18 +22,18 @@ pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
 }
 
-pub fn chain_names(chains: Option<&Data>) -> Vec<String> {
+pub(crate) fn chain_names(chains: Option<&Data>) -> Vec<String> {
     chains.and_then(Data::as_list).map_or(Vec::new(), |names| {
         names.iter().filter_map(|name| name.as_str().map(str::to_string)).collect()
     })
 }
 
 /// Whether a holder's built-in generator is there and switched on.
-pub fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
+pub(crate) fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
     settings.is_some_and(|settings| settings.is_switched_on())
 }
 
-pub fn tab_label_of(kind: &str) -> String {
+pub(crate) fn tab_label_of(kind: &str) -> String {
     use llamatron_strings::generator_texts::{
         accompaniment, arp, chords, musician, phrasing, timing,
     };
@@ -49,7 +49,7 @@ pub fn tab_label_of(kind: &str) -> String {
 }
 
 /// The generators built into a track of a kind and its clips, in the order of their tabs.
-pub fn built_in_kinds(track: TrackType) -> Vec<&'static str> {
+pub(crate) fn built_in_kinds(track: TrackType) -> Vec<&'static str> {
     let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
         .iter()
         .filter(|entry| suits(entry.name, track))
@@ -61,7 +61,7 @@ pub fn built_in_kinds(track: TrackType) -> Vec<&'static str> {
 
 /// Whether a kind of generator is offered on a kind of track: a drum track, a kit or a single drum, has no chords,
 /// strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for an arp.
-pub fn suits(generator: &str, track: TrackType) -> bool {
+pub(crate) fn suits(generator: &str, track: TrackType) -> bool {
     let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
     let pitched = [generators::ARP];
     match track {

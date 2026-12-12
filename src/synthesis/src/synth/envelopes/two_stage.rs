@@ -16,20 +16,20 @@ use crate::synth::envelopes::adsr::{compiled, EnvelopeStages, Stages};
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, ATTACK, ATTACK_CURVE, RELEASE};
 
 /// What makes a two-stage envelope the AR or the ASR: its type's name, and how it shapes its note.
-pub trait TwoStageKind: Clone + std::fmt::Debug + PartialEq + 'static {
+pub(crate) trait TwoStageKind: Clone + std::fmt::Debug + PartialEq + 'static {
     const NAME: &'static str;
     const SHAPE: EnvelopeStages;
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct TwoStageEnvelope<K: TwoStageKind> {
+pub(crate) struct TwoStageEnvelope<K: TwoStageKind> {
     settings: Settings,
     kind: PhantomData<K>,
 }
 
 impl<K: TwoStageKind> TwoStageEnvelope<K> {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         let attack = seconds(self.get(&ATTACK));
         let (curve, release) = (self.get(&ATTACK_CURVE) as f64, seconds(self.get(&RELEASE)));
         compiled(Stages::two(attack, curve, release), K::SHAPE)

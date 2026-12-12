@@ -10,14 +10,14 @@ use crate::screen::style::Style as RichStyle;
 use crate::screen::text::cell_width;
 
 pub const SPACE: &str = " ";
-pub const INDENT: &str = "  ";
-pub const FULL_BLOCK: char = '█';
-pub const LINE_CHARACTER: char = '─';
-pub const DASHED_BAR: char = '┊';
+pub(crate) const INDENT: &str = "  ";
+pub(crate) const FULL_BLOCK: char = '█';
+pub(crate) const LINE_CHARACTER: char = '─';
+pub(crate) const DASHED_BAR: char = '┊';
 pub const SELECTED_MARK: &str = "❯ ";
-pub const PICKED_MARK: &str = "• ";
+pub(crate) const PICKED_MARK: &str = "• ";
 
-pub fn cursor_mark(selected: bool) -> &'static str {
+pub(crate) fn cursor_mark(selected: bool) -> &'static str {
     if selected {
         SELECTED_MARK
     } else {
@@ -25,111 +25,111 @@ pub fn cursor_mark(selected: bool) -> &'static str {
     }
 }
 
-pub fn cursor_text(selected: bool) -> Text {
+pub(crate) fn cursor_text(selected: bool) -> Text {
     let style = if selected { Styles::CURSOR } else { Styles::PLAIN };
     let mut text = Text::default();
     text.append(cursor_mark(selected), style);
     text
 }
 
-pub fn marked_row(selected: bool, text: &str, width: usize, style: &str) -> Text {
+pub(crate) fn marked_row(selected: bool, text: &str, width: usize, style: &str) -> Text {
     let mark = cursor_mark(selected);
     let mut line = cursor_text(selected);
     line.append(&fit(text, width.saturating_sub(cell_width(mark))), style);
     line
 }
 
-pub struct Styles;
+pub(crate) struct Styles;
 
 impl Styles {
-    pub const BOLD: &'static str = styles::BOLD;
-    pub const DIM: &'static str = styles::DIM;
-    pub const REVERSE: &'static str = styles::REVERSE;
-    pub const PLAIN: &'static str = "";
-    pub const SELECTED_EDGE: &'static str = "";
+    pub(crate) const BOLD: &'static str = styles::BOLD;
+    pub(crate) const DIM: &'static str = styles::DIM;
+    pub(crate) const REVERSE: &'static str = styles::REVERSE;
+    pub(crate) const PLAIN: &'static str = "";
+    pub(crate) const SELECTED_EDGE: &'static str = "";
     /// Reads equally well on a white terminal and a black one.
-    pub const CURSOR: &'static str = "rgb(30,120,230)";
-    pub const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
-    pub const PLAYING: &'static str = "bold red";
-    pub const SOUNDING: &'static str = "bold green";
-    pub const CHORD_NOTE: &'static str = styles::GREEN;
-    pub const CHORD_KEY: &'static str = "bold color(2)";
-    pub const SCALE_KEY: &'static str = "color(6)";
-    pub const READ_HEAD: &'static str = styles::KHAKI1;
-    pub const KEYSWITCH_LIGHT: &'static str = "bold magenta";
-    pub const DRAW_LIGHT: &'static str = "bold #be5aff";
-    pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
-    pub const REFUSAL: &'static str = "rgb(255,176,0)";
-    pub const DELETE_TITLE: &'static str = "bold color(1)";
-    pub const DETAILS_DIVIDER: &'static str = styles::BLUE;
+    pub(crate) const CURSOR: &'static str = "rgb(30,120,230)";
+    pub(crate) const CURSOR_HERE: &'static str = "bold rgb(30,120,230)";
+    pub(crate) const PLAYING: &'static str = "bold red";
+    pub(crate) const SOUNDING: &'static str = "bold green";
+    pub(crate) const CHORD_NOTE: &'static str = styles::GREEN;
+    pub(crate) const CHORD_KEY: &'static str = "bold color(2)";
+    pub(crate) const SCALE_KEY: &'static str = "color(6)";
+    pub(crate) const READ_HEAD: &'static str = styles::KHAKI1;
+    pub(crate) const KEYSWITCH_LIGHT: &'static str = "bold magenta";
+    pub(crate) const DRAW_LIGHT: &'static str = "bold #be5aff";
+    pub(crate) const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
+    pub(crate) const REFUSAL: &'static str = "rgb(255,176,0)";
+    pub(crate) const DELETE_TITLE: &'static str = "bold color(1)";
+    pub(crate) const DETAILS_DIVIDER: &'static str = styles::BLUE;
     /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
     /// lines between its cells, so that the double and single lines meet in one color.
-    pub const GRID_FRAME: &'static str = styles::BLUE;
-    pub const DETAILS_LOCKED: &'static str = styles::GREEN;
-    pub const DETAILS_STOCK: &'static str = styles::RED;
-    pub const KEY: &'static str = "bold reverse";
+    pub(crate) const GRID_FRAME: &'static str = styles::BLUE;
+    pub(crate) const DETAILS_LOCKED: &'static str = styles::GREEN;
+    pub(crate) const DETAILS_STOCK: &'static str = styles::RED;
+    pub(crate) const KEY: &'static str = "bold reverse";
 }
 
 pub struct BoxCharacters;
 
 impl BoxCharacters {
-    pub const HEAVY_RULE: &'static str = "━";
+    pub(crate) const HEAVY_RULE: &'static str = "━";
     pub const RULE: &'static str = "─";
     pub const BAR: &'static str = "│";
     /// The ends of a bar that meets nothing, as a rule under an open tab does.
-    pub const BAR_TOP_END: &'static str = "╷";
-    pub const BAR_BOTTOM_END: &'static str = "╵";
-    pub const DOUBLE_BAR: &'static str = "║";
-    pub const DOUBLE_TOP_TEE: &'static str = "╥";
-    pub const DOUBLE_BOTTOM_TEE: &'static str = "╨";
-    pub const CROSS: &'static str = "┼";
-    pub const LEFT_TEE: &'static str = "├";
-    pub const RIGHT_TEE: &'static str = "┤";
-    pub const DOUBLE_CROSS: &'static str = "╫";
-    pub const DOUBLE_TOP_RIGHT_TEE: &'static str = "╖";
-    pub const DOUBLE_RIGHT_TEE: &'static str = "╢";
-    pub const DOUBLE_BOTTOM_RIGHT_TEE: &'static str = "╜";
-    pub const DOUBLE_RULE_DOUBLE_RIGHT_TEE: &'static str = "╣";
+    pub(crate) const BAR_TOP_END: &'static str = "╷";
+    pub(crate) const BAR_BOTTOM_END: &'static str = "╵";
+    pub(crate) const DOUBLE_BAR: &'static str = "║";
+    pub(crate) const DOUBLE_TOP_TEE: &'static str = "╥";
+    pub(crate) const DOUBLE_BOTTOM_TEE: &'static str = "╨";
+    pub(crate) const CROSS: &'static str = "┼";
+    pub(crate) const LEFT_TEE: &'static str = "├";
+    pub(crate) const RIGHT_TEE: &'static str = "┤";
+    pub(crate) const DOUBLE_CROSS: &'static str = "╫";
+    pub(crate) const DOUBLE_TOP_RIGHT_TEE: &'static str = "╖";
+    pub(crate) const DOUBLE_RIGHT_TEE: &'static str = "╢";
+    pub(crate) const DOUBLE_BOTTOM_RIGHT_TEE: &'static str = "╜";
+    pub(crate) const DOUBLE_RULE_DOUBLE_RIGHT_TEE: &'static str = "╣";
     pub const TOP_LEFT: &'static str = "┌";
-    pub const TOP_TEE: &'static str = "┬";
+    pub(crate) const TOP_TEE: &'static str = "┬";
     pub const TOP_RIGHT: &'static str = "┐";
     pub const BOTTOM_LEFT: &'static str = "└";
-    pub const BOTTOM_TEE: &'static str = "┴";
+    pub(crate) const BOTTOM_TEE: &'static str = "┴";
     pub const BOTTOM_RIGHT: &'static str = "┘";
-    pub const HEAVY_TOP_LEFT: &'static str = "┏";
-    pub const HEAVY_TOP_RIGHT: &'static str = "┓";
-    pub const HEAVY_BOTTOM_LEFT: &'static str = "┗";
-    pub const HEAVY_BOTTOM_RIGHT: &'static str = "┛";
-    pub const HEAVY_BAR: &'static str = "┃";
-    pub const DOUBLE_RULE: &'static str = "═";
-    pub const DOUBLE_RULE_LEFT_TEE: &'static str = "╞";
-    pub const DOUBLE_RULE_RIGHT_TEE: &'static str = "╡";
-    pub const DOUBLE_RULE_CROSS: &'static str = "╪";
-    pub const DOUBLE_RULE_DOUBLE_CROSS: &'static str = "╬";
-    pub const DOUBLE_RULE_DOUBLE_BOTTOM_TEE: &'static str = "╩";
-    pub const DOUBLE_TOP_LEFT: &'static str = "╔";
-    pub const DOUBLE_TOP_RIGHT: &'static str = "╗";
-    pub const DOUBLE_BOTTOM_LEFT: &'static str = "╚";
-    pub const DOUBLE_BOTTOM_RIGHT: &'static str = "╝";
+    pub(crate) const HEAVY_TOP_LEFT: &'static str = "┏";
+    pub(crate) const HEAVY_TOP_RIGHT: &'static str = "┓";
+    pub(crate) const HEAVY_BOTTOM_LEFT: &'static str = "┗";
+    pub(crate) const HEAVY_BOTTOM_RIGHT: &'static str = "┛";
+    pub(crate) const HEAVY_BAR: &'static str = "┃";
+    pub(crate) const DOUBLE_RULE: &'static str = "═";
+    pub(crate) const DOUBLE_RULE_LEFT_TEE: &'static str = "╞";
+    pub(crate) const DOUBLE_RULE_RIGHT_TEE: &'static str = "╡";
+    pub(crate) const DOUBLE_RULE_CROSS: &'static str = "╪";
+    pub(crate) const DOUBLE_RULE_DOUBLE_CROSS: &'static str = "╬";
+    pub(crate) const DOUBLE_RULE_DOUBLE_BOTTOM_TEE: &'static str = "╩";
+    pub(crate) const DOUBLE_TOP_LEFT: &'static str = "╔";
+    pub(crate) const DOUBLE_TOP_RIGHT: &'static str = "╗";
+    pub(crate) const DOUBLE_BOTTOM_LEFT: &'static str = "╚";
+    pub(crate) const DOUBLE_BOTTOM_RIGHT: &'static str = "╝";
     pub const MORE: &'static str = "›";
 }
 
-pub fn padded(text: &str) -> String {
+pub(crate) fn padded(text: &str) -> String {
     format!(" {text} ")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Align {
+pub(crate) enum Align {
     Left,
     Right,
     Center,
 }
 
-pub fn fit(text: &str, width: usize) -> String {
+pub(crate) fn fit(text: &str, width: usize) -> String {
     fit_aligned(text, width, Align::Left)
 }
 
-pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
+pub(crate) fn fit_aligned(text: &str, width: usize, align: Align) -> String {
     let characters: Vec<char> = text.chars().collect();
     if characters.len() > width {
         if width == 0 {
@@ -151,7 +151,7 @@ pub fn fit_aligned(text: &str, width: usize, align: Align) -> String {
     }
 }
 
-pub fn wrapped(text: &str, width: usize) -> Vec<Text> {
+pub(crate) fn wrapped(text: &str, width: usize) -> Vec<Text> {
     let mut lines = Vec::new();
     let mut line = String::new();
     let words = text.split_whitespace().flat_map(|word| split_word(word, width));
@@ -186,21 +186,21 @@ fn split_word(word: &str, width: usize) -> Vec<String> {
     pieces
 }
 
-pub struct Canvas {
+pub(crate) struct Canvas {
     characters: Vec<char>,
     styles: Vec<RichStyle>,
 }
 
 impl Canvas {
-    pub fn new(width: usize) -> Canvas {
+    pub(crate) fn new(width: usize) -> Canvas {
         Canvas { characters: vec![' '; width], styles: vec![RichStyle::default(); width] }
     }
 
-    pub fn write(&mut self, column: i64, text: &str, style: &str) {
+    pub(crate) fn write(&mut self, column: i64, text: &str, style: &str) {
         self.write_style(column, text, &RichStyle::parse(style));
     }
 
-    pub fn write_style(&mut self, column: i64, text: &str, style: &RichStyle) {
+    pub(crate) fn write_style(&mut self, column: i64, text: &str, style: &RichStyle) {
         for (offset, character) in text.chars().enumerate() {
             let place = column + offset as i64;
             if place >= 0 && (place as usize) < self.characters.len() {
@@ -210,7 +210,7 @@ impl Canvas {
         }
     }
 
-    pub fn text(&self) -> Text {
+    pub(crate) fn text(&self) -> Text {
         let mut result = Text::default();
         let mut start = 0;
         for place in 1..=self.characters.len() {

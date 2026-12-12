@@ -26,7 +26,7 @@ use crate::screen::style::Style;
 use crate::widgets::geometry::Size;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = PIANO_ROLL;
+pub(crate) const OPTION: &str = PIANO_ROLL;
 
 /// How fast the notes roll, in columns a beat, so a sixteenth is one column.
 const COLUMNS_PER_BEAT: f64 = 4.0;
@@ -120,7 +120,7 @@ struct RollNote {
 
 /// The notes as bars rolling in from the right, every key a row, each track in its color, the drums in lanes at the
 /// bottom.
-pub struct PianoRoll {
+pub(crate) struct PianoRoll {
     notes: Vec<RollNote>,
     center: f64,
     names: Vec<String>,
@@ -134,7 +134,7 @@ pub struct PianoRoll {
 }
 
 impl PianoRoll {
-    pub fn new() -> PianoRoll {
+    pub(crate) fn new() -> PianoRoll {
         PianoRoll {
             notes: Vec::new(),
             center: START_CENTER,

@@ -14,7 +14,7 @@ use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
-pub const COLUMNS: usize = 3;
+pub(crate) const COLUMNS: usize = 3;
 const LAST_COLUMN: usize = COLUMNS - 1;
 const GRID_WIDTH: usize = 80;
 const CELL_GAP: usize = 1;
@@ -23,25 +23,25 @@ const NAME_GAP: &str = " ";
 const BORDERS: usize = 2;
 const CELL_LINES: usize = 3;
 
-pub struct KeyButton {
-    pub key: String,
-    pub name: String,
-    pub count: Option<String>,
-    pub edge: RichStyle,
-    pub chosen: bool,
-    pub span: usize,
+pub(crate) struct KeyButton {
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) count: Option<String>,
+    pub(crate) edge: RichStyle,
+    pub(crate) chosen: bool,
+    pub(crate) span: usize,
 }
 
-pub struct BarKey {
-    pub key: String,
-    pub name: String,
-    pub chosen: bool,
+pub(crate) struct BarKey {
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) chosen: bool,
 }
 
-pub struct KeyGrid {
-    pub rows: Vec<Vec<KeyButton>>,
-    pub bar: Vec<Vec<BarKey>>,
-    pub in_bar: bool,
+pub(crate) struct KeyGrid {
+    pub(crate) rows: Vec<Vec<KeyButton>>,
+    pub(crate) bar: Vec<Vec<BarKey>>,
+    pub(crate) in_bar: bool,
 }
 
 #[derive(Clone, Copy)]

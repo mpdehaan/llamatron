@@ -25,12 +25,12 @@ pub struct Numeral {
 
 impl Numeral {
     /// The key's own chord on a degree, 1 to 7.
-    pub const fn diatonic(degree: i64) -> Numeral {
+    pub(crate) const fn diatonic(degree: i64) -> Numeral {
         Numeral { degree, side: ScaleOrigin::Diatonic }
     }
 
     /// The chord on a degree of the minor key on the same root, such as bVII on degree 7.
-    pub const fn borrowed(degree: i64) -> Numeral {
+    pub(crate) const fn borrowed(degree: i64) -> Numeral {
         Numeral { degree, side: ScaleOrigin::BorrowedFromMinor }
     }
 

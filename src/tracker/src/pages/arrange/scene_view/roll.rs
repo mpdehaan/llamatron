@@ -381,7 +381,12 @@ impl SceneView {
         Some((character, Some(style)))
     }
 
-    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetFrame<'_>) -> Vec<Text> {
+    pub(crate) fn drawn_over(
+        &self,
+        app: &App,
+        screen: Vec<Text>,
+        inset: &InsetFrame<'_>,
+    ) -> Vec<Text> {
         let window = InsetWindow {
             size: inset.size,
             title: inset.title,

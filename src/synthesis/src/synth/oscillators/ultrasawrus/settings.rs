@@ -17,7 +17,7 @@ use crate::synth::oscillators::{CompiledOscillators, OscillatorSettings};
 
 /// How many saws the main stack holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Saws {
+pub(crate) enum Saws {
     Seven,
     Nine,
     Sixteen,
@@ -34,7 +34,7 @@ impl ClosedSet for Saws {
 
 /// How far the saws spread between the speakers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Width {
+pub(crate) enum Width {
     Mono,
     Half,
     Wide,
@@ -47,7 +47,7 @@ impl ClosedSet for Width {
 
 /// How deep a chorus the notes go through together, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChorusAmount {
+pub(crate) enum ChorusAmount {
     Off,
     Light,
     Deep,
@@ -60,7 +60,7 @@ impl ClosedSet for ChorusAmount {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct UltrasawrusOscillators {
+pub(crate) struct UltrasawrusOscillators {
     settings: Settings,
 }
 

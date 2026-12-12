@@ -48,7 +48,7 @@ const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 pub type OnBackendAnswer = Arc<dyn Fn(BackendAnswer) + Send + Sync>;
 
 /// Hand an answer to the tracker.
-pub fn tell(answers: &OnBackendAnswer, answer: BackendAnswer) {
+pub(crate) fn tell(answers: &OnBackendAnswer, answer: BackendAnswer) {
     answers(answer);
 }
 

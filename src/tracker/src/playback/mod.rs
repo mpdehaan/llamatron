@@ -7,6 +7,6 @@ pub(crate) mod constants;
 pub mod exporting;
 pub mod instrument_sound;
 pub mod realtime;
-pub mod silent_instruments;
+pub(crate) mod silent_instruments;
 pub mod sound_spec;
 pub mod wav;

@@ -300,7 +300,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 static VERSE_PLANS: [Weighted<LinePlan>; 2] =
     [share(LinePlan::VerseLineAndAnswer, 60.0), share(LinePlan::VerseOneLineTurning, 40.0)];
 
-pub static NEW_WAVE_PRESETS: Subgenre = Subgenre {
+pub(crate) static NEW_WAVE_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: NEW_WAVE,
     tempo: TempoLimits { slowest: 132, fastest: 156 },

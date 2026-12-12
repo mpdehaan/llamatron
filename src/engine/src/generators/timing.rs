@@ -55,13 +55,13 @@ enum NoteChange {
 }
 
 /// Glide and then Shorten, the parts that change notes, each a lit row.
-pub struct TimingGenerator {
+pub(crate) struct TimingGenerator {
     rows: Vec<(StepRow, NoteChange)>,
     offset: Rational,
 }
 
 impl TimingGenerator {
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
@@ -79,12 +79,12 @@ impl TimingGenerator {
     }
 
     /// The generator without its Glide row, for a track whose instrument has Glide off, where a glide plays nothing.
-    pub fn without_glide(mut self) -> TimingGenerator {
+    pub(crate) fn without_glide(mut self) -> TimingGenerator {
         self.rows.retain(|(_, change)| !matches!(change, NoteChange::Glide(_)));
         self
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut sounds = clip.resolved_sounds()?;
         for (row, change) in &self.rows {
             let mut result = Vec::new();
@@ -133,7 +133,7 @@ fn changed(note: &NoteSound, change: &NoteChange, following: &[Playable]) -> Vec
 
 /// One Rush's or Drag's row: how far a note on one of its lit steps moves, later for a drag and earlier for a rush.
 #[derive(Clone, Debug, PartialEq)]
-pub struct MovingRow {
+pub(crate) struct MovingRow {
     steps: Vec<bool>,
     step: Rational,
     amount: Rational,
@@ -142,7 +142,7 @@ pub struct MovingRow {
 
 impl MovingRow {
     /// A Timing generator's lit Rush and Drag rows, carried on from offset into their run.
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         pattern_step: Rational,
         bar: Rational,
@@ -172,13 +172,13 @@ impl MovingRow {
 
 /// A clip's rushes and drags together, the moves of every row its chains name added up.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NudgePlan {
-    pub rows: Vec<MovingRow>,
+pub(crate) struct NudgePlan {
+    pub(crate) rows: Vec<MovingRow>,
 }
 
 impl NudgePlan {
     /// How much later a note starting at a time from the clip's start plays, early being less than nothing.
-    pub fn moved(&self, time: Rational) -> Rational {
+    pub(crate) fn moved(&self, time: Rational) -> Rational {
         self.rows.iter().fold(Rational::ZERO, |total, row| total + row.moved(time))
     }
 }

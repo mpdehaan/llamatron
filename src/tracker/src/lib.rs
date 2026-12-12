@@ -12,16 +12,16 @@
 pub mod constants;
 pub mod dialogs;
 pub mod document;
-pub mod fields;
+pub(crate) mod fields;
 pub mod keys;
 pub mod main;
 pub mod music;
 pub mod page_core;
-pub mod pages;
+pub(crate) mod pages;
 pub mod playback;
 pub(crate) mod prelude;
 pub mod screen;
-pub mod tables;
+pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod version;

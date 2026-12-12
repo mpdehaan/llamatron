@@ -18,11 +18,11 @@ use crate::{declared, Unit};
 const MOST_DETUNE_CENTS: i64 = 100;
 const MOST_FINE_TENTHS: i64 = 100;
 
-pub static DETUNE: SettingDeclaration<WholeKind> = detune(text::MSG_DETUNE);
-pub static FINE: SettingDeclaration<WholeKind> = fine(text::MSG_FINE);
+pub(crate) static DETUNE: SettingDeclaration<WholeKind> = detune(text::MSG_DETUNE);
+pub(crate) static FINE: SettingDeclaration<WholeKind> = fine(text::MSG_FINE);
 
 /// A Detune under a label, in cents, reaching a semitone either way.
-pub const fn detune(label: &'static str) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn detune(label: &'static str) -> SettingDeclaration<WholeKind> {
     declared::bounded(
         spec::DETUNE,
         label,
@@ -32,21 +32,21 @@ pub const fn detune(label: &'static str) -> SettingDeclaration<WholeKind> {
 }
 
 /// A Fine under a label, in tenths of a cent, reaching ten cents either way.
-pub const fn fine(label: &'static str) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn fine(label: &'static str) -> SettingDeclaration<WholeKind> {
     declared::gauge(spec::FINE, label, (-MOST_FINE_TENTHS, MOST_FINE_TENTHS), Unit::TenthCents)
 }
 
 /// The Detune's entry and the Fine's, in that order.
-pub fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
+pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
     vec![ObjectSetting::of(&DETUNE), ObjectSetting::of(&FINE)]
 }
 
 /// How far a type's Detune with its Fine moves the notes, in cents.
-pub fn cents(oscillators: &impl HasSettings) -> f64 {
+pub(crate) fn cents(oscillators: &impl HasSettings) -> f64 {
     cents_of(oscillators.get(&DETUNE), oscillators.get(&FINE))
 }
 
 /// How far a Detune in cents with a Fine in tenths of a cent moves the notes, in cents.
-pub fn cents_of(detune: i64, fine: i64) -> f64 {
+pub(crate) fn cents_of(detune: i64, fine: i64) -> f64 {
     detune as f64 + fine as f64 / TENTHS_A_CENT
 }

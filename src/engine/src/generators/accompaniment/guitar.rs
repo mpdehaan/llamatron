@@ -130,7 +130,7 @@ enum GuitarEvent {
 type Timed = (Rational, GuitarEvent, Rational);
 
 /// An Accompaniment in guitar mode, fretted and struck: its fretting hand, its strokes and its strum.
-pub struct Guitar {
+pub(crate) struct Guitar {
     shape: bool,
     open: Vec<i64>,
     position: i64,
@@ -163,16 +163,16 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
 /// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's chains, and how far into its
 /// run the clip starts.
 #[derive(Clone, Copy)]
-pub struct GuitarPlace {
-    pub bar_length: Rational,
-    pub tempo: Number,
-    pub seed: Option<i128>,
-    pub offset: Rational,
+pub(crate) struct GuitarPlace {
+    pub(crate) bar_length: Rational,
+    pub(crate) tempo: Number,
+    pub(crate) seed: Option<i128>,
+    pub(crate) offset: Rational,
 }
 
 impl Guitar {
     /// A guitar from an Accompaniment's settings at a clip's place, or why its settings cannot be played.
-    pub fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
+    pub(crate) fn of(settings: &GeneratorSettings, place: &GuitarPlace) -> Rendered<Guitar> {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = bar(settings);
         let cell = match cell(settings)
@@ -211,7 +211,7 @@ impl Guitar {
         })
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let scale = clip.scale.as_ref();
         let mut sounds = Vec::new();
         for sound in clip.resolved_sounds()? {
@@ -765,13 +765,13 @@ fn positions(events: Vec<Timed>, total: Rational) -> Vec<Playable> {
 
 /// A guitar and the chords it plays: those of the track its Accompaniment's Chords from names, which take the place
 /// of the clip's notes before the guitar frets and strikes them, or the clip's own notes where it names none.
-pub struct ChordedGuitar {
-    pub guitar: Guitar,
-    pub chords: Option<ChordSource>,
+pub(crate) struct ChordedGuitar {
+    pub(crate) guitar: Guitar,
+    pub(crate) chords: Option<ChordSource>,
 }
 
 impl ChordedGuitar {
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         match &self.chords {
             Some(chords) => self.guitar.generate(&chorded(clip, chords)?),
             None => self.guitar.generate(clip),
@@ -857,18 +857,18 @@ fn circular_distance(one: i64, other: i64) -> i64 {
 }
 
 /// How an Accompaniment that strums strums a clip's chords, as its settings say.
-pub struct StrumValues {
-    pub direction: String,
+pub(crate) struct StrumValues {
+    pub(crate) direction: String,
     /// How long a strum takes from its first string to its last, in milliseconds.
-    pub spread: i64,
-    pub fade: i64,
-    pub loose_timing: i64,
+    pub(crate) spread: i64,
+    pub(crate) fade: i64,
+    pub(crate) loose_timing: i64,
     /// How many top strings an upstroke catches, None for every string.
-    pub upstroke_count: Option<i64>,
+    pub(crate) upstroke_count: Option<i64>,
 }
 
 /// How an Accompaniment strums a clip's chords, or None for one that does not strum.
-pub fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> {
+pub(crate) fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> {
     if Technique::of(settings) != Technique::Strum {
         return None;
     }

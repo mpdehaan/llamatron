@@ -23,7 +23,7 @@ use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
 use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<InstrumentRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<InstrumentRef>] = &[
     SettingSpec { build_with: Some(device_field), ..SettingSpec::hints(DEVICE.id()) },
     SettingSpec { build_with: Some(gm_sound_field), ..SettingSpec::hints(GM_SOUND.id()) },
 ];

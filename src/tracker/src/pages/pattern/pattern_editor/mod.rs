@@ -60,8 +60,8 @@ enum PatternEditorMode {
     Kit,
 }
 
-pub struct PatternEditor {
-    pub name: String,
+pub(crate) struct PatternEditor {
+    pub(crate) name: String,
     step: usize,
     first_step: usize,
     rows: RowsCursor,
@@ -72,7 +72,7 @@ pub struct PatternEditor {
 }
 
 impl PatternEditor {
-    pub fn new(name: &str) -> PatternEditor {
+    pub(crate) fn new(name: &str) -> PatternEditor {
         PatternEditor {
             name: name.to_string(),
             step: 0,
@@ -85,7 +85,11 @@ impl PatternEditor {
         }
     }
 
-    pub fn opened_from(name: &str, opener_crumbs: Vec<String>, track: &str) -> PatternEditor {
+    pub(crate) fn opened_from(
+        name: &str,
+        opener_crumbs: Vec<String>,
+        track: &str,
+    ) -> PatternEditor {
         PatternEditor {
             opener_crumbs: Some(opener_crumbs),
             opened_track: Some(track.to_string()),
@@ -97,7 +101,7 @@ impl PatternEditor {
         PatternToHear { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
     }
 
-    pub fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
+    pub(crate) fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
         PatternEditor { opener_crumbs: Some(opener_crumbs), ..PatternEditor::new(key) }
     }
 

@@ -253,7 +253,7 @@ pub static NOTE_ON_TOP: SettingDeclaration<FlagKind> =
         .defaulting_to(false)
         .refused_with(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
 /// Whether it voices each chord nearest the one before; left out, in Voicing mode alone.
-pub static VOICE_LEADING: SettingDeclaration<FlagKind> = SettingDeclaration::optional(
+pub(crate) static VOICE_LEADING: SettingDeclaration<FlagKind> = SettingDeclaration::optional(
     generators::VOICE_LEADING,
     chords::MSG_VOICE_LEADING_LABEL,
     FlagKind,
@@ -382,7 +382,7 @@ fn highest_octaves(chords: &GeneratorSettings, _: &()) -> RangeInclusive<i64> {
 
 /// A Chords' settings in its file's order; its page showing its Mode, then the columns of the modes, each shown only
 /// in its mode, and its voicing in every mode.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let voices_left_out = |chords: &GeneratorSettings| PlainValue::Flag(voices_in_its_mode(chords));
     let voicing = vec![
         VOICE_LEADING.id(),

@@ -30,7 +30,7 @@ use crate::last_chorus::LeadDouble;
 pub static PLAYS: SettingDeclaration<FlagKind> =
     SettingDeclaration::optional(ChoiceWord::PLAYS, synths::MSG_PLAYS_LABEL, FlagKind);
 /// The kind of player.
-pub static TYPE: SettingDeclaration<ChoiceKind<MemberType>> = SettingDeclaration::optional(
+pub(crate) static TYPE: SettingDeclaration<ChoiceKind<MemberType>> = SettingDeclaration::optional(
     ChoiceWord::TYPE,
     labels::MSG_WIZARD_TYPE_LABEL,
     ChoiceKind::as_written(),
@@ -42,7 +42,7 @@ pub static SOUND: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 );
 /// How the lead doubles the last chorus's tune.
-pub static DOUBLE: SettingDeclaration<ChoiceKind<LeadDouble>> = SettingDeclaration::optional(
+pub(crate) static DOUBLE: SettingDeclaration<ChoiceKind<LeadDouble>> = SettingDeclaration::optional(
     ChoiceWord::DOUBLE,
     labels::MSG_WIZARD_LAST_CHORUS_LABEL,
     ChoiceKind::as_written(),
@@ -153,7 +153,7 @@ impl WizardChoicesContext<'_> {
 
 impl MemberChoices {
     /// The Musician's touch settings a person set, each over what the type sets.
-    pub fn touch(&self) -> Vec<TouchSetting> {
+    pub(crate) fn touch(&self) -> Vec<TouchSetting> {
         let held = |setting: &SettingId| {
             let value = self.settings.held(setting.name())?;
             Some((*setting, PlainValue::of(Some(value))))

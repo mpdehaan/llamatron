@@ -21,7 +21,7 @@ impl ClosedSet for DriveCurve {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct DriveEffect {
+pub(crate) struct DriveEffect {
     settings: Settings,
 }
 

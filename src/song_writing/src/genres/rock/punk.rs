@@ -218,7 +218,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseTwoPairs, 100.0)];
 
-pub static PUNK_PRESETS: Subgenre = Subgenre {
+pub(crate) static PUNK_PRESETS: Subgenre = Subgenre {
     genre: ROCK,
     name: PUNK,
     tempo: TempoLimits { slowest: 155, fastest: 185 },

@@ -85,16 +85,16 @@ fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and
 /// when the tune sounds on another track.
-pub struct MusicianContext {
-    pub section: Option<String>,
-    pub chords: Option<ChordSource>,
-    pub tune: Option<TuneSource>,
+pub(crate) struct MusicianContext {
+    pub(crate) section: Option<String>,
+    pub(crate) chords: Option<ChordSource>,
+    pub(crate) tune: Option<TuneSource>,
 }
 
 /// One stage of how a musician plays a part: what it does to the parts that are notes as it reaches them.
 type MusicianPass = fn(&Musician, &mut [ClipEvent], &[usize]);
 
-pub struct Musician {
+pub(crate) struct Musician {
     pitches: Option<(i64, i64)>,
     bar: Rational,
     beat: Rational,
@@ -112,7 +112,7 @@ pub struct Musician {
 }
 
 impl Musician {
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         place: &GeneratorContext,
         surroundings: MusicianContext,
@@ -142,7 +142,7 @@ impl Musician {
         }
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let finished = |sounds: Vec<Playable>| Clip {
             sounds,
             time_signature: None,

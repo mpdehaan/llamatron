@@ -23,30 +23,33 @@ const OCTAVES_TRIED: i64 = 3;
 
 /// The song's key, and the octaves the tune is moved by so that its peak lands in the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct KeyPlacement {
-    pub key: &'static str,
-    pub octaves: i64,
+pub(crate) struct KeyPlacement {
+    pub(crate) key: &'static str,
+    pub(crate) octaves: i64,
 }
 
 impl KeyPlacement {
     /// The scale steps the tune is moved by.
-    pub fn steps(self) -> i64 {
+    pub(crate) fn steps(self) -> i64 {
         self.octaves * DEGREES_IN_A_SCALE
     }
 }
 
 /// What a key is chosen for: the subgenre's keys, the key a person chose if any, the main idea's peak as a scale
 /// step, and the half steps of each degree of the scale the song is in.
-pub struct KeyChoiceInputs<'s> {
-    pub subgenre: &'s Subgenre,
-    pub chosen: Option<&'static str>,
-    pub peak: i64,
-    pub shape: &'s [i64],
+pub(crate) struct KeyChoiceInputs<'s> {
+    pub(crate) subgenre: &'s Subgenre,
+    pub(crate) chosen: Option<&'static str>,
+    pub(crate) peak: i64,
+    pub(crate) shape: &'s [i64],
 }
 
 /// The key and octave for a peak: the person's key where chosen, else one of the subgenre's keys whose peak can land
 /// in the window, drawn by its share; the octave nearest the window where no key's can.
-pub fn place_peak(search: &KeyChoiceInputs<'_>, generator: &mut MersenneTwister) -> KeyPlacement {
+pub(crate) fn place_peak(
+    search: &KeyChoiceInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> KeyPlacement {
     let key = match search.chosen {
         Some(key) => key,
         None => fitting_key(search, generator),

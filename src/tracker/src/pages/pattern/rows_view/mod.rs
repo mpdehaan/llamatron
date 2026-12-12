@@ -25,11 +25,11 @@ use llamatron_model::schema::tables::settings::Plain;
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 
-pub use self::drawing::RowsGridView;
-pub use self::edits::{RowEdit, RowQuestion};
-pub use self::keys::RowKeyPress;
+pub(crate) use self::drawing::RowsGridView;
+pub(crate) use self::edits::{RowEdit, RowQuestion};
+pub(crate) use self::keys::RowKeyPress;
 use self::sections::RowSection;
-pub use self::statements::{StatementChange, StatementQuestion};
+pub(crate) use self::statements::StatementQuestion;
 use crate::constants::pages;
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::music::patterns::{self, value};
@@ -45,23 +45,23 @@ const CELL_TEXT_WIDTH: usize = 5;
 const DIGIT_KEYS: [&str; 9] = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum RowName {
+pub(crate) enum RowName {
     Row(&'static str),
     Section(&'static str),
 }
 
-pub struct RowsViewInputs<'a> {
-    pub setlist: &'a Setlist,
-    pub song: &'a Song,
-    pub pattern: &'a Pattern,
-    pub name: String,
-    pub scale: Option<String>,
-    pub open: &'a OpenHeadings,
-    pub gauge_rows: usize,
-    pub default_octave: i64,
-    pub keyswitch_slots: Vec<usize>,
-    pub slot_names: Vec<String>,
-    pub keyswitch_hint: String,
+pub(crate) struct RowsViewInputs<'a> {
+    pub(crate) setlist: &'a Setlist,
+    pub(crate) song: &'a Song,
+    pub(crate) pattern: &'a Pattern,
+    pub(crate) name: String,
+    pub(crate) scale: Option<String>,
+    pub(crate) open: &'a OpenHeadings,
+    pub(crate) gauge_rows: usize,
+    pub(crate) default_octave: i64,
+    pub(crate) keyswitch_slots: Vec<usize>,
+    pub(crate) slot_names: Vec<String>,
+    pub(crate) keyswitch_hint: String,
 }
 
 #[expect(
@@ -163,7 +163,7 @@ impl<'a> RowsViewInputs<'a> {
         self.scale.as_ref().map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
     }
 
-    pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
+    pub(crate) fn section_rows(&self, section: &str) -> Vec<&'static str> {
         if section == pages::KEYSWITCH_SECTION {
             if self.is_drum() && !described(PatternRowWords::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
@@ -197,7 +197,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn shown_sections(&self) -> Vec<&'static str> {
+    pub(crate) fn shown_sections(&self) -> Vec<&'static str> {
         RowSection::ALL
             .into_iter()
             .map(RowSection::word)
@@ -209,7 +209,7 @@ impl<'a> RowsViewInputs<'a> {
         self.open.is_open(section)
     }
 
-    pub fn reachable_rows(&self) -> Vec<RowName> {
+    pub(crate) fn reachable_rows(&self) -> Vec<RowName> {
         let mut names =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         for section in self.shown_sections() {
@@ -221,7 +221,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn every_row(&self) -> Vec<RowName> {
+    pub(crate) fn every_row(&self) -> Vec<RowName> {
         let mut names =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         for section in self.shown_sections() {
@@ -231,7 +231,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn section_of(&self, row: &RowName) -> Option<&'static str> {
+    pub(crate) fn section_of(&self, row: &RowName) -> Option<&'static str> {
         match row {
             RowName::Section(section) => Some(section),
             RowName::Row(name) => RowSection::ALL
@@ -245,7 +245,7 @@ impl<'a> RowsViewInputs<'a> {
         !self.is_drum()
     }
 
-    pub fn full_rows(&self) -> usize {
+    pub(crate) fn full_rows(&self) -> usize {
         self.scale_size().unwrap_or(GAUGE_ROWS_WITHOUT_SCALE)
     }
 
@@ -280,15 +280,15 @@ impl<'a> RowsViewInputs<'a> {
             .unwrap_or_else(|| patterns::degree_limit(self.setlist, self.song, &self.name))
     }
 
-    pub fn height(&self, row: &RowName) -> usize {
+    pub(crate) fn height(&self, row: &RowName) -> usize {
         self.labels(row).len()
     }
 
-    pub fn rule_before(&self, row: &RowName) -> bool {
+    pub(crate) fn rule_before(&self, row: &RowName) -> bool {
         matches!(row, RowName::Section(_))
     }
 
-    pub fn rule_after(&self, row: &RowName) -> bool {
+    pub(crate) fn rule_after(&self, row: &RowName) -> bool {
         match row {
             RowName::Section(_) => true,
             RowName::Row(name) => {
@@ -298,7 +298,7 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub fn is_heading(&self, row: &RowName) -> bool {
+    pub(crate) fn is_heading(&self, row: &RowName) -> bool {
         matches!(row, RowName::Section(_))
     }
 
@@ -341,7 +341,7 @@ impl<'a> RowsViewInputs<'a> {
         Some(parts)
     }
 
-    pub fn blocked(&self, row: &RowName, step: usize) -> bool {
+    pub(crate) fn blocked(&self, row: &RowName, step: usize) -> bool {
         let RowName::Row(name) = row else {
             return false;
         };

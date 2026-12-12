@@ -55,7 +55,7 @@ impl ClosedSet for VerseChange {
 
 /// A person's second change for a returning verse: another change, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SecondChange {
+pub(crate) enum SecondChange {
     Also(VerseChange),
     Nothing,
 }
@@ -106,7 +106,7 @@ const FILL_STEPS: [i64; 3] = [2, 1, 0];
 /// Whether a song's returning verses may be halved: in a form the wizard drew whose verses carry no refrain; not in a
 /// person's own form, which stands, nor where halving would cut the refrain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VerseLength {
+pub(crate) enum VerseLength {
     MayHalve,
     Kept,
 }
@@ -114,14 +114,18 @@ pub enum VerseLength {
 /// The changes each returning verse of a song takes, the second verse's first: as drawn, and as taken, a person's
 /// choices over the drawn ones.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct VerseReturns {
+pub(crate) struct VerseReturns {
     drawn: Vec<Vec<VerseChange>>,
     changes: Vec<Vec<VerseChange>>,
 }
 
 impl VerseReturns {
     /// The changes of every verse after the first in a form, drawn.
-    pub fn drawn(form: &[ChosenSection], length: VerseLength, draws: &SeededPicks) -> VerseReturns {
+    pub(crate) fn drawn(
+        form: &[ChosenSection],
+        length: VerseLength,
+        draws: &SeededPicks,
+    ) -> VerseReturns {
         let mut generator = draws.from(DrawSource::VerseReturns);
         let verses: Vec<&ChosenSection> =
             form.iter().filter(|own| own.section().part == SectionKind::Verse).collect();
@@ -138,7 +142,7 @@ impl VerseReturns {
     }
 
     /// The changes the wizard drew for a section: a verse's by its number, none for any other section.
-    pub fn drawn_of(&self, section: &Section) -> &[VerseChange] {
+    pub(crate) fn drawn_of(&self, section: &Section) -> &[VerseChange] {
         if section.part == SectionKind::Verse {
             self.drawn_of_verse(section.number)
         } else {
@@ -147,19 +151,19 @@ impl VerseReturns {
     }
 
     /// The changes the wizard drew for a verse, by its number among the verses, counted from 1: none for the first.
-    pub fn drawn_of_verse(&self, number: i64) -> &[VerseChange] {
+    pub(crate) fn drawn_of_verse(&self, number: i64) -> &[VerseChange] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
         returns.and_then(|place| self.drawn.get(place)).map_or(&[], Vec::as_slice)
     }
 
     /// The changes a verse takes, by its number among the verses, counted from 1: none for the first.
-    pub fn of_verse(&self, number: i64) -> &[VerseChange] {
+    pub(crate) fn of_verse(&self, number: i64) -> &[VerseChange] {
         let returns = usize::try_from(number - SECOND_VERSE).ok();
         returns.and_then(|place| self.changes.get(place)).map_or(&[], Vec::as_slice)
     }
 
     /// A form with each verse that returns at half length halved.
-    pub fn shortened(&self, mut form: Vec<ChosenSection>) -> Vec<ChosenSection> {
+    pub(crate) fn shortened(&self, mut form: Vec<ChosenSection>) -> Vec<ChosenSection> {
         let verses = form.iter_mut().filter(|own| own.section().part == SectionKind::Verse);
         for (number, own) in (1..).zip(verses) {
             let bars = self.bars_of(number, own.section().bars);
@@ -211,7 +215,7 @@ fn drawn_changes(halves: bool, generator: &mut MersenneTwister) -> Vec<VerseChan
 /// A returning verse's notes with its changes of notes made. Where the verse keeps its length and the changes drawn
 /// find nothing to change in its notes, the first change of notes that does, so that it never returns the same: the
 /// lead's fills may find no breath to fill.
-pub fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNote> {
+pub(crate) fn changed_verse(notes: &[TuneNote], changes: &[VerseChange]) -> Vec<TuneNote> {
     if changes.is_empty() {
         return notes.to_vec();
     }
@@ -330,7 +334,7 @@ fn join_shortest(line: &[TuneNote]) -> Vec<TuneNote> {
 }
 
 /// The lead's fills in a returning verse: in the breath after each line's last note, notes falling by step to it.
-pub fn fills_of(notes: &[TuneNote]) -> Vec<TuneNote> {
+pub(crate) fn fills_of(notes: &[TuneNote]) -> Vec<TuneNote> {
     lines_of(notes)
         .iter()
         .enumerate()

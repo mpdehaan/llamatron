@@ -16,7 +16,7 @@ use super::{
 use crate::registry::part_heading;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Reverb1Effect {
+pub(crate) struct Reverb1Effect {
     settings: Settings,
 }
 

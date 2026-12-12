@@ -50,7 +50,7 @@ const CELLS: f64 = 2.0;
 
 /// How the gate shapes the sound: loudness, cutoff, or both.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateMode {
+pub(crate) enum GateMode {
     Vca,
     Lowpass,
     Both,
@@ -86,8 +86,8 @@ pub struct GateState {
 
 /// A low-pass gate as a patch compiles it.
 pub struct CompiledGate {
-    pub mode: GateMode,
-    pub trigger: GateTrigger,
+    pub(crate) mode: GateMode,
+    pub(crate) trigger: GateTrigger,
     damping: f64,
     open: f64,
     key_track: f64,
@@ -105,7 +105,7 @@ pub struct CompiledGate {
 /// What lights a gate, as its Trigger names it: its own cell, by a flash at each note or held while the key is, or an
 /// envelope's level.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateTrigger {
+pub(crate) enum GateTrigger {
     Flash,
     Key,
     Env1,
@@ -135,7 +135,7 @@ impl GateTrigger {
 
 /// The sound a gate is fed: the oscillators, a ping at each note, or both.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GateSignal {
+pub(crate) enum GateSignal {
     Oscillator,
     Ping,
     Both,
@@ -145,19 +145,19 @@ pub enum GateSignal {
 /// sound it is fed, its resonance, Response, Age, Stability and Memory as shares, its flash and ping in seconds, and
 /// its open cutoff in hertz with its key tracking as a share.
 #[derive(Clone, Copy, Debug)]
-pub struct GateValues {
-    pub trigger: GateTrigger,
-    pub mode: GateMode,
-    pub signal: GateSignal,
-    pub resonance: f64,
-    pub response: f64,
-    pub age: f64,
-    pub stability: f64,
-    pub memory: f64,
-    pub flash: f64,
-    pub ping: f64,
-    pub open: f64,
-    pub key_track: f64,
+pub(crate) struct GateValues {
+    pub(crate) trigger: GateTrigger,
+    pub(crate) mode: GateMode,
+    pub(crate) signal: GateSignal,
+    pub(crate) resonance: f64,
+    pub(crate) response: f64,
+    pub(crate) age: f64,
+    pub(crate) stability: f64,
+    pub(crate) memory: f64,
+    pub(crate) flash: f64,
+    pub(crate) ping: f64,
+    pub(crate) open: f64,
+    pub(crate) key_track: f64,
 }
 
 impl CompiledGate {
@@ -174,7 +174,7 @@ impl CompiledGate {
     }
 
     /// A gate from its settings as its sound reads them, at a sample rate.
-    pub fn of(settings: GateValues, rate: f64) -> CompiledGate {
+    pub(crate) fn of(settings: GateValues, rate: f64) -> CompiledGate {
         let resonance = settings.resonance.clamp(0.0, 1.0);
         let (rise, fall) = photocell::cell_times(settings.response, settings.age);
         let (rested_rise, rested_fall) = photocell::rested_times(settings.response);

@@ -4,12 +4,12 @@
 //! The Cut Filter: plain Butterworth filters with no character and no resonance, a low cut that takes away rumble and
 //! a high cut that takes away treble past hearing, each at a common cut point and a slope of 12 or 24 dB an octave.
 
-pub mod constants;
+pub(crate) mod constants;
 mod settings;
 mod sound;
 #[cfg(test)]
 mod tests;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasLayout;
@@ -18,8 +18,8 @@ use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
-pub use self::settings::CutFilterEffect;
-pub use self::sound::*;
+pub(crate) use self::settings::CutFilterEffect;
+pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
 use crate::effects::{CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers};
@@ -40,20 +40,20 @@ const SLOPES: [i64; 2] = [12, 24];
 const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
-pub static LOW_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
     LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static LOW_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
     declared::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(LOW_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
-pub static HIGH_FREQ: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
     HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
-pub static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
     declared::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(HIGH_SLOPE_START)
         .short(text::MSG_SLOPE_SHOWN);
 
-pub const ENTRY: EffectEntry = EffectEntry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,

@@ -13,35 +13,35 @@ use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StartsOpen {
+pub(crate) enum StartsOpen {
     Yes,
     No,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HasValue {
+pub(crate) enum HasValue {
     Yes,
     No,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GapAbove {
+pub(crate) enum GapAbove {
     #[default]
     FirstHeading,
     EveryHeading,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SectionHeading {
-    pub name: String,
-    pub starts_open: StartsOpen,
-    pub has_value: HasValue,
-    pub note: Option<String>,
-    pub gap_above: GapAbove,
+pub(crate) struct SectionHeading {
+    pub(crate) name: String,
+    pub(crate) starts_open: StartsOpen,
+    pub(crate) has_value: HasValue,
+    pub(crate) note: Option<String>,
+    pub(crate) gap_above: GapAbove,
 }
 
 impl SectionHeading {
-    pub fn drawn_label(&self, open: bool) -> String {
+    pub(crate) fn drawn_label(&self, open: bool) -> String {
         let mark = if open { marks::MSG_SECTION_OPEN_MARK } else { marks::MSG_SECTION_CLOSED_MARK };
         named(
             labels::MSG_SECTION_LABEL,
@@ -49,7 +49,7 @@ impl SectionHeading {
         )
     }
 
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         match (&self.note, self.has_value) {
             (Some(note), _) => note.clone(),
             (None, HasValue::Yes) => marks::MSG_SECTION_SET.to_string(),
@@ -57,7 +57,7 @@ impl SectionHeading {
         }
     }
 
-    pub fn line(&self, open: bool, has_cursor: bool, label_width: usize) -> Text {
+    pub(crate) fn line(&self, open: bool, has_cursor: bool, label_width: usize) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(has_cursor));
         line.append(

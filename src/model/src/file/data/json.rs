@@ -90,7 +90,7 @@ fn start_laid_out_line(depth: usize, out: &mut String) {
 }
 
 /// A mapping's key as json.dumps writes one: text as it is, a number or flag as its text.
-pub fn json_key(key: &Data) -> String {
+pub(crate) fn json_key(key: &Data) -> String {
     match key {
         Data::Text(text) => json_text(text),
         Data::Null => "\"null\"".into(),

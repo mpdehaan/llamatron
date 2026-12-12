@@ -16,7 +16,7 @@ use crate::widgets::panels::tree_view::OpenHeadings;
 
 const VISIBLE_ROWS: usize = 12;
 
-pub struct GroupedPickerDialog {
+pub(crate) struct GroupedPickerDialog {
     choices: PickerDialog,
     headings: Vec<String>,
     sizes: Vec<usize>,
@@ -27,13 +27,13 @@ pub struct GroupedPickerDialog {
 /// A heading's index, and the index of a choice among all the choices. None is the heading itself.
 type GroupRow = (usize, Option<usize>);
 
-pub struct Group<T> {
-    pub heading: String,
-    pub picks: Vec<PickerOption<T>>,
+pub(crate) struct Group<T> {
+    pub(crate) heading: String,
+    pub(crate) picks: Vec<PickerOption<T>>,
 }
 
 impl GroupedPickerDialog {
-    pub fn new<T: 'static>(
+    pub(crate) fn new<T: 'static>(
         title: &str,
         groups: Vec<Group<T>>,
         opened: OpenHeadings,

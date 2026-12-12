@@ -8,13 +8,13 @@ use llamatron_core::editing::above::InheritedFrom;
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct InheritedLabel<'a> {
-    pub value: &'a str,
-    pub above: InheritedFrom,
+pub(crate) struct InheritedLabel<'a> {
+    pub(crate) value: &'a str,
+    pub(crate) above: InheritedFrom,
 }
 
 impl InheritedLabel<'_> {
-    pub fn shown(&self) -> String {
+    pub(crate) fn shown(&self) -> String {
         named(self.above.template(), &[(fill::VALUE, self.value.into())])
     }
 }

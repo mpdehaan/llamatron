@@ -14,7 +14,7 @@ use crate::widgets::map::Map;
 use crate::widgets::{PressOutcome, Widget};
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum GridPickerCell {
+pub(crate) enum GridPickerCell {
     Choice(usize),
     Heading(String),
     Gap,
@@ -24,30 +24,30 @@ const CHOICE_PADDING: usize = 2;
 const COLUMN_PADDING: usize = 3;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GridPickerPage {
-    pub name: Option<String>,
-    pub rows: Vec<Vec<GridPickerCell>>,
+pub(crate) struct GridPickerPage {
+    pub(crate) name: Option<String>,
+    pub(crate) rows: Vec<Vec<GridPickerCell>>,
 }
 
 impl GridPickerPage {
-    pub fn unnamed(rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
+    pub(crate) fn unnamed(rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
         GridPickerPage { name: None, rows }
     }
 
-    pub fn named(name: &str, rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
+    pub(crate) fn named(name: &str, rows: Vec<Vec<GridPickerCell>>) -> GridPickerPage {
         GridPickerPage { name: Some(name.to_string()), rows }
     }
 }
 
-pub struct GridPicker<'a> {
-    pub options: &'a [String],
-    pub pages: &'a [GridPickerPage],
-    pub page: usize,
-    pub current: usize,
+pub(crate) struct GridPicker<'a> {
+    pub(crate) options: &'a [String],
+    pub(crate) pages: &'a [GridPickerPage],
+    pub(crate) page: usize,
+    pub(crate) current: usize,
 }
 
 impl GridPicker<'_> {
-    pub fn lines(&self) -> Vec<Text> {
+    pub(crate) fn lines(&self) -> Vec<Text> {
         let widths = self.column_widths();
         let grid = &self.pages[self.page].rows;
         let mut lines: Vec<Text> =
@@ -107,16 +107,16 @@ impl GridPicker<'_> {
     }
 }
 
-pub struct GridPickerChoices {
-    pub options: Vec<String>,
-    pub pages: Vec<GridPickerPage>,
+pub(crate) struct GridPickerChoices {
+    pub(crate) options: Vec<String>,
+    pub(crate) pages: Vec<GridPickerPage>,
     page_cells: Vec<Vec<Vec<GridPickerCell>>>,
-    pub page: usize,
-    pub current: usize,
+    pub(crate) page: usize,
+    pub(crate) current: usize,
 }
 
 impl GridPickerChoices {
-    pub fn new(
+    pub(crate) fn new(
         options: Vec<String>,
         pages: Vec<GridPickerPage>,
         current: usize,
@@ -128,7 +128,7 @@ impl GridPickerChoices {
         GridPickerChoices { options, pages, page_cells, page, current }
     }
 
-    pub fn lines(&self) -> Vec<Text> {
+    pub(crate) fn lines(&self) -> Vec<Text> {
         let grid = GridPicker {
             options: &self.options,
             pages: &self.pages,

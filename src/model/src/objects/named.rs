@@ -8,8 +8,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -34,7 +32,7 @@ const SCALE_KEYS: [&str; 2] = [ScaleWords::ROOT, ScaleWords::TYPE];
 impl NamedScale {
     /// A scale read from its data: its root and its type and nothing else, each refused in its check's words where
     /// the check refuses it, since a scale never stands without either.
-    pub fn from_data(data: &Data) -> Result<NamedScale, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<NamedScale, RefusalWithNearest> {
         let pairs = data.as_map().unwrap_or(&[]);
         let names: Vec<&str> = pairs.iter().filter_map(|(key, _)| key.as_str()).collect();
         let exact =
@@ -65,12 +63,7 @@ impl NamedScale {
         Data::map_of(scale_layout().written(&self.settings))
     }
 
-    /// The row of one of the scale's settings, as its page draws it.
-    pub fn row(id: SettingId) -> Option<SettingRow<NamedScale, ()>> {
-        scale_layout().row(id)
-    }
-
-    pub fn scale_type(&self) -> Option<ScaleType> {
+    pub(crate) fn scale_type(&self) -> Option<ScaleType> {
         ScaleType::named(&self.get(&KIND).trim().to_uppercase().replace(' ', "_"))
     }
 
@@ -136,7 +129,7 @@ impl Groove {
 
     /// A groove read from its data: its settings, a number past a cell's limits taking the limit; refused where its
     /// data holds no settings or no cells a groove may hold.
-    pub fn from_data(data: &Data) -> Result<Groove, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Groove, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
             return Err(RefusalWithNearest::new(named(
                 errors::ERR_GROOVE_EXPECTED_SETTINGS,
@@ -150,7 +143,7 @@ impl Groove {
         Ok(Groove { settings: groove_layout().settings_of(data) })
     }
 
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         Data::map_of(groove_layout().written(&self.settings))
     }
 }
@@ -182,7 +175,7 @@ pub struct Chain {
 }
 
 impl Chain {
-    pub fn from_data(data: &Data) -> Result<Chain, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Chain, RefusalWithNearest> {
         // A chain written as a mapping holds its steps under steps; an older file's other settings there are passed over.
         let steps_data = match data {
             Data::Map(_) => data.get(ChainWords::STEPS).unwrap_or(&Data::Null),
@@ -257,7 +250,7 @@ impl Chain {
         move_in_list(&mut self.steps, place, offset)
     }
 
-    pub fn to_data(&self) -> Data {
+    pub(crate) fn to_data(&self) -> Data {
         Data::List(
             self.steps
                 .iter()

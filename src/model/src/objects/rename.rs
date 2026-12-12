@@ -19,10 +19,10 @@ const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
 
 /// An item renamed: its section, and its old and new names.
 #[derive(Clone, Copy, Debug)]
-pub struct Rename<'r> {
-    pub section: &'r str,
-    pub old: &'r str,
-    pub new: &'r str,
+pub(crate) struct Rename<'r> {
+    pub(crate) section: &'r str,
+    pub(crate) old: &'r str,
+    pub(crate) new: &'r str,
 }
 
 impl Rename<'_> {

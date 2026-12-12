@@ -9,19 +9,19 @@ use super::flushed;
 
 /// Where a shelf begins and ends. Turned round, it undoes itself exactly.
 #[derive(Clone, Copy)]
-pub struct ShelfCorners {
-    pub zero_hertz: f64,
-    pub pole_hertz: f64,
+pub(crate) struct ShelfCorners {
+    pub(crate) zero_hertz: f64,
+    pub(crate) pole_hertz: f64,
 }
 
 impl ShelfCorners {
-    pub fn turned_round(self) -> ShelfCorners {
+    pub(crate) fn turned_round(self) -> ShelfCorners {
         ShelfCorners { zero_hertz: self.pole_hertz, pole_hertz: self.zero_hertz }
     }
 }
 
 /// A shelf of unit gain at 0 Hz.
-pub struct FirstOrderShelf {
+pub(crate) struct FirstOrderShelf {
     zero: f64,
     pole: f64,
     gain: f64,
@@ -30,7 +30,7 @@ pub struct FirstOrderShelf {
 }
 
 impl FirstOrderShelf {
-    pub fn new(corners: ShelfCorners, rate: f64) -> FirstOrderShelf {
+    pub(crate) fn new(corners: ShelfCorners, rate: f64) -> FirstOrderShelf {
         let place = |hertz: f64| (-TAU * hertz / rate).exp();
         let (zero, pole) = (place(corners.zero_hertz), place(corners.pole_hertz));
         FirstOrderShelf {
@@ -42,13 +42,13 @@ impl FirstOrderShelf {
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.last_input = 0.0;
         self.last = 0.0;
     }
 
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         self.last =
             flushed(self.gain * (input - self.zero * self.last_input) + self.pole * self.last);
         self.last_input = input;

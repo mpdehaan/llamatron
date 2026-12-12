@@ -20,13 +20,13 @@ use crate::playback::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
-pub const NOTE_ON: i64 = llamatron_midi::NOTE_ON as i64;
-pub const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
+pub(crate) const NOTE_ON: i64 = llamatron_midi::NOTE_ON as i64;
+pub(crate) const NOTE_OFF: i64 = llamatron_midi::NOTE_OFF as i64;
 pub const CONTROL_CHANGE: i64 = llamatron_midi::CONTROL_CHANGE as i64;
-pub const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
+pub(crate) const PROGRAM_CHANGE: i64 = llamatron_midi::PROGRAM_CHANGE as i64;
 /// The controllers no MIDI device is sent, by which a built-in instrument is told its clip starting, the song's tempo
 /// in two parts, and playback starting from silence and stopping, in the numbers the timeline reckons in.
-pub const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
+pub(crate) const SCENE_STARTED: i64 = control::SCENE_STARTED as i64;
 pub const TEMPO_COARSE: i64 = control::TEMPO_COARSE as i64;
 pub const TEMPO_FINE: i64 = control::TEMPO_FINE as i64;
 pub const PLAY_STARTED: i64 = control::PLAY_STARTED as i64;
@@ -35,7 +35,7 @@ const TEMPO_TENTHS: f64 = wire::TEMPO_TENTHS as f64;
 const MOST_TEMPO_TENTHS: i64 = TEMPO_PART * TEMPO_PART - 1;
 
 /// A tempo in quarter notes a minute as its two parts, coarse and fine, each a MIDI value.
-pub fn tempo_parts(tempo: f64) -> (i64, i64) {
+pub(crate) fn tempo_parts(tempo: f64) -> (i64, i64) {
     let tenths = ((tempo * TEMPO_TENTHS).round() as i64).clamp(0, MOST_TEMPO_TENTHS);
     (tenths / TEMPO_PART, tenths % TEMPO_PART)
 }
@@ -88,7 +88,7 @@ impl TimelineEvent {
 }
 
 /// A row's clock, from its tempo and the changes inside it.
-pub fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
+pub(crate) fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
     RowClock::new(&tempos_in(grid, row))
 }
 
@@ -128,15 +128,15 @@ pub fn song_timeline(
 }
 
 /// Where a clip's scene stands: its start in whole notes and in seconds, and the clock its row keeps.
-pub struct ScenePlace<'a> {
-    pub start: Rational,
-    pub seconds: f64,
-    pub clock: &'a RowClock,
+pub(crate) struct ScenePlace<'a> {
+    pub(crate) start: Rational,
+    pub(crate) seconds: f64,
+    pub(crate) clock: &'a RowClock,
 }
 
 /// One clip's notes and CC values as events, placed at its scene's start and timed by its row's clock, after its route's
 /// openings: the program change and a built-in instrument's SCENE_STARTED.
-pub fn clip_timeline(
+pub(crate) fn clip_timeline(
     clip: &FinishedClip,
     route: &TrackOutput,
     tag: &ClipTag,

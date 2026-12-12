@@ -12,18 +12,18 @@ use crate::constants::spec;
 use crate::declared;
 use crate::dsp::blep::{next_sample, this_sample};
 
-pub const CHOICE_COUNT: usize = 7;
+pub(crate) const CHOICE_COUNT: usize = 7;
 
 /// The grain's steps a cycle, none first.
 static CHOICES: [i64; CHOICE_COUNT] = [0, 256, 128, 64, 32, 16, 8];
 const FINEST: f64 = 256.0;
 
 /// The Grain of every type that offers it, starting on none.
-pub static GRAIN: SettingDeclaration<ListedNumber> =
+pub(crate) static GRAIN: SettingDeclaration<ListedNumber> =
     declared::steps(spec::GRAIN, text::MSG_GRAIN, &CHOICES, shown::count);
 
 #[derive(Clone, Copy, Default)]
-pub struct GrainState {
+pub(crate) struct GrainState {
     phase: f64,
     last_input: f64,
     level: f64,
@@ -31,13 +31,13 @@ pub struct GrainState {
 }
 
 /// The index of a Grain among the choices, the first where it is none of them.
-pub fn choice_of(grain: i64) -> usize {
+pub(crate) fn choice_of(grain: i64) -> usize {
     let found = CHOICES.iter().position(|choice| *choice == grain);
     found.unwrap_or(0)
 }
 
 /// Steps through a list of choices by a share of its length, and stops at its ends.
-pub fn moved_choice(index: usize, share: f64, count: usize) -> usize {
+pub(crate) fn moved_choice(index: usize, share: f64, count: usize) -> usize {
     let last = (count - 1) as f64;
     (index as f64 + share * last).round().clamp(0.0, last) as usize
 }
@@ -53,7 +53,7 @@ fn steps_in_cycle(choice: usize) -> f64 {
 impl GrainState {
     /// `cycle_step` is how much of the note's cycle passes in a sample.
     #[inline]
-    pub fn process(&mut self, input: f64, choice: usize, cycle_step: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64, choice: usize, cycle_step: f64) -> f64 {
         let step = cycle_step * steps_in_cycle(choice);
         if choice == 0 || step >= 1.0 {
             self.level = input;

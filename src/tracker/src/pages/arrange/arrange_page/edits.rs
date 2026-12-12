@@ -54,7 +54,7 @@ pub(super) fn confirm_delete(
     app.show_dialog(Box::new(dialog));
 }
 
-pub fn new_pattern_steps(app: &App) -> i64 {
+pub(crate) fn new_pattern_steps(app: &App) -> i64 {
     let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
         / app.document.setlist().get(&setlist::STEP_SIZE);
     if bar.denominator() == 1 {

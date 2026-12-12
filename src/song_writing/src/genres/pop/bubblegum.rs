@@ -283,7 +283,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 static VERSE_PLANS: [Weighted<LinePlan>; 2] =
     [share(LinePlan::VerseTwoPairs, 60.0), share(LinePlan::VerseOneLineTurning, 40.0)];
 
-pub static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
+pub(crate) static BUBBLEGUM_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BUBBLEGUM,
     tempo: TempoLimits { slowest: 124, fastest: 140 },

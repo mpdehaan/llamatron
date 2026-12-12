@@ -15,10 +15,10 @@
 use crate::dsp::Random;
 
 /// The circuits of a Snail, and the outputs of each.
-pub const CIRCUIT_COUNT: usize = 3;
-pub const OUTPUTS_A_CIRCUIT: usize = 3;
+pub(crate) const CIRCUIT_COUNT: usize = 3;
+pub(crate) const OUTPUTS_A_CIRCUIT: usize = 3;
 /// Every output of a Snail: X, Y and Z of Slow, of Slower and of Slowest, in that order.
-pub const OUTPUT_COUNT: usize = CIRCUIT_COUNT * OUTPUTS_A_CIRCUIT;
+pub(crate) const OUTPUT_COUNT: usize = CIRCUIT_COUNT * OUTPUTS_A_CIRCUIT;
 /// The circuits that take a weighting, Slow and Slower.
 pub const WEIGHTED_COUNT: usize = 2;
 
@@ -298,16 +298,16 @@ impl SnailCircuit {
 }
 
 /// A Snail: its three circuits and the weightings set for Slow and Slower, from -1 to 1.
-pub struct Snail {
+pub(crate) struct Snail {
     circuits: Vec<SnailCircuit>,
-    pub weightings: [f64; WEIGHTED_COUNT],
-    pub trips: [Option<f64>; CIRCUIT_COUNT],
+    pub(crate) weightings: [f64; WEIGHTED_COUNT],
+    pub(crate) trips: [Option<f64>; CIRCUIT_COUNT],
 }
 
 impl Snail {
     /// A Snail seeded by its instrument and its slot, its weightings set, each lane's trip lasting the seconds given, or
     /// as built where none is given.
-    pub fn seeded(
+    pub(crate) fn seeded(
         seed: u64,
         weightings: [f64; WEIGHTED_COUNT],
         trips: [Option<f64>; CIRCUIT_COUNT],
@@ -330,7 +330,7 @@ impl Snail {
     /// Move every circuit on by a sample of some seconds, each weighted circuit at its weighting moved by what the Mod
     /// Matrix adds, and write its nine outputs.
     #[inline]
-    pub fn advance(
+    pub(crate) fn advance(
         &mut self,
         seconds: f64,
         moved: [f64; WEIGHTED_COUNT],
@@ -352,7 +352,7 @@ impl Snail {
     }
 
     /// The same Snail seeded anew, hearing what it heard.
-    pub fn reseeded(&self, seed: u64) -> Snail {
+    pub(crate) fn reseeded(&self, seed: u64) -> Snail {
         let mut snail = Snail::seeded(seed, self.weightings, self.trips);
         for (fresh, old) in snail.circuits.iter_mut().zip(self.circuits.iter()) {
             fresh.heard = old.heard;
@@ -362,7 +362,7 @@ impl Snail {
 
     /// Hear only the outputs something reads, by their places among the nine, so that a lane none of whose outputs is
     /// read is never stepped and an output nobody reads is never worked out.
-    pub fn hear_only(&mut self, read: &[usize]) {
+    pub(crate) fn hear_only(&mut self, read: &[usize]) {
         for (place, circuit) in self.circuits.iter_mut().enumerate() {
             circuit.heard =
                 std::array::from_fn(|output| read.contains(&(place * OUTPUTS_A_CIRCUIT + output)));

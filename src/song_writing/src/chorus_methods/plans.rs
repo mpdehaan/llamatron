@@ -176,7 +176,7 @@ impl ClosedSet for LinePlan {
 }
 
 /// Each plan's word and the name a person sees it by.
-pub static LINE_PLAN_NAMES: &[(&str, &str)] = &[
+pub(crate) static LINE_PLAN_NAMES: &[(&str, &str)] = &[
     (LinePlanWord::OUT_AND_BACK, labels::MSG_WIZARD_PLAN_OUT_AND_BACK),
     (LinePlanWord::HOOK_EVERY_LINE, labels::MSG_WIZARD_PLAN_HOOK_EVERY_LINE),
     (LinePlanWord::THREE_HOOKS, labels::MSG_WIZARD_PLAN_THREE_HOOKS),
@@ -197,7 +197,7 @@ pub const REFRAIN_PLANS: [LinePlan; 2] =
     [LinePlan::VerseWithRefrain, LinePlan::LineRefrainLineRefrain];
 
 /// The plans of a verse written against its chorus.
-pub const VERSE_PLANS: [LinePlan; 3] =
+pub(crate) const VERSE_PLANS: [LinePlan; 3] =
     [LinePlan::VerseLineAndAnswer, LinePlan::VerseTwoPairs, LinePlan::VerseOneLineTurning];
 
 /// The plans of a chorus.
@@ -299,7 +299,7 @@ impl LinePlan {
     }
 
     /// The plan offered by its word, shown by its name.
-    pub fn offered(self) -> ShownChoice {
+    pub(crate) fn offered(self) -> ShownChoice {
         ShownChoice::word(self.word(), self.name().to_string())
     }
 
@@ -334,7 +334,7 @@ impl LinePlan {
     }
 
     /// Whether the plan's lines lock onto their chords, as a chorus's do, or float over them, as a verse's do.
-    pub fn chord_lock(self) -> ChordLock {
+    pub(crate) fn chord_lock(self) -> ChordLock {
         if LINE_PLANS.contains(&self) {
             ChordLock::Locked
         } else {
@@ -363,7 +363,7 @@ impl<'a> ChorusInputs<'a> {
     }
 
     /// The request with the chorus's long notes as its subgenre has them.
-    pub fn with_long_notes(self, long_notes: Strength) -> ChorusInputs<'a> {
+    pub(crate) fn with_long_notes(self, long_notes: Strength) -> ChorusInputs<'a> {
         ChorusInputs { long_notes: Some(long_notes), ..self }
     }
 }
@@ -400,14 +400,14 @@ struct ComposedLines<'a> {
 
 /// A chorus as written: its notes, and the operation that made each line from another, where one did.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ComposedChorus {
-    pub notes: Vec<TuneNote>,
-    pub operations: [Option<Operation>; LINES],
+pub(crate) struct ComposedChorus {
+    pub(crate) notes: Vec<TuneNote>,
+    pub(crate) operations: [Option<Operation>; LINES],
 }
 
 impl ComposedChorus {
     /// A chorus a person wrote by hand, no line made by an operation.
-    pub fn by_hand(notes: &[TuneNote]) -> ComposedChorus {
+    pub(crate) fn by_hand(notes: &[TuneNote]) -> ComposedChorus {
         ComposedChorus { notes: notes.to_vec(), operations: [None; LINES] }
     }
 }
@@ -422,7 +422,10 @@ pub fn written_chorus(
 }
 
 /// The hook a writer writes for a plan, over the chords of the line the plan puts it on, ending open.
-pub fn written_hook(request: &ChorusInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn written_hook(
+    request: &ChorusInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let chords = line_chords(request.chords, request.plan.hook_line());
     let lock = request.plan.chord_lock();
     let misses = |hook: &[TuneNote]| request.hook_misses(hook);
@@ -432,7 +435,7 @@ pub fn written_hook(request: &ChorusInputs<'_>, generator: &mut MersenneTwister)
 }
 
 /// A chorus written by a writer to a plan on a given hook.
-pub fn written_chorus_on(
+pub(crate) fn written_chorus_on(
     request: &ChorusInputs<'_>,
     hook: Vec<TuneNote>,
     generator: &mut MersenneTwister,

@@ -45,8 +45,8 @@ pub(super) fn brought_down(mut hit: Vec<f64>) -> Vec<f64> {
 /// A level that stays full for a time, then falls faster and faster until it stops.
 #[derive(Clone, Copy)]
 pub(super) struct HeldFall {
-    pub hold: f64,
-    pub time: f64,
+    pub(crate) hold: f64,
+    pub(crate) time: f64,
 }
 
 impl HeldFall {

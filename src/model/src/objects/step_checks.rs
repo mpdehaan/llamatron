@@ -142,7 +142,7 @@ fn is_a_choice(row: &str, value: &Data) -> bool {
 
 /// Refuse a value a step of a row cannot hold, saying which row and what the value has to be; a blank step is refused
 /// only on an on or off row, which a file never leaves blank.
-pub fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), RefusalWithNearest> {
+pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), RefusalWithNearest> {
     let check = check_of(row);
     if value.is_null() {
         if matches!(check, StepCheck::Toggle) {
@@ -288,7 +288,7 @@ fn statement_value_problem(value: &Data) -> Option<String> {
 
 /// A step's value as a pattern takes it: as written where its row takes it, else the nearest value its row allows, else
 /// blank, which an on-or-off row reads as off.
-pub fn taken_step(row: &str, value: &Data, drum: bool) -> Data {
+pub(crate) fn taken_step(row: &str, value: &Data, drum: bool) -> Data {
     if check_step(row, value, drum).is_ok() {
         return value.clone();
     }
@@ -300,13 +300,13 @@ pub fn taken_step(row: &str, value: &Data, drum: bool) -> Data {
 
 /// A step of a row as a file writes it, taken as a pattern takes it; blank past the row's end, as where a file writes a
 /// row shorter than its pattern.
-pub fn taken_step_at(row: &str, values: &[Data], step: usize, drum: bool) -> Data {
+pub(crate) fn taken_step_at(row: &str, values: &[Data], step: usize, drum: bool) -> Data {
     taken_step(row, values.get(step).unwrap_or(&Data::Null), drum)
 }
 
 /// The allowed value nearest a step's value that cannot be used, or None where it has none: a number brought to the
 /// nearer end of its row's limits, a degree below the lowest raised to it, and a gate too long cut to the longest.
-pub fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {
+pub(crate) fn nearest_step(row: &str, value: &Data, drum: bool) -> Option<Data> {
     let description = described(row);
     let lowest = description.and_then(|description| description.lowest);
     let highest = description.and_then(|description| description.highest);

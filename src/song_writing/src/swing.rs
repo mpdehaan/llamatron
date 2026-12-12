@@ -12,7 +12,7 @@ use llamatron_strings::{labels, song_wizard};
 
 /// How much a subgenre's songs swing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Swing {
+pub(crate) enum Swing {
     Straight,
     Sixteenths(i64),
     Eighths(i64),
@@ -55,7 +55,7 @@ const EIGHTH: &str = "1/8";
 
 impl Swing {
     /// The groove that plays the swing: a pair of cells, the second moved late.
-    pub fn groove(self) -> Option<Groove> {
+    pub(crate) fn groove(self) -> Option<Groove> {
         let (percent, length) = match self {
             Swing::Straight => return None,
             Swing::Sixteenths(percent) => (percent, SIXTEENTH),

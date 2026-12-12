@@ -8,7 +8,7 @@ use crate::widgets::boxes::{junction, Arms, Weight};
 pub(crate) const BOX_SIDES: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FrameEdge {
+pub(crate) enum FrameEdge {
     Top,
     Between,
     Bottom,
@@ -26,31 +26,31 @@ impl FrameEdge {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Frame {
-    pub weight: Weight,
+pub(crate) struct Frame {
+    pub(crate) weight: Weight,
 }
 
 impl Frame {
-    pub fn new(weight: Weight) -> Frame {
+    pub(crate) fn new(weight: Weight) -> Frame {
         Frame { weight }
     }
 
-    pub fn edge(&self, edge: FrameEdge, inner_width: usize) -> String {
+    pub(crate) fn edge(&self, edge: FrameEdge, inner_width: usize) -> String {
         self.rule(edge, &[inner_width])
     }
 
-    pub fn rule(&self, edge: FrameEdge, cells: &[usize]) -> String {
+    pub(crate) fn rule(&self, edge: FrameEdge, cells: &[usize]) -> String {
         let (left, right) = self.corners(edge);
         let joint = junction(edge.vertical_arms(self.weight).with(Arms::horizontal(self.weight)));
         let runs: Vec<String> = cells.iter().map(|width| self.run(*width)).collect();
         format!("{left}{}{right}", runs.join(joint))
     }
 
-    pub fn run(&self, cells: usize) -> String {
+    pub(crate) fn run(&self, cells: usize) -> String {
         junction(Arms::horizontal(self.weight)).repeat(cells)
     }
 
-    pub fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
+    pub(crate) fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
         let (left, right) = self.corners(edge);
         let run = self.run(1);
         (format!("{left}{run}"), format!("{run}{right}"))
@@ -63,7 +63,7 @@ impl Frame {
         (left, right)
     }
 
-    pub fn bar(&self) -> &'static str {
+    pub(crate) fn bar(&self) -> &'static str {
         junction(Arms::vertical(self.weight))
     }
 }

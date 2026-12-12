@@ -14,12 +14,12 @@ use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
-pub struct Legend<'a> {
-    pub keys: &'a [KeyItem],
+pub(crate) struct Legend<'a> {
+    pub(crate) keys: &'a [KeyItem],
 }
 
 impl Legend<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut line = Text::plain(SPACE);
         for item in self.keys {
@@ -39,7 +39,7 @@ impl Legend<'_> {
     }
 
     /// The legend's lines, blank lines after them up to a height kept for it.
-    pub fn padded_lines(&self, width: usize, height: usize) -> Vec<Text> {
+    pub(crate) fn padded_lines(&self, width: usize, height: usize) -> Vec<Text> {
         let mut lines = self.lines(width);
         lines.resize(lines.len().max(height), Text::default());
         lines

@@ -22,7 +22,7 @@ const LAST_PRINTABLE: u32 = 0x7E;
 const MOST_UTF16_UNITS: usize = 2;
 
 /// A text as Python's json.dumps writes it: in double quotes, every character beyond ASCII as \u escapes.
-pub fn json_text(text: &str) -> String {
+pub(crate) fn json_text(text: &str) -> String {
     let mut written = String::with_capacity(text.len() + QUOTES);
     written.push('"');
     for character in text.chars() {
@@ -49,7 +49,7 @@ pub fn json_text(text: &str) -> String {
 
 /// A float as PyYAML's safe_dump writes it: Python's repr in lower case, `.0` put before an exponent with no point, and
 /// `.inf`, `-.inf`, `.nan`.
-pub fn yaml_float(value: f64) -> String {
+pub(crate) fn yaml_float(value: f64) -> String {
     if value.is_nan() {
         return ".nan".to_string();
     }

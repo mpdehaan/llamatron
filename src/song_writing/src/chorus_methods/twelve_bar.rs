@@ -47,7 +47,7 @@ pub struct TwelveBarInputs<'a> {
 /// room the tune leaves.
 pub struct TwelveBarTune {
     pub notes: Vec<TuneNote>,
-    pub hook: Vec<TuneNote>,
+    pub(crate) hook: Vec<TuneNote>,
     pub answers: Vec<TuneNote>,
 }
 

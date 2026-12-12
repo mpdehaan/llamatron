@@ -52,14 +52,14 @@ const LAUNCH_LEAD_SECONDS: f64 = 0.003;
 const SEED_RANGE: i128 = 1 << 31;
 
 /// Why nothing can play: a dialog's title and lines.
-pub struct PlayRefusal {
-    pub title: String,
-    pub lines: Vec<String>,
+pub(crate) struct PlayRefusal {
+    pub(crate) title: String,
+    pub(crate) lines: Vec<String>,
 }
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
 /// steps as it goes.
-pub fn step_sounding(
+pub(crate) fn step_sounding(
     elapsed: f64,
     step_seconds: f64,
     steps: usize,
@@ -75,7 +75,7 @@ pub fn step_sounding(
 /// The tracker's side of real-time playback: the sender while open, the player while something has played, and the
 /// seed the song's random parts are drawn from while it plays.
 #[derive(Default)]
-pub struct Transport {
+pub(crate) struct Transport {
     sender: Option<BackendSender>,
     ports: Vec<OpenedPort>,
     player: Option<Player>,
@@ -106,7 +106,7 @@ const EDIT_SCENE: usize = usize::MAX;
 impl Transport {
     /// Why nothing can play now, or None: the Real Time switch, the instruments, their devices, FluidSynth, the built-in
     /// sound and the scenes that never end.
-    pub fn refusal(&self, app: &App) -> Option<PlayRefusal> {
+    pub(crate) fn refusal(&self, app: &App) -> Option<PlayRefusal> {
         let document = &app.document;
         let cannot = |line: String| {
             Some(PlayRefusal { title: errors::ERR_CANT_PLAY_TITLE.to_string(), lines: vec![line] })
@@ -152,7 +152,7 @@ impl Transport {
     }
 
     /// Play the current song from a scene, every clip of it; whether it waits for the next bar of what plays.
-    pub fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, String> {
+    pub(crate) fn play_scene(&mut self, document: &Document, index: usize) -> Result<bool, String> {
         self.previewing = false;
         let now = self.ready_on(document, routes(document))?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
@@ -164,7 +164,7 @@ impl Transport {
 
     /// Play the song from its first scene, and again each time it ends, as a loop that Space ends by playing as usual;
     /// whether it waits for the next bar.
-    pub fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
+    pub(crate) fn loop_song(&mut self, document: &Document) -> Result<bool, String> {
         if self.is_playing() {
             self.stop_all();
         }
@@ -179,7 +179,11 @@ impl Transport {
 
     /// Play clips of a scene on their own, through their tracks' instruments, once as their scene would or again and again
     /// (forever), as a listening page's preview; whether they wait for the next bar.
-    pub fn play_clips(&mut self, document: &Document, launch: ClipLaunch) -> Result<bool, String> {
+    pub(crate) fn play_clips(
+        &mut self,
+        document: &Document,
+        launch: ClipLaunch,
+    ) -> Result<bool, String> {
         let forever = launch.forever;
         if forever && self.is_playing() && !self.previewing {
             self.stop_all();
@@ -195,7 +199,7 @@ impl Transport {
 
     /// Play clips of a scene of a document through the routes given rather than the tracks' instruments, again and again
     /// with forever, as the pattern preview plays its copy of the set; whether they wait for the next bar.
-    pub fn play_routed(
+    pub(crate) fn play_routed(
         &mut self,
         document: &Document,
         launch: ClipLaunch,
@@ -211,7 +215,7 @@ impl Transport {
     }
 
     /// Cut what a track plays now.
-    pub fn stop_clip(&mut self, track: &str) {
+    pub(crate) fn stop_clip(&mut self, track: &str) {
         let Some(sender) = self.sender.as_mut() else {
             return;
         };
@@ -222,7 +226,7 @@ impl Transport {
     }
 
     /// Stop everything playing, silencing what sounded.
-    pub fn stop_all(&mut self) {
+    pub(crate) fn stop_all(&mut self) {
         let Some(sender) = self.sender.as_mut() else {
             return;
         };
@@ -234,7 +238,7 @@ impl Transport {
 
     /// The emergency stop: note offs, all notes off and all sound off on every channel the instruments use; what the status
     /// line says.
-    pub fn silence_everything(&mut self, document: &Document) -> String {
+    pub(crate) fn silence_everything(&mut self, document: &Document) -> String {
         let channels = channels_in_use(document);
         if channels.is_empty() {
             return messages::MSG_NOTHING_TO_SILENCE.to_string();
@@ -255,7 +259,7 @@ impl Transport {
 
     /// Whether the sender ended by itself while something played, which only a bug does: the player and the sender are
     /// let go, so that playing again starts them afresh. True once, for the dialog that says so.
-    pub fn take_ended(&mut self) -> bool {
+    pub(crate) fn take_ended(&mut self) -> bool {
         let ended = self.player.is_some()
             && self.sender.as_ref().is_some_and(|sender| !sender.is_running());
         if ended {
@@ -269,7 +273,7 @@ impl Transport {
     /// Hear an edit to the document made while its song plays, once the edit has settled, and plan ahead; what the status
     /// line says of an edit that cannot be heard, if anything. Another song made current stops what plays, since nothing on
     /// screen could show or stop it any more.
-    pub fn tick(&mut self, document: &Document) -> Option<String> {
+    pub(crate) fn tick(&mut self, document: &Document) -> Option<String> {
         let mut said = None;
         if self.is_playing() && self.following.is_some() {
             if document.current_song_name() != self.song_name {
@@ -286,7 +290,7 @@ impl Transport {
     }
 
     /// Whether the set has moved on to a revision this play has not heard, and stayed there long enough to be rendered.
-    pub fn is_edit_stable(&mut self, revision: u64) -> bool {
+    pub(crate) fn is_edit_stable(&mut self, revision: u64) -> bool {
         let Some(following) = self.following.as_mut() else {
             return false;
         };
@@ -303,7 +307,7 @@ impl Transport {
 
     /// Note that what plays was made from a revision of a set, as the pattern preview does of the real set its copy came
     /// from.
-    pub fn follows_revision(&mut self, revision: u64) {
+    pub(crate) fn follows_revision(&mut self, revision: u64) {
         if let Some(following) = self.following.as_mut() {
             following.revision = revision;
             following.seen = revision;
@@ -313,7 +317,7 @@ impl Transport {
     /// Render a document's current song again with this play's seed through the routes given, and hand the score to the
     /// player, which takes it from the moment the song's live response says, keeping each clip's place in the music; what
     /// the status line says where the edit cannot be heard. A track whose route changed hears its instrument's sound at once.
-    pub fn follow(
+    pub(crate) fn follow(
         &mut self,
         document: &Document,
         revision: u64,
@@ -367,7 +371,7 @@ impl Transport {
     }
 
     /// Plan ahead: turn the moments due within the lookahead into queued events.
-    pub fn plan_ahead(&mut self) {
+    pub(crate) fn plan_ahead(&mut self) {
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return;
         };
@@ -376,7 +380,7 @@ impl Transport {
     }
 
     /// Stop everything and end the sender, as the tracker quits.
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.stop_all();
         if let Some(mut sender) = self.sender.take() {
             sender.close();
@@ -385,54 +389,54 @@ impl Transport {
     }
 
     /// The song playing's name, or none.
-    pub fn song_name(&self) -> &str {
+    pub(crate) fn song_name(&self) -> &str {
         &self.song_name
     }
 
     /// Whether the sender is open on every port the routes play through, so that an edit through them can be heard
     /// without launching again.
-    pub fn is_open_for(&self, routes: &[(String, TrackOutput)]) -> bool {
+    pub(crate) fn is_open_for(&self, routes: &[(String, TrackOutput)]) -> bool {
         routes.iter().all(|(_, route)| self.ports.iter().any(|port| port.name == route.port))
     }
 
     /// Whether a listening page's preview plays.
-    pub fn is_previewing(&self) -> bool {
+    pub(crate) fn is_previewing(&self) -> bool {
         self.previewing && self.is_playing()
     }
 
-    pub fn is_playing(&self) -> bool {
-        self.asking(|player, now| player.is_playing(now)).unwrap_or(false)
+    pub(crate) fn is_playing(&self) -> bool {
+        self.asking(|player, now| player.is_playing(now)) == Some(true)
     }
 
-    pub fn playing_scenes(&self) -> Vec<usize> {
+    pub(crate) fn playing_scenes(&self) -> Vec<usize> {
         self.asking(|player, now| player.playing_scenes(now)).unwrap_or_default()
     }
 
-    pub fn is_clip_playing(&self, index: usize, track: &str) -> bool {
-        self.asking(|player, now| player.is_clip_playing(now, index, track)).unwrap_or(false)
+    pub(crate) fn is_clip_playing(&self, index: usize, track: &str) -> bool {
+        self.asking(|player, now| player.is_clip_playing(now, index, track)) == Some(true)
     }
 
-    pub fn is_track_sounding(&self, track: &str) -> bool {
-        self.asking(|player, now| player.is_track_sounding(now, track)).unwrap_or(false)
+    pub(crate) fn is_track_sounding(&self, track: &str) -> bool {
+        self.asking(|player, now| player.is_track_sounding(now, track)) == Some(true)
     }
 
     /// Where every draw stands in what plays now, for the Draws page's lights, or None while nothing plays.
-    pub fn draw_places(&self) -> Option<DrawPlaces> {
+    pub(crate) fn draw_places(&self) -> Option<DrawPlaces> {
         self.asking(|player, now| player.draw_places(now)).flatten()
     }
 
-    pub fn scene_elapsed(&self, index: usize) -> Option<f64> {
+    pub(crate) fn scene_elapsed(&self, index: usize) -> Option<f64> {
         self.asking(|player, now| player.scene_elapsed(now, index)).flatten()
     }
 
-    pub fn clip_elapsed(&self, index: usize, track: &str) -> Option<f64> {
+    pub(crate) fn clip_elapsed(&self, index: usize, track: &str) -> Option<f64> {
         self.asking(|player, now| player.clip_elapsed(now, index, track)).flatten()
     }
 
     /// The step of a pattern that sounds now, for the pattern editor's read head: the step of the first playing clip that
     /// plays the pattern, in the clip's direction, or None when no playing clip plays it or its direction chooses its
     /// steps as it goes. What a generator or a morph does to the clip is not followed.
-    pub fn playing_step(&self, document: &Document, pattern: &str) -> Option<usize> {
+    pub(crate) fn playing_step(&self, document: &Document, pattern: &str) -> Option<usize> {
         if !self.is_playing() {
             return None;
         }
@@ -473,16 +477,16 @@ impl Transport {
         None
     }
 
-    pub fn repeats_left(&self, index: usize, track: &str) -> Option<i64> {
+    pub(crate) fn repeats_left(&self, index: usize, track: &str) -> Option<i64> {
         self.asking(|player, now| player.repeats_left(now, index, track)).flatten()
     }
 
-    pub fn song_position(&self) -> Option<f64> {
+    pub(crate) fn song_position(&self) -> Option<f64> {
         self.asking(|player, now| player.song_position(now)).flatten()
     }
 
     /// Where the song is and how long it is while it plays, such as ▶ 0:22 / 3:00, or None while it doesn't.
-    pub fn playing_clock(&self) -> Option<String> {
+    pub(crate) fn playing_clock(&self) -> Option<String> {
         let position = self.song_position()?;
         let at = crate::page_core::page::clock(Some(position));
         let total = crate::page_core::page::clock(self.song_seconds());
@@ -513,7 +517,11 @@ impl Transport {
     /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
     /// still sounds, by its track's place in the song, and the beat, at the playing scene's tempo; silence, and no time,
     /// while nothing plays.
-    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, FrameInput) {
+    pub(crate) fn heard(
+        &self,
+        document: &Document,
+        since: Option<f64>,
+    ) -> (Option<f64>, FrameInput) {
         use crate::visualizers::{FrameInput, FrameNote, REFERENCE_SECONDS_PER_BEAT};
         let (Some(sender), Some(player)) = (self.sender.as_ref(), self.player.as_ref()) else {
             return (None, FrameInput::silence());
@@ -554,7 +562,7 @@ impl Transport {
     }
 
     /// How long the song playing lasts, in seconds.
-    pub fn song_seconds(&self) -> Option<f64> {
+    pub(crate) fn song_seconds(&self) -> Option<f64> {
         self.player.as_ref().map(|player| player.score().song_seconds())
     }
 
@@ -629,7 +637,7 @@ fn sender_gone() -> String {
 }
 
 /// A port as the daemon opens it, its kind told by its name.
-pub fn opened_port(name: &str) -> OpenedPort {
+pub(crate) fn opened_port(name: &str) -> OpenedPort {
     if let Some(group) = name.strip_prefix(BUILT_IN_PORT_PREFIX) {
         let group = group.trim().parse().unwrap_or(0);
         return OpenedPort { name: name.to_string(), kind: PortKind::BuiltIn { group } };
@@ -641,27 +649,27 @@ pub fn opened_port(name: &str) -> OpenedPort {
 }
 
 /// FluidSynth's port, named after this process.
-pub fn fluidsynth_port() -> String {
+pub(crate) fn fluidsynth_port() -> String {
     format!("{FLUIDSYNTH_PORT_PREFIX} {}", std::process::id())
 }
 
 /// The instrument of a track of the current song by the track's name, or any track's by its key.
-pub fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
+pub(crate) fn instrument<'a>(document: &'a Document, name: &str) -> Option<&'a Instrument> {
     let held = document.song().track(name).map(Track::own_instrument);
     held.or_else(|| document.setlist().instrument(name))
 }
 
 /// The device an instrument plays through, where it has one.
-pub fn device_of(instrument: &Instrument) -> Option<String> {
+pub(crate) fn device_of(instrument: &Instrument) -> Option<String> {
     instrument.played_device().filter(|device| !device.is_empty())
 }
 
-pub fn is_built_in(instrument: &Instrument) -> bool {
+pub(crate) fn is_built_in(instrument: &Instrument) -> bool {
     instrument.get(&SOUND_ENGINE) == SoundEngine::Synth
 }
 
 /// Whether a track plays through an instrument that has a device, plays through FluidSynth or is built in.
-pub fn has_a_device(document: &Document, track: &str) -> bool {
+pub(crate) fn has_a_device(document: &Document, track: &str) -> bool {
     document.song().track_instrument(track).is_some_and(|instrument| {
         device_of(instrument).is_some() || instrument.uses_fluidsynth() || is_built_in(instrument)
     })
@@ -791,7 +799,7 @@ fn fluidsynth_route(held: &Instrument, channel: i64, drum: bool, early: f64) -> 
 
 /// The route a track on a built-in instrument plays through, the number-th synth the play uses: a channel of a built-in
 /// port, carrying the instrument's name so that the backend compiles its sound.
-pub fn built_in_route(name: &str, number: usize) -> TrackOutput {
+pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
     TrackOutput {
         port: format!("{BUILT_IN_PORT_PREFIX} {}", number / INSTRUMENTS_PER_PORT),
         channel: (number % INSTRUMENTS_PER_PORT) as i64,

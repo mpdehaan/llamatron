@@ -18,7 +18,7 @@ const CENTS_AN_OCTAVE: f64 = 1200.0;
 
 /// Basic's oscillator from its settings: each oscillator it plays its Wave, Detune, Fine and Level, one off sounding
 /// nothing.
-pub fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
+pub(crate) fn compiled(settings: &BasicOscillators) -> CompiledOscillators {
     let mut partials = Vec::new();
     for oscillator in settings.played() {
         let Some(waveform) = oscillator.get(&WAVEFORM).waveform() else {

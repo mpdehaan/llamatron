@@ -95,7 +95,7 @@ impl<'a> SongRealizer<'a> {
 
     /// How long a track's clip lasts in a written-out scene, in whole notes, without playing: as long as its scene where it
     /// loops, as long as it played where the draws can cut it short, and otherwise its patterns repeat times.
-    pub fn clip_length(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Rational> {
+    pub(crate) fn clip_length(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
@@ -208,7 +208,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a scene lasts: its longest clip that does not loop, worked out without playing.
-    pub fn scene_length(&self, scene: &SceneRepeat<'a>) -> Rendered<Rational> {
+    pub(crate) fn scene_length(&self, scene: &SceneRepeat<'a>) -> Rendered<Rational> {
         if let Some(length) = self.clip_cache.length(scene.number) {
             return Ok(length);
         }

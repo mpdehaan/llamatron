@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum: a drum machine of its own sounds in place of the oscillators, its machine's knobs drawn by the tab.
 
-pub mod part_config;
+pub(crate) mod part_config;
 mod settings;
 
 pub use self::settings::DrumOscillators;
@@ -11,7 +11,7 @@ use super::text;
 use crate::constants::spec;
 use crate::Part;
 
-pub static DRUM: Part = Part {
+pub(crate) static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: text::MSG_DRUM_NAME,
     offers: super::ONE_OSCILLATOR,

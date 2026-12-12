@@ -16,7 +16,7 @@ use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
 
 /// Which way the chip steps its level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChipStepDirection {
+pub(crate) enum ChipStepDirection {
     Down,
     Up,
 }
@@ -27,13 +27,13 @@ impl ClosedSet for ChipStepDirection {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChipStepsEnvelope {
+pub(crate) struct ChipStepsEnvelope {
     settings: Settings,
 }
 
 impl ChipStepsEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         CompiledEnvelope::ChipSteps(ChipSteps {
             start_level: self.get(&START_LEVEL) as f64,
             pace: self.get(&LEVEL_PACE) as f64,

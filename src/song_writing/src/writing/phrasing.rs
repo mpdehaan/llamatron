@@ -15,7 +15,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 const TUNE_LINE_BARS: i64 = 2;
 
 /// The tune's Phrasing.
-pub fn tune_phrasing() -> Option<GeneratorSettings> {
+pub(crate) fn tune_phrasing() -> Option<GeneratorSettings> {
     let mut phrasing = GeneratorSettings::of_kind(PHRASING)?;
     phrasing.set(&LINE_BARS, Some(TUNE_LINE_BARS)).ok()?;
     phrasing.set(&BREATH, Some(Breath::Quick)).ok()?;

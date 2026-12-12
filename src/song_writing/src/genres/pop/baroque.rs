@@ -305,7 +305,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseLineAndAnswer, 100.0)];
 
-pub static BAROQUE_PRESETS: Subgenre = Subgenre {
+pub(crate) static BAROQUE_PRESETS: Subgenre = Subgenre {
     genre: POP,
     name: BAROQUE,
     tempo: TempoLimits { slowest: 92, fastest: 108 },

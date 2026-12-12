@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! MechaDrum as a kit: twelve voices in place of the oscillators, each a machine of its own with its level and its pan.
 
-pub mod part_config;
+pub(crate) mod part_config;
 mod settings;
 
 use llamatron_core::data::Data;
@@ -24,7 +24,7 @@ use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part, PartConfig};
 
 /// A voice's level where it has none of its own, in percent.
-pub const DEFAULT_LEVEL: i64 = 100;
+pub(crate) const DEFAULT_LEVEL: i64 = 100;
 /// How far a voice's Pan reaches either way.
 pub const MOST_PAN: i64 = 50;
 const VOICE_COUNT: usize = 12;
@@ -34,7 +34,7 @@ const LEFT_TOM_PAN: i64 = -20;
 const RIGHT_TOM_PAN: i64 = 20;
 
 /// A voice's name in the kit's list, where it has one of its own.
-pub static NAME: SettingDeclaration<TypedTextKind> =
+pub(crate) static NAME: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(KitVoiceWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind);
 /// How loud a voice is, in percent, stepping by one.
 pub static LEVEL: SettingDeclaration<WholeKind> =
@@ -185,7 +185,7 @@ pub fn starting_voices() -> Data {
     PartConfig::List(&STARTING_VOICES).to_data()
 }
 
-pub static KIT: Part = Part {
+pub(crate) static KIT: Part = Part {
     name: spec::KIT,
     shown_name: text::MSG_KIT_NAME,
     offers: MatrixOffers::NOTHING,

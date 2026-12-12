@@ -39,10 +39,10 @@ pub enum SoloStyle {
 /// What a solo is written from beyond its chords and hook: the style, the grid its bursts play on, and the song's
 /// scale, whose pentatonic notes rock, blues and soul walk.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SoloInputs {
-    pub style: SoloStyle,
-    pub grid: RhythmGrid,
-    pub scale: KeyScale,
+pub(crate) struct SoloInputs {
+    pub(crate) style: SoloStyle,
+    pub(crate) grid: RhythmGrid,
+    pub(crate) scale: KeyScale,
 }
 
 /// A solo's stages, in order.
@@ -97,7 +97,7 @@ const CUE_NOTES: usize = 3;
 const BURST_BEATS: usize = 1;
 
 /// The solo over a section's chords, from the song's hook.
-pub fn written_solo(
+pub(crate) fn written_solo(
     chords: &[Numeral],
     hook: &[TuneNote],
     setting: SoloInputs,

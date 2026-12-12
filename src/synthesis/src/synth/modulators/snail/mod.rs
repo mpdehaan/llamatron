@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::text::fill;
 
-pub use self::settings::{CompiledSnail, SnailModulator};
+pub(crate) use self::settings::SnailModulator;
 pub use self::sound::*;
 use super::{constants, text};
 use crate::constants::spec;
@@ -28,15 +28,15 @@ const SLOWEST_MINUTES: (i64, i64) = (10, 60);
 const STARTING_SLOWEST_MINUTES: i64 = 30;
 const TENTHS: i64 = 10;
 
-pub static SLOW: SettingDeclaration<WholeKind> =
+pub(crate) static SLOW: SettingDeclaration<WholeKind> =
     declared::signed_percent(spec::SLOW, text::MSG_SLOW).short(text::MSG_SHORT_SLOW);
-pub static SLOWER: SettingDeclaration<WholeKind> =
+pub(crate) static SLOWER: SettingDeclaration<WholeKind> =
     declared::signed_percent(spec::SLOWER, text::MSG_SLOWER).short(text::MSG_SHORT_SLOWER);
-pub static SLOW_SPEED: SettingDeclaration<WholeKind> =
+pub(crate) static SLOW_SPEED: SettingDeclaration<WholeKind> =
     declared::bounded(spec::SLOW_SPEED, text::MSG_SLOW_SPEED, SLOW_SECONDS, text::MSG_SECONDS)
         .defaulting_to(STARTING_SLOW_SECONDS)
         .short(text::MSG_SHORT_SLOW_SPEED);
-pub static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
     spec::SLOWER_SPEED,
     text::MSG_SLOWER_SPEED,
     SLOWER_TENTH_MINUTES,
@@ -45,7 +45,7 @@ pub static SLOWER_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
 .shown_as(Format::filled(text::MSG_TENTH_MINUTES, fill::NUMBER).divided_by(TENTHS))
 .defaulting_to(STARTING_SLOWER_TENTH_MINUTES)
 .short(text::MSG_SHORT_SLOWER_SPEED);
-pub static SLOWEST_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
+pub(crate) static SLOWEST_SPEED: SettingDeclaration<WholeKind> = declared::bounded(
     spec::SLOWEST_SPEED,
     text::MSG_SLOWEST_SPEED,
     SLOWEST_MINUTES,

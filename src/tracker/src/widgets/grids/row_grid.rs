@@ -13,15 +13,14 @@ use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
-pub const LABEL_WIDTH: usize = 8;
+pub(crate) const LABEL_WIDTH: usize = 8;
 const BAR_WIDTH: usize = 1;
 const HEADING_GAP: &str = " ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HeadingStyle {
+pub(crate) enum HeadingStyle {
     Dim,
     Bold,
-    Plain,
 }
 
 impl HeadingStyle {
@@ -29,21 +28,20 @@ impl HeadingStyle {
         match self {
             HeadingStyle::Dim => TextRole::Remark,
             HeadingStyle::Bold => TextRole::Heading,
-            HeadingStyle::Plain => TextRole::Plain,
         }
     }
 }
 
-pub enum RowGridLine {
+pub(crate) enum RowGridLine {
     Heading { text: String, style: HeadingStyle, steps_text: String },
     Rule { edge: FrameEdge, count: usize },
     Row { label: String, cells: Vec<(usize, String)>, selected: Option<usize>, bold: bool },
     Drawn(Text),
 }
 
-pub struct RowGrid {
-    pub lines: Vec<RowGridLine>,
-    pub cell_width: usize,
+pub(crate) struct RowGrid {
+    pub(crate) lines: Vec<RowGridLine>,
+    pub(crate) cell_width: usize,
 }
 
 impl RowGrid {

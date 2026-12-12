@@ -91,7 +91,7 @@ pub struct DrumHitInputs {
 }
 
 /// How a drum machine renders a hit: from the strike its knobs and the note make, drawing from the hit's own noise.
-pub type Build = fn(&DrumHitInputs, &mut Random) -> Vec<f64>;
+pub(crate) type Build = fn(&DrumHitInputs, &mut Random) -> Vec<f64>;
 
 /// Every drum machine, by the name a spec gives it, the file that holds it, and how it renders a hit.
 pub static REGISTRY: &[RegistryEntry<Build>] = &[
@@ -169,7 +169,8 @@ pub static REGISTRY: &[RegistryEntry<Build>] = &[
 ];
 
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
-pub const HELPERS: &[&str] = &["circuit.rs", "machines.rs"];
+#[cfg(test)]
+pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
 pub struct DrumNote<'a> {

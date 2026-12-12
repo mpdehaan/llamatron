@@ -123,7 +123,7 @@ impl ClosedSet for PreChorusPlan {
 
 impl PreChorusPlan {
     /// How the plan's busyness stands against the verse's.
-    pub fn busyness(self) -> Busyness {
+    pub(crate) fn busyness(self) -> Busyness {
         match self {
             PreChorusPlan::ShortShortLong
             | PreChorusPlan::ClimbingSteps
@@ -154,7 +154,7 @@ impl PreChorusPlan {
 
 /// How a pre-chorus's busyness stands against its verse's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Busyness {
+pub(crate) enum Busyness {
     /// Near the verse's at first, denser toward the end.
     SpeedUp,
     /// Long notes under both the verse's busyness and the chorus's, the band building beneath.
@@ -208,10 +208,10 @@ pub enum PreChorusEnding {
 }
 
 /// A style's pre-chorus: its plans, its cells' sources, and how it stops.
-pub struct PreChorusStyle {
-    pub plans: WeightedChoices<PreChorusPlan>,
-    pub cells: WeightedChoices<CellSource>,
-    pub ending: PreChorusEnding,
+pub(crate) struct PreChorusStyle {
+    pub(crate) plans: WeightedChoices<PreChorusPlan>,
+    pub(crate) cells: WeightedChoices<CellSource>,
+    pub(crate) ending: PreChorusEnding,
 }
 
 /// What a pre-chorus is written from: the chorus's writer, its chords, the finished verse and chorus, and the riff.
@@ -312,7 +312,7 @@ fn middle_of(notes: &[TuneNote]) -> i64 {
 impl PreChorusInputs<'_> {
     /// The choices drawn from a style: a plan that the verse's busyness and the chords allow, the sentence or the long
     /// rising notes where the style offers none, and a cell's source.
-    pub fn drawn_choices(
+    pub(crate) fn drawn_choices(
         &self,
         style: &PreChorusStyle,
         kind: SongKind,
@@ -845,7 +845,7 @@ fn with_hole(notes: &mut Vec<TuneNote>, ending: PreChorusEnding) {
 
 impl PreChorusTune {
     /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
-    pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> PreChorusTune {
+    pub(crate) fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> PreChorusTune {
         match by_hand {
             Some(notes) => PreChorusTune { notes: notes.to_vec(), ..self },
             None => self,
@@ -855,7 +855,7 @@ impl PreChorusTune {
     /// The pre-chorus laid over a section of some bars: four as written; eight as two halves, the first a third lower
     /// and ending open short of the hand-off; fewer than four as the last bars; any bars past four or eight left silent,
     /// the last chord held under the hole.
-    pub fn over_bars(&self, bars: usize) -> Vec<TuneNote> {
+    pub(crate) fn over_bars(&self, bars: usize) -> Vec<TuneNote> {
         if bars < PRE_CHORUS_BARS {
             let from = (PRE_CHORUS_BARS - bars) * TICKS_IN_A_BAR;
             return self

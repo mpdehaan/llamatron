@@ -12,17 +12,17 @@ use llamatron_model::file::constants::file_format::{PatternOrderWords, StepDirec
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a
 /// new take each time.
-pub struct SeededRandom {
+pub(crate) struct SeededRandom {
     seed: Option<String>,
     random: Option<MersenneTwister>,
 }
 
 impl SeededRandom {
-    pub fn new(seed: Option<String>) -> SeededRandom {
+    pub(crate) fn new(seed: Option<String>) -> SeededRandom {
         SeededRandom { seed, random: None }
     }
 
-    pub fn source(&mut self) -> &mut MersenneTwister {
+    pub(crate) fn source(&mut self) -> &mut MersenneTwister {
         let seed = &self.seed;
         self.random.get_or_insert_with(|| match seed {
             Some(text) => MersenneTwister::new(Seed::Text(text)),
@@ -30,24 +30,24 @@ impl SeededRandom {
         })
     }
 
-    pub fn random(&mut self) -> f64 {
+    pub(crate) fn random(&mut self) -> f64 {
         self.source().random()
     }
 }
 
 /// Where a clip is in each list of steps, carried across its passes.
-pub struct StepOrder {
+pub(crate) struct StepOrder {
     choices: SeededRandom,
     places: HashMap<(String, String), i64>,
 }
 
 impl StepOrder {
-    pub fn new(choices: SeededRandom) -> StepOrder {
+    pub(crate) fn new(choices: SeededRandom) -> StepOrder {
         StepOrder { choices, places: HashMap::new() }
     }
 
     /// The next count steps to play from a list of count steps, one pass, for the list a key names.
-    pub fn next_steps(&mut self, key: &str, count: usize, direction: &str) -> Vec<usize> {
+    pub(crate) fn next_steps(&mut self, key: &str, count: usize, direction: &str) -> Vec<usize> {
         let place_key = (key.to_string(), direction.to_string());
         match walk_order(count, direction) {
             Some(order) => {
@@ -82,7 +82,7 @@ const THERE_AND_BACK: i64 = 2;
 
 /// Which way a direction that chooses as it goes moves this time: brownian on half the time, back a quarter and staying put
 /// the rest; eitherway on or back, half the time each.
-pub fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64 {
+pub(crate) fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64 {
     let chance = choices.random();
     if chance < ONWARD_SHARE {
         return 1;
@@ -116,7 +116,7 @@ pub fn walk_order(count: usize, direction: &str) -> Option<Vec<usize>> {
 }
 
 /// A clip's patterns in the order one pass plays them: place is the pass, counted from 0.
-pub fn ordered_patterns(
+pub(crate) fn ordered_patterns(
     names: &[String],
     order: Option<&str>,
     place: i64,

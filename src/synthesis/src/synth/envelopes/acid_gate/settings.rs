@@ -20,7 +20,7 @@ use crate::synth::circuit::CircuitRevision;
 use crate::synth::envelopes::{envelope_layout, CompiledEnvelope, SHORTEST_ATTACK, SHORTEST_TIME};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct AcidGateEnvelope {
+pub(crate) struct AcidGateEnvelope {
     settings: Settings,
 }
 
@@ -40,7 +40,7 @@ impl AcidGateEnvelope {
     }
 
     /// The envelope as the voice plays it, against the filter's resonance.
-    pub fn compiled(&self, resonance: f64) -> CompiledEnvelope {
+    pub(crate) fn compiled(&self, resonance: f64) -> CompiledEnvelope {
         CompiledEnvelope::AcidGate(AcidGate {
             accent: share(self.get(&ACCENT)),
             threshold: self.get(&ACCENT_THRESHOLD) as f64,

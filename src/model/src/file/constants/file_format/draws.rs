@@ -6,24 +6,24 @@
 pub struct DrawName;
 
 impl DrawName {
-    pub const AD: &'static str = "AD";
-    pub const BD: &'static str = "BD";
-    pub const CD: &'static str = "CD";
-    pub const DD: &'static str = "DD";
-    pub const ED: &'static str = "ED";
-    pub const FD: &'static str = "FD";
-    pub const GD: &'static str = "GD";
-    pub const HD: &'static str = "HD";
+    pub(crate) const AD: &'static str = "AD";
+    pub(crate) const BD: &'static str = "BD";
+    pub(crate) const CD: &'static str = "CD";
+    pub(crate) const DD: &'static str = "DD";
+    pub(crate) const ED: &'static str = "ED";
+    pub(crate) const FD: &'static str = "FD";
+    pub(crate) const GD: &'static str = "GD";
+    pub(crate) const HD: &'static str = "HD";
 }
 
 pub struct DrawWords;
 
 impl DrawWords {
     pub const DIRECTION: &'static str = "direction";
-    pub const SLOTS: &'static str = "slots";
-    pub const VALUE_MIN: &'static str = "value_min";
-    pub const VALUE_MAX: &'static str = "value_max";
-    pub const CONDITIONS_REDRAW: &'static str = "conditions_redraw";
+    pub(crate) const SLOTS: &'static str = "slots";
+    pub(crate) const VALUE_MIN: &'static str = "value_min";
+    pub(crate) const VALUE_MAX: &'static str = "value_max";
+    pub(crate) const CONDITIONS_REDRAW: &'static str = "conditions_redraw";
 }
 
 pub struct DrawDirection;
@@ -54,18 +54,18 @@ pub struct Operator;
 
 impl Operator {
     pub const LESS: &'static str = "<";
-    pub const AT_MOST: &'static str = "<=";
+    pub(crate) const AT_MOST: &'static str = "<=";
     pub const SAME: &'static str = "=";
-    pub const AT_LEAST: &'static str = ">=";
-    pub const MORE: &'static str = ">";
+    pub(crate) const AT_LEAST: &'static str = ">=";
+    pub(crate) const MORE: &'static str = ">";
     pub const ODD: &'static str = "odd";
     pub const EVEN: &'static str = "even";
-    pub const DIFFERENT: &'static str = "!=";
-    pub const PLUS: &'static str = "+";
-    pub const MINUS: &'static str = "-";
-    pub const REMAINDER: &'static str = "%";
-    pub const TIMES: &'static str = "*";
-    pub const DIVIDED_BY: &'static str = "/";
+    pub(crate) const DIFFERENT: &'static str = "!=";
+    pub(crate) const PLUS: &'static str = "+";
+    pub(crate) const MINUS: &'static str = "-";
+    pub(crate) const REMAINDER: &'static str = "%";
+    pub(crate) const TIMES: &'static str = "*";
+    pub(crate) const DIVIDED_BY: &'static str = "/";
 }
 
 pub static PARITY_OPERATORS: &[&str] = &["odd", "even"];
@@ -120,7 +120,7 @@ pub struct StepStatement;
 
 impl StepStatement {
     pub const STOP: &'static str = "stop";
-    pub const RESTART: &'static str = "restart";
+    pub(crate) const RESTART: &'static str = "restart";
 }
 
 pub static STATEMENT_PARTS: &[&str] = &["register", "operator", "value", "comparison", "against"];

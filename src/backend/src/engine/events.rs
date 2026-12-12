@@ -22,11 +22,11 @@ pub enum Trash {
 
 /// A MIDI message for FluidSynth at its sample.
 pub struct FluidMidiEvent {
-    pub sample: i64,
-    pub order: u64,
-    pub status: u8,
-    pub first: u8,
-    pub second: u8,
+    pub(crate) sample: i64,
+    pub(crate) order: u64,
+    pub(crate) status: u8,
+    pub(crate) first: u8,
+    pub(crate) second: u8,
 }
 
 impl PartialEq for FluidMidiEvent {

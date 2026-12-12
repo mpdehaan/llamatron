@@ -30,12 +30,12 @@ const STEP_TOWARD_B: i64 = 1;
 /// What the drifts a clip hears do to one step: added to its velocity, its probability and its degree, and the scale and
 /// root that take the clip's place, or None.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct StepEffects {
-    pub velocity: i64,
-    pub probability: i64,
-    pub degree: i64,
-    pub scale: Option<String>,
-    pub root: Option<String>,
+pub(crate) struct StepEffects {
+    pub(crate) velocity: i64,
+    pub(crate) probability: i64,
+    pub(crate) degree: i64,
+    pub(crate) scale: Option<String>,
+    pub(crate) root: Option<String>,
 }
 
 /// What one drift picked at one trigger: its blended numbers, its degree's random part, and its scale and root overrides.
@@ -230,7 +230,7 @@ fn overridden(
 }
 
 /// Every drift of a song as it plays, worked out a trigger at a time and remembered.
-pub struct SongDrifts {
+pub(crate) struct SongDrifts {
     seed: Option<i64>,
     bar: Rational,
     settings: HashMap<String, GeneratorSettings>,
@@ -241,7 +241,7 @@ pub struct SongDrifts {
 }
 
 impl SongDrifts {
-    pub fn new(
+    pub(crate) fn new(
         seed: Option<i64>,
         bar: Rational,
         settings: HashMap<String, GeneratorSettings>,
@@ -268,7 +268,7 @@ impl SongDrifts {
 
     /// What the drifts named do to a step at a song time, their numbers added and the last one's overrides winning; origins
     /// gives where each drift's clock starts.
-    pub fn effects(
+    pub(crate) fn effects(
         &mut self,
         names: &[String],
         time: Rational,

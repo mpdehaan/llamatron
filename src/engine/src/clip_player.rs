@@ -56,7 +56,7 @@ const MORPH_DIRECTION_SEED: &str = "{seed}/{scene}/{track}/morph direction";
 /// A morph's amount on its last repeat: all of the target.
 const FULL_MORPH: i128 = 100;
 
-pub struct ClipSlotPlayer<'r, 'a> {
+pub(crate) struct ClipSlotPlayer<'r, 'a> {
     realizer: &'r SongRealizer<'a>,
     scene: &'r SceneRepeat<'a>,
     track_name: &'r str,
@@ -70,7 +70,7 @@ pub struct ClipSlotPlayer<'r, 'a> {
 }
 
 impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
-    pub fn new(
+    pub(crate) fn new(
         realizer: &'r SongRealizer<'a>,
         at: ClipLocation<'r, 'a>,
         clip_slot: &'a ClipSlot,
@@ -110,7 +110,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The finished clip.
-    pub fn play(&self) -> Rendered<Clip> {
+    pub(crate) fn play(&self) -> Rendered<Clip> {
         let setlist = self.realizer.setlist();
         let track = self.realizer.track(self.track_name)?;
         let scale = self.clip_scale()?;
@@ -511,7 +511,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The step size of the pattern the clip plays.
-    pub fn pattern_step(&self) -> Rendered<Rational> {
+    pub(crate) fn pattern_step(&self) -> Rendered<Rational> {
         let setlist = self.realizer.setlist();
         Ok(setlist.pattern_step_size(self.first_pattern()?))
     }
@@ -815,7 +815,7 @@ fn held_through_rests(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playabl
 }
 
 /// The places of the draws named, each once, in order.
-pub fn draw_places(names: &[String]) -> Vec<usize> {
+pub(crate) fn draw_places(names: &[String]) -> Vec<usize> {
     let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
     places.sort();
     places.dedup();

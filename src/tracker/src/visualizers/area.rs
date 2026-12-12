@@ -18,10 +18,10 @@ use crate::widgets::Widget;
 const NAME_ROWS_UP: usize = 2;
 
 /// A visualizer over an area of a page: what it hears from, the visualizer showing, if one is, and the area's height.
-pub struct VisualizerArea<'a> {
-    pub app: &'a App,
-    pub showing: &'a RefCell<Option<RunningVisualizer>>,
-    pub height: usize,
+pub(crate) struct VisualizerArea<'a> {
+    pub(crate) app: &'a App,
+    pub(crate) showing: &'a RefCell<Option<RunningVisualizer>>,
+    pub(crate) height: usize,
 }
 
 impl Widget for VisualizerArea<'_> {

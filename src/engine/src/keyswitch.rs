@@ -14,15 +14,15 @@ use llamatron_math::rational::Rational;
 /// The slots one step's note is played with: when the note starts and ends as the pattern wrote it, in whole notes from
 /// the pass's or the clip's start, and the slots, numbered from 0.
 #[derive(Clone, Debug, PartialEq)]
-pub struct SwitchedSlots {
-    pub start: Rational,
-    pub end: Rational,
-    pub slots: Vec<i64>,
+pub(crate) struct SwitchedSlots {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) slots: Vec<i64>,
 }
 
 impl SwitchedSlots {
     /// The same slots a time later, for a pass that starts there.
-    pub fn moved_by(&self, time: Rational) -> SwitchedSlots {
+    pub(crate) fn moved_by(&self, time: Rational) -> SwitchedSlots {
         SwitchedSlots { start: self.start + time, end: self.end + time, slots: self.slots.clone() }
     }
 }
@@ -30,15 +30,15 @@ impl SwitchedSlots {
 /// One keyswitch note a clip sends: when it starts and ends, in whole notes from the clip's start before any groove, and
 /// its MIDI number.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SwitchNote {
-    pub start: Rational,
-    pub end: Rational,
-    pub midi_number: i64,
+pub(crate) struct SwitchNote {
+    pub(crate) start: Rational,
+    pub(crate) end: Rational,
+    pub(crate) midi_number: i64,
 }
 
 /// The keyswitch notes switched slots send before a clip's end, in time order: each slot's note, by the instrument's
 /// notes for its slots, cut at the end; a slot with no note sends nothing.
-pub fn switch_notes(
+pub(crate) fn switch_notes(
     switched: &[SwitchedSlots],
     notes: &[Option<i64>],
     end: Rational,

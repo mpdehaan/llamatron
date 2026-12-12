@@ -6,7 +6,7 @@
 use crate::fields::field::Field;
 use crate::fields::tab_box::TabBox;
 
-pub enum Node {
+pub(crate) enum Node {
     Field(Box<Field>),
     TabBox(TabBox),
 }

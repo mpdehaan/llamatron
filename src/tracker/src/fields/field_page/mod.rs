@@ -12,8 +12,8 @@ mod visible_fields;
 
 use std::rc::Rc;
 
-pub use self::form::{FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
-pub use self::nodes::Node;
+pub(crate) use self::form::{FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
+pub(crate) use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::EditOutcome;
@@ -32,7 +32,7 @@ const MIN_BOX_ROWS: usize = 3;
 const FIRST_FIELD: usize = 0;
 
 #[derive(Default)]
-pub struct FieldPageState {
+pub(crate) struct FieldPageState {
     cursor: FieldPlace,
     /// The next layout uses this label to find the cursor's field again. It is None after a key
     /// moves the cursor, and for rows of a list.
@@ -63,8 +63,8 @@ struct LayoutMetrics {
     first_line: usize,
 }
 
-pub struct FieldPage<F: FieldPageContent> {
-    pub form: F,
+pub(crate) struct FieldPage<F: FieldPageContent> {
+    pub(crate) form: F,
     state: FieldPageState,
     /// Built when the page is laid out, before and after every key. It is shared so that a field
     /// can be read while the page changes.
@@ -114,7 +114,7 @@ impl<F: FieldPageContent> FieldPage<F> {
         )
     }
 
-    pub fn new(form: F) -> FieldPage<F> {
+    pub(crate) fn new(form: F) -> FieldPage<F> {
         let state = FieldPageState { box_width: BOX_WIDTH, ..FieldPageState::default() };
         FieldPage { form, state, visible: Rc::default(), pending_question: None }
     }
@@ -178,7 +178,7 @@ impl<F: FieldPageContent> FieldPage<F> {
     }
 
     /// The page with the cursor on its row of sides, as moving along that row opens the other.
-    pub fn on_its_sides(form: F) -> FieldPage<F> {
+    pub(crate) fn on_its_sides(form: F) -> FieldPage<F> {
         let mut page = FieldPage::new(form);
         page.state.put_cursor(FieldPlace::Sides);
         page

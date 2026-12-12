@@ -28,7 +28,7 @@ use crate::registry::part_heading;
 
 /// How a tap reaches a changed time: fading from the old to the new, or gliding the head along the line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TimeChange {
+pub(crate) enum TimeChange {
     Fade,
     Glide,
 }
@@ -40,7 +40,7 @@ impl ClosedSet for TimeChange {
 
 /// A clean digital delay, or a bucket-brigade device's darker echoes on one clock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DelayMode {
+pub(crate) enum DelayMode {
     Analog,
     Digital,
 }
@@ -52,11 +52,11 @@ impl ClosedSet for DelayMode {
 
 /// One tap's keys: its time as a division of the beat where it is synced and in milliseconds where not, its level,
 /// and whether it is on.
-pub struct TapSettings {
-    pub division: SettingDeclaration<WordListKind>,
-    pub ms: SettingDeclaration<WholeKind>,
-    pub level: SettingDeclaration<WholeKind>,
-    pub on: SettingDeclaration<FlagKind>,
+pub(crate) struct TapSettings {
+    pub(crate) division: SettingDeclaration<WordListKind>,
+    pub(crate) ms: SettingDeclaration<WholeKind>,
+    pub(crate) level: SettingDeclaration<WholeKind>,
+    pub(crate) on: SettingDeclaration<FlagKind>,
 }
 
 impl TapSettings {
@@ -82,7 +82,7 @@ impl TapSettings {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct MultiTapEffect {
+pub(crate) struct MultiTapEffect {
     settings: Settings,
 }
 

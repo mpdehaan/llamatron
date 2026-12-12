@@ -16,9 +16,9 @@ use crate::choices::WizardChoices;
 /// it is like), and how far a move carries the section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SectionRequest {
-    pub kind: ListActionKind,
-    pub place: usize,
-    pub offset: i64,
+    pub(crate) kind: ListActionKind,
+    pub(crate) place: usize,
+    pub(crate) offset: i64,
 }
 
 impl SectionRequest {

@@ -12,12 +12,12 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use crate::playback::realtime::preview::SoundTrial;
 use crate::prelude::*;
 
-pub type Sound = (String, usize);
+pub(crate) type Sound = (String, usize);
 
 const RUN_STEP: &str = "1/8";
 const RUN_OCTAVE: i64 = 4;
 
-pub struct SoundDialog {
+pub(crate) struct SoundDialog {
     title: String,
     ungrouped: Vec<Sound>,
     groups: Vec<(String, Vec<Sound>)>,
@@ -31,7 +31,7 @@ pub struct SoundDialog {
 }
 
 impl SoundDialog {
-    pub fn new(
+    pub(crate) fn new(
         title: &str,
         ungrouped: Vec<Sound>,
         groups: Vec<(String, Vec<Sound>)>,

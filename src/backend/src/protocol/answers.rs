@@ -45,52 +45,52 @@ pub enum BackendErrorKind {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LoadReport {
     pub load: f64,
-    pub peak: f64,
-    pub voices: u64,
+    pub(crate) peak: f64,
+    pub(crate) voices: u64,
     pub dropouts: u64,
-    pub late_notes: u64,
-    pub muted: bool,
+    pub(crate) late_notes: u64,
+    pub(crate) muted: bool,
 }
 
 /// What the sender hands back as it closes: the moment its timeline started at, what each port was given while
 /// recording, and the audio callback's timing over the whole run where the sound card played.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClosingReport {
-    pub started: Option<f64>,
-    pub recordings: Vec<PortRecording>,
-    pub statistics: Option<PlayStatistics>,
+    pub(crate) started: Option<f64>,
+    pub(crate) recordings: Vec<PortRecording>,
+    pub(crate) statistics: Option<PlayStatistics>,
 }
 
 /// What a recording port was given: its name and each message's moment and bytes.
 #[derive(Clone, Debug, PartialEq)]
-pub struct PortRecording {
-    pub port: String,
-    pub sent: Vec<(f64, Vec<u8>)>,
+pub(crate) struct PortRecording {
+    pub(crate) port: String,
+    pub(crate) sent: Vec<(f64, Vec<u8>)>,
 }
 
 /// The audio callback's timing over a whole run, times in milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PlayStatistics {
-    pub rate: f64,
-    pub block: usize,
-    pub delay_ms: f64,
-    pub chunks: u64,
-    pub underflows: u64,
-    pub late_notes: u64,
-    pub longest_callback_ms: f64,
-    pub p99_callback_ms: f64,
-    pub budget_ms: f64,
-    pub failures: u64,
-    pub runaways: u64,
-    pub faults: u64,
-    pub dropped_notes: u64,
+pub(crate) struct PlayStatistics {
+    pub(crate) rate: f64,
+    pub(crate) block: usize,
+    pub(crate) delay_ms: f64,
+    pub(crate) chunks: u64,
+    pub(crate) underflows: u64,
+    pub(crate) late_notes: u64,
+    pub(crate) longest_callback_ms: f64,
+    pub(crate) p99_callback_ms: f64,
+    pub(crate) budget_ms: f64,
+    pub(crate) failures: u64,
+    pub(crate) runaways: u64,
+    pub(crate) faults: u64,
+    pub(crate) dropped_notes: u64,
 }
 
 /// What a render wrote: its frames, its loudest sample, and the voices and faults the safety guard stopped.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RenderReport {
-    pub frames: usize,
-    pub peak: f64,
-    pub runaways: u64,
-    pub faults: u64,
+    pub(crate) frames: usize,
+    pub(crate) peak: f64,
+    pub(crate) runaways: u64,
+    pub(crate) faults: u64,
 }

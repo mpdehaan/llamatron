@@ -17,7 +17,7 @@ use crate::synth::oscillators::{oscillators_layout, CompiledOscillators, Oscilla
 
 /// The tones, from a square to noise, by their letters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GlitchTone {
+pub(crate) enum GlitchTone {
     A,
     B,
     C,
@@ -48,7 +48,7 @@ impl ClosedSet for GlitchTone {
 
 /// The tone that drives the register, by its letter, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Driver {
+pub(crate) enum Driver {
     Off,
     A,
     B,
@@ -80,7 +80,7 @@ impl ClosedSet for Driver {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct GlitchComputerOscillators {
+pub(crate) struct GlitchComputerOscillators {
     settings: Settings,
 }
 

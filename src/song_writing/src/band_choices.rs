@@ -22,24 +22,24 @@ use crate::last_chorus::LeadDouble;
 const SHOWING_OFF_LOOSENESS: i64 = 2;
 
 /// A Musician's setting, by its declaration's id, and the value it is set to.
-pub type TouchSetting = (SettingId, PlainValue);
+pub(crate) type TouchSetting = (SettingId, PlainValue);
 
 /// One player as the song plays it: the subgenre's player with a person's choices laid over it.
 #[derive(Clone, Debug)]
 pub struct BandMember {
     pub style: &'static MemberStyle,
-    pub is_in: bool,
+    pub(crate) is_in: bool,
     pub player_type: MemberType,
     pub sound: i64,
     /// Every Musician setting the player's type and a person set, the person's last.
     pub touch: Vec<TouchSetting>,
     /// How a person chose that the lead doubles the last chorus, where chosen.
-    pub double: Option<LeadDouble>,
+    pub(crate) double: Option<LeadDouble>,
 }
 
 impl BandMember {
     /// A subgenre's player as a person's choice leaves it.
-    pub fn of(style: &'static MemberStyle, choice: &MemberChoices) -> BandMember {
+    pub(crate) fn of(style: &'static MemberStyle, choice: &MemberChoices) -> BandMember {
         let player_type = choice.own(&member::TYPE).unwrap_or(style.player_type);
         let mut touch = player_type.touch();
         for (setting, value) in choice.touch() {
@@ -72,7 +72,7 @@ fn accents(word: &str) -> TouchSetting {
 
 impl MemberType {
     /// The Musician settings the type plays by.
-    pub fn touch(self) -> Vec<TouchSetting> {
+    pub(crate) fn touch(self) -> Vec<TouchSetting> {
         match self {
             MemberType::Anchors => vec![activity(AS_WRITTEN), accents(DOWNBEAT)],
             MemberType::Busy => vec![activity(BUSY), accents(OFFBEATS)],

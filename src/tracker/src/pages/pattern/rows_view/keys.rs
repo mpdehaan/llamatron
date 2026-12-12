@@ -304,10 +304,10 @@ fn number_class(name: &str) -> &'static KeyClass {
     }
 }
 
-pub struct RowKeyPress<'a> {
-    pub item: &'a KeyItem,
-    pub key: &'a str,
-    pub typed: &'a str,
+pub(crate) struct RowKeyPress<'a> {
+    pub(crate) item: &'a KeyItem,
+    pub(crate) key: &'a str,
+    pub(crate) typed: &'a str,
 }
 
 impl<'a> RowsViewInputs<'a> {
@@ -346,7 +346,7 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
+    pub(crate) fn keys(&self, row: &RowName, step: usize) -> Vec<KeyItem> {
         let RowName::Row(name) = row else {
             let RowName::Section(section) = row else { unreachable!() };
             return vec![self.section_key(section)];

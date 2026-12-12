@@ -7,7 +7,7 @@
 
 pub mod route_context;
 pub mod settings;
-pub mod source_kind;
+pub(crate) mod source_kind;
 #[cfg(test)]
 mod tests;
 pub mod text;
@@ -105,7 +105,7 @@ pub enum Source {
 
 impl Source {
     /// Whether the source swings from -1 to 1, as an LFO does, rather than rising from 0 to 1, as an envelope does.
-    pub fn is_bipolar(self) -> bool {
+    pub(crate) fn is_bipolar(self) -> bool {
         matches!(
             self,
             Source::Lfo(_)
@@ -166,7 +166,7 @@ pub const WEIGHT_DESTINATIONS: [[&str; WEIGHTED_COUNT]; LFO_COUNT] = [
 /// A source of the whole instrument rather than of a note, which the modulators read themselves: an LFO by its place,
 /// one of a Snail's outputs by its slot's place and the output's, or a MIDI CC by its number.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum BankSource {
+pub(crate) enum BankSource {
     Lfo(usize),
     Snail(usize, usize),
     Control(u8),
@@ -360,7 +360,7 @@ pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
 }
 
 /// The most CCs the matrix reads, one a slot at most.
-pub const MOST_CONTROLS: usize = 8;
+pub(crate) const MOST_CONTROLS: usize = 8;
 
 /// The CC number a source names, such as 74 for `cc74`, or None for any other source.
 fn control_named(name: &str) -> Option<u8> {
@@ -574,13 +574,13 @@ fn destination_named(name: &str) -> Option<(Destination, f64)> {
 /// One route of the matrix: its source, its via or None, its destination and how far it moves.
 #[derive(Clone, Copy)]
 pub struct Route {
-    pub source: Source,
-    pub via: Option<Source>,
-    pub destination: Destination,
-    pub reach: f64,
+    pub(crate) source: Source,
+    pub(crate) via: Option<Source>,
+    pub(crate) destination: Destination,
+    pub(crate) reach: f64,
     /// What a Unipolar route adds to its source times its reach, moving a source of -1 to 1 into 0 to 1; 0 for a
     /// Bipolar route or a source that is 0 to 1 already.
-    pub offset: f64,
+    pub(crate) offset: f64,
 }
 
 /// What the matrix's sources hold at one sample.

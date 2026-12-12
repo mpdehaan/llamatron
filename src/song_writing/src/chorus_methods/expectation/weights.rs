@@ -14,7 +14,7 @@ use crate::chorus_methods::lines::{tones_at, STRONG_BEAT_TICKS};
 use crate::main_idea::rhythm::Row;
 
 /// How far the tune goes either side of its middle note, in scale steps.
-pub const RANGE: i64 = 4;
+pub(crate) const RANGE: i64 = 4;
 /// Each move in scale steps and its weight: steps 44%, falling more; repeats 22%; wider moves rising more.
 const MOVE_WEIGHTS: [(i64, f64); 9] = [
     (0, 0.22),
@@ -30,12 +30,12 @@ const MOVE_WEIGHTS: [(i64, f64); 9] = [
 /// The factor for a note's distance from the middle note, in scale steps, 0 to the range's edge.
 const MIDDLE_PULL: [f64; 5] = [1.0, 0.9, 0.7, 0.5, 0.3];
 /// A factor for each degree of the scale, 1 to 7.
-pub type DegreeWeights = [f64; DEGREES_IN_A_SCALE as usize];
+pub(crate) type DegreeWeights = [f64; DEGREES_IN_A_SCALE as usize];
 
 /// Each degree's factor, 1 to 7, in major: the pentatonic's degrees favored, 4 and 7 least; and in minor: the minor
 /// pentatonic's (1, 3, 4, 5, 7) favored, 2 and 6 least (judgment, after Temperley's folk profiles).
-pub const MAJOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.7, 0.9, 0.35, 1.0, 0.6, 0.2];
-pub const MINOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.35, 0.9, 0.7, 1.0, 0.35, 0.6];
+pub(crate) const MAJOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.7, 0.9, 0.35, 1.0, 0.6, 0.2];
+pub(crate) const MINOR_DEGREE_WEIGHTS: DegreeWeights = [0.9, 0.35, 0.9, 0.7, 1.0, 0.35, 0.6];
 /// A long note, or a line's first note on a strong beat, leans this much toward the chord's tones.
 const CHORD_TONE_WEIGHT: f64 = 3.0;
 const SALIENT_TICKS: usize = eighths(3);
@@ -57,16 +57,16 @@ const LATE_FROM: f64 = 2.0 / 3.0;
 const LATE_FALL: f64 = 1.5;
 
 /// What a line's notes are weighed against: the chords under the line, the tune's middle step and the line's rhythm.
-pub struct LineWeighingInputs<'a> {
-    pub chords: &'a [Numeral],
-    pub middle: i64,
-    pub row: &'a Row,
-    pub degree_weights: &'static DegreeWeights,
+pub(crate) struct LineWeighingInputs<'a> {
+    pub(crate) chords: &'a [Numeral],
+    pub(crate) middle: i64,
+    pub(crate) row: &'a Row,
+    pub(crate) degree_weights: &'static DegreeWeights,
 }
 
 impl LineWeighingInputs<'_> {
     /// Each step within the range, and its weight as the next note after the steps drawn.
-    pub fn weighted_steps(&self, drawn: &[i64]) -> Vec<(i64, f64)> {
+    pub(crate) fn weighted_steps(&self, drawn: &[i64]) -> Vec<(i64, f64)> {
         (self.middle - RANGE..=self.middle + RANGE)
             .map(|step| (step, self.weight(drawn, step)))
             .collect()
@@ -74,7 +74,7 @@ impl LineWeighingInputs<'_> {
 
     /// The tones of the chord under a place of the row: a note pushed an eighth ahead of a strong beat hears that
     /// beat's chord.
-    pub fn tones_under(&self, place: usize) -> Vec<i64> {
+    pub(crate) fn tones_under(&self, place: usize) -> Vec<i64> {
         let start = self.row.get(place).map_or(0, |(start, _)| *start);
         let pushed = (start + TICKS_IN_AN_EIGHTH).is_multiple_of(STRONG_BEAT_TICKS);
         tones_at(self.chords, if pushed { start + TICKS_IN_AN_EIGHTH } else { start })

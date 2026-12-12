@@ -17,7 +17,10 @@ use crate::synth::speeds;
 use crate::{Unit, FULL_PERCENT};
 
 /// A Rate in percent across an LFO's Speed's span, drawn as an even gauge and shown with the hertz it gives there.
-pub const fn lfo_rate(name: &'static str, label: &'static str) -> SettingDeclaration<WholeKind> {
+pub(crate) const fn lfo_rate(
+    name: &'static str,
+    label: &'static str,
+) -> SettingDeclaration<WholeKind> {
     SettingDeclaration::new(name, label, WholeKind::between(0, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
         .shown_as(
@@ -28,7 +31,7 @@ pub const fn lfo_rate(name: &'static str, label: &'static str) -> SettingDeclara
 }
 
 /// A whole number between its ends, drawn as a gauge growing and stepping as its unit does, shown in its unit.
-pub const fn gauge(
+pub(crate) const fn gauge(
     name: &'static str,
     label: &'static str,
     (lowest, highest): (i64, i64),
@@ -40,7 +43,7 @@ pub const fn gauge(
 }
 
 /// A share from none to all, in whole percent, drawn as a gauge stepping by fives.
-pub const fn percent(
+pub(crate) const fn percent(
     name: &'static str,
     label: &'static str,
     start: i64,
@@ -49,7 +52,7 @@ pub const fn percent(
 }
 
 /// A whole number between its ends, drawn as an even gauge stepping by ones, shown filled into its unit's text.
-pub const fn bounded(
+pub(crate) const fn bounded(
     name: &'static str,
     label: &'static str,
     (lowest, highest): (i64, i64),
@@ -62,7 +65,7 @@ pub const fn bounded(
 
 /// A share from full one way to full the other, in whole percent, none in its middle, drawn as a gauge stepping by
 /// fives.
-pub const fn signed_percent(
+pub(crate) const fn signed_percent(
     name: &'static str,
     label: &'static str,
 ) -> SettingDeclaration<WholeKind> {
@@ -72,7 +75,7 @@ pub const fn signed_percent(
 }
 
 /// A time in milliseconds between its ends, drawn as a gauge stepping coarser as it grows.
-pub const fn milliseconds(
+pub(crate) const fn milliseconds(
     name: &'static str,
     label: &'static str,
     (lowest, highest): (i64, i64),
@@ -82,7 +85,7 @@ pub const fn milliseconds(
 
 /// A shelf's gain, up to its most decibels either way in steps of a decibel or a part of one, drawn from its middle and
 /// shown in decibels with its sign.
-pub const fn shelf(
+pub(crate) const fn shelf(
     name: &'static str,
     label: &'static str,
     most: i64,
@@ -99,7 +102,7 @@ pub const fn shelf(
 }
 
 /// A whole number from none to its highest, drawn as an even gauge and shown as the zone it is in says.
-pub const fn zoned(
+pub(crate) const fn zoned(
     name: &'static str,
     label: &'static str,
     highest: i64,
@@ -111,7 +114,7 @@ pub const fn zoned(
 }
 
 /// One of a list of whole numbers, each shown by its text, such as a filter's slopes.
-pub const fn steps(
+pub(crate) const fn steps(
     name: &'static str,
     label: &'static str,
     values: &'static [i64],
@@ -122,7 +125,7 @@ pub const fn steps(
 
 /// A step of a chip's rate table, from none to its last, stepped by ones and shown with the milliseconds the table gives
 /// that step.
-pub const fn rate_step(
+pub(crate) const fn rate_step(
     name: &'static str,
     label: &'static str,
     milliseconds: &'static [i64],

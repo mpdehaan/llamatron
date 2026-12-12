@@ -19,25 +19,25 @@ use crate::grid::RhythmGrid;
 use crate::swing::Swing;
 
 /// The grid the band and the drums play on.
-pub static GRID: SettingDeclaration<ChoiceKind<RhythmGrid>> = SettingDeclaration::optional(
+pub(crate) static GRID: SettingDeclaration<ChoiceKind<RhythmGrid>> = SettingDeclaration::optional(
     ChoiceWord::GRID,
     labels::MSG_WIZARD_GRID_LABEL,
     ChoiceKind::as_written(),
 );
 /// How much the song swings.
-pub static SWING: SettingDeclaration<ChoiceKind<Swing>> = SettingDeclaration::optional(
+pub(crate) static SWING: SettingDeclaration<ChoiceKind<Swing>> = SettingDeclaration::optional(
     ChoiceWord::SWING,
     labels::MSG_WIZARD_SWING_LABEL,
     ChoiceKind::as_written(),
 );
 /// Where the drummer sits against the beat.
-pub static FEEL: SettingDeclaration<ChoiceKind<DrumFeel>> = SettingDeclaration::optional(
+pub(crate) static FEEL: SettingDeclaration<ChoiceKind<DrumFeel>> = SettingDeclaration::optional(
     ChoiceWord::FEEL,
     labels::MSG_WIZARD_FEEL_LABEL,
     ChoiceKind::as_written(),
 );
 /// How the drummer fills.
-pub static FILLS: SettingDeclaration<ChoiceKind<FillStyle>> = SettingDeclaration::optional(
+pub(crate) static FILLS: SettingDeclaration<ChoiceKind<FillStyle>> = SettingDeclaration::optional(
     ChoiceWord::FILLS,
     labels::MSG_WIZARD_FILLS_LABEL,
     ChoiceKind::as_written(),

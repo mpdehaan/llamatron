@@ -15,15 +15,15 @@ use crate::widgets::{PressOutcome, Widget};
 
 const VISIBLE_CHOICES: usize = 12;
 
-pub struct MultiPickerList {
-    pub options: Vec<String>,
-    pub names: Vec<String>,
-    pub picked: Vec<String>,
-    pub cursor: usize,
+pub(crate) struct MultiPickerList {
+    pub(crate) options: Vec<String>,
+    pub(crate) names: Vec<String>,
+    pub(crate) picked: Vec<String>,
+    pub(crate) cursor: usize,
 }
 
 impl MultiPickerList {
-    pub fn picked_options(&self) -> Vec<String> {
+    pub(crate) fn picked_options(&self) -> Vec<String> {
         self.options.iter().filter(|option| self.picked.contains(option)).cloned().collect()
     }
 
@@ -50,7 +50,7 @@ impl MultiPickerList {
         )
     }
 
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let rows =
             (0..self.options.len()).map(|index| PickerRow::plain(self.pick_text(index))).collect();
         let picker = Picker { rows, cursor: self.cursor, visible_count: VISIBLE_CHOICES };

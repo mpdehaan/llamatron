@@ -49,7 +49,7 @@ enum ChordsFrom {
 
 /// An Accompaniment in keys/band mode: its style's figure, the song's bar and beat, and the chords the track Chords
 /// from names, if it names one.
-pub struct KeysBand {
+pub(crate) struct KeysBand {
     figure: &'static StyleFigure,
     bar: Rational,
     beat: Rational,
@@ -58,7 +58,7 @@ pub struct KeysBand {
 
 impl KeysBand {
     /// A keys/band Accompaniment from its settings at a place, playing over the chords another track plays, if any.
-    pub fn of(
+    pub(crate) fn of(
         settings: &GeneratorSettings,
         place: &GeneratorContext,
         chords: Option<ChordSource>,
@@ -72,7 +72,7 @@ impl KeysBand {
     }
 
     /// The clip with each note or chord played as the style's figure.
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let parts = parts_of(&settled_sounds(clip)?);
         let own_chords;
         let (chords, heard) = match &self.chords {

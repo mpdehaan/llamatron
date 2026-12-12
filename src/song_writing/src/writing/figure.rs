@@ -20,7 +20,7 @@ use crate::writing::kit::KitPiece;
 /// What a step sounds: a degree of the home chord in an octave, alone, as the triad on it, as a power chord (its
 /// root and fifth), or a piece of the kit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StepSound {
+pub(crate) enum StepSound {
     Note { degree: i64, octave: i64 },
     Chord { degree: i64, octave: i64 },
     Power { degree: i64, octave: i64 },
@@ -30,30 +30,33 @@ pub enum StepSound {
 /// A sounding step: what it sounds, how hard, the steps it is held over after its own, and whether it is muted
 /// short.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Stroke {
-    pub sound: StepSound,
-    pub velocity: i64,
-    pub held: usize,
-    pub muted: bool,
+pub(crate) struct Stroke {
+    pub(crate) sound: StepSound,
+    pub(crate) velocity: i64,
+    pub(crate) held: usize,
+    pub(crate) muted: bool,
 }
 
 impl Stroke {
     /// A stroke one step long, not muted.
-    pub fn struck(sound: StepSound, velocity: i64) -> Stroke {
+    pub(crate) fn struck(sound: StepSound, velocity: i64) -> Stroke {
         Stroke { sound, velocity, held: 0, muted: false }
     }
 }
 
 /// A player's steps, each a stroke or a rest, and the length of each step in whole notes.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StepFigure {
-    pub steps: Vec<Option<Stroke>>,
-    pub step_size: Rational,
+pub(crate) struct StepFigure {
+    pub(crate) steps: Vec<Option<Stroke>>,
+    pub(crate) step_size: Rational,
 }
 
 impl StepFigure {
     /// A bar on a grid, each step made by a function of its place.
-    pub fn of_steps(grid: RhythmGrid, stroke_at: impl Fn(usize) -> Option<Stroke>) -> StepFigure {
+    pub(crate) fn of_steps(
+        grid: RhythmGrid,
+        stroke_at: impl Fn(usize) -> Option<Stroke>,
+    ) -> StepFigure {
         StepFigure {
             steps: (0..grid.steps_in_a_bar()).map(stroke_at).collect(),
             step_size: grid.step_size(),
@@ -61,17 +64,17 @@ impl StepFigure {
     }
 
     /// A figure of a number of bars on a grid, every step empty.
-    pub fn silent(grid: RhythmGrid, bars: usize) -> StepFigure {
+    pub(crate) fn silent(grid: RhythmGrid, bars: usize) -> StepFigure {
         StepFigure { steps: vec![None; bars * grid.steps_in_a_bar()], step_size: grid.step_size() }
     }
 
     /// Whether no step of the figure sounds.
-    pub fn is_silent(&self) -> bool {
+    pub(crate) fn is_silent(&self) -> bool {
         self.steps.iter().all(Option::is_none)
     }
 
     /// The figure with a rest on one step: a cymbal giving a stroke to the crash.
-    pub fn with_rest_at(&self, step: usize) -> StepFigure {
+    pub(crate) fn with_rest_at(&self, step: usize) -> StepFigure {
         let mut steps = self.steps.clone();
         if let Some(rested) = steps.get_mut(step) {
             *rested = None;
@@ -80,13 +83,13 @@ impl StepFigure {
     }
 
     /// Bars on one grid played one after another, as one figure.
-    pub fn joined(grid: RhythmGrid, bars: &[StepFigure]) -> StepFigure {
+    pub(crate) fn joined(grid: RhythmGrid, bars: &[StepFigure]) -> StepFigure {
         let steps = bars.iter().flat_map(|bar| bar.steps.iter().copied()).collect();
         StepFigure { steps, step_size: grid.step_size() }
     }
 
     /// The figure as a pattern of a kind in a track's group.
-    pub fn to_pattern(&self, group: &str, kind: TrackType) -> Result<Pattern, String> {
+    pub(crate) fn to_pattern(&self, group: &str, kind: TrackType) -> Result<Pattern, String> {
         let count = self.steps.len() as i64;
         let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)
             .map_err(|problem| problem.refusal.into_message())?;

@@ -334,7 +334,7 @@ static TWELVE_BAR_FORMS: [Weighted<TwelveBarForm>; 1] = [share(TwelveBarForm::Su
 /// The plans of the style's verses, with shares (judgment, from the subgenre research).
 static VERSE_PLANS: [Weighted<LinePlan>; 1] = [share(LinePlan::VerseOneLineTurning, 100.0)];
 
-pub static FUNK_PRESETS: Subgenre = Subgenre {
+pub(crate) static FUNK_PRESETS: Subgenre = Subgenre {
     genre: FUNK_GENRE,
     name: FUNK,
     tempo: TempoLimits { slowest: 100, fastest: 116 },

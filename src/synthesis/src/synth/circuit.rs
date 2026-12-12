@@ -10,7 +10,7 @@ use crate::constants::spec;
 use crate::synth::constants::part_values;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CircuitRevision {
+pub(crate) enum CircuitRevision {
     Stock,
     Modded,
 }

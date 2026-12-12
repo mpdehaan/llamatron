@@ -27,7 +27,7 @@ use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
-pub struct DrawsPage;
+pub(crate) struct DrawsPage;
 
 struct DrawFields<'a> {
     draw: &'a str,

@@ -23,11 +23,11 @@ const LISTS: usize = 5;
 const TITLE_LINES: usize = 2;
 const LINES_AROUND_LISTS: usize = 4;
 
-pub const QUALITY_LIST: usize = 0;
-pub const INVERSION_LIST: usize = 1;
-pub const DOUBLE_LIST: usize = 2;
-pub const TENSION_LIST: usize = 3;
-pub const SCALE_LIST: usize = 4;
+pub(crate) const QUALITY_LIST: usize = 0;
+pub(crate) const INVERSION_LIST: usize = 1;
+pub(crate) const DOUBLE_LIST: usize = 2;
+pub(crate) const TENSION_LIST: usize = 3;
+pub(crate) const SCALE_LIST: usize = 4;
 const LIST_WIDTHS: [usize; 5] = [23, 8, 8, 8, 21];
 const LIST_GAP: usize = 1;
 /// Fixed, so that the dialog keeps its height as the choice changes.
@@ -41,34 +41,34 @@ const NOT_BORROWED_ROW: usize = 0;
 const VISIBLE_ROWS: usize = 10;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChordChoice {
-    pub quality: Option<String>,
-    pub inversion: Option<i64>,
-    pub tensions: Option<Vec<String>>,
-    pub kind: Option<String>,
-    pub doubling: Option<String>,
+pub(crate) struct ChordChoice {
+    pub(crate) quality: Option<String>,
+    pub(crate) inversion: Option<i64>,
+    pub(crate) tensions: Option<Vec<String>>,
+    pub(crate) kind: Option<String>,
+    pub(crate) doubling: Option<String>,
 }
 
-pub type DescribeChoice = dyn Fn(&App, &ChordChoice) -> Vec<String>;
-pub type DrawKeyboard = dyn Fn(&App, &ChordChoice) -> Option<Vec<Text>>;
-pub type OnChordChoice = dyn Fn(&mut App, &ChordChoice);
+pub(crate) type DescribeChoice = dyn Fn(&App, &ChordChoice) -> Vec<String>;
+pub(crate) type DrawKeyboard = dyn Fn(&App, &ChordChoice) -> Option<Vec<Text>>;
+pub(crate) type OnChordChoice = dyn Fn(&mut App, &ChordChoice);
 
-pub struct ChordDialogOptions {
-    pub title: String,
-    pub qualities: Vec<Option<String>>,
-    pub quality_names: Vec<String>,
-    pub inversions: Vec<Option<i64>>,
-    pub doublings: Option<Vec<Option<String>>>,
-    pub current: ChordChoice,
-    pub initial_list: usize,
-    pub describe: Box<DescribeChoice>,
-    pub keyboard: Option<Box<DrawKeyboard>>,
-    pub on_change: Option<Box<OnChordChoice>>,
-    pub on_choose: Box<OnChordChoice>,
+pub(crate) struct ChordDialogOptions {
+    pub(crate) title: String,
+    pub(crate) qualities: Vec<Option<String>>,
+    pub(crate) quality_names: Vec<String>,
+    pub(crate) inversions: Vec<Option<i64>>,
+    pub(crate) doublings: Option<Vec<Option<String>>>,
+    pub(crate) current: ChordChoice,
+    pub(crate) initial_list: usize,
+    pub(crate) describe: Box<DescribeChoice>,
+    pub(crate) keyboard: Option<Box<DrawKeyboard>>,
+    pub(crate) on_change: Option<Box<OnChordChoice>>,
+    pub(crate) on_choose: Box<OnChordChoice>,
 }
 
 /// With `on_change`, the page under the dialog follows the choice, and all the changes are one undo step.
-pub struct ChordDialog {
+pub(crate) struct ChordDialog {
     options: ChordDialogOptions,
     doublings: Vec<Option<String>>,
     lists: Vec<usize>,
@@ -93,7 +93,7 @@ fn row_of_scale_type(kind: Option<&str>) -> usize {
 }
 
 impl ChordDialog {
-    pub fn new(options: ChordDialogOptions) -> ChordDialog {
+    pub(crate) fn new(options: ChordDialogOptions) -> ChordDialog {
         let doublings = options.doublings.clone().unwrap_or_else(|| vec![None]);
         let mut lists = vec![QUALITY_LIST, INVERSION_LIST];
         if options.doublings.is_some() {
@@ -140,7 +140,7 @@ impl ChordDialog {
         }
     }
 
-    pub fn choice(&self) -> ChordChoice {
+    pub(crate) fn choice(&self) -> ChordChoice {
         let tensions: Vec<String> = TENSIONS
             .iter()
             .map(|(tension, _)| tension.to_string())

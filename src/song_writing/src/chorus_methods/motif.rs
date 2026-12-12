@@ -40,7 +40,7 @@ const FRAGMENT_CLIMB: i64 = 1;
 const FRAGMENT_STATEMENTS: usize = 3;
 const HEAD_NOTES: usize = 2;
 
-pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let cell = &CELLS[generator.choice_place(CELLS.len())];
     let first = home_step(*generator.choice(&STARTING_DEGREES));
     let hook = hook_of(cell, first, generator);

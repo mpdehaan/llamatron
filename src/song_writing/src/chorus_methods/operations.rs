@@ -82,15 +82,15 @@ impl ClosedSet for Operation {
 }
 
 /// What an operation works on: the hook, the line's chords, and the writer for the operations that need new notes.
-pub struct OperationInputs<'a> {
-    pub hook: &'a [TuneNote],
-    pub chords: &'a [Numeral],
-    pub writer: &'a dyn Writer,
+pub(crate) struct OperationInputs<'a> {
+    pub(crate) hook: &'a [TuneNote],
+    pub(crate) chords: &'a [Numeral],
+    pub(crate) writer: &'a dyn Writer,
 }
 
 impl Operation {
     /// The line this operation makes from the hook.
-    pub fn line(
+    pub(crate) fn line(
         self,
         source: &OperationInputs<'_>,
         generator: &mut MersenneTwister,

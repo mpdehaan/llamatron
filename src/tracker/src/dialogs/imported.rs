@@ -14,13 +14,13 @@ use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-pub struct ImportedDialog {
+pub(crate) struct ImportedDialog {
     messages: Vec<String>,
     warnings: Vec<String>,
 }
 
 impl ImportedDialog {
-    pub fn new(imported: &ImportResult) -> ImportedDialog {
+    pub(crate) fn new(imported: &ImportResult) -> ImportedDialog {
         let mut messages = vec![named(
             importing::MSG_IMPORTED_SONG,
             &[

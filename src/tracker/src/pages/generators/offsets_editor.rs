@@ -24,8 +24,8 @@ const CELL_WIDTH: usize = 6;
 const LINES_AROUND_GAUGE: usize = 7;
 const MAX_GAUGE_LEVELS: usize = 7;
 
-pub struct OffsetsEditor {
-    pub generator_ref: GeneratorRef,
+pub(crate) struct OffsetsEditor {
+    pub(crate) generator_ref: GeneratorRef,
 }
 
 const NO_OFFSET: i64 = 0;

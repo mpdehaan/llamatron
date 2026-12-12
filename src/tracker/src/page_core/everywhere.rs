@@ -17,11 +17,11 @@ use crate::widgets::panels::dialog::TitleKind;
 
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";
 const SET_SUFFIX: &str = ".yml";
-pub const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
+pub(crate) const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 
-pub type OnSaved = Box<dyn FnOnce(&mut App)>;
+pub(crate) type OnSaved = Box<dyn FnOnce(&mut App)>;
 
-pub fn save(app: &mut App, then: Option<OnSaved>) {
+pub(crate) fn save(app: &mut App, then: Option<OnSaved>) {
     if app.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
@@ -65,7 +65,7 @@ pub fn save(app: &mut App, then: Option<OnSaved>) {
     }
 }
 
-pub fn save_as(app: &mut App, then: Option<OnSaved>) {
+pub(crate) fn save_as(app: &mut App, then: Option<OnSaved>) {
     let default =
         app.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
             Path::new(file_format::SetSectionWords::SONGS).join(DEFAULT_SAVE_NAME)
@@ -141,7 +141,7 @@ fn write(app: &mut App, path: &Path, then: Option<OnSaved>, writing: SaveMode) {
     }
 }
 
-pub fn quit_program(app: &mut App) {
+pub(crate) fn quit_program(app: &mut App) {
     // A draft is the song wizard's, never saved: quitting asks about the set being edited behind it.
     app.close_draft();
     if !app.document.is_dirty() {

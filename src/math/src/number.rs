@@ -17,9 +17,6 @@ use std::ops::{Add, Div, Mul, Neg, Sub};
 use crate::constants::characters;
 use crate::rational::Rational;
 
-/// A half, which Python rounds to the even neighbor, and two, by which a whole number is even.
-const HALF: f64 = 0.5;
-const TWO: f64 = 2.0;
 /// The sizes Python writes a float plainly between, writing the rest with an exponent.
 const SMALLEST_PLAIN: f64 = 1e-4;
 const LARGEST_PLAIN: f64 = 1e16;
@@ -62,11 +59,11 @@ pub enum Number {
 
 impl Number {
     /// The number as a float, as Python's float() gives it.
-    pub fn to_float(&self) -> f64 {
+    pub(crate) fn to_float(self) -> f64 {
         match self {
-            Number::Whole(whole) => *whole as f64,
+            Number::Whole(whole) => whole as f64,
             Number::Exact(rational) => rational.to_float(),
-            Number::Float(float) => *float,
+            Number::Float(float) => float,
         }
     }
 
@@ -82,23 +79,6 @@ impl Number {
     /// Whether it is neither infinite nor not a number; a whole number or a fraction always is.
     pub fn is_finite(&self) -> bool {
         !matches!(self, Number::Float(float) if !float.is_finite())
-    }
-
-    /// The nearest whole number, a half to the even neighbor, as round() gives it.
-    pub fn round(&self) -> i128 {
-        match self {
-            Number::Whole(whole) => *whole,
-            Number::Exact(rational) => rational.round(),
-            Number::Float(float) => {
-                let rounded = float.round();
-                // Rust rounds halves away from zero; Python to the even neighbor.
-                if (float - float.trunc()).abs() == HALF && rounded % TWO != 0.0 {
-                    (rounded - float.signum()) as i128
-                } else {
-                    rounded as i128
-                }
-            }
-        }
     }
 
     /// A rational result kept as a whole number where Python's Fraction arithmetic would have given a Fraction: exact stays
@@ -241,7 +221,7 @@ impl fmt::Display for Number {
 }
 
 /// A division rounded toward minus infinity, as Python's // rounds, whatever the signs.
-pub fn floor_divided(numerator: i128, denominator: i128) -> i128 {
+pub(crate) fn floor_divided(numerator: i128, denominator: i128) -> i128 {
     let quotient = numerator / denominator;
     if numerator % denominator != 0 && (numerator < 0) != (denominator < 0) {
         quotient - 1
@@ -300,11 +280,6 @@ mod tests {
         let floors = [(-7, 2, -4), (-32, -3, 10), (7, -2, -4)];
         for (dividend, divisor, floor) in floors {
             assert_eq!(floor_divided(dividend, divisor), floor);
-        }
-        // Each half and its even neighbor.
-        let halves = [(2.5, 2), (-3.5, -4)];
-        for (float, even) in halves {
-            assert_eq!(Number::Float(float).round(), even);
         }
         assert_eq!(quarter.to_string(), "1/4");
         assert_eq!(Number::Float(quarter_float).to_string(), "0.25");

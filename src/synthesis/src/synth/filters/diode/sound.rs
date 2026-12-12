@@ -22,7 +22,7 @@ use crate::dsp::saturation::SmoothTanh;
 use crate::dsp::{flushed, Biquad, HIGHEST_SHARE, OCTAVE};
 
 /// How many times the sample rate the filter runs at.
-pub const OVERSAMPLING: usize = 4;
+pub(crate) const OVERSAMPLING: usize = 4;
 /// How many halfbands that is.
 const HALFBANDS: usize = 2;
 const STAGES: usize = 4;
@@ -58,7 +58,7 @@ const SCALE_HIGH_CONSTANT: f64 = 0.864344900642434;
 /// the measured mapping.
 /// The envelope's scale, in octaves at full, and its offset, by the cutoff in hertz and the Env amount from 0 to 1, as
 /// Open303 measured them: the cutoff's place between the lowest and highest nominal cutoffs blends two lines.
-pub fn envelope_mapping(cutoff: f64, amount: f64) -> (f64, f64) {
+pub(crate) fn envelope_mapping(cutoff: f64, amount: f64) -> (f64, f64) {
     let place = ((cutoff / LOWEST_NOMINAL_HZ).ln() / (HIGHEST_NOMINAL_HZ / LOWEST_NOMINAL_HZ).ln())
         .clamp(0.0, 1.0);
     let amount = amount.clamp(0.0, 1.0);
@@ -90,7 +90,7 @@ fn band_reject(center: f64, octaves: f64, rate: f64) -> Biquad {
 /// What the acid filter keeps from sample to sample: its four stages, its feedback high-pass, its coefficients, its
 /// resampling and the filters after it.
 #[derive(Clone, Copy, Debug)]
-pub struct AcidFilterState {
+pub(crate) struct AcidFilterState {
     stages: [f64; STAGES],
     feedback_highpass: OnePoleHighpass,
     b0: f64,
@@ -106,7 +106,7 @@ pub struct AcidFilterState {
 
 impl AcidFilterState {
     /// At rest, for a sample rate.
-    pub fn new(rate: f64) -> AcidFilterState {
+    pub(crate) fn new(rate: f64) -> AcidFilterState {
         let fast = rate * OVERSAMPLING as f64;
         AcidFilterState {
             stages: [0.0; STAGES],
@@ -126,7 +126,7 @@ impl AcidFilterState {
     /// branch of `calculateCoefficientsApprox4` and its resonance skew.
     /// Work the coefficients out for a cutoff in hertz and a resonance from 0 to 1, by Open303's fitted formulas, at the
     /// oversampled rate.
-    pub fn prepare(&mut self, cutoff: f64, resonance: f64, rate: f64) {
+    pub(crate) fn prepare(&mut self, cutoff: f64, resonance: f64, rate: f64) {
         let fast = rate * OVERSAMPLING as f64;
         let cutoff = cutoff.clamp(LOWEST_CUTOFF_HZ, HIGHEST_CUTOFF_HZ.min(HIGHEST_SHARE * fast));
         let skewed = (1.0 - (-RESONANCE_SKEW * resonance.clamp(0.0, 1.0)).exp())
@@ -149,7 +149,7 @@ impl AcidFilterState {
     /// `Open303::getSample`, the filter at four times the rate, then the all-pass, high-pass and notch.
     /// One sample through the filter, pushed by Drive's curve at the fast rate, then through the filters after it.
     #[inline]
-    pub fn process(&mut self, input: f64, push: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64, push: f64) -> f64 {
         // Drive's curve is held at full scale by its own tanh, worked out once a sample rather than at every step.
         let full_scale = if push == 1.0 { 1.0 } else { push.tanh() };
         let mut halfbands = self.halfbands;

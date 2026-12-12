@@ -18,16 +18,16 @@ use llamatron_strings::{errors, names};
 use crate::document::Document;
 use crate::prelude::*;
 
-pub struct BlankPattern<'a> {
-    pub name: &'a str,
-    pub steps: i64,
-    pub group: Option<&'a str>,
-    pub kind: TrackType,
-    pub scale_length: Option<i64>,
+pub(crate) struct BlankPattern<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) steps: i64,
+    pub(crate) group: Option<&'a str>,
+    pub(crate) kind: TrackType,
+    pub(crate) scale_length: Option<i64>,
 }
 
 impl Document {
-    pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
+    pub(crate) fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
         let BlankPattern { name, steps, group, kind, scale_length } = *blank;
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
             .map_err(|problem| problem.refusal.into_message())?;
@@ -40,7 +40,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
+    pub(crate) fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
         let mut copies: Vec<(String, String)> = Vec::new();
         for (index, track) in clips {
             let Some(clip) = self.clip(*index, track) else {
@@ -69,7 +69,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
+    pub(crate) fn patterns_in_group(&self, group: Option<&str>) -> Vec<String> {
         self.setlist()
             .items(SetSectionWords::PATTERNS)
             .iter()
@@ -95,17 +95,21 @@ impl Document {
         });
     }
 
-    pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
+    pub(crate) fn rename_pattern_group(&mut self, old: &str, new: &str) {
         let names = self.patterns_in_group(Some(old));
         self.set_groups(&names, Some(new));
     }
 
-    pub fn ungroup_patterns(&mut self, group: &str) {
+    pub(crate) fn ungroup_patterns(&mut self, group: &str) {
         let names = self.patterns_in_group(Some(group));
         self.set_groups(&names, None);
     }
 
-    pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
+    pub(crate) fn copy_pattern_group(
+        &mut self,
+        group: &str,
+        new: &str,
+    ) -> Result<Vec<String>, String> {
         let mut taken = self.names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();
         for name in self.patterns_in_group(Some(group)) {
@@ -143,7 +147,7 @@ impl Document {
     }
 
     /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
-    pub fn load_over(
+    pub(crate) fn load_over(
         &mut self,
         name: &str,
         other: &str,
@@ -175,7 +179,11 @@ impl Document {
         Ok(())
     }
 
-    pub fn split_pattern(&mut self, name: &str, steps: usize) -> Result<Vec<String>, String> {
+    pub(crate) fn split_pattern(
+        &mut self,
+        name: &str,
+        steps: usize,
+    ) -> Result<Vec<String>, String> {
         let pattern = self.setlist().pattern(name).cloned().ok_or_else(|| {
             named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, name.into())])
         })?;

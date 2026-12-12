@@ -42,7 +42,7 @@ impl ClosedSet for PatternOrder {
 }
 
 /// Each order's word and the name a page shows it by.
-pub static PATTERN_ORDER_NAMES: &[(&str, &str)] = &[
+pub(crate) static PATTERN_ORDER_NAMES: &[(&str, &str)] = &[
     (PatternOrderWords::FORWARD, labels::MSG_FORWARD_ORDER),
     (PatternOrderWords::REVERSE_A, labels::MSG_REVERSE_A_ORDER),
     (PatternOrderWords::REVERSE_B, labels::MSG_REVERSE_B_ORDER),

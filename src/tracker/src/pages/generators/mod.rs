@@ -3,16 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages for generators.
 
-pub mod chain_editor;
-pub mod chords_editor;
+pub(crate) mod chain_editor;
+pub(crate) mod chords_editor;
 mod drift_values;
 pub(crate) mod editors;
-pub mod generator_editor;
-pub mod generator_list_page;
-pub mod generator_ref;
-pub mod generators_page;
-pub mod guitar_bar_editor;
+pub(crate) mod generator_editor;
+pub(crate) mod generator_list_page;
+pub(crate) mod generator_ref;
+pub(crate) mod generators_page;
+pub(crate) mod guitar_bar_editor;
 mod musician_sections;
-pub mod offsets_editor;
+pub(crate) mod offsets_editor;
 pub(crate) mod progression_field;
-pub mod step_row_editor;
+pub(crate) mod step_row_editor;

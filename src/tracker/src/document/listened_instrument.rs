@@ -18,7 +18,7 @@ use crate::document::Document;
 
 /// The instrument that Listen plays a pattern through.
 #[derive(Clone, Debug, PartialEq)]
-pub enum ListenInstrument {
+pub(crate) enum ListenInstrument {
     /// A track's, by its key.
     Held(String),
     /// The one of a new track of a kind.
@@ -26,7 +26,7 @@ pub enum ListenInstrument {
 }
 
 /// The key of the instrument a track of a song plays through.
-pub fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
+pub(crate) fn instrument_key(setlist: &Setlist, song: &str, track: &str) -> Option<String> {
     let owner = setlist.song(song)?.instrument_owner(track)?;
     Some(InstrumentOwner { song, track: &owner }.key())
 }
@@ -55,7 +55,7 @@ impl Document {
     }
 
     /// The instrument that Listen plays a pattern through, from an editor opened from a clip of a track or from elsewhere.
-    pub fn listened_instrument(
+    pub(crate) fn listened_instrument(
         &self,
         pattern: &str,
         opened_track: Option<&str>,

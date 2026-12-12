@@ -30,14 +30,14 @@ const FIXED_CHORDS: [(&str, [i64; 2]); 5] = [
 ];
 
 /// Auto chord: the chord it builds, and whether the note ends the chord rather than starting it.
-pub struct AutoChord {
-    pub chord: String,
-    pub on_top: bool,
+pub(crate) struct AutoChord {
+    pub(crate) chord: String,
+    pub(crate) on_top: bool,
 }
 
 impl AutoChord {
     /// The clip with each single note made its chord.
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let scale = clip.scale.as_ref();
         let sounds = clip
             .resolved_sounds()?

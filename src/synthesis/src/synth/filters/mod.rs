@@ -14,10 +14,10 @@
 //! The cutoff is moved in octaves a sample by Env2 through the Env amount, key tracking and the mod matrix, and each
 //! filter's coefficients are worked out at every sample.
 
-pub mod common;
-pub mod diode;
+pub(crate) mod common;
+pub(crate) mod diode;
 pub mod ladder;
-pub mod multimode;
+pub(crate) mod multimode;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod text;
@@ -49,7 +49,7 @@ pub const NO_FILTER: &str = spec::NONE;
 
 /// What a registered filter is: one of the filters this module runs, or the low-pass gate, a part of its own
 /// (`low_pass_gate/`) that is the voice's filter and amp together.
-pub enum FilterChoice {
+pub(crate) enum FilterChoice {
     Filter(FilterType),
     Gate,
     /// The slot left empty: no filter.
@@ -63,17 +63,17 @@ const STARTING_RESONANCE: i64 = 25;
 const STARTING_ENV_AMOUNT: i64 = 50;
 const STARTING_KEY_TRACK: i64 = 50;
 
-pub static CUTOFF: SettingDeclaration<WholeKind> =
+pub(crate) static CUTOFF: SettingDeclaration<WholeKind> =
     declared::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_CUTOFF);
-pub static RESONANCE: SettingDeclaration<WholeKind> =
+pub(crate) static RESONANCE: SettingDeclaration<WholeKind> =
     declared::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
-pub static ENV_AMOUNT: SettingDeclaration<WholeKind> =
+pub(crate) static ENV_AMOUNT: SettingDeclaration<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);
-pub static KEY_TRACK: SettingDeclaration<WholeKind> =
+pub(crate) static KEY_TRACK: SettingDeclaration<WholeKind> =
     declared::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
-pub static DRIVE: SettingDeclaration<WholeKind> =
+pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
     declared::percent(spec::DRIVE, text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
@@ -86,7 +86,7 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 pub struct FilterEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub build: FilterChoice,
+    pub(crate) build: FilterChoice,
 }
 
 impl Registered for FilterEntry {
@@ -129,7 +129,7 @@ pub static REGISTRY: &[FilterEntry] = &[
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum FilterType {
+pub(crate) enum FilterType {
     Ladder,
     Diode,
     Multimode,
@@ -165,7 +165,7 @@ impl FilterType {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum FilterMode {
+pub(crate) enum FilterMode {
     Low,
     Band,
     High,
@@ -173,15 +173,15 @@ pub enum FilterMode {
 }
 
 /// How much harder Drive pushes a filter than the others: as hard, for every type but the Diode.
-pub const EVEN_PUSH: f64 = 1.0;
+pub(crate) const EVEN_PUSH: f64 = 1.0;
 
 /// The settings a type of filter works out for itself as it is built, each starting from what every filter has.
 pub(crate) struct TypeSettings {
-    pub cutoff: f64,
-    pub amount: f64,
-    pub poles: usize,
-    pub bass_compensation: f64,
-    pub fm: f64,
+    pub(crate) cutoff: f64,
+    pub(crate) amount: f64,
+    pub(crate) poles: usize,
+    pub(crate) bass_compensation: f64,
+    pub(crate) fm: f64,
 }
 
 impl TypeSettings {
@@ -201,12 +201,12 @@ impl TypeSettings {
 /// What a type of filter builds its part from: its kind, its mode, how much harder Drive pushes it, its shared and its
 /// own settings, and the sample rate.
 pub(crate) struct FilterBuild {
-    pub kind: FilterType,
-    pub mode: FilterMode,
-    pub push: f64,
-    pub common: CompiledCommon,
-    pub own: TypeSettings,
-    pub rate: f64,
+    pub(crate) kind: FilterType,
+    pub(crate) mode: FilterMode,
+    pub(crate) push: f64,
+    pub(crate) common: CompiledCommon,
+    pub(crate) own: TypeSettings,
+    pub(crate) rate: f64,
 }
 
 /// A filter type's page: one tab, its settings in one column, headed by nothing.
@@ -228,7 +228,7 @@ pub fn names(name: &str) -> Option<Vec<&'static str>> {
 
 /// The editor of the filter type of a name, for its page, the low-pass gate's in the Filter's place among them; None
 /// for the empty slot or a name no registry holds.
-pub fn editor(name: &str) -> Option<SavedObjectAccess> {
+pub(crate) fn editor(name: &str) -> Option<SavedObjectAccess> {
     match registry::entry(REGISTRY, name)?.build {
         FilterChoice::Filter(kind) => Some(kind.editor()),
         FilterChoice::Gate => Some(SavedObjectAccess::of::<low_pass_gate::GateInFilter>()),
@@ -239,19 +239,18 @@ pub fn editor(name: &str) -> Option<SavedObjectAccess> {
 /// A filter's settings, shared by every note that has its own.
 #[derive(Clone, Copy, Debug)]
 pub struct CompiledFilter {
-    pub kind: FilterType,
-    pub mode: FilterMode,
-    pub cutoff: f64,
-    pub resonance: f64,
+    pub(crate) kind: FilterType,
+    pub(crate) mode: FilterMode,
+    pub(crate) cutoff: f64,
+    pub(crate) resonance: f64,
     pub amount: f64,
     pub key_track: f64,
-    pub push: f64,
+    pub(crate) push: f64,
     /// The Ladder's own settings: its unit, seeded by the instrument, Drive, Bass compensation and slope.
-    pub ladder: CompiledLadder,
-    pub poles: usize,
+    pub(crate) ladder: CompiledLadder,
     /// How far the oscillator moves the Diode's cutoff, in octaves at full level: Filter FM, the classic modification.
-    pub fm: f64,
-    pub rate: f64,
+    pub(crate) fm: f64,
+    pub(crate) rate: f64,
 }
 
 /// What a filter keeps from sample to sample: each type's circuit.
@@ -272,24 +271,24 @@ pub struct FilterModulation {
 
 /// The cutoff in hertz and the resonance from 0 to 1 that a sample is filtered at.
 #[derive(Clone, Copy, Debug)]
-pub struct CutoffAndResonance {
-    pub cutoff: f64,
-    pub resonance: f64,
+pub(crate) struct CutoffAndResonance {
+    pub(crate) cutoff: f64,
+    pub(crate) resonance: f64,
 }
 
 impl CutoffAndResonance {
     /// The cutoff held within what a rate can take.
     #[inline]
-    pub fn held(&self, rate: f64) -> f64 {
+    pub(crate) fn held(&self, rate: f64) -> f64 {
         self.cutoff.clamp(LOWEST_CUTOFF, HIGHEST_SHARE * rate)
     }
 }
 
 /// A sample on its way in, and the rate it comes at.
 #[derive(Clone, Copy)]
-pub struct FilterInput {
-    pub input: f64,
-    pub rate: f64,
+pub(crate) struct FilterInput {
+    pub(crate) input: f64,
+    pub(crate) rate: f64,
 }
 
 /// How the knob's turn is bent before Drive climbs, under one so that the grit comes on sooner in the knob's travel.
@@ -299,13 +298,13 @@ const DRIVE_BEND: f64 = 0.75;
 /// full Drive: the gain into it, climbing exponentially, so that each step of the knob sounds as large as the last, and
 /// the gain after it, which holds the level as Drive rises by the square root of the knob's gain.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct DriveGain {
-    pub input: f64,
-    pub output: f64,
+pub(crate) struct DriveGain {
+    pub(crate) input: f64,
+    pub(crate) output: f64,
 }
 
 impl DriveGain {
-    pub fn new(drive: f64, undriven: f64, most: f64) -> DriveGain {
+    pub(crate) fn new(drive: f64, undriven: f64, most: f64) -> DriveGain {
         let gain = (most / undriven).powf(drive.clamp(0.0, 1.0).powf(DRIVE_BEND));
         DriveGain { input: undriven * gain, output: 1.0 / (undriven * gain.sqrt()) }
     }
@@ -352,7 +351,6 @@ impl CompiledFilter {
             key_track: common.key_track,
             push: (1.0 + common.drive * MOST_DRIVE) * push,
             ladder: CompiledLadder::new(common.drive, own.bass_compensation, own.poles),
-            poles: own.poles,
             fm: own.fm,
             rate,
         }

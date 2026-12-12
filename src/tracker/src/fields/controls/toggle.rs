@@ -18,16 +18,16 @@ use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ToggleControl {
-    pub on: bool,
+pub(crate) struct ToggleControl {
+    pub(crate) on: bool,
 }
 
 impl ToggleControl {
-    pub fn shown(&self) -> &'static str {
+    pub(crate) fn shown(&self) -> &'static str {
         toggle_mark(self.on)
     }
 
-    pub fn toggled(&self) -> Edit {
+    pub(crate) fn toggled(&self) -> Edit {
         Edit::Toggle(!self.on)
     }
 }

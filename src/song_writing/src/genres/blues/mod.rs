@@ -6,12 +6,12 @@
 //! loop keeps the home chord in the eleventh bar and the turn's last chord, the five, in the twelfth. A twelve-bar
 //! section is a chorus, as blues players count one time through the twelve bars.
 
-pub mod driving_shuffle;
-pub mod jump_blues;
-pub mod minor_blues;
-pub mod shuffle;
-pub mod slow_blues;
-pub mod texas_shuffle;
+pub(crate) mod driving_shuffle;
+pub(crate) mod jump_blues;
+pub(crate) mod minor_blues;
+pub(crate) mod shuffle;
+pub(crate) mod slow_blues;
+pub(crate) mod texas_shuffle;
 
 use llamatron_music_theory::numeral::{Numeral, I, II, IV, V, VI};
 

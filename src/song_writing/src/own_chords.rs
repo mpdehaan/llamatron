@@ -31,7 +31,7 @@ impl ChosenChords {
     }
 
     /// A bar's chord for every section of a kind, or None to give the bar back to the style.
-    pub fn set(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
+    pub(crate) fn set(&mut self, part: SectionKind, bar: usize, chord: Option<Numeral>) {
         if !self.by_part.iter().any(|(each, _)| *each == part) {
             self.by_part.push((part, Vec::new()));
         }
@@ -45,7 +45,7 @@ impl ChosenChords {
     }
 
     /// A section's chords with its kind's chosen chords laid over them, bar by bar.
-    pub fn over_section(&self, part: SectionKind, chords: &mut [Numeral]) {
+    pub(crate) fn over_section(&self, part: SectionKind, chords: &mut [Numeral]) {
         for (chord, chosen) in chords.iter_mut().zip(self.of(part)) {
             *chord = chosen.unwrap_or(*chord);
         }

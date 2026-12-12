@@ -24,12 +24,12 @@ use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 #[derive(Clone)]
-pub struct GeneratorEditor {
-    pub kind: &'static str,
-    pub name: String,
+pub(crate) struct GeneratorEditor {
+    pub(crate) kind: &'static str,
+    pub(crate) name: String,
 }
 
-pub fn caption_word(kind: &str) -> &'static str {
+pub(crate) fn caption_word(kind: &str) -> &'static str {
     use llamatron_strings::generator_texts::{
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };

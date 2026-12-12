@@ -15,7 +15,7 @@ use llamatron_strings::names;
 use crate::document::Document;
 
 impl Document {
-    pub fn fracture(&mut self) -> Result<Vec<String>, String> {
+    pub(crate) fn fracture(&mut self) -> Result<Vec<String>, String> {
         let song = self.current_song_name().to_string();
         let mut changed = self.setlist().clone();
         let copies = changed.fracture(&song);
@@ -35,7 +35,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn copy_scene(&mut self, index: usize) -> Result<(), String> {
+    pub(crate) fn copy_scene(&mut self, index: usize) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         let taken: Vec<String> =
             self.song().scenes().iter().filter_map(|scene| scene.own(&scene::NAME)).collect();
@@ -54,7 +54,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn remove_scene(&mut self, index: usize) -> Result<(), String> {
+    pub(crate) fn remove_scene(&mut self, index: usize) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         self.change_set(|setlist| {
             if let Some(held) = setlist.song_mut(&song) {
@@ -64,7 +64,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
+    pub(crate) fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         let instrument = Instrument::starting(track.kind);
         let mut changed = self.setlist().clone();
@@ -95,7 +95,12 @@ impl Document {
 
     /// Puts a clip in a cell in place of the one there, or after the scene's others where there is none; refused, and
     /// nothing changed, where the clip names something the set does not hold.
-    pub fn put_clip(&mut self, index: usize, track: &str, clip: ClipSlot) -> Result<(), String> {
+    pub(crate) fn put_clip(
+        &mut self,
+        index: usize,
+        track: &str,
+        clip: ClipSlot,
+    ) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         let mut changed = self.setlist().clone();
         if let Some(held) = changed.song_mut(&song) {
@@ -106,7 +111,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn remove_clip(&mut self, index: usize, track: &str) -> Result<(), String> {
+    pub(crate) fn remove_clip(&mut self, index: usize, track: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         self.change_set(|setlist| {
             if let Some(held) = setlist.song_mut(&song) {

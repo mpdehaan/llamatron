@@ -68,14 +68,14 @@ impl ClosedSet for HookBorrowing {
 
 /// What the verse tune is written from: the chorus's writer, the verse's chords for eight bars, its plan, its thread,
 /// and how the chorus is reached.
-pub struct VerseInputs<'a> {
-    pub writer: &'a dyn Writer,
-    pub chords: &'a [Numeral],
-    pub plan: LinePlan,
-    pub thread: HookBorrowing,
-    pub arrival: ChorusLeadIn,
+pub(crate) struct VerseInputs<'a> {
+    pub(crate) writer: &'a dyn Writer,
+    pub(crate) chords: &'a [Numeral],
+    pub(crate) plan: LinePlan,
+    pub(crate) thread: HookBorrowing,
+    pub(crate) arrival: ChorusLeadIn,
     /// How far under the chorus and how much busier the verse stands, by the subgenre's strengths.
-    pub contrast: ContrastStrengths,
+    pub(crate) contrast: ContrastStrengths,
 }
 
 /// The song's verse tune: its plan and its eight bars of notes.
@@ -86,7 +86,7 @@ pub struct VerseTune {
 }
 
 /// The verse tune, written against the song's chorus tune.
-pub fn written_verse_tune(
+pub(crate) fn written_verse_tune(
     frame: &VerseInputs<'_>,
     chorus: &ChorusTune,
     generator: &mut MersenneTwister,
@@ -336,7 +336,7 @@ fn echoed(answer: &[TuneNote], hook: &[TuneNote]) -> Vec<TuneNote> {
 
 impl VerseTune {
     /// The tune with the notes a person wrote by hand in place of the wizard's, where there are any.
-    pub fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> VerseTune {
+    pub(crate) fn with_notes_by_hand(self, by_hand: Option<&[TuneNote]>) -> VerseTune {
         match by_hand {
             Some(notes) => VerseTune { notes: notes.to_vec(), ..self },
             None => self,
@@ -345,7 +345,7 @@ impl VerseTune {
 
     /// The verse laid over a verse section of some bars: eight as written, sixteen as the eight twice, four as its
     /// first two lines; None where the length is not one the verse is laid over.
-    pub fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
+    pub(crate) fn over_bars(&self, bars: usize) -> Option<Vec<TuneNote>> {
         let verse_bars = LINES * LINE_TICKS / TICKS_IN_A_BAR;
         let half = verse_bars / 2;
         if bars == half {

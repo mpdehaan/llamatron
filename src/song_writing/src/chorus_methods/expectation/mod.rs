@@ -7,9 +7,9 @@
 //! into the hook's long note. Its answer takes another rhythm of the hook's family and starts inside the range, near
 //! the hook's last note. Which line is which, and how each ends, is the line plan's.
 
-pub mod hook;
-pub mod line;
-pub mod weights;
+pub(crate) mod hook;
+pub(crate) mod line;
+pub(crate) mod weights;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};

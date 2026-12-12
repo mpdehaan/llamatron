@@ -18,7 +18,7 @@ use llamatron_synthesis::synth::oscillators::CompiledOscillators;
 use crate::instrument::patch::voice::GATE_COUNT;
 
 /// A voice of parts.
-pub struct PartsVoice {
+pub(crate) struct PartsVoice {
     pub(super) oscillator: CompiledOscillators,
     pub(super) envelopes: [CompiledEnvelope; ENVELOPE_COUNT],
     pub(super) memory: [EnvelopeMemory; ENVELOPE_COUNT],

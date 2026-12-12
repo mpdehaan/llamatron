@@ -13,10 +13,10 @@ use crate::sound::{NoteSound, Playable};
 #[derive(Clone, Debug)]
 pub struct ClipEvent {
     pub start: Rational,
-    pub place: Rational,
-    pub heard: Rational,
-    pub sound: Playable,
-    pub strikes: i64,
+    pub(crate) place: Rational,
+    pub(crate) heard: Rational,
+    pub(crate) sound: Playable,
+    pub(crate) strikes: i64,
 }
 
 impl ClipEvent {
@@ -31,13 +31,13 @@ impl ClipEvent {
     }
 
     /// A note or chord struck at a time, heard for its own length, in a place that lasts until the next part starts.
-    pub fn struck(start: Rational, place: Rational, sound: Playable) -> ClipEvent {
+    pub(crate) fn struck(start: Rational, place: Rational, sound: Playable) -> ClipEvent {
         let heard = sound.length().unwrap_or(place);
         ClipEvent { start, place, heard, sound, strikes: 1 }
     }
 
     /// A rest that fills a place.
-    pub fn rest(start: Rational, place: Rational) -> ClipEvent {
+    pub(crate) fn rest(start: Rational, place: Rational) -> ClipEvent {
         ClipEvent { start, place, heard: place, sound: Playable::Rest(place), strikes: 1 }
     }
 
@@ -51,29 +51,29 @@ impl ClipEvent {
     }
 
     /// The highest pitch that sounds.
-    pub fn pitch(&self) -> i64 {
+    pub(crate) fn pitch(&self) -> i64 {
         self.notes().iter().map(|note| note.midi).max().unwrap_or(-1)
     }
 
     /// How loud the sound is, the loudest of a chord's notes, or None for one with no loudness of its own.
-    pub fn loudness(&self) -> Option<i64> {
+    pub(crate) fn loudness(&self) -> Option<i64> {
         self.notes().iter().filter_map(|note| note.velocity).max()
     }
 
     /// The lowest pitch that sounds, or None for a sound with no pitch.
-    pub fn lowest(&self) -> Option<i64> {
+    pub(crate) fn lowest(&self) -> Option<i64> {
         self.notes().iter().map(|note| note.midi).min()
     }
 
     /// Make the sound a rest as long as its place.
-    pub fn silence(&mut self) {
+    pub(crate) fn silence(&mut self) {
         self.sound = Playable::Rest(self.place);
         self.heard = self.place;
         self.strikes = 1;
     }
 
     /// Move every note of the sound some half steps, or leave it where any note would pass out of the MIDI range.
-    pub fn moved_by(&mut self, half_steps: i64) {
+    pub(crate) fn moved_by(&mut self, half_steps: i64) {
         let moved: Option<Vec<NoteSound>> =
             self.notes().iter().map(|note| note.half_step(half_steps)).collect();
         match (&self.sound, moved) {
@@ -84,7 +84,7 @@ impl ClipEvent {
     }
 
     /// Make the sound louder or softer by steps of velocity, held to what MIDI allows.
-    pub fn louder_by(&mut self, steps: i64) {
+    pub(crate) fn louder_by(&mut self, steps: i64) {
         self.sound = match &self.sound {
             Playable::Chord { notes, .. } => {
                 Playable::chord(notes.iter().map(|note| louder(note, steps)).collect())
@@ -96,7 +96,7 @@ impl ClipEvent {
 
     /// The sounds that take this one's place: itself as heard, held where it outlasts its place and followed by a rest where
     /// it stops short.
-    pub fn sounds(&self) -> Vec<Playable> {
+    pub(crate) fn sounds(&self) -> Vec<Playable> {
         if !self.is_note() {
             if matches!(self.sound, Playable::Rest(_) | Playable::Phrase { .. }) {
                 return vec![self.sound.with_length(Some(self.place))];
@@ -142,7 +142,7 @@ pub fn parts_of(sounds: &[Playable]) -> Vec<ClipEvent> {
 }
 
 /// A note or chord heard for a time, every note of a chord that long.
-pub fn lasting(sound: &Playable, heard: Rational) -> Playable {
+pub(crate) fn lasting(sound: &Playable, heard: Rational) -> Playable {
     match sound {
         Playable::Chord { notes, .. } => Playable::chord(
             notes.iter().map(|note| NoteSound { length: Some(heard), ..*note }).collect(),
@@ -152,7 +152,7 @@ pub fn lasting(sound: &Playable, heard: Rational) -> Playable {
 }
 
 /// A note louder or softer by steps of velocity, within what MIDI allows; a note with no loudness yet as it is.
-pub fn louder(note: &NoteSound, steps: i64) -> NoteSound {
+pub(crate) fn louder(note: &NoteSound, steps: i64) -> NoteSound {
     match note.velocity {
         None => *note,
         Some(velocity) => NoteSound {

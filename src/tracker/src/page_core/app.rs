@@ -16,63 +16,63 @@ use crate::playback::realtime::transport::Transport;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
-pub const SMALL_WIDTH: usize = 80;
-pub const SMALL_HEIGHT: usize = 24;
+pub(crate) const SMALL_WIDTH: usize = 80;
+pub(crate) const SMALL_HEIGHT: usize = 24;
 
 #[derive(Default)]
-pub struct StatusMessage {
+pub(crate) struct StatusMessage {
     text: String,
     is_refusal: bool,
 }
 
 impl StatusMessage {
-    pub fn say(&mut self, text: &str) {
+    pub(crate) fn say(&mut self, text: &str) {
         self.text = text.to_string();
         self.is_refusal = false;
     }
 
-    pub fn refuse(&mut self, text: &str) {
+    pub(crate) fn refuse(&mut self, text: &str) {
         self.text = text.to_string();
         self.is_refusal = true;
     }
 
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.text.clear();
         self.is_refusal = false;
     }
 
-    pub fn text(&self) -> &str {
+    pub(crate) fn text(&self) -> &str {
         &self.text
     }
 
-    pub fn is_refusal(&self) -> bool {
+    pub(crate) fn is_refusal(&self) -> bool {
         self.is_refusal
     }
 }
 
-pub const OPEN_AT_START: [&str; 2] = [pages::BASICS, generators::TIMING];
+pub(crate) const OPEN_AT_START: [&str; 2] = [pages::BASICS, generators::TIMING];
 
-pub struct RememberedView {
-    pub recording: bool,
+pub(crate) struct RememberedView {
+    pub(crate) recording: bool,
     /// A take's visualizer fills the whole window, so Arrange's clip area keeps its clips (take_screen).
-    pub visualizer_fills_screen: bool,
-    pub open_field_sections: OpenHeadings,
-    pub chosen_tabs: std::collections::HashMap<String, String>,
-    pub on_roll: bool,
-    pub open_munge_groups: OpenHeadings,
-    pub open_sections: OpenHeadings,
-    pub shows_arrange_details: bool,
-    pub last_set_folder: Option<std::path::PathBuf>,
-    pub last_midi_folder: Option<std::path::PathBuf>,
-    pub confirmed_overwrites: Vec<std::path::PathBuf>,
-    pub track_side: TrackSide,
+    pub(crate) visualizer_fills_screen: bool,
+    pub(crate) open_field_sections: OpenHeadings,
+    pub(crate) chosen_tabs: std::collections::HashMap<String, String>,
+    pub(crate) on_roll: bool,
+    pub(crate) open_munge_groups: OpenHeadings,
+    pub(crate) open_sections: OpenHeadings,
+    pub(crate) shows_arrange_details: bool,
+    pub(crate) last_set_folder: Option<std::path::PathBuf>,
+    pub(crate) last_midi_folder: Option<std::path::PathBuf>,
+    pub(crate) confirmed_overwrites: Vec<std::path::PathBuf>,
+    pub(crate) track_side: TrackSide,
     /// The voice of a kit whose settings its page shows, counted from 0.
-    pub kit_voice: usize,
+    pub(crate) kit_voice: usize,
 }
 
 /// The side of a track's page that was open last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TrackSide {
+pub(crate) enum TrackSide {
     #[default]
     Track,
     Instrument,
@@ -98,7 +98,7 @@ impl Default for RememberedView {
     }
 }
 
-pub enum PageRequest {
+pub(crate) enum PageRequest {
     Open(Layer),
     Back,
     Renamed(Renames),
@@ -109,23 +109,23 @@ pub enum PageRequest {
 }
 
 pub struct App {
-    pub document: Document,
-    pub status: StatusMessage,
-    pub session: RememberedView,
+    pub(crate) document: Document,
+    pub(crate) status: StatusMessage,
+    pub(crate) session: RememberedView,
     pub fluidsynth_installed: bool,
     pub screen: Size,
-    pub is_key_held: bool,
+    pub(crate) is_key_held: bool,
     requests: Vec<PageRequest>,
     pub quitting: bool,
-    pub transport: Transport,
-    pub preview: PatternPreview,
+    pub(crate) transport: Transport,
+    pub(crate) preview: PatternPreview,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
 }
 
 impl App {
-    pub fn new(document: Document) -> App {
+    pub(crate) fn new(document: Document) -> App {
         App {
             document,
             status: StatusMessage::default(),
@@ -143,14 +143,14 @@ impl App {
 
     /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the
     /// set cannot be saved, opened over or exported until the draft is closed. Nothing of either set plays on.
-    pub fn open_draft(&mut self, draft: Document) {
+    pub(crate) fn open_draft(&mut self, draft: Document) {
         self.preview.stop();
         self.transport.stop_all();
         self.behind_draft = Some(std::mem::replace(&mut self.document, draft));
     }
 
     /// Put the set being edited back, and hand back the draft that was held over it; None where none was.
-    pub fn close_draft(&mut self) -> Option<Document> {
+    pub(crate) fn close_draft(&mut self) -> Option<Document> {
         let behind = self.behind_draft.take()?;
         self.preview.stop();
         self.transport.stop_all();
@@ -158,57 +158,57 @@ impl App {
     }
 
     /// Whether a draft is held over the set being edited.
-    pub fn is_drafting(&self) -> bool {
+    pub(crate) fn is_drafting(&self) -> bool {
         self.behind_draft.is_some()
     }
 
-    pub fn show_page(&mut self, page: Box<dyn Page>) {
+    pub(crate) fn show_page(&mut self, page: Box<dyn Page>) {
         self.requests.push(PageRequest::Open(Layer::Page(page)));
     }
 
-    pub fn show_dialog(&mut self, dialog: Box<dyn Dialog>) {
+    pub(crate) fn show_dialog(&mut self, dialog: Box<dyn Dialog>) {
         self.requests.push(PageRequest::Open(Layer::Dialog(dialog)));
     }
 
-    pub fn open_set(&mut self) {
+    pub(crate) fn open_set(&mut self) {
         self.requests.push(PageRequest::OpenSet);
     }
 
-    pub fn new_set(&mut self) {
+    pub(crate) fn new_set(&mut self) {
         self.requests.push(PageRequest::NewSet);
     }
 
-    pub fn go_back(&mut self) {
+    pub(crate) fn go_back(&mut self) {
         self.requests.push(PageRequest::Back);
     }
 
-    pub fn replace_page(&mut self, page: Box<dyn Page>) {
+    pub(crate) fn replace_page(&mut self, page: Box<dyn Page>) {
         self.go_back();
         self.show_page(page);
     }
 
-    pub fn cursor_to(&mut self, row: &str) {
+    pub(crate) fn cursor_to(&mut self, row: &str) {
         self.requests.push(PageRequest::CursorTo(row.to_string()));
     }
 
-    pub fn renamed(&mut self, section: &str, old: &str, new: &str) {
+    pub(crate) fn renamed(&mut self, section: &str, old: &str, new: &str) {
         self.requests.push(PageRequest::Renamed(Renames::one(section, old, new)));
     }
 
-    pub fn answer(&mut self, answer: DialogAnswer) {
+    pub(crate) fn answer(&mut self, answer: DialogAnswer) {
         self.requests.push(PageRequest::Answer(answer));
     }
 
-    pub fn say(&mut self, text: &str) {
+    pub(crate) fn say(&mut self, text: &str) {
         self.status.say(text);
     }
 
-    pub fn refuse(&mut self, text: &str) {
+    pub(crate) fn refuse(&mut self, text: &str) {
         self.status.refuse(text);
     }
 
     /// A value the program took, or None where it was refused, the refusal said on the status line.
-    pub fn taken<V>(&mut self, value: Result<V, Refusal>) -> Option<V> {
+    pub(crate) fn taken<V>(&mut self, value: Result<V, Refusal>) -> Option<V> {
         value.map_err(|refusal| self.refuse(&refusal.into_message())).ok()
     }
 

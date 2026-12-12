@@ -9,7 +9,7 @@
 
 pub mod json;
 pub mod loading;
-pub mod written;
+pub(crate) mod written;
 
 /// Why a file is not YAML, with where.
 #[derive(Clone, Debug, PartialEq, Eq)]

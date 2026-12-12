@@ -16,12 +16,12 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::Document;
 
-pub fn is_factory_groove(name: &str) -> bool {
+pub(crate) fn is_factory_groove(name: &str) -> bool {
     FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
 }
 
 impl Document {
-    pub fn names_of(&self, section: &str) -> Vec<String> {
+    pub(crate) fn names_of(&self, section: &str) -> Vec<String> {
         if section == SetSectionWords::TRACKS {
             return self.song().track_names().into_iter().map(str::to_string).collect();
         }
@@ -37,7 +37,7 @@ impl Document {
     }
 
     /// Generators and chains share their names.
-    pub fn names_taken(&self, section: &str) -> Vec<String> {
+    pub(crate) fn names_taken(&self, section: &str) -> Vec<String> {
         if !is_generator_section(section) {
             return self.names_of(section);
         }
@@ -48,11 +48,16 @@ impl Document {
         names
     }
 
-    pub fn new_name(&self, section: &str, word: &str) -> String {
+    pub(crate) fn new_name(&self, section: &str, word: &str) -> String {
         new_name(word, &self.names_taken(section))
     }
 
-    pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
+    pub(crate) fn rename_named(
+        &mut self,
+        section: &str,
+        old: &str,
+        new: &str,
+    ) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == SetSectionWords::TRACKS {
             self.change_set(|setlist| setlist.rename_track(&song, old, new));
@@ -114,7 +119,7 @@ impl Document {
         Ok(())
     }
 
-    pub fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
+    pub(crate) fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
         if section != SetSectionWords::TRACKS {
             let request = ListActionRequest::Move { place: index, offset };
             return self.perform(section, request) == Ok(true);
@@ -125,7 +130,7 @@ impl Document {
         })
     }
 
-    pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
+    pub(crate) fn sort_named(&mut self, section: &str) -> Result<(), String> {
         if section != SetSectionWords::TRACKS {
             return self.perform(section, ListActionRequest::Sort).map(|_| ());
         }
@@ -140,7 +145,7 @@ impl Document {
 
     /// What a list of a section offers to do to an item: a copy of anything the section shows, such as a factory
     /// groove, and the rest only to an item the set holds.
-    pub fn actions_on(&self, section: &str, name: &str) -> Vec<ListActionKind> {
+    pub(crate) fn actions_on(&self, section: &str, name: &str) -> Vec<ListActionKind> {
         let is_held = self.setlist().item(section, name).is_some();
         let is_shown = is_held || self.names_of(section).iter().any(|each| each == name);
         let offered = |kind: &ListActionKind| match kind {

@@ -13,7 +13,7 @@ use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
 use crate::widgets::panels::pick_many::MultiPickerList;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Question {
+pub(crate) enum Question {
     /// The dialog opens on the index `opens_on`. The picks at the indexes `unavailable` are dim.
     Choice {
         title: String,
@@ -51,7 +51,7 @@ pub enum Question {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum KeyOutcome {
+pub(crate) enum KeyOutcome {
     Edit(Edit),
     OpenDialog(Question),
     Rename,

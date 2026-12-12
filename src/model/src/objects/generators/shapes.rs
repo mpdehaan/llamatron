@@ -51,7 +51,7 @@ pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
 
 /// The entries of the shape of a place among the shapes, in the file's order: its start and end showing none while left
 /// out, and its length chosen among the plain lengths and the one it holds.
-pub fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
+pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
     let shape = SHAPE_SETTINGS[SHAPE];
     let none: LeftOutText<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN.to_string());
     vec![
@@ -67,7 +67,7 @@ pub fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetti
 
 /// A Shapes generator's settings in its file's order, each shape's parts and then the Swell's accent; its page showing
 /// each shape under its heading, the accent after the Swell's parts, and its Restart after them all.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let shown = [
         (Shape::Density, shape_entries::<_, _, { Shape::Density as usize }>(), None),
         (Shape::Swell, shape_entries::<_, _, { Shape::Swell as usize }>(), Some(SWELL_ACCENT.id())),

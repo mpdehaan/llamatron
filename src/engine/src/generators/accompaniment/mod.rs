@@ -5,8 +5,8 @@
 //! plays them, fretted and struck, in strum mode strummed as written, and in keys/band mode as one of the figures
 //! keyboard players and bands build from a chord.
 
-pub mod guitar;
-pub mod keys_band;
+pub(crate) mod guitar;
+pub(crate) mod keys_band;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE};
@@ -14,7 +14,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 
 /// How an Accompaniment plays a clip, from its Mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Technique {
+pub(crate) enum Technique {
     /// Fretted and struck as a guitar plays, in guitar mode.
     Guitar,
     /// The clip's chords left as written and strummed at the very end, in strum mode.
@@ -25,7 +25,7 @@ pub enum Technique {
 
 impl Technique {
     /// How an Accompaniment's Mode says it plays; guitar mode, fretted and struck, where it says nothing.
-    pub fn of(settings: &GeneratorSettings) -> Technique {
+    pub(crate) fn of(settings: &GeneratorSettings) -> Technique {
         match settings.get(&MODE) {
             AccompanimentMode::KeysBand => Technique::KeysBand,
             AccompanimentMode::Strum => Technique::Strum,

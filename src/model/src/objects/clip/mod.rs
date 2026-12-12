@@ -14,7 +14,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
-use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -69,7 +68,7 @@ impl ClipSlot {
     /// A clip read from its data in the set its names are looked up in, on its track: every setting taken by its
     /// declaration, a name the set lacks left out, a grab of its own track left out, and a morph that cannot play left
     /// out; refused where it plays no pattern.
-    pub fn from_data(
+    pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
         track: &str,
@@ -109,11 +108,6 @@ impl ClipSlot {
             })
             .collect();
         Data::map_of(pairs)
-    }
-
-    /// The row of one of the clip's settings, as its page draws it.
-    pub fn row<'a>(id: SettingId) -> Option<SettingRow<ClipSlot, ClipContext<'a>>> {
-        layout().row(id)
     }
 
     /// Every one of the clip's rows, in the file's order.
@@ -221,7 +215,7 @@ impl ClipSlot {
     }
 
     /// A morph's style, its default left out; refused where it would leave a style without a target.
-    pub fn set_morph_style(&mut self, style: Option<&'static str>) -> Result<(), Refusal> {
+    pub(crate) fn set_morph_style(&mut self, style: Option<&'static str>) -> Result<(), Refusal> {
         self.change_morph(|clip| clip.set(&MORPH_STYLE, style))
     }
 

@@ -57,7 +57,7 @@ const COLUMNS: [TableColumn<'static>; 5] = [
     },
 ];
 
-pub fn numbers_text(numbers: &[Option<i64>]) -> String {
+pub(crate) fn numbers_text(numbers: &[Option<i64>]) -> String {
     numbers
         .iter()
         .map(|number| {
@@ -67,7 +67,7 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
         .join(marks::MSG_NUMBER_ROW_GAP)
 }
 
-pub struct GroovesPage;
+pub(crate) struct GroovesPage;
 
 impl HasKeyClass for GroovesPage {
     fn name(&self) -> &'static str {

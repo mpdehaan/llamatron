@@ -119,13 +119,6 @@ impl Data {
         }
     }
 
-    /// A setting's names stored as a list, or nothing when there are none.
-    pub fn listed(names: Option<Vec<String>>) -> Option<Data> {
-        names
-            .filter(|names| !names.is_empty())
-            .map(|names| Data::List(names.into_iter().map(Data::Text).collect()))
-    }
-
     /// A mapping of text keys to values, in the order given.
     pub fn map_of(pairs: Vec<(&str, Data)>) -> Data {
         Data::Map(pairs.into_iter().map(|(key, value)| (Data::text(key), value)).collect())

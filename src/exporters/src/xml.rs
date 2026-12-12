@@ -42,14 +42,14 @@ const EMPTY_ELEMENT_END: &str = "/>";
 #[derive(Clone, Debug, PartialEq)]
 pub struct Element {
     pub tag: String,
-    pub attributes: Vec<(String, String)>,
+    pub(crate) attributes: Vec<(String, String)>,
     pub text: Option<String>,
-    pub tail: Option<String>,
-    pub children: Vec<Element>,
+    pub(crate) tail: Option<String>,
+    pub(crate) children: Vec<Element>,
 }
 
 impl Element {
-    pub fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
+    pub(crate) fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
         Element {
             tag: tag.to_string(),
             attributes: attributes
@@ -67,7 +67,7 @@ impl Element {
     }
 
     /// Set an attribute, in its place where the element has it, else after the others.
-    pub fn set(&mut self, name: &str, value: &str) {
+    pub(crate) fn set(&mut self, name: &str, value: &str) {
         match self.attributes.iter_mut().find(|(found, _)| found == name) {
             Some(attribute) => attribute.1 = value.to_string(),
             None => self.attributes.push((name.to_string(), value.to_string())),
@@ -75,7 +75,7 @@ impl Element {
     }
 
     /// The first element down a path of tags from this one, such as `DeviceChain/Mixer/Tempo`.
-    pub fn find(&self, path: &str) -> Option<&Element> {
+    pub(crate) fn find(&self, path: &str) -> Option<&Element> {
         let mut here = self;
         for tag in path.split('/') {
             here = here.children.iter().find(|child| child.tag == tag)?;
@@ -83,7 +83,7 @@ impl Element {
         Some(here)
     }
 
-    pub fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
+    pub(crate) fn find_mut(&mut self, path: &str) -> Option<&mut Element> {
         let mut here = self;
         for tag in path.split('/') {
             here = here.children.iter_mut().find(|child| child.tag == tag)?;
@@ -92,7 +92,7 @@ impl Element {
     }
 
     /// A new child at the end, with no text, which is returned.
-    pub fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
+    pub(crate) fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
         let place = self.children.len();
         self.children.push(Element::new(tag, attributes));
         &mut self.children[place]
@@ -107,7 +107,7 @@ impl Element {
     }
 
     /// Call a function on this element and every one inside it, in document order.
-    pub fn each_mut(&mut self, change: &mut dyn FnMut(&mut Element)) {
+    pub(crate) fn each_mut(&mut self, change: &mut dyn FnMut(&mut Element)) {
         change(self);
         for child in &mut self.children {
             child.each_mut(change);
@@ -115,7 +115,7 @@ impl Element {
     }
 
     /// The element as ElementTree writes it, with its tail.
-    pub fn write(&self, out: &mut String) {
+    pub(crate) fn write(&self, out: &mut String) {
         out.push(TAG_OPENING);
         out.push_str(&self.tag);
         for (name, value) in &self.attributes {
@@ -353,7 +353,7 @@ impl Reader {
 }
 
 /// An element's text, or a tail, as ElementTree holds it: None where it is empty.
-pub fn tidied(element: &mut Element) {
+pub(crate) fn tidied(element: &mut Element) {
     element.each_mut(&mut |element| {
         if element.text.as_deref() == Some("") {
             element.text = None;

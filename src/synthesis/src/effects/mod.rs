@@ -7,23 +7,23 @@
 //! Each effect is a module of its own, such as Bitcrush (`bitcrush`), Drive (`drive`), the equalizers (`cut_filter`,
 //! `program_eq`, `shelf_eq` and `tilt_eq`) and MultiTap (`multitap`).
 
-pub mod bitcrush;
+pub(crate) mod bitcrush;
 pub mod chain;
-pub mod cut_filter;
-pub mod drive;
-pub mod frequency_steps;
+pub(crate) mod cut_filter;
+pub(crate) mod drive;
+pub(crate) mod frequency_steps;
 pub mod knobs;
 pub mod multitap;
 pub mod program_eq;
 pub mod reverb1;
-pub mod reverb2;
+pub(crate) mod reverb2;
 pub mod rotary;
-pub mod shelf_eq;
-pub mod sides;
-pub mod tape;
+pub(crate) mod shelf_eq;
+pub(crate) mod sides;
+pub(crate) mod tape;
 pub mod text;
 pub mod tilt_eq;
-pub mod wow_flutter;
+pub(crate) mod wow_flutter;
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -51,7 +51,7 @@ use crate::values::{is_on, number, word};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
-pub enum CompiledEffect {
+pub(crate) enum CompiledEffect {
     Bitcrush(Box<Bitcrush>),
     CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
@@ -66,7 +66,7 @@ pub enum CompiledEffect {
     WowFlutter(Box<WowFlutter>),
 }
 
-pub struct Effect {
+pub(crate) struct Effect {
     kind: CompiledEffect,
     mix: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
@@ -74,7 +74,7 @@ pub struct Effect {
 }
 
 /// An instrument's effects in order, from their specs.
-pub fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
+pub(crate) fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
     for spec in specs {
         // An empty block, or a name no registry holds, adds no effect.
@@ -107,7 +107,7 @@ pub fn playing_blocks(blocks: &[Data], most: usize) -> Data {
 }
 
 /// An effect block's name when it holds none.
-pub const EMPTY: &str = spec::NONE;
+pub(crate) const EMPTY: &str = spec::NONE;
 
 /// One effect as the program knows it, declared once in its own folder: its name, its name shown, what it offers the
 /// Mod Matrix, its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
@@ -115,11 +115,11 @@ pub const EMPTY: &str = spec::NONE;
 /// block's data holds, as the block plays it at a sample rate.
 pub struct EffectEntry {
     pub name: &'static str,
-    pub shown_name: &'static str,
-    pub offers: MatrixOffers,
-    pub mix: Option<&'static SettingDeclaration<WholeKind>>,
-    pub editor: SavedObjectAccess,
-    pub compiled: fn(&Data, f64) -> CompiledEffect,
+    pub(crate) shown_name: &'static str,
+    pub(crate) offers: MatrixOffers,
+    pub(crate) mix: Option<&'static SettingDeclaration<WholeKind>>,
+    pub(crate) editor: SavedObjectAccess,
+    pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
     /// Its settings' words in the file.
     pub names: fn() -> Vec<&'static str>,
 }
@@ -193,7 +193,7 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 pub const EFFECT_BLOCKS: i64 = 2;
 
 /// The Mod Matrix names that a block's effect gives, from their endings and the block's number.
-pub fn in_block(endings: &[&str], number: usize) -> Vec<String> {
+pub(crate) fn in_block(endings: &[&str], number: usize) -> Vec<String> {
     endings.iter().map(|ending| format!("{}{number}{ending}", spec::FX)).collect()
 }
 
@@ -213,7 +213,7 @@ const MONO_PIECE: usize = 64;
 
 impl Effect {
     /// How many samples the effect keeps sounding after its input falls silent.
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         match &self.kind {
             CompiledEffect::MultiTap(delay) => delay.tail_samples(),
             CompiledEffect::Reverb1(reverb) => reverb.tail_samples(),
@@ -225,7 +225,7 @@ impl Effect {
     }
 
     /// Shape a chunk of the instrument's mix in place.
-    pub fn apply(&mut self, buffer: &mut [f32]) {
+    pub(crate) fn apply(&mut self, buffer: &mut [f32]) {
         let mix = self.mix;
         match &mut self.kind {
             CompiledEffect::Bitcrush(crusher) => {
@@ -285,7 +285,7 @@ impl Effect {
     }
 
     /// Whether its left and right differ.
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         match &self.kind {
             CompiledEffect::Reverb1(_) | CompiledEffect::Reverb2(_) | CompiledEffect::Rotary(_) => {
                 true
@@ -297,7 +297,7 @@ impl Effect {
     }
 
     /// Shape both sides in place, for an effect that is stereo.
-    pub fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn apply_stereo(&mut self, left: &mut [f32], right: &mut [f32]) {
         let mix = self.mix;
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
             let mut dry = StereoPair { left: *left as f64, right: *right as f64 };
@@ -319,7 +319,7 @@ impl Effect {
     }
 
     /// Move the knobs it offers the Mod Matrix, by what its block's knobs are moved by.
-    pub fn move_knobs(&mut self, moves: &KnobModulation) {
+    pub(crate) fn move_knobs(&mut self, moves: &KnobModulation) {
         let Some(moved) = moves.get(self.block) else {
             return;
         };
@@ -334,7 +334,7 @@ impl Effect {
 
     /// Go on from another effect's motion and settings, if both are of a kind that glides from one to the next; the other
     /// is thrown away after, so a kind may take its sound over whole.
-    pub fn carry(&mut self, from: &mut Effect) {
+    pub(crate) fn carry(&mut self, from: &mut Effect) {
         match (&mut self.kind, &mut from.kind) {
             (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
             (CompiledEffect::ProgramEq(eq), CompiledEffect::ProgramEq(old)) => eq.carry(old),
@@ -349,7 +349,7 @@ impl Effect {
 
     /// Play one side of a stereo sound, as an effect that is not stereo itself does once the sound has become stereo:
     /// an analog effect's parts and noises become that side's own.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         match &mut self.kind {
             CompiledEffect::Bitcrush(crusher) => crusher.place_on(side),
             CompiledEffect::MultiTap(delay) => delay.place_on(side),
@@ -361,7 +361,7 @@ impl Effect {
     }
 
     /// Seed what wanders in it by its instrument's number.
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         match &mut self.kind {
             CompiledEffect::WowFlutter(tape) => tape.seed(number),
             CompiledEffect::Tape(tape) => tape.seed(number),
@@ -371,7 +371,7 @@ impl Effect {
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         match &mut self.kind {
             CompiledEffect::Bitcrush(crusher) => crusher.reset(),
             CompiledEffect::CutFilter(filter) => filter.reset(),
@@ -389,7 +389,7 @@ impl Effect {
     }
 
     /// The song's tempo now, in quarter notes a minute, which a synced delay's taps follow.
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         if let CompiledEffect::MultiTap(delay) = &mut self.kind {
             delay.set_tempo(tempo);
         }

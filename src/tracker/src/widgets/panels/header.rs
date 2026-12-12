@@ -21,17 +21,17 @@ const HEADER_LINES: usize = 3;
 const MIN_HEIGHT_FOR_GAP: usize = 30;
 const HEADER_GAP: &str = "  ";
 
-pub struct Stripe<'a> {
-    pub theme: Color,
-    pub caption: &'a str,
+pub(crate) struct Stripe<'a> {
+    pub(crate) theme: Color,
+    pub(crate) caption: &'a str,
 }
 
-pub struct Header<'a> {
-    pub set: &'a str,
-    pub song: &'a str,
-    pub save_mark: &'a str,
-    pub length: &'a str,
-    pub stripe: Option<Stripe<'a>>,
+pub(crate) struct Header<'a> {
+    pub(crate) set: &'a str,
+    pub(crate) song: &'a str,
+    pub(crate) save_mark: &'a str,
+    pub(crate) length: &'a str,
+    pub(crate) stripe: Option<Stripe<'a>>,
 }
 
 /// One line of the header: what stands at its left, the name in its middle, and the mark at its right.
@@ -70,11 +70,11 @@ fn write_text(characters: &mut [char], start: usize, text: &str) {
 }
 
 impl Header<'_> {
-    pub fn height(themed: bool, screen_height: usize) -> usize {
+    pub(crate) fn height(themed: bool, screen_height: usize) -> usize {
         HEADER_LINES + usize::from(themed && screen_height >= MIN_HEIGHT_FOR_GAP)
     }
 
-    pub fn lines(&self, size: Size) -> Vec<Text> {
+    pub(crate) fn lines(&self, size: Size) -> Vec<Text> {
         let width = size.width;
         // The set and the song start in one column, the two of them centered as a block.
         let names_width = cell_width(self.set).max(cell_width(self.song));

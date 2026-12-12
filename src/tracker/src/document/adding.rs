@@ -37,7 +37,7 @@ fn new_generator(section: &str) -> Option<GeneratorSettings> {
 
 impl Document {
     /// Adds a new chain, or a new generator of a section's kind at its defaults, a new Arp playing up.
-    pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
+    pub(crate) fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let item = if section == SetSectionWords::CHAINS {
             Item::Chain(Chain::default())
         } else {
@@ -52,13 +52,17 @@ impl Document {
 
     /// Adds an item to a section of the set, as one step of its history; refused where an item of the section has
     /// the name.
-    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
+    pub(crate) fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
         self.add_items(section, vec![(name.to_string(), item)])
     }
 
     /// Adds items to a section of the set, all as one step of its history; refused, adding none, where an item of
     /// the section has one of the names.
-    pub fn add_items(&mut self, section: &str, items: Vec<(String, Item)>) -> Result<(), String> {
+    pub(crate) fn add_items(
+        &mut self,
+        section: &str,
+        items: Vec<(String, Item)>,
+    ) -> Result<(), String> {
         let mut changed = self.setlist().clone();
         for (name, item) in items {
             changed.add_item(section, &name, item).map_err(Refusal::into_message)?;
@@ -69,7 +73,7 @@ impl Document {
 
     /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
     /// scene, and turns to it.
-    pub fn add_song(&mut self, name: &str) -> Result<(), String> {
+    pub(crate) fn add_song(&mut self, name: &str) -> Result<(), String> {
         let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
@@ -83,14 +87,14 @@ impl Document {
         Ok(())
     }
 
-    pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
+    pub(crate) fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
         let setlist = add_imported(self.setlist(), imported)?;
         self.change_set(|held| *held = setlist);
         self.select_song(&imported.name);
         Ok(())
     }
 
-    pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
+    pub(crate) fn add_scale(&mut self, name: &str) -> Result<(), String> {
         let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
             .map_err(|problem| problem.refusal.into_message())?;
         self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))

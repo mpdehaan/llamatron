@@ -63,7 +63,7 @@ const TRIAL_VELOCITY: i128 = 100;
 /// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, or a sound being
 /// tried, by what its picker tells it by.
 #[derive(Clone, Debug, PartialEq)]
-pub enum PreviewSource {
+pub(crate) enum PreviewSource {
     Pattern(PatternToHear),
     Instrument(String),
     Sound(usize),
@@ -73,9 +73,9 @@ pub enum PreviewSource {
 
 /// A pattern to listen to, and the track of the clip that its editor was opened from, if it was.
 #[derive(Clone, Debug, PartialEq)]
-pub struct PatternToHear {
-    pub pattern: String,
-    pub opened_track: Option<String>,
+pub(crate) struct PatternToHear {
+    pub(crate) pattern: String,
+    pub(crate) opened_track: Option<String>,
 }
 
 impl PatternToHear {
@@ -86,11 +86,11 @@ impl PatternToHear {
 
 /// A sound tried in a picker: the MIDI notes played, the size of the step each takes, the General MIDI sound, or none
 /// for the drum kit, and whatever the picker tells one trial from another by, which playing_sound answers.
-pub struct SoundTrial<'a> {
-    pub numbers: &'a [i64],
-    pub step_size: &'a str,
-    pub sound: Option<i64>,
-    pub key: usize,
+pub(crate) struct SoundTrial<'a> {
+    pub(crate) numbers: &'a [i64],
+    pub(crate) step_size: &'a str,
+    pub(crate) sound: Option<i64>,
+    pub(crate) key: usize,
 }
 
 /// A copy of the set whose current song plays one clip, made for a Listen: the copy, its track's name and its scale.
@@ -102,7 +102,7 @@ struct OneClip {
 
 /// Plays one pattern again and again beside whatever the song's transport plays.
 #[derive(Default)]
-pub struct PatternPreview {
+pub(crate) struct PatternPreview {
     transport: Transport,
     playing: Option<PreviewSource>,
     scale: Option<String>,
@@ -113,7 +113,7 @@ pub struct PatternPreview {
 impl PatternPreview {
     /// Why a pattern cannot be listened to, for the status line, or None when it can: the instrument found for it cannot
     /// sound.
-    pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<String> {
+    pub(crate) fn refusal(document: &Document, listened: &PatternToHear) -> Option<String> {
         match listened.instrument(document) {
             ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
             ListenInstrument::New(_) => None,
@@ -121,12 +121,12 @@ impl PatternPreview {
     }
 
     /// What plays now, or None.
-    pub fn playing(&self) -> Option<&PreviewSource> {
+    pub(crate) fn playing(&self) -> Option<&PreviewSource> {
         self.playing.as_ref().filter(|_| self.transport.is_playing())
     }
 
     /// The pattern playing now, or None.
-    pub fn playing_pattern(&self) -> Option<&str> {
+    pub(crate) fn playing_pattern(&self) -> Option<&str> {
         match self.playing() {
             Some(PreviewSource::Pattern(listened)) => Some(&listened.pattern),
             _ => None,
@@ -134,12 +134,12 @@ impl PatternPreview {
     }
 
     /// The scale the pattern plays in, or None, as a drum pattern has.
-    pub fn scale(&self) -> Option<&str> {
+    pub(crate) fn scale(&self) -> Option<&str> {
         self.scale.as_deref()
     }
 
     /// Play a pattern at once, again and again, in place of whatever the preview played.
-    pub fn play_pattern(
+    pub(crate) fn play_pattern(
         &mut self,
         document: &Document,
         listened: &PatternToHear,
@@ -163,7 +163,7 @@ impl PatternPreview {
 
     /// Play one hit of a kit pattern's sound, by its number and at a velocity, through the instrument the pattern is
     /// listened to on.
-    pub fn play_voice(
+    pub(crate) fn play_voice(
         &mut self,
         document: &Document,
         listened: &PatternToHear,
@@ -189,7 +189,7 @@ impl PatternPreview {
 
     /// Play clips of a scene of a copy of a set through its tracks' own instruments, again and again with forever, in
     /// place of whatever the preview played; what is heard is told by its name.
-    pub fn play_copy(
+    pub(crate) fn play_copy(
         &mut self,
         copy: &Document,
         launch: ClipLaunch,
@@ -205,7 +205,7 @@ impl PatternPreview {
     }
 
     /// What a copy of a set plays now, by its name, or None.
-    pub fn playing_copy(&self) -> Option<&str> {
+    pub(crate) fn playing_copy(&self) -> Option<&str> {
         match self.playing() {
             Some(PreviewSource::Copy(heard)) => Some(heard),
             _ => None,
@@ -214,7 +214,7 @@ impl PatternPreview {
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
     /// or not connected, or FluidSynth is not installed for it.
-    pub fn instrument_refusal(document: &Document, name: &str) -> Option<String> {
+    pub(crate) fn instrument_refusal(document: &Document, name: &str) -> Option<String> {
         let held = instrument(document, name)?;
         if is_built_in(held) {
             return None;
@@ -239,7 +239,11 @@ impl PatternPreview {
 
     /// Play an instrument's preview pattern, or the one it would start with, through the instrument, again and again until
     /// stopped, an edit to the instrument or the pattern heard on the next pass.
-    pub fn play_instrument(&mut self, document: &Document, name: &str) -> Result<(), String> {
+    pub(crate) fn play_instrument(
+        &mut self,
+        document: &Document,
+        name: &str,
+    ) -> Result<(), String> {
         self.stop();
         let OneClip { copy, track, scale } = instrument_copy(document, name)?;
         let route = instrument_route(&copy, name, &track);
@@ -255,7 +259,7 @@ impl PatternPreview {
     }
 
     /// The instrument being listened to while it plays, or None.
-    pub fn playing_instrument(&self) -> Option<&str> {
+    pub(crate) fn playing_instrument(&self) -> Option<&str> {
         match self.playing() {
             Some(PreviewSource::Instrument(name)) => Some(name),
             _ => None,
@@ -263,7 +267,7 @@ impl PatternPreview {
     }
 
     /// Try a sound: play its trial's notes once, a step each, through General MIDI in FluidSynth.
-    pub fn play_sound(
+    pub(crate) fn play_sound(
         &mut self,
         document: &Document,
         trial: &SoundTrial<'_>,
@@ -286,7 +290,7 @@ impl PatternPreview {
     }
 
     /// The key of the sound being tried while its notes play, or None.
-    pub fn playing_sound(&self) -> Option<usize> {
+    pub(crate) fn playing_sound(&self) -> Option<usize> {
         match self.playing() {
             Some(PreviewSource::Sound(key)) => Some(*key),
             _ => None,
@@ -294,14 +298,14 @@ impl PatternPreview {
     }
 
     /// Stop what the preview plays.
-    pub fn stop(&mut self) {
+    pub(crate) fn stop(&mut self) {
         self.transport.stop_all();
         self.playing = None;
     }
 
     /// Hear an edit to the set made while the preview plays, once it has settled, by playing a copy made afresh; and plan
     /// ahead. What the status line says of an edit that cannot be heard, if anything.
-    pub fn tick(&mut self, document: &Document) -> Option<String> {
+    pub(crate) fn tick(&mut self, document: &Document) -> Option<String> {
         let revision = document.revision();
         let mut said = None;
         if self.transport.is_playing() && self.transport.is_edit_stable(revision) {
@@ -375,7 +379,7 @@ impl PatternPreview {
     }
 
     /// The step of a pattern that sounds in the pattern's Listen, for the pattern editor's read head, or None.
-    pub fn playing_step(&self, pattern: &str) -> Option<usize> {
+    pub(crate) fn playing_step(&self, pattern: &str) -> Option<usize> {
         match self.playing()? {
             PreviewSource::Pattern(listened) if listened.pattern == pattern => self
                 .pattern_set
@@ -385,12 +389,12 @@ impl PatternPreview {
         }
     }
 
-    pub fn is_playing(&self) -> bool {
+    pub(crate) fn is_playing(&self) -> bool {
         self.transport.is_playing()
     }
 
     /// Stop and end the preview's sender, as the tracker quits.
-    pub fn close(&mut self) {
+    pub(crate) fn close(&mut self) {
         self.transport.close();
         self.playing = None;
     }

@@ -11,8 +11,8 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::shown;
 
-pub use self::settings::LadderFilter;
-pub use self::sound::*;
+pub(crate) use self::settings::LadderFilter;
+pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
@@ -25,10 +25,10 @@ const STARTING_SLOPE: i64 = 24;
 const STARTING_BASS_COMPENSATION: i64 = 80;
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole.
-pub static SLOPE: SettingDeclaration<ListedNumber> =
+pub(crate) static SLOPE: SettingDeclaration<ListedNumber> =
     declared::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope)
         .defaulting_to(STARTING_SLOPE);
-pub static BASS_COMPENSATION: SettingDeclaration<WholeKind> = declared::percent(
+pub(crate) static BASS_COMPENSATION: SettingDeclaration<WholeKind> = declared::percent(
     spec::BASS_COMPENSATION,
     text::MSG_BASS_COMPENSATION,
     STARTING_BASS_COMPENSATION,

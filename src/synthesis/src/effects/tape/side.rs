@@ -105,9 +105,9 @@ pub(super) struct TapeSide {
 
 /// What came out, and what went in as late as it.
 #[derive(Clone, Copy)]
-pub struct TapeSample {
-    pub wet: f64,
-    pub dry: f64,
+pub(crate) struct TapeSample {
+    pub(crate) wet: f64,
+    pub(crate) dry: f64,
 }
 
 /// The sound with only the oversampling's delay.

@@ -35,12 +35,12 @@ const MINOR_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct MusicalKey {
-    pub root: String,
-    pub kind: String,
-    pub flats: bool,
+    pub(crate) root: String,
+    pub(crate) kind: String,
+    pub(crate) flats: bool,
 }
 
-pub fn pitch_class_of(name: &str) -> i64 {
+pub(crate) fn pitch_class_of(name: &str) -> i64 {
     SHARP_NAMES
         .iter()
         .chain(FLAT_NAMES)
@@ -50,7 +50,7 @@ pub fn pitch_class_of(name: &str) -> i64 {
 }
 
 impl MusicalKey {
-    pub fn half_steps(&self) -> &'static [i64] {
+    pub(crate) fn half_steps(&self) -> &'static [i64] {
         if self.kind == file_format::NamedProgressionWords::MINOR {
             &MINOR_STEPS
         } else {
@@ -58,12 +58,12 @@ impl MusicalKey {
         }
     }
 
-    pub fn root_place(&self) -> i64 {
+    pub(crate) fn root_place(&self) -> i64 {
         pitch_class_of(&self.root)
     }
 
     /// The pitch classes of the key's scale.
-    pub fn places(&self) -> Vec<i64> {
+    pub(crate) fn places(&self) -> Vec<i64> {
         let mut places: Vec<i64> = self
             .half_steps()
             .iter()
@@ -75,7 +75,7 @@ impl MusicalKey {
 }
 
 /// The key a key signature names, such as Bb or F#m.
-pub fn key_of_signature(text: &str) -> MusicalKey {
+pub(crate) fn key_of_signature(text: &str) -> MusicalKey {
     let minor = text.ends_with(MINOR_MARK);
     let mut root = if minor { text[..text.len() - 1].to_string() } else { text.to_string() };
     let flats = root.ends_with(characters::FLAT_MARK) || FLAT_KEYS.contains(&text);
@@ -97,7 +97,7 @@ pub fn key_of_signature(text: &str) -> MusicalKey {
 }
 
 /// A span of a note heard, for working out a key.
-pub trait TimedPitch {
+pub(crate) trait TimedPitch {
     fn start(&self) -> Rational;
     fn end(&self) -> Rational;
     fn pitch(&self) -> i64;
@@ -132,7 +132,7 @@ fn correlation(first: &[f64; NOTES_AN_OCTAVE], second: &[f64; NOTES_AN_OCTAVE]) 
 }
 
 /// The key some notes are in, by how long each note of the octave sounds against the profiles.
-pub fn key_of_notes(notes: &[impl TimedPitch]) -> MusicalKey {
+pub(crate) fn key_of_notes(notes: &[impl TimedPitch]) -> MusicalKey {
     let mut weights = [0.0f64; NOTES_AN_OCTAVE];
     for note in notes {
         weights[note.pitch().rem_euclid(HALF_STEPS_PER_OCTAVE) as usize] +=
@@ -165,7 +165,7 @@ pub fn key_of_notes(notes: &[impl TimedPitch]) -> MusicalKey {
 
 /// A note written as a degree of a key, its accidental, and its octave, the octave whose root the degree counts up from;
 /// or None outside the octaves.
-pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static str>, i64)> {
+pub(crate) fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static str>, i64)> {
     let steps = key.half_steps();
     let moved = pitch - key.root_place();
     let (octave, above) =
@@ -188,7 +188,7 @@ pub fn degree_of(pitch: i64, key: &MusicalKey) -> Option<(i64, Option<&'static s
 }
 
 /// A drum's note: its letter, a sharp where it has one, and its octave.
-pub fn drum_note_of(pitch: i64) -> (String, Option<&'static str>, i64) {
+pub(crate) fn drum_note_of(pitch: i64) -> (String, Option<&'static str>, i64) {
     let name = SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize];
     let letter = &name[..1];
     (

@@ -51,26 +51,26 @@ const OCTAVES_TRIED: i64 = 4;
 /// Where a generator carries on from: how far into its run the clip starts, and the state the same track's clip before left
 /// it in, a voicing's last chord.
 #[derive(Clone, Debug, Default)]
-pub struct Continuation {
-    pub offset: Rational,
-    pub state: Option<super::GeneratorState>,
+pub(crate) struct Continuation {
+    pub(crate) offset: Rational,
+    pub(crate) state: Option<super::GeneratorState>,
 }
 
 /// What a Chords generator's settings make at a clip's place: its progression, its voicing and its Auto chord.
-pub struct ChordsPlan<'a> {
+pub(crate) struct ChordsPlan<'a> {
     settings: &'a GeneratorSettings,
 }
 
 impl<'a> ChordsPlan<'a> {
-    pub fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
+    pub(crate) fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
         ChordsPlan { settings }
     }
 
-    pub fn restart(&self) -> Option<GeneratorRestart> {
+    pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
         self.settings.own(&RESTART)
     }
 
-    pub fn chords_from(&self) -> Option<String> {
+    pub(crate) fn chords_from(&self) -> Option<String> {
         self.settings.own(&CHORDS_FROM)
     }
 
@@ -135,7 +135,7 @@ impl<'a> ChordsPlan<'a> {
     }
 
     /// The generator its settings make at a clip's place: what its Mode does to the notes, then its voicing.
-    pub fn make_generator(
+    pub(crate) fn make_generator(
         &self,
         bar: Rational,
         continuation: &Continuation,
@@ -229,20 +229,20 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i6
     places
 }
 
-pub enum ChordsAction {
+pub(crate) enum ChordsAction {
     Progression(Progression),
     Follow(Option<ChordSource>),
     Auto(AutoChord),
 }
 
 /// Runs a Chords generator's parts in order on a clip: what its Mode makes of the notes, then its voicing.
-pub struct ChordsGenerator {
+pub(crate) struct ChordsGenerator {
     moving: Option<ChordsAction>,
     voicing: Option<VoiceLeading>,
 }
 
 impl ChordsGenerator {
-    pub fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
         let mut clip = clip.clone();
         clip.sounds = clip.resolved_sounds()?;
         if let Some(moving) = &self.moving {
@@ -259,7 +259,7 @@ impl ChordsGenerator {
     }
 
     /// The state the next clip carries on from: its voicing's last chord.
-    pub fn end_state(&self) -> Option<Vec<i64>> {
+    pub(crate) fn end_state(&self) -> Option<Vec<i64>> {
         self.voicing.as_ref().and_then(|voicing| voicing.before.clone())
     }
 }
@@ -269,7 +269,7 @@ fn remade(clip: &Clip, sounds: Vec<Playable>) -> Clip {
     Clip { sounds, time_signature: None, looping: true, ..clip.clone() }
 }
 
-pub struct Progression {
+pub(crate) struct Progression {
     chords: Vec<i64>,
     accidentals: Vec<Option<i64>>,
     inversions: Vec<Option<i64>>,
@@ -444,7 +444,7 @@ fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
 
 /// A clip's notes moved to the chord sounding on another track as each starts; before the first chord, or with no track to
 /// follow, nothing moves.
-pub fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip> {
+pub(crate) fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip> {
     let sounds = clip.resolved_sounds()?;
     let (Some(chords), Some(scale)) = (chords, clip.scale.as_ref()) else {
         return Ok(remade(clip, sounds));
@@ -541,7 +541,7 @@ fn as_the_chord_has_it(
 }
 
 /// Each chord of a clip voiced as near as it can be to the chord before, within its octaves.
-pub struct VoiceLeading {
+pub(crate) struct VoiceLeading {
     lowest_octave: i64,
     highest_octave: i64,
     root_in_bass: bool,

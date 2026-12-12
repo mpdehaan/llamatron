@@ -26,7 +26,7 @@ const WRAP_MARGIN: usize = 4;
 
 const SAVE: usize = 0;
 
-pub struct NotesPage {
+pub(crate) struct NotesPage {
     draft: Option<Vec<String>>,
     on_buttons: bool,
     button: usize,
@@ -80,7 +80,7 @@ fn slice(line: &str, start: usize, end: usize) -> String {
 }
 
 impl NotesPage {
-    pub fn new(app: &App, editing: bool) -> NotesPage {
+    pub(crate) fn new(app: &App, editing: bool) -> NotesPage {
         let mut page =
             NotesPage { draft: None, on_buttons: false, button: SAVE, row: 0, column: 0, top: 0 };
         if editing && !is_protected(app) {

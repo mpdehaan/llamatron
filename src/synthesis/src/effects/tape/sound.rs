@@ -17,7 +17,7 @@ use crate::effects::sides::Side;
 /// How long the movement's delay is heard after the sound.
 const MOVEMENT_TAIL_SECONDS: f64 = 0.15;
 
-pub struct Tape {
+pub(crate) struct Tape {
     left: TapeSide,
     right: TapeSide,
     transports: Option<Transports>,
@@ -33,14 +33,14 @@ enum TapeSides {
 }
 
 /// What came out on both sides, and what went in as late as it.
-pub struct TapeStereo {
-    pub wet: StereoPair,
-    pub dry: StereoPair,
+pub(crate) struct TapeStereo {
+    pub(crate) wet: StereoPair,
+    pub(crate) dry: StereoPair,
 }
 
 impl Tape {
     /// Tape from its object, at a sample rate.
-    pub fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
+    pub(crate) fn compiled(effect: &TapeEffect, rate: f64) -> Tape {
         let of = |percent: i64| percent as f64 / PERCENT;
         let movement = MotionAmounts {
             wow: of(effect.get(&WOW)).clamp(0.0, 1.0),
@@ -66,16 +66,16 @@ impl Tape {
         }
     }
 
-    pub fn is_stereo(&self) -> bool {
+    pub(crate) fn is_stereo(&self) -> bool {
         self.sides == TapeSides::Two
     }
 
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         (self.tail_seconds * self.rate) as usize
     }
 
     /// Each track's noises are its own; the tape's wow and flutter are the one tape's, which both tracks share.
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.left.seed(number);
         self.right.seed(number);
         if let Some(transports) = self.transports.as_mut() {
@@ -85,13 +85,13 @@ impl Tape {
 
     /// Play one side of a stereo sound, as a tape whose Stereo is off does after a stereo effect: its one track's
     /// parts and noises are that side's.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         if self.sides == TapeSides::One {
             self.left.place_on(side);
         }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.left.reset();
         self.right.reset();
         if let Some(transports) = self.transports.as_mut() {
@@ -101,7 +101,7 @@ impl Tape {
 
     /// One side, as a mono sound plays.
     #[inline]
-    pub fn process(&mut self, input: f64) -> TapeSample {
+    pub(crate) fn process(&mut self, input: f64) -> TapeSample {
         let mut sample = self.left.process(input);
         if let Some(transports) = self.transports.as_mut() {
             sample.wet = transports.process(sample.wet);
@@ -110,7 +110,7 @@ impl Tape {
     }
 
     #[inline]
-    pub fn process_sides(&mut self, input: StereoPair) -> TapeStereo {
+    pub(crate) fn process_sides(&mut self, input: StereoPair) -> TapeStereo {
         let left = self.left.process(input.left);
         let right = self.right.process(input.right);
         let mut wet = StereoPair { left: left.wet, right: right.wet };

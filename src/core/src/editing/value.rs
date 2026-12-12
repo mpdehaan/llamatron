@@ -56,25 +56,11 @@ impl<O: 'static> ValueAccess<O> {
     }
 
     /// The value, a typed text read as `reading` says, such as by its setting's kind.
-    pub fn read_typed_by(
+    pub(crate) fn read_typed_by(
         self,
         reading: impl Fn(&str) -> Result<PlainValue, Refusal> + 'static,
     ) -> ValueAccess<O> {
         ValueAccess { reading: Rc::new(reading), ..self }
-    }
-
-    /// A setting's value with no default and nothing from above: what plays is what the object holds.
-    pub fn held<V: AsPlain + 'static>(
-        own: impl Fn(&O) -> Option<V> + Clone + 'static,
-        set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
-    ) -> ValueAccess<O> {
-        let played = own.clone();
-        ValueAccess {
-            own: Box::new(move |object| own(object).to_plain()),
-            played: Box::new(move |object| played(object).to_plain()),
-            store: Box::new(move |object, plain| stored(object, plain, &set)),
-            reading: reading_as::<V>(),
-        }
     }
 
     /// What the object itself holds; nothing where it holds nothing.

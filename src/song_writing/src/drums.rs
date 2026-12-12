@@ -45,7 +45,7 @@ pub enum DrumTrack {
 }
 
 /// The drum tracks in the order they stand, the kick first, since it holds the kit's sound for the others.
-pub const DRUM_TRACKS: [DrumTrack; 9] = [
+pub(crate) const DRUM_TRACKS: [DrumTrack; 9] = [
     DrumTrack::Kick,
     DrumTrack::Snare,
     DrumTrack::Clap,
@@ -59,7 +59,7 @@ pub const DRUM_TRACKS: [DrumTrack; 9] = [
 
 impl KitPieceKind {
     /// The track the piece plays on.
-    pub fn track(self) -> DrumTrack {
+    pub(crate) fn track(self) -> DrumTrack {
         match self {
             KitPieceKind::Kick => DrumTrack::Kick,
             KitPieceKind::Snare | KitPieceKind::SideStick => DrumTrack::Snare,
@@ -82,11 +82,11 @@ impl KitPieceKind {
 /// and any other pieces.
 pub struct DrumBar {
     pub kick: TouchBar,
-    pub backbeat: KitPieceKind,
+    pub(crate) backbeat: KitPieceKind,
     pub backbeat_beats: TouchBar,
-    pub cymbal: KitPieceKind,
+    pub(crate) cymbal: KitPieceKind,
     pub cymbal_beats: TouchBar,
-    pub others: &'static [(KitPieceKind, TouchBar)],
+    pub(crate) others: &'static [(KitPieceKind, TouchBar)],
 }
 
 impl DrumBar {
@@ -107,17 +107,17 @@ pub struct DrumStyle {
     pub bars: [DrumBar; STATE_COUNT],
     /// The Energy, 1 to 10, at which the drummer enters each state.
     pub enters: [i64; STATE_COUNT],
-    pub feel: DrumFeel,
+    pub(crate) feel: DrumFeel,
     /// Pieces the drummer adds to every second bar of a section, for a figure two bars long.
     pub second_bar: &'static [(KitPieceKind, TouchBar)],
-    pub fills: FillStyle,
+    pub(crate) fills: FillStyle,
 }
 
 /// How a drummer fills, after the drumming styles: down the kit on every step of the grid; funk's one beat of snare
 /// sixteenths at most; the dance floor's kick never stopping; the sixties' tambourine playing on through the fill; or a
 /// ballad's beat of silence taking the place of every other beat's fill.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FillStyle {
+pub(crate) enum FillStyle {
     DownTheKit,
     OneBeatOfSnare,
     KickKeepsGoing,
@@ -157,7 +157,7 @@ impl ClosedSet for DrumFeel {
 
 /// Where a drummer sits against the beat (WIZ-26.20).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DrumFeel {
+pub(crate) enum DrumFeel {
     OnTheBeat,
     /// Behind the beat, the snare and the cymbals furthest, the kick least.
     LaidBack,
@@ -184,7 +184,7 @@ const ON_THE_BEAT: f64 = 0.0;
 impl DrumFeel {
     /// How far a drum track moves against the beat, in milliseconds, late above zero: the snare and the clap as the
     /// snare, the cymbals, the toms and the hand percussion as the cymbals.
-    pub fn offset_of(self, track: DrumTrack) -> f64 {
+    pub(crate) fn offset_of(self, track: DrumTrack) -> f64 {
         let (kick, snare, cymbals) = match self {
             DrumFeel::OnTheBeat => return ON_THE_BEAT,
             DrumFeel::LaidBack => (LAID_BACK_KICK, LAID_BACK_SNARE, LAID_BACK_CYMBALS),
@@ -206,7 +206,7 @@ impl DrumFeel {
 
 impl DrumStyle {
     /// The state the drummer plays at an Energy: the lightest below its entry, since the drums keep time throughout.
-    pub fn state_at(&self, energy: i64) -> Intensity {
+    pub(crate) fn state_at(&self, energy: i64) -> Intensity {
         STATES
             .iter()
             .rev()
@@ -216,7 +216,7 @@ impl DrumStyle {
     }
 
     /// The bar the drummer plays in a state.
-    pub fn bar_in(&self, state: Intensity) -> &DrumBar {
+    pub(crate) fn bar_in(&self, state: Intensity) -> &DrumBar {
         &self.bars[state.index()]
     }
 }

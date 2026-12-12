@@ -23,9 +23,9 @@ use crate::widgets::panels::frame::FrameEdge;
 
 const DEFAULT_STEP_COUNT: usize = 4;
 
-pub struct StepRowEditor {
-    pub generator_ref: GeneratorRef,
-    pub part: TimingPart,
+pub(crate) struct StepRowEditor {
+    pub(crate) generator_ref: GeneratorRef,
+    pub(crate) part: TimingPart,
 }
 
 /// The name a part's row shows by, and the note above it saying what a lit step does.

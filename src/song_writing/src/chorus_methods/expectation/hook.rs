@@ -19,7 +19,10 @@ const HOOK_LEAPS: [i64; 3] = [3, 4, 5];
 const FIRST_DEGREES: [i64; 4] = [1, 3, 5, 6];
 
 /// The hook over a line's chords and rhythm.
-pub fn hook_of(context: &LineWeighingInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn hook_of(
+    context: &LineWeighingInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let long = long_place(context);
     let goal = goal_step(context, long);
     let mut steps = lead_in(context, long, goal, generator);

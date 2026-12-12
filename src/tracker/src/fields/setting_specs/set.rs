@@ -19,7 +19,7 @@ use crate::fields::settings_target::{SetRef, SettingsTarget};
 use crate::pages::set::notes_page::NotesPage;
 use crate::prelude::*;
 
-pub static SETTINGS: &[SettingSpec<SetRef>] = &[
+pub(crate) static SETTINGS: &[SettingSpec<SetRef>] = &[
     SettingSpec { build_with: Some(notes_field), ..SettingSpec::hints(setlist::NOTES.id()) },
     SettingSpec {
         build_with: Some(visualizer_field),

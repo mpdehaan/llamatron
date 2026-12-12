@@ -46,7 +46,7 @@ impl Settings {
 
     /// The store standing on another's values, such as a part's in its engine's part config: a setting it leaves out plays
     /// the value the other holds, and a value equal to that is the one its file leaves out.
-    pub fn over(self, starts: Settings) -> Settings {
+    pub(crate) fn over(self, starts: Settings) -> Settings {
         Settings { starts: starts.values, ..self }
     }
 
@@ -56,7 +56,7 @@ impl Settings {
     }
 
     /// The value the object is set to; None where the setting is left out, or set to what its key does not take.
-    pub fn own<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> Option<K::Value> {
+    pub(crate) fn own<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> Option<K::Value> {
         setting.taken(self.held(setting.name())?).ok()
     }
 
@@ -66,7 +66,7 @@ impl Settings {
     }
 
     /// What plays where the setting is left out: the value the store stands on, else the key's default.
-    pub fn start<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
+    pub(crate) fn start<K: ValueKind>(&self, setting: &SettingDeclaration<K>) -> K::Value {
         let given = self.starts.iter().find(|(name, _)| *name == setting.name());
         let taken = given.and_then(|(_, data)| setting.taken(data).ok());
         taken.unwrap_or_else(|| setting.default_value())
