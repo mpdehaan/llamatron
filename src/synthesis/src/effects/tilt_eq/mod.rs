@@ -20,8 +20,8 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::TiltEqEffect;
 pub(crate) use self::sound::*;
-use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::effects::knobs::Knob;
 use crate::effects::{CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers};
 
@@ -42,8 +42,7 @@ pub(crate) static PIVOT: SettingDeclaration<ListedNumber> =
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: MatrixOffers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
-    knobs: &[],
+    offers: MatrixOffers { sources: &[], destinations: &[Knob::Tilt.offer(), Knob::Pivot.offer()] },
     mix: None,
     editor: SavedObjectAccess::of::<TiltEqEffect>(),
     compiled,

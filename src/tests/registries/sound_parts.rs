@@ -14,15 +14,9 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
 use llamatron_synthesis::drums::machines::MACHINES;
 use llamatron_synthesis::effects;
-use llamatron_synthesis::effects::knobs::KNOB_DESTINATIONS;
-use llamatron_synthesis::synth::matrix::text::{
-    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
-};
 use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
-use llamatron_synthesis::synth::{
-    amp, envelopes, filters, matrix, modulators as lfos, oscillators,
-};
+use llamatron_synthesis::synth::{amp, envelopes, filters, modulators as lfos, oscillators};
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -145,33 +139,6 @@ fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered()
         lfos::text::MSG_SHAPE_NAMES.iter().map(|(word, _)| *word).collect();
     let registered: BTreeSet<&str> = lfos::SHAPES.iter().map(|choice| choice.name).collect();
     assert_eq!(offered, registered);
-}
-
-/// Every Mod Matrix source and destination the matrix's tables name is registered, and every registered one is one the
-/// tables name.
-#[test]
-fn every_matrix_source_and_destination_offered_is_registered_and_every_registered_one_is_offered() {
-    let sources: BTreeSet<&str> = MSG_MATRIX_SOURCE_NAMES
-        .iter()
-        .map(|(word, _)| *word)
-        .filter(|word| *word != spec::NONE)
-        .collect();
-    let registered_sources: BTreeSet<&str> =
-        matrix::SOURCES.iter().map(|choice| choice.name).collect();
-    assert_eq!(sources, registered_sources);
-    let destinations: BTreeSet<&str> = MSG_MATRIX_DESTINATION_NAMES
-        .iter()
-        .map(|(word, _)| *word)
-        .filter(|word| *word != spec::NONE)
-        .collect();
-    let registered_destinations: BTreeSet<&str> = matrix::DESTINATIONS
-        .iter()
-        .map(|choice| choice.name)
-        .chain(matrix::RATE_DESTINATIONS.iter().copied())
-        .chain(matrix::WEIGHT_DESTINATIONS.iter().flatten().copied())
-        .chain(KNOB_DESTINATIONS.iter().flatten().copied())
-        .collect();
-    assert_eq!(destinations, registered_destinations);
 }
 
 /// The words a row of MechaDrum's page offers, with a machine chosen.

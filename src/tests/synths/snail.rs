@@ -13,7 +13,8 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::constants::{file_format, spec};
-use llamatron_tests::sounds::{settings, DRUMS_FROM};
+use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tests::sounds::{destination_word, settings, source_word, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
 
@@ -89,7 +90,7 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
 #[test]
 fn every_source_moves_a_snails_weighting() {
     let (control, full) = (74, 100);
-    let heard = route(spec::LFO1_SLOW_Y, file_format::PartWords::CUTOFF, full);
+    let heard = route(source_word(Source::Snail(0, 1)), file_format::PartWords::CUTOFF, full);
     let unmoved =
         slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
     for source in [
@@ -97,7 +98,8 @@ fn every_source_moves_a_snails_weighting() {
         file_format::SoundPart::ENV1.to_string(),
         format!("cc{control}"),
     ] {
-        let routes = [heard.clone(), route(&source, spec::LFO1_SLOW, full)];
+        let routes =
+            [heard.clone(), route(&source, destination_word(Destination::Weight(0, 0)), full)];
         let moved = slow_path_under_a_note(&snail_instrument(0, &routes), control);
         assert_ne!(unmoved, moved, "{source} moves Slow");
     }
@@ -108,7 +110,8 @@ fn every_source_moves_a_snails_weighting() {
 #[test]
 fn a_snail_moves_its_destinations_and_its_settings_move_it() {
     let (cutoff, full, center, leaning) = ("cutoff", 100, 0, 100);
-    let silent = played(&snail_instrument(center, &[route(spec::LFO1_SLOW_X, cutoff, 0)]));
+    let silent =
+        played(&snail_instrument(center, &[route(source_word(Source::Snail(0, 0)), cutoff, 0)]));
     for circuit in [spec::SLOW, spec::SLOWER, test_names::SLOWEST] {
         for axis in [test_names::X, test_names::Y, test_names::Z] {
             let output = format!("lfo1_{circuit}_{axis}");
@@ -117,7 +120,7 @@ fn a_snail_moves_its_destinations_and_its_settings_move_it() {
         }
     }
     let quickest_seconds = 5;
-    let routed = [route(spec::LFO1_SLOW_Y, cutoff, full)];
+    let routed = [route(source_word(Source::Snail(0, 1)), cutoff, full)];
     assert_ne!(
         slow_path(&snail_instrument(center, &routed)),
         slow_path(&snail_instrument(leaning, &routed)),

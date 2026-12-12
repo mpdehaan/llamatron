@@ -63,6 +63,6 @@ pub(crate) static SWEEP_STEP: SettingDeclaration<WholeKind> = declared::bounded(
 pub(crate) static POCKET: Part = Part {
     name: spec::POCKET,
     shown_name: text::MSG_POCKET_NAME,
-    offers: super::ONE_OSCILLATOR,
+    offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
 };

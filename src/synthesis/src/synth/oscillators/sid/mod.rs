@@ -15,9 +15,11 @@ use llamatron_strings::{marks, synths};
 
 use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub(crate) use self::sound::*;
-use super::{text, SidWave};
+use super::{offers, text, SidWave};
 use crate::constants::spec;
-use crate::{declared, Part};
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
+use crate::{declared, MatrixOffers, Part};
 
 /// The pulse's width it starts on, in percent of a cycle: a square; and the half steps its second oscillator starts
 /// from the first: a fifth.
@@ -50,6 +52,15 @@ pub(crate) static ARPEGGIO: SettingDeclaration<ArpeggioKind> =
 pub(crate) static SID: Part = Part {
     name: spec::SID,
     shown_name: text::MSG_SID_NAME,
-    offers: super::ONE_OSCILLATOR,
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            offers::PULSE_WIDTH,
+            offers::DETUNE,
+            offers::FINE,
+            DestinationOffer::new(spec::INTERVAL, text::MSG_INTERVAL_OFFER, Destination::Interval),
+        ],
+    },
     unhooks: &[],
 };

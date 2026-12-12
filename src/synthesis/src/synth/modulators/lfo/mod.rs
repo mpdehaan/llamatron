@@ -18,6 +18,8 @@ use llamatron_strings::text::fill;
 pub(crate) use self::settings::LfoModulator;
 use super::{constants, text, LfoRestart};
 use crate::constants::spec;
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
 use crate::synth::speeds as speed;
 use crate::{declared, MatrixOffers, Part, Unit};
 
@@ -75,6 +77,13 @@ pub(crate) static LFO: Part = Part {
     name: spec::LFO,
     shown_name: text::MSG_LFO_NAME,
     // The LFO's value to read, and its rate to move.
-    offers: MatrixOffers { sources: &[constants::SLOT_ITSELF], destinations: &[constants::RATE] },
+    offers: MatrixOffers {
+        sources: &[SourceOffer::new(constants::SLOT_ITSELF, text::MSG_SLOT_ITSELF, Source::Lfo(0))],
+        destinations: &[DestinationOffer::new(
+            constants::RATE,
+            text::MSG_RATE_OFFER,
+            Destination::Rate(0),
+        )],
+    },
     unhooks: &[],
 };

@@ -9,12 +9,12 @@ use llamatron_screen_reader::reader::{go_to, Screen};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::effects::tilt_eq;
-use llamatron_synthesis::synth::matrix::offered::destination_names;
+use llamatron_synthesis::synth::matrix::offered::{destination_names, offered, source_names};
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::text::{
-    MSG_CC_SHOWN, MSG_DESTINATION, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE, MSG_VIA,
+    MSG_CC_SHOWN, MSG_DESTINATION, MSG_SOURCE, MSG_VIA,
 };
-use llamatron_synthesis::synth::matrix::{DEFAULT_CONTROL, SOURCE};
+use llamatron_synthesis::synth::matrix::{Destination, Source, DEFAULT_CONTROL, SOURCE};
 
 use super::tests::{built_in_fish, engine_app, fish_key, map, sound_of, tab_named};
 use super::*;
@@ -97,7 +97,7 @@ fn every_matrix_picker_lists_its_choices_by_name() {
     let effect = |kind: &str| map(&[(spec::EFFECT, Data::text(kind))]);
     let blocks = Data::List(vec![effect(spec::ROTARY), effect(tilt_eq::constants::NAME)]);
     let app = app_of(spec::BASIC, &[(LFOS, Data::List(vec![snail])), (spec::EFFECTS, blocks)]);
-    let none = named_in(MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+    let none = named_in(source_names(), spec::NONE);
     for template in [MSG_SOURCE, MSG_VIA, MSG_DESTINATION] {
         let labels =
             cell_labeled(&app, &lane_label(template, 1)).expect("the cell").choice_labels();
@@ -134,11 +134,11 @@ fn the_matrix_offers_what_each_modulators_slot_holds() {
         };
         let (sources, destinations) = (choices(MSG_SOURCE), choices(MSG_DESTINATION));
         let has = |list: &[String], key: &str| list.iter().any(|choice| choice == key);
-        assert_eq!(has(&sources, spec::LFO1_SLOWEST_Z), holds_snail);
-        assert_eq!(has(&sources, spec::LFO1), !holds_snail);
-        assert_eq!(has(&destinations, spec::LFO1_SLOWER), holds_snail);
-        assert_eq!(has(&destinations, spec::LFO1_RATE), !holds_snail);
-        assert!(has(&sources, spec::LFO2), "Mod 2 holds an LFO either way");
+        assert_eq!(has(&sources, source_word(Source::Snail(0, 0))), holds_snail);
+        assert_eq!(has(&sources, source_word(Source::Lfo(0))), !holds_snail);
+        assert_eq!(has(&destinations, destination_word(Destination::Weight(0, 1))), holds_snail);
+        assert_eq!(has(&destinations, destination_word(Destination::Rate(0))), !holds_snail);
+        assert!(has(&sources, source_word(Source::Lfo(1))), "Mod 2 holds an LFO either way");
     }
 }
 
@@ -149,7 +149,8 @@ fn the_matrix_pickers_name_each_slots_type() {
 
     let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
     let adsr = map(&[(spec::TYPE, Data::text(spec::ADSR))]);
-    let lanes = Data::List(vec![map(&[(spec::SOURCE, Data::text(spec::LFO1_SLOW_X))])]);
+    let lanes =
+        Data::List(vec![map(&[(spec::SOURCE, Data::text(source_word(Source::Snail(0, 0))))])]);
     let more = [(LFOS, Data::List(vec![snail])), (spec::ENV1, adsr), (spec::MATRIX, lanes)];
     let app = app_of(spec::BASIC, &more);
     let with_type = |shown: &str, kind: &str| {
@@ -158,21 +159,21 @@ fn the_matrix_pickers_name_each_slots_type() {
             &[(fill::NAME, shown.into()), (fill::KIND, kind.into())],
         )
     };
-    let source_name = |key: &str| named_in(MSG_MATRIX_SOURCE_NAMES, key);
+    let source_name = |key: &str| named_in(source_names(), key);
     let source = cell_labeled(&app, &lane_label(MSG_SOURCE, 1)).expect("the Source cell");
     let sources = source.choice_labels();
     let first_slot = 1;
     let slot = named(synths::MSG_LFO_LABEL, &[(fill::NUMBER, first_slot.into())]);
     let snail_slot = with_type(&slot, SNAIL.shown_name);
     let after_slot = |shown: &str| shown.strip_prefix(&slot).unwrap_or_default().to_string();
-    let snail_output = source_name(spec::LFO1_SLOW_X);
+    let snail_output = source_name(source_word(Source::Snail(0, 0)));
     let typed_output = snail_slot.clone() + &after_slot(&snail_output);
     assert!(sources.contains(&typed_output), "{sources:?}");
     let envelope = source_name(spec::ENV1);
     assert!(sources.contains(&with_type(&envelope, ADSR.shown_name)), "{sources:?}");
     assert_eq!(source.value(), snail_output);
     let destination = cell_labeled(&app, &lane_label(MSG_DESTINATION, 1)).expect("the Moves cell");
-    let snail_input = named_in(destination_names(), spec::LFO1_SLOW);
+    let snail_input = named_in(destination_names(), destination_word(Destination::Weight(0, 0)));
     let typed_input = snail_slot + &after_slot(&snail_input);
     let destinations = destination.choice_labels();
     assert!(destinations.contains(&typed_input), "{destinations:?}");
@@ -184,13 +185,13 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
         let app = app_of(engine, &[]);
         cell_labeled(&app, &lane_label(template, 1)).expect("the cell").choice_labels()
     };
-    let first = named_in(MSG_MATRIX_SOURCE_NAMES, spec::OSC);
-    let per_note = named_in(MSG_MATRIX_SOURCE_NAMES, spec::RANDOM);
+    let first = named_in(source_names(), spec::OSC);
+    let per_note = named_in(source_names(), spec::RANDOM);
     let one = names_of(spec::BASIC, MSG_SOURCE);
     assert_eq!(one.iter().filter(|name| **name == first).count(), 1, "{one:?}");
     let three = names_of(spec::ASHEVILLE, MSG_SOURCE);
     for source in [spec::OSC1, spec::OSC2, spec::OSC3] {
-        assert!(three.contains(&named_in(MSG_MATRIX_SOURCE_NAMES, source)), "{three:?}");
+        assert!(three.contains(&named_in(source_names(), source)), "{three:?}");
     }
     assert_eq!(
         three.iter().filter(|name| **name == first).count(),
@@ -205,7 +206,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     use llamatron_synthesis::synth::matrix::{text, AMOUNT, DESTINATION, VIA};
     let amount = 30;
     let lane = map(&[
-        (spec::SOURCE, Data::text(spec::LFO1)),
+        (spec::SOURCE, Data::text(source_word(Source::Lfo(0)))),
         (spec::DESTINATION, Data::text(spec::CUTOFF)),
         (spec::AMOUNT, Data::Whole(amount.into())),
     ]);
@@ -220,7 +221,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
-    let source = named_in(MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
+    let source = named_in(source_names(), source_word(Source::Lfo(0)));
     let destination = named_in(destination_names(), spec::CUTOFF);
     let routed_lane = 2;
     let lane_two = named(text::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
@@ -245,7 +246,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     assert!(row.contains(&signed(amount)), "{row}");
     for number in 1..=MATRIX_SLOTS as usize {
         let label = named(text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-        let none_label = named_in(MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+        let none_label = named_in(source_names(), spec::NONE);
         assert!(
             shown.iter().any(|line| line.contains(&format!("{label} "))
                 && (line.contains(&none_label) || line.contains(&source))),
@@ -269,4 +270,16 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     );
     let edge = shown.iter().find(|line| line.contains(&said)).expect("the lane's route said");
     assert!(edge.starts_with(BoxCharacters::BOTTOM_LEFT), "{edge}");
+}
+
+/// The word a route names a source by, as the parts offer it.
+fn source_word(reads: Source) -> &'static str {
+    let offer = offered().sources.iter().find(|offer| offer.what == reads);
+    &offer.expect("a source the parts offer").word
+}
+
+/// The word a route names a destination by, as the parts offer it.
+fn destination_word(moves: Destination) -> &'static str {
+    let offer = offered().destinations.iter().find(|offer| offer.what == moves);
+    &offer.expect("a destination the parts offer").word
 }

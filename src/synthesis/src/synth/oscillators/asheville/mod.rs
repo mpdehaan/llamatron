@@ -18,6 +18,8 @@ use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
 use super::text;
 use crate::constants::spec;
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part};
 
 /// The footages Osc 1 and Osc 2 offer, each a pipe's length in feet, and Osc 3's, which offers its low range, LO, as
@@ -110,23 +112,75 @@ pub static ASHEVILLE: Part = Part {
     shown_name: text::MSG_ASHEVILLE_NAME,
     // Each of the three oscillators, to read and to move, in place of one oscillator's.
     offers: MatrixOffers {
-        sources: &[spec::OSC1, spec::OSC2, spec::OSC3],
+        sources: &[
+            SourceOffer::new(spec::OSC1, text::MSG_OSC1_OFFER, Source::Osc(0)),
+            SourceOffer::new(spec::OSC2, text::MSG_OSC2_OFFER, Source::Osc(1)),
+            SourceOffer::new(spec::OSC3, text::MSG_OSC3_OFFER, Source::Osc(2)),
+        ],
         destinations: &[
-            spec::OSC1_PITCH,
-            spec::OSC1_PULSE_WIDTH,
-            spec::OSC1_DETUNE,
-            spec::OSC1_FINE,
-            spec::OSC2_PITCH,
-            spec::OSC2_PULSE_WIDTH,
-            spec::OSC2_DETUNE,
-            spec::OSC2_FINE,
-            spec::OSC3_PITCH,
-            spec::OSC3_PULSE_WIDTH,
-            spec::OSC3_DETUNE,
-            spec::OSC3_FINE,
-            spec::OSC1_MIX,
-            spec::OSC2_MIX,
-            spec::OSC3_MIX,
+            DestinationOffer::new(
+                spec::OSC1_PITCH,
+                text::MSG_OSC1_PITCH_OFFER,
+                Destination::OscPitch(0),
+            ),
+            DestinationOffer::new(
+                spec::OSC1_PULSE_WIDTH,
+                text::MSG_OSC1_PULSE_WIDTH_OFFER,
+                Destination::OscWidth(0),
+            ),
+            DestinationOffer::new(
+                spec::OSC1_DETUNE,
+                text::MSG_OSC1_DETUNE_OFFER,
+                Destination::OscDetune(0),
+            ),
+            DestinationOffer::new(
+                spec::OSC1_FINE,
+                text::MSG_OSC1_FINE_OFFER,
+                Destination::OscFine(0),
+            ),
+            DestinationOffer::new(
+                spec::OSC2_PITCH,
+                text::MSG_OSC2_PITCH_OFFER,
+                Destination::OscPitch(1),
+            ),
+            DestinationOffer::new(
+                spec::OSC2_PULSE_WIDTH,
+                text::MSG_OSC2_PULSE_WIDTH_OFFER,
+                Destination::OscWidth(1),
+            ),
+            DestinationOffer::new(
+                spec::OSC2_DETUNE,
+                text::MSG_OSC2_DETUNE_OFFER,
+                Destination::OscDetune(1),
+            ),
+            DestinationOffer::new(
+                spec::OSC2_FINE,
+                text::MSG_OSC2_FINE_OFFER,
+                Destination::OscFine(1),
+            ),
+            DestinationOffer::new(
+                spec::OSC3_PITCH,
+                text::MSG_OSC3_PITCH_OFFER,
+                Destination::OscPitch(2),
+            ),
+            DestinationOffer::new(
+                spec::OSC3_PULSE_WIDTH,
+                text::MSG_OSC3_PULSE_WIDTH_OFFER,
+                Destination::OscWidth(2),
+            ),
+            DestinationOffer::new(
+                spec::OSC3_DETUNE,
+                text::MSG_OSC3_DETUNE_OFFER,
+                Destination::OscDetune(2),
+            ),
+            DestinationOffer::new(
+                spec::OSC3_FINE,
+                text::MSG_OSC3_FINE_OFFER,
+                Destination::OscFine(2),
+            ),
+            DestinationOffer::new(spec::OSC1_MIX, text::MSG_OSC1_MIX_OFFER, Destination::OscMix(0)),
+            DestinationOffer::new(spec::OSC2_MIX, text::MSG_OSC2_MIX_OFFER, Destination::OscMix(1)),
+            DestinationOffer::new(spec::OSC3_MIX, text::MSG_OSC3_MIX_OFFER, Destination::OscMix(2)),
         ],
     },
     unhooks: &[],

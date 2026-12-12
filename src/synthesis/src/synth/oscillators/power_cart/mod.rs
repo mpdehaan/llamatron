@@ -18,7 +18,7 @@ use llamatron_strings::{marks, synths};
 use self::settings::{CartChannel, Channel};
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
-use super::text as shared;
+use super::{offers, text as shared};
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
 
@@ -66,8 +66,8 @@ pub(crate) static POWER_CART: Part = Part {
     name: spec::POWER_CART,
     shown_name: text::MSG_POWER_CART_NAME,
     offers: MatrixOffers {
-        sources: &[spec::OSC],
-        destinations: &[spec::PITCH, spec::DETUNE, spec::FINE],
+        sources: &[offers::OSC],
+        destinations: &[offers::PITCH, offers::DETUNE, offers::FINE],
     },
     unhooks: &[],
 };

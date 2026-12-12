@@ -15,7 +15,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::settings::{ChorusAmount, Saws, Width};
 pub(crate) use self::sound::*;
+use super::{offers, type_move};
 use crate::constants::spec;
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::{declared, MatrixOffers, Part};
 
 /// How far the saws are detuned from one another where they start, in percent.
@@ -53,14 +56,30 @@ pub(crate) static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,
     shown_name: text::MSG_ULTRASAWRUS_NAME,
     offers: MatrixOffers {
-        sources: &[spec::OSC],
+        sources: &[offers::OSC],
         destinations: &[
-            spec::PITCH,
-            spec::SPREAD,
-            spec::OCTAVE_UP,
-            spec::OCTAVE_DOWN,
-            spec::SUB,
-            spec::DRIVE,
+            offers::PITCH,
+            offers::SPREAD,
+            DestinationOffer::new(
+                spec::OCTAVE_UP,
+                text::MSG_OCTAVE_UP_OFFER,
+                Destination::OfType(type_move::OCTAVE_UP),
+            ),
+            DestinationOffer::new(
+                spec::OCTAVE_DOWN,
+                text::MSG_OCTAVE_DOWN_OFFER,
+                Destination::OfType(type_move::OCTAVE_DOWN),
+            ),
+            DestinationOffer::new(
+                spec::SUB,
+                text::MSG_SUB_OFFER,
+                Destination::OfType(type_move::SUB),
+            ),
+            DestinationOffer::new(
+                spec::DRIVE,
+                text::MSG_DRIVE_OFFER,
+                Destination::OfType(type_move::DRIVE),
+            ),
         ],
     },
     unhooks: &[],

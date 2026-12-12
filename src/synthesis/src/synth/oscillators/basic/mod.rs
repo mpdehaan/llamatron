@@ -14,8 +14,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
-use super::{detuning, text};
+use super::{detuning, offers, text};
 use crate::constants::spec;
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
@@ -45,8 +47,14 @@ pub static BASIC: Part = Part {
     shown_name: text::MSG_BASIC_NAME,
     // One oscillator's sources and destinations, and its Level.
     offers: MatrixOffers {
-        sources: super::ONE_OSCILLATOR.sources,
-        destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE, spec::LEVEL],
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            offers::PULSE_WIDTH,
+            offers::DETUNE,
+            offers::FINE,
+            DestinationOffer::new(spec::LEVEL, text::MSG_LEVEL_OFFER, Destination::Level),
+        ],
     },
     unhooks: &[],
 };

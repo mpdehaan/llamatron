@@ -9,6 +9,7 @@ use super::*;
 use crate::constants::spec;
 use crate::synth::sound::list_item::SoundListItem;
 use crate::synth::sound::SynthSound;
+use crate::synth::testing::source_word;
 
 /// A Unipolar route moves its destination from 0 to the amount, a Bipolar one from minus it to plus it: an LFO at its
 /// lowest moves a Unipolar route's pitch not at all.
@@ -17,7 +18,7 @@ fn a_unipolar_route_moves_from_nothing_to_its_amount() {
     let half_amount = 50;
     let route = |polarity: &str| {
         ModMatrix::compiled(&[Data::Map(vec![
-            (spec::SOURCE.into(), spec::LFO1.into()),
+            (spec::SOURCE.into(), source_word(Source::Lfo(0)).into()),
             (spec::DESTINATION.into(), spec::PITCH.into()),
             (spec::AMOUNT.into(), Data::whole(half_amount)),
             (spec::POLARITY.into(), polarity.into()),
@@ -57,21 +58,57 @@ fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_i
     assert!(amount.value.store(&mut route, &PlainValue::Whole(MOST_AMOUNT + 1)).is_err());
 }
 
-/// Every destination a part offers, in every block, has a word no other destination has, and a route naming it moves
-/// what the part offers.
+/// Every offer under a word names the same thing by the same name as every other under it.
+fn same<What: PartialEq + std::fmt::Debug>(offers: &[offered::Offered<What>]) {
+    for offer in offers {
+        for other in offers.iter().filter(|other| other.word == offer.word) {
+            assert_eq!((&other.name, &other.what), (&offer.name, &offer.what), "{}", offer.word);
+        }
+    }
+}
+
+/// Wherever parts offer the matrix the same word, in every slot and block, they offer it by the same name for the same
+/// thing, and no source shares a destination's word.
 #[test]
-fn every_offered_destination_has_its_own_word_and_moves_what_is_offered() {
-    let whole_amount = 100;
-    for offer in offered::offered() {
-        let named_so = offered::destination_names().iter().filter(|(word, _)| *word == offer.word);
-        assert_eq!(named_so.count(), 1, "{}", offer.word);
-        let matrix = ModMatrix::compiled(&[Data::Map(vec![
-            (spec::SOURCE.into(), spec::ENV1.into()),
-            (spec::DESTINATION.into(), offer.word.as_str().into()),
-            (spec::AMOUNT.into(), Data::whole(whole_amount)),
-        ])]);
-        let moved: Vec<Destination> = matrix.routes.iter().map(|route| route.destination).collect();
-        assert!(moved == [offer.moves], "{}", offer.word);
+fn every_offered_word_names_one_thing_wherever_it_is_offered() {
+    let mut sources: Vec<offered::Offered<Source>> = Vec::new();
+    let mut destinations: Vec<offered::Offered<Destination>> = Vec::new();
+    for (offers, at) in offered::offers_in_place() {
+        let spelled = offered::OfferTable::spelled(offers, at);
+        sources.extend(spelled.sources);
+        destinations.extend(spelled.destinations);
+    }
+    same(&sources);
+    same(&destinations);
+    assert!(sources.iter().all(|source| destinations.iter().all(|each| each.word != source.word)));
+}
+
+/// A route naming any offered source reads what is offered, and one naming any offered destination moves it: through
+/// a note, but an LFO's rate, which only the instrument's LFOs move.
+#[test]
+fn a_route_reads_and_moves_what_is_offered_under_each_word() {
+    let compiled = |source: &str, destination: &str| {
+        ModMatrix::compiled(&[Data::Map(vec![
+            (spec::SOURCE.into(), source.into()),
+            (spec::DESTINATION.into(), destination.into()),
+            (spec::AMOUNT.into(), Data::whole(MOST_AMOUNT)),
+        ])])
+    };
+    let table = offered::offered();
+    for offer in &table.sources {
+        let read: Vec<Source> =
+            compiled(&offer.word, spec::PITCH).routes.iter().map(|route| route.source).collect();
+        assert!(read == [offer.what], "{}", offer.word);
+    }
+    for offer in &table.destinations {
+        let moved: Vec<Destination> = compiled(spec::ENV1, &offer.word)
+            .routes
+            .iter()
+            .map(|route| route.destination)
+            .collect();
+        let by_a_note =
+            if matches!(offer.what, Destination::Rate(_)) { vec![] } else { vec![offer.what] };
+        assert!(moved == by_a_note, "{}", offer.word);
     }
 }
 

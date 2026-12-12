@@ -22,10 +22,13 @@ use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
+use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, Suitability};
 use llamatron_synthesis::synth::sound::{editor, offered_types, setting_names, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_GLIDE_SHAPE_NAMES;
-use llamatron_tests::sounds::{list, modded_only, moved, settings, shown_rows, DRUMS_FROM};
+use llamatron_tests::sounds::{
+    list, modded_only, moved, settings, shown_rows, source_word, DRUMS_FROM,
+};
 use llamatron_tests::{set_text, test_names};
 use llamatron_tracker::playback::instrument_sound::Sound;
 
@@ -430,7 +433,7 @@ fn unheard_memories() -> Vec<String> {
             (spec::RATE_PERCENT, whole(slow_rate_percent)),
             (spec::RESTART, text(restart)),
         ]);
-        let routed = route(spec::LFO1, spec::PITCH, vibrato_percent);
+        let routed = route(source_word(Source::Lfo(0)), spec::PITCH, vibrato_percent);
         played_notes(
             &instrument(sound(&[
                 basic.clone(),

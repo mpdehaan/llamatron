@@ -8,8 +8,7 @@ use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId
 use llamatron_midi::MAX_CC_NUMBER;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::synths;
-use llamatron_synthesis::synth::matrix::offered::destination_names;
-use llamatron_synthesis::synth::matrix::text::MSG_MATRIX_SOURCE_NAMES;
+use llamatron_synthesis::synth::matrix::offered::{destination_names, source_names};
 use llamatron_synthesis::synth::matrix::{
     self, AMOUNT, DESTINATION, MOST_AMOUNT, POLARITY, SOURCE, VIA,
 };
@@ -90,7 +89,7 @@ fn names_of(table: &[(&str, &str)]) -> Vec<String> {
 }
 
 fn every_source_label(_setlist: &Setlist) -> Vec<String> {
-    let mut sources = names_of(MSG_MATRIX_SOURCE_NAMES);
+    let mut sources = names_of(source_names());
     sources.push(synths::MSG_MIDI_CC_CHOICE.to_string());
     sources.push(control_text(MAX_CC_NUMBER));
     sources

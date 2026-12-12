@@ -16,7 +16,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::settings::GlitchDrumMode;
 pub(crate) use self::sound::*;
 use self::waves::WaveSource;
+use super::{offers, type_move};
 use crate::constants::spec;
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 pub(crate) const MOST_BEND: i64 = 72;
@@ -88,20 +91,56 @@ pub(crate) static GLITCH_DRUM: Part = Part {
     name: spec::GLITCH_DRUM,
     shown_name: text::MSG_GLITCH_DRUM_NAME,
     offers: MatrixOffers {
-        sources: &[spec::OSC],
+        sources: &[offers::OSC],
         destinations: &[
-            spec::PITCH,
-            spec::HARMONICS,
-            spec::SPREAD,
-            spec::MORPH,
-            spec::FOLD,
-            spec::GRAIN,
-            spec::ATTACK,
-            spec::HOLD,
-            spec::DECAY,
-            spec::CURVE,
-            spec::BEND,
-            spec::BEND_TIME,
+            offers::PITCH,
+            DestinationOffer::new(
+                spec::HARMONICS,
+                text::MSG_HARMONICS_OFFER,
+                Destination::OfType(type_move::HARMONICS),
+            ),
+            offers::SPREAD,
+            DestinationOffer::new(
+                spec::MORPH,
+                text::MSG_MORPH_OFFER,
+                Destination::OfType(type_move::MORPH),
+            ),
+            DestinationOffer::new(
+                spec::FOLD,
+                text::MSG_FOLD_OFFER,
+                Destination::OfType(type_move::FOLD),
+            ),
+            offers::GRAIN,
+            DestinationOffer::new(
+                spec::ATTACK,
+                text::MSG_ATTACK_OFFER,
+                Destination::OfType(type_move::ATTACK),
+            ),
+            DestinationOffer::new(
+                spec::HOLD,
+                text::MSG_HOLD_OFFER,
+                Destination::OfType(type_move::HOLD),
+            ),
+            DestinationOffer::new(
+                spec::DECAY,
+                text::MSG_DECAY_OFFER,
+                Destination::OfType(type_move::DECAY),
+            ),
+            DestinationOffer::new(
+                spec::CURVE,
+                text::MSG_CURVE_OFFER,
+                Destination::OfType(type_move::CURVE),
+            ),
+            DestinationOffer::new(
+                spec::BEND,
+                text::MSG_BEND_OFFER,
+                Destination::OfType(type_move::BEND),
+            ),
+            DestinationOffer::new(
+                spec::BEND_TIME,
+                text::MSG_BEND_TIME_OFFER,
+                Destination::OfType(type_move::BEND_TIME),
+            ),
         ],
     },
     unhooks: &[spec::DISCONNECT_AMP],

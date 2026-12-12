@@ -10,17 +10,16 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
 
-use super::offered::destination_names;
+use super::offered::{destination_names, source_names, OfferPlace, OfferTable};
 use super::settings::MatrixRoute;
-use super::text::MSG_MATRIX_SOURCE_NAMES;
 use super::{control_named, control_word, DEFAULT_CONTROL, DESTINATION, SOURCE, SOURCES_ONLY, VIA};
 use crate::constants::spec;
 use crate::effects::{self, EFFECT_BLOCKS};
+use crate::registry;
 use crate::synth::sound::block::{EffectBlock, EFFECT};
 use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use crate::synth::sound::{order_by_name, SynthSound, ENVELOPE_PARTS};
 use crate::synth::{envelopes, modulators, oscillators};
-use crate::{registry, MatrixOffers};
 
 /// The names that every type of a part gives the Mod Matrix, and those that the sound's current types give.
 #[derive(Default)]
@@ -75,13 +74,14 @@ impl RouteContext {
         };
         let held_oscillators = sound.part_type(spec::OSCILLATORS);
         for entry in oscillators::REGISTRY {
-            around.oscillators.add(every_name(entry.part.offers), entry.name == held_oscillators);
+            let names = OfferTable::spelled(&entry.part.offers, OfferPlace::Whole).words();
+            around.oscillators.add(names, entry.name == held_oscillators);
         }
         for number in 1..=modulators::LFO_COUNT {
             let held = sound.list_item::<ModulatorSlot>(number).get(&MODULATOR);
             for entry in modulators::REGISTRY {
                 let part = entry.part;
-                let names = modulators::in_slot(&every_static(part.offers), number);
+                let names = OfferTable::spelled(&part.offers, OfferPlace::Slot(number)).words();
                 around.slots.add(names, part.name == held);
             }
             let shown = registry::part(modulators::REGISTRY, &held)
@@ -91,9 +91,7 @@ impl RouteContext {
         for number in 1..=EFFECT_BLOCKS as usize {
             let held = sound.list_item::<EffectBlock>(number).get(&EFFECT);
             for entry in effects::REGISTRY {
-                let knobs = entry.knobs.iter().map(|knob| knob.word);
-                let endings = every_static(entry.offers).into_iter().chain(knobs);
-                let names = endings.map(|ending| effects::in_block(ending, number)).collect();
+                let names = OfferTable::spelled(&entry.offers, OfferPlace::Block(number)).words();
                 around.slots.add(names, entry.name == held);
             }
         }
@@ -110,7 +108,7 @@ impl RouteContext {
     fn sources(&self, current: &str, unread: &[&str]) -> Vec<ShownChoice> {
         let offered =
             |(word, _): &&(&str, &str)| self.offers(word, current) && !unread.contains(word);
-        let listed = MSG_MATRIX_SOURCE_NAMES.iter().filter(offered);
+        let listed = source_names().iter().filter(offered);
         let mut choices: Vec<ShownChoice> =
             listed.map(|(word, name)| self.choice(word, name)).collect();
         let control = match control_named(current) {
@@ -134,7 +132,7 @@ impl RouteContext {
             return Some(SlotType { slot, kind: held.as_str() });
         }
         let (part, held) = self.envelope_types.iter().find(|(part, _)| *part == name)?;
-        let slot = lookup(MSG_MATRIX_SOURCE_NAMES, part)?.to_string();
+        let slot = lookup(source_names(), part)?.to_string();
         Some(SlotType { slot, kind: (*held)? })
     }
 
@@ -180,12 +178,4 @@ fn envelope_type(sound: &SynthSound, part: &str) -> Option<&'static str> {
     let held = sound.part_type(part);
     let entry = envelopes::REGISTRY.iter().find(|entry| entry.name == held)?;
     entry.part.map(|part| part.shown_name)
-}
-
-fn every_static(offers: MatrixOffers) -> Vec<&'static str> {
-    offers.sources.iter().chain(offers.destinations).copied().collect()
-}
-
-fn every_name(offers: MatrixOffers) -> Vec<String> {
-    every_static(offers).into_iter().map(str::to_string).collect()
 }

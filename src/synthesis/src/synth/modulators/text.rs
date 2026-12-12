@@ -90,3 +90,18 @@ pub(crate) const MSG_SHORT_SLOWEST_SPEED: &str = "Slowest speed";
 pub(crate) const MSG_SECONDS: &str = "{number} s";
 pub(crate) const MSG_TENTH_MINUTES: &str = "{number:.1f} min";
 pub(crate) const MSG_MINUTES: &str = "{number} min";
+/// What a slot's types offer the Mod Matrix, after the slot's name: the LFO itself, named by its slot, and its rate;
+/// a Snail's outputs and its weightings.
+pub(crate) const MSG_SLOT_ITSELF: &str = "";
+pub(crate) const MSG_RATE_OFFER: &str = "Rate";
+pub(crate) const MSG_SLOW_X_OFFER: &str = "Slow X";
+pub(crate) const MSG_SLOW_Y_OFFER: &str = "Slow Y";
+pub(crate) const MSG_SLOW_Z_OFFER: &str = "Slow Z";
+pub(crate) const MSG_SLOWER_X_OFFER: &str = "Slower X";
+pub(crate) const MSG_SLOWER_Y_OFFER: &str = "Slower Y";
+pub(crate) const MSG_SLOWER_Z_OFFER: &str = "Slower Z";
+pub(crate) const MSG_SLOWEST_X_OFFER: &str = "Slowest X";
+pub(crate) const MSG_SLOWEST_Y_OFFER: &str = "Slowest Y";
+pub(crate) const MSG_SLOWEST_Z_OFFER: &str = "Slowest Z";
+pub(crate) const MSG_SLOW_OFFER: &str = "A";
+pub(crate) const MSG_SLOWER_OFFER: &str = "B";

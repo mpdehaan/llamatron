@@ -10,7 +10,6 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, LFOS, OSCILLATORS, VOLUME};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
 use crate::constants::spec::MASTER;
@@ -574,9 +573,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     for name in llamatron_synthesis::synth::sound::setting_names(OSCILLATORS, part.name) {
         let steady = match name {
             spec::TONE => spec::TONE_A.into(),
-            spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB => Data::whole(0),
-            spec::FOLD_OVER => UNFOLDED.into(),
-            spec::ENVELOPE => Data::whole(FULL_PERCENT),
+            spec::SPREAD | spec::SUB => Data::whole(0),
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
@@ -589,8 +586,6 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
 
 /// Longer than these tests play.
 const STEADY_MILLISECONDS: i64 = 10_000;
-/// A Fold-over of 1.00x.
-const UNFOLDED: i64 = 100;
 
 /// How many chunks each part of these tests plays, the notes they play an octave apart, and how near two counts of
 /// cycles agree.

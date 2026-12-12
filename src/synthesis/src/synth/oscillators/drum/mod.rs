@@ -14,6 +14,6 @@ use crate::Part;
 pub(crate) static DRUM: Part = Part {
     name: spec::DRUM,
     shown_name: text::MSG_DRUM_NAME,
-    offers: super::ONE_OSCILLATOR,
+    offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
 };

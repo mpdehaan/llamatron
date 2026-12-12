@@ -27,6 +27,8 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
 use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::effects::EFFECT_BLOCKS;
+use llamatron_synthesis::synth::matrix::offered::offered;
+use llamatron_synthesis::synth::matrix::Source;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
@@ -132,14 +134,14 @@ fn lfo(shape: &str) -> Data {
 
 /// Every slot of the matrix routed at full amount, each LFO slot a source and every destination moved.
 fn every_route() -> Data {
-    let sources = [
-        spec::LFO1,
-        spec::LFO2,
-        spec::LFO3,
-        spec::LFO4,
-        spec::ENV2,
-        spec::ENV3,
-    ];
+    let lfos = offered()
+        .sources
+        .iter()
+        .filter(|offer| matches!(offer.what, Source::Lfo(_)));
+    let sources: Vec<&str> = lfos
+        .map(|offer| offer.word.as_str())
+        .chain([spec::ENV2, spec::ENV3])
+        .collect();
     let routes = (0..MATRIX_SLOTS as usize)
         .map(|slot| {
             settings(&[

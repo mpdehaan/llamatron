@@ -190,3 +190,32 @@ pub(crate) static MSG_WAVEFORM_NAMES: &[(&str, &str)] = &[
 ];
 /// A drum's knobs, each a gauge under its label.
 pub(crate) const MSG_KNOB_LABELS: [&str; 5] = ["Pitch", "Decay", "Color", "Shape", "Sweep"];
+/// What the oscillator types offer the Mod Matrix, as its pickers name them: the voice's oscillator and each of
+/// Asheville's, to read; what the types move, of the voice's oscillator and each of Asheville's.
+pub(crate) const MSG_OSC1_OFFER: &str = "Osc 1";
+pub(crate) const MSG_OSC2_OFFER: &str = "Osc 2";
+pub(crate) const MSG_OSC3_OFFER: &str = "Osc 3";
+pub(crate) const MSG_OSC_OFFER: &str = MSG_OSC1_OFFER;
+pub(crate) const MSG_PITCH_OFFER: &str = "Osc / Pitch";
+pub(crate) const MSG_PULSE_WIDTH_OFFER: &str = "Osc / Pulse Width";
+pub(crate) const MSG_DETUNE_OFFER: &str = "Osc / Detune";
+pub(crate) const MSG_FINE_OFFER: &str = "Osc / Fine";
+pub(crate) const MSG_INTERVAL_OFFER: &str = "Osc / Interval";
+pub(crate) const MSG_LEVEL_OFFER: &str = "Osc / Level";
+pub(crate) const MSG_GRAIN_OFFER: &str = "Osc / Grain";
+pub(crate) const MSG_SPREAD_OFFER: &str = "Osc / Spread";
+pub(crate) const MSG_OSC1_PITCH_OFFER: &str = "Osc 1 / Pitch";
+pub(crate) const MSG_OSC1_PULSE_WIDTH_OFFER: &str = "Osc 1 / Pulse Width";
+pub(crate) const MSG_OSC1_DETUNE_OFFER: &str = "Osc 1 / Detune";
+pub(crate) const MSG_OSC1_FINE_OFFER: &str = "Osc 1 / Fine";
+pub(crate) const MSG_OSC1_MIX_OFFER: &str = "Osc 1 / Mix";
+pub(crate) const MSG_OSC2_PITCH_OFFER: &str = "Osc 2 / Pitch";
+pub(crate) const MSG_OSC2_PULSE_WIDTH_OFFER: &str = "Osc 2 / Pulse Width";
+pub(crate) const MSG_OSC2_DETUNE_OFFER: &str = "Osc 2 / Detune";
+pub(crate) const MSG_OSC2_FINE_OFFER: &str = "Osc 2 / Fine";
+pub(crate) const MSG_OSC2_MIX_OFFER: &str = "Osc 2 / Mix";
+pub(crate) const MSG_OSC3_PITCH_OFFER: &str = "Osc 3 / Pitch";
+pub(crate) const MSG_OSC3_PULSE_WIDTH_OFFER: &str = "Osc 3 / Pulse Width";
+pub(crate) const MSG_OSC3_DETUNE_OFFER: &str = "Osc 3 / Detune";
+pub(crate) const MSG_OSC3_FINE_OFFER: &str = "Osc 3 / Fine";
+pub(crate) const MSG_OSC3_MIX_OFFER: &str = "Osc 3 / Mix";

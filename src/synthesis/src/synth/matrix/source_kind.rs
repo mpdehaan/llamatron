@@ -14,10 +14,10 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting_declaration::Wording;
 
 use super::control_named;
-use super::text::MSG_MATRIX_SOURCE_NAMES;
+use super::offered::source_names;
 
 /// The matrix's own sources, each shown by its name, none first.
-const LISTED: WordListKind = WordListKind::named(MSG_MATRIX_SOURCE_NAMES);
+const LISTED: WordListKind = WordListKind::built(source_names);
 
 /// One of the matrix's sources, or a MIDI CC by its number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

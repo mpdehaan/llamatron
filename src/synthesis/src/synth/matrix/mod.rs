@@ -24,12 +24,12 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::units::share;
 use llamatron_strings::{errors, fill, synths};
 
+use self::offered::{destination_named, source_named, DestinationOffer, MatrixOffers, SourceOffer};
 use self::settings::{MatrixRoute, Polarity};
 use self::source_kind::RouteSourceKind;
 use crate::constants::spec;
 use crate::dsp::{HIGHEST_CONTROL, UNIPOLAR_HALVING};
-use crate::effects::knobs::{knob_destination, Knob, KnobModulation};
-use crate::registry::{self, RegisteredChoice};
+use crate::effects::knobs::{Knob, KnobModulation};
 use crate::synth::envelopes::{ENV3_PLACE, ENVELOPE_COUNT};
 use crate::synth::modulators::snail::{OUTPUT_COUNT, WEIGHTED_COUNT};
 use crate::synth::modulators::LFO_COUNT;
@@ -85,7 +85,7 @@ pub const DEFAULT_CONTROL: i64 = 74;
 const SOURCES_ONLY: [&str; 1] = [spec::RANDOM];
 
 /// What a matrix slot reads.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Env1,
     Env2,
@@ -116,10 +116,19 @@ impl Source {
                 | Source::Osc(_)
         )
     }
+
+    /// The source in a Modulators slot, by its place: a slot's offers name slot 0 (offered::SourceOffer).
+    fn in_slot(self, place: usize) -> Source {
+        match self {
+            Source::Lfo(_) => Source::Lfo(place),
+            Source::Snail(_, output) => Source::Snail(place, output),
+            other => other,
+        }
+    }
 }
 
 /// What a matrix slot moves.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Destination {
     Pitch,
     PulseWidth,
@@ -129,6 +138,8 @@ pub enum Destination {
     Fine,
     /// The SID's Interval: how far its second oscillator stands from the note, in semitones.
     Interval,
+    /// An LFO's rate, by its place, which the instrument's LFOs move alone (rate_routes).
+    Rate(usize),
     /// A Snail's weighting of a circuit, by the Snail's place and the circuit's, moved through the newest note.
     Weight(usize, usize),
     /// A knob of an effect block's effect, by the block's place, moved through the newest note.
@@ -149,20 +160,63 @@ pub enum Destination {
     Amp,
 }
 
+impl Destination {
+    /// The destination in a Modulators slot or effect block, by its place: their offers name place 0
+    /// (offered::DestinationOffer).
+    fn in_slot(self, place: usize) -> Destination {
+        match self {
+            Destination::Rate(_) => Destination::Rate(place),
+            Destination::Weight(_, circuit) => Destination::Weight(place, circuit),
+            Destination::Knob(_, knob) => Destination::Knob(place, knob),
+            other => other,
+        }
+    }
+
+    /// How far it moves at a route's full amount: semitones of pitch, cents of tuning, octaves of an LFO's rate, or a
+    /// share of the whole range.
+    fn reach(self) -> f64 {
+        match self {
+            Destination::Pitch | Destination::Interval | Destination::OscPitch(_) => PITCH_REACH,
+            Destination::PulseWidth | Destination::OscWidth(_) => PULSE_WIDTH_REACH,
+            Destination::Detune | Destination::OscDetune(_) => DETUNE_REACH_CENTS,
+            Destination::Fine | Destination::OscFine(_) => FINE_REACH_CENTS,
+            Destination::Rate(_) => RATE_OCTAVES,
+            Destination::Cutoff => CUTOFF_REACH,
+            _ => FULL_RANGE,
+        }
+    }
+}
+
+/// How far a route at its full amount moves a pitch, in semitones, a pulse width, a share of the cycle, and a cutoff,
+/// in octaves.
+const PITCH_REACH: f64 = 24.0;
+const PULSE_WIDTH_REACH: f64 = 0.4;
+const CUTOFF_REACH: f64 = 6.0;
+/// How far Detune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a
+/// tenth of one.
+const DETUNE_REACH_CENTS: f64 = 100.0;
+const FINE_REACH_CENTS: f64 = 10.0;
 /// How many octaves an LFO's rate moves at a route's full amount, up or down.
 const RATE_OCTAVES: f64 = 2.0;
-/// The destinations that move an LFO's rate, by the LFO's place.
-pub const RATE_DESTINATIONS: [&str; LFO_COUNT] =
-    [spec::LFO1_RATE, spec::LFO2_RATE, spec::LFO3_RATE, spec::LFO4_RATE];
-/// The LFO sources, by their places.
-const LFO_SOURCES: [&str; LFO_COUNT] = [spec::LFO1, spec::LFO2, spec::LFO3, spec::LFO4];
-/// The destinations that move a Snail's weightings, Slow's and Slower's, by the Snail's place.
-pub const WEIGHT_DESTINATIONS: [[&str; WEIGHTED_COUNT]; LFO_COUNT] = [
-    [spec::LFO1_SLOW, spec::LFO1_SLOWER],
-    [spec::LFO2_SLOW, spec::LFO2_SLOWER],
-    [spec::LFO3_SLOW, spec::LFO3_SLOWER],
-    [spec::LFO4_SLOW, spec::LFO4_SLOWER],
-];
+/// How far everything else moves at a full Amount: across the whole of its range.
+const FULL_RANGE: f64 = 1.0;
+
+/// What every instrument offers the matrix, whatever its parts: its envelopes, the note's velocity and a random value
+/// to read; its filter's cutoff and resonance and its amp's level to move.
+pub(crate) static INSTRUMENT_OFFERS: MatrixOffers = MatrixOffers {
+    sources: &[
+        SourceOffer::new(spec::ENV1, text::MSG_ENV1, Source::Env1),
+        SourceOffer::new(spec::ENV2, text::MSG_ENV2, Source::Env2),
+        SourceOffer::new(spec::ENV3, text::MSG_ENV3, Source::Env3),
+        SourceOffer::new(spec::VELOCITY, text::MSG_VELOCITY, Source::Velocity),
+        SourceOffer::new(spec::RANDOM, text::MSG_RANDOM, Source::Random),
+    ],
+    destinations: &[
+        DestinationOffer::new(spec::CUTOFF, text::MSG_CUTOFF, Destination::Cutoff),
+        DestinationOffer::new(spec::RESONANCE, text::MSG_RESONANCE, Destination::Resonance),
+        DestinationOffer::new(spec::AMP, text::MSG_AMP, Destination::Amp),
+    ],
+};
 
 /// A source of the whole instrument rather than of a note, which the modulators read themselves: an LFO by its place,
 /// one of a Snail's outputs by its slot's place and the output's, or a MIDI CC by its number.
@@ -241,13 +295,6 @@ impl KnobRoute {
     }
 }
 
-/// Where a Snail's weighting of a name is, the Snail's place and the circuit's.
-fn weight_named(destination: &str) -> Option<(usize, usize)> {
-    WEIGHT_DESTINATIONS.iter().enumerate().find_map(|(place, names)| {
-        names.iter().position(|name| *name == destination).map(|circuit| (place, circuit))
-    })
-}
-
 /// Each route of a matrix's slots, as its object reads it.
 fn routes_of(slots: &[Data]) -> Vec<MatrixRoute> {
     slots.iter().map(MatrixRoute::from_data).collect()
@@ -286,12 +333,12 @@ fn bank_route(route: &MatrixRoute) -> Option<BankRoute> {
 pub fn weight_routes(slots: &[Data]) -> Vec<WeightRoute> {
     let mut routes = Vec::new();
     for route in routes_of(slots) {
-        let (Some((place, circuit)), Some(route)) =
-            (weight_named(route.get(&DESTINATION)), bank_route(&route))
+        let (Some(Destination::Weight(slot, circuit)), Some(route)) =
+            (destination_named(route.get(&DESTINATION)), bank_route(&route))
         else {
             continue;
         };
-        routes.push(WeightRoute { route, slot: place, circuit });
+        routes.push(WeightRoute { route, slot, circuit });
     }
     routes
 }
@@ -301,8 +348,8 @@ pub fn weight_routes(slots: &[Data]) -> Vec<WeightRoute> {
 pub fn knob_routes(slots: &[Data]) -> Vec<KnobRoute> {
     let mut routes = Vec::new();
     for route in routes_of(slots) {
-        let (Some((block, knob)), Some(route)) =
-            (knob_destination(route.get(&DESTINATION)), bank_route(&route))
+        let (Some(Destination::Knob(block, knob)), Some(route)) =
+            (destination_named(route.get(&DESTINATION)), bank_route(&route))
         else {
             continue;
         };
@@ -325,13 +372,14 @@ pub struct RateRoute {
 
 /// The matrix's routes that move an LFO's rate, from its slots; a route whose source or via is not an LFO moves none.
 pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
-    let lfo_place = |name: &str| LFO_SOURCES.iter().position(|each| *each == name);
+    let lfo_place = |name: &str| match source_named(name) {
+        Some(Source::Lfo(place)) => Some(place),
+        _ => None,
+    };
     let mut routes = Vec::new();
     for route in routes_of(slots) {
         let amount = share(route.get(&AMOUNT));
-        let Some(target) =
-            RATE_DESTINATIONS.iter().position(|each| *each == route.get(&DESTINATION))
-        else {
+        let Some(Destination::Rate(target)) = destination_named(route.get(&DESTINATION)) else {
             continue;
         };
         let Some(source) = lfo_place(&route.get(&SOURCE)) else {
@@ -348,7 +396,7 @@ pub fn rate_routes(slots: &[Data]) -> Vec<RateRoute> {
             continue;
         }
         // A Unipolar route moves the rate from its own to the amount's octaves, never below, as a matrix route does.
-        let reach = amount * RATE_OCTAVES;
+        let reach = amount * Destination::Rate(target).reach();
         let unipolar = route.get(&POLARITY) == Polarity::Unipolar;
         let (reach, offset) = if unipolar {
             (reach / UNIPOLAR_HALVING, reach / UNIPOLAR_HALVING)
@@ -372,206 +420,6 @@ fn control_named(name: &str) -> Option<u8> {
 fn control_word(number: i64) -> String {
     format!("{}{number}", spec::CC)
 }
-
-/// Every Mod Matrix source a spec may name, besides a CC by its number: what each is.
-pub static SOURCES: &[RegisteredChoice<Source>] = &[
-    RegisteredChoice { name: spec::ENV1, value: Source::Env1 },
-    RegisteredChoice { name: spec::ENV2, value: Source::Env2 },
-    RegisteredChoice { name: spec::ENV3, value: Source::Env3 },
-    RegisteredChoice { name: spec::LFO1, value: Source::Lfo(0) },
-    RegisteredChoice { name: spec::LFO2, value: Source::Lfo(1) },
-    RegisteredChoice { name: spec::LFO3, value: Source::Lfo(2) },
-    RegisteredChoice { name: spec::LFO4, value: Source::Lfo(3) },
-    RegisteredChoice { name: spec::LFO1_SLOW_X, value: Source::Snail(0, 0) },
-    RegisteredChoice { name: spec::LFO1_SLOW_Y, value: Source::Snail(0, 1) },
-    RegisteredChoice { name: spec::LFO1_SLOW_Z, value: Source::Snail(0, 2) },
-    RegisteredChoice { name: spec::LFO1_SLOWER_X, value: Source::Snail(0, 3) },
-    RegisteredChoice { name: spec::LFO1_SLOWER_Y, value: Source::Snail(0, 4) },
-    RegisteredChoice { name: spec::LFO1_SLOWER_Z, value: Source::Snail(0, 5) },
-    RegisteredChoice { name: spec::LFO1_SLOWEST_X, value: Source::Snail(0, 6) },
-    RegisteredChoice { name: spec::LFO1_SLOWEST_Y, value: Source::Snail(0, 7) },
-    RegisteredChoice { name: spec::LFO1_SLOWEST_Z, value: Source::Snail(0, 8) },
-    RegisteredChoice { name: spec::LFO2_SLOW_X, value: Source::Snail(1, 0) },
-    RegisteredChoice { name: spec::LFO2_SLOW_Y, value: Source::Snail(1, 1) },
-    RegisteredChoice { name: spec::LFO2_SLOW_Z, value: Source::Snail(1, 2) },
-    RegisteredChoice { name: spec::LFO2_SLOWER_X, value: Source::Snail(1, 3) },
-    RegisteredChoice { name: spec::LFO2_SLOWER_Y, value: Source::Snail(1, 4) },
-    RegisteredChoice { name: spec::LFO2_SLOWER_Z, value: Source::Snail(1, 5) },
-    RegisteredChoice { name: spec::LFO2_SLOWEST_X, value: Source::Snail(1, 6) },
-    RegisteredChoice { name: spec::LFO2_SLOWEST_Y, value: Source::Snail(1, 7) },
-    RegisteredChoice { name: spec::LFO2_SLOWEST_Z, value: Source::Snail(1, 8) },
-    RegisteredChoice { name: spec::LFO3_SLOW_X, value: Source::Snail(2, 0) },
-    RegisteredChoice { name: spec::LFO3_SLOW_Y, value: Source::Snail(2, 1) },
-    RegisteredChoice { name: spec::LFO3_SLOW_Z, value: Source::Snail(2, 2) },
-    RegisteredChoice { name: spec::LFO3_SLOWER_X, value: Source::Snail(2, 3) },
-    RegisteredChoice { name: spec::LFO3_SLOWER_Y, value: Source::Snail(2, 4) },
-    RegisteredChoice { name: spec::LFO3_SLOWER_Z, value: Source::Snail(2, 5) },
-    RegisteredChoice { name: spec::LFO3_SLOWEST_X, value: Source::Snail(2, 6) },
-    RegisteredChoice { name: spec::LFO3_SLOWEST_Y, value: Source::Snail(2, 7) },
-    RegisteredChoice { name: spec::LFO3_SLOWEST_Z, value: Source::Snail(2, 8) },
-    RegisteredChoice { name: spec::LFO4_SLOW_X, value: Source::Snail(3, 0) },
-    RegisteredChoice { name: spec::LFO4_SLOW_Y, value: Source::Snail(3, 1) },
-    RegisteredChoice { name: spec::LFO4_SLOW_Z, value: Source::Snail(3, 2) },
-    RegisteredChoice { name: spec::LFO4_SLOWER_X, value: Source::Snail(3, 3) },
-    RegisteredChoice { name: spec::LFO4_SLOWER_Y, value: Source::Snail(3, 4) },
-    RegisteredChoice { name: spec::LFO4_SLOWER_Z, value: Source::Snail(3, 5) },
-    RegisteredChoice { name: spec::LFO4_SLOWEST_X, value: Source::Snail(3, 6) },
-    RegisteredChoice { name: spec::LFO4_SLOWEST_Y, value: Source::Snail(3, 7) },
-    RegisteredChoice { name: spec::LFO4_SLOWEST_Z, value: Source::Snail(3, 8) },
-    RegisteredChoice { name: spec::VELOCITY, value: Source::Velocity },
-    RegisteredChoice { name: spec::RANDOM, value: Source::Random },
-    RegisteredChoice { name: spec::OSC, value: Source::Oscillator },
-    RegisteredChoice { name: spec::OSC1, value: Source::Osc(0) },
-    RegisteredChoice { name: spec::OSC2, value: Source::Osc(1) },
-    RegisteredChoice { name: spec::OSC3, value: Source::Osc(2) },
-];
-
-/// How far Detune and Fine move every oscillator's tuning at their source's full value, in cents: a semitone, and a
-/// tenth of one.
-const DETUNE_REACH_CENTS: f64 = 100.0;
-const FINE_REACH_CENTS: f64 = 10.0;
-
-/// How far a level moves at a full Amount: across the whole of its range, none to full.
-const FULL_LEVEL: f64 = 1.0;
-const FULL_RANGE: f64 = 1.0;
-
-/// Every Mod Matrix destination a spec may name, besides an LFO's rate: what each is, and how far it moves at its
-/// source's full value.
-pub static DESTINATIONS: &[RegisteredChoice<(Destination, f64)>] = &[
-    RegisteredChoice { name: spec::PITCH, value: (Destination::Pitch, 24.0) },
-    RegisteredChoice { name: spec::PULSE_WIDTH, value: (Destination::PulseWidth, 0.4) },
-    RegisteredChoice { name: spec::DETUNE, value: (Destination::Detune, DETUNE_REACH_CENTS) },
-    RegisteredChoice { name: spec::FINE, value: (Destination::Fine, FINE_REACH_CENTS) },
-    RegisteredChoice { name: spec::INTERVAL, value: (Destination::Interval, 24.0) },
-    RegisteredChoice { name: spec::LEVEL, value: (Destination::Level, FULL_LEVEL) },
-    RegisteredChoice { name: spec::OSC1_PITCH, value: (Destination::OscPitch(0), 24.0) },
-    RegisteredChoice { name: spec::OSC1_PULSE_WIDTH, value: (Destination::OscWidth(0), 0.4) },
-    RegisteredChoice {
-        name: spec::OSC1_DETUNE,
-        value: (Destination::OscDetune(0), DETUNE_REACH_CENTS),
-    },
-    RegisteredChoice { name: spec::OSC1_FINE, value: (Destination::OscFine(0), FINE_REACH_CENTS) },
-    RegisteredChoice { name: spec::OSC1_MIX, value: (Destination::OscMix(0), FULL_LEVEL) },
-    RegisteredChoice { name: spec::OSC2_PITCH, value: (Destination::OscPitch(1), 24.0) },
-    RegisteredChoice { name: spec::OSC2_PULSE_WIDTH, value: (Destination::OscWidth(1), 0.4) },
-    RegisteredChoice {
-        name: spec::OSC2_DETUNE,
-        value: (Destination::OscDetune(1), DETUNE_REACH_CENTS),
-    },
-    RegisteredChoice { name: spec::OSC2_FINE, value: (Destination::OscFine(1), FINE_REACH_CENTS) },
-    RegisteredChoice { name: spec::OSC2_MIX, value: (Destination::OscMix(1), FULL_LEVEL) },
-    RegisteredChoice { name: spec::OSC3_PITCH, value: (Destination::OscPitch(2), 24.0) },
-    RegisteredChoice { name: spec::OSC3_PULSE_WIDTH, value: (Destination::OscWidth(2), 0.4) },
-    RegisteredChoice {
-        name: spec::OSC3_DETUNE,
-        value: (Destination::OscDetune(2), DETUNE_REACH_CENTS),
-    },
-    RegisteredChoice { name: spec::OSC3_FINE, value: (Destination::OscFine(2), FINE_REACH_CENTS) },
-    RegisteredChoice { name: spec::OSC3_MIX, value: (Destination::OscMix(2), FULL_LEVEL) },
-    RegisteredChoice {
-        name: spec::TONE,
-        value: (Destination::OfType(type_move::TONE), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::DRIVEN_BY,
-        value: (Destination::OfType(type_move::DRIVEN_BY), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::FOLD_OVER,
-        value: (Destination::OfType(type_move::FOLD_OVER), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::BLUR,
-        value: (Destination::OfType(type_move::BLUR), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::SHRED,
-        value: (Destination::OfType(type_move::SHRED), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::LOW_PASS,
-        value: (Destination::OfType(type_move::LOW_PASS), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::ENVELOPE,
-        value: (Destination::OfType(type_move::ENVELOPE), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::ENV_MOD,
-        value: (Destination::OfType(type_move::ENV_MOD), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::OCTAVE_UP,
-        value: (Destination::OfType(type_move::OCTAVE_UP), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::OCTAVE_DOWN,
-        value: (Destination::OfType(type_move::OCTAVE_DOWN), FULL_RANGE),
-    },
-    RegisteredChoice { name: spec::SUB, value: (Destination::OfType(type_move::SUB), FULL_RANGE) },
-    RegisteredChoice {
-        name: spec::DRIVE,
-        value: (Destination::OfType(type_move::DRIVE), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::HARMONICS,
-        value: (Destination::OfType(type_move::HARMONICS), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::SPREAD,
-        value: (Destination::OfType(type_move::SPREAD), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::MORPH,
-        value: (Destination::OfType(type_move::MORPH), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::FOLD,
-        value: (Destination::OfType(type_move::FOLD), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::ATTACK,
-        value: (Destination::OfType(type_move::ATTACK), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::HOLD,
-        value: (Destination::OfType(type_move::HOLD), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::DECAY,
-        value: (Destination::OfType(type_move::DECAY), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::CURVE,
-        value: (Destination::OfType(type_move::CURVE), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::BEND,
-        value: (Destination::OfType(type_move::BEND), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::BEND_TIME,
-        value: (Destination::OfType(type_move::BEND_TIME), FULL_RANGE),
-    },
-    RegisteredChoice {
-        name: spec::GRAIN,
-        value: (Destination::OfType(type_move::GRAIN), FULL_RANGE),
-    },
-    RegisteredChoice { name: spec::CUTOFF, value: (Destination::Cutoff, 6.0) },
-    RegisteredChoice { name: spec::RESONANCE, value: (Destination::Resonance, 1.0) },
-    RegisteredChoice { name: spec::AMP, value: (Destination::Amp, 1.0) },
-];
-
-/// A source by name, from its registry.
-fn source_named(name: &str) -> Option<Source> {
-    registry::named(SOURCES, name)
-}
-
-/// A destination by name, and how far it moves at its source's full value, from its registry.
-fn destination_named(name: &str) -> Option<(Destination, f64)> {
-    registry::named(DESTINATIONS, name)
-}
-
 /// One route of the matrix: its source, its via or None, its destination and how far it moves.
 #[derive(Clone, Copy)]
 pub struct Route {
@@ -677,22 +525,24 @@ impl ModMatrix {
             let Some(source) = named(&route.get(&SOURCE)) else {
                 continue;
             };
-            // A Snail's weighting read from a note's source is moved by the newest note; from the instrument's own
-            // sources, by the bank (weight_routes).
-            let by_a_note = !reads_only_bank_sources(&route);
-            let weighting = weight_named(route.get(&DESTINATION)).filter(|_| by_a_note);
-            let knob = knob_destination(route.get(&DESTINATION)).filter(|_| by_a_note);
-            let Some((destination, range)) = weighting
-                .map(|(place, circuit)| (Destination::Weight(place, circuit), 1.0))
-                .or_else(|| knob.map(|(block, knob)| (Destination::Knob(block, knob), 1.0)))
-                .or_else(|| destination_named(route.get(&DESTINATION)))
-            else {
+            let Some(destination) = destination_named(route.get(&DESTINATION)) else {
                 continue;
             };
+            // A Snail's weighting or an effect's knob read from a note's source is moved by the newest note; from the
+            // instrument's own sources, by the bank (weight_routes, knob_routes); an LFO's rate only by the bank.
+            let by_a_note = !reads_only_bank_sources(&route);
+            let by_the_bank = match destination {
+                Destination::Weight(..) | Destination::Knob(..) => !by_a_note,
+                Destination::Rate(_) => true,
+                _ => false,
+            };
+            if by_the_bank {
+                continue;
+            }
             let via = named(&route.get(&VIA));
             // A Unipolar route moves its destination from 0 to the amount: a source of -1 to 1 is halved and lifted.
             let unipolar = route.get(&POLARITY) == Polarity::Unipolar && source.is_bipolar();
-            let reach = amount * range;
+            let reach = amount * destination.reach();
             let (reach, offset) = if unipolar {
                 (reach / UNIPOLAR_HALVING, reach / UNIPOLAR_HALVING)
             } else {
@@ -760,6 +610,8 @@ impl ModMatrix {
                 Destination::Cutoff => moved.cutoff += value,
                 Destination::Resonance => moved.resonance += value,
                 Destination::Amp => moved.amp += value,
+                // An LFO's rate is the bank's to move (rate_routes); no route of a note holds one.
+                Destination::Rate(_) => {}
             }
         }
         moved

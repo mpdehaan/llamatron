@@ -16,6 +16,8 @@ pub(crate) use self::settings::SnailModulator;
 pub use self::sound::*;
 use super::{constants, text};
 use crate::constants::spec;
+use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
+use crate::synth::matrix::{Destination, Source};
 use crate::{declared, MatrixOffers, Part};
 
 /// Each lane's speed: Slow's in seconds, Slower's in tenths of a minute and Slowest's in minutes, each its lowest,
@@ -65,17 +67,24 @@ pub static SNAIL: Part = Part {
     // Each lane's three outputs to read, and the two weightings to move.
     offers: MatrixOffers {
         sources: &[
-            constants::SLOW_X,
-            constants::SLOW_Y,
-            constants::SLOW_Z,
-            constants::SLOWER_X,
-            constants::SLOWER_Y,
-            constants::SLOWER_Z,
-            constants::SLOWEST_X,
-            constants::SLOWEST_Y,
-            constants::SLOWEST_Z,
+            SourceOffer::new(constants::SLOW_X, text::MSG_SLOW_X_OFFER, Source::Snail(0, 0)),
+            SourceOffer::new(constants::SLOW_Y, text::MSG_SLOW_Y_OFFER, Source::Snail(0, 1)),
+            SourceOffer::new(constants::SLOW_Z, text::MSG_SLOW_Z_OFFER, Source::Snail(0, 2)),
+            SourceOffer::new(constants::SLOWER_X, text::MSG_SLOWER_X_OFFER, Source::Snail(0, 3)),
+            SourceOffer::new(constants::SLOWER_Y, text::MSG_SLOWER_Y_OFFER, Source::Snail(0, 4)),
+            SourceOffer::new(constants::SLOWER_Z, text::MSG_SLOWER_Z_OFFER, Source::Snail(0, 5)),
+            SourceOffer::new(constants::SLOWEST_X, text::MSG_SLOWEST_X_OFFER, Source::Snail(0, 6)),
+            SourceOffer::new(constants::SLOWEST_Y, text::MSG_SLOWEST_Y_OFFER, Source::Snail(0, 7)),
+            SourceOffer::new(constants::SLOWEST_Z, text::MSG_SLOWEST_Z_OFFER, Source::Snail(0, 8)),
         ],
-        destinations: &[constants::SLOW, constants::SLOWER],
+        destinations: &[
+            DestinationOffer::new(constants::SLOW, text::MSG_SLOW_OFFER, Destination::Weight(0, 0)),
+            DestinationOffer::new(
+                constants::SLOWER,
+                text::MSG_SLOWER_OFFER,
+                Destination::Weight(0, 1),
+            ),
+        ],
     },
     unhooks: &[],
 };

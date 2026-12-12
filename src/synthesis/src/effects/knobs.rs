@@ -1,15 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The knobs of an effect block's effect that the Mod Matrix moves, how an effect offers one, the destinations that name
-//! them by block, and the knobs an effect turns, each gliding to where it is set and moved.
+//! The knobs of an effect block's effect that the Mod Matrix moves, each with its word and name as an effect offers
+//! it, and the knobs an effect turns, each gliding to where it is set and moved.
 
-use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
-
+use super::{program_eq, rotary, text, tilt_eq};
 use crate::constants::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
-use crate::synth::matrix::offered::offered;
+use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 
 /// A knob of an effect block's effect that the Mod Matrix moves: Rotary's Speed, the Program EQ's Boosts, Attens,
@@ -43,114 +41,31 @@ pub type KnobModulation = [[f64; KNOB_COUNT]; BLOCK_COUNT];
 pub const UNMOVED: KnobModulation = [[0.0; KNOB_COUNT]; BLOCK_COUNT];
 
 impl Knob {
-    /// Every knob, in the order of each block's destinations.
-    pub(crate) const ALL: [Knob; KNOB_COUNT] = [
-        Knob::LowBoost,
-        Knob::LowAtten,
-        Knob::HighBoost,
-        Knob::Bandwidth,
-        Knob::HighAtten,
-        Knob::LowFreq,
-        Knob::HighFreq,
-        Knob::Shelf,
-        Knob::LowGain,
-        Knob::HighGain,
-        Knob::Tilt,
-        Knob::Pivot,
-        Knob::Speed,
-    ];
-
     /// The knob's place among a block's knobs.
     pub fn index(self) -> usize {
         self as usize
     }
-}
 
-/// A knob an effect offers the Mod Matrix to move: its word after its block's, such as `_speed` in `fx1_speed`, the
-/// setting it moves, whose short label names it after its block's name, and the knob.
-#[derive(Clone, Copy)]
-pub(crate) struct KnobOffer {
-    pub(crate) word: &'static str,
-    pub(crate) setting: &'static SettingDeclaration<WholeKind>,
-    pub(crate) knob: Knob,
-}
-
-/// The knobs the table below lists: all but Speed, which the Rotary offers itself.
-const LISTED_KNOBS: usize = KNOB_COUNT - 1;
-
-/// The destinations that move each block's listed knobs, by block, each in the order of `Knob::ALL`.
-pub const KNOB_DESTINATIONS: [[&str; LISTED_KNOBS]; BLOCK_COUNT] = [
-    [
-        spec::FX1_LOW_BOOST,
-        spec::FX1_LOW_ATTEN,
-        spec::FX1_HIGH_BOOST,
-        spec::FX1_BANDWIDTH,
-        spec::FX1_HIGH_ATTEN,
-        spec::FX1_LOW_FREQ,
-        spec::FX1_HIGH_FREQ,
-        spec::FX1_SHELF,
-        spec::FX1_LOW_GAIN,
-        spec::FX1_HIGH_GAIN,
-        spec::FX1_TILT,
-        spec::FX1_PIVOT,
-    ],
-    [
-        spec::FX2_LOW_BOOST,
-        spec::FX2_LOW_ATTEN,
-        spec::FX2_HIGH_BOOST,
-        spec::FX2_BANDWIDTH,
-        spec::FX2_HIGH_ATTEN,
-        spec::FX2_LOW_FREQ,
-        spec::FX2_HIGH_FREQ,
-        spec::FX2_SHELF,
-        spec::FX2_LOW_GAIN,
-        spec::FX2_HIGH_GAIN,
-        spec::FX2_TILT,
-        spec::FX2_PIVOT,
-    ],
-    [
-        spec::FX3_LOW_BOOST,
-        spec::FX3_LOW_ATTEN,
-        spec::FX3_HIGH_BOOST,
-        spec::FX3_BANDWIDTH,
-        spec::FX3_HIGH_ATTEN,
-        spec::FX3_LOW_FREQ,
-        spec::FX3_HIGH_FREQ,
-        spec::FX3_SHELF,
-        spec::FX3_LOW_GAIN,
-        spec::FX3_HIGH_GAIN,
-        spec::FX3_TILT,
-        spec::FX3_PIVOT,
-    ],
-    [
-        spec::FX4_LOW_BOOST,
-        spec::FX4_LOW_ATTEN,
-        spec::FX4_HIGH_BOOST,
-        spec::FX4_BANDWIDTH,
-        spec::FX4_HIGH_ATTEN,
-        spec::FX4_LOW_FREQ,
-        spec::FX4_HIGH_FREQ,
-        spec::FX4_SHELF,
-        spec::FX4_LOW_GAIN,
-        spec::FX4_HIGH_GAIN,
-        spec::FX4_TILT,
-        spec::FX4_PIVOT,
-    ],
-];
-
-/// The block's place and the knob that a Mod Matrix destination moves, where it names an effect block's knob: from
-/// what the effects offer, else from the table above.
-pub(crate) fn knob_destination(destination: &str) -> Option<(usize, Knob)> {
-    let found = offered().iter().find(|offer| offer.word == destination);
-    if let Some(Destination::Knob(block, knob)) = found.map(|offer| offer.moves) {
-        return Some((block, knob));
+    /// The knob as an effect offers it to the Mod Matrix: its word after its block's, such as `_speed` in `fx1_speed`,
+    /// and its name after its block's, such as Speed in FX 1 / Speed.
+    pub(crate) const fn offer(self) -> DestinationOffer {
+        let (word, name) = match self {
+            Knob::LowBoost => (spec::BLOCK_LOW_BOOST, text::MSG_LOW_BOOST_KNOB),
+            Knob::LowAtten => (spec::BLOCK_LOW_ATTEN, text::MSG_LOW_ATTEN_KNOB),
+            Knob::HighBoost => (spec::BLOCK_HIGH_BOOST, text::MSG_HIGH_BOOST_KNOB),
+            Knob::Bandwidth => (spec::BLOCK_BANDWIDTH, program_eq::text::MSG_BANDWIDTH_SHOWN),
+            Knob::HighAtten => (spec::BLOCK_HIGH_ATTEN, text::MSG_HIGH_ATTEN_KNOB),
+            Knob::LowFreq => (spec::BLOCK_LOW_FREQ, text::MSG_LOW_FREQ_KNOB),
+            Knob::HighFreq => (spec::BLOCK_HIGH_FREQ, text::MSG_HIGH_FREQ_KNOB),
+            Knob::Shelf => (spec::BLOCK_SHELF, program_eq::text::MSG_SHELF_SHOWN),
+            Knob::LowGain => (spec::BLOCK_LOW_GAIN, text::MSG_LOW_GAIN_KNOB),
+            Knob::HighGain => (spec::BLOCK_HIGH_GAIN, text::MSG_HIGH_GAIN_KNOB),
+            Knob::Tilt => (spec::BLOCK_TILT, tilt_eq::text::MSG_TILT_SHOWN),
+            Knob::Pivot => (spec::BLOCK_PIVOT, tilt_eq::text::MSG_PIVOT_SHOWN),
+            Knob::Speed => (spec::BLOCK_SPEED, rotary::text::MSG_SPEED_SHOWN),
+        };
+        DestinationOffer::new(word, name, Destination::Knob(0, self))
     }
-    for (block, names) in KNOB_DESTINATIONS.iter().enumerate() {
-        if let Some(index) = names.iter().position(|name| *name == destination) {
-            return Some((block, Knob::ALL[index]));
-        }
-    }
-    None
 }
 
 /// The knobs an effect turns, each a place from 0 to 1 across its whole turn, gliding to where it is set moved by

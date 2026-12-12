@@ -11,9 +11,8 @@ use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS};
 use llamatron_synthesis::constants::{file_format, spec};
 use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::rotary;
-use llamatron_synthesis::synth::matrix::offered::offered;
-use llamatron_synthesis::synth::matrix::Destination;
-use llamatron_tests::sounds::{list, DRUMS_FROM};
+use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tests::sounds::{destination_word, list, source_word, DRUMS_FROM};
 use llamatron_tracker::playback::instrument_sound::Sound;
 
 use crate::synths::testing::{
@@ -62,9 +61,7 @@ const SECOND: usize = 1;
 
 /// The word of the destination that moves the Speed of a block's Rotary, as the Mod Matrix offers it.
 fn speed_of_block(block: usize) -> String {
-    let moves = Destination::Knob(block, Knob::Speed);
-    let offer = offered().iter().find(|offer| offer.moves == moves);
-    offer.expect("a block's Speed offered").word.clone()
+    destination_word(Destination::Knob(block, Knob::Speed)).to_string()
 }
 
 /// A route from a note's source or the whole instrument's moves the speed of the Rotary in its own block, and a route
@@ -76,7 +73,7 @@ fn every_kind_of_source_moves_a_rotarys_speed() {
     let sources = [
         TrackWords::VELOCITY.to_string(),
         file_format::SoundPart::ENV1.to_string(),
-        spec::LFO1.to_string(),
+        source_word(Source::Lfo(0)).to_string(),
         format!("{}{control}", spec::CC),
     ];
     for source in sources {

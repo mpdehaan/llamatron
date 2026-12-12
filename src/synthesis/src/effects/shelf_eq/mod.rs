@@ -23,8 +23,8 @@ use llamatron_strings::shown;
 
 pub(crate) use self::settings::{ShelfBand, ShelfEqEffect};
 pub(crate) use self::sound::*;
-use crate::constants::spec;
 use crate::effects::frequency_steps::FrequencySteps;
+use crate::effects::knobs::Knob;
 use crate::effects::{CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers};
 
@@ -79,13 +79,12 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            spec::BLOCK_LOW_FREQ,
-            spec::BLOCK_LOW_GAIN,
-            spec::BLOCK_HIGH_FREQ,
-            spec::BLOCK_HIGH_GAIN,
+            Knob::LowFreq.offer(),
+            Knob::LowGain.offer(),
+            Knob::HighFreq.offer(),
+            Knob::HighGain.offer(),
         ],
     },
-    knobs: &[],
     mix: None,
     editor: SavedObjectAccess::of::<ShelfEqEffect>(),
     compiled,

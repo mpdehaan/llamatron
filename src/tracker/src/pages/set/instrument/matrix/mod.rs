@@ -15,9 +15,8 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
 use llamatron_synthesis::constants::spec::MATRIX;
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::matrix::offered::destination_names;
+use llamatron_synthesis::synth::matrix::offered::{destination_names, source_names};
 use llamatron_synthesis::synth::matrix::settings::{MatrixRoute, Polarity};
-use llamatron_synthesis::synth::matrix::text::MSG_MATRIX_SOURCE_NAMES;
 use llamatron_synthesis::synth::matrix::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
@@ -128,7 +127,7 @@ fn lane_remark(route: &MatrixRoute, setlist: &Setlist) -> String {
     let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value.own(route));
     let source_shown = match control {
         Some(PlainValue::Whole(control)) => control_text(control),
-        _ => named_in(MSG_MATRIX_SOURCE_NAMES, &route.get(&SOURCE)),
+        _ => named_in(source_names(), &route.get(&SOURCE)),
     };
     let destination = named_in(destination_names(), route.get(&DESTINATION));
     let range = amount_range(route, setlist);

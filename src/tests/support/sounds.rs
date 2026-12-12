@@ -13,6 +13,8 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
+use llamatron_synthesis::synth::matrix::offered::offered;
+use llamatron_synthesis::synth::matrix::{Destination, Source};
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;
@@ -64,4 +66,16 @@ pub fn modded_only(editor: &SavedObjectAccess, kind: &str, name: &str) -> bool {
     let typed = (spec::TYPE, Data::text(kind));
     let modded = (part_values::CIRCUIT, Data::text(part_values::MODDED));
     !shows(std::slice::from_ref(&typed)) && shows(&[typed, modded])
+}
+
+/// The word a route names a source by, as the parts offer it.
+pub fn source_word(reads: Source) -> &'static str {
+    let offer = offered().sources.iter().find(|offer| offer.what == reads);
+    &offer.expect("a source the parts offer").word
+}
+
+/// The word a route names a destination by, as the parts offer it.
+pub fn destination_word(moves: Destination) -> &'static str {
+    let offer = offered().destinations.iter().find(|offer| offer.what == moves);
+    &offer.expect("a destination the parts offer").word
 }

@@ -33,3 +33,13 @@ pub(crate) const MSG_CURVE: &str = "Curve";
 pub(crate) const MSG_BEND: &str = "Bend";
 pub(crate) const MSG_SEMITONES: &str = "{number} st";
 pub(crate) const MSG_BEND_TIME: &str = "Bend time";
+/// What the type offers the Mod Matrix to move, as its Moves picker names it.
+pub(crate) const MSG_HARMONICS_OFFER: &str = "Osc / Harmonics";
+pub(crate) const MSG_MORPH_OFFER: &str = "Osc / Morph";
+pub(crate) const MSG_FOLD_OFFER: &str = "Osc / Fold";
+pub(crate) const MSG_ATTACK_OFFER: &str = "Osc / Attack";
+pub(crate) const MSG_HOLD_OFFER: &str = "Osc / Hold";
+pub(crate) const MSG_DECAY_OFFER: &str = "Osc / Decay";
+pub(crate) const MSG_CURVE_OFFER: &str = "Osc / Curve";
+pub(crate) const MSG_BEND_OFFER: &str = "Osc / Bend";
+pub(crate) const MSG_BEND_TIME_OFFER: &str = "Osc / Bend time";

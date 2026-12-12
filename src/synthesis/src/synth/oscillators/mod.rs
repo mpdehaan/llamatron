@@ -23,6 +23,7 @@ pub(crate) mod glitch_computer;
 pub(crate) mod glitch_drum;
 pub(crate) mod grain;
 pub mod kit;
+pub(crate) mod offers;
 pub(crate) mod oh3;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
@@ -52,7 +53,7 @@ use crate::dsp::{
 use crate::registry::{self, Registered};
 use crate::synth::text::MSG_PART_HEADINGS;
 use crate::values::word;
-use crate::{MatrixOffers, Part, PartConfig};
+use crate::{Part, PartConfig};
 
 const MIDDLE_A: f64 = 69.0;
 const A_FREQUENCY: f64 = 440.0;
@@ -274,13 +275,6 @@ fn oscillators_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> ObjectLay
 fn part_column_heading() -> Option<&'static str> {
     lookup(MSG_PART_HEADINGS, &spec::OSCILLATORS).copied()
 }
-
-/// What a type of one oscillator gives the Mod Matrix: its oscillator, Osc 1, to read, and its pitch, pulse width,
-/// detune and fine to move.
-pub(crate) static ONE_OSCILLATOR: MatrixOffers = MatrixOffers {
-    sources: &[spec::OSC],
-    destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE],
-};
 
 /// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says or only ever one, as a
 /// monosynth with no Voices setting does, or in their place one drum's hits or a kit's.
@@ -604,12 +598,6 @@ pub(crate) mod type_move {
     pub(crate) const GRAIN: usize = 0;
     pub(crate) const TONE: usize = 1;
     pub(crate) const DRIVEN_BY: usize = 2;
-    pub(crate) const FOLD_OVER: usize = 1;
-    pub(crate) const BLUR: usize = 2;
-    pub(crate) const SHRED: usize = 3;
-    pub(crate) const LOW_PASS: usize = 4;
-    pub(crate) const ENVELOPE: usize = 5;
-    pub(crate) const ENV_MOD: usize = 6;
     pub(crate) const HARMONICS: usize = 1;
     pub(crate) const SPREAD: usize = 2;
     pub(crate) const MORPH: usize = 3;

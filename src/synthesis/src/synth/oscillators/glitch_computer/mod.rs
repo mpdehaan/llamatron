@@ -13,7 +13,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::settings::{Driver, GlitchTone};
 pub(crate) use self::sound::*;
+use super::{offers, type_move};
 use crate::constants::spec;
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
 use crate::{MatrixOffers, Part};
 
 pub(crate) static TONE: SettingDeclaration<ChoiceKind<GlitchTone>> =
@@ -30,8 +33,21 @@ pub(crate) static GLITCH_COMPUTER: Part = Part {
     name: spec::GLITCH_COMPUTER,
     shown_name: text::MSG_GLITCH_COMPUTER_NAME,
     offers: MatrixOffers {
-        sources: &[spec::OSC],
-        destinations: &[spec::PITCH, spec::TONE, spec::DRIVEN_BY, spec::GRAIN],
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            DestinationOffer::new(
+                spec::TONE,
+                text::MSG_TONE_OFFER,
+                Destination::OfType(type_move::TONE),
+            ),
+            DestinationOffer::new(
+                spec::DRIVEN_BY,
+                text::MSG_DRIVEN_BY_OFFER,
+                Destination::OfType(type_move::DRIVEN_BY),
+            ),
+            offers::GRAIN,
+        ],
     },
     unhooks: &[],
 };

@@ -34,3 +34,6 @@ const fn with_off_first() -> [(&'static str, &'static str); DRIVER_COUNT] {
     }
     names
 }
+/// What the type offers the Mod Matrix to move, as its Moves picker names it.
+pub(crate) const MSG_TONE_OFFER: &str = "Osc / Tone";
+pub(crate) const MSG_DRIVEN_BY_OFFER: &str = "Osc / Driven by";

@@ -25,7 +25,6 @@ impl SoundPart {
 pub struct PartWords;
 
 impl PartWords {
-    pub(crate) const PULSE_WIDTH: &'static str = "pulse_width";
     pub const INTERVAL: &'static str = "interval";
     pub const CUTOFF: &'static str = "cutoff";
     pub const RESONANCE: &'static str = "resonance";
@@ -52,21 +51,9 @@ impl GlideShape {
     pub const LINEAR: &'static str = "linear";
 }
 
-pub(crate) struct MatrixSource;
-
-impl MatrixSource {
-    pub(crate) const NONE: &'static str = "none";
-    pub(crate) const LFO1: &'static str = "lfo1";
-    pub(crate) const LFO2: &'static str = "lfo2";
-    pub(crate) const LFO3: &'static str = "lfo3";
-    pub(crate) const LFO4: &'static str = "lfo4";
-}
-
 pub(crate) struct MatrixDestination;
 
 impl MatrixDestination {
-    pub(crate) const PITCH: &'static str = "pitch";
-    pub(crate) const DETUNE: &'static str = "detune";
     pub(crate) const AMP: &'static str = "amp";
 }
 

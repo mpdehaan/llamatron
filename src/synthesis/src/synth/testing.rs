@@ -8,6 +8,8 @@ use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
 use llamatron_core::editing::plain::PlainValue;
 
 use crate::constants::spec;
+use crate::synth::matrix::offered::offered;
+use crate::synth::matrix::{Destination, Source};
 
 /// An oscillator part's data: its type, then the settings given.
 pub(crate) fn part_of(kind: &str, settings: &[(&str, Data)]) -> Data {
@@ -95,4 +97,16 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
             assert!(past.is_err(), "{part} {name} past its limits");
         }
     }
+}
+
+/// The word a route names a source by, as the parts offer it.
+pub(crate) fn source_word(reads: Source) -> &'static str {
+    let offer = offered().sources.iter().find(|offer| offer.what == reads);
+    &offer.expect("a source the parts offer").word
+}
+
+/// The word a route names a destination by, as the parts offer it.
+pub(crate) fn destination_word(moves: Destination) -> &'static str {
+    let offer = offered().destinations.iter().find(|offer| offer.what == moves);
+    &offer.expect("a destination the parts offer").word
 }

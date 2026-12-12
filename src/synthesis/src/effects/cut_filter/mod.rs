@@ -57,7 +57,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,
-    knobs: &[],
     mix: None,
     editor: SavedObjectAccess::of::<CutFilterEffect>(),
     compiled,

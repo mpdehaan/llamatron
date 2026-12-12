@@ -12,6 +12,8 @@ use llamatron_core::editing::control::{Growth, Strides};
 use llamatron_strings::synths;
 use llamatron_strings::utils::pairs::lookup;
 
+pub(crate) use crate::synth::matrix::offered::MatrixOffers;
+
 pub mod constants;
 pub(crate) mod declared;
 pub mod drums;
@@ -139,17 +141,4 @@ pub struct Part {
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
     /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
     pub(crate) unhooks: &'static [&'static str],
-}
-
-/// What a part's type gives the Mod Matrix to read and to move, beyond what every instrument has: an oscillator type's
-/// names whole, such as `osc1`, a Modulators slot type's each after its slot's name, such as `_rate` after `lfo1`.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MatrixOffers {
-    pub(crate) sources: &'static [&'static str],
-    pub(crate) destinations: &'static [&'static str],
-}
-
-impl MatrixOffers {
-    /// Nothing beyond what every instrument has.
-    pub(crate) const NOTHING: MatrixOffers = MatrixOffers { sources: &[], destinations: &[] };
 }

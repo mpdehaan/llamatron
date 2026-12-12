@@ -216,12 +216,6 @@ pub(crate) fn slot_layout<O: HasLayout>(entries: Vec<ObjectSetting<O>>) -> Objec
     ObjectLayout::column(synths::MSG_LFOS_TAB, entries)
 }
 
-/// The names a slot type gives the Mod Matrix in a slot, by its number from 1, each after the slot's own name: `lfo1`
-/// and `lfo1_rate` for an LFO in Mod 1.
-pub(crate) fn in_slot(names: &[&str], number: usize) -> Vec<String> {
-    names.iter().map(|name| format!("{}{number}{name}", spec::LFO)).collect()
-}
-
 /// The number from 1 of the Modulators slot a Mod Matrix name reads, such as 1 for `lfo1` or `lfo1_slow_x`, where it
 /// reads one.
 pub(crate) fn slot_read(name: &str) -> Option<usize> {

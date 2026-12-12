@@ -25,7 +25,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub(crate) use self::settings::ProgramEqEffect;
 pub(crate) use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
-use crate::constants::spec;
+use crate::effects::knobs::Knob;
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
@@ -61,17 +61,16 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     offers: MatrixOffers {
         sources: &[],
         destinations: &[
-            spec::BLOCK_LOW_FREQ,
-            spec::BLOCK_LOW_BOOST,
-            spec::BLOCK_LOW_ATTEN,
-            spec::BLOCK_HIGH_FREQ,
-            spec::BLOCK_HIGH_BOOST,
-            spec::BLOCK_BANDWIDTH,
-            spec::BLOCK_HIGH_ATTEN,
-            spec::BLOCK_SHELF,
+            Knob::LowFreq.offer(),
+            Knob::LowBoost.offer(),
+            Knob::LowAtten.offer(),
+            Knob::HighFreq.offer(),
+            Knob::HighBoost.offer(),
+            Knob::Bandwidth.offer(),
+            Knob::HighAtten.offer(),
+            Knob::Shelf.offer(),
         ],
     },
-    knobs: &[],
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ProgramEqEffect>(),
     compiled,

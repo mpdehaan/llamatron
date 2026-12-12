@@ -36,6 +36,6 @@ pub(crate) static TUNING: SettingDeclaration<WholeKind> = declared::bounded(
 pub(crate) static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
-    offers: super::ONE_OSCILLATOR,
+    offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
 };

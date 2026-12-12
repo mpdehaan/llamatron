@@ -39,7 +39,6 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: spec::DRIVE_EFFECT,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers::NOTHING,
-    knobs: &[],
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<DriveEffect>(),
     compiled,
