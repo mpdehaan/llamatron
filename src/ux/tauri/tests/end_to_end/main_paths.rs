@@ -204,6 +204,7 @@ pub(crate) fn walk_every_main_path(tour: &mut Tour) {
     }
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
+    the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     every_kind_of_page_the_samples_hold_was_opened(&mut walk);
 }
@@ -315,8 +316,26 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut MainPath
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// F1 opens Help on the keys list, Right shows its About tab, and ESC closes it; F1 opens it and F1 again closes it;
-/// Arrange opens a track after each.
+/// The song's list under the top bar's song button stays open while the pointer goes from the button onto it, and
+/// closes once the pointer leaves both; Arrange still opens a track after.
+fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut MainPaths<'_>) {
+    let hint = find(ActionId::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&DoorStep::Button { hint });
+    let leaving: Option<crate::PointerLeaving> = walk.tour.ask(&DoorStep::PointerLeaves);
+    let is_closed =
+        leaving.as_ref().is_some_and(|leaving| leaving.stays_between && leaving.left.is_none());
+    walk.tour.expect(
+        is_closed,
+        format!("the song list does not close as the pointer leaves: {leaving:?}"),
+    );
+    while walk.can_go_back() {
+        walk.tour.press(&[ESC]);
+    }
+    walk.arrange_still_opens("the song list left by the pointer");
+}
+
+/// F1 opens Help on the keys list, Right shows its About tab at the same size, and ESC closes it; F1 opens it and F1
+/// again closes it; Arrange opens a track after each.
 fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
     for closing in [ESC, KEYS_LIST] {
         walk.tour.press(&[KEYS_LIST]);
@@ -328,6 +347,12 @@ fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut MainPaths<'
             !about.rows.is_empty() && shown.as_ref().is_some_and(|keys| keys.rows != about.rows)
         });
         walk.tour.expect(is_about, format!("Right on Help shows no About: {about:?}"));
+        let size = |shown: &Option<crate::SubwindowShown>| {
+            shown.as_ref().map(|shown| (shown.width.round(), shown.height.round()))
+        };
+        let is_same_size = size(&shown) == size(&about);
+        walk.tour
+            .expect(is_same_size, format!("Help's size changes with its tab: {shown:?} {about:?}"));
         walk.tour.press(&[closing]);
         let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
         walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));

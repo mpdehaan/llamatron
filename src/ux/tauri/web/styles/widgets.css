@@ -243,11 +243,14 @@
   font-weight: var(--number-weight);
 }
 
+/* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12). */
 .cursor > .cursor-mark {
   justify-self: center;
-  border-left: var(--mark-size) solid currentColor;
-  border-top: calc(var(--mark-size) * 0.6) solid transparent;
-  border-bottom: calc(var(--mark-size) * 0.6) solid transparent;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border-top: var(--chevron-stroke) solid currentColor;
+  border-right: var(--chevron-stroke) solid currentColor;
+  transform: translateX(calc(var(--mark-size) / -4)) rotate(45deg);
 }
 
 /* The row chosen now, such as a picker's current choice, where the cursor is on another: a dot in the mark's cell. */
@@ -412,14 +415,13 @@
 }
 
 /* A scene's or a clip's play button shows its state itself, with no light beside it: a play triangle stopped, a stop
-   square glowing green playing, blinking orange queued. */
-.play-button[data-state='Playing'] {
+   square glowing green playing, blinking in the same green queued. */
+.play-button:is([data-state='Playing'], [data-state='QueuedToStart'], [data-state='QueuedToStop']) {
   color: var(--green-lit);
   filter: drop-shadow(var(--light-glow) var(--green-glow));
 }
 
 .play-button:is([data-state='QueuedToStart'], [data-state='QueuedToStop']) {
-  color: var(--amber-dark);
   animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
 }
 

@@ -4,7 +4,9 @@
 // A subwindow: a dialog drawn on the page's glass, centered over the glass dimmed, so that the window stays one piece
 // of hardware, its title above its tabs, where it has them (Help's), and one of the looks and its buttons, such as OK and Cancel, under it; or a dropdown, a list on glass of its own
 // standing just below the thing it opened from, or above it where there is more room there, the page under it left
-// as it was. One at a time.
+// as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
+// dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
+// at a time.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { DropdownAnchor, SubwindowDescription } from '../generated/descriptions';
 import { Look } from '../looks/Look';
@@ -15,6 +17,8 @@ import { GlassTabs } from '../widgets/GlassTabs';
 
 /** The dimmed glass around a dialog, a click on which closes the dialog as its corner's button does. */
 const SHADE = 'subwindow-shade';
+/** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
+export const UNSEEN_TAB = 'unseen-tab';
 
 export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') return null;
@@ -32,8 +36,15 @@ export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | nul
           )}
         </div>
         {subwindow.tabs.length > 0 && <GlassTabs labels={subwindow.tabs} kind="tabs" cursor={null} />}
-        <div class="glass">
-          <Look page={subwindow.look} />
+        <div class="glass tab-looks">
+          <div class="tab-look">
+            <Look page={subwindow.look} />
+          </div>
+          {subwindow.unseen_tabs.map((page) => (
+            <div class={`tab-look ${UNSEEN_TAB}`} aria-hidden="true">
+              <Look page={page} />
+            </div>
+          ))}
         </div>
         {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} />}
       </div>
@@ -76,7 +87,12 @@ export function Dropdown({ subwindow }: { subwindow: SubwindowDescription | null
   });
   if (subwindow?.state !== 'Dropdown' || anchor === null) return null;
   return (
-    <div class={'Target' in subwindow.anchor ? 'dropdown' : 'dropdown top-bar-dropdown'} ref={frame} data-anchor={anchor}>
+    <div
+      class={'Target' in subwindow.anchor ? 'dropdown' : 'dropdown top-bar-dropdown'}
+      ref={frame}
+      data-anchor={anchor}
+      data-leaving-closes={subwindow.leaving_closes ?? undefined}
+    >
       <List list={subwindow.list} />
     </div>
   );

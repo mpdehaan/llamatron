@@ -86,6 +86,7 @@ pub enum DoorStep {
     SystemItemChosen { item: SystemItem },
     Subwindow,
     ClickShade,
+    PointerLeaves,
     Dropdowns,
     Arrows,
     TabEnds { chevrons: u32 },
@@ -107,14 +108,26 @@ pub enum DoorStep {
     Reach,
 }
 
-/// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its rows' words, and whether
-/// it stands where it belongs: a dropdown next to what it opened from, a dialog boxed inside the page's glass.
+/// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,
+/// whether it stands where it belongs (a dropdown next to what it opened from, a dialog boxed inside the page's glass),
+/// and its size in the page's pixels.
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
 pub struct SubwindowShown {
     pub title: String,
     pub rows: Vec<String>,
     pub is_in_place: bool,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The pointer leaving a dropdown: whether it stood open as the pointer went from what it opened from onto it, and
+/// what stands open once the pointer left both.
+#[cfg(test)]
+#[derive(Deserialize, Debug)]
+pub struct PointerLeaving {
+    pub stays_between: bool,
+    pub left: Option<SubwindowShown>,
 }
 
 /// A box on the page, in the page's pixels.

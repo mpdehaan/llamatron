@@ -78,8 +78,9 @@
   --amber-dark: #ff9a2e;
   --amber-border: #ffb347;
   --amber-number: #ffc56e;
-  --green-lit: #7dffb0;
-  --green-glow: #47ff98;
+  /* Near pure green, so that a playing light stands out on the green-tinted glass (the user, 2026-12-12). */
+  --green-lit: #1aff1a;
+  --green-glow: #00ff00;
   --green-off: #26392e;
   --red-hot: #ff6b4a;
   /* The words of the top bar's buttons that start sound, and of those that stop it. */
@@ -108,6 +109,7 @@
   /* Beside a value: the marks of a value from above, a lock and a picker. */
   --marks-width: 6ch;
   --mark-size: 0.4em;
+  --chevron-stroke: 2px;
   /* A toggle fills one character cell, as the program's own toggle marks do. */
   --toggle-size: 1ch;
   --gauge-cells: 10;

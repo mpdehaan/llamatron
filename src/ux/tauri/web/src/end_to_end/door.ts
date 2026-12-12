@@ -6,7 +6,7 @@
 // rules.
 import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
-import { anchorOf } from '../shell/Subwindow';
+import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
@@ -29,6 +29,7 @@ type DoorStep =
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
   | { step: 'ClickShade' }
+  | { step: 'PointerLeaves' }
   | { step: 'Dropdowns' }
   | { step: 'Arrows' }
   | { step: 'TabEnds'; chevrons: number }
@@ -613,20 +614,24 @@ async function systemItem(event: string, inBox: boolean): Promise<object> {
   return { is_question_taken: isQuestionTaken, is_choice_taken: isChoiceTaken };
 }
 
+type SubwindowShown = { title: string; rows: string[]; is_in_place: boolean; width: number; height: number };
+
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
- * from) and its rows' words, and whether it stands where it belongs: a dropdown just below or just above the thing it
+ * from), its shown rows' words and its size, and whether it stands where it belongs: a dropdown just below or just above the thing it
  * opened from, less than that thing's height away, overlapping it across; a dialog boxed inside the page's glass over
  * the glass dimmed. None where no subwindow is open. */
-function subwindow(): { title: string; rows: string[]; is_in_place: boolean } | null {
+function subwindow(): SubwindowShown | null {
   const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
   if (!frame) return null;
-  const rows = [...frame.querySelectorAll('.table-row')].map((row) => row.textContent ?? '');
+  const shownRows = [...frame.querySelectorAll('.table-row')].filter((row) => !row.closest(`.${UNSEEN_TAB}`));
+  const rows = shownRows.map((row) => row.textContent ?? '');
   const box = frame.getBoundingClientRect();
+  const size = { width: box.width, height: box.height };
   const anchor = frame.dataset.anchor ? anchorOf(frame.dataset.anchor) : null;
   if (!frame.dataset.anchor || !anchor) {
     const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
     const isBoxed = !frame.dataset.anchor && !!stack && isInside(box, stack) && !!frame.closest('.subwindow-shade');
-    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_in_place: isBoxed };
+    return { title: frame.querySelector('.subwindow-title')?.textContent ?? '', rows, is_in_place: isBoxed, ...size };
   }
   const under = anchor.getBoundingClientRect();
   const isOver = box.left < under.right && box.right > under.left;
@@ -636,7 +641,28 @@ function subwindow(): { title: string; rows: string[]; is_in_place: boolean } | 
   const isLinedUp =
     !frame.classList.contains('top-bar-dropdown') ||
     (Math.abs(box.left - under.left) < EDGE_GRAIN && Math.abs(box.right - under.right) < EDGE_GRAIN);
-  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_in_place: isOver && isNext && isLinedUp };
+  const title = words(anchor) ?? anchor.textContent ?? '';
+  return { title, rows, is_in_place: isOver && isNext && isLinedUp, ...size };
+}
+
+/** The pointer moved from the thing the dropdown open opened from onto the dropdown, then off both onto the page's
+ * glass, as a person's pointer leaving it: whether the dropdown stood open after the first move, and what stands open
+ * after the second. */
+async function pointerLeaves(): Promise<object> {
+  const dropdown = document.querySelector<HTMLElement>('.dropdown');
+  const anchor = dropdown?.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
+  const elsewhere = document.querySelector('.glass-stack');
+  if (!dropdown || !anchor || !elsewhere) return { error: 'no dropdown is open from a thing on the page' };
+  const moveOff = (from: Element, to: Element) =>
+    from.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: to }));
+  moveOff(anchor, dropdown);
+  await lastAnswer;
+  await painted();
+  const staysBetween = subwindow() !== null;
+  moveOff(dropdown, elsewhere);
+  await lastAnswer;
+  await painted();
+  return { stays_between: staysBetween, left: subwindow() };
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
@@ -844,6 +870,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(subwindow());
     case 'ClickShade':
       return JSON.stringify(await clickShade());
+    case 'PointerLeaves':
+      return JSON.stringify(await pointerLeaves());
     case 'Dropdowns':
       return JSON.stringify(await dropdowns());
     case 'Arrows':

@@ -39,11 +39,12 @@ impl HelpDialog {
         HelpDialog { keys: keys_list(window), about, shown }
     }
 
-    /// The dialog: its tabs, the tab shown chosen, over that tab's list.
+    /// The dialog: its tabs, the tab shown chosen, over that tab's list, the other tab's list drawn unseen under it, so
+    /// that choosing a tab never changes the dialog's size (the user, 2026-12-12).
     pub fn subwindow(&self) -> SubwindowDescription {
-        let list = match self.shown {
-            TabId::About => self.about.clone(),
-            _ => self.keys.clone(),
+        let (list, unseen) = match self.shown {
+            TabId::About => (self.about.clone(), self.keys.clone()),
+            _ => (self.keys.clone(), self.about.clone()),
         };
         let tabs = TABS.iter().zip(FIRST_TAB_TARGET..).map(|((id, title), target)| TabLabel {
             target: TargetId(target),
@@ -58,7 +59,7 @@ impl HelpDialog {
             PageDescription::List(list),
             Vec::new(),
         );
-        dialog.with_tabs(tabs.collect())
+        dialog.with_tabs(tabs.collect(), vec![PageDescription::List(unseen)])
     }
 
     /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false

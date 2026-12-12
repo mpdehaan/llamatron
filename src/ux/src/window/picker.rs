@@ -32,14 +32,15 @@ pub enum PickerFrame {
     Dialog { title: &'static str, buttons: Vec<BarButton> },
 }
 
-/// A picker open: what it chooses, how it stands, its choices' rows of cells, the row of the current choice, and the
-/// row its cursor is on, which starts on the current one.
+/// A picker open: what it chooses, how it stands, its choices' rows of cells, the row of the current choice where one
+/// is (none for Export's choices, where nothing is chosen yet), and the row its cursor is on, which starts on the
+/// current one, else on the first.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picker {
     pub subject: PickerSubject,
     frame: PickerFrame,
     rows: Vec<Vec<String>>,
-    current: usize,
+    current: Option<usize>,
     pub cursor: usize,
 }
 
@@ -49,7 +50,7 @@ impl Picker {
         subject: PickerSubject,
         frame: PickerFrame,
         names: Vec<String>,
-        current: usize,
+        current: Option<usize>,
     ) -> Picker {
         let rows = names.into_iter().map(|name| vec![name]).collect();
         Picker::opened(subject, frame, rows, current)
@@ -66,16 +67,16 @@ impl Picker {
             .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
         let frame = PickerFrame::Dropdown(DropdownAnchor::Target(anchor));
-        Picker::opened(PickerSubject::Field(name), frame, rows, current)
+        Picker::opened(PickerSubject::Field(name), frame, rows, Some(current))
     }
 
     fn opened(
         subject: PickerSubject,
         frame: PickerFrame,
         rows: Vec<Vec<String>>,
-        current: usize,
+        current: Option<usize>,
     ) -> Picker {
-        Picker { subject, frame, rows, current, cursor: current }
+        Picker { subject, frame, rows, current, cursor: current.unwrap_or_default() }
     }
 
     /// Whether the picker stands as a dialog over the glass.
@@ -87,11 +88,9 @@ impl Picker {
     pub fn subwindow(&self) -> SubwindowDescription {
         let mut list = ListDescription::of_rows(self.rows.clone(), PICKER_FIRST_ROW);
         list.cursor = list.row_target(self.cursor);
-        list.chosen = list.row_target(self.current);
+        list.chosen = self.current.and_then(|current| list.row_target(current));
         match &self.frame {
-            PickerFrame::Dropdown(anchor) => {
-                SubwindowDescription::Dropdown { anchor: *anchor, list }
-            }
+            PickerFrame::Dropdown(anchor) => SubwindowDescription::dropdown(*anchor, list),
             PickerFrame::Dialog { title, buttons } => {
                 SubwindowDescription::dialog(title, PageDescription::List(list), buttons.clone())
             }

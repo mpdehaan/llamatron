@@ -114,7 +114,7 @@ impl SidebarSample {
             PickerSubject::SidebarGroup,
             PickerFrame::Dropdown(anchor),
             names,
-            state.group % groups.len().max(1),
+            Some(state.group % groups.len().max(1)),
         )
     }
 

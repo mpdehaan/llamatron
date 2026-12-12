@@ -594,7 +594,7 @@ impl UxWindow {
             PickerSubject::Songs,
             PickerFrame::Dropdown(anchor),
             rows,
-            current.unwrap_or_default(),
+            current,
         ));
     }
 
@@ -605,7 +605,7 @@ impl UxWindow {
         let ids = DIALOG_BUTTONS.iter().copied().flatten();
         let buttons = ids.filter_map(|id| BarButton::of(*id, ActionStanding::Applies));
         let frame = PickerFrame::Dialog { title: PageName::EXPORT, buttons: buttons.collect() };
-        self.open_picker(Picker::of_names(PickerSubject::Exports, frame, titles.collect(), 0));
+        self.open_picker(Picker::of_names(PickerSubject::Exports, frame, titles.collect(), None));
     }
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it

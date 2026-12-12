@@ -384,6 +384,10 @@ body {
   letter-spacing: normal;
 }
 
+.sidebar-foot .bar-button:hover:not(.greyed) {
+  color: var(--glass-ink);
+}
+
 .sidebar-foot .bar-button.greyed {
   color: var(--glass-unlit);
 }
@@ -431,6 +435,24 @@ body {
   padding: 0;
   background: none;
   box-shadow: none;
+}
+
+/* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
+   size and keeps it whichever tab is shown. */
+.subwindow .tab-looks {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.subwindow .tab-look {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.subwindow .unseen-tab {
+  visibility: hidden;
 }
 
 /* A dialog's buttons on the glass: words in its ink, outlined in it. */

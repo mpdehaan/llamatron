@@ -135,7 +135,7 @@ fn choose(action: ActionId) -> UserInput {
 
 /// The names of the rows of the dropdown open, and what it stands under; none where no dropdown is open.
 fn dropdown(window: &UxWindow) -> Option<(Vec<String>, DropdownAnchor)> {
-    let SubwindowDescription::Dropdown { anchor, list } = &window.subwindow else {
+    let SubwindowDescription::Dropdown { anchor, list, .. } = &window.subwindow else {
         return None;
     };
     Some((list.rows.iter().map(|row| row.name().to_string()).collect(), *anchor))
@@ -228,6 +228,7 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
     };
     let PageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
     assert_eq!(list.rows.len(), exports().len());
+    assert_eq!(list.chosen, None, "no export is marked chosen: only the cursor marks one");
     let actions: Vec<ActionId> = buttons.iter().map(|button| button.action).collect();
     assert_eq!(actions, [ActionId::ChooseInDialog, ActionId::Cancel]);
     window.perform(choose(ActionId::Cancel));
