@@ -224,8 +224,8 @@ impl GeneratorRef {
 
     /// The fields of a generator, one under another as its page shows them: its Enabled, then its tab's columns in turn,
     /// or on a page of sections each headed column under its heading, marked where one of its settings is set, an
-    /// unheaded column after a heading going on under it, and an unheaded column before the first heading after them
-    /// all; None for no kind.
+    /// unheaded column after a heading going on under it, and an unheaded column before the first heading above them
+    /// all, always shown; None for no kind.
     pub fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
         let settings = self.settings(&app.document)?;
         let layout = settings.layout()?;
@@ -236,21 +236,14 @@ impl GeneratorRef {
             return Some(rows);
         }
         let (_, placed) = self.shown_tab(&settings)?;
-        let mut before_headings = Vec::new();
-        let mut is_headed = false;
         for ((heading, ids), column) in placed.columns.into_iter().zip(tab.columns) {
             if let Some(heading) = heading {
                 let own = |id: &SettingId| layout.row(*id).map(|row| row.value.own(&settings));
                 let is_set = ids.iter().filter_map(own).any(|own| own != PlainValue::Nothing);
                 rows.push(Field::heading(heading, is_set));
-                is_headed = true;
             }
-            match is_headed {
-                true => rows.extend(column.fields),
-                false => before_headings.extend(column.fields),
-            }
+            rows.extend(column.fields);
         }
-        rows.extend(before_headings);
         Some(rows)
     }
 

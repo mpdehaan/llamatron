@@ -20,7 +20,7 @@ use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::MAX_LOUDNESS;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
-use llamatron_strings::generator_texts::{accompaniment, chords, musician};
+use llamatron_strings::generator_texts::{accompaniment, chords, musician, timing};
 use llamatron_strings::{shown, synths};
 
 use super::*;
@@ -83,6 +83,16 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     assert!(cursor_row_shows(&tracker, labels::MSG_WHOLE_SPAN));
     let settings = settings_of(&tracker, generators::SHAPES, generators::SHAPES);
     assert_eq!(settings.own(&DENSITY.over), None);
+}
+
+#[test]
+fn a_timings_restart_stands_above_its_closed_sections() {
+    let tracker = page_of(generators::TIMING);
+    let screen = Screen::of(&tracker);
+    let line_of = |text: &str| screen.lines().iter().position(|line| line.contains(text));
+    let restart = line_of(labels::MSG_RESTART_LABEL);
+    let rush = line_of(timing::MSG_RUSH_HEADING);
+    assert!(restart.is_some() && rush.is_some() && restart < rush, "{:#?}", screen.lines());
 }
 
 #[test]

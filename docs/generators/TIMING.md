@@ -27,7 +27,8 @@ describes how to edit them.
 
 ## Settings
 
-Each row has its own section. `Space` or `ENTER` opens it.
+Each row has its own section. `Space` or `ENTER` opens it. Restart stands
+above the sections and is always shown.
 
 | Setting | What it does |
 | --- | --- |
