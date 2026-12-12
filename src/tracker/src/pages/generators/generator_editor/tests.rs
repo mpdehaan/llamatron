@@ -20,7 +20,7 @@ use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::MAX_LOUDNESS;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
-use llamatron_strings::generator_texts::{accompaniment, chords, musician, timing};
+use llamatron_strings::generator_texts::{accompaniment, chords, musician};
 use llamatron_strings::{shown, synths};
 
 use super::*;
@@ -31,6 +31,7 @@ use crate::keybindings::{
 use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
+use crate::pages::generators::editors::PAGES_OF_SECTIONS;
 use crate::testing::scenarios::Scenario;
 use crate::testing::test_names;
 
@@ -85,14 +86,25 @@ fn a_shape_over_its_whole_span_writes_no_length() {
     assert_eq!(settings.own(&DENSITY.over), None);
 }
 
+/// The heading of the first section of a kind of generator's page.
+fn first_heading(kind: &str) -> &'static str {
+    let settings = GeneratorSettings::of_kind(kind).expect("a kind of generator");
+    let layout = settings.layout().expect("the kind's layout");
+    let tab = layout.placed().into_iter().next().expect("the kind's tab");
+    tab.columns.iter().find_map(|(heading, _)| *heading).expect("a page of sections has a heading")
+}
+
 #[test]
-fn a_timings_restart_stands_above_its_closed_sections() {
-    let tracker = page_of(generators::TIMING);
-    let screen = Screen::of(&tracker);
-    let line_of = |text: &str| screen.lines().iter().position(|line| line.contains(text));
-    let restart = line_of(labels::MSG_RESTART_LABEL);
-    let rush = line_of(timing::MSG_RUSH_HEADING);
-    assert!(restart.is_some() && rush.is_some() && restart < rush, "{:#?}", screen.lines());
+fn restart_stands_above_the_closed_sections_of_every_page_of_sections() {
+    for kind in PAGES_OF_SECTIONS {
+        let tracker = page_of(kind);
+        let screen = Screen::of(&tracker);
+        let line_of = |text: &str| screen.lines().iter().position(|line| line.contains(text));
+        let restart = line_of(labels::MSG_RESTART_LABEL);
+        let heading = line_of(first_heading(kind));
+        let lines = screen.lines();
+        assert!(restart.is_some() && heading.is_some() && restart < heading, "{kind}: {lines:#?}");
+    }
 }
 
 #[test]
