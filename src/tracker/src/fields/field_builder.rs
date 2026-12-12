@@ -24,7 +24,7 @@ use crate::fields::layout::{
 };
 use crate::fields::name_list;
 use crate::fields::number_format::{
-    held_number, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
+    held_number, held_text, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
 };
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
@@ -82,12 +82,20 @@ impl<T: SettingsTarget> SettingWriter<T> {
         number.map_or_else(|| Data::text(chosen), Data::whole)
     }
 
-    fn text_to_store(&self, text: &str) -> Option<Data> {
+    /// Stores a typed text as the setting's row reads it, a number typed in the numbering the field shows; an empty
+    /// text leaves the setting out, and a text the row refuses is said on the status line.
+    fn write_typed(&self, app: &mut App, text: &str) {
         let text = text.trim();
         if text.is_empty() {
-            return None;
+            return self.write(app, None);
         }
-        self.unless_default(Data::text(text))
+        let Some(facts) = self.target.row_facts(&app.document, self.spec.setting) else {
+            return;
+        };
+        let held = held_text(&self.format, text, app.document.setlist());
+        if let Some(value) = app.taken(facts.typed(&held)) {
+            self.write(app, value.into_data().and_then(|value| self.unless_default(value)));
+        }
     }
 
     fn change(&self, app: &mut App, change: &Edit) {
@@ -98,7 +106,7 @@ impl<T: SettingsTarget> SettingWriter<T> {
             }
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
             Edit::Choice(chosen) => self.write(app, self.unless_default(self.chosen_value(chosen))),
-            Edit::Text(text) => self.write(app, self.text_to_store(text)),
+            Edit::Text(text) => self.write_typed(app, text),
             _ => {}
         }
     }

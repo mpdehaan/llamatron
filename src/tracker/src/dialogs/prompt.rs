@@ -1,8 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A dialog with a line to type on, and the functions that read a typed integer or length.
+//! A dialog with a line to type on, and the functions that hold a typed integer or length to the pattern grid's limits.
 
+use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_math::Rational;
 use llamatron_strings::errors;
 
@@ -115,15 +116,6 @@ impl Dialog for PromptDialog {
     }
 }
 
-/// Refuses text that is not an integer on the status line, and returns None.
-pub(crate) fn typed_integer(app: &mut App, text: &str) -> Option<i64> {
-    let Ok(number) = text.trim().parse::<i64>() else {
-        app.refuse(&named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]));
-        return None;
-    };
-    Some(number)
-}
-
 /// The integers a prompt takes, and the text refusing another, which names the ends.
 pub(crate) struct IntegerRange {
     lowest: i64,
@@ -150,7 +142,7 @@ impl IntegerRange {
 
     /// Refuses text that is not an integer, or not one of these, on the status line, and returns None.
     pub(crate) fn typed(&self, app: &mut App, text: &str) -> Option<i64> {
-        let number = typed_integer(app, text)?;
+        let number = app.taken(i64::typed(text))?;
         if (self.lowest..=self.highest).contains(&number) {
             return Some(number);
         }
@@ -166,11 +158,7 @@ impl IntegerRange {
 
 /// Refuses text that is not a length, or that is out of range, on the status line, and returns None.
 pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
-    let text = text.trim();
-    let Ok(length) = Rational::parse(text) else {
-        app.refuse(&named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
-        return None;
-    };
+    let length = app.taken(Rational::typed(text))?;
     if length <= Rational::ZERO || length > longest {
         app.refuse(&named(
             errors::ERR_LENGTH_OUT_OF_RANGE,

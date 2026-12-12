@@ -9,7 +9,7 @@ use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::out_of_range;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::RefusalWithNearest;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,5 +60,33 @@ impl ValueKind for WholeKind {
 
     fn control(&self) -> ControlKind {
         ControlKind::Stepped
+    }
+
+    fn typed(&self, text: &str) -> Result<i64, Refusal> {
+        Ok(i64::typed(text)?.clamp(self.lowest, self.highest))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LOWEST: i64 = 1;
+    const HIGHEST: i64 = 16;
+    const COUNT: WholeKind = WholeKind::between(LOWEST, HIGHEST);
+
+    #[test]
+    fn a_typed_integer_is_taken_and_one_past_the_limits_takes_the_nearest_limit() {
+        let inside = 5;
+        assert_eq!(COUNT.typed(&inside.to_string()), Ok(inside));
+        assert_eq!(COUNT.typed(&(HIGHEST + 1).to_string()), Ok(HIGHEST));
+        assert_eq!(COUNT.typed(&(LOWEST - 1).to_string()), Ok(LOWEST));
+    }
+
+    #[test]
+    fn typed_text_that_is_no_integer_is_refused() {
+        let (word, fraction) = ("five", "5/2");
+        assert!(COUNT.typed(word).is_err());
+        assert!(COUNT.typed(fraction).is_err());
     }
 }

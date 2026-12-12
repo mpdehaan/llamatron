@@ -5,8 +5,11 @@
 //! number, yes or no, a text, a list of names, or nothing set. Each typed value an object's getter gives or its setter takes says how it becomes one.
 
 use llamatron_math::rational::Rational;
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, named};
 
 use crate::data::Data;
+use crate::editing::refusal::Refusal;
 
 /// A setting's value as a front end shows and edits it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,6 +63,18 @@ impl PlainValue {
             _ => None,
         }
     }
+
+    /// The value, a number past the lowest or highest taking the nearest of them.
+    pub fn clamped(self, (lowest, highest): (i64, i64)) -> PlainValue {
+        let exact = |whole: i64| Rational::whole(whole.into());
+        match self {
+            PlainValue::Whole(whole) => PlainValue::Whole(whole.clamp(lowest, highest)),
+            PlainValue::Exact(value) => {
+                PlainValue::Exact(value.clamp(exact(lowest), exact(highest)))
+            }
+            other => other,
+        }
+    }
 }
 
 /// A typed value an object's getter gives and its setter takes, and how it becomes a plain value and back.
@@ -68,6 +83,11 @@ pub trait AsPlain: Sized {
 
     /// The typed value a plain value stands for; None where the plain value is of another kind.
     fn from_plain(plain: &PlainValue) -> Option<Self>;
+
+    /// The value a person's typed text stands for; refused where the text is none, or the value is never typed.
+    fn typed(_text: &str) -> Result<Self, Refusal> {
+        Err(Refusal::wrong_kind())
+    }
 }
 
 impl AsPlain for i64 {
@@ -80,6 +100,12 @@ impl AsPlain for i64 {
             PlainValue::Whole(whole) => Some(*whole),
             _ => None,
         }
+    }
+
+    fn typed(text: &str) -> Result<i64, Refusal> {
+        let refused =
+            || Refusal::new(named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]));
+        text.trim().parse().map_err(|_| refused())
     }
 }
 
@@ -107,6 +133,10 @@ impl AsPlain for String {
             _ => None,
         }
     }
+
+    fn typed(text: &str) -> Result<String, Refusal> {
+        Ok(text.to_string())
+    }
 }
 
 impl AsPlain for Rational {
@@ -120,6 +150,14 @@ impl AsPlain for Rational {
             PlainValue::Whole(whole) => Some(Rational::whole(i128::from(*whole))),
             _ => None,
         }
+    }
+
+    /// A whole number, a fraction such as 1/8, or a decimal.
+    fn typed(text: &str) -> Result<Rational, Refusal> {
+        let text = text.trim();
+        let refused =
+            || Refusal::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
+        Rational::parse(text).map_err(|_| refused())
     }
 }
 

@@ -90,8 +90,8 @@ impl NumberControl {
 
     pub fn question(&self, title: &str) -> Question {
         let title = title.to_string();
-        let value = self.number.unwrap_or(self.start);
-        Question::Number { title, value, lowest: self.lowest, highest: self.highest }
+        let value = self.number.unwrap_or(self.start).to_string();
+        Question::Text { title, value }
     }
 }
 
@@ -233,12 +233,7 @@ mod tests {
         };
         assert_eq!(
             number.question(title),
-            Question::Number {
-                title: title.to_string(),
-                value: current,
-                lowest: Some(lowest),
-                highest: Some(highest),
-            }
+            Question::Text { title: title.to_string(), value: current.to_string() }
         );
     }
 }

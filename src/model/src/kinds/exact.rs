@@ -79,7 +79,33 @@ impl ValueKind for ExactKind {
         KindValues::Between(self.lowest, self.highest)
     }
 
+    fn typed(&self, text: &str) -> Result<Rational, Refusal> {
+        let (lowest, highest) =
+            (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
+        Ok(Rational::typed(text)?.clamp(lowest, highest))
+    }
+
     fn control(&self) -> ControlKind {
         ControlKind::Stepped
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HIGHEST: i64 = 200;
+    const PERCENT: ExactKind = ExactKind::between(1, HIGHEST);
+
+    #[test]
+    fn a_typed_fraction_or_decimal_is_taken_and_one_past_the_limits_takes_the_nearest_limit() {
+        let (top, bottom) = (175, 2);
+        let fraction = Rational::new(top, bottom);
+        let decimal = "87.5";
+        assert_eq!(PERCENT.typed(&fraction.to_string()), Ok(fraction));
+        assert_eq!(PERCENT.typed(decimal), Ok(fraction));
+        assert_eq!(PERCENT.typed(&(HIGHEST + 1).to_string()), Ok(Rational::whole(HIGHEST.into())));
+        let word = "fast";
+        assert!(PERCENT.typed(word).is_err());
     }
 }

@@ -9,7 +9,7 @@ use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_text;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::RefusalWithNearest;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting_declaration::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +49,10 @@ impl ValueKind for TypedTextKind {
 
     fn control(&self) -> ControlKind {
         ControlKind::Typed
+    }
+
+    fn typed(&self, text: &str) -> Result<String, Refusal> {
+        String::typed(text)
     }
 }
 

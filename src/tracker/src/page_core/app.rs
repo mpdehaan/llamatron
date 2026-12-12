@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The state that every page shares.
 
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::constants::pages;
@@ -204,6 +205,11 @@ impl App {
 
     pub fn refuse(&mut self, text: &str) {
         self.status.refuse(text);
+    }
+
+    /// A value the program took, or None where it was refused, the refusal said on the status line.
+    pub fn taken<V>(&mut self, value: Result<V, Refusal>) -> Option<V> {
+        value.map_err(|refusal| self.refuse(&refusal.into_message())).ok()
     }
 
     pub(crate) fn take_requests(&mut self) -> Vec<PageRequest> {

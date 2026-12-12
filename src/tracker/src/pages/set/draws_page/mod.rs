@@ -5,6 +5,7 @@
 //! of its slots.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
@@ -16,7 +17,7 @@ use llamatron_strings::messages;
 
 use crate::fields::controls::number::TypedWith;
 use crate::fields::controls::strip::StripControl;
-use crate::fields::field::{Clearing, Edit, Field, NumberField};
+use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node};
 use crate::fields::setting_specs::draw::slots_of;
@@ -47,6 +48,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     let shown = value.is_none().then(String::new);
     let changed = draw.to_string();
     let cleared = draw.to_string();
+    let limits = WholeKind::between(lowest, highest);
     Field::number(NumberField {
         label: labels::MSG_DRAW_STRIP_LABEL,
         number: value,
@@ -67,7 +69,11 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
         strides: None,
     })
     .with_clear(Clearing::Clear)
-    .on_change(move |app, change| change_slot(app, &changed, slot, change))
+    .on_change(move |app, change| {
+        if let Some(number) = change.read_number(app, limits) {
+            write_slot(app, &changed, slot, Some(number));
+        }
+    })
     .on_clear(move |app| write_slot(app, &cleared, slot, None))
 }
 
@@ -82,12 +88,6 @@ fn set_slot(draw: &mut Draw, slot: usize, value: Option<i64>) -> Result<(), Refu
 fn write_slot(app: &mut App, draw: &str, slot: usize, value: Option<i64>) {
     let draw = DrawRef { name: draw.to_string() };
     draw.change(app, move |held| set_slot(held, slot, value));
-}
-
-fn change_slot(app: &mut App, draw: &str, slot: usize, change: &Edit) {
-    if let Edit::Number(number) = change {
-        write_slot(app, draw, slot, Some(*number));
-    }
 }
 
 /// A draw's settings in the order the page shows them, above the strip of its slots.

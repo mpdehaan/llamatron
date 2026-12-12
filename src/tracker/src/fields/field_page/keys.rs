@@ -173,7 +173,7 @@ impl<F: FieldPageContent> Keyed for FieldPage<F> {
         let Some((at, pending)) = self.pending_question.take() else {
             return;
         };
-        let Some(edit) = pending.edit_from_answer(app, answer) else {
+        let Some(edit) = pending.edit_from_answer(answer) else {
             return;
         };
         // An answer can lead to another question, such as a choice that asks for a number.

@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_REPEAT;
@@ -35,6 +36,18 @@ fn a_scene_with_no_tempo_of_its_own_shows_the_songs_as_a_percent_as_entry_does()
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_TEMPO_LABEL).unwrap_or_default();
     assert!(shown.starts_with(&percent(UNCHANGED_PERCENT)), "{shown}");
     assert!(!shown.ends_with(marks::MSG_FROM_SONG_SHOWN), "{shown}");
+}
+
+#[test]
+fn a_fraction_typed_into_the_tempo_percent_is_taken_as_typed() {
+    let mut tracker = Scenario::TWO_SCENES.on_scene(file_format::SectionKindWords::INTRO);
+    go_to(&mut tracker, &[labels::MSG_TEMPO_LABEL]);
+    press(&mut tracker, &FieldKeys::ENTER);
+    let (top, bottom) = (175, 2);
+    let fraction = Rational::new(top, bottom);
+    type_name(&mut tracker, &UNCHANGED_PERCENT.to_string(), &fraction.to_string());
+    let tempo = tracker.app.document.song().scenes()[0].own(&scene::TEMPO);
+    assert_eq!(tempo, Some(fraction));
 }
 
 #[test]

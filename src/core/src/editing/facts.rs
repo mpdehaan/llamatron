@@ -9,7 +9,9 @@ use crate::editing::allowed::ShownChoice;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::plain::PlainValue;
+use crate::editing::refusal::Refusal;
 use crate::editing::row::{CellLine, SettingRow};
+use crate::editing::value::TypedReading;
 
 /// A row's facts, worked out for one object where it stands.
 pub struct ResolvedRow {
@@ -53,6 +55,7 @@ pub struct ResolvedRow {
     pub measured: Option<f64>,
     /// The title of the prompt a prompted row opens.
     pub prompt: Option<String>,
+    reading: TypedReading,
 }
 
 impl ResolvedRow {
@@ -98,7 +101,18 @@ impl ResolvedRow {
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
             prompt: row.prompt.clone(),
+            reading: row.value.reading(),
         }
+    }
+
+    /// The value a person's typed text stands for, a number past the row's limits where the object stands taking the
+    /// nearest of them; refused where the row takes no such text.
+    pub fn typed(&self, text: &str) -> Result<PlainValue, Refusal> {
+        let value = (self.reading)(text)?;
+        Ok(match self.range {
+            Some(range) => value.clamped(range),
+            None => value,
+        })
     }
 
     /// The name a value shows by among the choices; None where no choice has the value.

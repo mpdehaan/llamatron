@@ -4,6 +4,7 @@
 //! The page that edits a track.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
 use llamatron_model::file::constants::file_format::{SetSectionWords, CC_ROWS};
 use llamatron_model::objects::choices::set_section::SetSection;
@@ -225,8 +226,9 @@ fn with_cc_handlers(field: Field, track: &str, lane: usize) -> Field {
 }
 
 fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Edit) {
-    if let Edit::Number(number) = change {
-        write_cc_lane(app, track, lane, Some(*number));
+    if let Some(number) = change.read_number(app, WholeKind::between(MIN_CC_NUMBER, MAX_CC_NUMBER))
+    {
+        write_cc_lane(app, track, lane, Some(number));
     }
 }
 

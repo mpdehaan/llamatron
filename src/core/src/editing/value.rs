@@ -4,6 +4,8 @@
 //! A row's value: the object's own getter, which gives the setting's default where nothing is stored, and its own
 //! setter, which validates what it is given; held so that rows of every kind of value stand in one list.
 
+use std::rc::Rc;
+
 use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::refusal::Refusal;
 
@@ -11,12 +13,15 @@ use crate::editing::refusal::Refusal;
 type ValueReader<O> = Box<dyn Fn(&O) -> PlainValue>;
 /// How a row stores a plain value through the object's setter, or why the object refused it.
 type ValueWriter<O> = Box<dyn Fn(&mut O, &PlainValue) -> Result<(), Refusal>>;
+/// How a row reads a person's typed text as a plain value, or why it refuses the text.
+pub(crate) type TypedReading = Rc<dyn Fn(&str) -> Result<PlainValue, Refusal>>;
 
 /// A row's value: what the object itself holds, its setter, and what it plays.
 pub struct ValueAccess<O> {
     own: ValueReader<O>,
     played: ValueReader<O>,
     store: ValueWriter<O>,
+    reading: TypedReading,
 }
 
 impl<O: 'static> ValueAccess<O> {
@@ -32,6 +37,7 @@ impl<O: 'static> ValueAccess<O> {
             own: Box::new(move |object| own(object).to_plain()),
             played: Box::new(move |object| played(object).to_plain()),
             store: Box::new(move |object, plain| stored(object, plain, &set)),
+            reading: reading_as::<V>(),
         }
     }
 
@@ -41,7 +47,20 @@ impl<O: 'static> ValueAccess<O> {
         set: impl Fn(&mut O, &PlainValue) -> Result<(), Refusal> + 'static,
         played: impl Fn(&O) -> PlainValue + 'static,
     ) -> ValueAccess<O> {
-        ValueAccess { own: Box::new(own), played: Box::new(played), store: Box::new(set) }
+        ValueAccess {
+            own: Box::new(own),
+            played: Box::new(played),
+            store: Box::new(set),
+            reading: Rc::new(|_| Err(Refusal::wrong_kind())),
+        }
+    }
+
+    /// The value, a typed text read as `reading` says, such as by its setting's kind.
+    pub fn read_typed_by(
+        self,
+        reading: impl Fn(&str) -> Result<PlainValue, Refusal> + 'static,
+    ) -> ValueAccess<O> {
+        ValueAccess { reading: Rc::new(reading), ..self }
     }
 
     /// A setting's value with no default and nothing from above: what plays is what the object holds.
@@ -54,6 +73,7 @@ impl<O: 'static> ValueAccess<O> {
             own: Box::new(move |object| own(object).to_plain()),
             played: Box::new(move |object| played(object).to_plain()),
             store: Box::new(move |object, plain| stored(object, plain, &set)),
+            reading: reading_as::<V>(),
         }
     }
 
@@ -72,6 +92,16 @@ impl<O: 'static> ValueAccess<O> {
     pub fn store(&self, object: &mut O, plain: &PlainValue) -> Result<(), Refusal> {
         (self.store)(object, plain)
     }
+
+    /// How the value reads a person's typed text.
+    pub(crate) fn reading(&self) -> TypedReading {
+        Rc::clone(&self.reading)
+    }
+}
+
+/// A typed text read as a value of type V.
+fn reading_as<V: AsPlain>() -> TypedReading {
+    Rc::new(|text| V::typed(text).map(|value| value.to_plain()))
 }
 
 /// A plain value stored through a setter.

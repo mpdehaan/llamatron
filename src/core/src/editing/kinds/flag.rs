@@ -51,3 +51,14 @@ impl ValueKind for FlagKind {
         ControlKind::Toggle
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_typed_into_a_switch_is_refused() {
+        let word = "on";
+        assert!(FlagKind.typed(word).is_err());
+    }
+}

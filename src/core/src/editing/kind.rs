@@ -9,7 +9,7 @@ use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting_declaration::Wording;
 
 pub trait ValueKind: Copy + 'static {
@@ -41,5 +41,11 @@ pub trait ValueKind: Copy + 'static {
     /// The most characters a typed text of the kind takes; None for no limit of its own.
     fn longest(&self) -> Option<usize> {
         None
+    }
+
+    /// The value a person's typed text stands for, a number past the kind's limits taking the nearest; refused where
+    /// the text is none, or the kind is never typed, since a page offers it otherwise.
+    fn typed(&self, _text: &str) -> Result<Self::Value, Refusal> {
+        Err(Refusal::wrong_kind())
     }
 }

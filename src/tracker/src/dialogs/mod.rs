@@ -36,7 +36,7 @@ pub use help::HelpDialog;
 pub use message::MessageDialog;
 pub use pick_many::MultiPickerDialog;
 pub use prompt::PromptDialog;
-pub(crate) use prompt::{typed_integer, typed_length, IntegerRange};
+pub(crate) use prompt::{typed_length, IntegerRange};
 pub use quit::{QuitAnswer, QuitDialog};
 pub use sound::{Sound, SoundDialog};
 

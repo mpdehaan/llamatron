@@ -8,6 +8,8 @@ mod keys;
 mod kinds;
 mod steps;
 
+use llamatron_core::editing::kind::ValueKind as _;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeyContext, SlotKeys};
@@ -33,6 +35,18 @@ pub enum Edit {
     Adjust(i64),
     Enter,
     Picked(Vec<String>),
+}
+
+impl Edit {
+    /// The number a stepped or typed edit gives, a typed text read by the kind of number the field holds; None for any
+    /// other edit, or a text the kind refuses, the refusal said on the status line.
+    pub(crate) fn read_number(&self, app: &mut App, kind: WholeKind) -> Option<i64> {
+        match self {
+            Edit::Number(number) => Some(*number),
+            Edit::Text(text) => app.taken(kind.typed(text)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]

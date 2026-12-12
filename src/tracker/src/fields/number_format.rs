@@ -137,6 +137,15 @@ pub(crate) fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
     }
 }
 
+/// A typed text as the object holds it: a whole number typed in the field's numbering in the object's, any other text
+/// as typed.
+pub(crate) fn held_text(format: &Format, text: &str, setlist: &Setlist) -> String {
+    match (format.numbering(), text.parse::<i64>()) {
+        (Numbering::Octave, Ok(number)) => held_number(format, number, setlist).to_string(),
+        _ => text.to_string(),
+    }
+}
+
 /// The number the object holds for one typed or stepped in the field's numbering.
 pub(crate) fn held_number(format: &Format, number: i64, setlist: &Setlist) -> i64 {
     match format.numbering() {

@@ -4,8 +4,8 @@
 //! The questions that fields ask in dialogs, and what the answers do.
 
 use crate::dialogs::{
-    typed_integer, DialogAnswer, GridPickerDialog, MultiPickerDialog, OnChoice, PickerDialog,
-    PickerOption, PromptDialog, SoundDialog,
+    DialogAnswer, GridPickerDialog, MultiPickerDialog, OnChoice, PickerDialog, PickerOption,
+    PromptDialog, SoundDialog,
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
@@ -14,12 +14,6 @@ use crate::widgets::panels::pick_many::MultiPickerList;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Question {
-    Number {
-        title: String,
-        value: i64,
-        lowest: Option<i64>,
-        highest: Option<i64>,
-    },
     /// The dialog opens on the index `opens_on`. The picks at the indexes `unavailable` are dim.
     Choice {
         title: String,
@@ -27,6 +21,7 @@ pub enum Question {
         opens_on: usize,
         unavailable: Vec<usize>,
     },
+    /// A text typed in a prompt, such as a name or a number, which the field reads as its setting takes it.
     Text {
         title: String,
         value: String,
@@ -67,8 +62,7 @@ pub enum KeyOutcome {
 
 pub(crate) enum PendingAnswer {
     Choice,
-    Number(Option<i64>, Option<i64>),
-    Text,
+    Typed,
     Many,
 }
 
@@ -120,13 +114,9 @@ impl Question {
                 app.show_dialog(Box::new(SoundDialog::new(&title, top, groups, current)));
                 PendingAnswer::Choice
             }
-            Question::Number { title, value, lowest, highest } => {
-                app.show_dialog(Box::new(PromptDialog::new(&title, &value.to_string())));
-                PendingAnswer::Number(lowest, highest)
-            }
             Question::Text { title, value } => {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
-                PendingAnswer::Text
+                PendingAnswer::Typed
             }
             Question::Many { title, options, names, picked } => {
                 let list = MultiPickerList { options, names, picked, cursor: 0 };
@@ -138,27 +128,12 @@ impl Question {
 }
 
 impl PendingAnswer {
-    pub(crate) fn edit_from_answer(self, app: &mut App, answer: DialogAnswer) -> Option<Edit> {
+    pub(crate) fn edit_from_answer(self, answer: DialogAnswer) -> Option<Edit> {
         match (self, answer) {
             (PendingAnswer::Choice, DialogAnswer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
-            (PendingAnswer::Number(lowest, highest), DialogAnswer::Typed(text)) => {
-                parse_number_answer(app, &text, lowest, highest)
-            }
-            (PendingAnswer::Text, DialogAnswer::Typed(text)) => Some(Edit::Text(text)),
+            (PendingAnswer::Typed, DialogAnswer::Typed(text)) => Some(Edit::Text(text)),
             (PendingAnswer::Many, DialogAnswer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,
         }
     }
-}
-
-/// A typed whole number, past a field's limits taking the nearest limit.
-fn parse_number_answer(
-    app: &mut App,
-    text: &str,
-    lowest: Option<i64>,
-    highest: Option<i64>,
-) -> Option<Edit> {
-    let number = typed_integer(app, text)?;
-    let number = lowest.map_or(number, |lowest| number.max(lowest));
-    Some(Edit::Number(highest.map_or(number, |highest| number.min(highest))))
 }

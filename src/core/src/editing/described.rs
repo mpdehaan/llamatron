@@ -333,7 +333,9 @@ fn key_value<O: HasSettings, K: ValueKind>(
         false => setting.kind().to_plain(&object.get(setting)),
     };
     let store = move |object: &mut O, plain: &PlainValue| set(object, typed_value(setting, plain)?);
-    ValueAccess::plain(own, store, played)
+    let kind = *setting.kind();
+    let reading = move |text: &str| kind.typed(text).map(|value| kind.to_plain(&value));
+    ValueAccess::plain(own, store, played).read_typed_by(reading)
 }
 
 /// One place of a list setting's value, read and stored through the object's store: storing it keeps the list's other

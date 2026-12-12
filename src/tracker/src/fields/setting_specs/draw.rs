@@ -4,6 +4,7 @@
 //! Specs for the settings of a draw: its slots are shown as their count, which the strip of slots below it fills.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Draw;
 use llamatron_model::schema::tables::limits::{MAX_DRAW_SLOTS, MIN_DRAW_SLOTS};
@@ -39,8 +40,9 @@ fn slot_count_field(app: &App, draw: &DrawRef) -> Field {
 }
 
 fn change_slot_count(app: &mut App, draw: &DrawRef, change: &Edit) {
-    if let Edit::Number(count) = change {
-        let count = *count as usize;
+    let counts = WholeKind::between(MIN_DRAW_SLOTS, MAX_DRAW_SLOTS);
+    if let Some(count) = change.read_number(app, counts) {
+        let count = count as usize;
         draw.change(app, |held| {
             let mut slots = slots_of(held);
             slots.resize(count, None);

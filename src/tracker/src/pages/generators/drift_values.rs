@@ -4,6 +4,7 @@
 //! A row of a drift's table of values: a drifting value with a cell for each of its two versions.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
@@ -88,11 +89,9 @@ impl DriftCell {
             (fill::LOW, lowest.into()),
             (fill::HIGH, highest.into()),
         ];
-        Question::Number {
+        Question::Text {
             title: named(messages::MSG_NUMBER_PROMPT, &words),
-            value: self.number(app),
-            lowest: Some(lowest),
-            highest: Some(highest),
+            value: self.number(app).to_string(),
         }
     }
 
@@ -106,9 +105,11 @@ impl DriftCell {
     fn write_number(&self, app: &mut App, edit: &Edit) {
         let (lowest, highest) = self.limits(app);
         let number = match edit {
-            Edit::Number(number) => *number,
-            Edit::Adjust(offset) => (self.number(app) + offset).clamp(lowest, highest),
-            _ => return,
+            Edit::Adjust(offset) => Some((self.number(app) + offset).clamp(lowest, highest)),
+            _ => edit.read_number(app, WholeKind::between(lowest, highest)),
+        };
+        let Some(number) = number else {
+            return;
         };
         let value = (number != 0).then_some(Data::whole(number));
         self.write(app, value);

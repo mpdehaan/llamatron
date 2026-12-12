@@ -5,11 +5,12 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_midi::MAX_CHANNEL;
 use llamatron_model::file::constants::file_format::{
     InstrumentWords, SoundEngineWords, TrackTypeWords, TrackWords,
 };
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::{Instrument, DEVICE, GM_SOUND, SOUND_ENGINE};
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, DEVICE, GM_SOUND, SOUND_ENGINE};
 use llamatron_model::schema::tables::defaults::{DEFAULT_PAN, STARTING_GM_SOUND};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators::drum_voice;
@@ -42,6 +43,20 @@ fn track_type(word: &str) -> [(&str, Data); 1] {
 /// The fish's instrument as the set holds it.
 fn instrument_of(app: &App) -> Instrument {
     app.document.setlist().instrument(&fish_key()).expect("the fish").clone()
+}
+
+#[test]
+fn a_number_typed_into_a_prompted_number_is_stored_and_one_past_its_limits_takes_the_limit() {
+    let outside_device = "a synthesizer";
+    let mut app = engine_app(fish(&[
+        engine_word(SoundEngineWords::MIDI),
+        (InstrumentWords::DEVICE, Data::text(outside_device)),
+    ]));
+    let typed = 5;
+    edit_labeled(&mut app, synths::MSG_CHANNEL_LABEL, Edit::Text(typed.to_string()));
+    assert_eq!(instrument_of(&app).own(&CHANNEL), Some(typed));
+    edit_labeled(&mut app, synths::MSG_CHANNEL_LABEL, Edit::Text((MAX_CHANNEL + 1).to_string()));
+    assert_eq!(instrument_of(&app).own(&CHANNEL), Some(MAX_CHANNEL));
 }
 
 /// Chooses an engine on the Engine field.

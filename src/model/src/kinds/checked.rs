@@ -87,6 +87,10 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
     fn longest(&self) -> Option<usize> {
         self.longest
     }
+
+    fn typed(&self, text: &str) -> Result<V, Refusal> {
+        V::typed(text)
+    }
 }
 
 /// A value kept as its data, held to one of the model's checks, such as a built-in synth's sound, which no page shows
