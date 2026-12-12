@@ -73,19 +73,12 @@ pub mod NewPatternDialog {
     pub static OK: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_OK_WHAT);
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
     pub use crate::keys::bindings::Shared::PRESS;
+    pub use crate::keys::bindings::ValueField::CLEAR;
     pub static CLASS: KeyClass = KeyClass {
         name: "NewPatternDialog",
-        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &OK, &PRESS],
+        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &CLEAR, &OK, &PRESS],
         help_only: &[],
     };
-}
-
-pub mod NewRiffDialog {
-    pub use crate::keys::bindings::ButtonRow::SELECT as CHOOSE_BUTTON;
-    pub use crate::keys::bindings::Dialog::CANCEL;
-    pub use crate::keys::bindings::Picker::MOVE as SELECT;
-    pub use crate::keys::bindings::Shared::{LESS_OR_LEFT as LESS, MORE_OR_RIGHT as MORE, PRESS};
-    pub use crate::keys::bindings::ValueField::TOGGLE;
 }
 
 pub mod PromptDialog {

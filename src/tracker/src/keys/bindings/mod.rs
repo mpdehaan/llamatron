@@ -25,8 +25,8 @@ pub use arrange::{ArrangePage, ClipPage, ScenePage, TrackEditor};
 pub use dialogs::{
     AboutDialog, ChoiceDialog, ChordDialog, ConfirmDialog, CorrectionsDialog, ExportDialog,
     GridChoiceDialog, GroupedChoiceDialog, HelpDialog, ImportDialog, ImportedDialog,
-    KeyswitchDialog, KeyswitchMapDialog, MessageDialog, NewPatternDialog, NewRiffDialog,
-    PdfExportPage, PickManyDialog, PromptDialog, QuitDialog, RowDialog, SoundDialog,
+    KeyswitchDialog, KeyswitchMapDialog, MessageDialog, NewPatternDialog, PdfExportPage,
+    PickManyDialog, PromptDialog, QuitDialog, RowDialog, SoundDialog,
 };
 pub use frameworks::{FieldPage, ListPage, OneRowEditor, WizardPage};
 pub use generators::{

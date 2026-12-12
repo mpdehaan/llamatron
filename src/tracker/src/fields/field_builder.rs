@@ -412,7 +412,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None if self.above_value().is_some() => self.unset_text(),
             None => self.unset_choice_label(),
         };
-        let current = own.or_else(|| self.inherited_value()).unwrap_or_else(|| self.default_text());
+        // Left out with nothing above, a field offering the choice that leaves it out steps from that choice.
+        let left_out = spec.none_label.map(|_| FROM_ABOVE.to_string());
+        let current = own
+            .or_else(|| self.inherited_value())
+            .or(left_out)
+            .unwrap_or_else(|| self.default_text());
         let mut names = Vec::new();
         for choice in &choices {
             names.push(self.shown_name(choice));

@@ -4,6 +4,8 @@
 //! The things that settings belong to, and how their settings are read and written.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _};
@@ -538,6 +540,63 @@ impl LayoutObjectTarget for MixerPlace {
         change(&mut mixer).map_err(Refusal::into_message)?;
         song.set_mixer(*self, &mixer);
         Ok(())
+    }
+}
+
+/// An object a page or dialog holds itself, which nothing saves, such as the choices of a pattern about to be made.
+pub trait LocalObject: HasLayout {
+    /// How its page or dialog draws those of its settings it draws its own way.
+    fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<Self>>];
+}
+
+/// An object a page or dialog holds itself: its settings are read from it and stored in it through its rows, the set
+/// untouched.
+pub struct LocalObjectTarget<O> {
+    object: Rc<RefCell<O>>,
+}
+
+impl<O> Clone for LocalObjectTarget<O> {
+    fn clone(&self) -> LocalObjectTarget<O> {
+        LocalObjectTarget { object: Rc::clone(&self.object) }
+    }
+}
+
+impl<O: LocalObject> LocalObjectTarget<O> {
+    pub fn holding(object: O) -> LocalObjectTarget<O> {
+        LocalObjectTarget { object: Rc::new(RefCell::new(object)) }
+    }
+
+    /// The object as it now stands.
+    pub fn object(&self) -> O {
+        self.object.borrow().clone()
+    }
+}
+
+impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
+    type Object = O;
+    type Context<'a> = ();
+
+    fn setting_specs(&self) -> &'static [SettingSpec<LocalObjectTarget<O>>] {
+        O::setting_specs()
+    }
+
+    fn object<'a>(&'a self, _document: &'a Document) -> Option<(Cow<'a, O>, ())> {
+        Some((Cow::Owned(self.object()), ()))
+    }
+
+    fn change_in(
+        &self,
+        _edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut O) -> Result<(), Refusal>,
+    ) -> Result<(), String> {
+        changed(Some(&mut *self.object.borrow_mut()), change)
+    }
+
+    /// Changes the object alone, the set and its undo untouched; a refusal is said on the status line.
+    fn change(&self, app: &mut App, change: impl FnOnce(&mut O) -> Result<(), Refusal>) {
+        if let Err(refusal) = changed(Some(&mut *self.object.borrow_mut()), change) {
+            app.refuse(&refusal);
+        }
     }
 }
 

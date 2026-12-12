@@ -17,6 +17,8 @@ pub mod keyswitch;
 pub mod keyswitch_map;
 mod message;
 pub mod new_pattern;
+#[cfg(test)]
+mod new_pattern_tests;
 mod pick_many;
 mod prompt;
 mod quit;

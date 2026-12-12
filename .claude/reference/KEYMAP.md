@@ -78,10 +78,10 @@ the place. The keys that work everywhere are listed once:
 - **Settings: Loop**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Listen**: `ESC` back · `↑↓` move · `←→` move · `ENTER` listen · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 - **Velocity: Velocity out over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
-- **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
+- **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Shapes: Articulate over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Settings: Follow action**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
-- **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
+- **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add pattern · `J` jump to pattern · `L` listen
 - **Settings: Morph to**: `ESC` back · `↑↓` move · `←→` move · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename · `A` add pattern · `J` jump to pattern · `L` listen
 
 
@@ -360,7 +360,7 @@ the place. The keys that work everywhere are listed once:
 
 ## NewPatternDialog
 
-- **anywhere**: `ESC` CANCEL · `↑↓` move · `[` dec · `]` inc · `ENTER` OK
+- **anywhere**: `ESC` CANCEL · `↑↓` move · `[` dec · `]` inc · `Bksp` reset · `ENTER` OK
 
 
 ## NotesPage
@@ -445,9 +445,9 @@ the place. The keys that work everywhere are listed once:
 - **Shapes: Articulate end**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Settings: Groove**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
 - **Shapes: Articulate over**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Shapes: Density then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Settings: Tempo**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` edit · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `N` rename
-- **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Shapes: Articulate then**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs
 
 
 ## SongPage

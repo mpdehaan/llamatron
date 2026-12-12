@@ -3,40 +3,99 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks for a new pattern's kind, and the scale length of a normal one.
 
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::settings::Settings;
+use llamatron_model::objects::pattern::SCALE_LENGTH;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::schema::tables::limits::{
     MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, NEW_PATTERN_SCALE_LENGTH,
 };
 use llamatron_strings::messages;
 
-use crate::fields::setting_specs::track::kind_name;
+use crate::fields::dialog_fields::DialogFields;
+use crate::fields::setting_spec::SettingSpec;
+use crate::fields::settings_target::{LocalObject, LocalObjectTarget};
 use crate::keybindings::{KeyClass, NewPatternDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::controls::setting::{Settable, SettingLine};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-const FIELDS: usize = 2;
-
-const SCALE_LENGTH: usize = 0;
-const KIND: usize = 1;
-const BUTTONS: usize = 2;
-const ROWS: usize = 3;
 const OK_BUTTON: usize = 0;
-const LABEL_PADDING: usize = 4;
-const KINDS: [TrackType; 3] = [TrackType::Normal, TrackType::Drum, TrackType::Kit];
 
 /// Takes the pattern's kind, and its scale length, which is None for a pattern of drums or any scale.
 pub type OnKindChosen = dyn Fn(&mut App, TrackType, Option<i64>);
 
+/// The pattern about to be made: its scale length, any where left out and none for drums, and its kind.
+#[derive(Clone)]
+pub struct NewPattern {
+    settings: Settings,
+}
+
+impl NewPattern {
+    fn new() -> NewPattern {
+        let mut pattern = NewPattern { settings: Settings::default() };
+        // The scale length a new pattern starts with is within the setting's range.
+        let _ = pattern.set(&SCALE_LENGTH, Some(NEW_PATTERN_SCALE_LENGTH));
+        pattern
+    }
+
+    /// The scale length the pattern is written for: None for any scale, and for drums, which have none.
+    fn scale_length(&self) -> Option<i64> {
+        self.own(&SCALE_LENGTH).filter(|_| !self.get(&TRACK_TYPE).is_drum())
+    }
+}
+
+impl HasSettings for NewPattern {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for NewPattern {
+    fn of(settings: Settings) -> NewPattern {
+        NewPattern { settings }
+    }
+
+    fn layout() -> ObjectLayout<NewPattern> {
+        let scale_length =
+            ObjectSetting::of(&SCALE_LENGTH).offering(scale_lengths).locked(drums_lock);
+        let kind = ObjectSetting::of(&TRACK_TYPE);
+        ObjectLayout::column(messages::MSG_NEW_PATTERN_TITLE, vec![scale_length, kind])
+    }
+}
+
+impl LocalObject for NewPattern {
+    fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<NewPattern>>] {
+        &SETTINGS
+    }
+}
+
+static SETTINGS: [SettingSpec<LocalObjectTarget<NewPattern>>; 1] = [SettingSpec {
+    none_label: Some(marks::MSG_ANY_SCALE_LENGTH),
+    ..SettingSpec::hints(SCALE_LENGTH.id())
+}];
+
+fn scale_lengths(_pattern: &NewPattern, _around: &()) -> Vec<ShownChoice> {
+    let length = |length: i64| ShownChoice::of(PlainValue::Whole(length), length.to_string());
+    (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(length).collect()
+}
+
+fn drums_lock(pattern: &NewPattern, _around: &()) -> Option<&'static str> {
+    pattern.get(&TRACK_TYPE).is_drum().then_some(marks::MSG_BLOCKED_CELL)
+}
+
 pub struct NewPatternDialog {
-    scale_length: Option<i64>,
-    kind: TrackType,
+    fields: DialogFields<NewPattern>,
     row: usize,
     button: usize,
     then: Box<OnKindChosen>,
@@ -45,69 +104,31 @@ pub struct NewPatternDialog {
 impl NewPatternDialog {
     pub fn new(then: Box<OnKindChosen>) -> NewPatternDialog {
         NewPatternDialog {
-            scale_length: Some(NEW_PATTERN_SCALE_LENGTH),
-            kind: TrackType::Normal,
-            row: SCALE_LENGTH,
+            fields: DialogFields::holding(NewPattern::new()),
+            row: 0,
             button: OK_BUTTON,
             then,
         }
     }
 
-    fn lengths() -> Vec<Option<i64>> {
-        std::iter::once(None).chain((MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(Some)).collect()
+    fn can_step(&self, app: &App) -> bool {
+        self.fields.can_step(app, self.row)
     }
 
-    fn can_step(&self, _app: &App) -> bool {
-        self.row == KIND || (self.row == SCALE_LENGTH && !self.kind.is_drum())
-    }
-
-    fn step(&mut self, step: StepWay) {
-        if self.row == KIND {
-            let place = KINDS.iter().position(|kind| *kind == self.kind);
-            self.kind = KINDS[stepped_place(place.unwrap_or(0), KINDS.len(), step)];
-            return;
-        }
-        let lengths = Self::lengths();
-        let place = lengths.iter().position(|length| *length == self.scale_length).unwrap_or(0);
-        self.scale_length = lengths[stepped_place(place, lengths.len(), step)];
+    fn can_clear(&self, app: &App) -> bool {
+        self.fields.clearing(app, self.row).is_some()
     }
 
     fn accept(&mut self, app: &mut App) {
         app.go_back();
-        let length = self.scale_length.filter(|_| !self.kind.is_drum());
-        (self.then)(app, self.kind, length);
+        let pattern = self.fields.object();
+        (self.then)(app, pattern.get(&TRACK_TYPE), pattern.scale_length());
     }
 
-    fn values(&self) -> [String; FIELDS] {
-        let length = self
-            .scale_length
-            .map_or(marks::MSG_ANY_SCALE_LENGTH.to_string(), |length| length.to_string());
-        let shown = if self.kind.is_drum() { marks::MSG_BLOCKED_CELL.to_string() } else { length };
-        [shown, kind_name(self.kind).to_string()]
-    }
-
-    fn lines(&self) -> Vec<Text> {
-        let labels = [labels::MSG_SCALE_LENGTH_LABEL, labels::MSG_KIND_LABEL];
-        let width = labels.iter().map(|label| cell_width(label)).max().unwrap_or(0) + LABEL_PADDING;
-        let mut lines = Vec::new();
-        for (row, (label, value)) in labels.iter().zip(self.values()).enumerate() {
-            let settable = if row == SCALE_LENGTH && self.kind.is_drum() {
-                Settable::Not
-            } else {
-                Settable::Yes
-            };
-            let setting = SettingLine {
-                label: label.to_string(),
-                label_width: width,
-                value,
-                has_cursor: row == self.row,
-                chooses: false,
-                settable,
-            };
-            lines.push(setting.line());
-        }
+    fn lines(&self, app: &App) -> Vec<Text> {
+        let mut lines = self.fields.lines(app, Some(self.row));
         lines.push(Text::default());
-        let selected = (self.row == BUTTONS).then_some(self.button);
+        let selected = self.on_buttons(app).then_some(self.button);
         lines.extend(ButtonRow::named(labels::MSG_NEW_PATTERN_BUTTONS, selected).boxed_lines());
         lines
     }
@@ -124,8 +145,14 @@ impl HasKeyClass for NewPatternDialog {
 }
 
 impl Keyed for NewPatternDialog {
+    /// The dialog's keys, `Bksp` saying what it does to the field under the cursor.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        KEYS.keys(self, app)
+        let clearing = self.fields.clearing(app, self.row);
+        let said = |item: KeyItem| match clearing.filter(|_| item.is(&Keys::CLEAR)) {
+            Some(clearing) => item.saying(clearing.word()),
+            None => item,
+        };
+        KEYS.keys(self, app).into_iter().map(said).collect()
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -141,7 +168,7 @@ impl Dialog for NewPatternDialog {
         DialogFrame::titled(
             messages::MSG_NEW_PATTERN_TITLE,
             TitleKind::Confirm,
-            &|_| self.lines(),
+            &|_| self.lines(app),
             &keys,
         )
         .drawn(width)
@@ -155,17 +182,22 @@ static KEYS: KeyTable<NewPatternDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::SELECT,
             when: always,
-            action: |dialog, _, press| dialog.move_cursor(press.key),
+            action: |dialog, app, press| dialog.move_cursor(app, press.key),
         },
         KeyEntry {
             binding: &Keys::LESS,
             when: NewPatternDialog::can_step,
-            action: |dialog, _, _| dialog.step(StepWay::Back),
+            action: |dialog, app, _| dialog.fields.step(app, dialog.row, StepWay::Back),
         },
         KeyEntry {
             binding: &Keys::MORE,
             when: NewPatternDialog::can_step,
-            action: |dialog, _, _| dialog.step(StepWay::Forward),
+            action: |dialog, app, _| dialog.fields.step(app, dialog.row, StepWay::Forward),
+        },
+        KeyEntry {
+            binding: &Keys::CLEAR,
+            when: NewPatternDialog::can_clear,
+            action: |dialog, app, _| dialog.fields.clear(app, dialog.row),
         },
         KeyEntry {
             binding: &Keys::OK,
@@ -186,12 +218,14 @@ static KEYS: KeyTable<NewPatternDialog> = KeyTable {
 };
 
 impl NewPatternDialog {
-    fn on_buttons(&self, _app: &App) -> bool {
-        self.row == BUTTONS
+    /// The buttons stand on the row after the fields.
+    fn on_buttons(&self, app: &App) -> bool {
+        self.row == self.fields.fields(app).len()
     }
 
-    fn move_cursor(&mut self, key: &str) {
-        self.row = stepped_place(self.row, ROWS, arrow_step(key));
+    fn move_cursor(&mut self, app: &App, key: &str) {
+        let rows = self.fields.fields(app).len() + 1;
+        self.row = stepped_place(self.row, rows, arrow_step(key));
     }
 
     fn choose_button(&mut self, key: &str) {
