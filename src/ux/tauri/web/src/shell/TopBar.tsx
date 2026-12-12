@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the top, from its left: the program's name above the sidebar; the set's file name, blue while the set
-// has changes not saved, in a box of its own width cut at its right, so that nothing after it moves; the set's buttons
-// (its File/Global page, Open, Save, Export, the Song wizard); the song's button, split in two at a width of its own:
-// its main part the song's name, blue while the song has changes not saved, cut at its right, opening the song's
-// settings, and its ▾ dropping down the set's songs; then, filling from the bar's right, the buttons that play (Preview
+// The bar across the top, from its left: the program's name above the sidebar; the set's file name, red while the set
+// has changes not saved, in a box of its own width cut at its right, so that nothing after it moves; right beside it
+// the song's button, split in two at a width of its own: its main part the song's name, red while the song has changes
+// not saved, cut at its right, opening the song's settings, and its ▾ dropping down the set's songs; the set's buttons
+// (its File/Global page, Open, Save, Export, the Song wizard), these middle controls in yellow; then, filling from the
+// bar's right, the buttons that play (Preview
 // pattern, where a pattern can be previewed, Play or Listen, Stop and Silence) and Keys; and last, farthest right, the
 // clock on a pane of glass, which the lights' loop moves. Each button is its icon alone, its words under the pointer
 // (the style sheet's). A button that is not shown moves nothing at its right. While
@@ -14,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import type { ActionId, BarButton, SongButton, TopBarDescription } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
 
-/** A thing's classes: its own, blue while what it names has changes not saved, ringed while under the keys' cursor. */
+/** A thing's classes: its own, red while what it names has changes not saved, ringed while under the keys' cursor. */
 function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
   return [own, isUnsaved && 'unsaved', isCursor && 'cursor'].filter(Boolean).join(' ');
 }
@@ -55,8 +56,8 @@ export function TopBar({ bar }: { bar: TopBarDescription | null }) {
         <>
           <span class="home">{bar.home.title}</span>
           <span class={marked('set-name', bar.is_set_unsaved, false)}>{bar.set_name}</span>
-          <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
+          <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
           <span class="clock">{bar.clock_text}</span>
         </>

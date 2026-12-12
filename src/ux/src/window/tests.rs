@@ -21,15 +21,14 @@ fn key(web: &str) -> UserInput {
 }
 
 #[test]
-fn arranges_upper_left_cell_names_the_page_and_is_no_place_for_the_cursor() {
+fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_then_names_the_page() {
     let mut window = UxWindow::default();
     let Some(PageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
     assert_eq!(arrange.title.as_deref(), Some(Crumb::ARRANGE));
-    let first_row = arrange.places().first().map(|(_, place)| place.clone());
-    assert_ne!(first_row, None, "the grid has places");
-    assert!(!matches!(first_row, Some(CursorPlace::Corner)), "the upper-left cell is no place");
+    let first = arrange.places().first().map(|(_, place)| place.clone());
+    assert_eq!(first, Some(CursorPlace::Corner), "the upper-left cell's gear is the first place");
 }
 
 #[test]
@@ -148,6 +147,10 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     let bar = top_bar(&mut window);
     assert_eq!(bar.set_name, "duck_blur.yml");
     let set: Vec<ActionId> = bar.set_buttons.iter().map(|button| button.action).collect();
+    assert_eq!(
+        bar.set_buttons.first().map(|gear| gear.hint.as_str()),
+        Some(ActionTitle::FILE_SETTINGS)
+    );
     let expected = [
         ActionId::SetSettings,
         ActionId::Open,
@@ -170,18 +173,36 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     for _ in 0..window.describe_page().places().len() {
         window.perform(key("ArrowUp"));
     }
-    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::SetSettings));
+    assert_eq!(
+        top_bar(&mut window).cursor,
+        Some(ActionId::SongSettings),
+        "the song's button first"
+    );
     window.perform(key("ArrowRight"));
-    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::Open));
-    window.perform(key("ArrowLeft"));
-    window.perform(key("ArrowLeft"));
-    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::SetSettings), "Left stops at the first");
+    window.perform(key("ArrowRight"));
+    assert_eq!(top_bar(&mut window).cursor, Some(ActionId::SetSettings));
+    for _ in [ActionId::Songs, ActionId::SongSettings, ActionId::SongSettings] {
+        window.perform(key("ArrowLeft"));
+    }
+    assert_eq!(
+        top_bar(&mut window).cursor,
+        Some(ActionId::SongSettings),
+        "Left stops at the first"
+    );
     window.perform(key("ArrowDown"));
     assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
     window.perform(key("ArrowUp"));
+    window.perform(key("ArrowRight"));
+    window.perform(key("ArrowRight"));
     window.perform(key("Enter"));
     assert_eq!(*window.page_address(), PageAddress::SetFile);
     assert_eq!(window.key_scope(), ActionScope::Page, "the page opened takes the keys");
+    window.perform(choose(ActionId::SetSettings));
+    assert_eq!(
+        *window.page_address(),
+        PageAddress::Arrange,
+        "the gear pressed again closes the page"
+    );
 }
 
 #[test]
@@ -199,14 +220,26 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
 }
 
 #[test]
-fn export_drops_down_the_export_menus_choices_and_one_chosen_asks_for_its_folder() {
+fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_folder() {
     let mut window = UxWindow::default();
     window.perform(choose(ActionId::Export));
-    let (rows, anchor) = dropdown(&window).expect("Export drops down its choices");
-    assert_eq!(rows.len(), exports().len());
-    assert_eq!(anchor, DropdownAnchor::TopBarButton(ActionId::Export));
-    let asked = window.perform(key("Enter"));
-    assert_eq!(asked, [EngineRequest::ChooseFile(FileChoice::ExportFolder)]);
+    let SubwindowDescription::Open { look, buttons, .. } = window.subwindow.clone() else {
+        panic!("Export opens a dialog");
+    };
+    let PageDescription::List(list) = *look else { panic!("the dialog lists the exports") };
+    assert_eq!(list.rows.len(), exports().len());
+    let actions: Vec<ActionId> = buttons.iter().map(|button| button.action).collect();
+    assert_eq!(actions, [ActionId::ChooseInDialog, ActionId::Cancel]);
+    window.perform(choose(ActionId::Cancel));
+    assert!(!window.has_subwindow(), "Cancel closes the dialog");
+    for (ok, export) in [("Enter", 0), (" ", 1)] {
+        window.perform(choose(ActionId::Export));
+        for _ in 0..export {
+            window.perform(key("ArrowDown"));
+        }
+        assert_eq!(window.perform(key(ok)), [EngineRequest::ChooseFile(FileChoice::ExportFolder)]);
+        assert!(!window.has_subwindow(), "{ok:?} chooses and closes the dialog");
+    }
 }
 
 #[test]
@@ -303,7 +336,22 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     assert_eq!(window.perform(control_o), [EngineRequest::ChooseFile(FileChoice::Open)]);
     let wav = window.perform(choose(ActionId::ExportWav));
     assert_eq!(wav, [EngineRequest::ChooseFile(FileChoice::ExportFolder)]);
-    assert_eq!(window.perform(key("F3")), [EngineRequest::ShowAbout]);
+    assert_eq!(window.perform(key("F3")), Vec::new(), "F3 opens Help on About");
+    let Some(SubwindowDescription::Open { title, tabs, .. }) = window.description().subwindow
+    else {
+        panic!("F3 opens Help");
+    };
+    assert_eq!(title, ActionTitle::HELP);
+    let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.id);
+    assert_eq!(chosen, Some(TabId::About));
+    window.perform(key("ArrowLeft"));
+    let Some(SubwindowDescription::Open { tabs, .. }) = window.description().subwindow else {
+        panic!("Help stays open");
+    };
+    let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.id);
+    assert_eq!(chosen, Some(TabId::KeyboardNavigation), "Left shows the keys");
+    window.perform(key("F1"));
+    assert!(!window.has_subwindow(), "F1 closes Help");
 }
 
 #[test]

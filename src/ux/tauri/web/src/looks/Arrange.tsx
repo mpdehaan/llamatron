@@ -5,10 +5,10 @@
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
 // row under the scenes adds a scene. Lines in darker ink part the headers from the clips and the drum tracks from the
 // others. The `+` row is drawn whole, an empty cell under every track. A scene's or a clip's play button stands at
-// its cell's left edge, its light under it, and its words inset beside them; a track's light stands there before its
-// name, so that the names line up. A name too long for its cell is cut with "…" and carries the whole name for the
-// mouse-over; a play button turns to stop while its light plays. The upper-left corner names the page, a label only; the cell at the right end of the headers' row
-// holds the gear, in its middle, that opens the song's settings; the top bar's Play plays the song.
+// its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
+// stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
+// the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings, a place for
+// the cursor, then the page's name, a label only; the top bar's Play plays the song.
 import type { ArrangeCell, ArrangeDescription, LightId, TargetId, TrackGroup } from '../generated/descriptions';
 import { ACTION_ICONS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
@@ -31,10 +31,10 @@ function Name({ text }: { text: string }) {
   );
 }
 
-/** A button that plays, which shows stop instead while its light plays. */
-function PlayButton({ target, light }: { target: TargetId; light: LightId }) {
+/** A button that plays, which shows its light's state: stop instead while it plays; what it does under the pointer. */
+function PlayButton({ target, light, hint }: { target: TargetId; light: LightId; hint: string | null }) {
   return (
-    <span class="play-button" data-target={target} data-light={light}>
+    <span class="play-button" data-target={target} data-light={light} title={hint ?? undefined}>
       <span class="play-icon">
         <Icon icon={ICONS.play} />
       </span>
@@ -45,12 +45,12 @@ function PlayButton({ target, light }: { target: TargetId; light: LightId }) {
   );
 }
 
-/** The grid's columns: the Scenes column, then each group's tracks followed by its `+` column, then the gear's. */
+/** The grid's columns: the Scenes column, then each group's tracks followed by its `+` column. */
 function columns(arrange: ArrangeDescription): string {
   const groups = arrange.track_groups.map((group) =>
     [...group.tracks.map(() => 'var(--arrange-track-width)'), 'var(--arrange-add-width)'].join(' '),
   );
-  return ['var(--arrange-scene-width)', ...groups, 'var(--arrange-gear-width)'].join(' ');
+  return ['var(--arrange-scene-width)', ...groups].join(' ');
 }
 
 /** A scene's cells, a list for each group of tracks. */
@@ -66,20 +66,19 @@ function trackColumn(base: string, group: TrackGroup, at: number): string {
   return group.is_drums && at === 0 ? `${base} drums-start` : base;
 }
 
-/** A clip's cell: its play button at its left edge with its light under it, and its name and marks inset beside
- * them; nothing in an empty cell. */
-function Cell({ cell, base, cursor }: { cell: ArrangeCell; base: string; cursor: TargetId | null }) {
+/** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it;
+ * nothing in an empty cell. */
+function Cell({ cell, base, cursor, hint }: { cell: ArrangeCell; base: string; cursor: TargetId | null; hint: string | null }) {
   const { clip } = cell;
   return (
     <div class={marked(clip ? `${base} playable` : base, cell.target, cursor)} data-target={cell.target}>
       {clip && (
         <>
-          <PlayButton target={clip.play} light={clip.light} />
+          <PlayButton target={clip.play} light={clip.light} hint={hint} />
           <span class="line">
             <Name text={clip.name} />
             <span class="marks">{clip.marks}</span>
           </span>
-          <Light light={clip.light} />
         </>
       )}
     </div>
@@ -90,7 +89,12 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
   const { corner, cursor } = arrange;
   return (
     <>
-      <div class="corner">{arrange.title}</div>
+      <div class="corner">
+        <span class={marked('gear', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
+          {arrange.song_settings && ACTION_ICONS.SongSettings && <Icon icon={ACTION_ICONS.SongSettings} />}
+        </span>
+        <span class="corner-title">{arrange.title}</span>
+      </div>
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
@@ -104,9 +108,6 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
           </div>
         </>
       ))}
-      <div class={marked('track-header gear', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
-        {arrange.song_settings && ACTION_ICONS.SongSettings && <Icon icon={ACTION_ICONS.SongSettings} />}
-      </div>
     </>
   );
 }
@@ -118,23 +119,26 @@ function Scenes({ arrange }: { arrange: ArrangeDescription }) {
       {arrange.scenes.map(({ header, cells }) => (
         <>
           <div class={marked('scene-header playable', header.target, cursor)} data-target={header.target}>
-            <PlayButton target={header.play} light={header.light} />
+            <PlayButton target={header.play} light={header.light} hint={arrange.play_hint} />
             <span class="line">
               <span class="number">{header.number}</span>
               <Name text={header.name} />
               <span class="length">{header.length_text}</span>
             </span>
-            <Light light={header.light} />
           </div>
           {byGroup(arrange, cells).map((groupCells, group) => (
             <>
               {groupCells.map((cell, at) => (
-                <Cell cell={cell} base={trackColumn('clip-cell', arrange.track_groups[group], at)} cursor={cursor} />
+                <Cell
+                  cell={cell}
+                  base={trackColumn('clip-cell', arrange.track_groups[group], at)}
+                  cursor={cursor}
+                  hint={arrange.play_hint}
+                />
               ))}
               <div class="clip-cell add" />
             </>
           ))}
-          <div class="clip-cell" />
         </>
       ))}
       <div class={marked('scene-header add', arrange.add_scene, cursor)} data-target={arrange.add_scene}>
@@ -148,7 +152,6 @@ function Scenes({ arrange }: { arrange: ArrangeDescription }) {
           <div class="clip-cell add" />
         </>
       ))}
-      <div class="clip-cell" />
     </>
   );
 }

@@ -1,0 +1,88 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Help, a dialog on the glass with two tabs: Keyboard Navigation, the keys list of the page it was opened over, and
+//! About, the tracker's About dialog's lines. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
+//! choose a tab, and ESC or the X in its corner closes it.
+
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
+
+use crate::description::details::{TabId, TabLabel};
+use crate::description::list::ListDescription;
+use crate::description::page::PageDescription;
+use crate::description::subwindow::SubwindowDescription;
+use crate::keys::constants::{LEFT, PAGEDOWN, PAGEUP, RIGHT};
+use crate::subwindows::keys_list::keys_list;
+use crate::window::targets::TargetId;
+use crate::window::UxWindow;
+
+/// Help's tabs in their order, each with its title.
+const TABS: [(TabId, &str); 2] =
+    [(TabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (TabId::About, MSG_WINDOW_HELP_ABOUT)];
+/// The first of the tabs' targets, and of the About tab's rows', past the keys list's and the unreadable pages'.
+const FIRST_TAB_TARGET: u32 = 7900;
+const FIRST_ABOUT_TARGET: u32 = 8500;
+
+/// Help open: each tab's list, and the tab shown.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HelpDialog {
+    keys: ListDescription,
+    about: ListDescription,
+    shown: TabId,
+}
+
+impl HelpDialog {
+    /// Help over the window as it is, on a tab, About's lines as given.
+    pub fn of(window: &UxWindow, about: &[String], shown: TabId) -> HelpDialog {
+        let rows = about.iter().map(|line| vec![line.clone()]).collect();
+        let about = ListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
+        HelpDialog { keys: keys_list(window), about, shown }
+    }
+
+    /// The dialog: its tabs, the tab shown chosen, over that tab's list.
+    pub fn subwindow(&self) -> SubwindowDescription {
+        let list = match self.shown {
+            TabId::About => self.about.clone(),
+            _ => self.keys.clone(),
+        };
+        let tabs = TABS.iter().zip(FIRST_TAB_TARGET..).map(|((id, title), target)| TabLabel {
+            target: TargetId(target),
+            id: *id,
+            title: (*title).to_string(),
+            is_chosen: *id == self.shown,
+            is_group_start: false,
+            is_on: None,
+        });
+        let dialog = SubwindowDescription::dialog(
+            ActionTitle::HELP,
+            PageDescription::List(list),
+            Vec::new(),
+        );
+        dialog.with_tabs(tabs.collect())
+    }
+
+    /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false
+    /// for any other key.
+    pub fn press(&mut self, key: &str) -> bool {
+        let by = match key {
+            LEFT | PAGEUP => -1,
+            RIGHT | PAGEDOWN => 1,
+            _ => return false,
+        };
+        let at = TABS.iter().position(|(id, _)| *id == self.shown).unwrap_or_default();
+        if let Some((id, _)) = at.checked_add_signed(by).and_then(|at| TABS.get(at)) {
+            self.shown = *id;
+        }
+        true
+    }
+
+    /// Show the tab a target stands for; false where it stands for none.
+    pub fn click(&mut self, target: TargetId) -> bool {
+        let at = target.0.checked_sub(FIRST_TAB_TARGET).and_then(|at| usize::try_from(at).ok());
+        let tab = at.and_then(|at| TABS.get(at));
+        if let Some((id, _)) = tab {
+            self.shown = *id;
+        }
+        tab.is_some()
+    }
+}

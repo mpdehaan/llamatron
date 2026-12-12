@@ -11,7 +11,7 @@
 //! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
-use llamatron_ux::actions::bars::{TOP_BAR_SET, TOP_BAR_SONG};
+use llamatron_ux::actions::bars::{TOP_BAR, TOP_BAR_ORDER};
 use llamatron_ux::actions::ActionStanding;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
 use serde::Deserialize;
@@ -211,7 +211,7 @@ fn legend_problems(shown: &ShownLegend, facts: &WindowFacts) -> Vec<String> {
 }
 
 /// What is wrong with a top bar beside Arrange's: from its left, not the program's name, the set's file name, the
-/// set's buttons and the song's button's two parts in the order their bars list them; Preview pattern shown where it
+/// song's button's two parts and the set's buttons in the order the top bar lists them; Preview pattern shown where it
 /// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
 /// its left edge, as it is cut at its right where the bar is crowded).
 fn top_bar_problems(
@@ -220,7 +220,8 @@ fn top_bar_problems(
     preview: ActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    let actions = TOP_BAR_SET.iter().chain(TOP_BAR_SONG).flat_map(|group| group.iter());
+    let leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
+    let actions = leading_bars.flat_map(|bar| bar.iter()).flat_map(|group| group.iter());
     let leading: Vec<String> = [HOME, NAMES]
         .map(String::from)
         .into_iter()

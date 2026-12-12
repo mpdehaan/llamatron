@@ -8,9 +8,7 @@ use std::collections::HashSet;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{
-    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_MIDI_EXPORT_HEADING,
-};
+use llamatron_strings::text::labels::{PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
     MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_PIANO_ROLL,
@@ -18,7 +16,7 @@ use llamatron_strings::text::window::{
 };
 
 use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_SET};
-use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
+use crate::actions::menus::{exports, Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
 };
@@ -55,9 +53,10 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
     })
 }
 
-/// Every action a bar or the menu tree lists, as many times as it lists it.
+/// Every action a bar, the menu tree or the Export dialog lists, as many times as it lists it.
 fn listed() -> Vec<ActionId> {
-    bar_actions().chain(MENU_BAR.iter().flat_map(Menu::actions)).collect()
+    let menus = MENU_BAR.iter().flat_map(Menu::actions);
+    bar_actions().chain(menus).chain(exports()).collect()
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
@@ -166,7 +165,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::FRACTURE,
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
-        ActionTitle::KEYS_LIST,
+        ActionTitle::HELP,
         ActionTitle::FOCUS_AREA,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
@@ -306,15 +305,6 @@ fn titles(menu: &Menu) -> Vec<&'static str> {
     entries.collect()
 }
 
-/// A menu under another, by its title.
-fn under(menu: &Menu, title: &str) -> &'static Menu {
-    let found = menu.entries.iter().find_map(|entry| match entry {
-        MenuEntry::Under(under) if under.title == title => Some(*under),
-        _ => None,
-    });
-    found.expect("the menu opens one of that title")
-}
-
 #[test]
 fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     let on_bar: Vec<&str> = MENU_BAR.iter().map(|menu| menu.title).collect();
@@ -327,8 +317,8 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     ];
     assert_eq!(on_bar, expected);
     let [app, file, edit, window, help] = &MENU_BAR;
-    assert_eq!(titles(app), [MSG_ABOUT_TITLE, PageName::QUIT]);
-    assert_eq!(titles(file), [ActionTitle::OPEN, PageName::SAVE, PageName::EXPORT]);
+    assert_eq!(titles(app), [PageName::QUIT], "About is Help's tab");
+    assert_eq!(titles(file), [ActionTitle::OPEN, PageName::SAVE], "Export is the top bar's dialog");
     let edits = [
         ActionTitle::UNDO,
         ActionTitle::REDO,
@@ -339,15 +329,13 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     ];
     assert_eq!(titles(edit), edits);
     assert!(window.entries.is_empty(), "the system's own");
-    assert_eq!(titles(help), [ActionTitle::KEYS_LIST]);
-    let export = under(file, PageName::EXPORT);
-    let categories = [
-        MSG_EXPORT_CATEGORIES[LIVE_SET_CATEGORY],
-        MSG_MIDI_EXPORT_HEADING,
-        MSG_EXPORT_CATEGORIES[WAV_CATEGORY],
-    ];
-    assert_eq!(titles(export), categories, "the tracker's categories but PDF, in its order");
-    assert_eq!(titles(under(export, MSG_MIDI_EXPORT_HEADING)), MSG_MIDI_EXPORT_CHOICES);
+    assert_eq!(titles(help), [ActionTitle::HELP]);
+    let exported: Vec<&str> =
+        exports().into_iter().filter_map(|id| Some(find(id)?.1.title)).collect();
+    let live_set = MSG_EXPORT_CATEGORIES[LIVE_SET_CATEGORY];
+    let wav = MSG_EXPORT_CATEGORIES[WAV_CATEGORY];
+    let categories = [&[live_set], MSG_MIDI_EXPORT_CHOICES, &[wav]].concat();
+    assert_eq!(exported, categories, "the tracker's categories but PDF, in its order, MIDI's four");
 }
 
 #[test]

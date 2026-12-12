@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog boxed inside the page's glass over the glass dimmed, so that the window stays one piece of
-// hardware, its title above a pane of glass holding one of the looks; or a dropdown, a list on glass of its own
+// A subwindow: a dialog drawn on the page's glass, centered over the glass dimmed, so that the window stays one piece
+// of hardware, its title above its tabs, where it has them (Help's), and one of the looks and its buttons, such as OK and Cancel, under it; or a dropdown, a list on glass of its own
 // standing just below the thing it opened from, or above it where there is more room there, the page under it left
 // as it was. One at a time.
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -10,6 +10,8 @@ import type { DropdownAnchor, SubwindowDescription } from '../generated/descript
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ACTION_ICONS, Icon } from '../icons';
+import { ButtonBar } from '../widgets/ButtonBar';
+import { GlassTabs } from '../widgets/GlassTabs';
 
 /** The dimmed glass around a dialog, a click on which closes the dialog as its corner's button does. */
 const SHADE = 'subwindow-shade';
@@ -29,9 +31,11 @@ export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | nul
             </span>
           )}
         </div>
+        {subwindow.tabs.length > 0 && <GlassTabs labels={subwindow.tabs} kind="tabs" cursor={null} />}
         <div class="glass">
           <Look page={subwindow.look} />
         </div>
+        {subwindow.buttons.length > 0 && <ButtonBar buttons={subwindow.buttons} />}
       </div>
     </div>
   );
@@ -44,10 +48,12 @@ function anchorSelector(anchor: DropdownAnchor): string {
 }
 
 /** The thing a dropdown opened from, by where the page finds it: the last drawn so, as the page shown stands over
- * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. */
+ * Arrange's glass, whose targets the page's may repeat; none on a glass leaving. A part of the top bar's song button
+ * stands for the whole button, whose width the dropdown takes. */
 export function anchorOf(selector: string): Element | null {
   const drawn = [...document.querySelectorAll(selector)].filter((each) => !each.closest('.leaving'));
-  return drawn[drawn.length - 1] ?? null;
+  const last = drawn[drawn.length - 1];
+  return last?.closest('.song-button') ?? last ?? null;
 }
 
 /** The anchor's box handed to the style sheet, which places the dropdown from it; the dropdown goes above where the
@@ -70,7 +76,7 @@ export function Dropdown({ subwindow }: { subwindow: SubwindowDescription | null
   });
   if (subwindow?.state !== 'Dropdown' || anchor === null) return null;
   return (
-    <div class="dropdown" ref={frame} data-anchor={anchor}>
+    <div class={'Target' in subwindow.anchor ? 'dropdown' : 'dropdown top-bar-dropdown'} ref={frame} data-anchor={anchor}>
       <List list={subwindow.list} />
     </div>
   );

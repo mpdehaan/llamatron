@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The menu bar, written as it stands (1119, 1128 A): llamatron (About, Quit); File (Open…, Save, Export with the
-//! tracker's kinds of file, MIDI's four under it); Edit (Undo, Redo, then Cut, Copy, Paste and Delete, the system's own
-//! items under llamatron's titles); the system's Window menu; Help (Keys). A display engine builds the
+//! The menu bar, written as it stands (1119, 1128 A): llamatron (Quit); File (Open…, Save); Edit (Undo, Redo, then
+//! Cut, Copy, Paste and Delete, the system's own items under llamatron's titles); the system's Window menu; Help (Help,
+//! whose tabs hold the keys and About). Export's kinds of file, MIDI's four under them, are the top bar's Export
+//! dialog's, in this tree's order. A display engine builds the
 //! system's menu bar from this tree, an item's title being its action's, and greys each item by its action's standing.
 
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
@@ -14,7 +15,7 @@ use llamatron_strings::text::window::{
 use serde::{Deserialize, Serialize};
 
 use crate::actions::{standing, ActionId, ActionStanding};
-use crate::keys::constants::{F3, O, Q, S, SLASH, Z};
+use crate::keys::constants::{O, Q, S, SLASH, Z};
 use crate::window::UxWindow;
 
 /// A menu: its title, whose items it holds, and its entries in order.
@@ -96,10 +97,7 @@ pub static MENU_BAR: [Menu; 5] = [
     Menu {
         title: MSG_WINDOW_MENU_APP,
         kind: MenuKind::Own,
-        entries: &[
-            MenuEntry::Item(ActionId::About, Some(Shortcut::Alone(F3))),
-            MenuEntry::Item(ActionId::Quit, Some(Shortcut::Command(Q))),
-        ],
+        entries: &[MenuEntry::Item(ActionId::Quit, Some(Shortcut::Command(Q)))],
     },
     Menu {
         title: MSG_WINDOW_MENU_FILE,
@@ -107,7 +105,6 @@ pub static MENU_BAR: [Menu; 5] = [
         entries: &[
             MenuEntry::Item(ActionId::Open, Some(Shortcut::Command(O))),
             MenuEntry::Item(ActionId::Save, Some(Shortcut::Command(S))),
-            MenuEntry::Under(&EXPORT),
         ],
     },
     Menu {

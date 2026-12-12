@@ -24,6 +24,7 @@ use crate::description::page::PageDescription;
 use crate::description::sidebar::SidebarDescription;
 use crate::keys::constants::ENTER;
 use crate::lights::LightReport;
+use crate::sample_pages::constants::{ABOUT, MADE};
 use crate::sample_pages::moves::{arrange_step, is_button_cell, opened, SampleMove};
 use crate::sample_pages::page_sample::{PageFile, PageSample};
 use crate::sample_pages::sample_file::SampleFile;
@@ -46,8 +47,15 @@ pub struct SamplePages {
     pages: Vec<PageSample>,
     sidebar: SidebarSample,
     lights: LightReport,
+    about: Vec<String>,
     stress: StressTable,
     is_playing: bool,
+}
+
+/// The tracker's About dialog's lines, from the samples made from its screens; none where they are not made yet.
+fn about_lines() -> Vec<String> {
+    let text = std::fs::read_to_string(std::path::Path::new(MADE).join(ABOUT));
+    text.ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
 impl SamplePages {
@@ -60,9 +68,15 @@ impl SamplePages {
             pages: Vec::new(),
             sidebar: SampleFile::Sidebar.read(),
             lights: SampleFile::Lights.read(),
+            about: about_lines(),
             stress: StressTable::default(),
             is_playing: false,
         }
+    }
+
+    /// The tracker's About dialog's lines, which Help's About tab shows.
+    pub fn about(&self) -> &[String] {
+        &self.about
     }
 
     pub fn top_bar(&self) -> &TopBarSample {

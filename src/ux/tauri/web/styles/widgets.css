@@ -411,6 +411,18 @@
   display: inline-flex;
 }
 
+/* A scene's or a clip's play button shows its state itself, with no light beside it: a play triangle stopped, a stop
+   square glowing green playing, blinking orange queued. */
+.play-button[data-state='Playing'] {
+  color: var(--green-lit);
+  filter: drop-shadow(var(--light-glow) var(--green-glow));
+}
+
+.play-button:is([data-state='QueuedToStart'], [data-state='QueuedToStop']) {
+  color: var(--amber-dark);
+  animation: light-blinks var(--blink-time) steps(2, jump-none) infinite;
+}
+
 /* Arrange's grid, scrolling inside the glass: the corner and the tracks' headers stay at its top, the Scenes column at
    its left. */
 .arrange-grid {
@@ -453,12 +465,12 @@
   margin-left: auto;
 }
 
-/* A scene's or a clip's cell: its play button at the left edge with its light under it, its words inset beside them
-   on the first line. A track's header: its light in the same place, its name inset as the words under it. */
+/* A scene's or a clip's cell: its play button at the left edge, its words inset beside it on the first line. A track's
+   header: its light in the same place, its name inset as the words. */
 .arrange-grid > .playable {
   display: grid;
   grid-template-columns: var(--arrange-inset) minmax(0, 1fr);
-  grid-template-areas: 'play words' 'light .';
+  grid-template-areas: 'play words';
   align-items: center;
   justify-items: start;
 }
@@ -472,11 +484,7 @@
   width: 100%;
 }
 
-.playable > .light {
-  grid-area: light;
-}
-
-.arrange-grid > .track-header:not(.add, .gear) {
+.arrange-grid > .track-header:not(.add) {
   display: grid;
   grid-template-columns: var(--arrange-inset) minmax(0, 1fr);
   align-items: center;
@@ -508,14 +516,17 @@
   background: var(--glass-backlight);
 }
 
-/* The upper-left corner, naming the page, stays over both the headers and the Scenes column; the gear stands in the middle of its
-   cell at the right end of the headers. */
+/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings,
+   a place for the cursor, a space, then the page's name. */
 .corner {
+  display: flex;
   z-index: 2;
 }
 
 .gear {
-  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
 }
 
 .gear .icon {

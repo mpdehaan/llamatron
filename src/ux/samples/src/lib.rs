@@ -19,12 +19,16 @@ pub mod targets;
 
 use std::path::Path;
 
+use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_ux::description::arrange::ArrangeDescription;
+use llamatron_ux::keys::constants::F3;
+use llamatron_ux::sample_pages::constants::ABOUT;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 
 use crate::arrange_pages::write_arrange_pages;
 use crate::constants::{COPY_FOLDER, PAGES, SET, SIDEBAR};
 use crate::maker::SampleMaker;
+use crate::screen_pages::dialog_lines;
 use crate::screens::ScreenReader;
 use crate::sidebar_pages::sidebar_sample;
 
@@ -39,6 +43,9 @@ pub fn write_samples(folder: &Path) -> Result<usize, String> {
     let sidebar = sidebar_sample(&mut maker)?;
     let path = maker.folder().join(SIDEBAR);
     maker.write(&path, &sidebar)?;
+    let about = dialog_lines(&maker.screen(&[F3]), MSG_ABOUT_TITLE);
+    let path = maker.folder().join(ABOUT);
+    maker.write(&path, &about)?;
     let entries = std::fs::read_dir(folder.join(PAGES)).map_err(|problem| problem.to_string())?;
     for entry in entries.flatten() {
         if !maker.written.contains(&entry.path()) {

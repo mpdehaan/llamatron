@@ -18,16 +18,18 @@ mod tests;
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::Crumb;
-use llamatron_strings::text::window::{MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
+use llamatron_strings::text::labels::{Crumb, PageName};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
-use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH};
+use crate::actions::bars::{
+    DIALOG_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
+};
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
     action_for, find, standing, ActionId, ActionScope, ActionStanding, UserAction,
 };
-use crate::description::button_bar::{action_button, bar_buttons};
-use crate::description::details::ViewSwitch;
+use crate::description::button_bar::{action_button, bar_buttons, BarButton};
+use crate::description::details::{TabId, ViewSwitch};
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
@@ -43,6 +45,7 @@ use crate::sample_pages::moves::{sidebar_step, SampleMove};
 use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
+use crate::subwindows::help::HelpDialog;
 use crate::subwindows::unreadable_pages::unreadable_pages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
@@ -52,7 +55,7 @@ use crate::window::input::{
 };
 use crate::window::page_address::PageAddress;
 use crate::window::page_trail::PageTrail;
-use crate::window::picker::{Picker, PickerSubject};
+use crate::window::picker::{Picker, PickerFrame, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -80,6 +83,7 @@ pub struct UxWindow {
     top_bar_cursor: usize,
     subwindow: SubwindowDescription,
     picker: Option<Picker>,
+    help: Option<HelpDialog>,
     notice: InfoBarDescription,
     described: DescribedRegions,
     revision: u64,
@@ -108,6 +112,7 @@ impl Default for UxWindow {
             subwindow: unreadable_pages(PageFile::unreadable())
                 .unwrap_or(SubwindowDescription::Closed),
             picker: None,
+            help: None,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
             revision: 0,
@@ -164,6 +169,7 @@ impl UxWindow {
             PageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, ActionId::SongSettings);
                 arrange.title = Some(Crumb::ARRANGE.to_string());
+                arrange.play_hint = Some(ActionTitle::PLAY.to_string());
             }
             PageDescription::List(_) => {}
         }
@@ -224,9 +230,9 @@ impl UxWindow {
         }
     }
 
-    /// Every button of the top bar, from its left: the set's, the song's two parts, then those filling from its right.
+    /// Every button of the top bar, from its left.
     fn top_bar_actions(&self) -> Vec<ActionId> {
-        let buttons = bar_buttons(self, &[TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR]);
+        let buttons = bar_buttons(self, &TOP_BAR_ORDER);
         buttons.into_iter().map(|button| button.action).collect()
     }
 
@@ -391,6 +397,7 @@ impl UxWindow {
         if self.has_subwindow() {
             self.subwindow = SubwindowDescription::Closed;
             self.picker = None;
+            self.help = None;
         } else {
             self.trail.close();
         }
@@ -408,7 +415,7 @@ impl UxWindow {
             return self.perform_action(action, action.chord(key));
         }
         match self.key_scope() {
-            ActionScope::Window => return self.press_in_picker(key),
+            ActionScope::Window => return self.press_in_subwindow(key),
             ActionScope::TopBar => return self.press_on_top_bar(key),
             ActionScope::Modes => self.press_above_list(key),
             ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
@@ -471,6 +478,12 @@ impl UxWindow {
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
     fn point(&mut self, press: &PointerPress) -> Vec<EngineRequest> {
         if press.button != PointerButton::Main {
+            return Vec::new();
+        }
+        if let Some(help) = self.help.as_mut() {
+            if help.click(press.target) {
+                self.subwindow = help.subwindow();
+            }
             return Vec::new();
         }
         let sample = self.samples.sidebar_sample();
@@ -560,9 +573,13 @@ impl UxWindow {
         }
     }
 
-    /// Open the set's File/Global page over the page shown.
-    pub(crate) fn open_set_settings(&mut self) {
-        self.open_with_keys(PageAddress::SetFile);
+    /// Open the set's File/Global page over the page shown; close it where it is the page shown.
+    pub(crate) fn open_or_close_set_settings(&mut self) {
+        if *self.page_address() == PageAddress::SetFile {
+            self.trail.close();
+        } else {
+            self.open_with_keys(PageAddress::SetFile);
+        }
     }
 
     /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
@@ -575,17 +592,43 @@ impl UxWindow {
         let anchor = DropdownAnchor::TopBarButton(ActionId::SongSettings);
         self.open_picker(Picker::of_names(
             PickerSubject::Songs,
-            anchor,
+            PickerFrame::Dropdown(anchor),
             rows,
             current.unwrap_or_default(),
         ));
     }
 
-    /// Open the picker of what can be exported under the top bar's Export, in the Export menu's order.
+    /// Open the picker of what can be exported, in the Export menu's order, as a dialog over the glass with OK and
+    /// Cancel under its list.
     pub(crate) fn open_export_picker(&mut self) {
         let titles = exports().into_iter().filter_map(|id| Some(find(id)?.1.title.to_string()));
-        let anchor = DropdownAnchor::TopBarButton(ActionId::Export);
-        self.open_picker(Picker::of_names(PickerSubject::Exports, anchor, titles.collect(), 0));
+        let ids = DIALOG_BUTTONS.iter().copied().flatten();
+        let buttons = ids.filter_map(|id| BarButton::of(*id, ActionStanding::Applies));
+        let frame = PickerFrame::Dialog { title: PageName::EXPORT, buttons: buttons.collect() };
+        self.open_picker(Picker::of_names(PickerSubject::Exports, frame, titles.collect(), 0));
+    }
+
+    /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
+    /// instead.
+    pub(crate) fn open_or_close_help(&mut self, tab: TabId) {
+        if self.has_subwindow() {
+            self.go_back();
+            return;
+        }
+        let help = HelpDialog::of(self, self.samples.about(), tab);
+        self.subwindow = help.subwindow();
+        self.help = Some(help);
+    }
+
+    /// Whether a picker stands open as a dialog over the glass.
+    pub(crate) fn has_picker_dialog(&self) -> bool {
+        self.picker.as_ref().is_some_and(Picker::is_dialog)
+    }
+
+    /// Choose the row under the open picker's cursor, as ENTER does.
+    pub(crate) fn choose_under_picker_cursor(&mut self) -> Vec<EngineRequest> {
+        let row = self.picker.as_ref().map(|picker| picker.cursor).unwrap_or_default();
+        self.choose_in_picker(row)
     }
 
     /// Open a page, where it has a sample, the keys going to it.
@@ -720,8 +763,15 @@ impl UxWindow {
         Vec::new()
     }
 
-    /// Up and Down move the picker's cursor, ENTER chooses the row under it; nothing where no picker is open.
-    fn press_in_picker(&mut self, key: &str) -> Vec<EngineRequest> {
+    /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
+    /// ENTER chooses the row under it; nothing in any other.
+    fn press_in_subwindow(&mut self, key: &str) -> Vec<EngineRequest> {
+        if let Some(help) = self.help.as_mut() {
+            if help.press(key) {
+                self.subwindow = help.subwindow();
+            }
+            return Vec::new();
+        }
         let Some(picker) = self.picker.as_mut() else {
             return Vec::new();
         };

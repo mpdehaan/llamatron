@@ -31,7 +31,8 @@ pub const TEST_NAMES: &str = "test_names";
 /// The window's main-paths test, the walk it runs, and the walk's steps, which check-main-paths looks for.
 pub const MAIN_PATHS_TEST: &str = "every_main_path_opens_moves_between_and_leaves_pages";
 pub const MAIN_PATHS_WALK: &str = "walk_every_main_path";
-pub const MAIN_PATHS_STEPS: [&str; 7] = [
+pub const MAIN_PATHS_STEPS: [&str; 8] = [
+    "the_export_dialog_lists_every_export_and_cancel_closes_it",
     "every_page_file_reads_and_the_window_opens_on_no_dialog",
     "a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field",
     "a_clips_pattern_opens_by_j_from_the_clips_page",

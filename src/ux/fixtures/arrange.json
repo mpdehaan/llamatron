@@ -108,5 +108,6 @@
   "add_scene": 118,
   "cursor": 9,
   "song_settings": null,
-  "title": null
+  "title": null,
+  "play_hint": null
 }

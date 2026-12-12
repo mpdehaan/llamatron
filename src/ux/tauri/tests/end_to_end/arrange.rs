@@ -134,11 +134,11 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
     );
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
-    // The gear's page is reached by keys too: ENTER on the gear, past the last track's header and its "+".
+    // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
     let arrange: ArrangeDescription = SampleFile::Arrange.read();
-    let last_track = arrange.tracks().last().expect("the samples hold a track");
-    tour.click(&last_track.name);
-    tour.press(&["ArrowRight", "ArrowRight", "Enter"]);
+    let first_track = arrange.tracks().next().expect("the samples hold a track");
+    tour.click(&first_track.name);
+    tour.press(&["ArrowLeft", "Enter"]);
     let by_keys = tour.stop().shown.text;
     tour.expect(
         by_keys.contains(&song),

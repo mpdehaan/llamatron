@@ -48,6 +48,8 @@ pub enum ActionId {
     ExportGeneralMidi,
     ExportWav,
     KeysList,
+    ChooseInDialog,
+    Cancel,
     Back,
     FocusArea,
     Jump,

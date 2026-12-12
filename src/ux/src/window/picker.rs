@@ -1,12 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A picker open over the page: a dropdown under the thing it opened from, listing what can be chosen, the current
-//! choice marked and the cursor on a row; it chooses the sidebar's pattern group shown, a choice field's value, a song
-//! of the set or what to export.
+//! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
+//! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
+//! the sidebar's pattern group shown, a choice field's value, a song of the set or what to export.
 
+use crate::description::button_bar::BarButton;
 use crate::description::details::FieldChoices;
 use crate::description::list::ListDescription;
+use crate::description::page::PageDescription;
 use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
 use crate::keys::constants::{DOWN, UP};
 use crate::sample_pages::constants::PICKER_FIRST_ROW;
@@ -22,27 +24,35 @@ pub enum PickerSubject {
     Exports,
 }
 
-/// A picker open: what it chooses, the thing it opened from, its choices' rows of cells, the row of the current
-/// choice, and the row its cursor is on, which starts on the current one.
+/// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the
+/// buttons under its list.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PickerFrame {
+    Dropdown(DropdownAnchor),
+    Dialog { title: &'static str, buttons: Vec<BarButton> },
+}
+
+/// A picker open: what it chooses, how it stands, its choices' rows of cells, the row of the current choice, and the
+/// row its cursor is on, which starts on the current one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Picker {
     pub subject: PickerSubject,
-    anchor: DropdownAnchor,
+    frame: PickerFrame,
     rows: Vec<Vec<String>>,
     current: usize,
     pub cursor: usize,
 }
 
 impl Picker {
-    /// A picker of choices by their names alone, under the thing it opened from.
+    /// A picker of choices by their names alone.
     pub fn of_names(
         subject: PickerSubject,
-        anchor: DropdownAnchor,
+        frame: PickerFrame,
         names: Vec<String>,
         current: usize,
     ) -> Picker {
         let rows = names.into_iter().map(|name| vec![name]).collect();
-        Picker::opened(subject, anchor, rows, current)
+        Picker::opened(subject, frame, rows, current)
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
@@ -55,24 +65,37 @@ impl Picker {
             })
             .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
-        Picker::opened(PickerSubject::Field(name), DropdownAnchor::Target(anchor), rows, current)
+        let frame = PickerFrame::Dropdown(DropdownAnchor::Target(anchor));
+        Picker::opened(PickerSubject::Field(name), frame, rows, current)
     }
 
     fn opened(
         subject: PickerSubject,
-        anchor: DropdownAnchor,
+        frame: PickerFrame,
         rows: Vec<Vec<String>>,
         current: usize,
     ) -> Picker {
-        Picker { subject, anchor, rows, current, cursor: current }
+        Picker { subject, frame, rows, current, cursor: current }
     }
 
-    /// The dropdown the picker shows: the list of its choices under the thing it opened from.
+    /// Whether the picker stands as a dialog over the glass.
+    pub fn is_dialog(&self) -> bool {
+        matches!(self.frame, PickerFrame::Dialog { .. })
+    }
+
+    /// The subwindow the picker shows: the list of its choices, under the thing it opened from or in its dialog.
     pub fn subwindow(&self) -> SubwindowDescription {
         let mut list = ListDescription::of_rows(self.rows.clone(), PICKER_FIRST_ROW);
         list.cursor = list.row_target(self.cursor);
         list.chosen = list.row_target(self.current);
-        SubwindowDescription::Dropdown { anchor: self.anchor, list }
+        match &self.frame {
+            PickerFrame::Dropdown(anchor) => {
+                SubwindowDescription::Dropdown { anchor: *anchor, list }
+            }
+            PickerFrame::Dialog { title, buttons } => {
+                SubwindowDescription::dialog(title, PageDescription::List(list), buttons.clone())
+            }
+        }
     }
 
     /// Move the cursor a row up or down, stopping at either end; false for any other key.

@@ -12,7 +12,7 @@ use crate::description::list::ListDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
 use crate::description::subwindow::DropdownAnchor;
 use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
-use crate::window::picker::{Picker, PickerSubject};
+use crate::window::picker::{Picker, PickerFrame, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -112,7 +112,7 @@ impl SidebarSample {
         let anchor = DropdownAnchor::Target(self.group_target());
         Picker::of_names(
             PickerSubject::SidebarGroup,
-            anchor,
+            PickerFrame::Dropdown(anchor),
             names,
             state.group % groups.len().max(1),
         )

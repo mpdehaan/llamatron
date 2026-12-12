@@ -6,8 +6,6 @@
 
 use llamatron_strings::text::window::ERR_WINDOW_UNREADABLE_PAGES;
 
-use crate::actions::{ActionId, ActionStanding};
-use crate::description::button_bar::BarButton;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
@@ -23,11 +21,8 @@ pub fn unreadable_pages(unreadable: &[UnreadablePage]) -> Option<SubwindowDescri
     }
     let rows = unreadable.iter().map(|page| vec![page.name.clone(), page.reason.clone()]);
     let list = ListDescription::of_rows(rows.collect(), FIRST_TARGET);
-    Some(SubwindowDescription::Open {
-        title: ERR_WINDOW_UNREADABLE_PAGES.to_string(),
-        close: BarButton::of(ActionId::Back, ActionStanding::Applies),
-        look: Box::new(PageDescription::List(list)),
-    })
+    let look = PageDescription::List(list);
+    Some(SubwindowDescription::dialog(ERR_WINDOW_UNREADABLE_PAGES, look, Vec::new()))
 }
 
 #[cfg(test)]

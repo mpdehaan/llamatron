@@ -8,8 +8,6 @@
 pub enum EngineRequest {
     /// Show the system's chooser, its answer coming back as `UserInput::Chosen`.
     ChooseFile(FileChoice),
-    /// Show the system's own About.
-    ShowAbout,
     RevealInFolder {
         path: String,
     },

@@ -94,6 +94,16 @@ impl DetailsDescription {
         headed.find_map(|column| column.fields.iter_mut().find(|field| field.label == name.label))
     }
 
+    /// Leave out every field with one of these labels, and a column left with none.
+    pub fn leave_out_fields(&mut self, labels: &[&str]) {
+        for group in &mut self.groups {
+            for column in &mut group.columns {
+                column.fields.retain(|field| !labels.contains(&field.label.as_str()));
+            }
+            group.columns.retain(|column| !column.fields.is_empty());
+        }
+    }
+
     /// Open a closed section, or close an open one, by its title; false where the page has no section by that title.
     pub fn open_or_close(&mut self, title: &str) -> bool {
         let section = self.sections.iter_mut().find(|section| section.title == title);
@@ -201,6 +211,8 @@ pub enum TabId {
     Song,
     File,
     Mixer,
+    KeyboardNavigation,
+    About,
 }
 
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.

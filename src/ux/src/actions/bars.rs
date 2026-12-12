@@ -11,8 +11,8 @@ use crate::actions::ActionId;
 /// A bar's buttons in order, group by group.
 pub type BarGroups = &'static [&'static [ActionId]];
 
-/// The top bar's buttons after the set's file name, on every page: the set's File/Global page, Open, Save, Export and
-/// the Song wizard.
+/// The top bar's set's buttons, after the song's button, on every page: the set's File/Global page, Open, Save, Export
+/// and the Song wizard.
 pub static TOP_BAR_SET: BarGroups = &[&[
     ActionId::SetSettings,
     ActionId::Open,
@@ -37,6 +37,10 @@ pub static TOP_BAR: BarGroups = &[
     &[ActionId::KeysList],
 ];
 
+/// The top bar's buttons from its left, after the set's file name: the song's button's two parts right beside the
+/// name, the set's buttons, then those filling from its right.
+pub const TOP_BAR_ORDER: [BarGroups; 3] = [TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
+
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
 pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
@@ -46,9 +50,12 @@ pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 pub static SIDEBAR_FOOT: BarGroups =
     &[&[ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]];
 
+/// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
+pub static DIALOG_BUTTONS: BarGroups = &[&[ActionId::ChooseInDialog, ActionId::Cancel]];
+
 /// Every bar of buttons.
-pub const ALL_BARS: [BarGroups; 5] =
-    [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT];
+pub const ALL_BARS: [BarGroups; 6] =
+    [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT, DIALOG_BUTTONS];
 
 /// Every action a bar lists, as many times as it lists it.
 pub fn bar_actions() -> impl Iterator<Item = ActionId> {

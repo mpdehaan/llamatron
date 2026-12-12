@@ -6,7 +6,9 @@
 use llamatron_strings::characters::TAB;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NOT_BUILT};
+use llamatron_strings::text::window::{
+    ActionTitle, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
+};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -144,17 +146,18 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let (first_scene, first_track) = ("intro", "chords");
     assert_eq!(
         press_to_edge(&mut reader, UP),
-        Some(CursorPlace::SceneHeader(first_scene.to_string()))
+        Some(CursorPlace::Corner),
+        "the gear tops the scenes"
     );
+    reader.press(DOWN);
+    assert_eq!(reader.cursor(), Some(CursorPlace::SceneHeader(first_scene.to_string())));
     reader.press(RIGHT);
     let first_header = Some(CursorPlace::TrackHeader(first_track.to_string()));
     assert_eq!(press_to_edge(&mut reader, UP), first_header);
-    assert_eq!(press_to_edge(&mut reader, LEFT), first_header);
-    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::Corner));
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::Corner));
-    reader.press(LEFT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::AddTrack { is_drums: true }));
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::AddTrack { is_drums: true }));
+    assert_eq!(press_to_edge(&mut reader, LEFT), Some(CursorPlace::Corner));
+    let drums_plus = Some(CursorPlace::AddTrack { is_drums: true });
+    assert_eq!(press_to_edge(&mut reader, RIGHT), drums_plus);
+    assert_eq!(press_to_edge(&mut reader, DOWN), drums_plus);
     let last_track = "drums";
     reader.press(LEFT);
     assert_eq!(reader.cursor(), Some(CursorPlace::TrackHeader(last_track.to_string())));
@@ -186,8 +189,7 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_n
     let both_kinds =
         [CursorPlace::AddTrack { is_drums: false }, CursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Corner));
-    reader.press(LEFT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::AddTrack { is_drums: true }), "the last place");
     let said = |reader: &DescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
     let insert_track =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);
@@ -216,7 +218,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.details().is_some());
 }
 
-/// The names a page must show of its object: the set's own page is named File/Global on the page.
+/// The names a page must show of its object: the set's own page by its caption.
 fn names_of(address: &PageAddress) -> Vec<&str> {
     match address {
         PageAddress::Track { track } => vec![track],
@@ -360,16 +362,17 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
 }
 
 #[test]
-fn the_pattern_groups_name_opens_a_picker_of_the_groups_whose_choice_shows_that_groups_patterns() {
+fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_the_groups() {
     let mut reader = DescriptionReader::new();
     let group = |reader: &DescriptionReader| {
         reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
     };
-    let (bass, chords, first_of_chords) = ("bass", "chords", "pushes");
-    assert_eq!(group(&reader).as_deref(), Some(bass));
+    let (chords, first_of_chords) = ("chords", "pushes");
+    assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
     assert!(reader.click_group());
     let picked = reader.subwindow_rows();
-    assert_eq!(picked.first().map(String::as_str), Some(bass), "{picked:?}");
+    let first_two = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS].map(String::from);
+    assert_eq!(picked.get(..first_two.len()), Some(first_two.as_slice()), "{picked:?}");
     assert!(picked.iter().any(|name| name == chords), "{picked:?}");
     assert!(reader.click_subwindow_row(chords));
     assert!(reader.subwindow_rows().is_empty());

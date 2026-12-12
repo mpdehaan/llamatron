@@ -18,10 +18,10 @@ use crate::constants::{GREYED, KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK
 use crate::tour::{picture_path, Tour};
 use crate::{DoorStep, PageDoor, SubwindowShown};
 
-/// The keys list's title.
-const KEYS_LIST: &str = "Keys";
-/// What the top bar's Keys button says under the pointer.
-const KEYS_BUTTON: &str = "Keys (F1)";
+/// The title of Help, whose first tab is the keys list.
+const KEYS_LIST: &str = "Help";
+/// What the top bar's Help button says under the pointer.
+const KEYS_BUTTON: &str = "Help (F1)";
 /// More presses of Up than any page has rows, past its top onto the top bar.
 const PAST_THE_TOP: usize = 40;
 /// What is typed into the filter box, cut from it and pasted back.
@@ -162,17 +162,18 @@ fn hint_of(id: ActionId) -> String {
     find(id).map(|(_, action)| action.hint()).unwrap_or_default()
 }
 
-/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, the gear; Right moves
-/// along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's File/Global
-/// page, as a click on it does; a click on the song's name opens its page; the song's ▾ drops down the songs, the
-/// current one, then "+ Add", under the song's button; Export drops down every export; Save stands greyed.
+/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, the song's name; Right
+/// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's
+/// File/Global page, as a click on it does; a click on the song's name opens its page; the song's ▾ drops down the
+/// songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export; Save stands
+/// greyed.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut Tour) {
     let song =
         SampleFile::Sidebar.read::<SidebarSample>().current_song().unwrap_or_default().to_string();
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let first = on_top_bar(tour);
     tour.expect(
-        first.as_deref() == Some("SetSettings"),
+        first.as_deref() == Some("SongSettings"),
         format!("Up past the top reaches {first:?}"),
     );
     tour.press(&["ArrowRight", "ArrowDown"]);
@@ -181,10 +182,10 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let again = on_top_bar(tour);
     tour.expect(
-        again.as_deref() == Some("Open"),
+        again.as_deref() == Some("Songs"),
         format!("Up comes back to {again:?}, not where it was left"),
     );
-    tour.press(&["ArrowLeft", "Enter"]);
+    tour.press(&["ArrowRight", "Enter"]);
     let by_keys = tour.stop().shown.text;
     tour.expect(by_keys.contains(SET_PAGE), format!("ENTER on the gear opens {by_keys}"));
     let _: Value = tour.ask(&DoorStep::Back);
@@ -210,7 +211,7 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         exported.as_ref().is_some_and(|shown| shown.rows.len() == exports().len());
     tour.expect(
         is_every_export && exported.is_some_and(|shown| shown.is_in_place),
-        "Export drops down every export",
+        "Export opens a dialog of every export inside the glass",
     );
     tour.press(&["Escape"]);
     let save: Clicked = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Save) });

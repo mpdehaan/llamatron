@@ -7,9 +7,15 @@
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::labels::{MSG_HIDE_VISUALIZERS_LABEL, MSG_VISUALIZER_LABEL};
 use llamatron_strings::text::window::{
-    ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS,
+    ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ALL_PATTERNS,
+    MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS,
+    MSG_WINDOW_UNGROUPED_PATTERNS,
 };
+
+/// The set's own page's settings the window leaves out: the tracker's visualizers, which the window does not draw.
+const LEFT_OUT_OF_SET_FILE: [&str; 2] = [MSG_VISUALIZER_LABEL, MSG_HIDE_VISUALIZERS_LABEL];
 use llamatron_ux::description::details::{DetailsDescription, PageColor, PageSection};
 use llamatron_ux::description::grid::CharacterGrid;
 use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
@@ -125,7 +131,17 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         }
         found.push(RowGroup { group: Some(group), names });
     }
-    Ok(ModeList { mode: ModeId::Patterns, groups: found })
+    Ok(ModeList { mode: ModeId::Patterns, groups: [filter_groups(&found), found].concat() })
+}
+
+/// The pattern group filter's first two choices, before the groups: every pattern, shown first, and the patterns in
+/// no group, which the tracker's groups leave none of.
+fn filter_groups(groups: &[RowGroup]) -> Vec<RowGroup> {
+    let every = groups.iter().flat_map(|group| group.names.iter().cloned()).collect();
+    vec![
+        RowGroup { group: Some(MSG_WINDOW_ALL_PATTERNS.to_string()), names: every },
+        RowGroup { group: Some(MSG_WINDOW_UNGROUPED_PATTERNS.to_string()), names: Vec::new() },
+    ]
 }
 
 /// A pattern's steps, drawn on a screen tall enough for every row: the rows above the first section as the terminal
@@ -266,9 +282,14 @@ fn draw_section(line: &str) -> Option<String> {
     (is_mark && is_name).then(|| name.to_string())
 }
 
-/// The set's songs by name, each song's settings page written with its tabs, and the set's own File/Global page.
+/// The set's songs by name, each song's settings page written with its tabs, and the set's own File/Global page,
+/// captioned as the settings of every song of the set, its visualizers left out.
 fn songs(maker: &mut SampleMaker) -> Result<Vec<String>, String> {
-    let samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
+    let mut samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
+    for sample in &mut samples {
+        sample.stripe.caption = MSG_WINDOW_FILE_SETTINGS_CAPTION.to_string();
+        sample.leave_out_fields(&LEFT_OUT_OF_SET_FILE);
+    }
     maker.write_page(&[SET_FILE_NAME], PageAddress::SetFile, Samples::Tabs(samples))?;
     let names = list_names(&maker.screen(&[SONGS]), Some(SONGS_HEADING), NEW_ROW);
     for (row, name) in names.iter().enumerate() {

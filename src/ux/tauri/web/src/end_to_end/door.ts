@@ -54,6 +54,8 @@ const REGIONS = {
   info_bar: '.info-bar',
   legend: '.legend',
 };
+/** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
+const EDGE_GRAIN = 0.5;
 /** The engine's clock has a grain of a whole millisecond, so two callbacks of one frame may read this far apart. */
 const SAME_FRAME = 4;
 /** The longest wait before a press, so that presses arrive at every phase of the screen's refresh as a person's do. */
@@ -317,7 +319,11 @@ function untitled(): string[] {
   const wordless = [...document.querySelectorAll<HTMLElement>('.bar-button')]
     .filter((button) => !button.querySelector('.button-word')?.textContent)
     .map((button) => `${button.dataset.action ?? button.className} has no word`);
-  return [...silent, ...wordless];
+  // Every button drawn as its icon alone, on the glass too, says what it does under the pointer.
+  const iconOnly = clickable
+    .filter((element) => element.querySelector('.icon') && !element.innerText.trim() && !element.title)
+    .map((element) => `${element.className} is an icon with nothing under the pointer`);
+  return [...silent, ...wordless, ...iconOnly];
 }
 
 /** The thing named in the sidebar or on the glass opened by a double-click, answered and painted: what the glass then
@@ -626,7 +632,11 @@ function subwindow(): { title: string; rows: string[]; is_in_place: boolean } | 
   const isOver = box.left < under.right && box.right > under.left;
   const isWithin = (gap: number) => gap >= 0 && gap < under.height;
   const isNext = isWithin(box.top - under.bottom) || isWithin(under.top - box.bottom);
-  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_in_place: isOver && isNext };
+  // A dropdown from the top bar stands exactly as wide as its control, its edges on the control's.
+  const isLinedUp =
+    !frame.classList.contains('top-bar-dropdown') ||
+    (Math.abs(box.left - under.left) < EDGE_GRAIN && Math.abs(box.right - under.right) < EDGE_GRAIN);
+  return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_in_place: isOver && isNext && isLinedUp };
 }
 
 /** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next

@@ -35,6 +35,8 @@
   --panel-top: #22262b;
   --panel-bottom: #1b1e22;
   --panel-border: #2c3036;
+  /* Every button's outline in the window, brighter than a panel's, so that a button reads as one. */
+  --button-outline: #6a727d;
   --panel-corner: 12px;
   --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
   --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
@@ -132,10 +134,8 @@
   --arrange-header-height: calc(var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-rule: rgb(27 40 16 / 25%);
-  /* The gear at the right end of Arrange's headers, smaller than a line so that it stands clear of its cell's edges,
-     and its column, as wide as a `+` column. */
+  /* The gear in Arrange's upper-left corner, smaller than a line so that it stands clear of its cell's edges. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);
-  --arrange-gear-width: var(--arrange-add-width);
   /* The darker lines on Arrange: under the tracks' headers, right of the Scenes column, left of the drum tracks. */
   --arrange-divider: var(--glass-ink);
   --arrange-divider-width: 2px;
@@ -149,7 +149,11 @@
   --set-name-width: 24ch;
   --song-button-width: 30ch;
   --top-bar-icon-size: 14px;
-  --unsaved-ink: var(--blue-solo);
+  --unsaved-ink: #ff3b3b;
+  /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
+  --top-bar-middle-ink: #ffd84a;
+  /* A dropdown from the top bar: a plain gray rectangle. */
+  --top-bar-dropdown-ground: #3a3f46;
   --clock-size: 28px;
   --clock-line: 34px;
   --clock-width: 84px;

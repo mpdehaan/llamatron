@@ -121,7 +121,8 @@ body {
   flex: 0 0 var(--song-button-width);
   height: var(--bar-button-height);
   box-sizing: border-box;
-  border: var(--hairline) solid var(--panel-border);
+  border: var(--hairline) solid var(--button-outline);
+  color: var(--top-bar-middle-ink);
   border-radius: calc(var(--panel-corner) / 2);
 }
 
@@ -138,7 +139,12 @@ body {
 }
 
 .song-list {
-  border-left: var(--hairline) solid var(--panel-border);
+  border-left: var(--hairline) solid var(--button-outline);
+}
+
+/* The set's buttons, after the song's, in the middle controls' yellow where they apply. */
+.song-button + .button-bar .bar-button:not(.greyed) {
+  color: var(--top-bar-middle-ink);
 }
 
 /* The top bar's buttons are their icons alone, their words under the pointer, so that the bar holds every one of
@@ -163,7 +169,7 @@ body {
 
 /* The buttons that play, and Keys, fill from the bar's right, before the clock, so that a button not shown moves
    nothing at its right. */
-.song-button + .button-bar {
+.top-bar .button-bar + .button-bar {
   margin-left: auto;
 }
 
@@ -195,7 +201,7 @@ body {
   gap: calc(var(--gap) / 2);
   height: var(--bar-button-height);
   padding: 0 var(--clock-padding);
-  border: var(--hairline) solid var(--panel-border);
+  border: var(--hairline) solid var(--button-outline);
   border-radius: calc(var(--panel-corner) / 2);
   color: var(--label-ink);
   font-size: var(--heading-size);
@@ -276,7 +282,7 @@ body {
 .mode,
 .group {
   padding: calc(var(--gap) / 2) var(--gap);
-  border: var(--hairline) solid var(--panel-border);
+  border: var(--hairline) solid var(--button-outline);
   border-radius: calc(var(--panel-corner) / 3);
   color: var(--label-ink);
   font-size: var(--label-size);
@@ -365,12 +371,21 @@ body {
   grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
 }
 
+/* The sidebar's foot's buttons on glass: the glass's type and ink, each in a rectangle outlined in that ink. */
 .sidebar-foot .bar-button {
   height: var(--foot-button-height);
   padding: 0 var(--gap);
-  border-radius: calc(var(--panel-corner) / 3);
+  border-radius: 0;
+  border-color: var(--glass-ink);
+  background-color: var(--glass-backlight);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
   font-size: var(--foot-button-size);
   letter-spacing: normal;
+}
+
+.sidebar-foot .bar-button.greyed {
+  color: var(--glass-unlit);
 }
 
 .sidebar-foot .bar-button .icon {
@@ -386,24 +401,48 @@ body {
   background: var(--subwindow-shade);
 }
 
-/* A dialog: a bordered box inside the page's glass, its title above a pane of glass of its own. */
+/* Every dialog is drawn on the glass itself, centered on it: no frame or raised box, only a thin line round it in the
+   glass's own ink, as the tracker draws its boxes, its title, tabs, list and buttons in the glass's type. */
 .subwindow {
   position: absolute;
-  inset: var(--subwindow-inset);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 2 * var(--subwindow-inset));
+  max-height: calc(100% - 2 * var(--subwindow-inset));
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: var(--gap);
-  background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
-  border: var(--hairline) solid var(--panel-border);
-  border-radius: var(--panel-corner);
-  box-shadow: var(--panel-highlight), var(--panel-shadow);
+  padding: var(--glass-padding);
+  box-sizing: border-box;
+  background-color: var(--glass-backlight);
+  border: var(--hairline) solid var(--glass-ink);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+  line-height: var(--glass-line);
 }
 
 .subwindow .glass {
   position: relative;
   inset: auto;
   flex: 1;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A dialog's buttons on the glass: words in its ink, outlined in it. */
+.subwindow .button-bar {
+  justify-content: flex-end;
+}
+
+.subwindow .bar-button {
+  border-color: var(--glass-ink);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
 }
 
 /* A dropdown: glass of its own over everything, at least as wide as the thing it opened from, just below it or just
@@ -419,6 +458,20 @@ body {
   box-shadow: var(--panel-shadow);
 }
 
+/* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's type, exactly
+   as wide as the control it opened from, its edges lined up with the control's. */
+.dropdown.top-bar-dropdown {
+  width: var(--anchor-width);
+  min-width: 0;
+  border-radius: 0;
+  background: var(--top-bar-dropdown-ground);
+  box-shadow: var(--panel-shadow);
+  color: var(--label-ink);
+  font-family: var(--font-labels);
+  font-size: var(--label-size);
+  letter-spacing: var(--label-spacing);
+}
+
 .dropdown[data-side='below'] {
   top: calc(var(--anchor-bottom) + var(--dropdown-gap));
 }
@@ -432,11 +485,12 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: var(--heading-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-spacing);
+  gap: calc(var(--gap) * 2);
   text-transform: uppercase;
-  color: var(--heading-ink);
+}
+
+.subwindow-title .bar-button {
+  border: none;
 }
 
 .page-frame {

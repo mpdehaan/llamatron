@@ -13,7 +13,8 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
-use llamatron_ux::actions::bars::{TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG};
+use llamatron_ux::actions::bars::TOP_BAR_ORDER;
+use llamatron_ux::actions::menus::exports;
 use llamatron_ux::actions::{find, standing, ActionId, ActionStanding};
 use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::sample_pages::page_sample::PageFile;
@@ -33,6 +34,8 @@ use crate::DoorStep;
 const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
 const KEYS_LIST: &str = "F1";
+const DOWN: &str = "ArrowDown";
+const RIGHT: &str = "ArrowRight";
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
@@ -200,6 +203,7 @@ pub(crate) fn walk_every_main_path(tour: &mut Tour) {
         walk.arrange_still_opens(&hint);
     }
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
+    the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     every_kind_of_page_the_samples_hold_was_opened(&mut walk);
 }
@@ -281,8 +285,7 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut MainPaths<'_>) {
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
 /// closed by ESC, and Arrange still opens a track after each.
 fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
-    let bars = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR];
-    let actions = bars.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
+    let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
     for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
         let hint = find(id).map(|(_, action)| action.hint()).unwrap_or_default();
         let _: Value = walk.tour.ask(&DoorStep::Button { hint });
@@ -297,12 +300,34 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut MainPaths<'_>
     }
 }
 
-/// F1 opens the keys list and ESC closes it; F1 opens it and F1 again closes it; Arrange opens a track after each.
+/// The top bar's Export opens a dialog on the glass listing every export, its cursor moved by the arrows; its Cancel
+/// button closes it (OK is never pressed: it asks the system for a folder).
+fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut MainPaths<'_>) {
+    let hint_of = |id| find(id).map(|(_, action)| action.hint()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Export) });
+    let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    let rows = shown.as_ref().map(|shown| shown.rows.len()).unwrap_or_default();
+    walk.tour.expect(rows == exports().len(), format!("Export opens {shown:?}"));
+    walk.tour.press(&[DOWN, DOWN]);
+    let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Cancel) });
+    let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    walk.tour.expect(left.is_none(), "Cancel leaves the Export dialog open");
+    walk.arrange_still_opens("the Export dialog");
+}
+
+/// F1 opens Help on the keys list, Right shows its About tab, and ESC closes it; F1 opens it and F1 again closes it;
+/// Arrange opens a track after each.
 fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
     for closing in [ESC, KEYS_LIST] {
         walk.tour.press(&[KEYS_LIST]);
         let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
         walk.tour.expect(shown.is_some(), "F1 opens no keys list");
+        walk.tour.press(&[RIGHT]);
+        let about: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        let is_about = about.as_ref().is_some_and(|about| {
+            !about.rows.is_empty() && shown.as_ref().is_some_and(|keys| keys.rows != about.rows)
+        });
+        walk.tour.expect(is_about, format!("Right on Help shows no About: {about:?}"));
         walk.tour.press(&[closing]);
         let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
         walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));

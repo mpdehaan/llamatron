@@ -253,3 +253,26 @@ pub fn rows_of(page: &DetailsDescription) -> u32 {
     });
     group_rows.sum()
 }
+
+/// The lines of a dialog the tracker draws over a screen, such as its About, found by its title: the text between its
+/// edges under the title, down to its bottom, each line's inner margin and trailing blanks left out, as are its blank
+/// lines at the top and the foot and the line of its keys, last, which the window's own keys replace.
+pub fn dialog_lines(lines: &[String], title: &str) -> Vec<String> {
+    let Some(top) = lines.iter().position(|line| line.contains(title)) else {
+        return Vec::new();
+    };
+    let edge_of = |line: &str| line.trim().chars().next();
+    let edge = edge_of(&lines[top]);
+    let inside = lines.iter().skip(top + 1).take_while(|line| edge_of(line) == edge);
+    let texts: Vec<String> = inside
+        .map(|line| {
+            let text = line.trim().trim_matches(|cell| Some(cell) == edge);
+            text.strip_prefix(BLANK).unwrap_or(text).trim_end().to_string()
+        })
+        .collect();
+    let keys = texts.iter().rposition(|text| !text.is_empty()).unwrap_or_default();
+    let shown = texts.get(..keys).unwrap_or_default();
+    let first = shown.iter().position(|text| !text.is_empty()).unwrap_or(shown.len());
+    let last = shown.iter().rposition(|text| !text.is_empty()).map_or(first, |at| at + 1);
+    shown.get(first..last).unwrap_or_default().to_vec()
+}

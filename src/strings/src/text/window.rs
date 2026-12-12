@@ -27,8 +27,16 @@ pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 /// What the sidebar's pattern group says under the pointer, and the title of the picker a click on it opens.
 pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
+/// The pattern group filter's first choices: every pattern (the default), and the patterns in no group.
+pub const MSG_WINDOW_ALL_PATTERNS: &str = "(all)";
+pub const MSG_WINDOW_UNGROUPED_PATTERNS: &str = "(ungrouped)";
 /// The last row of the top bar's dropdown of songs, which adds a song.
 pub const MSG_WINDOW_ADD_SONG_ROW: &str = "+ Add";
+/// Help's tabs: the keys list, and the tracker's About.
+pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
+pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
+/// The caption of the set's own page, which the top bar's gear opens.
+pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "File Settings (All Songs In Set)";
 /// The title of the dialog that names each page file the window could not read, beside why.
 pub const ERR_WINDOW_UNREADABLE_PAGES: &str = "These pages could not be read";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
@@ -52,7 +60,6 @@ impl ActionTitle {
     pub const COPY: &'static str = "Copy";
     pub const PASTE: &'static str = "Paste";
     pub const DELETE: &'static str = "Delete";
-    pub const KEYS_LIST: &'static str = "Keys";
     pub const BACK: &'static str = "Back";
     pub const FOCUS_AREA: &'static str = "Focus area";
     pub const CHOOSE: &'static str = "Choose";
@@ -92,5 +99,9 @@ impl ActionTitle {
     pub const SORT: &'static str = "Sort";
     pub const ADD: &'static str = "Add";
     pub const SONG_WIZARD: &'static str = "Song wizard";
+    pub const FILE_SETTINGS: &'static str = "File settings";
+    pub const HELP: &'static str = "Help";
+    pub const OK: &'static str = "OK";
+    pub const CANCEL: &'static str = "Cancel";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
 }

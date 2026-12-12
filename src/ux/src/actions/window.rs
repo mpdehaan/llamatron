@@ -1,12 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window's own actions, on every page: the program's (About, Quit); the set's (Open…, Save, and each kind of file
-//! the tracker's export offers, in its order and words; the set's File/Global page, Export's dropdown of those kinds,
-//! the Song wizard, the current song's settings page and the dropdown of the set's songs); the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
+//! The window's own actions, on every page: the program's (About, F3, opening Help on its About tab, and Quit); the
+//! set's (Open…, Save, and each kind of file the tracker's export offers, in its order and words; the gear opening and
+//! closing the set's File/Global page, Export's dialog of those kinds,
+//! the Song wizard, the current song's settings page and the dropdown of the set's songs); a dialog's OK (ENTER or
+//! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
-//! everything); the keys list; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
+//! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
 //! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing. Until the window holds a set, Save and the edits are greyed and an export
 //! asks only for its folder, which the info bar then names.
@@ -19,8 +21,8 @@ use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::{
     applies_if, greyed_everywhere, present_if, ActionId, ActionStanding, UserAction,
 };
+use crate::description::details::TabId;
 use crate::keys::chords::KeyChord;
-use crate::subwindows::keys_list::keys_list;
 use crate::window::engine_request::{EngineRequest, FileChoice};
 use crate::window::UxWindow;
 
@@ -39,9 +41,11 @@ const fn exported(id: ActionId, title: &'static str) -> UserAction {
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 31] = [
-    UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3])
-        .doing(|_, _| vec![EngineRequest::ShowAbout]),
+pub static ACTIONS: [UserAction; 33] = [
+    UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3]).doing(|window, _| {
+        window.open_or_close_help(TabId::About);
+        Vec::new()
+    }),
     UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
     UserAction::new(ActionId::Open, ActionTitle::OPEN, &[KeyChord::CTRL_O])
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::Open)]),
@@ -52,8 +56,8 @@ pub static ACTIONS: [UserAction; 31] = [
     exported(ActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
     exported(ActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
     exported(ActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
-    UserAction::new(ActionId::SetSettings, PageName::FILE, &[]).doing(|window, _| {
-        window.open_set_settings();
+    UserAction::new(ActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[]).doing(|window, _| {
+        window.open_or_close_set_settings();
         Vec::new()
     }),
     UserAction::new(ActionId::Export, PageName::EXPORT, &[]).doing(|window, _| {
@@ -69,8 +73,20 @@ pub static ACTIONS: [UserAction; 31] = [
         window.open_songs_picker();
         Vec::new()
     }),
-    UserAction::new(ActionId::KeysList, ActionTitle::KEYS_LIST, &[KeyChord::F1])
-        .doing(open_or_close_keys_list),
+    // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
+    UserAction::new(ActionId::ChooseInDialog, ActionTitle::OK, &[KeyChord::ENTER, KeyChord::SPACE])
+        .when(|window| present_if(window.has_picker_dialog()))
+        .doing(|window, _| window.choose_under_picker_cursor()),
+    UserAction::new(ActionId::Cancel, ActionTitle::CANCEL, &[])
+        .when(|window| present_if(window.has_picker_dialog()))
+        .doing(|window, _| {
+            window.go_back();
+            Vec::new()
+        }),
+    UserAction::new(ActionId::KeysList, ActionTitle::HELP, &[KeyChord::F1]).doing(|window, _| {
+        window.open_or_close_help(TabId::KeyboardNavigation);
+        Vec::new()
+    }),
     UserAction::new(ActionId::Back, ActionTitle::BACK, &[KeyChord::ESCAPE])
         .when(|window| present_if(window.can_go_back()))
         .doing(|window, _| {
@@ -136,17 +152,5 @@ fn play(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
 
 fn stop(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     window.stop();
-    Vec::new()
-}
-
-/// The keys list, over the page whose keys it lists; pressed again, F1 or the Keys button closes whatever subwindow
-/// is open, the keys list among them.
-fn open_or_close_keys_list(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
-    if window.has_subwindow() {
-        window.go_back();
-    } else {
-        let list = keys_list(window);
-        window.open_subwindow(list);
-    }
     Vec::new()
 }
