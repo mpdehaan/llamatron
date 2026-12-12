@@ -48,6 +48,44 @@
   overflow: clip;
 }
 
+/* A page's glass leaves room at its foot, the same on every page, for the key legend, which stands there over it. */
+.glass-stack > .glass {
+  padding-bottom: calc(var(--glass-padding) + var(--legend-height));
+}
+
+.legend {
+  position: absolute;
+  right: var(--glass-padding);
+  bottom: var(--glass-padding);
+  left: var(--glass-padding);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: var(--legend-gap);
+  height: var(--legend-height);
+  padding-top: var(--legend-rule-gap);
+  box-sizing: border-box;
+  border-top: var(--hairline) solid var(--glass-ink);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--legend-size);
+  line-height: var(--legend-line);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.legend-key {
+  display: inline-flex;
+  gap: var(--glass-cell);
+  white-space: pre;
+}
+
+.legend-keys {
+  padding: 0 calc(var(--glass-cell) / 2);
+  background: var(--glass-ink);
+  color: var(--glass-backlight);
+}
+
 .glass.arriving {
   animation: glass-arrives var(--slide-time) ease-out;
 }

@@ -35,7 +35,8 @@ type DoorStep =
   | { step: 'Open'; text: string }
   | { step: 'Sidebar' }
   | { step: 'Shown' }
-  | { step: 'ClickBlank'; in_sidebar: boolean };
+  | { step: 'ClickBlank'; in_sidebar: boolean }
+  | { step: 'Legend' };
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -47,6 +48,7 @@ const REGIONS = {
   page: '.page-frame',
   stripe: '.stripe',
   info_bar: '.info-bar',
+  legend: '.legend',
 };
 /** The engine's clock has a grain of a whole millisecond, so two callbacks of one frame may read this far apart. */
 const SAME_FRAME = 4;
@@ -344,6 +346,17 @@ async function clickBlank(inSidebar: boolean): Promise<object> {
   return cursor();
 }
 
+/** The key legend at the glass's foot: its box, each key's title, and the titles of those not shown whole in it. */
+function legend(): object {
+  const legend = document.querySelector('.legend');
+  if (!legend) return { error: 'no legend is shown' };
+  const box = legend.getBoundingClientRect();
+  const keys = [...legend.querySelectorAll('.legend-key')];
+  const title = (key: Element) => key.querySelector('.legend-title')?.textContent ?? '';
+  const cut = keys.filter((key) => !isInside(key.getBoundingClientRect(), box)).map(title);
+  return { box: boxOf(legend), titles: keys.map(title), cut };
+}
+
 /** The sidebar's heading, the words of its list's rows, and the boxes of its filter box and of the group's dropdown. */
 function sidebar(): object {
   const heading = document.querySelector('.sidebar-heading')?.textContent ?? '';
@@ -529,6 +542,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(shown());
     case 'ClickBlank':
       return JSON.stringify(await clickBlank(step.in_sidebar));
+    case 'Legend':
+      return JSON.stringify(legend());
   }
 }
 

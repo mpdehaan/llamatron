@@ -16,6 +16,7 @@ use crate::description::details::{
 };
 use crate::description::grid::CharacterGrid;
 use crate::description::info_bar::InfoBarDescription;
+use crate::description::legend::{KeyLegend, LegendKey};
 use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
@@ -38,7 +39,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 56] = [
+const DECLARATIONS: [fn(&Config) -> String; 58] = [
     WindowDescription::decl,
     TopBarDescription::decl,
     BarButton::decl,
@@ -49,6 +50,8 @@ const DECLARATIONS: [fn(&Config) -> String; 56] = [
     ModeId::decl,
     ButtonDescription::decl,
     InfoBarDescription::decl,
+    KeyLegend::decl,
+    LegendKey::decl,
     PageDescription::decl,
     SubwindowDescription::decl,
     DetailsDescription::decl,

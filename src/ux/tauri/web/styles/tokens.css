@@ -161,6 +161,14 @@
   --foot-button-height: 38px;
   --foot-button-size: 14px;
   --foot-icon-size: 15px;
+  /* The key legend at the glass's foot: its type, smaller than the glass's, its lines, the gap between its keys, and
+     its room, the same on every page. */
+  --legend-size: 16px;
+  --legend-line: 20px;
+  --legend-lines: 3;
+  --legend-gap: calc(var(--glass-cell) * 3);
+  --legend-rule-gap: calc(var(--gap) / 2);
+  --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   /* How far a subwindow stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
 }

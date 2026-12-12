@@ -2,13 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window as a whole, walked over every sample its command line opens, on the headless page: it shows its
-//! regions, each in the same place on every page; the layout rules hold, each page's picture saved for a person to look
-//! at; every tab shows its icon. Measured only when asked, in the real window: a key's answer is painted inside the
+//! regions, the key legend among them, each in the same place on every page; the legend shows the keys that act there,
+//! whole; the layout rules hold, each page's picture saved for a person to look at; every tab shows its icon. Measured only when asked, in the real window: a key's answer is painted inside the
 //! budget.
 
 use std::fs;
 
+use llamatron_ux::description::legend::KeyLegend;
 use llamatron_ux::sample_pages::sample_start::SampleStart;
+use llamatron_ux::window::UxWindow;
 use serde::Deserialize;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
@@ -29,6 +31,7 @@ struct RegionBoxes {
     page: Option<PageBox>,
     stripe: Option<PageBox>,
     info_bar: Option<PageBox>,
+    legend: Option<PageBox>,
     glass: Option<PageBox>,
 }
 
@@ -57,8 +60,15 @@ fn every_page_shows_the_regions_and_the_glass_in_the_same_places() {
         (sample.name().to_string(), regions)
     });
     let (first, shown) = boxes.next().expect("there are samples");
-    let regions =
-        [shown.top_bar, shown.sidebar, shown.page, shown.stripe, shown.info_bar, shown.glass];
+    let regions = [
+        shown.top_bar,
+        shown.sidebar,
+        shown.page,
+        shown.stripe,
+        shown.info_bar,
+        shown.legend,
+        shown.glass,
+    ];
     let is_each_shown = regions.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
     assert!(is_each_shown, "{first}: {shown:?}");
     for (sample, other) in boxes {
@@ -75,6 +85,31 @@ fn every_page_keeps_the_layout_rules() {
         let path = pictures.join(sample.name()).with_extension(PICTURE_EXTENSION);
         let _: String = door.ask(&DoorStep::Picture { path });
         broken
+    });
+    assert!(broken.is_empty(), "{broken:#?}");
+}
+
+/// The key legend at the glass's foot: each key's title, and those not shown whole.
+#[derive(Deserialize, Debug)]
+struct ShownLegend {
+    titles: Vec<String>,
+    cut: Vec<String>,
+}
+
+/// The legend's place, the same on every page, is held with the regions'.
+#[test]
+fn every_page_shows_the_keys_that_act_there_whole_in_the_legend_at_the_glasss_foot() {
+    let broken = walk_pages(|door, sample| {
+        let shown: ShownLegend = door.ask(&DoorStep::Legend);
+        let window = UxWindow::on_sample(Some(sample.clone()));
+        let titles: Vec<String> =
+            KeyLegend::of(&window).keys.into_iter().map(|key| key.title).collect();
+        let mut problems: Vec<String> =
+            shown.cut.iter().map(|title| format!("{title} is cut")).collect();
+        if shown.titles != titles || titles.is_empty() {
+            problems.push(format!("the legend shows {:?}, not {titles:?}", shown.titles));
+        }
+        problems
     });
     assert!(broken.is_empty(), "{broken:#?}");
 }
