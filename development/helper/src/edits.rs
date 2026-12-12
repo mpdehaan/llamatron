@@ -351,7 +351,7 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             Err(_) => Data::List(vec![Data::text(problem_keys::REFUSED), values]),
             Ok(notes) => Data::List(vec![
                 Data::List(note_rows_data(&notes)),
-                Data::text(&rational_text(notes.length)),
+                Data::text(&notes.length.to_string()),
                 Data::List(heard_chords_data(setlist, &effective, &notes)),
                 values,
             ]),
@@ -419,7 +419,7 @@ pub(super) fn heard_chords_data(
     .into_iter()
     .map(|chord| {
         Data::List(vec![
-            Data::text(&rational_text(chord.start)),
+            Data::text(&chord.start.to_string()),
             Data::text(&chord.name),
             Data::text(&chord.numeral),
         ])
@@ -453,10 +453,10 @@ pub(super) fn note_rows_data(
         })
         .collect();
     rows.sort_by(|a, b| {
-        (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(
+        (a.0, a.1.to_string(), a.2.to_string(), a.3, a.4, a.5).cmp(&(
             b.0,
-            rational_text(b.1),
-            rational_text(b.2),
+            b.1.to_string(),
+            b.2.to_string(),
             b.3,
             b.4,
             b.5,
@@ -466,23 +466,14 @@ pub(super) fn note_rows_data(
         .map(|(track, start, end, pitch, drum, marked)| {
             Data::List(vec![
                 Data::Whole(track as i128),
-                Data::text(&rational_text(start)),
-                Data::text(&rational_text(end)),
+                Data::text(&start.to_string()),
+                Data::text(&end.to_string()),
                 Data::whole(pitch),
                 Data::Bool(drum),
                 Data::Bool(marked),
             ])
         })
         .collect()
-}
-
-/// An exact number as Python's str of a Fraction writes it: a whole number, or a numerator over a denominator.
-pub(super) fn rational_text(value: llamatron_math::Rational) -> String {
-    if value.denominator() == 1 {
-        value.numerator().to_string()
-    } else {
-        format!("{}/{}", value.numerator(), value.denominator())
-    }
 }
 
 /// What every edit of a pattern works from: the pattern before any edit, its steps, and its middle step.

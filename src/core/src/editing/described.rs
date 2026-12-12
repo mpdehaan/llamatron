@@ -21,7 +21,7 @@ use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::row::{CellLine, Readout, SettingRow};
 use crate::editing::setting_declaration::{SettingDeclaration, SettingId};
 use crate::editing::settings::Settings;
-use crate::editing::shown::{LockRule, Visibility};
+use crate::editing::shown::{LeftOutText, LockRule, Visibility};
 use crate::editing::tab::Tab;
 use crate::editing::value::ValueAccess;
 
@@ -98,7 +98,7 @@ pub struct ObjectSetting<O, C = ()> {
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     locked: Option<LockRule<O, C>>,
-    left_out_text: Option<LockRule<O, C>>,
+    left_out_text: Option<LeftOutText<O, C>>,
     names_taken: Option<fn(&O, &C) -> Vec<String>>,
     longest: Option<usize>,
     unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
@@ -239,7 +239,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 
     /// The entry, showing the text the object gives where it stands in place of a value it leaves out, such as a clip
     /// of several patterns playing each pattern's own direction.
-    pub fn left_out_shown_as(self, text: LockRule<O, C>) -> ObjectSetting<O, C> {
+    pub fn left_out_shown_as(self, text: LeftOutText<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { left_out_text: Some(text), ..self }
     }
 

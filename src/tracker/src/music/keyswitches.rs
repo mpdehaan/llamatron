@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
 use llamatron_model::objects::instrument::KEYSWITCHES;
 use llamatron_model::objects::instrument_owner::instrument_label;
-use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
+use llamatron_model::objects::named_keyswitch::{NamedKeyswitch, NAME};
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -36,33 +36,20 @@ pub const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 9",
 ];
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Keyswitch {
-    pub name: Option<String>,
-    pub note: Option<i64>,
-}
-
 pub fn slot_of_row(row: &str) -> Option<usize> {
     SLOT_ROWS.iter().position(|each| *each == row)
 }
 
-pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
-    let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
-    let Some(name) = instrument else { return empty };
-    let Some(found) = app.document.setlist().instrument(name) else {
-        return empty;
-    };
-    let mut keyswitches: Vec<Keyswitch> = found
-        .get(&KEYSWITCHES)
-        .iter()
-        .map(|slot| Keyswitch { name: slot.own(&NAME), note: slot.own(&NOTE) })
-        .collect();
-    keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
+/// The instrument's keyswitch in each slot of its map, an empty one where it has none.
+pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<NamedKeyswitch> {
+    let found = instrument.and_then(|name| app.document.setlist().instrument(name));
+    let mut keyswitches = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
+    keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, NamedKeyswitch::default());
     keyswitches
 }
 
-pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
-    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.name.clone()) {
+pub fn slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
+    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.own(&NAME)) {
         Some(name) => name,
         None => named(marks::MSG_KEYSWITCH_SLOT_NAMED, &[(fill::SLOT, slot.into())]),
     }
@@ -138,7 +125,7 @@ pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<u
     let mapped = instrument_keyswitches(app, Some(&instrument))
         .iter()
         .enumerate()
-        .filter(|(_, keyswitch)| **keyswitch != Keyswitch::default())
+        .filter(|(_, keyswitch)| !keyswitch.is_empty())
         .map(|(slot, _)| slot)
         .collect::<Vec<_>>();
     used.extend(mapped);

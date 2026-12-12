@@ -4,8 +4,10 @@
 //! llamatron's importers: a MIDI file made into a song of a set, with the patterns, scales and instruments it needs.
 
 pub mod chord_naming;
+mod constants;
 pub mod cutting;
 pub mod import;
+pub mod import_choices;
 pub mod keys;
 pub mod reading;
 pub mod steps;

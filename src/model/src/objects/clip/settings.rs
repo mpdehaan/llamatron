@@ -262,9 +262,9 @@ fn pattern_direction(clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 }
 
 /// What a clip of several patterns shows of a direction it leaves out: each pattern plays its own.
-fn several_directions(clip: &ClipSlot, _around: &ClipContext<'_>) -> Option<&'static str> {
+fn several_directions(clip: &ClipSlot, _around: &ClipContext<'_>) -> Option<String> {
     let is_several = clip.get(&PATTERNS).len() > 1;
-    is_several.then_some(marks::MSG_EACH_PATTERN_DIRECTION_SHOWN)
+    is_several.then(|| marks::MSG_EACH_PATTERN_DIRECTION_SHOWN.to_string())
 }
 
 fn set_follow_action(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {

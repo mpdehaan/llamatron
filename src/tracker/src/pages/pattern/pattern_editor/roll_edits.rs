@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
+use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
 use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
 use llamatron_strings::{errors, messages};
 
@@ -346,13 +347,14 @@ impl PatternEditor {
         let names = keyswitches
             .iter()
             .map(|keyswitch| {
-                keyswitch.name.clone().unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
+                keyswitch.own(&NAME).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
             })
             .collect();
         let notes = keyswitches
             .iter()
             .map(|keyswitch| {
-                keyswitch.note.map_or(String::new(), |note| note_text(app.document.setlist(), note))
+                let note = keyswitch.own(&NOTE);
+                note.map_or(String::new(), |note| note_text(app.document.setlist(), note))
             })
             .collect();
         let picked = app

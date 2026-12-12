@@ -9,7 +9,7 @@ use crate::editing::allowed::AllowedValues;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::plain::PlainValue;
-use crate::editing::shown::{LockRule, Visibility};
+use crate::editing::shown::{LeftOutText, LockRule, Visibility};
 use crate::editing::value::ValueAccess;
 
 /// How a row works out the measure its format shows beside its value, from its object where it stands.
@@ -53,7 +53,7 @@ pub struct SettingRow<O, C> {
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
     pub locked: Option<LockRule<O, C>>,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
-    pub left_out_text: Option<LockRule<O, C>>,
+    pub left_out_text: Option<LeftOutText<O, C>>,
     /// The names a name may not take where the object stands; None for a row that is no name.
     pub names_taken: Option<fn(&O, &C) -> Vec<String>>,
     /// The most characters a typed text takes; None for no limit of its own.

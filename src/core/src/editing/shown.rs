@@ -23,6 +23,10 @@ impl<O, C> Copy for Visibility<O, C> {}
 /// setting that means nothing on a drum track; None where it is free.
 pub type LockRule<O, C> = fn(&O, &C) -> Option<&'static str>;
 
+/// The text a row shows in place of a value its object, standing where it stands, leaves out, such as the step size an
+/// import works out of its file; None where it shows what it then plays.
+pub type LeftOutText<O, C> = fn(&O, &C) -> Option<String>;
+
 impl<O, C> Visibility<O, C> {
     /// Whether the row shows for the object as it is, where it stands.
     pub fn is_shown(&self, object: &O, context: &C) -> bool {

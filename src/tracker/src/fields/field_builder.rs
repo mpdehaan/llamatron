@@ -208,8 +208,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn unset_text(&self) -> String {
         let spec = self.spec();
-        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text) {
-            return text.to_string();
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
+            return text;
         }
         if let Some((above, value)) = self.above_value() {
             let from_above = InheritedLabel { value: &self.shown_name(&value), above };
@@ -283,13 +283,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let measured = self.facts.as_ref().and_then(|facts| facts.measured);
         let shown_as_row =
             |value: &plain::PlainValue| shown_value(&format, value, measured, setlist);
-        let row_left_out = self.facts.as_ref().and_then(|facts| facts.left_out_text);
+        let row_left_out = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
         let shown = match (&own, &above, row_left_out) {
             (None, Some((source, value)), _) => {
                 let value = shown_as_row(value).unwrap_or_default();
                 InheritedLabel { value: &value, above: *source }.shown()
             }
-            (None, None, Some(text)) => text.to_string(),
+            (None, None, Some(text)) => text,
             _ => held.as_ref().and_then(shown_as_row).unwrap_or_else(|| self.left_out_text()),
         };
         let held_number = held.as_ref().and_then(whole_part);
@@ -316,8 +316,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// What a number shows while the object leaves it out and it plays nothing: its row's text, else none.
     fn left_out_text(&self) -> String {
-        let text = self.facts.as_ref().and_then(|facts| facts.left_out_text);
-        text.unwrap_or(marks::MSG_NONE_SHOWN).to_string()
+        let text = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
+        text.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
     }
 
     /// A number its row draws as a gauge: the bar from where zero stands to the value in effect, and the value shown as
@@ -460,8 +460,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn unset_choice_label(&self) -> String {
-        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text) {
-            return text.to_string();
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
+            return text;
         }
         let spec = self.spec();
         match spec.none_label {
@@ -474,6 +474,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let current = self.current_text().unwrap_or_default();
         let mut field = field::Field::text(self.label(), &current, "");
         field.handlers.change = Some(self.writer.on_change());
+        if self.facts.as_ref().is_some_and(|facts| !facts.can_clear) {
+            field.clear = None;
+        }
         field
     }
 
@@ -733,8 +736,7 @@ fn multi_picker_remarks<T: SettingsTarget>(
 ) -> Vec<String> {
     let remark = |field: &&FieldLayout<T::SettingId>| {
         let facts = BoundSetting::of(field, context).facts?;
-        let text = facts.left_out_text.filter(|_| facts.control == ControlKind::MultiPicker)?;
-        Some(text.to_string())
+        facts.left_out_text.filter(|_| facts.control == ControlKind::MultiPicker)
     };
     fields.iter().filter_map(remark).collect()
 }

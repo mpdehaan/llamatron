@@ -6,17 +6,20 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use llamatron_importers::import::{
-    ImportChoices, ImportResult, MidiImport, LONGEST_PATTERN_CHOICES,
-};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_importers::import::{ImportResult, MidiImport};
+use llamatron_importers::import_choices::{ImportChoices, CHORDS, LONGEST_PATTERN, SONG_NAME};
 use llamatron_importers::writing::default_scale_name;
-use llamatron_math::Rational;
 use llamatron_model::objects::naming::copy_name;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_strings::text::importing;
 
 use crate::dialogs::imported::ImportedDialog;
 use crate::dialogs::{DialogAnswer, PromptDialog};
+use crate::fields::dialog_fields::DialogFields;
+use crate::fields::field::{Clearing, Field};
+use crate::fields::setting_spec::SettingSpec;
+use crate::fields::settings_target::{LayoutObjectTarget as _, LocalObject, LocalObjectTarget};
 use crate::keybindings::{ImportDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
@@ -24,51 +27,41 @@ use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::{wrapped, Styles};
-use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-const SONG_NAME: usize = 0;
-const LONGEST: usize = 1;
-const UNIQUE_NAMES: usize = 2;
-const CHORDS: usize = 3;
-const CONTROLS: usize = 4;
-const STEP_SIZE: usize = 5;
-const BUTTONS: usize = 6;
-const LABELS: [&str; 6] = [
-    importing::MSG_IMPORT_SONG_NAME,
-    importing::MSG_IMPORT_LONGEST,
-    importing::MSG_IMPORT_UNIQUE_NAMES,
-    importing::MSG_IMPORT_CHORDS,
-    importing::MSG_IMPORT_CONTROLS,
-    importing::MSG_IMPORT_STEP_SIZE,
-];
 const IMPORT_BUTTON: usize = 0;
 const MAX_NAMED_KEYS: usize = 2;
-const STEP_SIZES: [(i128, i128); 4] = [(1, 32), (1, 16), (1, 8), (1, 4)];
 
-fn step_sizes() -> Vec<Option<Rational>> {
-    std::iter::once(None)
-        .chain(
-            STEP_SIZES
-                .iter()
-                .map(|(numerator, denominator)| Some(Rational::new(*numerator, *denominator))),
-        )
-        .collect()
+impl LocalObject for ImportChoices {
+    fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<ImportChoices>>] {
+        &SETTINGS
+    }
 }
 
-fn fraction_text(value: Rational) -> String {
-    if value.denominator() == 1 {
-        value.numerator().to_string()
-    } else {
-        format!("{}/{}", value.numerator(), value.denominator())
-    }
+static SETTINGS: [SettingSpec<LocalObjectTarget<ImportChoices>>; 2] = [
+    SettingSpec { build_with: Some(chords_field), ..SettingSpec::hints(CHORDS.id()) },
+    SettingSpec {
+        none_label: Some(importing::MSG_IMPORT_AUTO),
+        ..SettingSpec::hints(llamatron_model::objects::pattern::STEP_SIZE.id())
+    },
+];
+
+/// Chords is a switch that says which way notes played together come in.
+fn chords_field(_app: &App, target: &LocalObjectTarget<ImportChoices>) -> Field {
+    let on = target.object().get(&CHORDS);
+    let shown = if on { importing::MSG_IMPORT_AS_CHORDS } else { importing::MSG_IMPORT_AS_TRACKS };
+    let mut field = Field::toggle_from(CHORDS.label(), on, shown).with_clear(Clearing::Reset);
+    let target = target.clone();
+    field.handlers.press = Some(Rc::new(move |app: &mut App| {
+        target.change(app, |choices| choices.set(&CHORDS, Some(!on)));
+    }));
+    field
 }
 
 pub struct ImportDialog {
     import: Rc<MidiImport>,
-    choices: ImportChoices,
+    fields: DialogFields<ImportChoices>,
     row: usize,
     button: usize,
     cache: RefCell<Vec<(ImportChoices, Rc<ImportResult>)>>,
@@ -83,79 +76,22 @@ impl ImportDialog {
             song_name.to_string()
         };
         ImportDialog {
+            fields: DialogFields::holding(import.choices(&name)),
             import: Rc::new(import),
-            choices: ImportChoices::named(&name),
-            row: SONG_NAME,
+            row: 0,
             button: IMPORT_BUTTON,
             cache: RefCell::new(Vec::new()),
         }
     }
 
     fn imported(&self, app: &App) -> Rc<ImportResult> {
-        if let Some((_, imported)) =
-            self.cache.borrow().iter().find(|(choices, _)| *choices == self.choices)
-        {
+        let choices = self.fields.object();
+        if let Some((_, imported)) = self.cache.borrow().iter().find(|(held, _)| *held == choices) {
             return imported.clone();
         }
-        let imported = Rc::new(self.import.imported(app.document.setlist(), &self.choices));
-        self.cache.borrow_mut().push((self.choices.clone(), imported.clone()));
+        let imported = Rc::new(self.import.imported(app.document.setlist(), &choices));
+        self.cache.borrow_mut().push((choices, imported.clone()));
         imported
-    }
-
-    fn step(&mut self, step: StepWay) {
-        if self.row == LONGEST {
-            let place = LONGEST_PATTERN_CHOICES
-                .iter()
-                .position(|steps| *steps == self.choices.longest_pattern)
-                .unwrap_or(0);
-            let moved = stepped_place(place, LONGEST_PATTERN_CHOICES.len(), step);
-            self.choices.longest_pattern = LONGEST_PATTERN_CHOICES[moved];
-        } else {
-            let sizes = step_sizes();
-            let place = sizes.iter().position(|size| *size == self.choices.step_size).unwrap_or(0);
-            let moved = stepped_place(place, sizes.len(), step);
-            self.choices.step_size = sizes[moved];
-        }
-    }
-
-    fn toggle(&mut self) {
-        match self.row {
-            UNIQUE_NAMES => self.choices.unique_names = !self.choices.unique_names,
-            CONTROLS => self.choices.controls = !self.choices.controls,
-            _ => self.choices.chords = !self.choices.chords,
-        }
-    }
-
-    fn values(&self, app: &App) -> Vec<String> {
-        let imported = self.imported(app);
-        let choices = &self.choices;
-        let toggle = |on: bool| {
-            if on {
-                marks::MSG_TOGGLE_ON.to_string()
-            } else {
-                String::new()
-            }
-        };
-        let chords = if choices.chords {
-            importing::MSG_IMPORT_AS_CHORDS
-        } else {
-            importing::MSG_IMPORT_AS_TRACKS
-        };
-        let step = match choices.step_size {
-            None => named(
-                importing::MSG_IMPORT_AUTO_STEP,
-                &[(fill::SIZE, fraction_text(imported.step_size).as_str().into())],
-            ),
-            Some(size) => fraction_text(size),
-        };
-        vec![
-            imported.song.name.clone(),
-            named(importing::MSG_IMPORT_STEPS, &[(fill::COUNT, choices.longest_pattern.into())]),
-            toggle(choices.unique_names),
-            chords.to_string(),
-            toggle(choices.controls),
-            step,
-        ]
     }
 
     fn found_text(&self) -> String {
@@ -196,7 +132,7 @@ impl ImportDialog {
                     (fill::TRACKS, imported.tracks.into()),
                     (fill::PATTERNS, imported.patterns.into()),
                     (fill::LONG, imported.long_patterns.into()),
-                    (fill::LONGEST, self.choices.longest_pattern.into()),
+                    (fill::LONGEST, self.fields.object().get(&LONGEST_PATTERN).into()),
                     (fill::SCENES, imported.scenes.into()),
                 ],
             );
@@ -220,19 +156,7 @@ impl ImportDialog {
         };
         let mut lines = dim(&self.found_text());
         lines.push(Text::default());
-        let label_width =
-            LABELS.iter().map(|label| cell_width(label)).max().unwrap_or(0) + LABEL_GAP;
-        for (row, (label, value)) in LABELS.iter().zip(self.values(app)).enumerate() {
-            let setting = SettingLine {
-                label: label.to_string(),
-                label_width,
-                value,
-                has_cursor: row == self.row,
-                chooses: false,
-                settable: Settable::Yes,
-            };
-            lines.push(setting.line());
-        }
+        lines.extend(self.fields.lines(app, Some(self.row)));
         let imported = self.imported(app);
         lines.push(Text::default());
         lines.extend(wrapped(&self.makes_text(&imported), width));
@@ -246,7 +170,7 @@ impl ImportDialog {
             lines.extend(dim(warning));
         }
         lines.push(Text::default());
-        let selected = if self.row == BUTTONS { Some(self.button) } else { None };
+        let selected = self.on_buttons(app).then_some(self.button);
         lines.extend(ButtonRow::named(importing::MSG_IMPORT_BUTTONS, selected).boxed_lines());
         lines
     }
@@ -284,16 +208,24 @@ impl HasKeyClass for ImportDialog {
 }
 
 impl Keyed for ImportDialog {
-    fn answered(&mut self, _app: &mut App, answer: DialogAnswer) {
-        if let DialogAnswer::Typed(text) = answer {
-            if !text.trim().is_empty() {
-                self.choices.song_name = text.trim().to_string();
-            }
+    fn answered(&mut self, app: &mut App, answer: DialogAnswer) {
+        let DialogAnswer::Typed(text) = answer else {
+            return;
+        };
+        let name = text.trim().to_string();
+        if !name.is_empty() {
+            self.fields.change(app, |choices| choices.set(&SONG_NAME, Some(name)));
         }
     }
 
+    /// The dialog's keys, `Bksp` saying what it does to the field under the cursor.
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        KEYS.keys(self, app)
+        let clearing = self.fields.clearing(app, self.row);
+        let said = |item: KeyItem| match clearing.filter(|_| item.is(&Keys::CLEAR)) {
+            Some(clearing) => item.saying(clearing.word()),
+            None => item,
+        };
+        KEYS.keys(self, app).into_iter().map(said).collect()
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -323,27 +255,32 @@ static KEYS: KeyTable<ImportDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::SELECT,
             when: always,
-            action: |dialog, _, press| dialog.select_row(press.key),
+            action: |dialog, app, press| dialog.select_row(app, press.key),
         },
         KeyEntry {
             binding: &Keys::RENAME,
-            when: |dialog, _| dialog.row == SONG_NAME,
+            when: ImportDialog::on_song_name,
             action: |dialog, app, _| dialog.ask_song_name(app),
         },
         KeyEntry {
             binding: &Keys::LESS,
-            when: ImportDialog::on_a_number,
-            action: |dialog, _, _| dialog.step(StepWay::Back),
+            when: |dialog, app| dialog.fields.can_step(app, dialog.row),
+            action: |dialog, app, _| dialog.fields.step(app, dialog.row, StepWay::Back),
         },
         KeyEntry {
             binding: &Keys::MORE,
-            when: ImportDialog::on_a_number,
-            action: |dialog, _, _| dialog.step(StepWay::Forward),
+            when: |dialog, app| dialog.fields.can_step(app, dialog.row),
+            action: |dialog, app, _| dialog.fields.step(app, dialog.row, StepWay::Forward),
         },
         KeyEntry {
             binding: &Keys::TOGGLE,
-            when: ImportDialog::on_a_toggle,
-            action: |dialog, _, _| dialog.toggle(),
+            when: |dialog, app| dialog.fields.can_toggle(app, dialog.row),
+            action: |dialog, app, _| dialog.fields.toggle(app, dialog.row),
+        },
+        KeyEntry {
+            binding: &Keys::CLEAR,
+            when: |dialog, app| dialog.fields.clearing(app, dialog.row).is_some(),
+            action: |dialog, app, _| dialog.fields.clear(app, dialog.row),
         },
         KeyEntry {
             binding: &Keys::CHOOSE_BUTTON,
@@ -359,25 +296,23 @@ static KEYS: KeyTable<ImportDialog> = KeyTable {
 };
 
 impl ImportDialog {
-    fn on_a_number(&self, _app: &App) -> bool {
-        matches!(self.row, LONGEST | STEP_SIZE)
+    fn on_song_name(&self, app: &App) -> bool {
+        self.fields.setting_at(app, self.row) == Some(SONG_NAME.id())
     }
 
-    fn on_a_toggle(&self, _app: &App) -> bool {
-        matches!(self.row, UNIQUE_NAMES | CHORDS | CONTROLS)
-    }
-
+    /// The buttons stand on the row after the fields.
     fn on_buttons(&self, app: &App) -> bool {
-        self.row != SONG_NAME && !self.on_a_number(app) && !self.on_a_toggle(app)
+        self.row == self.fields.fields(app).len()
     }
 
-    fn select_row(&mut self, key: &str) {
-        let rows = BUTTONS + 1;
+    fn select_row(&mut self, app: &App, key: &str) {
+        let rows = self.fields.fields(app).len() + 1;
         self.row = stepped_place(self.row, rows, arrow_step(key));
     }
 
     fn ask_song_name(&self, app: &mut App) {
-        let prompt = PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &self.choices.song_name)
+        let name = self.fields.object().get(&SONG_NAME);
+        let prompt = PromptDialog::new(importing::MSG_IMPORT_SONG_PROMPT, &name)
             .at_most(MAX_NAME_LENGTH as usize);
         app.show_dialog(Box::new(prompt));
     }

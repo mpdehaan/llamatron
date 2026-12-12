@@ -11,7 +11,6 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json_written;
 use llamatron_tracker::constants::spec;
 
-use super::edits::rational_text;
 use super::renders::NEW_SET;
 use super::{LONGEST_LONGEST_PATTERN, QUARTER, SHORTEST_LONGEST_PATTERN, SIXTEENTH};
 
@@ -25,7 +24,11 @@ pub(super) fn import_choices(
     name: &str,
     new_set: &llamatron_model::objects::setlist::Setlist,
 ) -> Result<Data, String> {
-    use llamatron_importers::import::ImportChoices;
+    use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_importers::import_choices::{
+        ImportChoices, CHORDS, CONTROLS, LONGEST_PATTERN, UNIQUE_NAMES,
+    };
+    use llamatron_model::objects::pattern::STEP_SIZE;
     let found = import.found();
     let shown = Data::List(vec![
         Data::Whole(found.tracks as i128),
@@ -43,33 +46,29 @@ pub(super) fn import_choices(
                 .collect(),
         ),
     ]);
-    let mut changes: Vec<ImportChoices> = Vec::new();
-    let start = ImportChoices::named(name);
-    changes.push(start.clone());
-    changes.push(ImportChoices {
-        chords: false,
-        ..start.clone()
-    });
-    changes.push(ImportChoices {
-        controls: false,
-        ..start.clone()
-    });
-    changes.push(ImportChoices {
-        longest_pattern: SHORTEST_LONGEST_PATTERN,
-        ..start.clone()
-    });
-    changes.push(ImportChoices {
-        longest_pattern: LONGEST_LONGEST_PATTERN,
-        ..start.clone()
-    });
-    changes.push(ImportChoices {
-        step_size: Some(llamatron_math::Rational::new(1, SIXTEENTH)),
-        ..start.clone()
-    });
-    changes.push(ImportChoices {
-        step_size: Some(llamatron_math::Rational::new(1, QUARTER)),
-        ..start.clone()
-    });
+    let start = import.choices(name);
+    // Each choice is one the dialog offers, so each declaration takes it.
+    let changed = |change: &dyn Fn(&mut ImportChoices) -> Result<(), _>| {
+        let mut choices = start.clone();
+        let _ = change(&mut choices);
+        choices
+    };
+    let changes = [
+        start.clone(),
+        changed(&|choices| choices.set(&CHORDS, Some(false))),
+        changed(&|choices| choices.set(&CONTROLS, Some(false))),
+        changed(&|choices| choices.set(&LONGEST_PATTERN, Some(SHORTEST_LONGEST_PATTERN))),
+        changed(&|choices| choices.set(&LONGEST_PATTERN, Some(LONGEST_LONGEST_PATTERN))),
+        changed(&|choices| {
+            choices.set(
+                &STEP_SIZE,
+                Some(llamatron_math::Rational::new(1, SIXTEENTH)),
+            )
+        }),
+        changed(&|choices| {
+            choices.set(&STEP_SIZE, Some(llamatron_math::Rational::new(1, QUARTER)))
+        }),
+    ];
     let mut tried = Vec::new();
     for choices in &changes {
         let made = import.imported(new_set, choices);
@@ -86,7 +85,7 @@ pub(super) fn import_choices(
                     .map(|warning| Data::text(warning))
                     .collect(),
             ),
-            Data::text(&rational_text(made.step_size)),
+            Data::text(&made.step_size.to_string()),
             Data::whole(made.song.shared),
         ]));
     }
@@ -94,10 +93,7 @@ pub(super) fn import_choices(
     let holding = llamatron_importers::writing::add_imported(new_set, &first.song)?;
     let again = import.imported(
         &holding,
-        &ImportChoices {
-            unique_names: false,
-            ..start
-        },
+        &changed(&|choices| choices.set(&UNIQUE_NAMES, Some(false))),
     );
     let mut names: Vec<String> = holding
         .items(file_format::SetSectionWords::PATTERNS)

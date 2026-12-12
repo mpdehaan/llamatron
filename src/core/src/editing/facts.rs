@@ -40,7 +40,7 @@ pub struct ResolvedRow {
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
-    pub left_out_text: Option<&'static str>,
+    pub left_out_text: Option<String>,
     /// The names a name may not take where the object stands.
     pub names_taken: Vec<String>,
     /// The most characters a typed text takes; None for no limit of its own.

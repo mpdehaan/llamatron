@@ -57,10 +57,10 @@ pub mod ImportDialog {
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub static RENAME: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::RENAME);
     pub use crate::keys::bindings::Picker::MOVE as SELECT;
-    pub use crate::keys::bindings::ValueField::TOGGLE;
+    pub use crate::keys::bindings::ValueField::{CLEAR, TOGGLE};
     pub static CLASS: KeyClass = KeyClass {
         name: "ImportDialog",
-        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &RENAME, &PRESS],
+        keys: &[&CANCEL, &SELECT, &CHOOSE_BUTTON, &LESS, &MORE, &TOGGLE, &CLEAR, &RENAME, &PRESS],
         help_only: &[],
     };
 }

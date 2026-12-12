@@ -231,9 +231,9 @@ pub(crate) fn draws_without_values(song: &Song) -> Vec<PlainValue> {
 }
 
 /// What the draws a scene or a clip starts again show where no draw of the song holds values.
-pub(crate) fn no_draws(song: &Song) -> Option<&'static str> {
+pub(crate) fn no_draws(song: &Song) -> Option<String> {
     let none = DRAW_NAMES.iter().all(|name| !has_values(song, name));
-    none.then_some(labels::MSG_NO_DRAWS_CONFIGURED)
+    none.then(|| labels::MSG_NO_DRAWS_CONFIGURED.to_string())
 }
 
 /// Whether the song's draw of a name holds values.

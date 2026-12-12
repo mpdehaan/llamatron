@@ -145,8 +145,9 @@ impl WizardChoicesContext<'_> {
     }
 
     /// The text a setting the Musician takes from its instrument shows where neither a person nor the type sets it.
-    fn instruments(&self, setting: SettingId) -> Option<&'static str> {
-        (self.typed(setting) == PlainValue::Nothing).then_some(musician::MSG_INSTRUMENT_CHOICE)
+    fn instruments(&self, setting: SettingId) -> Option<String> {
+        let is_left_to_instrument = self.typed(setting) == PlainValue::Nothing;
+        is_left_to_instrument.then(|| musician::MSG_INSTRUMENT_CHOICE.to_string())
     }
 }
 

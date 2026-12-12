@@ -10,7 +10,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
-use llamatron_core::editing::shown::LockRule;
+use llamatron_core::editing::shown::LeftOutText;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::generator_texts::shapes;
 use llamatron_strings::{labels, marks};
@@ -53,7 +53,7 @@ pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
 /// out, and its length chosen among the plain lengths and the one it holds.
 pub fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
     let shape = SHAPE_SETTINGS[SHAPE];
-    let none: LockRule<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN);
+    let none: LeftOutText<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN.to_string());
     vec![
         ObjectSetting::of(&shape.start).left_out_shown_as(none),
         ObjectSetting::of(&shape.end).left_out_shown_as(none),

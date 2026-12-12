@@ -12,6 +12,8 @@ mod grid_choice;
 pub mod grouped_choice;
 mod help;
 pub mod import;
+#[cfg(test)]
+mod import_tests;
 pub mod imported;
 pub mod keyswitch;
 pub mod keyswitch_map;
