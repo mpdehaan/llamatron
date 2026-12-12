@@ -355,7 +355,6 @@ pub const MSG_WIZARD_MAIN_IDEA_SUMMARY: &str = "{count} notes: the song's hook";
 pub const MSG_WIZARD_CHORDS_SUMMARY: &str = "{part}: {what}";
 pub const MSG_WIZARD_GENRE_SHOWN: &str = "{name}, {kind}";
 pub const MSG_WIZARD_PLAYER_SOUND: &str = "{name}: {sound}";
-pub const MSG_WIZARD_LIST_JOIN: &str = ", ";
 pub const MSG_WIZARD_CHORD_JOIN: &str = "  ";
 pub const MSG_WIZARD_FORM_SPACE_JOIN: &str = " ";
 pub const MSG_WIZARD_APPLY_REMARK: &str = "writes the song as one undo step, then shows Arrange";

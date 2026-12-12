@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::{self, Song};
-use llamatron_strings::{legends, messages, names};
+use llamatron_strings::{legends, messages};
 
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::pickers::{groove_answer, groove_question};
@@ -21,7 +21,7 @@ use crate::widgets::controls::from_above::InheritedLabel;
 pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
-        prompt_initial: Some(scene_name),
+        prompt_initial: Some(|app, scene| scene.name_in(app.document.song())),
         ..SettingSpec::hints(scene::NAME.id())
     },
     SettingSpec {
@@ -41,14 +41,6 @@ pub static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec::whole_span(scene::DENSITY.over.id()),
     SettingSpec::whole_span(scene::ARTICULATE.over.id()),
 ];
-
-pub(crate) fn scene_name(app: &App, scene: &SceneRef) -> String {
-    let own = scene.scene_in(app.document.song()).and_then(|scene| scene.own(&scene::NAME));
-    own.unwrap_or_else(|| {
-        let number = scene.index + 1;
-        named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, number.into())])
-    })
-}
 
 fn groove_text(song: &Song, scene: &Scene) -> String {
     match scene.own(&scene::GROOVE) {

@@ -22,7 +22,6 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{EditScope, GeneratorOwner, SettingsTarget, TrackRef};
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
-use crate::pages::arrange::arrange_page::scene_name;
 use crate::pages::generators::editors::{self, is_drawn_on_top, table_of, PAGES_OF_SECTIONS};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
@@ -324,9 +323,7 @@ fn holder_display(app: &App, holder: &GeneratorOwner) -> OwnerLabel {
         },
         GeneratorOwner::Clip(clip) => {
             let track = &clip.track;
-            let scene = clip.scene_ref().scene_in(song);
-            let scene = scene.map(|scene| scene_name(scene, clip.scene));
-            let scene = scene.unwrap_or_default();
+            let scene = clip.scene_ref().name_in(song);
             OwnerLabel {
                 word: labels::MSG_CLIP_CAPTION_WORD.to_string(),
                 name: named(

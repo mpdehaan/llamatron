@@ -10,7 +10,7 @@ use llamatron_math::Rational;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 
 use super::chords_row::chords_field;
-use super::names::{from, section_name};
+use super::names::section_name;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
 use super::wizard_ref::{WizardPlace, WizardRef};
@@ -19,6 +19,7 @@ use crate::fields::field::{Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::page::clock_from_rational;
 use crate::prelude::*;
+use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::controls::tree_node::NodeFigures;
 
@@ -113,7 +114,8 @@ fn song_panel(app: &App, view: &FormTabInputs<'_>) -> TabColumn {
 fn player_toggle(section: &SectionPlace, player: &MemberInSection<'_>) -> Field {
     let shown = match player.chosen {
         Some(_) => toggle_mark(player.plays).to_string(),
-        None => from(InheritedFrom::Energy, toggle_mark(player.plays)),
+        None => InheritedLabel { value: toggle_mark(player.plays), above: InheritedFrom::Energy }
+            .shown(),
     };
     let slot = player.slot;
     let turned = Some(!player.plays);

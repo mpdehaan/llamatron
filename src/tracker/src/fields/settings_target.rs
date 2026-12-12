@@ -24,6 +24,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_strings::names;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -285,6 +286,14 @@ impl TrackRef {
 impl SceneRef {
     pub fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
         song.scenes().get(self.index)
+    }
+
+    /// The scene's name, or Scene and its number where it is left unnamed.
+    pub fn name_in(&self, song: &Song) -> String {
+        let own = self.scene_in(song).and_then(|scene| scene.own(&scene::NAME));
+        own.unwrap_or_else(|| {
+            named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (self.index + 1).into())])
+        })
     }
 }
 
@@ -694,11 +703,11 @@ impl GeneratorOwner {
                 named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
             }
             GeneratorOwner::Scene(scene) => {
-                let name = setting_specs::scene::scene_name(app, scene);
+                let name = scene.name_in(app.document.song());
                 named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, name.as_str().into())])
             }
             GeneratorOwner::Clip(clip) => {
-                let scene = setting_specs::scene::scene_name(app, &clip.scene_ref());
+                let scene = clip.scene_ref().name_in(app.document.song());
                 let words = [
                     (fill::SCENE, scene.as_str().into()),
                     (fill::TRACK, clip.track.as_str().into()),

@@ -23,7 +23,6 @@ use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
 use crate::fields::setting_specs::clip::patterns_of_same_kind;
-use crate::fields::setting_specs::scene::scene_name;
 use crate::fields::settings_target::{ClipRef, GeneratorOwner};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
@@ -263,7 +262,7 @@ impl Identity for ClipPage {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let scene = scene_name(app, &self.target().scene_ref());
+        let scene = self.target().scene_ref().name_in(app.document.song());
         let name = named(
             labels::MSG_CLIP_CAPTION_NAME,
             &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, self.track.as_str().into())],

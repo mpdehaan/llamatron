@@ -6,10 +6,6 @@
 use llamatron_core::editing::above::InheritedFrom;
 
 use crate::prelude::*;
-use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
-use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InheritedLabel<'a> {
@@ -20,16 +16,6 @@ pub struct InheritedLabel<'a> {
 impl InheritedLabel<'_> {
     pub fn shown(&self) -> String {
         named(self.above.template(), &[(fill::VALUE, self.value.into())])
-    }
-}
-
-impl Widget for InheritedLabel<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
-    fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
-        Label::value(&self.shown()).draw(width, map)
     }
 }
 

@@ -5,9 +5,11 @@
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use unicode_width::UnicodeWidthChar;
 
 use crate::constants::characters;
+use crate::prelude::*;
 use crate::screen::style::Style;
 
 pub fn centered_start(room: usize, length: usize) -> usize {
@@ -34,6 +36,16 @@ pub fn padded(text: &str, room: usize) -> String {
 
 pub fn cell_width(text: &str) -> usize {
     text.chars().map(|character| character.width().unwrap_or(0)).sum()
+}
+
+/// Cuts a name that is too long, and ends it with an ellipsis.
+pub fn cut_name(name: &str) -> String {
+    let most = MAX_NAME_LENGTH as usize;
+    if cell_width(name) <= most {
+        return name.to_string();
+    }
+    let cut: String = name.chars().take(most - 1).collect();
+    format!("{cut}{}", marks::MSG_NAME_CUT)
 }
 
 impl Text {

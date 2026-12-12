@@ -3,12 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names the song wizard's page shows for the song's sections and its tune nodes.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_song_writing::chart::{Section, SectionKind};
 
 use crate::prelude::*;
-use crate::widgets::controls::from_above::InheritedLabel;
 
 /// A section's name in the form: its kind alone where the song has one section of the kind, else its kind and its
 /// count among them.
@@ -36,14 +34,4 @@ pub(super) fn tune_node_name(part: SectionKind) -> String {
         | SectionKind::Solo => labels::MSG_WIZARD_MELODY_NODE,
     };
     named(template, &[(fill::PART, part.word().into())])
-}
-
-/// A value shown with where it comes from.
-pub(super) fn from(above: InheritedFrom, value: &str) -> String {
-    InheritedLabel { value, above }.shown()
-}
-
-/// Names joined into one line of a summary.
-pub(super) fn listed(names: &[String]) -> String {
-    names.join(labels::MSG_WIZARD_LIST_JOIN)
 }

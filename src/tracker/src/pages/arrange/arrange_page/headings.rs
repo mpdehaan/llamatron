@@ -10,11 +10,12 @@ use llamatron_strings::shown;
 
 use super::grid_cursor::ArrangeGridCursor;
 use super::{
-    scene_name, ArrangeColumn, ArrangeGridDrawing, ArrangePage, BAR_LINE, FIRST_DETAIL_LINE,
+    ArrangeColumn, ArrangeGridDrawing, ArrangePage, BAR_LINE, FIRST_DETAIL_LINE,
     FIRST_TRACK_DETAIL_LINE, FRAME_MARGIN, FRAME_SIDES, LINES_UNDER_A_SCENE, LINES_UNDER_A_TRACK,
     MARK_WIDTH, SCENE_BAR_COLUMN, SCENE_DETAIL_WIDTH, SCENE_LABEL_COLUMN, SCENE_LABEL_WIDTH,
     SCENE_WIDTH, SOUNDING_MARK_WIDTH, TRACK_DETAIL_INDENT,
 };
+use crate::fields::settings_target::SceneRef;
 use crate::music::lengths::Lengths;
 use crate::page_core::page::clock;
 use crate::pages::arrange::arrange_page::drawing::DetailsImage;
@@ -33,7 +34,7 @@ struct TrackHeading<'a> {
 impl ArrangePage {
     fn scene_label(&self, app: &App, lengths: &Lengths, index: usize) -> String {
         let scene = &app.document.song().scenes()[index];
-        let mut name = scene_name(scene, index);
+        let mut name = SceneRef { index }.name_in(app.document.song());
         if scene.get(&scene::REPEAT) > DEFAULT_REPEAT {
             name.push(' ');
             name.push_str(&shown::repeat_mark(scene.get(&scene::REPEAT)));

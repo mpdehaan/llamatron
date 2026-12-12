@@ -11,6 +11,7 @@ use llamatron_strings::{errors, messages, names};
 use super::grid_cursor::{ArrangeGridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
+use crate::fields::settings_target::SceneRef;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
 
@@ -36,7 +37,7 @@ impl ArrangePage {
 
     pub(super) fn copy_scene(&self, app: &mut App) {
         let row = self.scene_index();
-        let name = super::scene_name(&app.document.song().scenes()[row], row);
+        let name = SceneRef { index: row }.name_in(app.document.song());
         let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
         let copy_at =
             ArrangeGridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
@@ -76,7 +77,7 @@ impl ArrangePage {
         }
         let question = named(
             messages::MSG_DELETE_SCENE_QUESTION,
-            &[(fill::NAME, super::scene_name(scene, row).as_str().into())],
+            &[(fill::NAME, SceneRef { index: row }.name_in(app.document.song()).as_str().into())],
         );
         let mut lines = Vec::new();
         if count > 0 {

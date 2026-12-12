@@ -24,17 +24,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::scene;
-use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
-use llamatron_strings::{messages, names};
+use llamatron_strings::messages;
 pub use playing::play_through;
 
 use self::grid_cursor::ArrangeGridCursor;
 use crate::constants::pages;
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::field_page::FieldPage;
+use crate::fields::settings_target::SceneRef;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::music::lengths::Lengths;
@@ -48,7 +46,6 @@ use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 use crate::screen::themes::Color;
 use crate::visualizers;
 use crate::visualizers::showing::RunningVisualizer;
@@ -140,22 +137,6 @@ impl Default for ArrangePage {
     fn default() -> Self {
         ArrangePage::new()
     }
-}
-
-/// Cuts a name that is too long, and ends it with an ellipsis.
-pub fn shown_name(name: &str) -> String {
-    let most = MAX_NAME_LENGTH as usize;
-    if cell_width(name) <= most {
-        return name.to_string();
-    }
-    let cut: String = name.chars().take(most - 1).collect();
-    format!("{cut}{}", marks::MSG_NAME_CUT)
-}
-
-pub fn scene_name(scene: &Scene, index: usize) -> String {
-    scene
-        .own(&scene::NAME)
-        .unwrap_or_else(|| named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())]))
 }
 
 impl ArrangePage {
@@ -397,10 +378,7 @@ impl Page for ArrangePage {
         let index = inset.index();
         let title = named(
             marks::MSG_SCENE_VIEW_TITLE,
-            &[(
-                fill::SCENE,
-                scene_name(&app.document.song().scenes()[index], index).as_str().into(),
-            )],
+            &[(fill::SCENE, SceneRef { index }.name_in(app.document.song()).as_str().into())],
         );
         let closing = named(
             marks::MSG_SCENE_VIEW_CLOSING,

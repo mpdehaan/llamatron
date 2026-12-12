@@ -22,17 +22,6 @@ impl SongWords {
     pub const MASTER: &'static str = "master";
 }
 
-/// A mixer's own settings, as a submixer or the master holds them.
-pub struct MixerWords;
-
-impl MixerWords {
-    pub const VOLUME: &'static str = "volume";
-    /// Whether a submixer is silent, true or false.
-    pub const MUTE: &'static str = "mute";
-    pub const CHARACTER: &'static str = "character";
-    pub const EFFECTS: &'static str = "effects";
-}
-
 pub struct LiveResponsivenessWords;
 
 impl LiveResponsivenessWords {

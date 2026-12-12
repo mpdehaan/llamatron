@@ -8,7 +8,6 @@ use llamatron_model::objects::scene::{self, Scene};
 use llamatron_strings::messages;
 
 use crate::document::history::Renames;
-use crate::fields::setting_specs::scene::scene_name;
 use crate::fields::settings_target::{GeneratorOwner, SceneRef};
 use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
@@ -28,7 +27,7 @@ impl ScenePage {
     }
 
     fn scene_name(&self, app: &App) -> String {
-        scene_name(app, &self.target())
+        self.target().name_in(app.document.song())
     }
 }
 

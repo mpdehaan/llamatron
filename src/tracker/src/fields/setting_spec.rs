@@ -4,29 +4,10 @@
 //! Describes how a page draws a setting its own way, beyond what the setting's row says.
 
 use llamatron_core::data::Data;
-use llamatron_strings::spoken::as_words;
 
-use crate::document::settings::named_in;
 use crate::fields::field::{EndBehavior, Explanation, Field};
 use crate::fields::settings_target::SettingsTarget;
 use crate::prelude::*;
-
-#[derive(Clone, Copy)]
-pub enum ChoiceLabels {
-    AsStored,
-    Words,
-    Table(&'static [(&'static str, &'static str)]),
-}
-
-impl ChoiceLabels {
-    pub fn label(self, choice: &str) -> String {
-        match self {
-            ChoiceLabels::AsStored => choice.to_string(),
-            ChoiceLabels::Words => as_words(choice),
-            ChoiceLabels::Table(table) => named_in(table, choice),
-        }
-    }
-}
 
 #[derive(Clone, Copy)]
 pub struct ResetOption {
@@ -38,7 +19,6 @@ pub struct ResetOption {
 pub struct SettingSpec<T: SettingsTarget> {
     pub setting: T::SettingId,
     pub title: Option<&'static str>,
-    pub choice_labels: ChoiceLabels,
     pub descriptions: Option<fn(&str) -> Option<&'static str>>,
     pub reset: Option<ResetOption>,
     pub no_choices_explanation: Option<Explanation>,
@@ -64,7 +44,6 @@ impl<T: SettingsTarget> SettingSpec<T> {
         SettingSpec {
             setting,
             title: None,
-            choice_labels: ChoiceLabels::AsStored,
             descriptions: None,
             reset: None,
             no_choices_explanation: None,

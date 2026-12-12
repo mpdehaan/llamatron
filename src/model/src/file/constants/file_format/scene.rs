@@ -46,10 +46,6 @@ impl RampPartWords {
     pub const OVER: &'static str = "over";
 }
 
-pub static RAMP_WAYS: &[&str] = &["in", "out"];
-
-pub static RAMP_PARTS: &[&str] = &["start", "end", "over"];
-
 pub struct VelocityWords;
 
 impl VelocityWords {

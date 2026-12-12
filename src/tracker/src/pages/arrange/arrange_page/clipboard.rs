@@ -8,7 +8,8 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
-use super::{move_scene_to, scene_name, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
+use super::{move_scene_to, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
+use crate::fields::settings_target::SceneRef;
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -21,7 +22,7 @@ impl ArrangePage {
                 messages::MSG_CUT_SCENE,
                 &[(
                     fill::NAME,
-                    scene_name(&app.document.song().scenes()[row], row).as_str().into(),
+                    SceneRef { index: row }.name_in(app.document.song()).as_str().into(),
                 )],
             ),
             CutTarget::Track => {

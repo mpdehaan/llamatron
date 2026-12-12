@@ -12,7 +12,6 @@ use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::plain;
-use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::document::settings::sorted_names;
@@ -36,7 +35,7 @@ use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::pages::generators::editors::own_editor_field;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
+use crate::screen::text::cut_name;
 use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
@@ -123,15 +122,6 @@ struct BoundSetting<'a, T: SettingsTarget> {
     facts: Option<ResolvedRow>,
 }
 
-fn cut_name(name: String) -> String {
-    let most = MAX_NAME_LENGTH as usize;
-    if cell_width(&name) <= most {
-        return name;
-    }
-    let cut: String = name.chars().take(most - 1).collect();
-    format!("{cut}{}", marks::MSG_NAME_CUT)
-}
-
 impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn of(
         field: &FieldLayout<T::SettingId>,
@@ -173,10 +163,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         self.writer.spec.title.unwrap_or_else(|| self.label())
     }
 
-    /// The name a value of the setting shows by: its row's choice's, else as its spec names it.
+    /// The name a value of the setting shows by: its row's choice's, else as it is stored.
     fn shown_name(&self, value: &str) -> String {
         let named = self.facts.as_ref().and_then(|facts| facts.shown_name(value));
-        named.unwrap_or_else(|| self.spec().choice_labels.label(value))
+        named.unwrap_or_else(|| value.to_string())
     }
 
     /// The name a value of the setting shows by in its field's cell: its row's choice's shorter name, else its name.
@@ -411,8 +401,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default or where
     /// nothing above holds one.
     fn value_from_above(&self) -> Option<(InheritedFrom, plain::PlainValue)> {
-        let (source, value) = self.facts.as_ref()?.above.clone()?;
-        (value != plain::PlainValue::Nothing).then_some((source, value))
+        self.facts.as_ref()?.above.clone()
     }
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
@@ -555,7 +544,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn name_text(&self) -> String {
         match self.current_text().filter(|name| !name.is_empty()) {
-            Some(name) => cut_name(name),
+            Some(name) => cut_name(&name),
             None => self.unset_text(),
         }
     }

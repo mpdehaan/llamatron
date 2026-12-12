@@ -10,11 +10,11 @@ use llamatron_song_writing::band::{Intensity, MemberStyle, STATES};
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::drums::DrumTrack;
 use llamatron_song_writing::writing::drummer::tracks_needed;
+use llamatron_strings::messages;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
 };
 
-use super::names::listed;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
 use super::wizard_ref::{WizardPlace, WizardRef};
@@ -60,7 +60,10 @@ fn band_panel(chart: &Chart) -> TabColumn {
     jobs.push(labels::MSG_WIZARD_JOB_TIME.to_string());
     let summary = named(
         labels::MSG_WIZARD_BAND_SUMMARY,
-        &[(fill::COUNT, jobs.len().into()), (fill::WHAT, listed(&jobs).as_str().into())],
+        &[
+            (fill::COUNT, jobs.len().into()),
+            (fill::WHAT, jobs.join(messages::MSG_LIST_JOIN).as_str().into()),
+        ],
     );
     TabColumn::panel(labels::MSG_WIZARD_BAND_HEADING, Vec::new()).with_remarks(vec![summary])
 }
@@ -81,8 +84,10 @@ fn player_summary(style: &MemberStyle) -> Vec<String> {
             ],
         ));
     }
-    let states =
-        named(labels::MSG_WIZARD_STATES_SUMMARY, &[(fill::WHAT, listed(&entries).as_str().into())]);
+    let states = named(
+        labels::MSG_WIZARD_STATES_SUMMARY,
+        &[(fill::WHAT, entries.join(messages::MSG_LIST_JOIN).as_str().into())],
+    );
     vec![job, states]
 }
 
@@ -111,7 +116,10 @@ fn drums_panel(app: &App, view: &BandTabInputs<'_>) -> TabColumn {
         .collect();
     let summary = named(
         labels::MSG_WIZARD_DRUMS_SUMMARY,
-        &[(fill::COUNT, tracks.len().into()), (fill::WHAT, listed(&tracks).as_str().into())],
+        &[
+            (fill::COUNT, tracks.len().into()),
+            (fill::WHAT, tracks.join(messages::MSG_LIST_JOIN).as_str().into()),
+        ],
     );
     let heading = labels::MSG_WIZARD_DRUMS_NODE.to_uppercase();
     let drummer = WizardRef::at(view.state, WizardPlace::Drummer);

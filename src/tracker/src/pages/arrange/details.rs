@@ -27,10 +27,9 @@ use llamatron_strings::shown;
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::document::settings::exact_text;
-use crate::pages::arrange::arrange_page::shown_name;
 use crate::prelude::*;
 use crate::screen::drawing::fit;
-use crate::screen::text::cell_width;
+use crate::screen::text::{cell_width, cut_name};
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::arrange_grid::TextKind;
 
@@ -312,7 +311,7 @@ pub fn detailed_clip_text(clip: &ClipSlot) -> String {
     if clip.get(&clip::REPEAT) > DEFAULT_REPEAT {
         shown.push(shown::repeat_mark(clip.get(&clip::REPEAT)));
     }
-    let name = shown_name(&clip.display_name());
+    let name = cut_name(&clip.display_name());
     if shown.is_empty() {
         return name;
     }

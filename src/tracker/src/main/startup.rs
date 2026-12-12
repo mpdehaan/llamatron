@@ -8,13 +8,14 @@ use std::path::Path;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::Document;
+use crate::fields::settings_target::SceneRef;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
 use crate::main::launch::{LaunchProgress, StartupOptions};
 use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
-use crate::pages::arrange::arrange_page::{play_through, scene_name};
+use crate::pages::arrange::arrange_page::play_through;
 use crate::playback::realtime::backend::send_sound_to;
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
@@ -77,7 +78,7 @@ fn refuse_endless_song(document: &Document) -> Result<(), String> {
         .iter()
         .enumerate()
         .filter(|(_, scene)| scene.every_clip_loops())
-        .map(|(index, scene)| scene_name(scene, index))
+        .map(|(index, _)| SceneRef { index }.name_in(document.song()))
         .collect();
     if scenes.is_empty() {
         return Ok(());

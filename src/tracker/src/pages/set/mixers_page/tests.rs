@@ -6,7 +6,6 @@
 use llamatron_backend::constants::spec::MIXERS;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::MixerWords;
 use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
@@ -53,16 +52,16 @@ fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them()
     go_to(&mut tracker, &[synths::MSG_VOLUME_LABEL]);
     press(&mut tracker, &FieldKeys::LESS);
     let stepped_down = MAX_PERCENT - 1;
-    let volume = stored_setting(&tracker, second_index, MixerWords::VOLUME);
+    let volume = stored_setting(&tracker, second_index, VOLUME);
     assert_eq!(volume.and_then(|volume| volume.as_i64()), Some(stepped_down));
     assert!(!Screen::of(&tracker).shows(MSG_DRIVE), "Clean has no Drive");
     go_to(&mut tracker, &[synths::MSG_CHARACTER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
-    let character = stored_setting(&tracker, second_index, MixerWords::CHARACTER);
+    let character = stored_setting(&tracker, second_index, spec::CHARACTER);
     let kind = character.and_then(|character| character.get(spec::TYPE).cloned());
     assert!(kind.is_some_and(|kind| kind.as_str() != Some(spec::CLEAN)));
     assert!(Screen::of(&tracker).shows(MSG_DRIVE), "the next Character drives");
-    assert!(stored_setting(&tracker, 0, MixerWords::VOLUME).is_none());
+    assert!(stored_setting(&tracker, 0, VOLUME).is_none());
 }
 
 #[test]
@@ -73,7 +72,7 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(third));
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     press(&mut tracker, &FieldKeys::TOGGLE);
-    let muted = stored_setting(&tracker, third_index, MixerWords::MUTE);
+    let muted = stored_setting(&tracker, third_index, spec::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
     let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
     let submixers = sent.get(MIXERS).and_then(Data::as_list).expect("the submixers");

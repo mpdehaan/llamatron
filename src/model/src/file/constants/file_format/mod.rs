@@ -43,15 +43,14 @@ pub use pattern::{
     CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
 pub use scene::{
-    RampPartWords, RampWayWords, SceneWords, SectionKindWords, VelocityWords, RAMP_PARTS,
-    RAMP_WAYS, SECTION_KINDS,
+    RampPartWords, RampWayWords, SceneWords, SectionKindWords, VelocityWords, SECTION_KINDS,
 };
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
     OPEN_GENERATOR_TYPES,
 };
 pub use song::{
-    LiveResponsivenessWords, MixerWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
+    LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
     STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES,
 };
 pub use track::{TrackTypeWords, TrackWords};
