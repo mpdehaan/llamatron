@@ -52,7 +52,12 @@
   --heading-weight: 700;
   --heading-spacing: 0.14em;
   --heading-ink: #f1f3f5;
-  --number-size: 13px;
+  /* A value in a column is drawn in the numbers' type, which has every character a value may hold (the glass's pixel
+     type has no ♭ or ♯), sized so that each of its characters is one glass cell: its characters are 0.6 of its size
+     wide, the glass's 0.4. */
+  --glass-advance: 0.4;
+  --number-advance: 0.6;
+  --number-size: calc(var(--glass-size) * var(--glass-advance) / var(--number-advance));
   --number-weight: 700;
   --number-ink: #e3e7ec;
   --glass-size: 20px;
@@ -102,7 +107,7 @@
   --toggle-size: 1ch;
   --gauge-cells: 10;
   --gauge-segment-gap: 2px;
-  --gauge-height: 0.6em;
+  --gauge-height: calc(var(--glass-size) * 0.6);
   /* How long a page's glass takes to slide in or away: under a fifth of a second. */
   --slide-time: 150ms;
   /* A table: the one gap between its columns. */
