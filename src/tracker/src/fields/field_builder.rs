@@ -637,14 +637,12 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         Some(field)
     }
 
-    /// Whether `Bksp` has something to give back or empty: a value the object holds of its own, or a default the setting
-    /// plays while nothing above gives it a value.
+    /// Whether `Bksp` has something to give back or empty: a value the object holds of its own, since a setting left
+    /// out already plays what `Bksp` gives back.
     fn has_something_to_clear(&self) -> bool {
-        let holds_own = self
-            .facts
+        self.facts
             .as_ref()
-            .map_or(self.current.is_some(), |facts| facts.own != plain::PlainValue::Nothing);
-        holds_own || (self.value_from_above().is_none() && self.default_value().is_some())
+            .map_or(self.current.is_some(), |facts| facts.own != plain::PlainValue::Nothing)
     }
 
     /// Takes `Bksp` off a field whose setting it would leave as it is.

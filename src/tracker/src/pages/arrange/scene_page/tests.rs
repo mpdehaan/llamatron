@@ -187,4 +187,5 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     assert_eq!(repeat(&tracker), None);
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_REPEAT_LABEL);
     assert_eq!(shown, Some(default));
+    assert!(!Screen::of(&tracker).has_key(&ValueKeys::CLEAR), "Bksp offered at the default");
 }
