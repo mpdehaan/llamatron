@@ -8,7 +8,6 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
 use crate::widgets::controls::toggle_mark::toggle_mark;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::{PressOutcome, Widget};
@@ -59,11 +58,6 @@ impl MultiPickerList {
 }
 
 impl Widget for MultiPickerList {
-    fn measure(&self, width: usize) -> Size {
-        let lines = self.lines(width);
-        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }

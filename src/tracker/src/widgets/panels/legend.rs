@@ -9,7 +9,6 @@ use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -47,10 +46,6 @@ impl Legend<'_> {
 }
 
 impl Widget for Legend<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.lines(width).len() }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }

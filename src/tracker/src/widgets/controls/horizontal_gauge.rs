@@ -8,7 +8,6 @@ use llamatron_strings::synths;
 
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -90,10 +89,6 @@ impl TextGauge<'_> {
 }
 
 impl Widget for TextGauge<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(&self.shown()).draw(width, map)
     }
@@ -136,10 +131,6 @@ impl HorizontalGauge<'_> {
 }
 
 impl Widget for HorizontalGauge<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(&self.shown()).draw(width, map)
     }

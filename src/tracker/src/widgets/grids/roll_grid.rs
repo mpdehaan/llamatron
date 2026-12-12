@@ -104,10 +104,6 @@ impl RollGrid {
 }
 
 impl Widget for RollGrid {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.parts.len() }
-    }
-
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut lights_drawn = self.keyswitched.is_empty();
@@ -210,7 +206,6 @@ mod tests {
         let width = 80;
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        assert_eq!(grid.measure(width).height, lines.len());
         let pitch_line = 3;
         let light = marks::MSG_KEYSWITCH_LIGHT.chars().next();
         let lit_column = grid.mark_column(grid.first);

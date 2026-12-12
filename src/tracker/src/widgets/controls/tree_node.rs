@@ -8,8 +8,6 @@
 use crate::prelude::*;
 use crate::screen::drawing::{fit, fit_aligned, Align, INDENT, PICKED_MARK, SELECTED_MARK, SPACE};
 use crate::screen::text::{cell_width, padded};
-use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -178,10 +176,6 @@ fn carried_name(fitted: &str, room: usize) -> String {
 }
 
 impl Widget for TreeNode {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.line().text()).measure(width)
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line()]
     }
@@ -235,7 +229,6 @@ mod tests {
         ];
         for each in nodes {
             assert_eq!(each.line().cell_len(), TREE_WIDTH, "{:?}", each.line().text());
-            assert_eq!(each.measure(TREE_WIDTH).width, TREE_WIDTH);
         }
     }
 

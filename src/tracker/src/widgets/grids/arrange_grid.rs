@@ -111,10 +111,6 @@ pub(crate) struct ArrangeGrid<'a> {
 }
 
 impl Widget for ArrangeGrid<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.lines.len() }
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         let mut canvases: Vec<Canvas> =
             self.lines.iter().map(|pieces| line_canvas(pieces, width)).collect();
@@ -313,7 +309,6 @@ mod tests {
         let grid = ArrangeGrid { lines: &lines, frames: &frames };
         let mut map = Map::default();
         let drawn: Vec<String> = grid.draw(width, &mut map).iter().map(Text::text).collect();
-        assert_eq!(grid.measure(width).height, lines.len());
         let at = |line: &str, column: usize| line.chars().nth(column).unwrap_or_default();
         assert_eq!(at(&drawn[0], left).to_string(), Box::DOUBLE_TOP_LEFT);
         assert_eq!(at(&drawn[1], left).to_string(), Box::DOUBLE_BAR);

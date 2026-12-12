@@ -13,7 +13,6 @@ use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};
 use crate::screen::text::cell_width;
 use crate::tables::choices::doubled_notes::{doubled_notes, DoubleChoice};
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -297,11 +296,6 @@ fn key_role(kind: Option<KeyKind>) -> TextRole {
 }
 
 impl Widget for KeyboardView {
-    fn measure(&self, _width: usize) -> Size {
-        let widest = self.rows.iter().map(|row| Self::line(row).cell_len()).max();
-        Size { width: widest.unwrap_or(0), height: self.rows.len() }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         self.rows.iter().map(Self::line).collect()
     }
@@ -320,22 +314,14 @@ mod tests {
         Keyboard { root: SHARP_NAMES[0].to_string(), half_steps: major_steps, chord: triad }
     }
 
-    fn widest(view: &KeyboardView) -> usize {
-        let any_width = 0;
-        let lines = view.draw(any_width, &mut Map::default());
-        lines.iter().map(Text::cell_len).max().unwrap_or(0)
-    }
-
     #[test]
-    fn a_keyboard_is_three_lines_as_wide_as_it_measures() {
+    fn a_keyboard_is_three_lines() {
         let keyboard = c_major_with_triad();
         let any_width = 0;
         let lines = 3;
         for rows in [keyboard.plain_rows(), keyboard.rows()] {
             let view = KeyboardView { rows };
-            let size = view.measure(any_width);
-            assert_eq!(size.height, lines);
-            assert_eq!(size.width, widest(&view));
+            assert_eq!(view.draw(any_width, &mut Map::default()).len(), lines);
         }
     }
 

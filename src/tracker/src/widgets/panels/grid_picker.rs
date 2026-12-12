@@ -9,7 +9,6 @@ use crate::keys::stepping::{arrow_direction, StepWay};
 use crate::prelude::*;
 use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::{PressOutcome, Widget};
 
@@ -253,11 +252,6 @@ impl GridPickerChoices {
 }
 
 impl Widget for GridPickerChoices {
-    fn measure(&self, _width: usize) -> Size {
-        let lines = self.lines();
-        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines()
     }

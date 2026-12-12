@@ -80,11 +80,6 @@ impl SceneRoll {
 }
 
 impl Widget for SceneRoll {
-    fn measure(&self, _width: usize) -> Size {
-        let widest = self.lines.iter().map(|row| self.row_line(row).cell_len()).max();
-        Size { width: widest.unwrap_or(0), height: self.lines.len() }
-    }
-
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         if let Some(area) = self.cursor_cell() {
             map.mark_cursor(area);
@@ -125,6 +120,5 @@ mod tests {
         assert_eq!(lines[0].text(), expected);
         let cell = map.cursor().expect("the cursor's cell is reported");
         assert_eq!(cell.left, label.len() + cursor_column * zoom);
-        assert_eq!(roll.measure(0).width, lines[0].cell_len());
     }
 }

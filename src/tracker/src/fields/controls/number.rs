@@ -14,7 +14,6 @@ use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -96,10 +95,6 @@ impl NumberControl {
 }
 
 impl Widget for NumberControl {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(&self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(&self.shown()).draw(width, map)
     }

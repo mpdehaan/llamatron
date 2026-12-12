@@ -5,7 +5,6 @@
 
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -59,12 +58,6 @@ impl VerticalGauge {
 }
 
 impl Widget for VerticalGauge {
-    fn measure(&self, _width: usize) -> Size {
-        let lines = self.cells();
-        let width = lines.iter().map(|line| Label::value(line).measure(0).width).max().unwrap_or(0);
-        Size { width, height: lines.len() }
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         self.cells().iter().flat_map(|line| Label::value(line).draw(width, map)).collect()
     }

@@ -10,7 +10,6 @@ use crate::fields::field::{Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -39,10 +38,6 @@ impl TextControl {
 }
 
 impl Widget for TextControl {
-    fn measure(&self, width: usize) -> Size {
-        Label::value(self.shown()).measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         Label::value(self.shown()).draw(width, map)
     }

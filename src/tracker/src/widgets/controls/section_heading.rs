@@ -7,7 +7,6 @@ use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded};
 use crate::screen::text;
 use crate::widgets::controls::label::Label;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -77,10 +76,6 @@ impl SectionHeading {
 }
 
 impl Widget for SectionHeading {
-    fn measure(&self, width: usize) -> Size {
-        self.label().measure(width)
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         self.label().draw(width, map)
     }

@@ -134,14 +134,6 @@ impl ButtonRow {
 const BORDERS: usize = 2;
 
 impl Widget for ButtonRow {
-    fn measure(&self, width: usize) -> Size {
-        if self.stacks_at_width(width) {
-            Size { width: width.min(self.boxed_width()), height: self.buttons.len() }
-        } else {
-            Size { width: self.boxed_width(), height: BOXED_LINES }
-        }
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         if self.stacks_at_width(width) {
             self.stacked(map)
@@ -203,7 +195,6 @@ mod tests {
         assert!(row.stacks_at_width(narrow));
         let lines = row.draw(narrow, &mut map);
         assert_eq!(lines.len(), row.buttons.len());
-        assert_eq!(row.measure(narrow).height, row.buttons.len());
         assert!(!row.stacks_at_width(row.boxed_width()));
     }
 

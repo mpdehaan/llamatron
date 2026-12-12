@@ -6,7 +6,6 @@
 use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded};
 use crate::screen::text;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -48,10 +47,6 @@ impl SettingLine {
 }
 
 impl Widget for SettingLine {
-    fn measure(&self, _width: usize) -> Size {
-        Size { width: self.line().cell_len(), height: 1 }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line()]
     }

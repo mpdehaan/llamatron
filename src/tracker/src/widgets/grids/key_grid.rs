@@ -166,16 +166,6 @@ impl KeyGrid {
 }
 
 impl Widget for KeyGrid {
-    fn measure(&self, _width: usize) -> Size {
-        let widths = column_widths();
-        let lefts = column_lefts(&widths);
-        let blank_line = 1;
-        Size {
-            width: lefts[LAST_COLUMN] + widths[LAST_COLUMN],
-            height: self.rows.len() * CELL_LINES + blank_line + self.bar.len() + BORDERS,
-        }
-    }
-
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for row in &self.rows {
@@ -225,13 +215,12 @@ mod tests {
         };
         let mut map = Map::default();
         let lines = grid.draw(GRID_WIDTH, &mut map);
-        let size = grid.measure(GRID_WIDTH);
-        assert_eq!(size.height, lines.len());
-        assert!(lines.iter().all(|line| line.cell_len() <= size.width));
+        let width = lines.iter().map(Text::cell_len).max().unwrap_or(0);
+        assert!(width <= GRID_WIDTH);
         let buttons = 4;
         assert_eq!(map.spots().len(), buttons);
         let wide = area_of(&map, 0).expect("the wide button is reported");
-        assert_eq!(wide.size.width, size.width);
+        assert_eq!(wide.size.width, width);
         let double_corner = Frame::new(Weight::Double).edge(FrameEdge::Top, 0);
         let corner = double_corner.chars().next();
         assert_eq!(lines[0].char_at(0), corner);

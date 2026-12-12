@@ -65,11 +65,6 @@ impl StepGrid {
 }
 
 impl Widget for StepGrid {
-    fn measure(&self, width: usize) -> Size {
-        let height = self.parts.iter().map(|part| self.part_lines(part).len()).sum();
-        Size { width, height }
-    }
-
     fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for part in &self.parts {
@@ -139,7 +134,6 @@ mod tests {
         let width = 80;
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        assert_eq!(grid.measure(width).height, lines.len());
         let cell = map.cursor().expect("the cursor's cell is reported");
         let line = lines[cell.top].text();
         let drawn: String = line.chars().skip(cell.left).take(cell.size.width).collect();

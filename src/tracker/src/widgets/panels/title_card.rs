@@ -12,7 +12,6 @@ use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, centered_start};
 use crate::visualizers::picture::CHANNELS;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -322,10 +321,6 @@ fn draw_row(cells: &mut [Vec<TitleCell>], row: &LetterRow<'_>) {
 }
 
 impl Widget for TitleCard {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.height }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }
@@ -342,13 +337,6 @@ mod tests {
         let lines = title_lines(width, height, settled, None);
         assert_eq!(lines.len(), height);
         assert!(lines.iter().all(|line| line.cell_len() == width));
-        let card = TitleCard {
-            height,
-            elapsed: settled,
-            duration: None,
-            prompt: PromptVisibility::Hidden,
-        };
-        assert_eq!(card.measure(width), Size { width, height });
         assert!(lines.iter().any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
     }
 

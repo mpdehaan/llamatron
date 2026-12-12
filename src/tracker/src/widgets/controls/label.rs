@@ -4,7 +4,6 @@
 //! A line of text, styled by its role.
 
 use crate::prelude::*;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -26,10 +25,6 @@ impl Label {
 }
 
 impl Widget for Label {
-    fn measure(&self, _width: usize) -> Size {
-        Size { width: self.line().cell_len(), height: 1 }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line()]
     }
@@ -44,9 +39,7 @@ mod tests {
     fn a_label_is_one_line_as_wide_as_its_text_in_its_role() {
         let text = "▣ Synth: Pocket";
         let label = Label { text: text.to_string(), role: TextRole::Remark };
-        let size = label.measure(0);
-        assert_eq!(size.width, cell_width(text));
-        assert_eq!(size.height, 1);
+        assert_eq!(label.line().cell_len(), cell_width(text));
         assert_eq!(label.line().text(), text);
         assert_ne!(label.line().segments(), Label::value(text).line().segments());
     }

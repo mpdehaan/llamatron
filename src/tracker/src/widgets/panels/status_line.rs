@@ -5,7 +5,6 @@
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit, SPACE};
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
@@ -24,10 +23,6 @@ impl StatusLine<'_> {
 }
 
 impl Widget for StatusLine<'_> {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: 1 }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line(width)]
     }

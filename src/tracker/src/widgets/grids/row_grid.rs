@@ -106,10 +106,6 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
 }
 
 impl Widget for RowGrid {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.lines.len() }
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         let mut drawn = Vec::new();
         for line in &self.lines {
@@ -159,7 +155,6 @@ mod tests {
         let width = 40;
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        assert_eq!(grid.measure(width).height, lines.len());
         let cell = map.cursor().expect("the cursor's cell is reported");
         let row = lines[cell.top].text();
         let drawn: String = row.chars().skip(cell.left).take(cell.size.width).collect();

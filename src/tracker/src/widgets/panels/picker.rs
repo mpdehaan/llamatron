@@ -10,7 +10,6 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
 use crate::screen::drawing::{fit, marked_row, Styles, SPACE};
 use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::viewport::center_item;
 use crate::widgets::{PressOutcome, Widget};
@@ -154,11 +153,6 @@ impl PickerList {
 }
 
 impl Widget for PickerList {
-    fn measure(&self, width: usize) -> Size {
-        let lines = self.lines(width);
-        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }
