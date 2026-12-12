@@ -73,6 +73,25 @@ impl ChoiceWord {
     pub(crate) const VERSE_PLAN: &'static str = "verse_plan";
     pub(crate) const THREAD: &'static str = "thread";
     pub(crate) const PRE_CHORUS_PLAN: &'static str = "pre_chorus_plan";
+    pub(crate) const CHORDS: &'static str = "chords";
+}
+
+/// The word of each chord a person may choose for a bar, by which the choice is held: the key's own on each degree, then
+/// the four borrowed from the minor key; a chord's numeral depends on the key, so it cannot be its word.
+pub(crate) struct ChordWord;
+
+impl ChordWord {
+    pub(crate) const I: &'static str = "i";
+    pub(crate) const II: &'static str = "ii";
+    pub(crate) const III: &'static str = "iii";
+    pub(crate) const IV: &'static str = "iv";
+    pub(crate) const V: &'static str = "v";
+    pub(crate) const VI: &'static str = "vi";
+    pub(crate) const VII: &'static str = "vii";
+    pub(crate) const FLAT_III: &'static str = "flat_iii";
+    pub(crate) const MINOR_IV: &'static str = "minor_iv";
+    pub(crate) const FLAT_VI: &'static str = "flat_vi";
+    pub(crate) const FLAT_VII: &'static str = "flat_vii";
 }
 
 /// The word of each plan of a chorus's or a verse's lines, by which a person's choice of plan is held: two plans are

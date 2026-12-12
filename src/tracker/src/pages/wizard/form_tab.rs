@@ -6,8 +6,10 @@
 //! up; a section's holds its choices, its chords and who plays in it.
 
 use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::section::WHO_PLAYS;
 
 use super::chords_row::chords_field;
 use super::names::section_name;
@@ -48,8 +50,9 @@ impl SectionPlace {
     /// Sets whether a player plays in the section, or gives it back to the Energy with None.
     fn set_plays(&self, slot: MemberSlot, chosen: Option<bool>) {
         self.state.borrow_mut().change_section(self.place, |own| {
-            slot.set(&mut own.plays, chosen);
-            Ok(())
+            let mut plays = own.get(&WHO_PLAYS);
+            slot.set(&mut plays, chosen);
+            own.set(&WHO_PLAYS, Some(plays))
         });
     }
 }

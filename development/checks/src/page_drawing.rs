@@ -56,13 +56,20 @@ const GAUGES: &str = rust_names::GAUGES;
 /// The pages and dialogs that still build a setting's field themselves, each waiting for the user's yes to stay or to
 /// move onto the shared field builder.
 const FIELD_BUILDING_PAGES: [&str; 7] = [
+    // 1257 A: a Drift's cells are declared on the Drift; the page keeps drawing them itself.
     "src/tracker/src/pages/generators/drift_values.rs",
+    // 1257 A: the tracks a generator names are declared on it; the page keeps drawing them itself.
     "src/tracker/src/pages/generators/editors.rs",
+    // 1257 A: a Musician's sections are objects it lists, Plays and Played declared on each; the page keeps drawing
+    // them itself.
     "src/tracker/src/pages/generators/musician_sections.rs",
     // 1215 A: a draw's slots and their count are declared on the draw; the page keeps drawing them itself.
     "src/tracker/src/pages/set/draws_page/mod.rs",
+    // 1257 A: a kind of section's chords are declared on it; the page keeps drawing them itself.
     "src/tracker/src/pages/wizard/chords_row.rs",
+    // 1257 A: a section's Who plays is declared on it; the page keeps drawing it itself.
     "src/tracker/src/pages/wizard/form_tab.rs",
+    // 1257 A: a player's Sound is declared on it; the page keeps drawing it itself.
     "src/tracker/src/pages/wizard/wizard_ref.rs",
 ];
 /// What a report says.

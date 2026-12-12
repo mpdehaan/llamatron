@@ -12,7 +12,7 @@ use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
-    self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYER, RANGE,
+    self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYED, PLAYER, PLAYS, RANGE,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -118,12 +118,10 @@ impl Musician {
         surroundings: MusicianContext,
     ) -> Musician {
         let GeneratorContext { bar, beat, seed } = *place;
-        let section = surroundings.section.as_deref();
-        let plays = section.is_none_or(|section| settings_of::plays_in_section(settings, section));
-        let form = section.map_or_else(
-            || generators::WHOLE.to_string(),
-            |section| settings_of::played_in_section(settings, section),
-        );
+        let kind = surroundings.section.as_deref();
+        let section = kind.map(|kind| settings_of::section(settings, kind));
+        let plays = section.as_ref().is_none_or(|section| section.get(&PLAYS));
+        let form = section.map_or(generators::WHOLE, |section| section.get(&PLAYED)).to_string();
         Musician {
             gives_way: settings_of::gives_way(settings).to_string(),
             notes: settings_of::note_length(settings).to_string(),

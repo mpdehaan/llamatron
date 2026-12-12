@@ -6,10 +6,12 @@
 //! step through them; a chord chosen plays at that bar in every section of the kind, and Bksp gives the bar back to
 //! the subgenre, whose chords a cell says it shows.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_song_writing::chart::{Chart, SectionKind};
-use llamatron_song_writing::own_chords::CHORD_CHOICES;
+use llamatron_song_writing::own_chords::{BarChord, CHORDS};
 use llamatron_strings::legends;
 
 use super::SharedState;
@@ -30,7 +32,7 @@ impl ChordBar {
     fn choose(&self, edit: &Edit, texts: &[String]) {
         let Edit::Choice(chosen) = edit else { return };
         let picked = texts.iter().position(|text| text == chosen);
-        let chord = picked.and_then(|place| CHORD_CHOICES.get(place)).copied();
+        let chord = picked.and_then(|place| BarChord::ALL.get(place)).map(|choice| choice.0);
         if chord.is_some() {
             self.set(chord);
         }
@@ -61,18 +63,17 @@ impl ChordTexts {
         let shape = frame.shape();
         let scale = ChordScale::new(frame.key, &frame.scale_kind());
         let numerals: Vec<String> =
-            CHORD_CHOICES.iter().map(|chord| wizard_numeral(*chord, shape)).collect();
-        let names = CHORD_CHOICES
+            BarChord::ALL.iter().map(|choice| wizard_numeral(choice.0, shape)).collect();
+        let names = BarChord::ALL
             .iter()
             .zip(&numerals)
-            .map(|(chord, numeral)| chord_name(*chord, numeral, scale.as_ref()))
+            .map(|(choice, numeral)| chord_name(choice.0, numeral, scale.as_ref()))
             .collect();
         ChordTexts { numerals, names }
     }
 
     fn numeral_of(&self, chord: Numeral) -> &str {
-        let place = CHORD_CHOICES.iter().position(|each| *each == chord).unwrap_or(0);
-        self.numerals.get(place).map_or("", String::as_str)
+        self.numerals.get(BarChord(chord).place()).map_or("", String::as_str)
     }
 }
 
@@ -90,7 +91,7 @@ fn chord_name(chord: Numeral, numeral: &str, scale: Option<&ChordScale>) -> Stri
 pub(super) fn chords_field(state: &SharedState, chart: &Chart, place: usize) -> Option<Field> {
     let section = chart.sections.get(place)?;
     let texts = ChordTexts::of(chart);
-    let own = state.borrow().choices().chords().of(section.part).to_vec();
+    let own = state.borrow().choices().chords().of(section.part).get(&CHORDS);
     let cells = section
         .chords
         .iter()

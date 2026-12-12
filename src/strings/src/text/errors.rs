@@ -109,6 +109,7 @@ pub const ERR_BAD_VALUE: &str = "{name} must be an integer from {lowest} to {hig
 pub const ERR_BAD_NUMBER: &str = "{name} must be a number from {lowest} to {highest}, got {value!r}";
 pub const ERR_NOT_TRUE_OR_FALSE: &str = "{name} must be true or false, got {value!r}";
 pub const ERR_NOT_TEXT_VALUE: &str = "{name} must be text, got {value!r}";
+pub const ERR_NOT_A_LIST_OF_PLACES: &str = "{name} must be a list, each place blank or a value, got {value!r}";
 pub const ERR_SCENE_EXPECTED_SETTINGS: &str = "expected scene settings";
 /// A value of another kind than its setting holds, handed to the setting's row.
 pub const ERR_WRONG_KIND_OF_VALUE: &str = "expected a value of the setting's own kind";

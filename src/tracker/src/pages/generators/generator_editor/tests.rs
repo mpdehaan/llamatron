@@ -5,16 +5,14 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_KINDS};
+use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, MODE, POSITION, STYLE,
 };
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::musician::{
-    own_played_in_section, own_plays_in_section, NOTES,
-};
+use llamatron_model::objects::generators::musician::{sections, NOTES};
 use llamatron_model::objects::generators::{
     accompaniment, chords, drift, musician, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
@@ -122,11 +120,7 @@ fn a_musician_sits_out_a_section_and_plays_it_another_way() {
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, generators::WHOLE));
     let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
-    let is_unwritten = |kind: &&str| {
-        own_plays_in_section(&settings, kind).is_none()
-            && own_played_in_section(&settings, kind).is_none()
-    };
-    assert!(SECTION_KINDS.iter().all(is_unwritten), "nothing is left to write for the verse");
+    assert!(sections(&settings).items.is_empty(), "nothing is left to write for the verse");
 }
 
 #[test]

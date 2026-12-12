@@ -10,14 +10,18 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
-use llamatron_strings::utils::pairs::{lookup, put};
+use llamatron_core::editing::settings::Settings;
+use llamatron_strings::utils::pairs::put;
 
 use crate::file::constants::file_format::{
     AccompanimentWords, ReadyBarWords, SetlistWords, TrackWords,
@@ -158,6 +162,16 @@ pub static BY_SECTION: SettingDeclaration<CheckedDataKind> = SettingDeclaration:
     MSG_SECTIONS_CAPTION,
     CheckedDataKind::by(Check::MusicianBySection),
 );
+/// Whether it plays in a kind of section; it plays where left out.
+pub static PLAYS: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
+/// How it plays in a kind of section; the whole of its part where left out.
+pub static PLAYED: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+    generators::PLAYED,
+    MSG_PLAYED_LABEL,
+    WordListKind::as_written(SECTION_FORMS),
+)
+.defaulting_to(generators::WHOLE);
 
 /// The settings of its touch, which a song wizard's player sets over what its type sets, in its page's order.
 pub const TOUCH_SETTINGS: [SettingId; 7] = [
@@ -231,78 +245,66 @@ fn players_notes(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> 
     PlainValue::Text(players_note_length(musician.get(&PLAYER)).to_string())
 }
 
-/// A setting of one kind of section, where its By section names it.
-fn by_section(musician: &GeneratorSettings, section: &str, name: &str) -> Option<Data> {
-    let sections = musician.own(&BY_SECTION)?;
-    sections.get(section)?.get(name).filter(|value| !value.is_null()).cloned()
+/// One kind of section as a Musician names it: whether it plays there, and how.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MusicianSection {
+    settings: Settings,
 }
 
-/// Its By section with one setting of one kind of section stored, or taken out with None, at the end of that kind's
-/// settings; a kind left with no settings is taken out, and None comes back once no kind is left.
-fn with_section_setting(
-    musician: &GeneratorSettings,
-    section: &str,
-    name: &str,
-    value: Option<Data>,
-) -> Option<Data> {
+impl HasSettings for MusicianSection {
+    fn settings(&self) -> &Settings {
+        &self.settings
+    }
+
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout for MusicianSection {
+    fn of(settings: Settings) -> MusicianSection {
+        MusicianSection { settings }
+    }
+
+    /// Whether it plays there, then how, in its file's order.
+    fn layout() -> ObjectLayout<MusicianSection> {
+        ObjectLayout::filed(vec![ObjectSetting::of(&PLAYS), ObjectSetting::of(&PLAYED)])
+    }
+}
+
+/// The kinds of section it names, each by its kind's word, in its file's order.
+pub fn sections(musician: &GeneratorSettings) -> ObjectList<MusicianSection> {
+    let by_section = musician.own(&BY_SECTION);
+    let named = by_section.as_ref().and_then(Data::as_map).unwrap_or_default();
+    let listed = |(kind, data): &(Data, Data)| NamedObject {
+        name: kind.as_written(),
+        object: MusicianSection::from_data(data),
+    };
+    ObjectList { heading: Some(MSG_SECTIONS_CAPTION), items: named.iter().map(listed).collect() }
+}
+
+/// A kind of section as it names it; where it names none, one it plays the whole of its part in.
+pub fn section(musician: &GeneratorSettings, kind: &str) -> MusicianSection {
+    let named = sections(musician).items.into_iter().find(|item| item.name == kind);
+    named.map_or_else(|| MusicianSection::from_data(&Data::Null), |item| item.object)
+}
+
+/// Stores a kind of section where it stood, else after the rest; a kind left with nothing of its own is taken out, and
+/// its By section once no kind is left.
+pub fn set_section(
+    musician: &mut GeneratorSettings,
+    kind: &str,
+    section: &MusicianSection,
+) -> Result<(), Refusal> {
     let by_section = musician.own(&BY_SECTION);
     let mut sections: Vec<(Data, Data)> = by_section
         .as_ref()
         .and_then(Data::as_map)
         .map(<[(Data, Data)]>::to_vec)
         .unwrap_or_default();
-    let section = Data::text(section);
-    let name = Data::text(name);
-    let mut kind: Vec<(Data, Data)> = lookup(&sections, &section)
-        .and_then(Data::as_map)
-        .map(<[(Data, Data)]>::to_vec)
-        .unwrap_or_default();
-    kind.retain(|(found, _)| *found != name);
-    kind.extend(value.map(|value| (name, value)));
-    put(&mut sections, section, Data::Map(kind));
+    put(&mut sections, Data::text(kind), section.to_data());
     sections.retain(|(_, kind)| kind.as_map().is_some_and(|pairs| !pairs.is_empty()));
-    (!sections.is_empty()).then_some(Data::Map(sections))
-}
-
-/// Whether it plays in a kind of section: yes unless the section says it does not.
-pub fn plays_in_section(musician: &GeneratorSettings, section: &str) -> bool {
-    by_section(musician, section, generators::PLAYS) != Some(Data::Bool(false))
-}
-
-/// Whether it plays in a kind of section, as written; None where the section says nothing.
-pub fn own_plays_in_section(musician: &GeneratorSettings, section: &str) -> Option<bool> {
-    by_section(musician, section, generators::PLAYS).map(|plays| plays.is_true())
-}
-
-/// Stores whether it plays in a kind of section, or takes it out with None.
-pub fn set_plays_in_section(
-    musician: &mut GeneratorSettings,
-    section: &str,
-    plays: Option<bool>,
-) -> Result<(), Refusal> {
-    let changed = with_section_setting(musician, section, generators::PLAYS, plays.map(Data::Bool));
-    musician.set(&BY_SECTION, changed)
-}
-
-/// How it plays in a kind of section, the whole of its part where the section says nothing.
-pub fn played_in_section(musician: &GeneratorSettings, section: &str) -> String {
-    own_played_in_section(musician, section).unwrap_or_else(|| generators::WHOLE.to_string())
-}
-
-/// How it plays in a kind of section, as written; None where the section says nothing.
-pub fn own_played_in_section(musician: &GeneratorSettings, section: &str) -> Option<String> {
-    by_section(musician, section, generators::PLAYED).map(|played| played.as_written())
-}
-
-/// Stores how it plays in a kind of section, or takes it out with None.
-pub fn set_played_in_section(
-    musician: &mut GeneratorSettings,
-    section: &str,
-    played: Option<String>,
-) -> Result<(), Refusal> {
-    let changed =
-        with_section_setting(musician, section, generators::PLAYED, played.map(Data::Text));
-    musician.set(&BY_SECTION, changed)
+    musician.set(&BY_SECTION, (!sections.is_empty()).then_some(Data::Map(sections)))
 }
 
 /// A Musician's settings in its file's order; its page showing its player, then its touch, its tracks and range only

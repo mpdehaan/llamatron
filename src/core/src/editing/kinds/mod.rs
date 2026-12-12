@@ -7,6 +7,7 @@
 pub mod choice;
 pub mod flag;
 pub mod one_of;
+pub mod optional_list;
 pub mod step;
 pub mod text;
 pub mod whole;

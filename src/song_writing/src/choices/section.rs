@@ -9,6 +9,8 @@ use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -80,12 +82,18 @@ pub(crate) static SECOND_CHANGE: SettingDeclaration<ChoiceKind<SecondChange>> =
         ChoiceKind::as_written(),
     );
 
+/// For each player of the band, in the band's order, a person's choice of whether the player plays in the section;
+/// blank where the Energy says.
+pub static WHO_PLAYS: SettingDeclaration<OptionalListKind<FlagKind>> = SettingDeclaration::optional(
+    ChoiceWord::PLAYS,
+    labels::MSG_WIZARD_WHO_PLAYS_LABEL,
+    OptionalListKind::of(FlagKind),
+);
+
 /// A section of a person's own form.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChosenSection {
     settings: Settings,
-    /// For each player of the band, in the band's order, a person's choice of whether the player plays here.
-    pub plays: Vec<Option<bool>>,
     /// The changes the wizard drew for the section as a returning verse when the form became a person's, kept so that
     /// the song does not change under an edit elsewhere; empty where the wizard draws them.
     pub(crate) drawn_changes: Vec<VerseChange>,
@@ -103,31 +111,31 @@ impl HasSettings for ChosenSection {
 
 impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
     fn of(settings: Settings) -> ChosenSection {
-        ChosenSection { settings, plays: Vec::new(), drawn_changes: Vec::new() }
+        ChosenSection { settings, drawn_changes: Vec::new() }
     }
 
-    /// A section's choices, as its panel on the Form tab shows them.
+    /// A section's choices, as its panel on the Form tab shows them; its Who plays after them, drawn by the panel.
     fn layout() -> ObjectLayout<ChosenSection, WizardChoicesContext<'a>> {
-        ObjectLayout::column(
-            labels::MSG_WIZARD_FORM_TAB,
-            vec![
-                ObjectSetting::of(&KIND),
-                ObjectSetting::of(&BARS),
-                ObjectSetting::of(&ENERGY).from_above(InheritedFrom::Arc, arc_energy),
-                ObjectSetting::of(&ENTERS)
-                    .when_in(is_joined)
-                    .from_above(InheritedFrom::Energy, joined_entry),
-                ObjectSetting::of(&FADE),
-                ObjectSetting::of(&DRUMS).from_above(InheritedFrom::Subgenre, subgenre_drums),
-                ObjectSetting::of(&CHANGE)
-                    .when_in(returns_changed)
-                    .offering(picked_changes)
-                    .from_above(InheritedFrom::Subgenre, drawn_change),
-                ObjectSetting::of(&SECOND_CHANGE)
-                    .when_in(returns_changed)
-                    .from_above(InheritedFrom::Subgenre, drawn_second_change),
-            ],
-        )
+        let mut entries = vec![
+            ObjectSetting::of(&KIND),
+            ObjectSetting::of(&BARS),
+            ObjectSetting::of(&ENERGY).from_above(InheritedFrom::Arc, arc_energy),
+            ObjectSetting::of(&ENTERS)
+                .when_in(is_joined)
+                .from_above(InheritedFrom::Energy, joined_entry),
+            ObjectSetting::of(&FADE),
+            ObjectSetting::of(&DRUMS).from_above(InheritedFrom::Subgenre, subgenre_drums),
+            ObjectSetting::of(&CHANGE)
+                .when_in(returns_changed)
+                .offering(picked_changes)
+                .from_above(InheritedFrom::Subgenre, drawn_change),
+            ObjectSetting::of(&SECOND_CHANGE)
+                .when_in(returns_changed)
+                .from_above(InheritedFrom::Subgenre, drawn_second_change),
+        ];
+        let shown = entries.iter().map(ObjectSetting::id).collect();
+        entries.push(ObjectSetting::of(&WHO_PLAYS));
+        ObjectLayout::filed(entries).tab(labels::MSG_WIZARD_FORM_TAB, vec![(None, shown)])
     }
 }
 
@@ -221,9 +229,9 @@ impl ChosenSection {
     pub(crate) fn as_written(section: &Section, chart: &Chart) -> ChosenSection {
         let mut own =
             ChosenSection::of_form(FormSection { part: section.part, bars: section.bars() });
-        own.plays = section.plays.clone();
         own.drawn_changes = chart.verse_returns.drawn_of(section).to_vec();
-        // The song's own drums, entry and fade are values a section takes, so none is refused.
+        // The song's own players, drums, entry and fade are values a section takes, so none is refused.
+        let _ = own.set(&WHO_PLAYS, Some(section.plays.clone()));
         let _ = own.set(&DRUMS, section.drums);
         let _ = own.set(&ENTERS, section.enters);
         let _ = own.set(&FADE, Some(section.fade));

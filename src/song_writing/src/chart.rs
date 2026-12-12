@@ -599,7 +599,7 @@ fn sections_of(
             solo,
             chords,
             energy: 0,
-            plays: own.plays.clone(),
+            plays: own.get(&section::WHO_PLAYS),
             drums: own.own(&section::DRUMS),
             enters: own.own(&section::ENTERS),
             fade: own.get(&section::FADE),

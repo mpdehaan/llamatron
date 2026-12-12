@@ -5,10 +5,10 @@
 //! Musician names, whether it plays there and how much.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SECTION_KINDS;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
-    self, own_played_in_section, own_plays_in_section, BY_SECTION, SECTION_FORMS,
+    self, sections, MusicianSection, BY_SECTION, PLAYED, PLAYS, SECTION_FORMS,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
@@ -18,9 +18,6 @@ use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
 use crate::widgets::panels::table::{widths, TableColumn};
-
-/// Whether a Musician plays in a kind of section the section leaves out, which is left out of the file.
-const PLAYS_LEFT_OUT: bool = true;
 
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
@@ -38,30 +35,29 @@ struct SectionSettings {
 }
 
 impl SectionSettings {
-    fn write_plays(&self, app: &mut App, plays: bool) {
-        let written = (plays != PLAYS_LEFT_OUT).then_some(plays);
+    /// Changes the Musician's section of the row's kind.
+    fn write(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut MusicianSection) -> Result<(), Refusal>,
+    ) {
         let kind = self.kind;
-        self.generator_ref
-            .change(app, |settings| musician::set_plays_in_section(settings, kind, written));
-    }
-
-    fn write_played(&self, app: &mut App, played: &str) {
-        let written = (played != generators::WHOLE).then(|| played.to_string());
-        let kind = self.kind;
-        self.generator_ref
-            .change(app, |settings| musician::set_played_in_section(settings, kind, written));
+        self.generator_ref.change(app, |settings| {
+            let mut section = musician::section(settings, kind);
+            change(&mut section)?;
+            musician::set_section(settings, kind, &section)
+        });
     }
 }
 
 /// The kinds of section a row shows: each the song's scenes are, or the Musician names, in the kinds' order.
 fn kinds(app: &App, settings: &GeneratorSettings) -> Vec<&'static str> {
     let used = used_kinds(app);
+    let named: Vec<String> = sections(settings).items.into_iter().map(|item| item.name).collect();
     let mut kinds = Vec::new();
     for kind in SECTION_KINDS {
         let is_used = used.iter().any(|each| each == kind);
-        let plays = own_plays_in_section(settings, kind);
-        let played = own_played_in_section(settings, kind);
-        if is_used || plays.is_some() || played.is_some() {
+        if is_used || named.iter().any(|each| each == kind) {
             kinds.push(*kind);
         }
     }
@@ -79,28 +75,26 @@ fn column_widths() -> Vec<usize> {
     ])
 }
 
-fn cells(settings: &GeneratorSettings, section: SectionSettings) -> Vec<Field> {
-    let kind = section.kind;
-    let on = own_plays_in_section(settings, kind).unwrap_or(PLAYS_LEFT_OUT);
-    let switched = section.clone();
+fn cells(settings: &GeneratorSettings, row: SectionSettings) -> Vec<Field> {
+    let section = musician::section(settings, row.kind);
+    let on = section.get(&PLAYS);
+    let switched = row.clone();
     let toggle = Field::toggle(musician::MSG_PLAYS_LABEL, on)
-        .on_press(move |app| switched.write_plays(app, !on));
+        .on_press(move |app| switched.write(app, |section| section.set(&PLAYS, Some(!on))));
     if !on {
         let sits_out = Field::fixed(musician::MSG_PLAYED_LABEL, marks::MSG_SITS_OUT_SHOWN);
         return vec![toggle, sits_out];
     }
-    let played = own_played_in_section(settings, kind);
-    let current = played.unwrap_or(generators::WHOLE.to_string());
     let how_much = Field::choice(ChoiceField {
         label: musician::MSG_PLAYED_LABEL,
         choices: SECTION_FORMS.iter().map(|form| form.to_string()).collect(),
-        current: &current,
+        current: section.get(&PLAYED),
         ..ChoiceField::default()
     });
     let how_much = how_much.on_change(move |app, edit| {
-        if let Edit::Choice(chosen) = edit {
-            section.write_played(app, chosen);
-        }
+        let Edit::Choice(chosen) = edit else { return };
+        let form = SECTION_FORMS.iter().find(|form| *form == chosen);
+        row.write(app, |section| section.set(&PLAYED, form.copied()));
     });
     vec![toggle, how_much]
 }
