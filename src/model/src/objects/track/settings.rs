@@ -155,7 +155,9 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ACCENT.id(),
             VELOCITY.id(),
         ];
-        ObjectLayout::filed(vec![
+        let lanes: Vec<_> = (0..CC_LANES).map(cc_lane).collect();
+        let lane_ids = lanes.iter().map(ObjectSetting::id).collect();
+        let mut entries = vec![
             ObjectSetting::of(&TRACK_TYPE),
             ObjectSetting::of(&MUTE),
             ObjectSetting::of(&SOLO),
@@ -168,7 +170,9 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 track.set_octave(&HIGHEST_OCTAVE, octave)
             })
             .ranged(highest_octaves),
-            ObjectSetting::of(&CC),
+        ];
+        entries.extend(lanes);
+        entries.extend([
             ObjectSetting::of(&GROOVE),
             ObjectSetting::of(&DEFAULT_VELOCITY)
                 .from_above(InheritedFrom::Instrument, instrument_velocity),
@@ -176,15 +180,30 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
             ObjectSetting::of(&VELOCITY),
             ObjectSetting::of(&CHAINS),
             ObjectSetting::of(&BUILT_IN),
-        ])
-        .tab(
-            labels::MSG_TRACK_SETTINGS_TAB,
-            vec![
-                (Some(labels::MSG_ROUTING_HEADING), routing),
-                (Some(labels::MSG_NOTES_HEADING), notes),
-            ],
-        )
+        ]);
+        ObjectLayout::filed(entries)
+            .tab(
+                labels::MSG_TRACK_SETTINGS_TAB,
+                vec![
+                    (Some(labels::MSG_ROUTING_HEADING), routing),
+                    (Some(labels::MSG_NOTES_HEADING), notes),
+                ],
+            )
+            .tab(labels::MSG_CC_LANES_TAB, vec![(None, lane_ids)])
     }
+}
+
+/// One of the track's CC lanes, counted from 0: the CC number it sends, or none.
+fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
+    ObjectSetting::place(&CC, lane)
+        .labeled(labels::MSG_CC_LABEL)
+        .numbered(lane + 1)
+        .left_out_shown_as(no_cc_number)
+}
+
+/// What a CC lane that sends no number shows.
+fn no_cc_number(_track: &Track, _around: &TrackContext<'_>) -> Option<String> {
+    Some(marks::MSG_NONE_SHOWN.to_string())
 }
 
 /// What a setting that means nothing on a drum track shows there in place of its value.

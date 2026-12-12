@@ -161,14 +161,19 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         self.writer.spec
     }
 
-    /// The setting's label, as its row gives it.
-    fn label(&self) -> &'static str {
-        self.facts.as_ref().map_or("", |facts| facts.label)
+    /// The setting's label, as its row gives it, filled with its item's number where the row is one item's of several,
+    /// such as a track's CC 2.
+    fn label(&self) -> String {
+        let Some(facts) = self.facts.as_ref() else { return String::new() };
+        match facts.number {
+            Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
+            None => facts.label.to_string(),
+        }
     }
 
     /// The title of the setting's picker or prompt: its spec's, else its label.
-    fn title(&self) -> &'static str {
-        self.writer.spec.title.unwrap_or_else(|| self.label())
+    fn title(&self) -> String {
+        self.writer.spec.title.map_or_else(|| self.label(), str::to_string)
     }
 
     /// The name a value of the setting shows by: its row's choice's, else as it is stored.
@@ -269,9 +274,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut field = match above {
             Some((source, _)) => {
                 let shown = InheritedLabel { value: toggle_mark(on), above: source }.shown();
-                field::Field::toggle_from(self.label(), on, &shown)
+                field::Field::toggle_from(&self.label(), on, &shown)
             }
-            None => field::Field::toggle(self.label(), on),
+            None => field::Field::toggle(&self.label(), on),
         };
         let toggled = self.writer.unless_default(Data::Bool(!on));
         field.handlers.press = Some(self.writer.on_event(toggled));
@@ -303,7 +308,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let held_number = held.as_ref().and_then(whole_part);
         let start = left_out.as_ref().and_then(whole_part).or(lowest);
         let mut field = field::Field::number(NumberField {
-            label: self.label(),
+            label: &self.label(),
             number: held_number.map(numbered),
             lowest: lowest.map(numbered),
             highest: highest.map(numbered),
@@ -361,7 +366,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             layout,
         };
         let mut field = field::Field::number(NumberField {
-            label: self.label(),
+            label: &self.label(),
             number: Some(number),
             lowest: Some(lowest),
             highest: Some(highest),
@@ -380,7 +385,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn prompted_field(&self, facts: &ResolvedRow) -> field::Field {
         let typed = facts.played.choice_text().unwrap_or_default();
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
-        let mut field = field::Field::opener(self.label(), shown).with_clear(Clearing::Clear);
+        let mut field = field::Field::opener(&self.label(), shown).with_clear(Clearing::Clear);
         let title = facts.prompt.clone().unwrap_or_default();
         Self::attach_question(&mut field, Question::Text { title, value: typed });
         field.handlers.change = Some(self.writer.on_change());
@@ -452,7 +457,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         let (names, choices) = entries.into_iter().unzip();
         let mut field = field::Field::choice(ChoiceField {
-            label: self.label(),
+            label: &self.label(),
             choices,
             names: Some(names),
             current: &current,
@@ -480,7 +485,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn text_field(&self) -> field::Field {
         let current = self.current_text().unwrap_or_default();
-        let mut field = field::Field::text(self.label(), &current, "");
+        let mut field = field::Field::text(&self.label(), &current, "");
         field.handlers.change = Some(self.writer.on_change());
         if self.facts.as_ref().is_some_and(|facts| !facts.can_clear) {
             field.clear = None;
@@ -500,7 +505,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             None => self.unset_text(),
         };
         let question = self.choices_question(choices, reset);
-        let mut field = field::Field::stepped_picker(self.label(), &shown);
+        let mut field = field::Field::stepped_picker(&self.label(), &shown);
         if let Some(mut steps) = ChoiceStepper::from_question(question.clone()) {
             steps.ends = spec.at_ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
@@ -524,14 +529,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut values = vec![FROM_ABOVE.to_string()];
         values.extend(choices.iter().cloned());
         let current = self.current_text().unwrap_or_default();
-        Question::choice_starting_at(self.title(), options, values, &current)
+        Question::choice_starting_at(&self.title(), options, values, &current)
     }
 
     fn named_field(&self, names: &[String]) -> field::Field {
         let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
-        let mut field = field::Field::picker(self.label(), &shown);
+        let mut field = field::Field::picker(&self.label(), &shown);
         let names = sorted_names(names);
         match spec.no_choices_explanation {
             Some(explanation) if names.is_empty() => {
@@ -541,9 +546,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                 let title = self.title();
                 let question = match spec.reset {
                     Some(reset) => {
-                        name_or_above_question(title, reset.option, names, own.as_deref())
+                        name_or_above_question(&title, reset.option, names, own.as_deref())
                     }
-                    None => name_question(title, names, own.as_deref()),
+                    None => name_question(&title, names, own.as_deref()),
                 };
                 Self::attach_question(&mut field, question);
             }
@@ -661,7 +666,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
         let facts = self.facts.as_ref();
         if let Some(text) = facts.and_then(|facts| facts.locked) {
-            return field::Field::fixed(self.label(), text);
+            return field::Field::fixed(&self.label(), text);
         }
         if let Some(facts) = facts.filter(|facts| facts.control == ControlKind::Prompted) {
             return self.prompted_field(facts);
@@ -690,7 +695,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if facts.is_some_and(|facts| facts.control == ControlKind::Typed) {
             return self.text_field();
         }
-        field::Field::fixed(self.label(), &self.unset_text())
+        field::Field::fixed(&self.label(), &self.unset_text())
     }
 }
 
@@ -725,7 +730,7 @@ fn name_setting_question<T: SettingsTarget>(
     let title = bound.title();
     let writer = bound.writer;
     let store = move |app: &mut App, new: &str| writer.write(app, Some(Data::text(new)));
-    let question = NameQuestion::renaming(title, &old, taken, store);
+    let question = NameQuestion::renaming(&title, &old, taken, store);
     match longest {
         Some(most) => question.at_most(most),
         None => question,

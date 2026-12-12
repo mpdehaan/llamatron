@@ -15,7 +15,7 @@ use crate::editing::column::Column;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::kind::ValueKind;
-use crate::editing::kinds::whole_list::WholeListKind;
+use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::row::{CellLine, Readout, SettingRow};
@@ -172,9 +172,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     }
 
     /// The entry of one place of a list setting, counted from 0, reading and storing that place alone, such as one of a
-    /// drum's knobs.
-    pub fn place(
-        setting: &'static SettingDeclaration<WholeListKind>,
+    /// drum's knobs or a track's CC lanes.
+    pub fn place<K: NumberList>(
+        setting: &'static SettingDeclaration<K>,
         place: usize,
     ) -> ObjectSetting<O, C> {
         ObjectSetting {
@@ -353,18 +353,17 @@ fn key_value<O: HasSettings, K: ValueKind>(
 
 /// One place of a list setting's value, read and stored through the object's store: storing it keeps the list's other
 /// places, and nothing puts the place back to its default.
-fn place_value<O: HasSettings>(
-    setting: &'static SettingDeclaration<WholeListKind>,
+fn place_value<O: HasSettings, K: NumberList>(
+    setting: &'static SettingDeclaration<K>,
     place: usize,
 ) -> ValueAccess<O> {
-    let own = move |object: &O| object.own(setting).and_then(|list| list.get(place).copied());
-    let played = move |object: &O| object.get(setting).get(place).copied().unwrap_or_default();
-    let store = move |object: &mut O, value: Option<i64>| {
-        let left_out = setting.default_value().get(place).copied();
+    let kind = setting.kind();
+    let own = move |object: &O| object.own(setting).map(|list| kind.number_at(&list, place));
+    let played = move |object: &O| kind.number_at(&object.get(setting), place);
+    let store = move |object: &mut O, value: Option<Option<i64>>| {
         let mut list = object.get(setting);
-        if let Some(item) = list.get_mut(place) {
-            *item = value.or(left_out).unwrap_or_default();
-        }
+        let left_out = || kind.number_at(&setting.default_value(), place);
+        kind.put_number(&mut list, place, value.flatten().or_else(left_out));
         object.set(setting, Some(list))
     };
     ValueAccess::of(own, store, played)
@@ -547,6 +546,7 @@ mod tests {
     use crate::editing::facts::ResolvedRow;
     use crate::editing::kinds::flag::FlagKind;
     use crate::editing::kinds::whole::WholeKind;
+    use crate::editing::kinds::whole_list::{SlotListKind, WholeListKind};
 
     const LEVEL_START: i64 = 5;
     const LEVEL_HIGHEST: i64 = 10;
@@ -771,6 +771,23 @@ mod tests {
         assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
         assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
         assert_eq!(panel.get(&LEVELS), [LEVEL_START; COUNT]);
+    }
+
+    #[test]
+    fn a_place_of_a_slot_list_stores_that_slot_alone_and_clearing_it_leaves_it_blank() {
+        const COUNT: usize = 3;
+        static SLOTS: SettingDeclaration<SlotListKind> = SettingDeclaration::new(
+            LEVEL_NAME,
+            LEVEL_LABEL,
+            SlotListKind::counted((COUNT, COUNT), 0, LEVEL_HIGHEST),
+        );
+        let second = ObjectSetting::<LevelAndDepthPanel>::place(&SLOTS, 1).row();
+        let mut panel = panel_of(Vec::new());
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        assert_eq!(panel.get(&SLOTS), [None, Some(LEVEL_HIGHEST), None]);
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert_eq!(panel.get(&SLOTS), [None; COUNT]);
     }
 
     #[test]

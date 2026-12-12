@@ -4,20 +4,17 @@
 //! The page that edits a track.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_midi::{MAX_CC_NUMBER, MIN_CC_NUMBER};
-use llamatron_model::file::constants::file_format::{SetSectionWords, CC_ROWS};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track::{self, Track};
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::{messages, names};
 
 use crate::document::history::Renames;
-use crate::fields::field::{Clearing, Edit, Field, NumberField};
 use crate::fields::field_page::{FormKeyEntry, PageSides};
 use crate::fields::settings_target::{GeneratorOwner, TrackRef};
-use crate::fields::tab_box::{FieldTab, TabColumn};
+use crate::fields::tab_box::FieldTab;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
@@ -38,28 +35,6 @@ pub(crate) struct TrackEditor {
 impl TrackEditor {
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
         app.document.song().track(&self.name)
-    }
-
-    fn cc_tab(&self, track: &Track) -> FieldTab {
-        let lanes = track.get(&track::CC);
-        let fields = (0..CC_ROWS.len())
-            .map(|lane| {
-                let number = lanes.get(lane).copied().flatten();
-                let shown =
-                    number.map_or(marks::MSG_NONE_SHOWN.to_string(), |number| number.to_string());
-                let field = Field::number(NumberField {
-                    label: &named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]),
-                    number,
-                    lowest: Some(MIN_CC_NUMBER),
-                    highest: Some(MAX_CC_NUMBER),
-                    shown: Some(shown),
-                    ..NumberField::default()
-                })
-                .with_clear(Clearing::Clear);
-                with_cc_handlers(field, &self.name, lane)
-            })
-            .collect();
-        FieldTab::new(labels::MSG_CC_LANES_TAB, vec![TabColumn::new(None, fields)])
     }
 
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<FieldTab> {
@@ -160,7 +135,6 @@ impl SettingsPage for TrackEditor {
             return PageLayout::default();
         };
         let mut tabs: Vec<_> = Track::placed().into_iter().map(layout::TabLayout::placed).collect();
-        tabs.push(layout::TabLayout::Custom(self.cc_tab(track)));
         // The generators after a gap from the track's own settings.
         let generator_tabs = built_in_kinds(track.get(&TRACK_TYPE))
             .into_iter()
@@ -202,35 +176,6 @@ static OWN_KEYS: &[FormKeyEntry<TrackEditor>] = &[FormKeyEntry {
         open_side(app, &page.name, TrackSide::Instrument, SideCursor::InSide);
     },
 }];
-
-/// Sets or clears one of a track's CC lanes, the lanes left out where none sends a number.
-fn write_cc_lane(app: &mut App, track: &str, lane: usize, number: Option<i64>) {
-    let song_name = app.document.current_song_name().to_string();
-    app.document.change_set(|setlist| {
-        let held = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
-        if let Some(held) = held {
-            let mut lanes = held.get(&track::CC);
-            lanes[lane] = number;
-            // The lanes hold numbers the CC fields allow, so the track's check passes them.
-            let _ = held.set(&track::CC, lanes.iter().any(Option::is_some).then_some(lanes));
-        }
-    });
-}
-
-fn with_cc_handlers(field: Field, track: &str, lane: usize) -> Field {
-    let changed = track.to_string();
-    let cleared = track.to_string();
-    field
-        .on_change(move |app, change| change_cc_lane(app, &changed, lane, change))
-        .on_clear(move |app| write_cc_lane(app, &cleared, lane, None))
-}
-
-fn change_cc_lane(app: &mut App, track: &str, lane: usize, change: &Edit) {
-    if let Some(number) = change.read_number(app, WholeKind::between(MIN_CC_NUMBER, MAX_CC_NUMBER))
-    {
-        write_cc_lane(app, track, lane, Some(number));
-    }
-}
 
 #[cfg(test)]
 mod tests;

@@ -189,6 +189,39 @@ impl ValueKind for SlotListKind {
     }
 }
 
+/// A list kind each place of which holds a whole number, or nothing, and a page may show as a field of its own.
+pub trait NumberList: ValueKind {
+    /// The number at a place; None where the place is blank or past the list's end.
+    fn number_at(&self, list: &Self::Value, place: usize) -> Option<i64>;
+
+    /// The list with the number at a place, nothing leaving the place blank where the kind has blanks.
+    fn put_number(&self, list: &mut Self::Value, place: usize, number: Option<i64>);
+}
+
+impl NumberList for WholeListKind {
+    fn number_at(&self, list: &Vec<i64>, place: usize) -> Option<i64> {
+        list.get(place).copied()
+    }
+
+    fn put_number(&self, list: &mut Vec<i64>, place: usize, number: Option<i64>) {
+        if let Some(held) = list.get_mut(place) {
+            *held = number.unwrap_or_default();
+        }
+    }
+}
+
+impl NumberList for SlotListKind {
+    fn number_at(&self, list: &Vec<Option<i64>>, place: usize) -> Option<i64> {
+        list.get(place).copied().flatten()
+    }
+
+    fn put_number(&self, list: &mut Vec<Option<i64>>, place: usize, number: Option<i64>) {
+        if let Some(held) = list.get_mut(place) {
+            *held = number;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

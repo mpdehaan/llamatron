@@ -186,6 +186,10 @@ impl<T: AsPlain> AsPlain for Option<T> {
             _ => T::from_plain(plain).map(Some),
         }
     }
+
+    fn typed(text: &str) -> Result<Option<T>, Refusal> {
+        T::typed(text).map(Some)
+    }
 }
 
 #[cfg(test)]

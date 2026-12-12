@@ -14,7 +14,8 @@ use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::objects::track;
+use llamatron_model::schema::tables::limits::{CC_LANES, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
@@ -172,6 +173,30 @@ fn a_melodic_track_past_the_last_fluidsynth_channel_steps_over_fluidsynth() {
     assert!(!engine(&tracker).starts_with(fluidsynth));
     press(&mut tracker, &FieldKeys::ENTER);
     assert!(Screen::of(&tracker).shows(fluidsynth), "dim in the picker");
+}
+
+#[test]
+fn a_cc_lane_typed_sends_that_number_and_bksp_leaves_it_sending_none() {
+    let mut tracker = on_a_track_with_an_instrument(LEAD);
+    tracker.press(keys::PAGEDOWN);
+    let lane = 1;
+    let second = named(labels::MSG_CC_LABEL, &[(fill::NUMBER, (lane + 1).into())]);
+    go_to(&mut tracker, &[&second]);
+    let number: i64 = 7;
+    tracker.press(keys::ENTER);
+    tracker.press(&number.to_string());
+    tracker.press(keys::ENTER);
+    let lanes = |tracker: &Tracker| {
+        tracker.app.document.song().track(LEAD).map(|held| held.get(&track::CC))
+    };
+    let mut sent = vec![None; CC_LANES];
+    sent[lane] = Some(number);
+    assert_eq!(lanes(&tracker), Some(sent));
+    tracker.press(keys::BACKSPACE);
+    assert_eq!(lanes(&tracker), Some(vec![None; CC_LANES]));
+    let screen = Screen::of(&tracker);
+    let row = screen.row_with(&second).expect("the lane's row");
+    assert!(row.contains(marks::MSG_NONE_SHOWN), "{row}");
 }
 
 #[test]
