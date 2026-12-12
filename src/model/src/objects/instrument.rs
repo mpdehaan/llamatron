@@ -7,14 +7,16 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
-use llamatron_synthesis::constants::file_format::{KitVoiceWords, MECHADRUM_SOUNDS};
+use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::oscillators;
+use llamatron_synthesis::synth::oscillators::kit::{self, KitVoiceSettings};
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::{InstrumentWords, SetSectionWords};
@@ -239,7 +241,7 @@ impl Instrument {
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut notes = Vec::new();
         for (sound, voice) in MECHADRUM_SOUNDS.iter().zip(listed) {
-            if let Some(note) = voice.get(KitVoiceWords::NOTE).and_then(Data::as_i64) {
+            if let Some(note) = KitVoiceSettings::from_data(voice).own(&kit::NOTE) {
                 notes.push((*sound, note));
             }
         }

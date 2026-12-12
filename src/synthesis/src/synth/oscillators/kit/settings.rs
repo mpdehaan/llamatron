@@ -50,7 +50,7 @@ impl HasLayout for KitVoiceSettings {
         entries.extend([
             ObjectSetting::of(&LEVEL),
             ObjectSetting::of(&PAN),
-            ObjectSetting::of(&NOTE),
+            ObjectSetting::of(&NOTE).not_cleared(),
         ]);
         let columns = vec![(None, sound), (Some(MSG_KIT_MIX_HEADING), mix.to_vec())];
         ObjectLayout::filed(entries).tab(synths::MSG_OSCILLATORS_TAB, columns)
@@ -114,12 +114,10 @@ impl Kit {
         }
     }
 
-    /// The kit with the voice of a number, from 1, replaced; the voice's note stays written at any value, since a voice
-    /// that leaves it out answers its own sound's number.
+    /// The kit with the voice of a number, from 1, replaced.
     pub fn with_voice(&mut self, number: usize, voice: &KitVoiceSettings) {
         if let Some(place) = number.checked_sub(1).and_then(|slot| self.voices.get_mut(slot)) {
             *place = voice.to_data();
-            place.set(NOTE.name(), Data::whole(voice.get(&NOTE)));
         }
     }
 
@@ -140,13 +138,15 @@ impl Kit {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_midi::drums::GmDrum;
+
     use super::*;
     use crate::constants::file_format::KitVoiceWords;
 
     #[test]
-    fn a_kit_voice_keeps_its_note_written_at_the_note_it_plays_when_left_out() {
+    fn a_kit_voice_keeps_its_note_written_even_at_the_note_it_shows_while_left_out() {
         let snare = 3;
-        let kick_note = NOTE.default_value();
+        let kick_note = GmDrum::KICK;
         let mut kit = Kit::of(&Data::Null);
         let mut voice = kit.voice(snare).expect("the snare");
         assert!(voice.set(&NOTE, Some(kick_note)).is_ok());

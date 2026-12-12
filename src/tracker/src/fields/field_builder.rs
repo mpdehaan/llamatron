@@ -252,12 +252,17 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             self.facts.as_ref().is_some_and(|facts| facts.left_out_text.is_some());
         let returns =
             has_default || offers_left_out || has_left_out_text || self.above_value().is_some();
-        let can_clear = self.facts.as_ref().is_none_or(|facts| facts.can_clear);
+        let can_clear = self.can_clear();
         if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear {
             return;
         }
         field.clear = Some(Clearing::Reset);
         field.handlers.clear = Some(self.writer.on_event(None));
+    }
+
+    /// Whether its row takes `Bksp` at all: not one whose every value is a choice of its own.
+    fn can_clear(&self) -> bool {
+        self.facts.as_ref().is_none_or(|facts| facts.can_clear)
     }
 
     fn attach_question(field: &mut field::Field, question: Question) {
@@ -319,7 +324,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        if self.spec().reset.is_none() {
+        if self.spec().reset.is_none() && self.can_clear() {
             // A number that plays something when left out returns to it; one that plays nothing is cleared.
             field.clear = Some(if left_out.is_some() { Clearing::Reset } else { Clearing::Clear });
             field.handlers.clear = Some(self.writer.on_event(None));

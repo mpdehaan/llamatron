@@ -49,18 +49,19 @@ fn sides(level: f64, pan: f64) -> StereoGains {
 }
 
 impl KitVoice {
-    fn compiled(spec: &Data) -> KitVoice {
+    /// The voice a spec describes; none for one that answers no note.
+    fn compiled(spec: &Data) -> Option<KitVoice> {
         let voice = KitVoiceSettings::from_data(spec);
-        let note = voice.get(&NOTE);
+        let note = voice.own(&NOTE)?;
         let level = voice.get(&LEVEL) as f64 / PERCENT;
         // A voice's hits seed their noise from the knobs it writes, so that one leaving them out is heard apart.
         let knobs = voice.own(&KNOBS).unwrap_or_default();
-        KitVoice {
+        Some(KitVoice {
             // A kit's voice plays at its own pitch, on its own note.
             drum: Drum::compiled(&voice, knobs, note as f64),
             note,
             sides: sides(level, voice.get(&PAN) as f64),
-        }
+        })
     }
 }
 
@@ -69,7 +70,7 @@ impl Drums {
     pub(super) fn kit(oscillators: &Data) -> Drums {
         let voices = Kit::of(oscillators).voices_data();
         let voices = voices.as_list().unwrap_or_default();
-        Drums::Kit(voices.iter().map(KitVoice::compiled).collect())
+        Drums::Kit(voices.iter().filter_map(KitVoice::compiled).collect())
     }
 
     /// The voice of a kit that a note plays.

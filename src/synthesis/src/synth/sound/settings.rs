@@ -98,7 +98,7 @@ fn connection(setting: &'static SettingDeclaration<FlagKind>) -> ValueAccess<Syn
     ValueAccess::of(
         move |sound: &SynthSound| sound.own(setting).map(|off| !off),
         move |sound: &mut SynthSound, on: Option<bool>| sound.set(setting, on.map(|on| !on)),
-        move |sound: &SynthSound| !sound.connection_off(setting.name()),
+        move |sound: &SynthSound| !sound.connection_off(setting),
     )
 }
 

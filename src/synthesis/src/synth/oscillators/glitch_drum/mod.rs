@@ -23,6 +23,7 @@ use super::{
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::sound::settings::DISCONNECT_AMP;
 use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
@@ -153,7 +154,7 @@ pub(crate) static GLITCH_DRUM: Part = Part {
             ),
         ],
     },
-    unhooks: &[spec::DISCONNECT_AMP],
+    unhooks: &[DISCONNECT_AMP.id()],
 };
 
 pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {

@@ -154,3 +154,34 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
         assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
     }
 }
+
+/// A sound of each type of oscillators plays the Voices the type's entry gives, else its family's part config's.
+#[test]
+fn a_sound_of_each_type_of_oscillators_plays_the_voices_its_entry_gives() {
+    for entry in oscillators::REGISTRY {
+        let given = in_part_config(oscillators::first_taken(entry.range), spec::VOICES).as_i64();
+        let voices = entry.voices.or(given).unwrap_or_else(|| VOICES.default_value());
+        assert_eq!(sound_of(entry.name).get(&VOICES), voices, "{}", entry.name);
+    }
+}
+
+/// A part whose type unhooks a connection switches it off, unless the sound switches it on by hand.
+#[test]
+fn a_part_that_unhooks_a_connection_switches_it_off_unless_set_by_hand() {
+    for part in VOICE_PARTS {
+        for (kind, _) in offered_in(&SynthSound::from_data(&Data::Null), part) {
+            let Some(described) = component(part, kind).and_then(|component| component.part())
+            else {
+                continue;
+            };
+            for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
+                let mut sound = SynthSound::from_data(&Data::Null);
+                sound.set_part(part, Data::map_of(vec![(spec::TYPE, Data::text(kind))]));
+                let unhooks = described.unhooks.contains(&connection.id());
+                assert_eq!(sound.connection_off(connection), unhooks, "{part} {kind}");
+                assert_eq!(sound.set(connection, Some(false)), Ok(()));
+                assert!(!sound.connection_off(connection), "{part} {kind} on by hand");
+            }
+        }
+    }
+}

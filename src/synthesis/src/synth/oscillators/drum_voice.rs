@@ -76,11 +76,21 @@ pub fn model_of(voice: &impl HasSettings) -> &'static str {
 pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
     let mut entries = vec![
         ObjectSetting::of(&MACHINE),
-        ObjectSetting::of(&KICK_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::KICK),
-        ObjectSetting::of(&SNARE_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::SNARE),
-        ObjectSetting::of(&CLAP_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::CLAP),
-        ObjectSetting::of(&RIM_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::RIM),
-        ObjectSetting::of(&TOM_MODEL).when(|voice: &O| voice.get(&MACHINE) == spec::TOM),
+        ObjectSetting::of(&KICK_MODEL)
+            .not_cleared()
+            .when(|voice: &O| voice.get(&MACHINE) == spec::KICK),
+        ObjectSetting::of(&SNARE_MODEL)
+            .not_cleared()
+            .when(|voice: &O| voice.get(&MACHINE) == spec::SNARE),
+        ObjectSetting::of(&CLAP_MODEL)
+            .not_cleared()
+            .when(|voice: &O| voice.get(&MACHINE) == spec::CLAP),
+        ObjectSetting::of(&RIM_MODEL)
+            .not_cleared()
+            .when(|voice: &O| voice.get(&MACHINE) == spec::RIM),
+        ObjectSetting::of(&TOM_MODEL)
+            .not_cleared()
+            .when(|voice: &O| voice.get(&MACHINE) == spec::TOM),
         ObjectSetting::of(&CHOKE),
         ObjectSetting::of(&OVERLAP),
     ];

@@ -9,8 +9,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{Growth, Strides};
+use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_strings::synths;
-use llamatron_strings::utils::pairs::lookup;
 
 pub(crate) use crate::synth::matrix::offered::MatrixOffers;
 
@@ -48,23 +48,6 @@ impl PartConfig {
             PartConfig::Map(pairs) => Data::Map(
                 pairs.iter().map(|(name, item)| (Data::text(name), item.to_data())).collect(),
             ),
-        }
-    }
-
-    /// The value a mapping holds under a name, where it is a mapping that holds one.
-    /// The whole number it holds, where it is one.
-    #[cfg(test)]
-    pub(crate) fn whole(self) -> Option<i64> {
-        match self {
-            PartConfig::Whole(whole) => Some(whole),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn get(self, name: &str) -> Option<PartConfig> {
-        match self {
-            PartConfig::Map(pairs) => lookup(pairs, &name).copied(),
-            _ => None,
         }
     }
 }
@@ -140,5 +123,5 @@ pub struct Part {
     pub(crate) offers: MatrixOffers,
     /// The voice's connections the type switches off while it stands in its place, each a sound's setting that
     /// unhooks one, such as Env 2's to the filter: what a low-pass gate in its place makes another part's job.
-    pub(crate) unhooks: &'static [&'static str],
+    pub(crate) unhooks: &'static [SettingId],
 }

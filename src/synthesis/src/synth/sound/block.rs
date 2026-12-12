@@ -52,15 +52,12 @@ impl EffectBlock {
     /// The block with its effect's settings replaced by those of an effect's data: its own Effect and Bypass first, as
     /// it holds them, then every setting of the data but its type.
     pub fn with_effect_settings(&self, effect: &Data) -> EffectBlock {
-        let held = |name: &'static str| Some((name, self.settings.held(name)?.clone()));
-        let mut pairs: Vec<(&str, Data)> =
-            [EFFECT.name(), BYPASS.name()].into_iter().filter_map(held).collect();
-        let named = effect.as_map().unwrap_or_default().iter().filter_map(|(name, value)| {
-            let name = name.as_str()?;
-            (name != spec::TYPE).then(|| (name, value.clone()))
-        });
-        pairs.extend(named);
-        EffectBlock::of_item(&Data::map_of(pairs))
+        let mut block = EffectBlock::of_item(&Data::Null);
+        // The block's own Effect and Bypass are values they took.
+        let _ = block.set(&EFFECT, self.own(&EFFECT));
+        let _ = block.set(&BYPASS, self.own(&BYPASS));
+        let effects = Settings::read(effect, EffectBlock::words().iter().copied());
+        EffectBlock { settings: block.settings.followed_by(effects) }
     }
 }
 

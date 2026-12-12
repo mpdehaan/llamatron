@@ -6,9 +6,8 @@
 //! setting, and no code outside the settings library reaches a setting by its word in the file, through the store's
 //! value under a word, a change of a value in place, or a declaration's word.
 //!
-//! Run with no arguments, it reads every Rust file of `src/` but the tests, and reports each file it lists as still
-//! reaching settings by word that no longer does; with files named, each of them. It prints each place it finds, and
-//! fails where it prints any.
+//! Run with no arguments, it reads every Rust file of `src/` but the tests; with files named, each of them. It prints
+//! each place it finds, and fails where it prints any.
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;
@@ -42,19 +41,6 @@ const NAMED_ACCESSOR: &str =
     "a getter or setter of its own only reads or stores one setting: reach it through its declaration";
 const BY_WORD: &str =
     "a setting is reached by its word in the file: reach it through its declaration";
-const NO_LONGER_FOUND: &str =
-    "is listed as still doing so but no longer does: take it off the list";
-/// The files that still reach a setting other than through its declaration, each with what it does: a sound's parts
-/// read and written by their words through the part registry, which reaches no part's declarations. Each waits for the
-/// user's yes to stay or to move onto its object's declarations.
-const UNMOVED: [(&str, &str); 3] = [
-    (
-        "src/synthesis/src/synth/oscillators/kit/settings.rs",
-        BY_WORD,
-    ),
-    ("src/synthesis/src/synth/sound/block.rs", BY_WORD),
-    ("src/synthesis/src/synth/sound/mod.rs", BY_WORD),
-];
 
 /// The places a file reaches a setting other than through its declaration, by line.
 struct SettingReach<'a> {
@@ -217,8 +203,8 @@ fn types_with_settings(tree: &syn::File) -> Vec<String> {
     names
 }
 
-/// Report every place a setting is reached other than through its declaration, and every file listed as still doing so
-/// that no longer does; fail where there is one or a file cannot be read.
+/// Report every place a setting is reached other than through its declaration; fail where there is one or a file cannot
+/// be read.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let files = program_files(arguments);
     let (trees, reading) = read_trees(&files);
@@ -226,19 +212,10 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
         .iter()
         .flat_map(|(_, tree)| types_with_settings(tree))
         .collect();
-    let mut unmoved = BTreeSet::new();
     for (path, tree) in &trees {
         for (line, why) in places_of(path, tree, &with_settings) {
-            if UNMOVED.contains(&(path, why)) {
-                unmoved.insert((*path, why));
-            } else {
-                report.push(format!("{path}:{line}: {why}"));
-            }
+            report.push(format!("{path}:{line}: {why}"));
         }
-    }
-    let no_longer = UNMOVED.iter().filter(|listed| !unmoved.contains(*listed));
-    for (path, why) in no_longer.filter(|_| arguments.is_empty()) {
-        report.push(format!("{path}: {why}: {NO_LONGER_FOUND}"));
     }
     exit_code(report, reading)
 }

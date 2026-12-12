@@ -106,7 +106,7 @@ mod tests {
     fn a_triangle_leaves_env_1_connected_to_the_amp() {
         let triangle = part_of(spec::POWER_CART, &[(spec::CHIP_VOICE, Data::text(spec::TRIANGLE))]);
         let sound = SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, triangle)]));
-        assert!(!sound.connection_off(spec::DISCONNECT_AMP));
+        assert!(!sound.connection_off(&crate::synth::sound::settings::DISCONNECT_AMP));
         assert_eq!(sound.played().get(spec::DISCONNECT_AMP), Some(&Data::Bool(false)));
     }
 }

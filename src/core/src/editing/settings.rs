@@ -93,6 +93,14 @@ impl Settings {
         Ok(())
     }
 
+    /// The store with another's values it does not hold standing after its own, in the other's order.
+    pub fn followed_by(mut self, other: Settings) -> Settings {
+        let more: Vec<_> =
+            other.values.into_iter().filter(|(name, _)| self.held(name).is_none()).collect();
+        self.values.extend(more);
+        self
+    }
+
     /// Every value held, as the data writes it, in the order the values were read and set.
     pub fn to_data(&self) -> Data {
         Data::map_of(self.values.iter().map(|(name, data)| (*name, data.clone())).collect())

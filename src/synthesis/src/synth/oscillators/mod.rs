@@ -378,11 +378,6 @@ pub(crate) fn part_config(name: &str) -> Option<&'static PartConfig> {
     registry::entry(REGISTRY, name).and_then(|entry| entry.part_config)
 }
 
-/// The Voices the type of a name starts on, where that is its own and not its part config's.
-pub(crate) fn voices(name: &str) -> Option<i64> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.voices)
-}
-
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
     offers_glide(word(spec, spec::TYPE, spec::BASIC))

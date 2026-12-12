@@ -43,8 +43,9 @@ pub static LEVEL: SettingDeclaration<WholeKind> =
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)));
 pub static PAN: SettingDeclaration<WholeKind> =
     declared::bounded(KitVoiceWords::PAN, text::MSG_PAN, (-MOST_PAN, MOST_PAN), text::MSG_PAN_UNIT);
-/// The note that plays a voice, shown with its name.
-pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
+/// The note that plays a voice, shown with its name; written whenever it is set, since each voice answers a note of its
+/// own and none is everyone's default: a voice that leaves it out answers no note. It shows the kick's while left out.
+pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::optional(
     KitVoiceWords::NOTE,
     text::MSG_NOTE,
     WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER),
@@ -53,7 +54,7 @@ pub static NOTE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
         .measured(fill::NAME, ReadoutKind::NoteName),
 )
-.defaulting_to(GmDrum::KICK);
+.resting(GmDrum::KICK);
 
 const fn machine(name: &'static str) -> (&'static str, PartConfig) {
     (spec::MACHINE, PartConfig::Text(name))
@@ -215,7 +216,7 @@ mod tests {
     fn each_voice_starts_on_the_note_of_its_sound() {
         let mut notes = Vec::new();
         for voice in STARTING_VOICES {
-            let note = voice.get(KitVoiceWords::NOTE).and_then(PartConfig::whole);
+            let note = voice.to_data().get(KitVoiceWords::NOTE).and_then(Data::as_i64);
             notes.extend(note);
         }
         assert_eq!(notes, MECHADRUM_SOUNDS);

@@ -24,7 +24,7 @@ impl SynthSound {
     pub fn played(&self) -> Data {
         let mut played = self.to_data();
         for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
-            played.set(connection.name(), Data::Bool(self.connection_off(connection.name())));
+            played.set(connection.name(), Data::Bool(self.connection_off(connection)));
         }
         for part in [spec::OSCILLATORS, SoundWords::FILTER, spec::AMP] {
             played.set(part, self.played_part(part));
