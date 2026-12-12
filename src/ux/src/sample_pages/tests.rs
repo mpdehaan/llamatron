@@ -534,6 +534,20 @@ fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_col
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
+#[test]
+fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_characters() {
+    let tracks =
+        PageFile::all().iter().filter(|file| matches!(file.address, PageAddress::Track { .. }));
+    let drawn: Vec<String> = tracks
+        .flat_map(|file| file.tabs.iter().map(move |tab| (file, tab)))
+        .filter(|(_, tab)| tab.grid.is_some() || tab.groups.is_empty())
+        .map(|(file, tab)| {
+            format!("{:?}: {:?}", file.address, tab.tabs.iter().find(|label| label.is_chosen))
+        })
+        .collect();
+    assert!(drawn.is_empty(), "{drawn:#?}");
+}
+
 /// What goes wrong with the pickers of a tab's choice fields: each opens on a click and on ENTER, titled by the
 /// field's label and listing the choices the tracker's own picker lists, its cursor and its mark on the field's
 /// current choice; Down moves its cursor; ESC closes it; ENTER closes it and says choosing is not built yet.

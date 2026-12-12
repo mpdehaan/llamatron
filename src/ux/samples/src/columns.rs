@@ -5,7 +5,8 @@
 //! effect's, a modulator's) read as blank; columns starting where every line of the group has a column's gap before
 //! and no value stands, each column a heading over rows of a label, its value's gap and the value as the
 //! tracker draws it, some rows above the heading where the tracker draws them there (an effect's choice). A table (the modulation matrix's routes) is a group of its own, a column under each title, each cell a field
-//! labeled by its row. A box that is no columns of fields (a row with no value) is not read.
+//! labeled by its row. A column of rows with no value (a kit's voices) is a list, each row a field with no value; a
+//! box whose columns mix rows with values and rows without is not read.
 
 use llamatron_ux::description::details::{
     ColumnDescription, ColumnGroupDescription, ColumnMeasure, FieldControl, FieldDescription,
@@ -193,8 +194,9 @@ fn text_of(cells: &[char]) -> String {
 
 /// Where each column of a group starts: a cell some line draws, which every line has a column's gap before, and which
 /// is no value: not every line drawing it has only a label before it, from the column before (labels share a width
-/// across a tab's boxes, so a value may stand a column's gap past its label); and where each ends, where the next
-/// starts, the last at the line's end.
+/// across a tab's boxes, so a value may stand a column's gap past its label), or a line below the last that draws it
+/// has words before it (a kit's voices, listed longer than the column beside); and where each ends,
+/// where the next starts, the last at the line's end.
 fn column_spans(block: &[Vec<char>]) -> Vec<(usize, Option<usize>)> {
     let width = block.iter().map(Vec::len).max().unwrap_or_default();
     let is_blank = |line: &Vec<char>, at: usize| {
@@ -209,10 +211,15 @@ fn column_spans(block: &[Vec<char>]) -> Vec<(usize, Option<usize>)> {
     let mut starts: Vec<usize> = Vec::new();
     for at in gapped {
         let is_value = |from: usize| {
-            block.iter().filter(|line| !is_blank(line, at)).all(|line| {
-                let before = segment(line, from, at);
-                !before.trim().is_empty() && gap(&before).is_none()
-            })
+            let last = block.iter().rposition(|line| !is_blank(line, at)).unwrap_or_default();
+            let after = block.iter().skip(last + 1);
+            let has_words_after =
+                after.into_iter().any(|line| !segment(line, from, at).trim().is_empty());
+            !has_words_after
+                && block.iter().filter(|line| !is_blank(line, at)).all(|line| {
+                    let before = segment(line, from, at);
+                    !before.trim().is_empty() && gap(&before).is_none()
+                })
         };
         if starts.last().is_none_or(|from| !is_value(*from)) {
             starts.push(at);
@@ -224,7 +231,8 @@ fn column_spans(block: &[Vec<char>]) -> Vec<(usize, Option<usize>)> {
 
 /// A column of a group: its blank lines above, its fields, and its heading, the first line that names no field where
 /// more follow (under the fields above it, as an effect's settings' heading stands under the effect's choice); none
-/// where another row names no field.
+/// where some rows name no field and others do. A column whose rows all name no field is a list (a kit's voices), each
+/// row a field with no value.
 fn column(
     block: &[Vec<char>],
     span: (usize, Option<usize>),
@@ -237,9 +245,17 @@ fn column(
         .position(|row| gap(&row.text).is_none() && !row.is_cursor)
         .filter(|at| at + 1 < rows.len());
     let heading = heading_at.map(|at| rows[at].text.trim().to_string());
+    let below: Vec<&ColumnLine> = rows
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| Some(*at) != heading_at)
+        .map(|(_, row)| row)
+        .collect();
+    let is_list = heading_at.is_some() && below.iter().all(|row| gap(&row.text).is_none());
     let mut fields = Vec::new();
-    for (_, row) in rows.iter().enumerate().filter(|(at, _)| Some(*at) != heading_at) {
-        let (label, value) = gap(&row.text)?;
+    for row in below {
+        let (label, value) =
+            if is_list { (row.text.trim().to_string(), String::new()) } else { gap(&row.text)? };
         fields.push(FieldLine { label, value, is_cursor: row.is_cursor });
     }
     let (start, end) = span;
@@ -323,6 +339,9 @@ fn control_of(value: &str) -> (FieldControl, String, Option<String>) {
         Some(at) => (&value[..at], Some(value[at + 1..].to_string())),
         None => (value, None),
     };
+    if value.is_empty() {
+        return (FieldControl::Fixed, String::new(), source);
+    }
     if let Some(is_on) = toggle(value) {
         return (FieldControl::Toggle { is_on }, String::new(), source);
     }
