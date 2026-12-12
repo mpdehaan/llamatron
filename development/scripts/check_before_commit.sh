@@ -17,7 +17,7 @@ check_started=$(date +%s)
 sh development/scripts/check_repository.sh
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
-    # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
+    # The Rust's own checks: its layout, clippy with every warning an error, its tests, and the
     # commit check's own build, which the comparisons run (CLAUDE.md). The steps that take time run side by
     # side, each into a file of its own, which is shown whole where its step fails.
     echo 'check before commit: checking the Rust with cargo'

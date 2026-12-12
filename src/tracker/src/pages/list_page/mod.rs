@@ -48,9 +48,16 @@ pub trait ListPageContent: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
     fn rows(&self, app: &App) -> Vec<ListRow>;
 
-    /// Whether the list ends in a row that adds an item: where its rows are a section's items, as the set says.
+    /// Whether the list ends in a row that adds an item: for the set's items, as their section says, a list of several
+    /// sections adding to every one; always for places in a list the page holds; never for files.
     fn can_add(&self) -> bool {
-        self.named().is_none_or(|words| Setlist::offers(words.section, ListActionKind::Add))
+        match self.row_source() {
+            RowSource::SetItems => {
+                self.named().is_none_or(|words| Setlist::offers(words.section, ListActionKind::Add))
+            }
+            RowSource::Places => true,
+            RowSource::Files => false,
+        }
     }
 
     fn is_current(&self, _app: &App, _row: &str) -> bool {
@@ -61,10 +68,16 @@ pub trait ListPageContent: Identity + 'static {
     where
         Self: Sized;
 
-    /// The actions the list offers on a row: where its rows are a section's items, those the set offers on the item.
+    /// The actions the list offers on a row: on the set's item, those the set offers on it; on a place in a list the
+    /// page holds, the move; on a file, none.
     fn shared_keys(&self, app: &App, row: &str) -> Vec<ListActionKind> {
-        self.words_of(app, row)
-            .map_or(Vec::new(), |words| app.document.actions_on(words.section, row))
+        match self.row_source() {
+            RowSource::SetItems => self
+                .words_of(app, row)
+                .map_or(Vec::new(), |words| app.document.actions_on(words.section, row)),
+            RowSource::Places => vec![ListActionKind::Move],
+            RowSource::Files => Vec::new(),
+        }
     }
 
     /// Tells the key walk which rows to treat as different places.
@@ -99,8 +112,8 @@ pub trait ListPageContent: Identity + 'static {
         self.named()
     }
 
-    fn carries_rows(&self) -> bool {
-        false
+    fn row_source(&self) -> RowSource {
+        RowSource::SetItems
     }
     /// Returns whether the row moved.
     fn carry_row(&mut self, _app: &mut App, _place: usize, _step: StepWay) -> bool {
@@ -110,6 +123,17 @@ pub trait ListPageContent: Identity + 'static {
     fn name_column_width(&self) -> Option<usize> {
         Some(MAX_NAME_LENGTH as usize)
     }
+}
+
+/// What a list page's rows are, which says what the list can do to them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowSource {
+    /// Items of the set's sections, which the set says what may be done to.
+    SetItems,
+    /// Places in a list the page holds in order, as a chain's steps are: it adds at the end and carries a row by place.
+    Places,
+    /// Files of a folder, which the list only opens.
+    Files,
 }
 
 /// The section of a list's items, the prompt that renames one and the words for one, each text filling in its name.

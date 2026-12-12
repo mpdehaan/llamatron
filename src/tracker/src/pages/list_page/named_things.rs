@@ -8,7 +8,7 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::{Setlist, UsedItemDeletion};
 use llamatron_strings::{errors, messages};
 
-use super::{binding_of, ItemWords, ListPage, ListPageContent};
+use super::{binding_of, ItemWords, ListPage, ListPageContent, RowSource};
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::keybindings::ListPage as Keys;
@@ -142,7 +142,7 @@ impl<L: ListPageContent> ListPage<L> {
         let carried = (row_at(place as i64), row_at(place as i64 + step.offset()));
         let listing = &mut self.listing;
         let moved = self.move_mode.carry(app, |app| {
-            if listing.carries_rows() {
+            if listing.row_source() == RowSource::Places {
                 return listing.carry_row(app, place, step);
             }
             match carried {

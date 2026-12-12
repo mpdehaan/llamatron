@@ -74,6 +74,18 @@ impl ListActionRequest<'_> {
     }
 }
 
+/// Moves the item at a place of a list up or down it by an offset, as Move mode carries it; false where it would pass
+/// either end.
+pub fn move_in_list<T>(items: &mut Vec<T>, place: usize, offset: i64) -> bool {
+    let target = place as i64 + offset;
+    if place >= items.len() || !(0..items.len() as i64).contains(&target) {
+        return false;
+    }
+    let item = items.remove(place);
+    items.insert(target as usize, item);
+    true
+}
+
 /// The objects an object holds, under the heading a page shows over them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObjectList<O> {
@@ -119,5 +131,16 @@ mod tests {
         }
         assert!(listing.item(0).is_none());
         assert!(listing.item(PAST_THE_LAST).is_none());
+    }
+
+    #[test]
+    fn an_item_moves_by_its_offset_and_stops_at_either_end() {
+        let mut names = NAMES.to_vec();
+        assert!(move_in_list(&mut names, 0, 1));
+        assert_eq!(names, [SECOND, FIRST]);
+        assert!(!move_in_list(&mut names, 1, 1));
+        assert!(!move_in_list(&mut names, 0, -1));
+        assert!(!move_in_list(&mut names, PAST_THE_LAST, -1));
+        assert_eq!(names, [SECOND, FIRST]);
     }
 }

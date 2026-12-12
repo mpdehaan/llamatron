@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::listing::move_in_list;
 
 use crate::fields::controls::listed::NameRowControl;
 use crate::fields::declared_page::SettingsPage;
@@ -134,13 +135,10 @@ pub fn carry<P: SettingsPage>(page: &mut P, app: &mut App, press: &FormKeyPress<
     };
     let mut names = listed_names(app, &target, list.setting);
     let step = press.item.step_of(press.key);
-    let offset = step.offset() as isize;
-    let from = moving.index;
-    let new_index = from.checked_add_signed(offset);
-    let Some(to) = new_index.filter(|to| *to < names.len()) else {
+    if !move_in_list(&mut names, moving.index, step.offset()) {
         return;
-    };
-    names.swap(from, to);
+    }
+    let to = moving.index.saturating_add_signed(step.offset() as isize);
     moving.mode.carry(app, |app| {
         write_names(app, &target, list.setting, &names);
         true

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a chain, a list of generators that run in order.
 
-use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
@@ -22,7 +21,9 @@ use crate::page_core::page::{
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
-use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, ListPageContent, ListRow};
+use crate::pages::list_page::{
+    anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, RowSource,
+};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -62,13 +63,6 @@ pub fn step_texts(steps: &[(String, String)]) -> Vec<String> {
 }
 
 impl ChainEditor {
-    fn steps(&self, app: &App) -> Vec<(String, String)> {
-        match app.document.setlist().chain(&self.name) {
-            Some(chain) => chain.steps().to_vec(),
-            _ => Vec::new(),
-        }
-    }
-
     fn change_chain(&self, app: &mut App, change: impl FnOnce(&mut Chain)) {
         change_chain(app, &self.name, change);
     }
@@ -187,19 +181,15 @@ impl ListPageContent for ChainEditor {
             .collect()
     }
 
-    fn carries_rows(&self) -> bool {
-        true
+    fn row_source(&self) -> RowSource {
+        RowSource::Places
     }
 
     fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
-        let offset = step.offset();
-        if !(0..self.steps(app).len() as i64).contains(&(place as i64 + offset)) {
-            return false;
-        }
-        self.change_chain(app, |chain| {
-            chain.move_step(place, offset);
-        });
-        true
+        let name = &self.name;
+        app.document.change_set_where(|setlist| {
+            setlist.chain_mut(name).is_some_and(|chain| chain.move_step(place, step.offset()))
+        })
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -209,10 +199,6 @@ impl ListPageContent for ChainEditor {
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         self.add_step(app);
         None
-    }
-
-    fn shared_keys(&self, _app: &App, _row: &str) -> Vec<ListActionKind> {
-        vec![ListActionKind::Move]
     }
 }
 

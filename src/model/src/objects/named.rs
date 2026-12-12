@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
@@ -253,13 +254,7 @@ impl Chain {
 
     /// Move the step at a place up or down the chain, and say whether it moved: it stops at either end.
     pub fn move_step(&mut self, place: usize, offset: i64) -> bool {
-        let target = place as i64 + offset;
-        if place >= self.steps.len() || !(0..self.steps.len() as i64).contains(&target) {
-            return false;
-        }
-        let step = self.steps.remove(place);
-        self.steps.insert(target as usize, step);
-        true
+        move_in_list(&mut self.steps, place, offset)
     }
 
     pub fn to_data(&self) -> Data {

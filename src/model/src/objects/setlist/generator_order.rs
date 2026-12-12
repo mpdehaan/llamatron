@@ -7,10 +7,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::listing::move_in_list;
 
 use super::{generator_sections, Setlist, GENERATOR_ORDER};
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
-use crate::objects::named_list::{move_named, sort_named};
+use crate::objects::named_list::sort_named;
 use crate::objects::rename::step_kind;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
@@ -70,7 +71,7 @@ impl Setlist {
             return self.move_item(section, place, offset);
         }
         let mut listed = self.generators_in_order();
-        let moved = move_named(&mut listed, place, offset);
+        let moved = move_in_list(&mut listed, place, offset);
         if moved {
             self.write_generator_order(&listed);
         }

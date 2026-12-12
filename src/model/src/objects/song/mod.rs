@@ -13,6 +13,7 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting_declaration::SettingId;
@@ -36,7 +37,7 @@ use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
-use crate::objects::named_list::{move_named, sort_named};
+use crate::objects::named_list::sort_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{draw_layout, HIGHEST, LOWEST, SLOTS};
@@ -430,7 +431,7 @@ impl Song {
 
     /// Moves a track up or down the file's order, as Move mode carries it; false where it would pass either end.
     pub fn move_track(&mut self, place: usize, offset: i64) -> bool {
-        self.tracks.as_mut().is_some_and(|tracks| move_named(tracks, place, offset))
+        self.tracks.as_mut().is_some_and(|tracks| move_in_list(tracks, place, offset))
     }
 
     /// Sorts the tracks by name for good.

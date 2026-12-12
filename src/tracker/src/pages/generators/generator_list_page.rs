@@ -4,7 +4,7 @@
 //! The page that lists the generators of a track, a scene or a clip, except its built-in ones.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::listing::ListActionKind;
+use llamatron_core::editing::listing::move_in_list;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
@@ -20,7 +20,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, RowSource};
 use crate::prelude::*;
 use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
@@ -148,19 +148,17 @@ impl ListPageContent for GeneratorListPage {
             .collect()
     }
 
-    fn carries_rows(&self) -> bool {
-        true
+    fn row_source(&self) -> RowSource {
+        RowSource::Places
     }
 
     fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
         let mut names = self.names(app);
-        let moved = place as i64 + step.offset();
-        if place >= names.len() || !(0..names.len() as i64).contains(&moved) {
-            return false;
+        let moved = move_in_list(&mut names, place, step.offset());
+        if moved {
+            self.store(app, names);
         }
-        names.swap(place, moved as usize);
-        self.store(app, names);
-        true
+        moved
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -170,10 +168,6 @@ impl ListPageContent for GeneratorListPage {
     fn add_new(&mut self, app: &mut App) -> Option<String> {
         self.add(app);
         None
-    }
-
-    fn shared_keys(&self, _app: &App, _row: &str) -> Vec<ListActionKind> {
-        vec![ListActionKind::Move]
     }
 }
 

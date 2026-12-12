@@ -15,7 +15,9 @@ use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent, ListRow};
+use crate::pages::list_page::{
+    on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, RowSource,
+};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Styles, INDENT};
@@ -174,8 +176,8 @@ impl ListPageContent for OpenPage {
         &COLUMNS
     }
 
-    fn can_add(&self) -> bool {
-        false
+    fn row_source(&self) -> RowSource {
+        RowSource::Files
     }
 
     fn name_column_width(&self) -> Option<usize> {

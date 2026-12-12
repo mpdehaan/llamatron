@@ -15,6 +15,7 @@ pub mod uses;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};
+use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::word::ClosedSet as _;
@@ -41,7 +42,7 @@ use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::instrument_owner::InstrumentOwner;
 use crate::objects::instrument_previews::preview_scale_instrument;
 use crate::objects::named::{Chain, Groove, NamedScale};
-use crate::objects::named_list::{copy_named, move_named, sort_named};
+use crate::objects::named_list::{copy_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
@@ -542,7 +543,7 @@ impl Setlist {
         let Some(items) = self.section_items_mut(section) else {
             return false;
         };
-        move_named(items, place, offset)
+        move_in_list(items, place, offset)
     }
 
     /// Sorts a section's items by name for good.
