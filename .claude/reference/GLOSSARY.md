@@ -2,7 +2,8 @@
 
 What the user says, what the tracker shows for it, and what the code calls it, read when a word is unclear.
 Explanations to the user use the middle column, the words on screen. Where one word could mean two things, the row
-says which, and a reply says which too.
+says which, and a reply says which too. The user's words are for talking with the user, never a source of names in
+code; code names follow `CLAUDE.md`'s naming rules.
 
 In the code, these words keep one sense each: `move_cursor` (an arrow moves a cursor), `pick_up` (the row under the
 cursor enters Move mode), `carry` (moves the row), `put_down` (leaves it), `advance` (time moves on), `remove_step` and
