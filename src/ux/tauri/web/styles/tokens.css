@@ -126,6 +126,8 @@
   --arrange-header-height: calc(var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-rule: rgb(27 40 16 / 25%);
+  /* The gear in Arrange's corner, smaller than a line so that it stands clear of the corner's edges. */
+  --arrange-gear-size: calc(var(--glass-line) * 0.75);
   /* The darker lines on Arrange: under the tracks' headers, right of the Scenes column, left of the drum tracks. */
   --arrange-divider: var(--glass-ink);
   --arrange-divider-width: 2px;
@@ -169,16 +171,14 @@
   --foot-button-height: 38px;
   --foot-button-size: 14px;
   --foot-icon-size: 15px;
-  /* The key legend at the glass's foot: its type, the glass's (the user, 2026-12-12), its lines (two at most, the user, 2026-12-11),
-     the least width of a key's cell, so that the cells line up in columns across the lines, the gap between its
-     cells, and its room, the same on every page. */
+  /* The key legend at the glass's foot: its type, the glass's (the user, 2026-12-12), a line's height, the least
+     width of a key's cell, so that the cells line up in columns across the lines, and the gaps between its cells and
+     under its rule. Its number of lines comes with its description. */
   --legend-size: var(--glass-size);
   --legend-line: 25px;
-  --legend-lines: 2;
-  --legend-cell: calc(var(--glass-cell) * 27);
+  --legend-cell: calc(var(--glass-cell) * 21);
   --legend-gap: calc(var(--glass-cell) * 1.4);
   --legend-rule-gap: calc(var(--gap) / 2);
-  --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   /* How far a subwindow stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
 }

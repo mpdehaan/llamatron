@@ -5,9 +5,10 @@
 // stay at its top and the Scenes column at its left. The `+` column after each group of tracks adds a track, the `+`
 // row under the scenes adds a scene. Lines in darker ink part the headers from the clips and the drum tracks from the
 // others. The `+` row is drawn whole, an empty cell under every track. A name too long for its cell is cut with "…" and carries the whole name for the mouse-over; a play button
-// turns to stop while its light plays. The corner holds nothing: the top bar's Play plays the song.
+// turns to stop while its light plays. The corner holds the gear, in its middle, that opens the song's settings; the
+// top bar's Play plays the song.
 import type { ArrangeCell, ArrangeDescription, LightId, TargetId, TrackGroup } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
+import { ACTION_ICONS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 
@@ -87,7 +88,9 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
   const { corner, cursor } = arrange;
   return (
     <>
-      <div class={marked('corner', corner.target, cursor)} data-target={corner.target} />
+      <div class={marked('corner', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
+        {arrange.song_settings && ACTION_ICONS.SongSettings && <Icon icon={ACTION_ICONS.SongSettings} />}
+      </div>
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (
@@ -96,7 +99,7 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
               <Light light={track.light} />
             </div>
           ))}
-          <div class="track-header add" data-target={group.add_track}>
+          <div class={marked('track-header add', group.add_track, cursor)} data-target={group.add_track}>
             {ADD}
           </div>
         </>
@@ -132,7 +135,7 @@ function Scenes({ arrange }: { arrange: ArrangeDescription }) {
           ))}
         </>
       ))}
-      <div class="scene-header add" data-target={arrange.add_scene}>
+      <div class={marked('scene-header add', arrange.add_scene, cursor)} data-target={arrange.add_scene}>
         {ADD}
       </div>
       {arrange.track_groups.map((group) => (

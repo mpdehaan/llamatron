@@ -23,7 +23,7 @@ use crate::description::sidebar::SidebarDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::keys::constants::ENTER;
 use crate::lights::LightReport;
-use crate::sample_pages::moves::{arrange_step, opened, SampleMove};
+use crate::sample_pages::moves::{arrange_step, is_button_cell, opened, SampleMove};
 use crate::sample_pages::page_sample::{PageFile, PageSample};
 use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
@@ -223,7 +223,8 @@ impl SamplePages {
 }
 
 /// What an input does on Arrange's sample: the arrows move the cursor, ENTER or a double-click opens the song's (from
-/// the corner), a track's, a scene's or a clip's page, a click puts the cursor on what was clicked.
+/// the corner), a track's, a scene's or a clip's page, a click puts the cursor on what was clicked, and one click on
+/// the corner's gear or a `+` cell does what ENTER does there.
 fn perform_on_arrange(
     arrange: &ArrangeDescription,
     current: Option<&CursorPlace>,
@@ -233,6 +234,7 @@ fn perform_on_arrange(
     match (input, current) {
         (PageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
         (PageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
+        (PageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place, song),
         (PageInput::Click(place, ClickCount::Double), _) => opened(arrange, place, song),
         (PageInput::Click(place, ClickCount::Single), _) => SampleMove::Cursor(place.clone()),
         _ => SampleMove::Nothing,

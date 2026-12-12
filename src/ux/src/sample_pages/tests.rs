@@ -6,7 +6,7 @@
 use llamatron_strings::characters::TAB;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NOT_BUILT};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -144,14 +144,47 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     assert_eq!(press_to_edge(&mut reader, UP), Some(CursorPlace::Corner));
     assert_eq!(press_to_edge(&mut reader, LEFT), Some(CursorPlace::Corner));
     let last_track = "drums";
-    assert_eq!(
-        press_to_edge(&mut reader, RIGHT),
-        Some(CursorPlace::TrackHeader(last_track.to_string()))
-    );
+    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::AddTrack { is_drums: true }));
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::AddTrack { is_drums: true }));
+    reader.press(LEFT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::TrackHeader(last_track.to_string())));
     let last_scene = "ending";
     let corner_cell =
         CursorPlace::Clip { track: last_track.to_string(), scene: last_scene.to_string() };
     assert_eq!(press_to_edge(&mut reader, DOWN), Some(corner_cell));
+    press_to_edge(&mut reader, LEFT);
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::AddScene));
+}
+
+#[test]
+fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_not_built_yet() {
+    let mut reader = DescriptionReader::new();
+    press_to_edge(&mut reader, UP);
+    let mut pluses = Vec::new();
+    loop {
+        let before = reader.cursor();
+        reader.press(RIGHT);
+        if reader.cursor() == before {
+            break;
+        }
+        pluses
+            .extend(reader.cursor().filter(|place| matches!(place, CursorPlace::AddTrack { .. })));
+    }
+    let both_kinds =
+        [CursorPlace::AddTrack { is_drums: false }, CursorPlace::AddTrack { is_drums: true }];
+    assert_eq!(pluses, both_kinds);
+    let said = |reader: &DescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
+    let insert_track =
+        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);
+    reader.press(ENTER);
+    assert_eq!(said(&reader), Some(insert_track));
+    assert!(matches!(reader.page(), Some(PageDescription::Arrange(_))));
+    let insert_scene =
+        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_SCENE.into())]);
+    assert!(reader.click_place(&CursorPlace::AddScene, ClickCount::Single));
+    assert_eq!(reader.cursor(), Some(CursorPlace::AddScene));
+    assert_eq!(said(&reader), Some(insert_scene));
 }
 
 #[test]

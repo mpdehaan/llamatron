@@ -472,11 +472,20 @@
   background: var(--glass-backlight);
 }
 
+/* The corner's gear, in the middle of the corner. */
 .corner {
   z-index: 2;
+  justify-content: center;
 }
 
+.corner .icon {
+  width: var(--arrange-gear-size);
+  height: var(--arrange-gear-size);
+}
+
+/* A "+" stands in the middle of its cell, whichever way the cell lays out its contents. */
 .add {
+  justify-content: center;
   align-items: center;
 }
 

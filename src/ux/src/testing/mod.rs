@@ -316,7 +316,7 @@ pub fn field_place(heading: Option<&str>, label: &str) -> CursorPlace {
 }
 
 /// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner or a
-/// clip.
+/// clip or a `+` cell.
 fn place_name(place: &CursorPlace) -> &str {
     match place {
         CursorPlace::TrackHeader(name)
@@ -325,7 +325,10 @@ fn place_name(place: &CursorPlace) -> &str {
         | CursorPlace::Section(name)
         | CursorPlace::Row(name) => name,
         CursorPlace::Field(field) => &field.label,
-        CursorPlace::Corner | CursorPlace::Clip { .. } => "",
+        CursorPlace::Corner
+        | CursorPlace::Clip { .. }
+        | CursorPlace::AddTrack { .. }
+        | CursorPlace::AddScene => "",
     }
 }
 

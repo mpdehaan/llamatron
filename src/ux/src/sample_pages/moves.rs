@@ -5,6 +5,8 @@
 //! edge, and opening a track's, a scene's or a clip's page; the cursor up and down a page's rows; a gauge stepped or
 //! dragged; a toggle flipped.
 
+use llamatron_strings::text::window::ActionTitle;
+
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{
     DetailsDescription, FieldChoices, FieldControl, FieldDescription,
@@ -29,31 +31,63 @@ pub enum SampleMove {
     Refused,
     /// The cursor goes to a choice field, whose picker opens on its choices.
     Pick(FieldName, FieldChoices),
+    /// The cursor goes to a place whose action, by its title, is not built yet, which the info bar says.
+    NotBuilt(CursorPlace, &'static str),
 }
 
-/// The place an arrow key moves the cursor to over Arrange's grid; nothing at an edge.
+/// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
+/// cells to the next place on the row; Up and Down go to the place in the same column; nothing at an edge or where
+/// the column holds no place.
 pub fn arrange_step(arrange: &ArrangeDescription, current: &CursorPlace, key: &str) -> SampleMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
-        places.iter().position(|(_, place)| place == current).map(|column| (row, column))
+        let column =
+            places.iter().position(|cell| cell.as_ref().is_some_and(|(_, place)| place == current));
+        column.map(|column| (row, column))
     });
     let Some((row, column)) = found else {
         return SampleMove::Nothing;
     };
-    let moved = match key {
-        UP => row.checked_sub(1).map(|above| (above, column)),
-        DOWN => Some((row + 1, column)),
-        LEFT => column.checked_sub(1).map(|before| (row, before)),
-        RIGHT => Some((row, column + 1)),
+    let place_at = |row: usize, column: usize| {
+        grid.get(row)?.get(column)?.as_ref().map(|(_, place)| place.clone())
+    };
+    let cells = &grid[row];
+    let reached = match key {
+        UP => row.checked_sub(1).and_then(|above| place_at(above, column)),
+        DOWN => place_at(row + 1, column),
+        LEFT => cells[..column]
+            .iter()
+            .rev()
+            .find_map(|cell| cell.as_ref())
+            .map(|(_, place)| place.clone()),
+        RIGHT => cells[column + 1..]
+            .iter()
+            .find_map(|cell| cell.as_ref())
+            .map(|(_, place)| place.clone()),
         _ => None,
     };
-    let reached =
-        moved.and_then(|(row, column)| grid.get(row)?.get(column).map(|(_, place)| place.clone()));
     reached.map_or(SampleMove::Nothing, SampleMove::Cursor)
 }
 
+/// Whether a place of Arrange's grid is a button, acting on one click: the corner's gear, a `+` cell.
+pub fn is_button_cell(place: &CursorPlace) -> bool {
+    *place == CursorPlace::Corner || adding(place).is_some()
+}
+
+/// The cursor on a `+` cell, which says in the info bar that adding a track or a scene is not built yet; none on any
+/// other place.
+pub fn adding(place: &CursorPlace) -> Option<SampleMove> {
+    let title = match place {
+        CursorPlace::AddTrack { .. } => ActionTitle::INSERT_TRACK,
+        CursorPlace::AddScene => ActionTitle::INSERT_SCENE,
+        _ => return None,
+    };
+    Some(SampleMove::NotBuilt(place.clone(), title))
+}
+
 /// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
-/// a scene's header or a clip's cell opens; nothing for an empty cell or anything else.
+/// a scene's header or a clip's cell opens; a `+` cell says adding is not built yet; nothing for an empty cell or
+/// anything else.
 pub fn opened(
     arrange: &ArrangeDescription,
     place: &CursorPlace,
@@ -70,7 +104,7 @@ pub fn opened(
         CursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
             SampleMove::Open(PageAddress::Clip { track: track.clone(), scene: scene.clone() })
         }
-        _ => SampleMove::Nothing,
+        _ => adding(place).unwrap_or(SampleMove::Nothing),
     }
 }
 

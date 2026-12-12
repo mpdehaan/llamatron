@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
-//! every row, the row that adds a scene among them, is drawn whole; the gear over its glass, there alone, opens the
-//! song's settings; every name carries its whole for the mouse-over, and one too long for its cell ends in "…".
+//! every row, the row that adds a scene among them, is drawn whole; each "+" stands in its cell's middle; the gear in
+//! its corner opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
+//! and one too long for its cell ends in "…".
 
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
@@ -26,6 +27,11 @@ const SAME_PLACE: f64 = 0.5;
 const LEAST_ROWS: usize = 3;
 /// What the gear over Arrange's glass says under the pointer.
 const SONG_SETTINGS: &str = "Song settings";
+/// How far a "+" may stand from its cell's middle (the user, 2026-12-12), in pixels.
+const ONE_PIXEL: f64 = 1.0;
+/// The class of a track's header, and the kinds of track (the drum tracks and the others), each with its "+".
+const TRACK_HEADER: &str = "track-header";
+const TRACK_KINDS: usize = 2;
 /// More presses of an arrow than Arrange's grid has rows or columns, so the cursor ends at the grid's edge.
 const PAST_EVERY_EDGE: usize = 30;
 
@@ -55,6 +61,15 @@ struct ShownName {
     title: String,
     is_cut: bool,
     ends_in_cut: bool,
+}
+
+/// A cell that adds a track or a scene, by its classes, and how far its "+" stands from the cell's middle, across and
+/// down, in pixels.
+#[derive(Deserialize, Debug)]
+struct Plus {
+    cell: String,
+    across: f64,
+    down: f64,
 }
 
 fn is_same(one: f64, other: f64) -> bool {
@@ -90,6 +105,17 @@ pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_eve
     tour.expect(is_followed, format!("the headers do not follow the grid across: {scrolled:?}"));
 }
 
+pub(crate) fn each_plus_stands_in_the_middle_of_its_cell(tour: &mut Tour) {
+    let pluses: Vec<Plus> = tour.ask(&DoorStep::Pluses);
+    let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
+    tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{pluses:?}"));
+    let off: Vec<&Plus> = pluses
+        .iter()
+        .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
+        .collect();
+    tour.expect(off.is_empty(), format!("a \"+\" stands off its cell's middle: {off:?}"));
+}
+
 pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: &mut Tour) {
     let names: Vec<ShownName> = tour.ask(&DoorStep::Names);
     tour.expect(!names.is_empty(), "Arrange shows no names");
@@ -100,9 +126,7 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
     tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
 }
 
-pub(crate) fn the_song_settings_gear_stands_over_arrange_alone_and_opens_the_current_songs_page(
-    tour: &mut Tour,
-) {
+pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
     let sample: SidebarSample = SampleFile::Sidebar.read();
     let Some(PageAddress::Item { name: song, .. }) = sample.current_song() else {
         panic!("the samples hold a song");
@@ -110,10 +134,8 @@ pub(crate) fn the_song_settings_gear_stands_over_arrange_alone_and_opens_the_cur
     let pressed: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),
-        format!("no gear stands over Arrange: {:?}", pressed.error),
+        format!("no gear stands in Arrange's corner: {:?}", pressed.error),
     );
-    let over_a_page: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
-    tour.expect(over_a_page.error.is_some(), "a gear stands over a page");
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
     // The gear's page is reached by keys too: ENTER on the grid's corner, the arrows stopping at its edges.

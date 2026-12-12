@@ -7,7 +7,9 @@
    in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
    through, and it cannot be scrolled. */
 
+/* The legend's room, from its lines, which the page sets from the legend's description (--legend-lines). */
 .glass-stack {
+  --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   position: relative;
   flex: 1;
   margin: var(--glass-margin);

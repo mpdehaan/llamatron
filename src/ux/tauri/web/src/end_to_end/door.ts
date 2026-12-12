@@ -21,6 +21,7 @@ type DoorStep =
   | { step: 'ScrollGrid' }
   | { step: 'ScrollArrow'; down: boolean; count: number }
   | { step: 'Names' }
+  | { step: 'Pluses' }
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
@@ -382,8 +383,7 @@ const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
 async function reach(): Promise<object> {
   const glass = shownGlass();
   const start = cursorAt();
-  // Arrange's columns that add a track or a scene take no click yet; their keys (I) work from a header or a cell.
-  const controls = [...(glass?.querySelectorAll<HTMLElement>('[data-target]:not(.add)') ?? [])].map((element) => {
+  const controls = [...(glass?.querySelectorAll<HTMLElement>('[data-target]') ?? [])].map((element) => {
     const holders: string[] = [];
     for (let at: Element | null = element; at; at = at.parentElement?.closest('[data-target]') ?? null) {
       holders.push(at.getAttribute('data-target') ?? '');
@@ -477,6 +477,24 @@ function names(): object[] {
     is_cut: name.scrollWidth > name.clientWidth,
     ends_in_cut: getComputedStyle(name).textOverflow === CUT,
   }));
+}
+
+/** Each of Arrange's cells that add a track or a scene: how far its "+" stands from its cell's middle, across and
+ * down, in pixels. */
+function pluses(): object[] {
+  const cells = [...(shownGlass()?.querySelectorAll<HTMLElement>('.add[data-target]') ?? [])];
+  return cells.map((cell) => {
+    const text = document.createRange();
+    text.selectNodeContents(cell);
+    const plus = text.getBoundingClientRect();
+    const box = cell.getBoundingClientRect();
+    const middle = (start: number, size: number) => start + size / 2;
+    return {
+      cell: cell.className,
+      across: middle(plus.left, plus.width) - middle(box.left, box.width),
+      down: middle(plus.top, plus.height) - middle(box.top, box.height),
+    };
+  });
 }
 
 /** The button or icon a person would point at by what it says under the pointer. */
@@ -651,6 +669,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await scrollArrow(step.down, step.count));
     case 'Names':
       return JSON.stringify(names());
+    case 'Pluses':
+      return JSON.stringify(pluses());
     case 'Button':
       return JSON.stringify(await button(step.hint));
     case 'TypeFilter':

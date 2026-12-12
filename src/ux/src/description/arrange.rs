@@ -13,7 +13,7 @@ use crate::window::targets::TargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
-/// the grid scrolls. Over the glass's top right corner stands the button that opens the song's settings (1162).
+/// the grid scrolls. The corner draws the button that opens the song's settings, a gear.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeDescription {
@@ -31,23 +31,36 @@ impl ArrangeDescription {
         self.track_groups.iter().flat_map(|group| &group.tracks)
     }
 
-    /// The grid of places the cursor moves over: the corner and the tracks' headers, then each scene's header and
-    /// cells.
-    pub fn grid(&self) -> Vec<Vec<(TargetId, CursorPlace)>> {
-        let headers =
-            self.tracks().map(|track| (track.target, CursorPlace::TrackHeader(track.name.clone())));
-        let mut grid = vec![std::iter::once((self.corner.target, CursorPlace::Corner))
-            .chain(headers)
-            .collect()];
+    /// The grid of places the cursor moves over, in the grid's columns: the corner, the tracks' headers and each
+    /// group's `+` that adds a track; then each scene's header and cells, nothing under the `+` columns; then the `+`
+    /// that adds a scene.
+    pub fn grid(&self) -> Vec<Vec<Option<(TargetId, CursorPlace)>>> {
+        let corner = Some((self.corner.target, CursorPlace::Corner));
+        let headers = self.track_groups.iter().flat_map(|group| {
+            let tracks = group
+                .tracks
+                .iter()
+                .map(|track| Some((track.target, CursorPlace::TrackHeader(track.name.clone()))));
+            tracks.chain([Some((
+                group.add_track,
+                CursorPlace::AddTrack { is_drums: group.is_drums },
+            ))])
+        });
+        let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
         for scene in &self.scenes {
             let name = &scene.header.name;
-            let cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
+            let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
                 let place = CursorPlace::Clip { track: track.name.clone(), scene: name.clone() };
-                (cell.target, place)
+                Some((cell.target, place))
             });
-            let header = (scene.header.target, CursorPlace::SceneHeader(name.clone()));
-            grid.push(std::iter::once(header).chain(cells).collect());
+            let groups = self.track_groups.iter().flat_map(|group| {
+                let row: Vec<_> = cells.by_ref().take(group.tracks.len()).chain([None]).collect();
+                row
+            });
+            let header = Some((scene.header.target, CursorPlace::SceneHeader(name.clone())));
+            grid.push(std::iter::once(header).chain(groups).collect());
         }
+        grid.push(vec![Some((self.add_scene, CursorPlace::AddScene))]);
         grid
     }
 
@@ -60,7 +73,7 @@ impl ArrangeDescription {
 
     /// Every target of the grid with the place it stands for, row by row.
     pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
-        self.grid().into_iter().flatten().collect()
+        self.grid().into_iter().flatten().flatten().collect()
     }
 }
 

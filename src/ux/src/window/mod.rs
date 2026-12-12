@@ -367,10 +367,15 @@ impl UxWindow {
         key: Option<&KeyChord>,
     ) -> Vec<EngineRequest> {
         if action.does.is_none() {
-            let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, action.title.into())]);
-            self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
+            self.say_not_built(action.title);
         }
         action.perform(self, key)
+    }
+
+    /// Say in the info bar that what a title names is not built yet.
+    fn say_not_built(&mut self, title: &str) {
+        let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]);
+        self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
     }
 
     /// A click with the main button: on the program's name it goes home to Arrange; on a row of a picker it chooses
@@ -574,10 +579,7 @@ impl UxWindow {
                 self.give_keys(KeyRegion::List);
                 self.sidebar.show_group(row);
             }
-            PickerSubject::Field(name) => {
-                let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, name.label.into())]);
-                self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
-            }
+            PickerSubject::Field(name) => self.say_not_built(&name.label),
         }
     }
 
@@ -618,6 +620,10 @@ impl UxWindow {
             SampleMove::Pick(name, choices) => {
                 visit.cursor = Some(CursorPlace::Field(name.clone()));
                 self.open_picker(Picker::of_field(name, &choices));
+            }
+            SampleMove::NotBuilt(place, title) => {
+                visit.cursor = Some(place);
+                self.say_not_built(title);
             }
             SampleMove::Nothing => {}
         }

@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window as a whole, held at every stop of the tour: it shows its regions, the key legend among them, each in the
-//! same place as on Arrange; the legend shows the window's own keys, whole, on two lines at most in columns; the top
+//! same place as on Arrange; the legend shows the window's own keys, whole, in columns on no more lines than the
+//! window gives it (two, three on a pattern's page), its foot in place; the top
 //! bar's clock stands farthest right, Preview pattern shows only where it applies and nothing else in the bar moves;
 //! the layout rules hold; every tab shows its icon; every button and icon outside the glass says what it does under the
 //! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
@@ -22,8 +23,6 @@ const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// The most llamatron's own work for a key may take, from the key to its description applied, in 95 of 100 presses
 /// (answer 1058), in milliseconds.
 const OWN_WORK_MOST: f64 = 8.0;
-/// The most lines the legend shows (the user, 2026-12-11).
-const LEGEND_LINES: usize = 2;
 /// The things whose place may change from stop to stop: Preview pattern, shown only where a pattern can be
 /// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
 const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
@@ -56,6 +55,16 @@ struct RegionBoxes {
     info_bar: Option<PageBox>,
     legend: Option<PageBox>,
     glass: Option<PageBox>,
+}
+
+impl RegionBoxes {
+    /// The regions as they must stand at every stop: the legend by its foot alone, since a pattern's page gives it a
+    /// line more, upward over the glass.
+    fn standing(&self) -> RegionBoxes {
+        let foot =
+            |legend: PageBox| PageBox { top: legend.top + legend.height, height: 0.0, ..legend };
+        RegionBoxes { legend: self.legend.map(foot), ..self.clone() }
+    }
 }
 
 /// The key legend at the glass's foot: the titles of the keys shown, the left edges of each line's cells, and the
@@ -105,10 +114,11 @@ pub(crate) struct Baseline {
     top_bar: Vec<TopBarThing>,
 }
 
-/// What the window itself says a stop should show: the titles of the keys of its legend, and where Preview pattern
-/// stands.
+/// What the window itself says a stop should show: the titles of the keys of its legend and its lines, and where
+/// Preview pattern stands.
 pub(crate) struct WindowFacts {
     pub(crate) legend: Vec<String>,
+    pub(crate) legend_lines: u32,
     pub(crate) preview: ActionStanding,
 }
 
@@ -142,10 +152,10 @@ pub(crate) fn stop_problems(
     facts: &WindowFacts,
 ) -> Vec<String> {
     let mut problems = report.layout.clone();
-    if report.regions != baseline.regions {
+    if report.regions.standing() != baseline.regions.standing() {
         problems.push(format!("the regions moved: {:?}", report.regions));
     }
-    problems.extend(legend_problems(&report.legend, &facts.legend));
+    problems.extend(legend_problems(&report.legend, facts));
     problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));
     problems
         .extend(report.tabs_without_icon.iter().map(|tab| format!("the tab {tab} has no icon")));
@@ -162,16 +172,17 @@ impl StopReport {
     }
 }
 
-/// What is wrong with the legend: a key cut, keys other than the window's own first ones, more than two lines, cells
-/// out of columns.
-fn legend_problems(shown: &ShownLegend, titles: &[String]) -> Vec<String> {
+/// What is wrong with the legend: a key cut, keys other than the window's own first ones, more lines than the window
+/// gives it, cells out of columns.
+fn legend_problems(shown: &ShownLegend, facts: &WindowFacts) -> Vec<String> {
+    let titles = &facts.legend;
     let mut problems: Vec<String> =
         shown.cut.iter().map(|title| format!("{title} is cut")).collect();
     let is_first_ones = titles.starts_with(&shown.titles);
     if !is_first_ones || (shown.titles.is_empty() && !titles.is_empty()) {
         problems.push(format!("the legend shows {:?} of {titles:?}", shown.titles));
     }
-    if shown.lines.len() > LEGEND_LINES {
+    if shown.lines.len() > facts.legend_lines as usize {
         problems.push(format!("the legend shows {} lines", shown.lines.len()));
     }
     let first_line = shown.lines.first().cloned().unwrap_or_default();

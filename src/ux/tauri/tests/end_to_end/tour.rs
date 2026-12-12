@@ -19,7 +19,7 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{CROWDED_LEGENDS, PICTURES, PICTURE_EXTENSION};
+use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
 use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor, SubwindowShown};
 
@@ -47,7 +47,7 @@ const KIND_END: char = ':';
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
 /// page being walked, none on Arrange; the kinds of page walked; where the tour stands, by its page and tab; and what
-/// was found wrong; and each stop whose legend cannot show all its page's own keys, with the keys past its lines.
+/// was found wrong.
 pub(crate) struct Tour {
     door: PageDoor,
     baseline: Baseline,
@@ -55,7 +55,6 @@ pub(crate) struct Tour {
     kinds: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
-    crowded_legends: BTreeSet<String>,
 }
 
 impl Tour {
@@ -66,9 +65,8 @@ impl Tour {
         let (baseline, problems) = Baseline::of(&first);
         let place = ARRANGE.to_string();
         let kinds = BTreeSet::new();
-        let crowded_legends = BTreeSet::new();
         let page = String::new();
-        let mut tour = Tour { door, baseline, page, kinds, place, problems, crowded_legends };
+        let mut tour = Tour { door, baseline, page, kinds, place, problems };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.save_picture(ARRANGE);
         tour.stop();
@@ -132,17 +130,19 @@ impl Tour {
     pub(crate) fn stop(&mut self) -> StopReport {
         let report: StopReport = self.ask(&DoorStep::Stop);
         self.place = self.place_name(&report);
-        let facts = self.door.read_window(|window| WindowFacts {
-            legend: KeyLegend::of(window).keys.into_iter().map(|key| key.title).collect(),
-            preview: standing(window, ActionId::PreviewPattern),
+        let facts = self.door.read_window(|window| {
+            let legend = KeyLegend::of(window);
+            WindowFacts {
+                legend: legend.keys.into_iter().map(|key| key.title).collect(),
+                legend_lines: legend.lines,
+                preview: standing(window, ActionId::PreviewPattern),
+            }
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);
         }
         let past = report.keys_past_the_legend(&facts.legend);
-        if !past.is_empty() {
-            self.crowded_legends.insert(format!("{}: {}", self.place, past.join(", ")));
-        }
+        self.expect(past.is_empty(), format!("the legend cannot show {past:?}"));
         report
     }
 
@@ -238,12 +238,8 @@ impl Tour {
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
     }
 
-    /// The stops whose legend cannot show all their page's own keys written for a person to read, a line each (a
-    /// report, not a fault: the user decides each); then nothing found wrong on the way.
+    /// Nothing found wrong on the way.
     fn finish(self) {
-        let crowded: Vec<&str> = self.crowded_legends.iter().map(String::as_str).collect();
-        fs::write(from_crate(PICTURES).join(CROWDED_LEGENDS), crowded.join("\n"))
-            .expect("the crowded legends are written");
         assert!(self.problems.is_empty(), "{:#?}", self.problems);
     }
 }
@@ -261,6 +257,7 @@ pub(crate) fn picture_path(name: &str) -> PathBuf {
 fn a_tour_of_every_page_tab_and_view_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = Tour::start();
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
+    arrange::each_plus_stands_in_the_middle_of_its_cell(&mut tour);
     arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
         &mut tour,
     );
@@ -269,9 +266,7 @@ fn a_tour_of_every_page_tab_and_view_keeps_every_rule_of_the_window_at_every_sto
     );
     details::a_tracks_page(&mut tour);
     details::every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it(&mut tour);
-    arrange::the_song_settings_gear_stands_over_arrange_alone_and_opens_the_current_songs_page(
-        &mut tour,
-    );
+    arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
     lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter(
         &mut tour,
     );

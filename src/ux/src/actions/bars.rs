@@ -23,7 +23,7 @@ pub static TOP_BAR: BarGroups = &[&[
 /// actions are keys alone.
 pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 
-/// The button over Arrange's glass, at its top right, as a pattern's view switch stands over its page (1162).
+/// The button Arrange's grid draws in its corner, a gear alone, the corner's ENTER and click pressing it.
 pub static ARRANGE_CORNER: BarGroups = &[&[ActionId::SongSettings]];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, a song's Load, the Patterns mode's Group
