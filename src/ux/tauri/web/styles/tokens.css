@@ -80,6 +80,9 @@
   --green-glow: #47ff98;
   --green-off: #26392e;
   --red-hot: #ff6b4a;
+  /* The words of the top bar's buttons that start sound, and of those that stop it. */
+  --play-ink: var(--green-lit);
+  --stop-ink: var(--red-hot);
   --set-value-ink: #ffffff;
 
   /* The glass: backlit, its ink, the unlit segments, the bezel's shadow and the faint scanlines. */

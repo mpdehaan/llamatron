@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::BarButton;
+use crate::description::details::PageColor;
 use crate::description::list::ListDescription;
 use crate::window::input::KeyRegion;
 use crate::window::targets::TargetId;
@@ -32,7 +33,8 @@ pub struct SidebarDescription {
 pub const MODES_A_ROW: isize = 4;
 
 /// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
-/// tracker's main screen opens its page with), and whether it is the mode shown.
+/// tracker's main screen opens its page with), whether it is the mode shown, and the color of the pages it lists,
+/// which its icon is drawn in.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarMode {
@@ -41,6 +43,7 @@ pub struct SidebarMode {
     pub title: String,
     pub hint: String,
     pub is_chosen: bool,
+    pub color: PageColor,
 }
 
 /// Every mode of the sidebar, by the name a front end finds its icon by.
@@ -53,6 +56,21 @@ pub enum ModeId {
     Mixers,
     Generators,
     Draws,
+}
+
+impl ModeId {
+    /// The color of the pages the mode lists.
+    pub fn color(self) -> PageColor {
+        match self {
+            ModeId::Song => PageColor::Songs,
+            ModeId::Scales => PageColor::Scales,
+            ModeId::Patterns => PageColor::Patterns,
+            ModeId::Grooves => PageColor::Grooves,
+            ModeId::Mixers => PageColor::Mixers,
+            ModeId::Generators => PageColor::Generators,
+            ModeId::Draws => PageColor::Draws,
+        }
+    }
 }
 
 /// A button: what it says, and what it says under the pointer.

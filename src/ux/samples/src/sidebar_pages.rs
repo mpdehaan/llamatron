@@ -56,6 +56,7 @@ pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> 
             title: (*title).to_string(),
             hint: named(MSG_WINDOW_ACTION_HINT, &words),
             is_chosen: *id == FIRST_SHOWN_MODE,
+            color: id.color(),
         }
     });
     Ok(SidebarSample { modes: modes.collect(), filter: TargetId(FILTER_TARGET), lists })

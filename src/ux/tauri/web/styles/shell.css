@@ -53,7 +53,6 @@ body {
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
   color: var(--heading-ink);
-  cursor: pointer;
 }
 
 .back-row {
@@ -160,6 +159,15 @@ body {
   box-shadow: var(--light-glow) var(--green-glow);
 }
 
+/* The top bar's Play and Listen in green, its Stop and Silence in red, where they apply. */
+.top-bar .bar-button:is([data-action='Play'], [data-action='Listen']):not(.greyed) {
+  color: var(--play-ink);
+}
+
+.top-bar .bar-button:is([data-action='Stop'], [data-action='Silence']):not(.greyed) {
+  color: var(--stop-ink);
+}
+
 .middle {
   display: flex;
   flex: 1;
@@ -194,6 +202,11 @@ body {
 .mode .icon {
   width: var(--mode-icon-size);
   height: var(--mode-icon-size);
+}
+
+/* Each mode's icon in the color of the pages it lists. */
+.mode[data-page-color] .icon {
+  color: var(--page-color);
 }
 
 .mode,

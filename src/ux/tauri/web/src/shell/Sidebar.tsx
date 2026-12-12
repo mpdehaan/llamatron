@@ -45,7 +45,12 @@ export function Sidebar({ sidebar }: { sidebar: SidebarDescription | null }) {
         <>
           <nav class="modes" data-keys="Modes">
             {sidebar.modes.map((mode, at) => (
-              <span class={iconClass(at, iconCursor, mode.is_chosen)} data-target={mode.target} title={mode.hint}>
+              <span
+                class={iconClass(at, iconCursor, mode.is_chosen)}
+                data-target={mode.target}
+                data-page-color={mode.color}
+                title={mode.hint}
+              >
                 <Icon icon={MODE_ICONS[mode.id]} />
               </span>
             ))}
