@@ -228,7 +228,8 @@ impl Instrument {
 
     /// The MIDI note of each of its keyswitch slots, by slot from 0, None for a slot with no note.
     pub fn keyswitch_notes(&self) -> Vec<Option<i64>> {
-        self.get(&KEYSWITCHES).iter().map(|keyswitch| keyswitch.own(&NOTE)).collect()
+        let slots = self.get(&KEYSWITCHES);
+        slots.iter().map(|slot| slot.as_ref().and_then(|keyswitch| keyswitch.own(&NOTE))).collect()
     }
 
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.

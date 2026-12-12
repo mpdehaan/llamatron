@@ -13,6 +13,8 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::object::ObjectKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -24,10 +26,10 @@ use llamatron_strings::{errors, labels, marks, messages, named, synths};
 use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
-use crate::file::constants::file_format::InstrumentWords;
-use crate::kinds::keyswitch_slots::KeyswitchSlotsKind;
+use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
 use crate::objects::instrument::Instrument;
+use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::song::Song;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
@@ -76,12 +78,15 @@ pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
 pub static GLIDES: Setting<FlagKind> =
     Setting::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
         .refused_with(errors::ERR_GLIDES_NOT_TRUE_OR_FALSE);
-/// Its keyswitch map, a keyswitch a slot; none where it is left out.
-pub static KEYSWITCHES: Setting<KeyswitchSlotsKind> = Setting::optional(
+/// Its keyswitch map, a keyswitch a slot, an empty slot blank; none where it is left out. The Keyswitch Map dialog
+/// edits it whole.
+pub static KEYSWITCHES: Setting<OptionalListKind<ObjectKind<NamedKeyswitch>>> = Setting::optional(
     InstrumentWords::KEYSWITCHES,
     synths::MSG_KEYSWITCH_MAP_LABEL,
-    KeyswitchSlotsKind,
-);
+    OptionalListKind::counted(ObjectKind::new(), (KEYSWITCH_SLOTS, KEYSWITCH_SLOTS)),
+)
+.refused_with(errors::ERR_BAD_KEYSWITCHES);
+const KEYSWITCH_SLOTS: usize = KEYSWITCH_SLOT_COUNT as usize;
 /// How many milliseconds before its note a keyswitch is sent.
 pub static KEYSWITCH_LEAD: Setting<WholeKind> = Setting::new(
     InstrumentWords::KEYSWITCH_LEAD,

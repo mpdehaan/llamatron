@@ -15,8 +15,10 @@ use crate::music::keyswitches::instrument_keyswitches;
 use crate::prelude::*;
 
 /// The map's slots as the instrument's keyswitches; none where no slot holds a name or a note.
-fn keyswitches_of(slots: Vec<NamedKeyswitch>) -> Option<Vec<NamedKeyswitch>> {
-    slots.iter().any(|keyswitch| !keyswitch.is_empty()).then_some(slots)
+fn keyswitches_of(slots: Vec<NamedKeyswitch>) -> Option<Vec<Option<NamedKeyswitch>>> {
+    let slots = slots.into_iter().map(|keyswitch| (!keyswitch.is_empty()).then_some(keyswitch));
+    let slots: Vec<Option<NamedKeyswitch>> = slots.collect();
+    slots.iter().any(Option::is_some).then_some(slots)
 }
 
 impl InstrumentEditor {

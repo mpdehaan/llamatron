@@ -4,7 +4,6 @@
 //! One of an instrument's keyswitches: its name and its note, reached through their declarations
 //! (`keyswitch.own(&NOTE)`), each slot of the instrument's map holding one, empty where it holds neither.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 
@@ -17,15 +16,6 @@ pub struct NamedKeyswitch {
 }
 
 impl NamedKeyswitch {
-    /// The slot as the file writes it: its settings, or nothing where it holds none.
-    pub(crate) fn slot_data(&self) -> Data {
-        let written = named_keyswitch_layout().written(&self.settings);
-        if written.is_empty() {
-            return Data::Null;
-        }
-        Data::map_of(written)
-    }
-
     /// Whether the slot holds neither a name nor a note.
     pub fn is_empty(&self) -> bool {
         *self == NamedKeyswitch::default()

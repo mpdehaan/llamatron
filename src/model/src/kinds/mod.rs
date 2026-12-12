@@ -6,6 +6,5 @@
 
 pub mod checked;
 pub(crate) mod exact;
-pub(crate) mod keyswitch_slots;
 pub(crate) mod step_length;
 pub(crate) mod written_length;

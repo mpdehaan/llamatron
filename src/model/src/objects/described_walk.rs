@@ -207,7 +207,7 @@ fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_re
 #[test]
 fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
     let rows = NamedKeyswitch::layout().rows();
-    let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::slot_data };
+    let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::to_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
 }
 

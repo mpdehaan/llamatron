@@ -253,7 +253,6 @@ pub(crate) fn checked(
         Check::BuiltIns | Check::MusicianBySection => {
             refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
         }
-        Check::Keyswitches => keyswitches(value),
         Check::ScaleRoot => scale_root(value),
         Check::ScaleKind => scale_kind(value),
     }
@@ -488,19 +487,6 @@ fn step_row(value: &Data) -> Result<(), RefusalWithNearest> {
         counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
     });
     refused_unless(fits, errors::ERR_BAD_STEP_ROW, || as_value_of(value))
-}
-
-/// An instrument's keyswitches: one a slot.
-fn keyswitches(value: &Data) -> Result<(), RefusalWithNearest> {
-    let fits = value
-        .as_list()
-        .is_some_and(|slots| slots.len() == file_format::KEYSWITCH_SLOT_COUNT as usize);
-    refused_unless(fits, errors::ERR_BAD_KEYSWITCHES, || {
-        vec![
-            (problem_keys::COUNT, file_format::KEYSWITCH_SLOT_COUNT.into()),
-            (file_format::StatementPart::VALUE, TemplateValue::from(value)),
-        ]
-    })
 }
 
 /// A scale's kind, read as the member name it means, so that 'natural minor' is NATURAL_MINOR.

@@ -34,7 +34,6 @@ pub enum Check {
     GrooveChoice,
     GuitarAccents,
     GuitarBar,
-    Keyswitches,
     MusicianBySection,
     ScaleKind,
     ScaleRoot,

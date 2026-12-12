@@ -43,7 +43,9 @@ pub(crate) fn slot_of_row(row: &str) -> Option<usize> {
 /// The instrument's keyswitch in each slot of its map, an empty one where it has none.
 pub(crate) fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<NamedKeyswitch> {
     let found = instrument.and_then(|name| app.document.setlist().instrument(name));
-    let mut keyswitches = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
+    let slots = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
+    let mut keyswitches: Vec<NamedKeyswitch> =
+        slots.into_iter().map(Option::unwrap_or_default).collect();
     keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, NamedKeyswitch::default());
     keyswitches
 }

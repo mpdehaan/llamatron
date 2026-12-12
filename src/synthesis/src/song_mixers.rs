@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kinds::object::ObjectKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
@@ -16,16 +17,22 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{errors, labels, synths};
 
 use crate::constants::spec;
-use crate::mixers::{MixerChannel, MixerKind, MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
+use crate::mixers::{MixerChannel, MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
 use crate::synth::sound::SoundPartKind;
 
+/// A mixer as a setting's value: a mapping of its settings, read as a mixer.
+type MixerKind = ObjectKind<MixerChannel>;
+
 /// The submixers, in their order, each its settings.
-pub static MIXERS: Setting<OptionalListKind<MixerKind>> =
-    Setting::optional(spec::MIXERS, labels::MSG_MIXERS_LABEL, OptionalListKind::of(MixerKind))
-        .refused_with(errors::ERR_MIXERS_NOT_LIST);
+pub static MIXERS: Setting<OptionalListKind<MixerKind>> = Setting::optional(
+    spec::MIXERS,
+    labels::MSG_MIXERS_LABEL,
+    OptionalListKind::of(MixerKind::new()),
+)
+.refused_with(errors::ERR_MIXERS_NOT_LIST);
 /// The master mixer, which the submixers feed.
 pub static MASTER: Setting<MixerKind> =
-    Setting::optional(spec::MASTER, labels::MSG_MASTER_LABEL, MixerKind);
+    Setting::optional(spec::MASTER, labels::MSG_MASTER_LABEL, MixerKind::new());
 /// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
 static CHANNEL_SUBMIXERS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     spec::FLUID_SUBMIXERS,
@@ -41,7 +48,7 @@ pub fn mixer_in<O: HasSettings>(holder: &O, place: MixerPlace) -> MixerChannel {
     match place {
         MixerPlace::Submixer(index) => {
             let held = holder.get(&MIXERS).into_iter().nth(index).flatten();
-            held.unwrap_or_else(|| MixerKind.kind_default())
+            held.unwrap_or_else(|| MixerKind::new().kind_default())
         }
         MixerPlace::Master => holder.get(&MASTER),
     }
@@ -53,7 +60,7 @@ pub fn put_mixer<O: HasSettings>(holder: &mut O, place: MixerPlace, mixer: &Mixe
         return holder.put(&MASTER, Some(mixer.clone()));
     };
     let mut mixers = holder.get(&MIXERS);
-    mixers.resize(mixers.len().max(SUBMIXERS), Some(MixerKind.kind_default()));
+    mixers.resize(mixers.len().max(SUBMIXERS), Some(MixerKind::new().kind_default()));
     if let Some(held) = mixers.get_mut(index) {
         *held = Some(mixer.clone());
     }

@@ -6,20 +6,15 @@
 //! its rows, and compiled from what it plays.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::{KindValues, ShownChoice};
+use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::edited::SavedObject;
-use llamatron_core::editing::kind::{TakesEveryValue, ValueKind};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::RefusalWithNearest;
-use llamatron_core::editing::setting::{Setting, Wording};
+use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, named, synths};
+use llamatron_strings::{labels, synths};
 
 use crate::constants::spec;
 use crate::declared::gauge;
@@ -106,55 +101,6 @@ impl MixerChannel {
     }
 }
 
-/// A mixer as a setting's value, such as a song's master: a mapping of its settings, read as a mixer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MixerKind;
-
-/// A mixer read is always whole, each setting it holds taken or left out.
-impl TakesEveryValue for MixerKind {}
-
-impl ValueKind for MixerKind {
-    type Value = MixerChannel;
-    type Default = ();
-
-    fn default_value(&self, _default: ()) -> MixerChannel {
-        self.kind_default()
-    }
-
-    fn kind_default(&self) -> MixerChannel {
-        MixerChannel::from_data(&Data::Null)
-    }
-
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<MixerChannel, RefusalWithNearest> {
-        if !matches!(data, Data::Map(_)) {
-            let message =
-                named(wording.text_or(errors::ERR_NOT_SETTINGS), &[(fill::VALUE, data.into())]);
-            return Err(RefusalWithNearest::new(message));
-        }
-        Ok(MixerChannel::from_data(data))
-    }
-
-    fn written(&self, value: &MixerChannel) -> Data {
-        value.to_data()
-    }
-
-    fn to_plain(&self, _value: &MixerChannel) -> PlainValue {
-        PlainValue::Nothing
-    }
-
-    fn value_of(&self, _plain: &PlainValue) -> Option<MixerChannel> {
-        None
-    }
-
-    fn offered(&self) -> KindValues {
-        KindValues::Text
-    }
-
-    fn control(&self) -> ControlKind {
-        ControlKind::Typed
-    }
-}
-
 /// The Character's type, read from the mixer, and chosen through it: a type starts the Character again, and nothing
 /// takes it out to pass clean.
 fn character_type() -> ValueAccess<MixerChannel> {
@@ -201,6 +147,8 @@ impl HasLayout for MixerChannel {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_core::editing::edited::SavedObject;
+
     use super::*;
 
     /// A mixer read from its data writes the same data back, and one the song leaves out plays at full Volume, unmuted

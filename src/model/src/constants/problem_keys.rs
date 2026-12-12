@@ -5,7 +5,6 @@
 
 pub(crate) const CHOICES: &str = "choices";
 pub const CLIP: &str = "clip";
-pub(crate) const COUNT: &str = "count";
 pub const FOUND: &str = "found";
 pub(crate) const NAMES: &str = "names";
 pub const NUMBER: &str = "number";
