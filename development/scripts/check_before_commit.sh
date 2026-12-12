@@ -83,7 +83,8 @@ if [ -n "$changed" ]; then
         echo 'check before commit: the check needs its tools: run sh development/scripts/install_check_tools.sh' >&2
         exit 1
     fi
-    # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
+    # The tests and the build share the commit-check profile's folder, so each reuses what the other compiled (cargo
+    # takes turns at the folder); clippy, which only checks, keeps to its own and runs beside them.
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src development
@@ -101,7 +102,7 @@ if [ -n "$changed" ]; then
     done
     if [ -n "$test_scope" ]; then
         # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
-        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-quiet --status-level fail --final-status-level fail
+        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"
