@@ -26,7 +26,18 @@ pub const CFG: &str = "cfg";
 pub const FROZEN_TREE: &str = "py_legacy";
 pub const RETIRED_LANGUAGE_WORD: &str = "python";
 pub const TEST: &str = "test";
+pub const IGNORE: &str = "ignore";
 pub const TEST_NAMES: &str = "test_names";
+/// The window's main-paths test, the walk it runs, and the walk's steps, which check-main-paths looks for.
+pub const MAIN_PATHS_TEST: &str = "every_main_path_opens_moves_between_and_leaves_pages";
+pub const MAIN_PATHS_WALK: &str = "walk_every_main_path";
+pub const MAIN_PATHS_STEPS: [&str; 5] = [
+    "a_clips_pattern_opens_by_j_from_the_clips_page",
+    "every_top_bar_button_answers_and_arrange_still_opens",
+    "the_keys_list_opens_and_closes_and_arrange_still_opens",
+    "every_kind_of_page_the_samples_hold_was_opened",
+    "sidebar_rows",
+];
 pub const GIT: &str = "git";
 pub const LIB_FILE: &str = "lib.rs";
 pub const MAIN: &str = "main";

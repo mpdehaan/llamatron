@@ -28,12 +28,10 @@ use crate::maker::SampleMaker;
 use crate::screens::ScreenReader;
 use crate::sidebar_pages::sidebar_sample;
 
-/// Write every sample into a folder, the pages written there before gone first; how many files were written.
+/// Write every sample into a folder, each file replacing its last whole, and then remove the pages written there
+/// before that this run did not write; how many files were written. No page is ever missing while they are made, so
+/// that a window or a test reading them meanwhile opens every page.
 pub fn write_samples(folder: &Path) -> Result<usize, String> {
-    let pages = folder.join(PAGES);
-    if pages.exists() {
-        std::fs::remove_dir_all(&pages).map_err(|problem| problem.to_string())?;
-    }
     let reader = ScreenReader::of(Path::new(SET), &folder.join(COPY_FOLDER))?;
     let mut maker = SampleMaker::of(reader, folder);
     let arrange: ArrangeDescription = SampleFile::Arrange.read();
@@ -41,5 +39,11 @@ pub fn write_samples(folder: &Path) -> Result<usize, String> {
     let sidebar = sidebar_sample(&mut maker)?;
     let path = maker.folder().join(SIDEBAR);
     maker.write(&path, &sidebar)?;
-    Ok(maker.written)
+    let entries = std::fs::read_dir(folder.join(PAGES)).map_err(|problem| problem.to_string())?;
+    for entry in entries.flatten() {
+        if !maker.written.contains(&entry.path()) {
+            std::fs::remove_file(entry.path()).map_err(|problem| problem.to_string())?;
+        }
+    }
+    Ok(maker.written.len())
 }

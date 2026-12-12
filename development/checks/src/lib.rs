@@ -12,6 +12,7 @@ use crate::rename_only::is_rename_only;
 pub mod chains;
 pub mod import_groups;
 pub mod lint_limits;
+pub mod main_paths;
 pub mod named_values;
 pub mod object_privacy;
 pub mod page_drawing;

@@ -37,9 +37,20 @@ WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-t
 # The window's sample pages, made from the tracker's own screens into scratch/, which the window and its tests read.
 WINDOW_SAMPLES := $(CARGO) run --quiet $(MANIFEST) -p llamatron-ux-samples --profile commit-check -- \
 	scratch/window_samples
-.PHONY: test-page test-window measure-window
+.PHONY: test-page test-main-paths page-browser test-window measure-window
 
-test-page:  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
+test-page: page-browser  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
+	$(WINDOW_TESTS)
+
+# The window's main paths alone, which the commit check walks on every change to the window; the check fails where
+# its test did not run and pass.
+MAIN_PATHS := tour::every_main_path_opens_moves_between_and_leaves_pages
+test-main-paths: page-browser  ## the window's main paths, every way a person opens, moves between and leaves pages
+	$(WINDOW_TESTS) -- --exact $(MAIN_PATHS) | tee scratch/main_paths.log
+	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
+
+# The samples and the page the headless tests read, and the headless WebKit they run in.
+page-browser:
 	$(WINDOW_SAMPLES)
 	npm --prefix src/ux/tauri/web run --silent build
 	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
@@ -47,7 +58,6 @@ test-page:  ## the page's tests, headless in Playwright's WebKit (fetched once i
 	# app with no Dock icon from the first.
 	for plist in scratch/playwright-browsers/webkit-*/Playwright.app/Contents/Info.plist; do \
 		plutil -replace LSUIElement -bool YES "$$plist"; done
-	$(WINDOW_TESTS)
 
 test-window:  ## the tests that need the real window, each opening it; run only by a person
 	npm --prefix src/ux/tauri/web run --silent build

@@ -15,24 +15,24 @@ use serde::Serialize;
 use crate::choices::ChoiceReader;
 use crate::constants::{
     JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, STEPS_SCREEN,
-    TITLES_JOINED,
+    TITLES_JOINED, WRITING_EXTENSION,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
 use crate::screens::{cursor_lines, ScreenReader};
 
-/// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and how
-/// many files are written.
+/// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and the
+/// files written.
 pub struct SampleMaker {
     reader: ScreenReader,
     choices: ChoiceReader,
     folder: PathBuf,
-    pub written: usize,
+    pub written: Vec<PathBuf>,
 }
 
 impl SampleMaker {
     pub fn of(reader: ScreenReader, folder: &Path) -> SampleMaker {
         let choices = ChoiceReader::default();
-        SampleMaker { reader, choices, folder: folder.to_path_buf(), written: 0 }
+        SampleMaker { reader, choices, folder: folder.to_path_buf(), written: Vec::new() }
     }
 
     /// The screen after keys; no lines where the set does not open.
@@ -97,14 +97,17 @@ impl SampleMaker {
         self.write(&path, &PageFile { address, tabs, views })
     }
 
-    /// Write a value as JSON at a path, its folder made where it is missing.
+    /// Write a value as JSON at a path, its folder made where it is missing: written beside it first and then put in
+    /// its place whole, so that a window reading the samples while they are made never reads a file half written.
     pub fn write(&mut self, path: &Path, value: &impl Serialize) -> Result<(), String> {
         let text = serde_json::to_string(value).map_err(|problem| problem.to_string())?;
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder).map_err(|problem| problem.to_string())?;
         }
-        std::fs::write(path, text).map_err(|problem| problem.to_string())?;
-        self.written += 1;
+        let beside = path.with_extension(WRITING_EXTENSION);
+        std::fs::write(&beside, text).map_err(|problem| problem.to_string())?;
+        std::fs::rename(&beside, path).map_err(|problem| problem.to_string())?;
+        self.written.push(path.to_path_buf());
         Ok(())
     }
 

@@ -19,6 +19,10 @@ pub(crate) const MSG_CHECK_LINT_LIMITS_ARGUMENTS: &str = "[OLDER NEWER]";
 pub(crate) const MSG_CHECK_LINT_LIMITS: &str =
     "No crate's clippy.toml limits raised since the last commit, or NEWER's \
 against OLDER.";
+pub(crate) const MSG_CHECK_MAIN_PATHS: &str =
+    "The window's main paths walked on every commit to the window: their test \
+never ignored or filtered, every step of the walk kept, and the commit check running it.";
+pub(crate) const MSG_NO_ARGUMENTS: &str = "";
 pub(crate) const MSG_CHECK_NAMED_VALUES_ARGUMENTS: &str = "[--everything] [FILE ...]";
 pub(crate) const MSG_CHECK_NAMED_VALUES: &str =
     "Every value typed in place where a named constant belongs: in the lines \

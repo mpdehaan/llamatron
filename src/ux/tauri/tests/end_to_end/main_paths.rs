@@ -1,0 +1,267 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The main paths a person takes through the window, each done as a person does it and held by what then shows,
+//! walked whole on every run: no filter narrows it, and the commit check runs it on every change to the window and
+//! fails where it did not run (`development/scripts/check_before_commit.sh`, the helper's `check-main-paths`). Its
+//! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
+//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
+//! mode, opened the same three ways; every button of the top bar but those that sound or ask the system for a file;
+//! the keys list opened and closed. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
+//! must open a track again after each button and dialog. Every kind of page the samples hold must have been opened.
+
+use std::collections::BTreeSet;
+use std::mem::discriminant;
+
+use llamatron_ux::actions::bars::{TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG};
+use llamatron_ux::actions::{find, standing, ActionId, ActionStanding};
+use llamatron_ux::description::arrange::ArrangeDescription;
+use llamatron_ux::sample_pages::page_sample::PageFile;
+use llamatron_ux::sample_pages::sample_file::SampleFile;
+use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
+use serde_json::Value;
+
+use crate::details::JUMP;
+use crate::tour::Tour;
+use crate::window::StopReport;
+use crate::DoorStep;
+
+/// The keys a person opens and leaves with, as the web engine names them.
+const ENTER: &str = "Enter";
+const ESC: &str = "Escape";
+const KEYS_LIST: &str = "F1";
+/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers) and Open,
+/// which shows the system's chooser of files, a window of its own.
+const NEVER_PRESSED: [ActionId; 4] =
+    [ActionId::PreviewPattern, ActionId::Play, ActionId::Listen, ActionId::Open];
+
+/// The ways a person opens what they point at.
+#[derive(Clone, Copy, Debug)]
+enum WayIn {
+    DoubleClick,
+    Enter,
+    Jump,
+}
+
+const WAYS_IN: [WayIn; 3] = [WayIn::DoubleClick, WayIn::Enter, WayIn::Jump];
+
+/// The walk: the tour's door, the kinds of page opened (by their captions' kinds), and whether the next page is left
+/// by ESC or by the back arrow.
+struct MainPaths<'a> {
+    tour: &'a mut Tour,
+    kinds: BTreeSet<String>,
+    is_left_by_escape: bool,
+}
+
+impl MainPaths<'_> {
+    /// The caption of the page shown, empty on Arrange: read alone, the window's other rules being the tour's.
+    fn caption(&mut self) -> String {
+        let report: StopReport = self.tour.ask(&DoorStep::Stop);
+        report.covering.caption
+    }
+
+    /// Whether J applies where the keys are.
+    fn can_jump(&mut self) -> bool {
+        let jump = self.tour.door_window(|window| standing(window, ActionId::Jump));
+        jump == ActionStanding::Applies
+    }
+
+    /// The thing named so opened one way: a page must open where the way applies, and nothing where it does not
+    /// (J where it has no page to open). The page opened is left back to Arrange.
+    fn open(&mut self, name: &str, way: WayIn, from: Place) {
+        let applies = match way {
+            WayIn::DoubleClick => {
+                let _: Value = self.tour.ask(&DoorStep::Open { text: name.to_string() });
+                true
+            }
+            WayIn::Enter => {
+                self.click(name, from);
+                self.tour.press(&[ENTER]);
+                true
+            }
+            WayIn::Jump => {
+                self.click(name, from);
+                let can_jump = self.can_jump();
+                self.tour.press(&[JUMP]);
+                can_jump
+            }
+        };
+        let caption = self.caption();
+        if applies {
+            self.tour.expect(!caption.is_empty(), format!("{way:?} on {name} opens no page"));
+            self.kinds.insert(kind_of(&caption));
+            self.leave();
+        } else {
+            self.tour.expect(caption.is_empty(), format!("{way:?} on {name} opens {caption}"));
+        }
+    }
+
+    /// A click on the thing named so, on the glass or on a sidebar's row.
+    fn click(&mut self, name: &str, from: Place) {
+        if from == Place::Sidebar {
+            self.tour.click_row(name);
+        } else {
+            self.tour.click(name);
+        }
+    }
+
+    /// Back to Arrange from a page, by ESC (as many times as pages stand over Arrange) or by the back arrow, in turn.
+    fn leave(&mut self) {
+        let by = if self.is_left_by_escape { "ESC" } else { "the back arrow" };
+        if self.is_left_by_escape {
+            while !self.caption().is_empty() && self.can_go_back() {
+                self.tour.press(&[ESC]);
+            }
+        } else {
+            let _: Value = self.tour.ask(&DoorStep::Back);
+        }
+        self.is_left_by_escape = !self.is_left_by_escape;
+        let caption = self.caption();
+        self.tour.expect(caption.is_empty(), format!("{by} leaves {caption} standing"));
+    }
+
+    fn can_go_back(&mut self) -> bool {
+        self.tour.door_window(|window| standing(window, ActionId::Back)) == ActionStanding::Applies
+    }
+
+    /// Arrange still opens its first track's page, by a double-click, after what was named.
+    fn arrange_still_opens(&mut self, after: &str) {
+        let track = first_track();
+        let _: Value = self.tour.ask(&DoorStep::Open { text: track.clone() });
+        let caption = self.caption();
+        self.tour
+            .expect(caption.contains(&track), format!("after {after}, {track} opens {caption:?}"));
+        self.leave();
+    }
+}
+
+/// Where the thing opened is clicked: on the glass, or a sidebar's row.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    Glass,
+    Sidebar,
+}
+/// The end of a caption's kind, before the name of what the page edits.
+const KIND_END: char = ':';
+
+fn kind_of(caption: &str) -> String {
+    caption.split(KIND_END).next().unwrap_or_default().to_string()
+}
+
+fn first_track() -> String {
+    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let first = arrange.tracks().next().map(|track| track.name.clone());
+    first.unwrap_or_default()
+}
+
+/// Arrange's first track, first scene and first clip of the first scene, by their names.
+fn arrange_things() -> Vec<String> {
+    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let track = first_track();
+    let scene = arrange.scenes.first().map(|scene| scene.header.name.clone()).unwrap_or_default();
+    let clip =
+        arrange.scenes.first().and_then(|row| row.cells.iter().find_map(|cell| cell.clip.as_ref()));
+    let clip = clip.map(|clip| clip.name.clone()).unwrap_or_default();
+    vec![track, scene, clip]
+}
+
+/// Each sidebar mode's hint under the pointer, and its first row, where it has one.
+fn sidebar_rows() -> Vec<(String, Option<String>)> {
+    let sample: SidebarSample = SampleFile::Sidebar.read();
+    let first_row = |mode| {
+        let list = sample.lists.iter().find(|list| list.mode == mode)?;
+        list.groups.first()?.names.first().cloned()
+    };
+    sample.modes.iter().map(|mode| (mode.hint.clone(), first_row(mode.id))).collect()
+}
+
+/// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).
+pub(crate) fn walk_every_main_path(tour: &mut Tour) {
+    let mut walk = MainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
+    for name in arrange_things() {
+        for way in WAYS_IN {
+            walk.open(&name, way, Place::Glass);
+        }
+    }
+    a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
+    for (hint, row) in sidebar_rows() {
+        let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint.clone() });
+        for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
+            walk.open(row.as_deref().unwrap_or_default(), way, Place::Sidebar);
+        }
+        walk.arrange_still_opens(&hint);
+    }
+    every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
+    the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
+    every_kind_of_page_the_samples_hold_was_opened(&mut walk);
+}
+
+/// A clip's page opened by ENTER, then J there opens a pattern over it, which ESC leaves for the clip.
+fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut MainPaths<'_>) {
+    let clip = arrange_things().pop().unwrap_or_default();
+    walk.tour.click(&clip);
+    walk.tour.press(&[ENTER]);
+    let on_clip = walk.caption();
+    walk.tour.press(&[JUMP]);
+    let pattern = walk.caption();
+    walk.tour.expect(
+        pattern != on_clip && !pattern.is_empty(),
+        format!("J on {on_clip} opens {pattern:?}"),
+    );
+    walk.kinds.insert(kind_of(&pattern));
+    walk.tour.press(&[ESC]);
+    let back = walk.caption();
+    walk.tour.expect(back == on_clip, format!("ESC from {pattern} shows {back:?}, not {on_clip}"));
+    walk.leave();
+}
+
+/// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
+/// closed by ESC, and Arrange still opens a track after each.
+fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
+    let bars = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR];
+    let actions = bars.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
+    for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
+        let hint = find(id).map(|(_, action)| action.hint()).unwrap_or_default();
+        let _: Value = walk.tour.ask(&DoorStep::Button { hint });
+        let caption = walk.caption();
+        if !caption.is_empty() {
+            walk.kinds.insert(kind_of(&caption));
+        }
+        while walk.can_go_back() {
+            walk.tour.press(&[ESC]);
+        }
+        walk.arrange_still_opens(&format!("{id:?}"));
+    }
+}
+
+/// F1 opens the keys list and ESC closes it; F1 opens it and F1 again closes it; Arrange opens a track after each.
+fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
+    for closing in [ESC, KEYS_LIST] {
+        walk.tour.press(&[KEYS_LIST]);
+        let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        walk.tour.expect(shown.is_some(), "F1 opens no keys list");
+        walk.tour.press(&[closing]);
+        let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));
+        walk.arrange_still_opens(&format!("the keys list closed by {closing}"));
+    }
+}
+
+/// As many kinds of page were opened as the samples hold kinds of page.
+fn every_kind_of_page_the_samples_hold_was_opened(walk: &mut MainPaths<'_>) {
+    let mut held_kinds = Vec::new();
+    for kind in PageFile::all().iter().map(|file| discriminant(&file.address)) {
+        if !held_kinds.contains(&kind) {
+            held_kinds.push(kind);
+        }
+    }
+    let opened = walk.kinds.len();
+    walk.tour.expect(
+        opened >= held_kinds.len(),
+        format!(
+            "{opened} kinds of page opened ({:?}) of {} the samples hold",
+            walk.kinds,
+            held_kinds.len()
+        ),
+    );
+}

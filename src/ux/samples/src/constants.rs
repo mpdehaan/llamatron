@@ -26,6 +26,8 @@ pub const COPY_FOLDER: &str = "set";
 pub const PAGES: &str = "pages";
 pub const SIDEBAR: &str = "sidebar.json";
 pub const JSON_EXTENSION: &str = "json";
+/// The extension of a file being written, beside the file it then replaces whole.
+pub const WRITING_EXTENSION: &str = "writing";
 
 /// The main screen's keys of Arrange, the list pages and the set's page, by the tracker's own names.
 pub const ARRANGE: &str = "a";

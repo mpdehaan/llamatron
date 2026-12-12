@@ -10,6 +10,7 @@ pub mod details;
 pub mod envelope;
 pub mod grid;
 pub mod info_bar;
+pub mod legend;
 pub mod list;
 pub mod page;
 pub mod sidebar;

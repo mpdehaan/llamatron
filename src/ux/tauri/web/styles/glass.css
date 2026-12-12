@@ -7,7 +7,9 @@
    in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
    through, and it cannot be scrolled. */
 
+/* The legend's room, from its lines, which the page sets from the legend's description (--legend-lines). */
 .glass-stack {
+  --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   position: relative;
   flex: 1;
   margin: var(--glass-margin);
@@ -47,6 +49,45 @@
   padding: var(--glass-padding);
   isolation: isolate;
   overflow: clip;
+}
+
+/* A page's glass leaves room at its foot, the same on every page, for the key legend, which stands there over it. */
+.glass-stack > .glass {
+  padding-bottom: calc(var(--glass-padding) + var(--legend-height));
+}
+
+.legend {
+  position: absolute;
+  right: var(--glass-padding);
+  bottom: var(--glass-padding);
+  left: var(--glass-padding);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--legend-cell), 1fr));
+  grid-auto-rows: var(--legend-line);
+  column-gap: var(--legend-gap);
+  height: var(--legend-height);
+  padding-top: var(--legend-rule-gap);
+  box-sizing: border-box;
+  border-top: var(--hairline) solid var(--glass-ink);
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--legend-size);
+  line-height: var(--legend-line);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.legend-key {
+  display: flex;
+  gap: var(--glass-cell);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.legend-keys {
+  padding: 0 calc(var(--glass-cell) / 2);
+  background: var(--glass-ink);
+  color: var(--glass-backlight);
 }
 
 .glass.arriving {

@@ -5,6 +5,7 @@
 
 pub(crate) const CHECK_IMPORT_GROUPS: &str = "check-import-groups";
 pub(crate) const CHECK_LINT_LIMITS: &str = "check-lint-limits";
+pub(crate) const CHECK_MAIN_PATHS: &str = "check-main-paths";
 pub(crate) const CHECK_NAMED_VALUES: &str = "check-named-values";
 pub(crate) const CHECK_OBJECT_PRIVACY: &str = "check-object-privacy";
 pub(crate) const CHECK_PAGE_DRAWING: &str = "check-page-drawing";

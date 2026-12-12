@@ -15,13 +15,15 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 use llamatron_ux::actions::{standing, ActionId};
+use llamatron_ux::description::legend::KeyLegend;
+use llamatron_ux::window::UxWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
-use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor};
+use crate::{arrange, details, from_crate, lists, main_paths, menus, DoorStep, PageDoor};
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
 const ONLY_PAGES: &str = "TOUR_PAGES";
@@ -106,6 +108,14 @@ impl Tour {
         self.door.ask(step)
     }
 
+    /// Something read from the window the page shows, as it stands.
+    pub(crate) fn door_window<T: Send + 'static>(
+        &self,
+        read: impl FnOnce(&mut UxWindow) -> T + Send + 'static,
+    ) -> T {
+        self.door.read_window(read)
+    }
+
     /// Keys pressed in turn, untimed.
     pub(crate) fn press(&mut self, keys: &[&str]) {
         let keys = keys.iter().map(|key| (*key).to_string()).collect();
@@ -145,8 +155,13 @@ impl Tour {
     pub(crate) fn stop(&mut self) -> StopReport {
         let report: StopReport = self.ask(&DoorStep::Stop);
         self.place = self.place_name(&report);
-        let facts = self.door.read_window(|window| WindowFacts {
-            preview: standing(window, ActionId::PreviewPattern),
+        let facts = self.door.read_window(|window| {
+            let legend = KeyLegend::of(window);
+            WindowFacts {
+                legend: legend.keys.into_iter().map(|key| key.title).collect(),
+                legend_lines: legend.lines,
+                preview: standing(window, ActionId::PreviewPattern),
+            }
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);
@@ -301,6 +316,14 @@ pub(crate) fn picture_path(name: &str) -> PathBuf {
         .map(|letter| if letter.is_alphanumeric() { letter.to_ascii_lowercase() } else { '_' })
         .collect();
     from_crate(PICTURES).join(file_name).with_extension(PICTURE_EXTENSION)
+}
+
+/// The main paths a person takes, walked whole on every run and in the commit check, never filtered (main_paths.rs).
+#[test]
+fn every_main_path_opens_moves_between_and_leaves_pages() {
+    let mut tour = Tour::start();
+    main_paths::walk_every_main_path(&mut tour);
+    tour.finish();
 }
 
 // The tour runs as four, each on a headless page of its own, side by side.

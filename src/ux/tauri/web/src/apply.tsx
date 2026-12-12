@@ -12,9 +12,9 @@ import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<WindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar'>;
+type Regions = Pick<WindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar' | 'legend'>;
 
-const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, info_bar: null };
+const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, info_bar: null, legend: null };
 
 function Window({ regions }: { regions: Regions }) {
   return (
@@ -27,6 +27,7 @@ function Window({ regions }: { regions: Regions }) {
           isOverArrange={regions.top_bar?.is_over_arrange ?? false}
           home={regions.top_bar?.home ?? null}
           subwindow={regions.subwindow}
+          legend={regions.legend}
         />
       </div>
       <InfoBar bar={regions.info_bar} />
@@ -41,6 +42,7 @@ export function apply(description: WindowDescription): void {
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.info_bar = description.info_bar ?? shown.info_bar;
+  shown.legend = description.legend ?? shown.legend;
   takeSystemItems(description.system_items_taken);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
 }

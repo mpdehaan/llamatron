@@ -94,6 +94,8 @@ if [ -n "$changed" ]; then
     beside check_unused_items "$helper" check-unused-items
     # No object of the model offers a door to its settings by name, and nothing outside it goes through one (OB8).
     beside check_object_privacy "$helper" check-object-privacy
+    # The window's main paths are walked on every commit to the window, never ignored or filtered (below).
+    beside check_main_paths "$helper" check-main-paths
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
@@ -126,8 +128,14 @@ if [ -n "$changed" ]; then
     fi
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
-    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy \
+    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths \
         rustfmt licenses unused_dependencies clippy tests build
+    # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
+    # every change to the window, never filtered; the target fails where the walk did not run and pass, and the
+    # helper's check-main-paths fails where this step or the walk's steps go.
+    if printf '%s\n' "$changed" | grep -q '^src/ux/'; then
+        make -f Makefile.dev test-main-paths
+    fi
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the recorded answers or the comparison itself; the push runs every step whatever changed.
     steps=''

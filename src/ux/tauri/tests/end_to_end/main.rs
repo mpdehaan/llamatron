@@ -18,6 +18,8 @@ mod details;
 #[cfg(test)]
 mod lists;
 #[cfg(test)]
+mod main_paths;
+#[cfg(test)]
 mod menus;
 #[cfg(test)]
 mod tour;

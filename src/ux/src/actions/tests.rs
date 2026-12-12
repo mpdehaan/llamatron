@@ -17,13 +17,12 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS,
 };
 
-use crate::actions::bars::{
-    BarGroups, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
-};
+use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_SET};
 use crate::actions::menus::{Menu, MenuEntry, SystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
 };
+use crate::description::legend::KeyLegend;
 use crate::description::page::PageDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::chords::KeyChord;
@@ -54,14 +53,6 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
             (format!("{name}, keys list open"), listing),
         ]
     })
-}
-
-/// Every bar of buttons.
-const ALL_BARS: [BarGroups; 5] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT];
-
-/// Every action a bar lists, as many times as it lists it.
-fn bar_actions() -> impl Iterator<Item = ActionId> {
-    ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
 }
 
 /// Every action a bar or the menu tree lists, as many times as it lists it.
@@ -123,6 +114,28 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
         owners.retain(|owner| *owner != ActionOwner::Window);
         assert!(owners.len() <= 1, "{owners:?}");
     }
+}
+
+#[test]
+fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_button_or_menu_shows()
+{
+    let windows_own: Vec<&str> =
+        ActionOwner::Window.actions().iter().map(|action| action.title).collect();
+    let listed: Vec<&str> =
+        listed().into_iter().filter_map(find).map(|(_, action)| action.title).collect();
+    let mut is_any_shown = false;
+    for (name, window) in every_window() {
+        for key in KeyLegend::of(&window).keys {
+            is_any_shown = true;
+            let title = key.title.as_str();
+            assert!(
+                !windows_own.contains(&title),
+                "{name}: the window's own {title} in the legend"
+            );
+            assert!(!listed.contains(&title), "{name}: {title} has a button or menu item");
+        }
+    }
+    assert!(is_any_shown, "some page has keys of its own");
 }
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.

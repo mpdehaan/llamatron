@@ -7,7 +7,7 @@ export type WindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, system_items_taken: Array<ActionId>, };
+revision: number, top_bar: TopBarDescription | null, sidebar: SidebarDescription | null, page: PageDescription | null, subwindow: SubwindowDescription | null, info_bar: InfoBarDescription | null, legend: KeyLegend | null, system_items_taken: Array<ActionId>, };
 export type TopBarDescription = { home: ButtonDescription, is_over_arrange: boolean, set_name: string, is_set_unsaved: boolean, set_buttons: Array<BarButton>, song: SongButton, buttons: Array<BarButton>, clock_text: string, cursor: ActionId | null, };
 export type SongButton = { name: string, is_unsaved: boolean, settings: BarButton | null, songs: BarButton | null, };
 export type BarButton = { action: ActionId, title: string, hint: string, standing: ActionStanding, starts_group: boolean, };
@@ -18,6 +18,8 @@ export type SidebarMode = { target: TargetId, id: ModeId, title: string, hint: s
 export type ModeId = "Scales" | "Patterns" | "Grooves" | "Mixers" | "Generators" | "Draws";
 export type ButtonDescription = { target: TargetId, title: string, hint: string, };
 export type InfoBarDescription = { text: string, is_refusal: boolean, };
+export type KeyLegend = { keys: Array<LegendKey>, lines: number, };
+export type LegendKey = { keys: string, title: string, };
 export type PageDescription = { "look": "Details" } & DetailsDescription | { "look": "List" } & ListDescription | { "look": "Arrange" } & ArrangeDescription;
 export type SubwindowDescription = { "state": "Closed" } | { "state": "Open", title: string, close: BarButton | null, look: PageDescription, } | { "state": "Dropdown", anchor: DropdownAnchor, list: ListDescription, };
 export type DropdownAnchor = { "Target": TargetId } | { "TopBarButton": ActionId };

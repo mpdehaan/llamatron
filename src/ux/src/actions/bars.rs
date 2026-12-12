@@ -45,3 +45,12 @@ pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
 /// Sort (1159 A).
 pub static SIDEBAR_FOOT: BarGroups =
     &[&[ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]];
+
+/// Every bar of buttons.
+pub const ALL_BARS: [BarGroups; 5] =
+    [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR, VIEW_SWITCH, SIDEBAR_FOOT];
+
+/// Every action a bar lists, as many times as it lists it.
+pub fn bar_actions() -> impl Iterator<Item = ActionId> {
+    ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
+}
