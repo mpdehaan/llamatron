@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::description::grid::CharacterGrid;
 use crate::description::list::ListDescription;
-use crate::window::cursor_place::CursorPlace;
+use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::targets::TargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
@@ -35,9 +35,13 @@ impl DetailsDescription {
         let mut places: Vec<(TargetId, CursorPlace)> =
             labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))).collect();
         places.extend(self.list.as_ref().map(ListDescription::places).unwrap_or_default());
-        places.extend(
-            self.fields().map(|field| (field.target, CursorPlace::Field(field.label.clone()))),
-        );
+        let columns = self.groups.iter().flat_map(|group| &group.columns);
+        places.extend(columns.flat_map(|column| {
+            let named = |field: &FieldDescription| {
+                (field.target, CursorPlace::Field(column.name_of(field)))
+            };
+            column.fields.iter().map(named)
+        }));
         places
     }
 
@@ -46,10 +50,11 @@ impl DetailsDescription {
         self.groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields)
     }
 
-    /// The field with a label, to change its value.
-    pub fn field_mut(&mut self, label: &str) -> Option<&mut FieldDescription> {
+    /// The field with a name, to change its value.
+    pub fn field_mut(&mut self, name: &FieldName) -> Option<&mut FieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
-        columns.flat_map(|column| &mut column.fields).find(|field| field.label == label)
+        let mut headed = columns.filter(|column| column.heading == name.heading);
+        headed.find_map(|column| column.fields.iter_mut().find(|field| field.label == name.label))
     }
 
     /// The tab shown.
@@ -57,17 +62,32 @@ impl DetailsDescription {
         self.tabs.iter().find(|tab| tab.is_chosen)
     }
 
-    /// The label of the field a number of columns beside a field's in its column group, on the row nearest the
+    /// The name of the field a number of columns beside a named field's in its column group, on the row nearest the
     /// field's own; none past either end of the group.
-    pub fn field_beside(&self, label: &str, by: isize) -> Option<&str> {
+    pub fn field_beside(&self, name: &FieldName, by: isize) -> Option<FieldName> {
         self.groups.iter().find_map(|group| {
-            let (column, row) = group.columns.iter().enumerate().find_map(|(at, column)| {
-                column.fields.iter().position(|field| field.label == label).map(|row| (at, row))
-            })?;
+            let (column, row) = group
+                .columns
+                .iter()
+                .enumerate()
+                .find_map(|(at, column)| column.row_of(name).map(|row| (at, row)))?;
             let beside = group.columns.get(column.checked_add_signed(by)?)?;
             let nearest = beside.fields.get(row).or_else(|| beside.fields.last())?;
-            Some(nearest.label.as_str())
+            Some(beside.name_of(nearest))
         })
+    }
+}
+
+impl ColumnDescription {
+    /// A field of the column by its heading and its label.
+    pub fn name_of(&self, field: &FieldDescription) -> FieldName {
+        FieldName { heading: self.heading.clone(), label: field.label.clone() }
+    }
+
+    /// The row of the column's field with a name; none where the field is in another column.
+    fn row_of(&self, name: &FieldName) -> Option<usize> {
+        let is_this_column = self.heading == name.heading;
+        self.fields.iter().position(|field| is_this_column && field.label == name.label)
     }
 }
 

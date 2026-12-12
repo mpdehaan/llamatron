@@ -18,7 +18,7 @@ use crate::description::sidebar::SidebarDescription;
 use crate::description::subwindow::SubwindowDescription;
 use crate::keys::constants::{CONTROL_LETTERS, DOWN, NAMED_KEYS, SPACE, SPACE_BAR, UP};
 use crate::sample_pages::sample_start::SampleStart;
-use crate::window::cursor_place::CursorPlace;
+use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::engine_request::EngineRequest;
 use crate::window::input::{
     ClickCount, DragPhase, DragStep, KeyStroke, Modifiers, PointerButton, PointerPress, UserInput,
@@ -88,8 +88,13 @@ impl DescriptionReader {
     /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
     pub fn click_cell(&mut self, track: &str, scene: &str, clicks: ClickCount) -> bool {
         let cell = CursorPlace::Clip { track: track.to_string(), scene: scene.to_string() };
+        self.click_place(&cell, clicks)
+    }
+
+    /// Click a place of the page once or twice; false where the page does not show it.
+    pub fn click_place(&mut self, place: &CursorPlace, clicks: ClickCount) -> bool {
         let places = self.page().map(PageDescription::places).unwrap_or_default();
-        let target = TargetTable::of(places).target(&cell);
+        let target = TargetTable::of(places).target(place);
         self.click_target(target, clicks)
     }
 
@@ -286,14 +291,20 @@ impl Default for DescriptionReader {
     }
 }
 
+/// A field's place by its column's heading, where the column has one, and its label.
+pub fn field_place(heading: Option<&str>, label: &str) -> CursorPlace {
+    let heading = heading.map(str::to_string);
+    CursorPlace::Field(FieldName { heading, label: label.to_string() })
+}
+
 /// The name a place is found by: a header's, tab's or row's name, a field's label; none for the corner or a clip.
 fn place_name(place: &CursorPlace) -> &str {
     match place {
         CursorPlace::TrackHeader(name)
         | CursorPlace::SceneHeader(name)
         | CursorPlace::Tab(name)
-        | CursorPlace::Field(name)
         | CursorPlace::Row(name) => name,
+        CursorPlace::Field(field) => &field.label,
         CursorPlace::Corner | CursorPlace::Clip { .. } => "",
     }
 }

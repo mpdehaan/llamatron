@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::description::arrange::ArrangeDescription;
-use crate::description::details::FieldControl;
+use crate::description::details::{ColumnGroupDescription, DetailsDescription, FieldControl};
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
 use crate::description::page::PageDescription;
@@ -25,7 +25,7 @@ use crate::sample_pages::sample_file::SampleFile;
 use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
 use crate::sample_pages::sidebar_sample::SidebarSample;
 use crate::testing::constants::{SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK};
-use crate::testing::DescriptionReader;
+use crate::testing::{field_place, DescriptionReader};
 use crate::window::cursor_place::CursorPlace;
 use crate::window::input::ClickCount;
 use crate::window::page_address::PageAddress;
@@ -279,10 +279,10 @@ fn up_and_down_move_through_a_details_pages_rows_in_the_files_order() {
     reader.click(track, ClickCount::Double);
     assert_eq!(reader.cursor(), Some(CursorPlace::Tab("Track Settings".to_string())));
     reader.press(DOWN);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Name".to_string())));
+    assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
     reader.press(DOWN);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Kind".to_string())));
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::Field("Velocity".to_string())));
+    assert_eq!(reader.cursor(), Some(field_place(Some("Routing"), "Kind")));
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(field_place(Some("Notes"), "Velocity")));
 }
 
 #[test]
@@ -317,21 +317,73 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
     assert!(reader.field("Attack").is_some());
 }
 
+/// Every move Left and Right make from a field of a column group, with where each must land: the field on the same
+/// row of the column beside, or that column's last, and the field itself from the first column's Left and the last
+/// column's Right.
+fn column_moves(group: &ColumnGroupDescription) -> Vec<(CursorPlace, &'static str, CursorPlace)> {
+    let columns = &group.columns;
+    let nearest = |at: Option<usize>, row: usize| {
+        let beside = columns.get(at?)?;
+        let field = beside.fields.get(row).or_else(|| beside.fields.last())?;
+        Some(CursorPlace::Field(beside.name_of(field)))
+    };
+    let mut moves = Vec::new();
+    for (at, column) in columns.iter().enumerate() {
+        for (row, field) in column.fields.iter().enumerate() {
+            let from = CursorPlace::Field(column.name_of(field));
+            let left = nearest(at.checked_sub(1), row).unwrap_or_else(|| from.clone());
+            let right = nearest(Some(at + 1), row).unwrap_or_else(|| from.clone());
+            moves.extend([(from.clone(), LEFT, left), (from, RIGHT, right)]);
+        }
+    }
+    moves
+}
+
+/// The places a tab stands for more than once, which no cursor can tell apart.
+fn repeated_places(tab: &DetailsDescription) -> Vec<CursorPlace> {
+    let places: Vec<CursorPlace> = tab.places().into_iter().map(|(_, place)| place).collect();
+    let repeated = places.iter().enumerate().filter(|(at, place)| places[..*at].contains(place));
+    repeated.map(|(_, place)| place.clone()).collect()
+}
+
+/// What goes wrong on one tab of a page: a place standing for more than one target, and each move of Left or Right
+/// that lands anywhere but the field it must.
+fn column_move_problems(
+    reader: &mut DescriptionReader,
+    page: &str,
+    tab: &DetailsDescription,
+) -> Vec<String> {
+    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
+    for label in chosen {
+        reader.click_place(&CursorPlace::Tab(label.title.clone()), ClickCount::Single);
+    }
+    let repeated = repeated_places(tab);
+    let mut problems: Vec<String> = repeated
+        .iter()
+        .map(|place| format!("{page}: {place:?} stands for more than one target"))
+        .collect();
+    for (from, key, to) in tab.groups.iter().flat_map(column_moves) {
+        let is_shown = reader.click_place(&from, ClickCount::Single);
+        reader.press(key);
+        let landed = reader.cursor();
+        if !is_shown || landed.as_ref() != Some(&to) {
+            problems.push(format!("{page}: {key} from {from:?} lands on {landed:?}, not {to:?}"));
+        }
+    }
+    problems
+}
+
 #[test]
-fn left_and_right_move_between_a_tabs_columns_to_the_nearest_row() {
-    let mut reader = DescriptionReader::new();
-    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double);
-    reader.click("Settings", ClickCount::Single);
-    assert!(reader.move_to("Pattern order"));
-    reader.press(RIGHT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Scale".to_string())));
-    reader.press(LEFT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Pattern order".to_string())));
-    assert!(reader.move_to("Follow action"));
-    reader.press(RIGHT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Grab track".to_string())));
-    reader.press(RIGHT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Grab track".to_string())));
+fn left_and_right_move_from_every_field_of_every_tab_to_the_nearest_row_of_the_column_beside() {
+    let mut problems = Vec::new();
+    for name in PageFile::names() {
+        let file = PageFile::read(&name).expect("every page file reads");
+        let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(name.clone())));
+        for tab in &file.tabs {
+            problems.extend(column_move_problems(&mut reader, &name, tab));
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]
@@ -393,7 +445,7 @@ fn a_drag_sets_a_gauge_to_the_place_dragged_to() {
     assert!(reader.drag("Loudness", place));
     assert_eq!(gauge_fraction(&reader, "Loudness"), Some(place));
     assert_eq!(reader.value("Loudness"), Some("42%"));
-    assert_eq!(reader.cursor(), Some(CursorPlace::Field("Loudness".to_string())));
+    assert_eq!(reader.cursor(), Some(field_place(Some("Touch"), "Loudness")));
 }
 
 #[test]

@@ -17,7 +17,7 @@ use crate::sample_pages::constants::{FIXTURE_EXTENSION, PAGES};
 use crate::sample_pages::moves::{
     details_stops, flip_toggle, set_gauge, step_along, step_gauge, SampleMove,
 };
-use crate::window::cursor_place::CursorPlace;
+use crate::window::cursor_place::{CursorPlace, FieldName};
 use crate::window::input::ClickCount;
 use crate::window::page_address::PageAddress;
 use crate::window::PageInput;
@@ -191,8 +191,8 @@ impl PageSample {
             }
             PageInput::Click(place, ClickCount::Double) => opened_from_list(details, place),
             PageInput::Click(place, ClickCount::Single) => SampleMove::Cursor(place.clone()),
-            PageInput::Drag(place @ CursorPlace::Field(label), fraction) => {
-                if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(label)) {
+            PageInput::Drag(place @ CursorPlace::Field(name), fraction) => {
+                if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) {
                     set_gauge(field, *fraction);
                 }
                 SampleMove::Cursor(place.clone())
@@ -217,25 +217,22 @@ impl PageSample {
             (LEFT | RIGHT, Some(CursorPlace::Tab(title))) => self
                 .beside(title, by)
                 .map_or(SampleMove::Nothing, |title| SampleMove::Cursor(CursorPlace::Tab(title))),
-            (LEFT | RIGHT, Some(CursorPlace::Field(label))) => {
-                let beside = details.field_beside(label, by).map(str::to_string);
-                beside.map_or(SampleMove::Nothing, |label| {
-                    SampleMove::Cursor(CursorPlace::Field(label))
-                })
-            }
+            (LEFT | RIGHT, Some(CursorPlace::Field(name))) => details
+                .field_beside(name, by)
+                .map_or(SampleMove::Nothing, |name| SampleMove::Cursor(CursorPlace::Field(name))),
             (PAGEUP | PAGEDOWN, _) => {
                 let shown = self.shown_tab.clone();
                 self.beside(&shown, by).map_or(SampleMove::Nothing, |_| SampleMove::TabShown)
             }
             (ENTER, Some(place @ CursorPlace::Row(_))) => opened_from_list(details, place),
-            (_, Some(CursorPlace::Field(label))) => self.change_field(label, key),
+            (_, Some(CursorPlace::Field(name))) => self.change_field(name, key),
             _ => SampleMove::Nothing,
         }
     }
 
-    /// What `[`, `]` and ENTER do to the field with a label: step its gauge, or flip its toggle.
-    fn change_field(&mut self, label: &str, key: &str) -> SampleMove {
-        let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(label)) else {
+    /// What `[`, `]` and ENTER do to the named field: step its gauge, or flip its toggle.
+    fn change_field(&mut self, name: &FieldName, key: &str) -> SampleMove {
+        let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) else {
             return SampleMove::Nothing;
         };
         match key {
