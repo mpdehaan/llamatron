@@ -7,7 +7,7 @@ use llamatron_model::file::constants::file_format;
 
 use super::*;
 use crate::constants::characters;
-use crate::fields::field::Field;
+use crate::fields::field::{ChoiceField, Field};
 use crate::keys::shown::KeyItem;
 use crate::screen::drawing::{BoxCharacters as Box, INDENT};
 use crate::screen::text::Segment;
@@ -157,6 +157,48 @@ fn a_heading_under_a_columns_first_field_stands_beside_a_lowered_columns_heading
     let positions = field_positions(&options, &tab, wide);
     let (low_place, high_place) = (positions[low_field_index], positions[low_field_index + 1]);
     assert_eq!(low_place.line, high_place.line);
+}
+
+/// A tab of two columns: a choice of names, showing one of them, and a field of text beside it.
+fn choice_beside_a_field(current: &str, names: &[&str]) -> TabBox {
+    let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+    let choice = Field::choice(ChoiceField {
+        label: "Restart",
+        choices: names.clone(),
+        unavailable: Vec::new(),
+        names: Some(names),
+        current,
+        shown: None,
+        leaves_out: None,
+    });
+    let beside = Field::text("Beside", "", "");
+    let columns = vec![TabColumn::new(None, vec![choice]), TabColumn::new(None, vec![beside])];
+    TabBox { label: "Two".to_string(), tabs: vec![FieldTab::new("Two", columns)] }
+}
+
+/// Where the column beside a column of choices starts, the choice showing one of its names, in a box of a width.
+fn beside_at(current: &str, names: &[&str], wide: usize) -> Option<usize> {
+    let options = DrawOptions { cell: 0, open: &|_| false };
+    let view = BoxView { chosen: 0, cursor: None, width: wide, window: None };
+    let tab_box = choice_beside_a_field(current, names);
+    let lines: Vec<String> =
+        draw_tab_box(&options, &tab_box, &view).lines.iter().map(Text::text).collect();
+    lines.iter().find_map(|line| line.find("Beside"))
+}
+
+#[test]
+fn a_column_of_choices_keeps_the_width_of_its_longest_so_the_column_beside_it_stays() {
+    let (short, long, wide) = ("every clip", "on every new scene", 80);
+    assert!(beside_at(short, &[short, long], wide).is_some());
+    assert_eq!(beside_at(short, &[short, long], wide), beside_at(long, &[short, long], wide));
+}
+
+#[test]
+fn a_column_whose_longest_choice_would_not_fit_the_smallest_screen_takes_the_width_it_shows() {
+    let (short, wide) = ("every clip", 120);
+    let long = "a choice so long that this column and the next no longer fit in 80";
+    let fixed = beside_at(long, &[short, long], wide);
+    assert!(beside_at(short, &[short, long], wide) < fixed, "{fixed:?}");
 }
 
 #[test]

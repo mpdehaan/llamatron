@@ -7,12 +7,13 @@ use crate::fields::controls::{DrawOptions, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
 use crate::fields::tab_box::{FieldTab, TabColumn};
+use crate::page_core::app::SMALL_WIDTH;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, padded, wrapped, Styles, INDENT, SPACE};
+use crate::screen::drawing::{cursor_text, padded, wrapped, Styles, INDENT, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
 use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
-use crate::widgets::panels::tab_bar::INSET;
+use crate::widgets::panels::tab_bar::{inner_width, INSET};
 use crate::widgets::theme::{style_of, TextRole};
 
 #[derive(Clone, Copy, Default)]
@@ -148,7 +149,7 @@ pub(super) fn draw_columns(
     inner: usize,
     cursor: Option<usize>,
 ) -> Vec<(Vec<Text>, Option<usize>)> {
-    let mut drawn = Vec::new();
+    let mut columns = Vec::new();
     let mut first = 0;
     let room = ColumnRoom { inner, least_label: tab.widest_label() };
     // A column beside a ruled column has only the room the ruled one leaves, which its remarks wrap within.
@@ -159,13 +160,14 @@ pub(super) fn draw_columns(
             .filter(|index| first <= *index && *index < first + count)
             .map(|index| index - first);
         let room = ColumnRoom { inner: room.inner - beside_rule.min(room.inner), ..room };
-        let lines = column_lines(options, column, room, column_cursor);
+        let drawn = column_lines(options, column, room, column_cursor);
         if column.ruled {
-            beside_rule += column_width(&lines.0) + COLUMN_GAP.len();
+            beside_rule += column_width(&drawn.lines) + COLUMN_GAP.len();
         }
-        drawn.push(lines);
+        columns.push(drawn);
         first += count;
     }
+    let mut drawn = fixed_widths(tab, columns, inner);
     let boxed: Vec<usize> =
         (0..tab.columns.len()).filter(|index| tab.columns[*index].boxed).collect();
     if boxed.is_empty() {
@@ -268,7 +270,7 @@ fn column_lines(
     column: &TabColumn,
     room: ColumnRoom,
     cursor: Option<usize>,
-) -> (Vec<Text>, Option<usize>) {
+) -> ColumnDrawing {
     // Cells in a table have no padding, so the gap after the labels is smaller too.
     let gap =
         if column.fields.iter().all(Field::is_table_row) { TABLE_CELL_GAP } else { COLUMN_GAP };
@@ -306,7 +308,40 @@ fn column_lines(
     lines.extend(remark_lines(&column.remarks, room.inner));
     let short = column.reserved_lines.saturating_sub(lines.len());
     lines.extend((0..short).map(|_| Text::default()));
-    (lines, cursor_line)
+    let has_choices = |field: &&Field| !field.choice_labels().is_empty();
+    let fields_of_choices = column.fields.iter().filter(has_choices);
+    let widest_choice = fields_of_choices.map(|field| field_line_width(field, label_width)).max();
+    ColumnDrawing { lines, cursor_line, widest_choice: widest_choice.unwrap_or(0) }
+}
+
+/// A column's lines, the line of its cursor, and the cells its fields of choices take with their longest choices.
+struct ColumnDrawing {
+    lines: Vec<Text>,
+    cursor_line: Option<usize>,
+    widest_choice: usize,
+}
+
+/// Fills each column out to the width of its longest choice, so that nothing beside a field of choices moves as it
+/// steps, where the tab's columns side by side still fit the box on the smallest screen; elsewhere each column keeps
+/// the width of what it shows.
+fn fixed_widths(
+    tab: &FieldTab,
+    columns: Vec<ColumnDrawing>,
+    inner: usize,
+) -> Vec<(Vec<Text>, Option<usize>)> {
+    let footers = footer_columns(tab);
+    let row: Vec<usize> = columns
+        .iter()
+        .enumerate()
+        .filter(|(place, _)| !footers.contains(place))
+        .map(|(_, column)| column_width(&column.lines).max(column.widest_choice))
+        .collect();
+    let fits = band_width(&row) <= inner.min(inner_width(SMALL_WIDTH));
+    let width_of = |column: &ColumnDrawing| if fits { column.widest_choice } else { 0 };
+    columns
+        .into_iter()
+        .map(|column| (padded_lines(&column.lines, width_of(&column)), column.cursor_line))
+        .collect()
 }
 
 /// A column's remarks, each indented and wrapped to the column's room.
@@ -321,6 +356,12 @@ fn remark_lines(remarks: &[String], room: usize) -> Vec<Text> {
         }
     }
     lines
+}
+
+/// The cells a field's line takes with its widest value, so that nothing beside it moves when its value changes.
+fn field_line_width(field: &Field, label_width: usize) -> usize {
+    // A line without the cursor starts with an indent where the cursor's mark would stand.
+    cell_width(INDENT) + label_width + widest_value(field)
 }
 
 /// Considers every choice, so that nothing beside the field moves when its value changes.
@@ -343,7 +384,6 @@ fn beside_lines(
     cursor: Option<usize>,
 ) -> Option<usize> {
     let ColumnLines { lines, starts } = drawn;
-    let no_cursor = false;
     // A field that has nothing beside it may extend further.
     let main_width = column
         .beside
@@ -352,7 +392,7 @@ fn beside_lines(
         .map(|(of, field)| {
             let drawn =
                 starts.get(of).and_then(|start| lines.get(*start)).map_or(0, Text::cell_len);
-            drawn.max(cell_width(cursor_mark(no_cursor)) + label_width + widest_value(field))
+            drawn.max(field_line_width(field, label_width))
         })
         .max()
         .unwrap_or(0);
