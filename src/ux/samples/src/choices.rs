@@ -20,7 +20,7 @@ use crate::constants::{
     BLANK, CURSOR, DIALOG_EDGE, LIST_COLUMN_GAP, MARK_CELLS, MOST_WALK_PRESSES, SCREEN,
 };
 use crate::screen_pages::tab_sample;
-use crate::screens::text_lines;
+use crate::screens::{cursor_lines, text_lines};
 
 /// The arrows the walk moves the tracker's cursor by, each opposite the one two places on. Pressed only from a field:
 /// on the row of tabs Left and Right would show another tab.
@@ -122,7 +122,7 @@ impl FieldWalk<'_> {
 
     /// The field of the sample the cursor is on, while the sample's tab is shown.
     fn field(&self) -> Option<TargetId> {
-        let page = tab_sample(&text_lines(&self.tracker.screen_drawn().lines), self.color)?;
+        let page = tab_sample(&cursor_lines(&self.tracker.screen_drawn().lines), self.color)?;
         let title = |page: &DetailsDescription| page.chosen_tab().map(|tab| tab.title.clone());
         let cursor = page.cursor.filter(|_| title(&page) == title(self.sample))?;
         self.sample.fields().any(|field| field.target == cursor).then_some(cursor)

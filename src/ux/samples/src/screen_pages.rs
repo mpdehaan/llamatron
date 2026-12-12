@@ -6,7 +6,7 @@
 //! no tab box, its lines between the caption and the legend as the terminal's characters; and a list page's names.
 
 use llamatron_ux::description::details::{
-    DetailsDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
+    ColumnDescription, DetailsDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
 };
 use llamatron_ux::description::grid::CharacterGrid;
 
@@ -249,11 +249,7 @@ pub fn rows_of(page: &DetailsDescription) -> u32 {
         return cells(list.rows.len() + 1);
     }
     let group_rows = page.groups.iter().map(|group| {
-        let tallest = group
-            .columns
-            .iter()
-            .map(|column| column.fields.len() + usize::from(column.heading.is_some()));
-        1 + tallest.max().unwrap_or_default()
+        1 + group.columns.iter().map(ColumnDescription::lines).max().unwrap_or_default()
     });
-    cells(group_rows.sum())
+    group_rows.sum()
 }

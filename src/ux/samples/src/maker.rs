@@ -18,7 +18,7 @@ use crate::constants::{
     TITLES_JOINED,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
-use crate::screens::{text_lines, ScreenReader};
+use crate::screens::{cursor_lines, ScreenReader};
 
 /// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and how
 /// many files are written.
@@ -65,7 +65,7 @@ impl SampleMaker {
             let Some(tracker) = self.reader.tracker(&pressed, SCREEN) else {
                 break;
             };
-            let lines = text_lines(&tracker.screen_drawn().lines);
+            let lines = cursor_lines(&tracker.screen_drawn().lines);
             if tab_row(&lines).is_none() {
                 break;
             }

@@ -207,6 +207,12 @@
   text-transform: uppercase;
 }
 
+/* A blank line at a column's top, so that its heading stands beside a lower heading in the column before it. */
+.column-blank {
+  grid-column: 1 / -1;
+  height: var(--glass-line);
+}
+
 .field {
   display: grid;
   grid-column: 1 / -1;

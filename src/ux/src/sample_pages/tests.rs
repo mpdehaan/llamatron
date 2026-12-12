@@ -447,8 +447,9 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
 }
 
 /// Every move an arrow makes from a field of a column group, with the fields it may land on: Up and Down the next
-/// field of its own column where there is one; Left and Right a field of the column beside in its band, or the field
-/// itself past the band's first or last column.
+/// field of its own column where there is one; Left and Right the nearest field on its own line that way, where a
+/// column that way has one there (an effect's choice standing above its settings' heading reaches the next effect's
+/// choice), else a field of the column beside in its band, or the field itself past the band's first or last column.
 fn column_moves(
     group: &ColumnGroupDescription,
 ) -> Vec<(CursorPlace, &'static str, Vec<CursorPlace>)> {
@@ -456,15 +457,23 @@ fn column_moves(
     let places = |column: &ColumnDescription| -> Vec<CursorPlace> {
         column.fields.iter().map(|field| CursorPlace::Field(column.name_of(field))).collect()
     };
+    let on_line = |column: &ColumnDescription, line: u32| {
+        let rows = 0..column.fields.len();
+        let row = rows.into_iter().find(|row| column.line_of(*row) == line)?;
+        Some(vec![CursorPlace::Field(column.name_of(&column.fields[row]))])
+    };
     let mut moves = Vec::new();
     for (at, column) in columns.iter().enumerate() {
         let own = places(column);
         for (row, from) in own.iter().enumerate() {
+            let line = column.line_of(row);
             let beside = |by: Option<usize>| {
                 by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], places)
             };
-            moves.push((from.clone(), LEFT, beside(at.checked_sub(1))));
-            moves.push((from.clone(), RIGHT, beside(Some(at + 1))));
+            let left = columns[..at].iter().rev().find_map(|each| on_line(each, line));
+            let right = columns[at + 1..].iter().find_map(|each| on_line(each, line));
+            moves.push((from.clone(), LEFT, left.unwrap_or_else(|| beside(at.checked_sub(1)))));
+            moves.push((from.clone(), RIGHT, right.unwrap_or_else(|| beside(Some(at + 1)))));
             let below = own.get(row + 1).cloned();
             moves.extend(below.map(|below| (from.clone(), DOWN, vec![below])));
             let above = row.checked_sub(1).and_then(|above| own.get(above)).cloned();

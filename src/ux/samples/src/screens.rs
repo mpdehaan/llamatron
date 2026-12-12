@@ -10,7 +10,10 @@ use std::sync::atomic::Ordering;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
+use llamatron_tracker::screen::drawing::Style;
 use llamatron_tracker::screen::text::Text;
+
+use crate::constants::{BLANK, CURSOR};
 
 /// A screen's size in character cells.
 #[derive(Clone, Copy)]
@@ -55,6 +58,24 @@ impl ScreenReader {
 }
 
 /// Drawn lines as text, each with its trailing spaces cut.
+/// A screen's lines as text_lines gives them, a table's cell the tracker draws reversed under the cursor marked with the
+/// cursor's mark in the blank before it, as a field's mark stands before its label.
+pub fn cursor_lines(lines: &[Text]) -> Vec<String> {
+    let marked = |line: &Text| {
+        let mut cells: Vec<char> = Vec::new();
+        for segment in line.segments() {
+            let is_cell = segment.style.is_on(Style::REVERSE) && !segment.text.trim().is_empty();
+            if is_cell && cells.last() == Some(&BLANK) {
+                cells.pop();
+                cells.push(CURSOR);
+            }
+            cells.extend(segment.text.chars());
+        }
+        cells.into_iter().collect::<String>().trim_end().to_string()
+    };
+    lines.iter().map(marked).collect()
+}
+
 pub fn text_lines(lines: &[Text]) -> Vec<String> {
     let joined = |line: &Text| {
         let segments = line.segments();

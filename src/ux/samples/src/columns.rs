@@ -1,10 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A tab box's lines read as the details look's column groups: groups parted by blank lines, columns starting where
-//! every line of the group has a column's gap before, each column a heading over rows of a label, its value's gap and
-//! the value as the tracker draws it. A box that is no plain columns of fields (a box drawn inside it, a row with no
-//! value) is not read.
+//! A tab box's lines read as the details look's column groups: groups parted by blank lines, the boxes drawn inside (an
+//! effect's, a modulator's) read as blank; columns starting where every line of the group has a column's gap before
+//! and no value stands, each column a heading over rows of a label, its value's gap and the value as the
+//! tracker draws it, some rows above the heading where the tracker draws them there (an effect's choice). A table (the modulation matrix's routes) is a group of its own, a column under each title, each cell a field
+//! labeled by its row. A box that is no columns of fields (a row with no value) is not read.
 
 use llamatron_ux::description::details::{
     ColumnDescription, ColumnGroupDescription, ColumnMeasure, FieldControl, FieldDescription,
@@ -13,8 +14,8 @@ use llamatron_ux::window::targets::TargetId;
 
 use crate::constants::{
     BLANK, BLANK_TEXT, BOXES, COLUMN_GAP, CURSOR, FROM_ABOVE, GAP, GAUGE, GAUGE_CENTER, GAUGE_END,
-    GAUGE_FULL, GAUGE_GRAIN, GAUGE_START, HALF, JOINING_BLANK, MARK_CELLS, OWN_EDITOR, PICKER,
-    TOGGLES_ON, TOGGLE_OFF,
+    GAUGE_FULL, GAUGE_GRAIN, GAUGE_START, HALF, JOINING_BLANK, LIGHT_RULE, LIST_COLUMN_GAP,
+    MARK_CELLS, OWN_EDITOR, PICKER, TOGGLES_ON, TOGGLE_OFF,
 };
 use crate::targets::Targets;
 
@@ -24,18 +25,33 @@ struct ColumnLine {
     is_cursor: bool,
 }
 
+/// A field as the tracker draws it: its label, its value with its marks, and whether the cursor is on it.
+struct FieldLine {
+    label: String,
+    value: String,
+    is_cursor: bool,
+}
+
+/// A table's column title and the cell it starts at.
+struct TableTitle {
+    start: usize,
+    title: String,
+}
+
+type Block = Vec<Vec<char>>;
+
 /// The column groups of a tab box's lines, and the target of the field the cursor is on; none where the box is not
 /// plain columns of fields.
 pub fn column_groups(
     lines: &[String],
     targets: &mut Targets,
 ) -> Option<(Vec<ColumnGroupDescription>, Option<TargetId>)> {
-    let mut blocks: Vec<Vec<Vec<char>>> = Vec::new();
+    let mut blocks: Vec<Block> = Vec::new();
     let mut block = Vec::new();
     for line in lines.iter().map(|line| gauges_joined(line)).chain([Vec::new()]) {
-        if line.iter().all(|cell| cell.is_whitespace()) {
+        if is_blank_line(&line) {
             if !block.is_empty() {
-                blocks.push(std::mem::take(&mut block));
+                blocks.push(boxes_blanked(std::mem::take(&mut block)));
             }
         } else {
             block.push(line);
@@ -50,17 +66,109 @@ pub fn column_groups(
     let mut cursor = None;
     let mut groups = Vec::new();
     for block in blocks {
-        if block.iter().flatten().any(|cell| BOXES.contains(*cell)) {
-            return None;
+        if let Some(columns) = table_columns(&block, targets, &mut cursor) {
+            groups.push(ColumnGroupDescription { columns });
+            continue;
         }
         let mut columns = Vec::new();
-        for span in column_starts(&block).into_iter().zip(column_ends(&block)) {
+        for span in column_spans(&block) {
             columns.push(column(&block, span, targets, &mut cursor)?);
         }
         columns.retain(|column| !column.fields.is_empty());
         groups.push(ColumnGroupDescription { columns });
     }
     Some((groups, cursor))
+}
+
+fn is_blank_line(cells: &[char]) -> bool {
+    cells.iter().all(|cell| cell.is_whitespace())
+}
+
+/// A group with the boxes drawn inside a tab box read as blank, each box's insides then columns of their own, and the
+/// lines its boxes' edges alone drew left out; a line blank inside the boxes parts no group, as a box holds together.
+fn boxes_blanked(mut block: Block) -> Block {
+    for cell in block.iter_mut().flatten() {
+        if BOXES.contains(*cell) || *cell == LIGHT_RULE {
+            *cell = BLANK;
+        }
+    }
+    while block.last().is_some_and(|line| is_blank_line(line)) {
+        block.pop();
+    }
+    let first = block.iter().position(|line| !is_blank_line(line)).unwrap_or(block.len());
+    block.split_off(first)
+}
+
+/// A line's text between two cells, the cursor's mark read as blank.
+fn segment(line: &[char], from: usize, to: usize) -> String {
+    let cells = line.iter().take(to).skip(from);
+    cells.map(|cell| if *cell == CURSOR { BLANK } else { *cell }).collect()
+}
+
+/// A table's columns, where a group is one: its first line the titles, over rows that each start with a label before
+/// the first title and draw a cell under each title; each cell a field labeled by its row, the cursor on the cell
+/// marked, else on the first cell of the row marked.
+fn table_columns(
+    block: &Block,
+    targets: &mut Targets,
+    cursor: &mut Option<TargetId>,
+) -> Option<Vec<ColumnDescription>> {
+    let (title_line, rows) = block.split_first()?;
+    let titles = table_titles(title_line);
+    let first = titles.first()?.start;
+    let is_table = titles.len() > 1
+        && !rows.is_empty()
+        && rows.iter().all(|row| {
+            let has_cells =
+                titles.iter().all(|title| row.get(title.start).is_some_and(|cell| *cell != BLANK));
+            has_cells && !segment(row, 0, first).trim().is_empty()
+        });
+    if !is_table {
+        return None;
+    }
+    let ends: Vec<usize> =
+        titles.iter().skip(1).map(|title| title.start).chain([usize::MAX]).collect();
+    let mut cells: Vec<Vec<FieldLine>> = titles.iter().map(|_| Vec::new()).collect();
+    for row in rows {
+        let label = segment(row, 0, first).trim().to_string();
+        let is_marked =
+            |start: usize| start.checked_sub(1).and_then(|at| row.get(at)) == Some(&CURSOR);
+        let marked = titles.iter().position(|title| is_marked(title.start));
+        let cursor_cell = marked.or(row.contains(&CURSOR).then_some(0));
+        for (place, (title, end)) in titles.iter().zip(&ends).enumerate() {
+            let value = segment(row, title.start, *end).trim().to_string();
+            let is_cursor = cursor_cell == Some(place);
+            cells[place].push(FieldLine { label: label.clone(), value, is_cursor });
+        }
+    }
+    let columns = titles.into_iter().zip(cells);
+    let built =
+        columns.map(|(title, fields)| column_of(Some(title.title), fields, targets, cursor));
+    Some(built.collect())
+}
+
+/// A table's titles where they start, each parted from the next by a gap between columns.
+fn table_titles(line: &[char]) -> Vec<TableTitle> {
+    let gap_cells = LIST_COLUMN_GAP.len();
+    let mut titles: Vec<TableTitle> = Vec::new();
+    let mut blanks = gap_cells;
+    for (at, cell) in segment(line, 0, usize::MAX).chars().enumerate() {
+        if cell == BLANK {
+            blanks += 1;
+            continue;
+        }
+        if blanks >= gap_cells {
+            titles.push(TableTitle { start: at, title: String::new() });
+        }
+        if let Some(last) = titles.last_mut() {
+            if blanks > 0 && !last.title.is_empty() {
+                last.title.push(BLANK);
+            }
+            last.title.push(cell);
+        }
+        blanks = 0;
+    }
+    titles
 }
 
 /// A line as cells, a gauge and its reading joined into one value: the spaces between them never start a column.
@@ -83,30 +191,40 @@ fn text_of(cells: &[char]) -> String {
     cells.iter().collect()
 }
 
-/// Where each column of a group starts: a cell some line draws, which every line has a column's gap before.
-fn column_starts(block: &[Vec<char>]) -> Vec<usize> {
+/// Where each column of a group starts: a cell some line draws, which every line has a column's gap before, and which
+/// is no value: not every line drawing it has only a label before it, from the column before (labels share a width
+/// across a tab's boxes, so a value may stand a column's gap past its label); and where each ends, where the next
+/// starts, the last at the line's end.
+fn column_spans(block: &[Vec<char>]) -> Vec<(usize, Option<usize>)> {
     let width = block.iter().map(Vec::len).max().unwrap_or_default();
     let is_blank = |line: &Vec<char>, at: usize| {
         line.get(at).is_none_or(|cell| *cell == BLANK || *cell == CURSOR)
     };
-    (0..width)
-        .filter(|at| block.iter().any(|line| !is_blank(line, *at)))
-        .filter(|at| {
+    let gapped =
+        (0..width).filter(|at| block.iter().any(|line| !is_blank(line, *at))).filter(|at| {
             block.iter().all(|line| {
                 (at.saturating_sub(COLUMN_GAP)..*at).all(|before| is_blank(line, before))
             })
-        })
-        .collect()
+        });
+    let mut starts: Vec<usize> = Vec::new();
+    for at in gapped {
+        let is_value = |from: usize| {
+            block.iter().filter(|line| !is_blank(line, at)).all(|line| {
+                let before = segment(line, from, at);
+                !before.trim().is_empty() && gap(&before).is_none()
+            })
+        };
+        if starts.last().is_none_or(|from| !is_value(*from)) {
+            starts.push(at);
+        }
+    }
+    let ends = starts.iter().skip(1).map(|start| Some(*start)).chain([None]);
+    starts.iter().copied().zip(ends).collect()
 }
 
-/// Where each column ends: where the next starts, the last at the line's end.
-fn column_ends(block: &[Vec<char>]) -> Vec<Option<usize>> {
-    let starts = column_starts(block);
-    starts.iter().skip(1).map(|start| Some(*start)).chain([None]).collect()
-}
-
-/// A column of a group: its heading, where its first line names no field and more follow, then its fields; none where
-/// a row names no field.
+/// A column of a group: its blank lines above, its fields, and its heading, the first line that names no field where
+/// more follow (under the fields above it, as an effect's settings' heading stands under the effect's choice); none
+/// where another row names no field.
 fn column(
     block: &[Vec<char>],
     span: (usize, Option<usize>),
@@ -114,27 +232,48 @@ fn column(
     cursor: &mut Option<TargetId>,
 ) -> Option<ColumnDescription> {
     let rows = column_lines(block, span);
-    let heading = rows
-        .first()
-        .filter(|first| gap(&first.text).is_none() && !first.is_cursor && rows.len() > 1);
-    let heading_text = heading.map(|first| first.text.trim().to_string());
-    let skipped = usize::from(heading_text.is_some());
+    let heading_at = rows
+        .iter()
+        .position(|row| gap(&row.text).is_none() && !row.is_cursor)
+        .filter(|at| at + 1 < rows.len());
+    let heading = heading_at.map(|at| rows[at].text.trim().to_string());
     let mut fields = Vec::new();
-    let mut widest_value = 0;
-    for row in rows.iter().skip(skipped) {
+    for (_, row) in rows.iter().enumerate().filter(|(at, _)| Some(*at) != heading_at) {
         let (label, value) = gap(&row.text)?;
-        widest_value = widest_value.max(value.chars().count());
-        let field = field(label, &value, targets);
-        if row.is_cursor {
+        fields.push(FieldLine { label, value, is_cursor: row.is_cursor });
+    }
+    let (start, end) = span;
+    let is_blank =
+        |line: &&Vec<char>| segment(line, start, end.unwrap_or(usize::MAX)).trim().is_empty();
+    let mut column = column_of(heading, fields, targets, cursor);
+    column.fields_above_heading = cells(heading_at.unwrap_or_default());
+    column.blank_lines_above = cells(block.iter().take_while(is_blank).count());
+    Some(column)
+}
+
+/// A column of fields under an optional heading, measured by its longest label and its widest value as drawn.
+fn column_of(
+    heading: Option<String>,
+    lines: Vec<FieldLine>,
+    targets: &mut Targets,
+    cursor: &mut Option<TargetId>,
+) -> ColumnDescription {
+    let widest = |text: fn(&FieldLine) -> &str| {
+        cells(lines.iter().map(|line| text(line).chars().count()).max().unwrap_or_default())
+    };
+    let measure = ColumnMeasure {
+        label_cells: widest(|line| &line.label),
+        value_cells: widest(|line| &line.value),
+    };
+    let mut fields = Vec::new();
+    for line in lines {
+        let field = field(line.label, &line.value, targets);
+        if line.is_cursor {
             *cursor = Some(field.target);
         }
         fields.push(field);
     }
-    let label_cells =
-        fields.iter().map(|field| field.label.chars().count()).max().unwrap_or_default();
-    let measure =
-        ColumnMeasure { label_cells: cells(label_cells), value_cells: cells(widest_value) };
-    Some(ColumnDescription { heading: heading_text, measure, fields })
+    ColumnDescription { heading, measure, fields, fields_above_heading: 0, blank_lines_above: 0 }
 }
 
 /// A column's lines past the cursor's mark, the blank ones before its first left out; the cells before the next

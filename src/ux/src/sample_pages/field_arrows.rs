@@ -10,11 +10,32 @@
 
 use crate::description::details::{ColumnDescription, DetailsDescription};
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
+use crate::sample_pages::constants::CELLS_UNIT;
 use crate::window::cursor_place::FieldName;
 
-/// The cells a column takes on the glass beyond its labels and values: the cursor's mark, the marks after a value and
-/// the gap to the next column (the glass's --glass-column-gap of four cells, and two cells of marks each side).
-const COLUMN_EDGE_CELLS: u32 = 8;
+/// The glass's style sheet of measures, where a column's widths on the glass are defined.
+const GLASS_TOKENS: &str = include_str!("../../tauri/web/styles/tokens.css");
+/// The tokens of what a column takes on the glass beyond its labels and values: the cursor's mark, the marks after a
+/// value and the gap to the next column; and the gap between its grid's cells, of which a column's four have three.
+const COLUMN_EDGE_TOKENS: [&str; 3] =
+    ["--cursor-mark-width", "--marks-width", "--glass-column-gap"];
+const CELL_GAP_TOKEN: &str = "--glass-cell-gap";
+const CELL_GAPS: u32 = 3;
+/// What ends a token's value.
+const TOKEN_END: char = ';';
+
+/// A token's measure in character cells, read from the glass's style sheet; none where it is no measure in cells.
+fn token_cells(token: &str) -> u32 {
+    let value = GLASS_TOKENS.split_once(&format!("{token}:")).map(|(_, after)| after);
+    let measure = value.and_then(|after| after.split(TOKEN_END).next()).unwrap_or_default();
+    measure.trim().trim_end_matches(CELLS_UNIT).parse().unwrap_or_default()
+}
+
+/// The cells a column takes on the glass beyond its labels and values.
+fn column_edge_cells() -> u32 {
+    let edges: u32 = COLUMN_EDGE_TOKENS.iter().map(|token| token_cells(token)).sum();
+    edges + CELL_GAPS * token_cells(CELL_GAP_TOKEN)
+}
 
 /// A field where it stands on the glass, in character cells: its band, its column in the band and its row in the
 /// column; its left and right edges; and its line from the top of the tab.
@@ -44,18 +65,18 @@ impl FieldBox {
 fn field_boxes(details: &DetailsDescription) -> Vec<FieldBox> {
     let mut boxes = Vec::new();
     let mut top = 0;
+    let edge_cells = column_edge_cells();
     for (band, group) in details.groups.iter().enumerate() {
         let mut left = 0;
         let mut height = 0;
         for (column, each) in group.columns.iter().enumerate() {
-            let heading = u32::from(each.heading.is_some());
-            let width = each.measure.label_cells + each.measure.value_cells + COLUMN_EDGE_CELLS;
+            let width = each.measure.label_cells + each.measure.value_cells + edge_cells;
             for (row, field) in each.fields.iter().enumerate() {
-                let line = top + heading + u32::try_from(row).unwrap_or(u32::MAX);
+                let line = top + each.line_of(row);
                 let name = each.name_of(field);
                 boxes.push(FieldBox { name, band, column, row, left, right: left + width, line });
             }
-            height = height.max(heading + u32::try_from(each.fields.len()).unwrap_or(u32::MAX));
+            height = height.max(each.lines());
             left += width;
         }
         top += height + 1;

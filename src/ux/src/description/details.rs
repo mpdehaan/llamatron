@@ -110,6 +110,20 @@ impl ColumnDescription {
     pub fn name_of(&self, field: &FieldDescription) -> FieldName {
         FieldName { heading: self.heading.clone(), label: field.label.clone() }
     }
+
+    /// The line of the column a row of its fields stands on: past the blank lines above, and past the heading where the
+    /// row stands under it.
+    pub fn line_of(&self, row: usize) -> u32 {
+        let row = u32::try_from(row).unwrap_or(u32::MAX);
+        let is_under_heading = self.heading.is_some() && row >= self.fields_above_heading;
+        self.blank_lines_above + row + u32::from(is_under_heading)
+    }
+
+    /// The lines the column takes: its blank lines above, its heading and its fields.
+    pub fn lines(&self) -> u32 {
+        let fields = u32::try_from(self.fields.len()).unwrap_or(u32::MAX);
+        self.blank_lines_above + u32::from(self.heading.is_some()) + fields
+    }
 }
 
 /// The page's color family, painted only in the stripe above the glass, and its caption.
@@ -200,13 +214,17 @@ pub struct ColumnGroupDescription {
     pub columns: Vec<ColumnDescription>,
 }
 
-/// A column of fields under an optional heading, with its measure.
+/// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
+/// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
+/// its top, so that its heading stands beside a heading lower in the column before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ColumnDescription {
     pub heading: Option<String>,
     pub measure: ColumnMeasure,
     pub fields: Vec<FieldDescription>,
+    pub fields_above_heading: u32,
+    pub blank_lines_above: u32,
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source.

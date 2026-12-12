@@ -22,12 +22,16 @@ import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflo
 
 function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
+  const field = (each: ColumnDescription['fields'][number]) => <FieldRow field={each} isCursor={each.target === cursor} />;
+  const above = column.fields_above_heading;
   return (
     <div class="column" style={cells}>
-      {column.heading !== null && <div class="column-heading">{column.heading}</div>}
-      {column.fields.map((field) => (
-        <FieldRow field={field} isCursor={field.target === cursor} />
+      {Array.from({ length: column.blank_lines_above }, () => (
+        <div class="column-blank" />
       ))}
+      {column.fields.slice(0, above).map(field)}
+      {column.heading !== null && <div class="column-heading">{column.heading}</div>}
+      {column.fields.slice(above).map(field)}
     </div>
   );
 }
