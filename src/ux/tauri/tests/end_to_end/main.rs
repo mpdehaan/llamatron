@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page's tests, through its test door. One, the tour (`tour.rs`), runs the built page headless, with no window,
-//! in Playwright's WebKit (`src/ux/tauri/web/headless_page.mjs`), started once, its calls answered by the program's
-//! own calls on Tauri's test runtime: `make -f Makefile.dev test-page`. Those that need the real window open it, so
+//! The page's tests, through its test door. The tour (`tour.rs`), four tests side by side, each runs the built page
+//! headless, with no window, in Playwright's WebKit (`src/ux/tauri/web/headless_page.mjs`), started once, its calls
+//! answered by the program's own calls on Tauri's test runtime: `make -f Makefile.dev test-page`. Those that need the real window open it, so
 //! they are ignored and run only by `make -f Makefile.dev test-window`, never in the check.
 
 #[path = "../common/mod.rs"]
@@ -55,7 +55,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
 /// stop of the tour checks (`tour::StopReport`); press keys in turn, each press timed to the frame that shows its
-/// change; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
+/// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
 /// under the pointer; type into the sidebar's filter box; select the filter box's text and say it; raise a system's
@@ -89,6 +89,7 @@ pub enum DoorStep {
     Picture { path: PathBuf },
     Height { height: u32 },
     Press { keys: Vec<String>, count: u32 },
+    Keys { keys: Vec<String> },
     Click { text: String },
     ClickRow { text: String },
     Drag { label: String, to: f64, moves: u32 },

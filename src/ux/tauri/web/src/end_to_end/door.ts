@@ -14,6 +14,7 @@ type DoorStep =
   | { step: 'Ready' }
   | { step: 'Stop' }
   | { step: 'Press'; keys: string[]; count: number }
+  | { step: 'Keys'; keys: string[] }
   | { step: 'Click'; text: string }
   | { step: 'ClickRow'; text: string }
   | { step: 'Drag'; label: string; to: number; moves: number }
@@ -579,34 +580,44 @@ function subwindow(): { title: string; rows: string[]; is_in_place: boolean } | 
   return { title: words(anchor) ?? anchor.textContent ?? '', rows, is_in_place: isOver && isNext };
 }
 
-/** Each arrow pressed from each field on the glass, the field clicked first (its dropdown, if it opens one, closed):
- * the problems found where the cursor lands against the rule of moving by where fields stand. Up and Down land on
- * the next field of the field's own column where it has one, else on a field of a band above or below (Up else on a
- * tab), never on another column of the field's own band; Left and Right stay in the field's own band. */
+/** Whether the cursor, moved by an arrow from a field, landed where the fields stand say: Up and Down on the next
+ * field of the field's own column where it has one, else on a field of a band above or below (Up else on a tab),
+ * never on another column of the field's own band; Left and Right in the field's own band. */
+function isRightLanding(field: Element, key: string, landed: Element | null | undefined): boolean {
+  const band = field.closest(`.${COLUMN_ROW}`);
+  const own = [...(field.closest('.column')?.querySelectorAll('.field') ?? [])];
+  const at = own.indexOf(field);
+  const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
+  const landedBand = landed?.closest(`.${COLUMN_ROW}`);
+  if (key === LEFT || key === RIGHT) return landedBand === band;
+  if (next) return landed === next;
+  return landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
+}
+
+/** Each arrow pressed once from each field on the glass, the walk going on from where each lands while that field
+ * has an arrow left to press, a field clicked (its dropdown, if it opens one, closed) only where the walk starts
+ * anew: the problems found where the cursor lands against the rule of moving by where fields stand. */
 async function arrows(): Promise<string[]> {
   const fields = [...(shownGlass()?.querySelectorAll<HTMLElement>('.field') ?? [])];
+  const untried = new Map<Element, string[]>(fields.map((field) => [field, [UP, DOWN, LEFT, RIGHT]]));
   const problems: string[] = [];
+  const cursorAtGlass = () => shownGlass()?.querySelector('.cursor');
+  let at = cursorAtGlass();
   for (const field of fields) {
-    const column = field.closest('.column');
-    const band = field.closest(`.${COLUMN_ROW}`);
-    const own = [...(column?.querySelectorAll('.field') ?? [])];
-    const at = own.indexOf(field);
-    for (const key of [UP, DOWN, LEFT, RIGHT]) {
-      clickOn(field);
-      await lastAnswer;
-      if (subwindow()) pressKey('Escape');
+    let from: Element | null | undefined = field;
+    while (from) {
+      const key = untried.get(from)?.shift();
+      if (!key) break;
+      if (at !== from) {
+        clickOn(from);
+        await lastAnswer;
+        if (subwindow()) pressKey('Escape');
+      }
       pressKey(key);
       await lastAnswer;
-      const landed = shownGlass()?.querySelector('.cursor');
-      const next = key === UP ? own[at - 1] : key === DOWN ? own[at + 1] : undefined;
-      const landedBand = landed?.closest(`.${COLUMN_ROW}`);
-      const isRight =
-        key === LEFT || key === RIGHT
-          ? landedBand === band
-          : next
-            ? landed === next
-            : landedBand !== band || landed === field || (key === UP && !!landed?.classList.contains('tab'));
-      if (!isRight) problems.push(`${key} from ${words(field)} lands on ${words(landed) ?? landed?.textContent}`);
+      at = cursorAtGlass();
+      if (!isRightLanding(from, key, at)) problems.push(`${key} from ${words(from)} lands on ${words(at) ?? at?.textContent}`);
+      from = at;
     }
   }
   return problems;
@@ -623,13 +634,11 @@ async function dropdowns(): Promise<string[]> {
     const before = glass?.textContent;
     clickOn(field);
     await lastAnswer;
-    await painted();
     const shown = subwindow();
     if (!shown || shown.rows.length === 0 || !shown.is_in_place) problems.push(`${label} opens ${JSON.stringify(shown)}`);
     if (shownGlass() !== glass || glass?.textContent !== before) problems.push(`${label}'s dropdown changes the page`);
     pressKey('Escape');
     await lastAnswer;
-    await painted();
     if (subwindow()) problems.push(`ESC leaves the dropdown of ${label} open`);
   }
   return problems;
@@ -661,6 +670,16 @@ function pressKey(name: string): void {
   const shiftKey = name.startsWith(SHIFT);
   const key = shiftKey ? name.slice(SHIFT.length) : name;
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, bubbles: true, cancelable: true }));
+}
+
+/** Keys pressed in turn, untimed, each answered before the next, the last one's change painted. */
+async function pressAll(keys: string[]): Promise<object> {
+  for (const key of keys) {
+    pressKey(key);
+    await lastAnswer;
+  }
+  await painted();
+  return {};
 }
 
 async function press(keys: string[], count: number): Promise<object> {
@@ -711,7 +730,7 @@ function stop(): object {
 
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
-  if (step.step !== 'Press') await settled();
+  if (step.step !== 'Press' && step.step !== 'Keys') await settled();
   switch (step.step) {
     case 'Ready':
       return 'ready';
@@ -719,6 +738,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(stop());
     case 'Press':
       return JSON.stringify(await press(step.keys, step.count));
+    case 'Keys':
+      return JSON.stringify(await pressAll(step.keys));
     case 'Click':
       return JSON.stringify(await click(step.text));
     case 'ClickRow':

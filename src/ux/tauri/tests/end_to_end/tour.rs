@@ -2,16 +2,17 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tour: the headless page started once, on Arrange, and walked as a person walks it: every track, scene and clip
-//! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, each page they
-//! open on each tab of each side and in each view, and the window's own features on the way. At each stop every rule
-//! of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was found at.
-//! On every tab each choice field's dropdown is opened and closed; the first page of each kind has its picture saved
-//! for a person to look at.
+//! of Arrange, the song's settings, each mode of the sidebar and each row of each group of its list, the first page of
+//! each kind on each tab of each side and in each view, and the window's own features on the way. At each stop every
+//! rule of the window as a whole is held (`window.rs`), and what is wrong is told with the page and the tab it was
+//! found at. On every tab of the first page of each kind each choice field's dropdown is opened and closed and each
+//! arrow pressed from each field, and the page has its picture saved for a person to look at. While iterating,
+//! `TOUR_PAGES=words make -f Makefile.dev test-page` walks whole only the pages whose names hold the words.
 
 use std::collections::BTreeSet;
 use std::fmt::Display;
-use std::fs;
 use std::path::PathBuf;
+use std::{env, fs};
 
 use llamatron_ux::actions::{standing, ActionId};
 use serde::de::DeserializeOwned;
@@ -22,6 +23,8 @@ use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
 use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor};
 
+/// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
+const ONLY_PAGES: &str = "TOUR_PAGES";
 /// The place the tour starts at, named as a stop.
 const ARRANGE: &str = "Arrange";
 /// What the button that switches a page's view says under the pointer.
@@ -49,17 +52,25 @@ struct Reached {
 
 /// Where a page's kind ends in its caption ("Editing Clip: (intro, bass)"), a caption with none being its kind whole.
 const KIND_END: char = ':';
+/// What parts the words of a kind of page or of a tab in the tour's records of what it walked.
+const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
-/// page being walked, none on Arrange; the kinds of page walked; where the tour stands, by its page and tab; and what
-/// was found wrong.
+/// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
+/// its page and tab; and what was found wrong.
 pub(crate) struct Tour {
     door: PageDoor,
     baseline: Baseline,
     page: String,
     kinds: BTreeSet<String>,
+    tabs: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
+}
+
+/// A page's kind, as its caption says it.
+fn kind_of(opened: &StopReport) -> String {
+    opened.covering.caption.split(KIND_END).next().unwrap_or_default().to_string()
 }
 
 impl Tour {
@@ -69,13 +80,11 @@ impl Tour {
         let first: StopReport = door.ask(&DoorStep::Stop);
         let (baseline, problems) = Baseline::of(&first);
         let place = ARRANGE.to_string();
-        let kinds = BTreeSet::new();
+        let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour = Tour { door, baseline, page, kinds, place, problems };
+        let mut tour = Tour { door, baseline, page, kinds, tabs, place, problems };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
-        tour.save_picture(ARRANGE);
         tour.stop();
-        tour.reach();
         tour
     }
 
@@ -97,9 +106,10 @@ impl Tour {
         self.door.ask(step)
     }
 
-    /// Keys pressed in turn.
+    /// Keys pressed in turn, untimed.
     pub(crate) fn press(&mut self, keys: &[&str]) {
-        self.door.press(keys);
+        let keys = keys.iter().map(|key| (*key).to_string()).collect();
+        let _: Value = self.ask(&DoorStep::Keys { keys });
     }
 
     /// The thing on the glass, or else in the sidebar, with these words clicked; a problem where none is.
@@ -144,30 +154,14 @@ impl Tour {
         report
     }
 
-    /// The page just opened walked under its name: its stop; where it is the first page of its kind, its picture;
-    /// each tab of each side with its dropdowns; its other view; then the back arrow, which goes straight
-    /// to Arrange. The page's first stop is given back.
+    /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
+    /// share their tabs, so every rule of a tab is held there once), the page walked whole; then the back arrow,
+    /// which goes straight to Arrange. The page's first stop is given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> StopReport {
         self.page = name.to_string();
         let opened = self.stop();
-        self.reach();
-        let kind = opened.covering.caption.split(KIND_END).next().unwrap_or_default();
-        let is_first = self.kinds.insert(kind.to_string());
-        if is_first {
-            self.save_picture(name);
-        }
-        self.check_tab(is_first);
-        if opened.sides.is_empty() {
-            self.walk_tabs(&opened, is_first);
-        }
-        for side in &opened.sides {
-            self.click(side);
-            let at = self.stop();
-            self.check_tab(is_first);
-            self.walk_tabs(&at, is_first);
-        }
-        if opened.shown.view.is_some() {
-            self.switch_view(&opened);
+        if self.is_first_of_kind(name, &opened) {
+            self.walk_whole(name, &opened);
         }
         let home: Covering = self.ask(&DoorStep::Back);
         self.page.clear();
@@ -179,17 +173,48 @@ impl Tour {
         opened
     }
 
-    /// Each tab of the side shown but the one chosen clicked, shown chosen, and checked.
-    fn walk_tabs(&mut self, at: &StopReport, is_first: bool) {
-        let others = at.tabs.iter().filter(|tab| at.shown.chosen.as_ref() != Some(*tab));
-        for tab in others {
+    /// Whether the page is the first of its kind (its caption's kind, and its sides' and tabs' titles) walked, among
+    /// the pages the tour walks whole: every page, or while iterating only those whose names hold `TOUR_PAGES`.
+    fn is_first_of_kind(&mut self, name: &str, opened: &StopReport) -> bool {
+        let is_walked = env::var(ONLY_PAGES).iter().all(|words| name.contains(words.as_str()));
+        let kind =
+            [&[kind_of(opened)], &opened.sides[..], &opened.tabs[..]].concat().join(KEY_JOIN);
+        is_walked && self.kinds.insert(kind)
+    }
+
+    /// The page walked whole: its picture; every control reached by the arrows; each tab of each side shown; its
+    /// other view.
+    fn walk_whole(&mut self, name: &str, opened: &StopReport) {
+        self.save_picture(name);
+        self.reach();
+        let kind = kind_of(opened);
+        if opened.sides.is_empty() {
+            self.walk_tabs(&kind, opened);
+        }
+        for side in &opened.sides {
+            self.click(side);
+            let at = self.stop();
+            self.walk_tabs(&[kind.as_str(), side].join(KEY_JOIN), &at);
+        }
+        if opened.shown.view.is_some() {
+            self.switch_view(opened);
+        }
+    }
+
+    /// Each tab of the side shown, each but the one chosen clicked and shown chosen, and checked where no tab of the
+    /// same title in the same row of tabs on a page of the same kind was (`side` names the kind and the side).
+    fn walk_tabs(&mut self, side: &str, at: &StopReport) {
+        let row = [&[side.to_string()], &at.tabs[..]].concat().join(KEY_JOIN);
+        let chosen = at.shown.chosen.clone().unwrap_or_default();
+        self.check_tab(&row, &chosen);
+        for tab in at.tabs.iter().filter(|tab| **tab != chosen) {
             self.click(tab);
             let shown = self.stop().shown;
             self.expect(
                 shown.chosen.as_ref() == Some(tab),
                 format!("{tab} is not chosen: {shown:?}"),
             );
-            self.check_tab(is_first);
+            self.check_tab(&row, tab);
         }
     }
 
@@ -231,13 +256,14 @@ impl Tour {
     }
 
     /// The tab shown: each choice field opened by a click, a dropdown of its choices just below or above it, the page
-    /// under it as it was, closed by ESC; and, on the first page of its kind (whose tabs every page of the kind
-    /// shares), each arrow from each field landing where the fields stand.
-    fn check_tab(&mut self, is_first: bool) {
-        let mut problems: Vec<String> = self.ask(&DoorStep::Dropdowns);
-        if is_first {
-            problems.extend(self.ask::<Vec<String>>(&DoorStep::Arrows));
+    /// under it as it was, closed by ESC; and each arrow from each field landing where the fields stand. A tab of a
+    /// row of tabs already checked is not checked again.
+    fn check_tab(&mut self, row: &str, tab: &str) {
+        if !self.tabs.insert([row, tab].join(KEY_JOIN)) {
+            return;
         }
+        let mut problems: Vec<String> = self.ask(&DoorStep::Dropdowns);
+        problems.extend(self.ask::<Vec<String>>(&DoorStep::Arrows));
         for problem in problems {
             self.fault(problem);
         }
@@ -277,9 +303,12 @@ pub(crate) fn picture_path(name: &str) -> PathBuf {
     from_crate(PICTURES).join(file_name).with_extension(PICTURE_EXTENSION)
 }
 
+// The tour runs as four, each on a headless page of its own, side by side.
 #[test]
-fn a_tour_of_every_page_tab_and_view_keeps_every_rule_of_the_window_at_every_stop() {
+fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = Tour::start();
+    tour.save_picture(ARRANGE);
+    tour.reach();
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     arrange::each_plus_stands_in_the_middle_of_its_cell(&mut tour);
     arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
@@ -288,9 +317,28 @@ fn a_tour_of_every_page_tab_and_view_keeps_every_rule_of_the_window_at_every_sto
     menus::the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere(
         &mut tour,
     );
-    details::a_tracks_page(&mut tour);
-    details::every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it(&mut tour);
     arrange::the_corners_gear_opens_the_current_songs_page(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_every_track_and_scene_page_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = Tour::start();
+    details::a_tracks_page(&mut tour);
+    details::every_track_and_scene_of_arrange_opens_its_own_page_naming_it(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_every_clip_page_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = Tour::start();
+    details::every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(&mut tour);
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
+    let mut tour = Tour::start();
     lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter(
         &mut tour,
     );

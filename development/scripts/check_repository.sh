@@ -23,8 +23,10 @@ mkdir -p scratch
 problems=$(mktemp scratch/repository.XXXXXX)
 trap 'rm -f "$problems"' EXIT
 
-# The license header and the scripts' first line, every file read in one pass.
-git ls-files '*.rs' '*.py' '*.sh' | tr '\n' '\0' | xargs -0 awk '
+# The license header and the scripts' first line, every file read in one pass; a file deleted but not yet committed
+# (listed twice, once as deleted) is not read.
+{ git ls-files '*.rs' '*.py' '*.sh'; git ls-files --deleted '*.rs' '*.py' '*.sh'; } | sort | uniq -u | tr '\n' '\0' |
+    xargs -0 awk '
     FNR == 1 {
         comment = (FILENAME ~ /\.rs$/) ? "//" : "#"
         wanted[1] = comment " llamatron: a music program"

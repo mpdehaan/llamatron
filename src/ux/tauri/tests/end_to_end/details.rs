@@ -267,7 +267,7 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
     }
 }
 
-pub(crate) fn every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it(tour: &mut Tour) {
+pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut Tour) {
     let arrange: ArrangeDescription = SampleFile::Arrange.read();
     let tracks = arrange.tracks().map(|track| track.name.clone());
     let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
@@ -276,6 +276,11 @@ pub(crate) fn every_track_scene_and_clip_of_arrange_opens_its_own_page_naming_it
         let opened = tour.walk_page(&name).shown;
         tour.expect(opened.text.contains(&name), format!("{name}'s page does not name it"));
     }
+}
+
+/// Each clip of Arrange, reached by the arrows from its scene's name, opens its own page naming its track and scene.
+pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(tour: &mut Tour) {
+    let arrange: ArrangeDescription = SampleFile::Arrange.read();
     let _: Shown = tour.ask(&DoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;
