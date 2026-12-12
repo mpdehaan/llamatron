@@ -16,6 +16,7 @@ mod tests;
 pub mod text;
 
 use std::f64::consts::PI;
+use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, ObjectLayout, ObjectSetting};
@@ -80,16 +81,30 @@ struct Lfo {
     quarters: Option<f64>,
 }
 
-/// Every LFO shape a spec may name, and what it is.
+/// Every LFO shape a spec may name, its name, and what it is, in the order its picker offers them.
 pub static SHAPES: &[RegisteredChoice<LfoShape>] = &[
-    RegisteredChoice { name: spec::SINE, value: LfoShape::Sine },
-    RegisteredChoice { name: spec::TRIANGLE, value: LfoShape::Triangle },
-    RegisteredChoice { name: spec::SAW_UP, value: LfoShape::SawUp },
-    RegisteredChoice { name: spec::SAW_DOWN, value: LfoShape::SawDown },
-    RegisteredChoice { name: spec::SQUARE, value: LfoShape::Square },
-    RegisteredChoice { name: spec::SAMPLE_AND_HOLD, value: LfoShape::SampleAndHold },
-    RegisteredChoice { name: spec::SMOOTH_RANDOM, value: LfoShape::SmoothRandom },
+    RegisteredChoice { name: spec::SINE, shown: text::MSG_SINE, value: LfoShape::Sine },
+    RegisteredChoice { name: spec::TRIANGLE, shown: text::MSG_TRIANGLE, value: LfoShape::Triangle },
+    RegisteredChoice { name: spec::SAW_UP, shown: text::MSG_SAW_UP, value: LfoShape::SawUp },
+    RegisteredChoice { name: spec::SAW_DOWN, shown: text::MSG_SAW_DOWN, value: LfoShape::SawDown },
+    RegisteredChoice { name: spec::SQUARE, shown: text::MSG_SQUARE, value: LfoShape::Square },
+    RegisteredChoice {
+        name: spec::SAMPLE_AND_HOLD,
+        shown: text::MSG_SAMPLE_AND_HOLD,
+        value: LfoShape::SampleAndHold,
+    },
+    RegisteredChoice {
+        name: spec::SMOOTH_RANDOM,
+        shown: text::MSG_SMOOTH_RANDOM,
+        value: LfoShape::SmoothRandom,
+    },
 ];
+
+/// Every LFO shape's word and name, as its Shape's picker offers them, worked out once.
+pub(crate) fn shape_names() -> &'static [(&'static str, &'static str)] {
+    static NAMES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
+    NAMES.get_or_init(|| registry::offered(SHAPES))
+}
 
 /// An instrument's four LFOs, None for one that is off, and what each gave the chunk now playing.
 pub struct LfoBank {

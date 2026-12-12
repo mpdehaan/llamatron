@@ -29,11 +29,27 @@ pub struct RegistryEntry<Build: 'static> {
     pub(crate) build: Build,
 }
 
-/// One registered choice of a setting that is no component of its own, such as an LFO's shape or a Mod Matrix source:
-/// the name a spec gives it and what it stands for.
+/// One registered choice of a setting that is no component of its own, such as an LFO's shape or a drum's model: the name
+/// a spec gives it, its name as its picker shows it, and what it stands for.
 pub struct RegisteredChoice<Value: 'static> {
     pub name: &'static str,
+    pub(crate) shown: &'static str,
     pub(crate) value: Value,
+}
+
+/// A registered choice is no part, so it has no description.
+impl<Value> Registered for RegisteredChoice<Value> {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        None
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.shown
+    }
 }
 
 /// What a registry of choices holds under a name, if any.

@@ -139,27 +139,27 @@ pub(crate) static MSG_ACID_ACID_WAVE_NAMES: &[(&str, &str)] =
 pub(crate) const MSG_TUNING: &str = "Tuning";
 pub(crate) const MSG_ACID_NAME: &str = "Oh3";
 pub(crate) const MSG_MACHINE: &str = "Machine";
-/// A drum's machines and each machine's models, beside the words the file writes, in their pickers' order.
-pub(crate) static MSG_DRUM_MACHINE_NAMES: &[(&str, &str)] = &[
-    (spec::CLAP, "Clap"),
-    (spec::COWBELL, "Cowbell"),
-    (spec::HATS, "Hats"),
-    (spec::KARPLUS, "Karplus"),
-    (spec::KICK, "Kick"),
-    (spec::RIM, "Rim"),
-    (spec::SNARE, "Snare"),
-    (spec::TOM, "Tom"),
-];
-pub(crate) static MSG_KICK_MODEL_NAMES: &[(&str, &str)] =
-    &[(spec::SINE, "Sine"), (spec::HARD, "Hard"), (spec::HELD, "Held"), (spec::MORPH, "Morph")];
-pub(crate) static MSG_SNARE_MODEL_NAMES: &[(&str, &str)] =
-    &[(spec::CLASSIC, "Classic"), (spec::GATED, "Gated")];
-pub(crate) static MSG_CLAP_MODEL_NAMES: &[(&str, &str)] =
-    &[(spec::LOOSE, "Loose"), (spec::EVEN, "Even")];
-pub(crate) static MSG_RIM_MODEL_NAMES: &[(&str, &str)] =
-    &[(spec::PLAIN, "Plain"), (spec::CLIPPED, "Clipped")];
-pub(crate) static MSG_TOM_MODEL_NAMES: &[(&str, &str)] =
-    &[(spec::SKIN, "Skin"), (spec::TRIANGLE, "Triangle")];
+/// A drum's machines and each machine's models.
+pub(crate) const MSG_MACHINE_CLAP: &str = "Clap";
+pub(crate) const MSG_MACHINE_COWBELL: &str = "Cowbell";
+pub(crate) const MSG_MACHINE_HATS: &str = "Hats";
+pub(crate) const MSG_MACHINE_KARPLUS: &str = "Karplus";
+pub(crate) const MSG_MACHINE_KICK: &str = "Kick";
+pub(crate) const MSG_MACHINE_RIM: &str = "Rim";
+pub(crate) const MSG_MACHINE_SNARE: &str = "Snare";
+pub(crate) const MSG_MACHINE_TOM: &str = "Tom";
+pub(crate) const MSG_MODEL_SINE: &str = "Sine";
+pub(crate) const MSG_MODEL_HARD: &str = "Hard";
+pub(crate) const MSG_MODEL_HELD: &str = "Held";
+pub(crate) const MSG_MODEL_MORPH: &str = "Morph";
+pub(crate) const MSG_MODEL_CLASSIC: &str = "Classic";
+pub(crate) const MSG_MODEL_GATED: &str = "Gated";
+pub(crate) const MSG_MODEL_LOOSE: &str = "Loose";
+pub(crate) const MSG_MODEL_EVEN: &str = "Even";
+pub(crate) const MSG_MODEL_PLAIN: &str = "Plain";
+pub(crate) const MSG_MODEL_CLIPPED: &str = "Clipped";
+pub(crate) const MSG_MODEL_SKIN: &str = "Skin";
+pub(crate) const MSG_MODEL_TRIANGLE: &str = "Triangle";
 pub(crate) const MSG_CHOKE: &str = "Choke";
 pub(crate) const MSG_OVERLAP: &str = "Overlap";
 pub(crate) const MSG_KNOBS: &str = "Knobs";

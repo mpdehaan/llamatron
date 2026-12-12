@@ -19,35 +19,33 @@ use llamatron_strings::text::fill;
 use super::text;
 use crate::constants::spec;
 use crate::declared;
+use crate::drums::machines::{machine, machine_names, model_names};
 
 /// The highest choke group; and where each knob starts, in the middle of its range.
 const MOST_CHOKE: i64 = 16;
 const KNOB_START: i64 = 64;
 const KNOB_COUNT: usize = text::MSG_KNOB_LABELS.len();
 
-pub static MACHINE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    spec::MACHINE,
-    text::MSG_MACHINE,
-    WordListKind::named(text::MSG_DRUM_MACHINE_NAMES),
-)
-.defaulting_to(spec::KICK);
+pub static MACHINE: SettingDeclaration<WordListKind> =
+    SettingDeclaration::new(spec::MACHINE, text::MSG_MACHINE, WordListKind::built(machine_names))
+        .defaulting_to(spec::KICK);
 pub(crate) static KICK_MODEL: SettingDeclaration<WordListKind> =
-    model(spec::KICK_MODEL, text::MSG_KICK_MODEL_NAMES);
+    model(spec::KICK_MODEL, || model_names(spec::KICK));
 pub(crate) static SNARE_MODEL: SettingDeclaration<WordListKind> =
-    model(spec::SNARE_MODEL, text::MSG_SNARE_MODEL_NAMES);
+    model(spec::SNARE_MODEL, || model_names(spec::SNARE));
 pub(crate) static CLAP_MODEL: SettingDeclaration<WordListKind> =
-    model(spec::CLAP_MODEL, text::MSG_CLAP_MODEL_NAMES);
+    model(spec::CLAP_MODEL, || model_names(spec::CLAP));
 pub(crate) static RIM_MODEL: SettingDeclaration<WordListKind> =
-    model(spec::RIM_MODEL, text::MSG_RIM_MODEL_NAMES);
+    model(spec::RIM_MODEL, || model_names(spec::RIM));
 pub(crate) static TOM_MODEL: SettingDeclaration<WordListKind> =
-    model(spec::TOM_MODEL, text::MSG_TOM_MODEL_NAMES);
+    model(spec::TOM_MODEL, || model_names(spec::TOM));
 
-/// The Model of a machine, starting on its first.
+/// The Model of a machine, starting on its first, offering the models its machine registers.
 const fn model(
     name: &'static str,
-    models: &'static [(&'static str, &'static str)],
+    models: fn() -> &'static [(&'static str, &'static str)],
 ) -> SettingDeclaration<WordListKind> {
-    SettingDeclaration::new(name, text::MSG_MODEL, WordListKind::named(models))
+    SettingDeclaration::new(name, text::MSG_MODEL, WordListKind::built(models))
 }
 
 /// The group whose drums choke it, none shown by its word.
@@ -67,20 +65,10 @@ pub static KNOBS: SettingDeclaration<WholeListKind> = SettingDeclaration::new(
 .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
 .defaulting_to(&[KNOB_START; KNOB_COUNT]);
 
-/// The machines that have a Model, each with its Model's setting.
-const MODELLED: [(&str, &SettingDeclaration<WordListKind>); 5] = [
-    (spec::KICK, &KICK_MODEL),
-    (spec::SNARE, &SNARE_MODEL),
-    (spec::CLAP, &CLAP_MODEL),
-    (spec::RIM, &RIM_MODEL),
-    (spec::TOM, &TOM_MODEL),
-];
-
 /// The word of a voice's machine's Model; empty for a machine with none.
 pub fn model_of(voice: &impl HasSettings) -> &'static str {
-    let machine = voice.get(&MACHINE);
-    let modelled = MODELLED.iter().find(|(modelled, _)| *modelled == machine);
-    modelled.map_or("", |(_, model)| voice.get(*model))
+    let model = machine(voice.get(&MACHINE)).and_then(|machine| machine.model);
+    model.map_or("", |model| voice.get(model))
 }
 
 /// A drum voice's entries in its file's order, for a drum track's voice and each of a kit's: its Machine, the Model of

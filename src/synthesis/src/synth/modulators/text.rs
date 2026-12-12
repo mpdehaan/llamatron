@@ -12,15 +12,13 @@ pub(crate) const MSG_LFO_NAME: &str = "LFO";
 pub(crate) const MSG_SNAIL_NAME: &str = "Snail";
 pub(crate) const MSG_SHAPE: &str = "LFO {number} shape";
 pub(crate) const MSG_SHORT_SHAPE: &str = "Shape";
-pub static MSG_SHAPE_NAMES: &[(&str, &str)] = &[
-    (spec::SINE, "Sine"),
-    (spec::TRIANGLE, "Triangle"),
-    (spec::SAW_UP, "Saw up"),
-    (spec::SAW_DOWN, "Saw down"),
-    (spec::SQUARE, "Square"),
-    (spec::SAMPLE_AND_HOLD, "Sample & Hold"),
-    (spec::SMOOTH_RANDOM, "Smooth random"),
-];
+pub(crate) const MSG_SINE: &str = "Sine";
+pub(crate) const MSG_TRIANGLE: &str = "Triangle";
+pub(crate) const MSG_SAW_UP: &str = "Saw up";
+pub(crate) const MSG_SAW_DOWN: &str = "Saw down";
+pub(crate) const MSG_SQUARE: &str = "Square";
+pub(crate) const MSG_SAMPLE_AND_HOLD: &str = "Sample & Hold";
+pub(crate) const MSG_SMOOTH_RANDOM: &str = "Smooth random";
 pub(crate) const MSG_SYNC: &str = "LFO {number} sync";
 pub(crate) const MSG_SHORT_SYNC: &str = "Sync";
 pub(crate) const MSG_SPEED: &str = "LFO {number} speed";

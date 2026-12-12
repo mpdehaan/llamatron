@@ -26,12 +26,9 @@ use crate::{declared, MatrixOffers, Part, Unit};
 /// The longest an LFO fades in, in milliseconds.
 const LONGEST_FADE_IN: i64 = 10_000;
 
-pub(crate) static SHAPE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    spec::SHAPE,
-    text::MSG_SHAPE,
-    WordListKind::named(text::MSG_SHAPE_NAMES),
-)
-.short(text::MSG_SHORT_SHAPE);
+pub(crate) static SHAPE: SettingDeclaration<WordListKind> =
+    SettingDeclaration::new(spec::SHAPE, text::MSG_SHAPE, WordListKind::built(super::shape_names))
+        .short(text::MSG_SHORT_SHAPE);
 pub(crate) static SYNC: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::SYNC, text::MSG_SYNC, FlagKind).short(text::MSG_SHORT_SYNC);
 pub(crate) static SPEED: SettingDeclaration<WordListKind> = SettingDeclaration::new(

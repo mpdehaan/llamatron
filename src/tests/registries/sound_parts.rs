@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker's choices and the backend's registries agree both ways: every type, effect, shape, source and
+//! The tracker's choices and the backend's registries agree both ways: every type, effect, source and
 //! destination the Instrument page offers is written into a sound's spec as a name its registry holds, so that nothing
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
@@ -12,11 +12,10 @@ use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, OSCILLATORS};
-use llamatron_synthesis::drums::machines::MACHINES;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::oscillators::Suitability;
 use llamatron_synthesis::synth::sound::{offered_types, VOICE_PARTS};
-use llamatron_synthesis::synth::{amp, envelopes, filters, modulators as lfos, oscillators};
+use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
 use llamatron_tests::sounds::{built_in, list, settings, DRUMS_FROM};
 use llamatron_tests::test_names;
 use llamatron_tracker::playback::instrument_sound::Sound;
@@ -129,46 +128,5 @@ fn every_registered_effect_is_offered_once_and_written_as_itself() {
             .and_then(|block| block.get(EFFECT))
             .and_then(Data::as_str);
         assert_eq!(written, Some(*name), "the effect {name} is written as itself");
-    }
-}
-
-/// Every LFO shape its Shape setting offers is registered, and every registered shape is one it offers.
-#[test]
-fn every_lfo_shape_offered_is_registered_and_every_registered_shape_is_offered() {
-    let offered: BTreeSet<&str> =
-        lfos::text::MSG_SHAPE_NAMES.iter().map(|(word, _)| *word).collect();
-    let registered: BTreeSet<&str> = lfos::SHAPES.iter().map(|choice| choice.name).collect();
-    assert_eq!(offered, registered);
-}
-
-/// The words a row of MechaDrum's page offers, with a machine chosen.
-fn offered_by_mechadrum(machine: &str, key: &str) -> Vec<String> {
-    let editor = oscillators::editor(spec::DRUM).expect("MechaDrum's editor");
-    let drum =
-        settings(&[(spec::TYPE, Data::text(spec::DRUM)), (spec::MACHINE, Data::text(machine))]);
-    let rows = (editor.columns)(&drum, &Data::Null).into_iter().flat_map(|column| column.rows);
-    let row = rows.into_iter().find(|row| row.facts.setting == Some(key));
-    let choices = row.and_then(|row| row.facts.choices).unwrap_or_default();
-    choices
-        .into_iter()
-        .filter_map(|choice| choice.value.into_data()?.as_str().map(str::to_string))
-        .collect()
-}
-
-/// MechaDrum offers every machine there is, and each machine's models in the order they are in.
-#[test]
-fn mechadrum_offers_every_machine_and_every_model() {
-    let machines: BTreeSet<String> =
-        MACHINES.iter().map(|machine| machine.name.to_string()).collect();
-    let offered: BTreeSet<String> =
-        offered_by_mechadrum(spec::KICK, spec::MACHINE).into_iter().collect();
-    assert_eq!(offered, machines);
-    for machine in MACHINES {
-        let models: Vec<&str> = machine.models.iter().map(|model| model.name).collect();
-        let offered = machine.model_key.map(|key| offered_by_mechadrum(machine.name, key));
-        match offered {
-            Some(offered) => assert_eq!(offered, models, "{}", machine.name),
-            None => assert_eq!(models.len(), 1, "{}", machine.name),
-        }
     }
 }
