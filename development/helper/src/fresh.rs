@@ -4,12 +4,13 @@
 //! Whether this program was built before the latest change to the code it is built from: nothing it reads, measures or
 //! shows may come from an older build, which `CLAUDE.md` forbids, so it refuses to run until rebuilt.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::workspace::{
-    BUILD_OUTPUT, BUILD_STAMP, MANIFEST, PROGRAM_SOURCE, RELEASE, RUST_EXTENSION, TESTING, TESTS,
-    TESTS_FILE_END,
+    BUILD_OUTPUT, BUILD_STAMP, BUILT_FROM_EXTENSION, BUILT_FROM_SEPARATOR, MANIFEST,
+    PROGRAM_SOURCE, RELEASE, RUST_EXTENSION, TESTING, TESTS, TESTS_FILE_END,
 };
 
 /// Folders this program is not built from: the build's own output, and the tests and what they share, which go into
@@ -17,15 +18,34 @@ use super::workspace::{
 const NOT_BUILT_FROM: [&str; 3] = [BUILD_OUTPUT, TESTS, TESTING];
 const HIDDEN_START: char = '.';
 
-/// The first file of the code this program is built from changed after it was built, where one did: the program's
-/// crates, then this crate's own code.
+/// The first file of the code this program is built from changed after it was built, where one did: each source file
+/// the build named in the list it leaves beside the program, and the manifest of each crate they stand in. A crate of
+/// the workspace this program is not built from, such as the window's, leaves it fresh.
 pub(super) fn newer_code() -> Option<PathBuf> {
-    let built = modified(&std::env::current_exe().ok()?)?;
-    let own_crate = Path::new(env!("CARGO_MANIFEST_DIR"));
-    // The crate stands in the folder of development tools, which stands beside the folder of the program's crates.
-    let tools_folder = own_crate.parent()?;
-    let program = tools_folder.parent()?.join(PROGRAM_SOURCE);
-    newer_in(&program, built).or_else(|| newer_in(own_crate, built))
+    let program = std::env::current_exe().ok()?;
+    let built = modified(&program)?;
+    let listed = std::fs::read_to_string(program.with_extension(BUILT_FROM_EXTENSION)).ok()?;
+    built_from(&listed)
+        .into_iter()
+        .find(|path| modified(path).is_some_and(|time| time > built))
+}
+
+/// The source files a build's list names after its program's own name, with the manifest of each one's crate.
+fn built_from(listed: &str) -> BTreeSet<PathBuf> {
+    let sources = listed
+        .split_once(BUILT_FROM_SEPARATOR)
+        .map(|(_, sources)| sources)
+        .unwrap_or_default();
+    let mut files = BTreeSet::new();
+    for source in sources.split_whitespace().map(Path::new) {
+        let manifest = source
+            .ancestors()
+            .map(|folder| folder.join(MANIFEST))
+            .find(|manifest| manifest.is_file());
+        files.extend(manifest);
+        files.insert(source.to_path_buf());
+    }
+    files
 }
 
 /// The first file of the program's code or of the development tools changed after the last whole build started, as
@@ -95,6 +115,11 @@ mod tests {
     const TEST_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/fresh_test");
     const CODE_FILE: &str = "code.rs";
     const TESTS_FILE: &str = "code_tests.rs";
+    /// A crate's folder beside the test folder, so the first test's search never meets it.
+    const LISTED_CRATE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../scratch/fresh_test_crate"
+    );
     /// Seconds after the epoch: when the code changed, and a build before and after it.
     const CHANGED: u64 = 2000;
     const BUILT_BEFORE: u64 = 1000;
@@ -115,5 +140,21 @@ mod tests {
         let after = SystemTime::UNIX_EPOCH + Duration::from_secs(BUILT_AFTER);
         assert_eq!(newer_in(folder, before), Some(folder.join(CODE_FILE)));
         assert_eq!(newer_in(folder, after), None);
+    }
+
+    #[test]
+    fn a_build_is_from_the_sources_its_list_names_and_their_crates_manifests_alone() {
+        let folder = Path::new(LISTED_CRATE);
+        std::fs::create_dir_all(folder).unwrap();
+        File::create(folder.join(MANIFEST)).unwrap();
+        let source = folder.join(CODE_FILE);
+        let program = folder.join(TESTS_FILE);
+        let listed = format!(
+            "{}{BUILT_FROM_SEPARATOR}{}",
+            program.display(),
+            source.display()
+        );
+        let expected = BTreeSet::from([folder.join(MANIFEST), source]);
+        assert_eq!(built_from(&listed), expected);
     }
 }
