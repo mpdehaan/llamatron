@@ -209,6 +209,13 @@ impl SynthSound {
         offered.or_else(first).unwrap_or_default().to_string()
     }
 
+    /// Whether a part plays as it starts, so that starting it again leaves what it plays as it is.
+    pub(super) fn is_part_as_it_starts(&self, part: &str) -> bool {
+        let mut started = self.clone();
+        started.start_part_again(part);
+        started.part(part) == self.part(part)
+    }
+
     /// Starts a part again on the type its engine starts it on, leaving it out where it then plays as left out; the
     /// oscillators stay written, since their type gives the sound the part config it stands on, and a part its engine
     /// starts on no type stays as it is.

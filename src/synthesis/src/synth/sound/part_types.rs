@@ -106,7 +106,19 @@ fn type_access(part: &'static str) -> ValueAccess<SynthSound> {
         }
         Ok(())
     };
-    ValueAccess::plain(move |sound| type_of(sound, part), store, move |sound| type_of(sound, part))
+    ValueAccess::plain(
+        move |sound| own_type_of(sound, part),
+        store,
+        move |sound| type_of(sound, part),
+    )
+}
+
+/// A part's type as the sound's own: nothing where the part stands as it starts, which is what it plays left out.
+fn own_type_of(sound: &SynthSound, part: &str) -> PlainValue {
+    match sound.is_part_as_it_starts(part) {
+        true => PlainValue::Nothing,
+        false => type_of(sound, part),
+    }
 }
 
 /// The setting of a part's type, by the part's word; None for a word that names no part of the voice.

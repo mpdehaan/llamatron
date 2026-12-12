@@ -7,6 +7,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
+use llamatron_strings::legends::LegendWord;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
@@ -20,7 +21,7 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 use super::tests::with_part_type;
 use crate::document::settings::named_in;
 use crate::document::Document;
-use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page};
+use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page, ValueField};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
@@ -30,6 +31,8 @@ use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 
 const VOLUME_LABEL: &str = synths::MSG_VOLUME_LABEL;
+/// How many tabs of parts with a type a walk from the first visits.
+const TYPED_TABS_WALKED: usize = 2;
 
 /// The Instrument side of a track that plays a built-in synth.
 pub(super) fn on_a_synth() -> Tracker {
@@ -147,4 +150,22 @@ fn an_effect_reset_keeps_its_effect_and_leaves_the_others() {
     assert_eq!(reset.synth().list_item::<block::EffectBlock>(second).get(&block::EFFECT), effect);
     assert_ne!(mix(second), Some(quiet.clone()));
     assert_eq!(mix(first), Some(quiet));
+}
+
+#[test]
+fn a_parts_type_offers_bksp_only_while_it_plays_other_than_it_starts() {
+    let mut tracker = on_a_synth();
+    let offers_reset = |tracker: &Tracker| {
+        Screen::of(tracker).has_key_labeled(&ValueField::CLEAR, LegendWord::RESET)
+    };
+    // The Oscillators tab and the Envelopes tab after it.
+    for _ in 0..TYPED_TABS_WALKED {
+        tracker.press(keys::PAGEDOWN);
+        go_to(&mut tracker, &[synths::MSG_PART_TYPE_LABEL]);
+        assert!(!offers_reset(&tracker), "a part as it starts has nothing to reset");
+        press(&mut tracker, &FieldPage::MORE);
+        assert!(offers_reset(&tracker), "a part of another type starts again with Bksp");
+        press(&mut tracker, &ValueField::CLEAR);
+        assert!(!offers_reset(&tracker), "a part started again has nothing to reset");
+    }
 }
