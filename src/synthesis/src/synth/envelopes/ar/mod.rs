@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The AR: an attack and a release alone, the note falling at once, played by the ADSR's sound.
 
+pub(crate) mod text;
+
 use super::adsr::EnvelopeStages;
-use super::text;
 use super::two_stage::{TwoStageEnvelope, TwoStageKind};
 use crate::constants::spec;
 use crate::{MatrixOffers, Part};

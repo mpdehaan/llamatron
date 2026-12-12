@@ -12,7 +12,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::generator_texts::arp;
 
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
 use crate::kinds::checked::CheckedKind;
@@ -21,6 +20,19 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
 use crate::schema::tables::limits::MAX_OCTAVE_RANGE;
 use crate::schema::tables::settings::Check;
+
+pub const MSG_LABEL: &str = "Arpeggiator";
+pub const MSG_CAPTION_WORD: &str = "arpeggiator";
+pub const MSG_CHANGED_WORD: &str = "arp";
+pub const MSG_NOTES_HEADING: &str = "Notes";
+pub const MSG_TAB_LABEL: &str = "Arp";
+pub const MSG_STEP_LABEL: &str = "Step";
+pub const MSG_ORDER_LABEL: &str = "Order";
+pub const MSG_OCTAVE_RANGE_LABEL: &str = "Octave range";
+pub const MSG_OCTAVE_JUMP_LABEL: &str = "Octave jump";
+pub const MSG_OFFSETS_LABEL: &str = "Offsets";
+pub const MSG_AFTER_CHORD_NAME: &str = "after chord";
+pub const MSG_AFTER_EACH_NOTE_NAME: &str = "after each note";
 
 /// The order an Arp plays a chord's notes in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,8 +70,8 @@ impl ClosedSet for OctaveJump {
 
 /// Each octave jump's word and the name a page shows it by.
 static OCTAVE_JUMP_NAMES: &[(&str, &str)] = &[
-    (generators::AFTER_CHORD, arp::MSG_AFTER_CHORD_NAME),
-    (generators::AFTER_EACH_NOTE, arp::MSG_AFTER_EACH_NOTE_NAME),
+    (generators::AFTER_CHORD, MSG_AFTER_CHORD_NAME),
+    (generators::AFTER_EACH_NOTE, MSG_AFTER_EACH_NOTE_NAME),
 ];
 
 /// How many octaves an Arp climbs where it names none.
@@ -72,27 +84,27 @@ pub const MOST_OFFSET: i64 = 24;
 /// The step each note lasts, written as the file writes a length, such as 1/16; left out, the pattern's step.
 pub static STEP: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::optional(
     generators::STEP,
-    arp::MSG_STEP_LABEL,
+    MSG_STEP_LABEL,
     CheckedKind::by(Check::TimeLength),
 );
 /// The order it plays a chord's notes in, each shown as the file writes it; up where left out.
 pub static ORDER: SettingDeclaration<ChoiceKind<ArpOrder>> =
-    SettingDeclaration::new(generators::ORDER, arp::MSG_ORDER_LABEL, ChoiceKind::named(&[]));
+    SettingDeclaration::new(generators::ORDER, MSG_ORDER_LABEL, ChoiceKind::named(&[]));
 pub static OCTAVE_RANGE: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::OCTAVE_RANGE,
-    arp::MSG_OCTAVE_RANGE_LABEL,
+    MSG_OCTAVE_RANGE_LABEL,
     WholeKind::between(DEFAULT_OCTAVE_RANGE, MAX_OCTAVE_RANGE),
 )
 .defaulting_to(DEFAULT_OCTAVE_RANGE);
 pub static OCTAVE_JUMP: SettingDeclaration<ChoiceKind<OctaveJump>> = SettingDeclaration::new(
     generators::OCTAVE_JUMP,
-    arp::MSG_OCTAVE_JUMP_LABEL,
+    MSG_OCTAVE_JUMP_LABEL,
     ChoiceKind::named(OCTAVE_JUMP_NAMES),
 );
 /// The offsets that move each note along the scale, one a step, a blank step silent; left out, none.
 pub static OFFSETS: SettingDeclaration<SlotListKind> = SettingDeclaration::optional(
     generators::OFFSETS,
-    arp::MSG_OFFSETS_LABEL,
+    MSG_OFFSETS_LABEL,
     SlotListKind::counted((1, MOST_OFFSET_STEPS), -MOST_OFFSET, MOST_OFFSET),
 );
 
@@ -114,6 +126,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let placed = notes.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![ObjectSetting::of(&ENABLED)];
     entries.extend(notes);
-    ObjectLayout::filed(entries)
-        .tab(arp::MSG_TAB_LABEL, vec![(Some(arp::MSG_NOTES_HEADING), placed)])
+    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(Some(MSG_NOTES_HEADING), placed)])
 }

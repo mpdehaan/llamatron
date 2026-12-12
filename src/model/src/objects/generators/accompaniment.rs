@@ -20,7 +20,6 @@ use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
-use llamatron_strings::generator_texts::accompaniment;
 use llamatron_strings::text::fill;
 
 use crate::file::constants::file_format::{
@@ -37,6 +36,74 @@ use crate::schema::tables::limits::{
 };
 use crate::schema::tables::settings::Check;
 use crate::schema::validation::{time_length, BarsOrLength};
+
+pub const MSG_LABEL: &str = "Accompaniment";
+pub const MSG_CAPTION_WORD: &str = "accompaniment";
+pub const MSG_CHANGED_WORD: &str = "Accompaniment";
+pub const MSG_DIRECTION_LABEL: &str = "Direction";
+pub const MSG_TAB_LABEL: &str = "Accompaniment";
+pub const MSG_MODE_LABEL: &str = "Mode";
+pub const MSG_GUITAR: &str = "guitar";
+pub const MSG_STRUM: &str = "strum";
+pub const MSG_KEYS_BAND: &str = "keys/band";
+pub const MSG_FINGERING_HEADING: &str = "Fingering";
+pub const MSG_STROKES_HEADING: &str = "Strokes";
+pub const MSG_STYLE_LABEL: &str = "Style";
+pub const MSG_ALBERTI_BASS: &str = "alberti bass";
+pub const MSG_ARPEGGIO_DOWN: &str = "arpeggio down";
+pub const MSG_ARPEGGIO_UP: &str = "arpeggio up";
+pub const MSG_ARPEGGIO_UP_AND_DOWN: &str = "arpeggio up and down";
+pub const MSG_QUARTER_NOTE_CHORDS: &str = "quarter-note chords";
+pub const MSG_SHORT_BEAT_CHORDS: &str = "short beat chords";
+pub const MSG_BOOM_CHICK: &str = "boom-chick";
+pub const MSG_HAMMERED_EIGHTHS: &str = "hammered eighths";
+pub const MSG_OCTAVE_BASS: &str = "octave bass";
+pub const MSG_OOM_PAH: &str = "oom-pah";
+pub const MSG_OSTINATO: &str = "ostinato";
+pub const MSG_PUMPING_EIGHTHS: &str = "pumping eighths";
+pub const MSG_ROCKING_BROKEN_CHORD: &str = "rocking broken chord";
+pub const MSG_SHELL_VOICING: &str = "shell voicing";
+pub const MSG_STRIDE: &str = "stride";
+pub const MSG_TWO_FEEL: &str = "two-feel";
+pub const MSG_WALKING_BASS: &str = "walking bass";
+pub const MSG_STRUM_HEADING: &str = "Strum";
+pub const MSG_SPREAD_LABEL: &str = "Spread";
+pub const MSG_NUMBER_MS_SHOWN: &str = "{number} ms";
+pub const MSG_FADE_LABEL: &str = "Fade";
+pub const MSG_LOOSE_TIMING_LABEL: &str = "Loose timing";
+pub const MSG_UPSTROKE_STRINGS_LABEL: &str = "Upstroke strings";
+pub const MSG_SHAPE_CHORDS_LABEL: &str = "Shape chords";
+pub const MSG_TUNING_LABEL: &str = "Tuning";
+pub const MSG_POSITION_LABEL: &str = "Position";
+pub const MSG_FRET_NUMBER_SHOWN: &str = "fret {number}";
+pub const MSG_OPEN_SHOWN: &str = "open";
+pub const MSG_EVERY_STRING_SHOWN: &str = "all";
+pub const MSG_CAPO_LABEL: &str = "Capo";
+pub const MSG_NONE_SHOWN: &str = "(none)";
+pub const MSG_STRINGS_LABEL: &str = "Strings";
+pub const MSG_SINGLE_NOTES_LABEL: &str = "Single notes";
+pub const MSG_COLOR_LABEL: &str = "Color";
+pub const MSG_PLAY_STROKES_LABEL: &str = "Play strokes";
+pub const MSG_BAR_LABEL: &str = "Bar";
+pub const MSG_LET_RING_LABEL: &str = "Let ring";
+pub const MSG_APPROACH_LABEL: &str = "Approach";
+pub const MSG_DOWN_UP_NAME: &str = "down up";
+pub const MSG_DROP_D_NAME: &str = "drop D";
+pub const MSG_OPEN_G_NAME: &str = "open G";
+pub const MSG_OPEN_D_NAME: &str = "open D";
+pub const MSG_DADGAD_NAME: &str = "DADGAD";
+pub const MSG_ADD_9_NAME: &str = "add 9";
+pub const MSG_SUS_2_NAME: &str = "sus 2";
+pub const MSG_SUS_4_NAME: &str = "sus 4";
+pub const MSG_NO_THIRD_NAME: &str = "no third";
+pub const MSG_FROM_BELOW_NAME: &str = "from below";
+pub const MSG_FROM_ABOVE_NAME: &str = "from above";
+pub const MSG_BY_THE_BEAT_NAME: &str = "by the beat";
+pub const MSG_POWER_CHORD_NAME: &str = "power chord";
+pub const MSG_SCALE_CHORD_NAME: &str = "scale chord";
+pub const MSG_THIRD_ABOVE_NAME: &str = "third above";
+pub const MSG_DOUBLE_STOP_NAME: &str = "double stop";
+pub const MSG_AS_WRITTEN_NAME: &str = "as written";
 
 /// A guitar's strings, and how many the Accompaniment plays where it names none.
 pub const GUITAR_STRINGS: usize = 6;
@@ -74,78 +141,78 @@ impl ClosedSet for AccompanimentMode {
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
 static MODE_NAMES: &[(&str, &str)] = &[
-    (generators::GUITAR, accompaniment::MSG_GUITAR),
-    (generators::KEYS_BAND, accompaniment::MSG_KEYS_BAND),
-    (generators::STRUM, accompaniment::MSG_STRUM),
+    (generators::GUITAR, MSG_GUITAR),
+    (generators::KEYS_BAND, MSG_KEYS_BAND),
+    (generators::STRUM, MSG_STRUM),
 ];
 
 /// Each keys/band style's word and the name a page shows it by.
 static STYLE_NAMES: &[(&str, &str)] = &[
-    (AccompanimentStyle::AlbertiBass.word(), accompaniment::MSG_ALBERTI_BASS),
-    (AccompanimentStyle::ArpeggioDown.word(), accompaniment::MSG_ARPEGGIO_DOWN),
-    (AccompanimentStyle::ArpeggioUp.word(), accompaniment::MSG_ARPEGGIO_UP),
-    (AccompanimentStyle::ArpeggioUpAndDown.word(), accompaniment::MSG_ARPEGGIO_UP_AND_DOWN),
-    (AccompanimentStyle::QuarterNoteChords.word(), accompaniment::MSG_QUARTER_NOTE_CHORDS),
-    (AccompanimentStyle::ShortBeatChords.word(), accompaniment::MSG_SHORT_BEAT_CHORDS),
-    (AccompanimentStyle::BoomChick.word(), accompaniment::MSG_BOOM_CHICK),
-    (AccompanimentStyle::HammeredEighths.word(), accompaniment::MSG_HAMMERED_EIGHTHS),
-    (AccompanimentStyle::OctaveBass.word(), accompaniment::MSG_OCTAVE_BASS),
-    (AccompanimentStyle::OomPah.word(), accompaniment::MSG_OOM_PAH),
-    (AccompanimentStyle::Ostinato.word(), accompaniment::MSG_OSTINATO),
-    (AccompanimentStyle::PumpingEighths.word(), accompaniment::MSG_PUMPING_EIGHTHS),
-    (AccompanimentStyle::RockingBrokenChord.word(), accompaniment::MSG_ROCKING_BROKEN_CHORD),
-    (AccompanimentStyle::ShellVoicing.word(), accompaniment::MSG_SHELL_VOICING),
-    (AccompanimentStyle::Stride.word(), accompaniment::MSG_STRIDE),
-    (AccompanimentStyle::TwoFeel.word(), accompaniment::MSG_TWO_FEEL),
-    (AccompanimentStyle::WalkingBass.word(), accompaniment::MSG_WALKING_BASS),
+    (AccompanimentStyle::AlbertiBass.word(), MSG_ALBERTI_BASS),
+    (AccompanimentStyle::ArpeggioDown.word(), MSG_ARPEGGIO_DOWN),
+    (AccompanimentStyle::ArpeggioUp.word(), MSG_ARPEGGIO_UP),
+    (AccompanimentStyle::ArpeggioUpAndDown.word(), MSG_ARPEGGIO_UP_AND_DOWN),
+    (AccompanimentStyle::QuarterNoteChords.word(), MSG_QUARTER_NOTE_CHORDS),
+    (AccompanimentStyle::ShortBeatChords.word(), MSG_SHORT_BEAT_CHORDS),
+    (AccompanimentStyle::BoomChick.word(), MSG_BOOM_CHICK),
+    (AccompanimentStyle::HammeredEighths.word(), MSG_HAMMERED_EIGHTHS),
+    (AccompanimentStyle::OctaveBass.word(), MSG_OCTAVE_BASS),
+    (AccompanimentStyle::OomPah.word(), MSG_OOM_PAH),
+    (AccompanimentStyle::Ostinato.word(), MSG_OSTINATO),
+    (AccompanimentStyle::PumpingEighths.word(), MSG_PUMPING_EIGHTHS),
+    (AccompanimentStyle::RockingBrokenChord.word(), MSG_ROCKING_BROKEN_CHORD),
+    (AccompanimentStyle::ShellVoicing.word(), MSG_SHELL_VOICING),
+    (AccompanimentStyle::Stride.word(), MSG_STRIDE),
+    (AccompanimentStyle::TwoFeel.word(), MSG_TWO_FEEL),
+    (AccompanimentStyle::WalkingBass.word(), MSG_WALKING_BASS),
 ];
 
 /// The orders a strum runs across the strings, each by the name a page shows it by.
 static DIRECTION_NAMES: &[(&str, &str)] = &[
-    (StrumDirection::BY_THE_BEAT, accompaniment::MSG_BY_THE_BEAT_NAME),
+    (StrumDirection::BY_THE_BEAT, MSG_BY_THE_BEAT_NAME),
     (StrumDirection::DOWN, StrumDirection::DOWN),
     (StrumDirection::UP, StrumDirection::UP),
-    (StrumDirection::DOWN_UP, accompaniment::MSG_DOWN_UP_NAME),
+    (StrumDirection::DOWN_UP, MSG_DOWN_UP_NAME),
 ];
 
 /// The tunings a guitar's open strings may be in, each by the name a page shows it by.
 static TUNING_NAMES: &[(&str, &str)] = &[
     (TuningWords::STANDARD, TuningWords::STANDARD),
-    (TuningWords::DROP_D, accompaniment::MSG_DROP_D_NAME),
-    (TuningWords::OPEN_G, accompaniment::MSG_OPEN_G_NAME),
-    (TuningWords::OPEN_D, accompaniment::MSG_OPEN_D_NAME),
-    (TuningWords::DADGAD, accompaniment::MSG_DADGAD_NAME),
+    (TuningWords::DROP_D, MSG_DROP_D_NAME),
+    (TuningWords::OPEN_G, MSG_OPEN_G_NAME),
+    (TuningWords::OPEN_D, MSG_OPEN_D_NAME),
+    (TuningWords::DADGAD, MSG_DADGAD_NAME),
 ];
 
 /// What a guitar may play for a single note written alone, each by the name a page shows it by.
 static SINGLE_NOTE_NAMES: &[(&str, &str)] = &[
     (SingleNotes::LEAVE, SingleNotes::LEAVE),
-    (SingleNotes::POWER_CHORD, accompaniment::MSG_POWER_CHORD_NAME),
-    (SingleNotes::SCALE_CHORD, accompaniment::MSG_SCALE_CHORD_NAME),
+    (SingleNotes::POWER_CHORD, MSG_POWER_CHORD_NAME),
+    (SingleNotes::SCALE_CHORD, MSG_SCALE_CHORD_NAME),
     (SingleNotes::OCTAVE, SingleNotes::OCTAVE),
-    (SingleNotes::THIRD_ABOVE, accompaniment::MSG_THIRD_ABOVE_NAME),
-    (SingleNotes::DOUBLE_STOP, accompaniment::MSG_DOUBLE_STOP_NAME),
+    (SingleNotes::THIRD_ABOVE, MSG_THIRD_ABOVE_NAME),
+    (SingleNotes::DOUBLE_STOP, MSG_DOUBLE_STOP_NAME),
 ];
 
 /// The colors a guitar may give each chord, each by the name a page shows it by.
 static COLOR_NAMES: &[(&str, &str)] = &[
-    (ChordColor::AS_WRITTEN, accompaniment::MSG_AS_WRITTEN_NAME),
-    (ChordColor::ADD_9, accompaniment::MSG_ADD_9_NAME),
-    (ChordColor::SUS_2, accompaniment::MSG_SUS_2_NAME),
-    (ChordColor::SUS_4, accompaniment::MSG_SUS_4_NAME),
-    (ChordColor::NO_THIRD, accompaniment::MSG_NO_THIRD_NAME),
+    (ChordColor::AS_WRITTEN, MSG_AS_WRITTEN_NAME),
+    (ChordColor::ADD_9, MSG_ADD_9_NAME),
+    (ChordColor::SUS_2, MSG_SUS_2_NAME),
+    (ChordColor::SUS_4, MSG_SUS_4_NAME),
+    (ChordColor::NO_THIRD, MSG_NO_THIRD_NAME),
 ];
 
 /// How a guitar may approach each chord, each by the name a page shows it by.
 static APPROACH_NAMES: &[(&str, &str)] = &[
     (Approach::OFF, Approach::OFF),
-    (Approach::FROM_BELOW, accompaniment::MSG_FROM_BELOW_NAME),
-    (Approach::FROM_ABOVE, accompaniment::MSG_FROM_ABOVE_NAME),
+    (Approach::FROM_BELOW, MSG_FROM_BELOW_NAME),
+    (Approach::FROM_ABOVE, MSG_FROM_ABOVE_NAME),
 ];
 
 /// A fret, shown as its number, the fret where nothing is fretted shown by a word of its own.
 const fn fret(zero: &'static str) -> Format {
-    Format::filled(accompaniment::MSG_FRET_NUMBER_SHOWN, fill::NUMBER).with_zero(Some(zero))
+    Format::filled(MSG_FRET_NUMBER_SHOWN, fill::NUMBER).with_zero(Some(zero))
 }
 
 /// A whole number between its limits, played where left out at a default.
@@ -161,129 +228,112 @@ const fn whole(
 /// How it plays a clip; as a guitar plays, fretted and struck, where left out.
 pub static MODE: SettingDeclaration<ChoiceKind<AccompanimentMode>> = SettingDeclaration::new(
     AccompanimentWords::MODE,
-    accompaniment::MSG_MODE_LABEL,
+    MSG_MODE_LABEL,
     ChoiceKind::only_named(MODE_NAMES),
 )
 .defaulting_to(AccompanimentMode::Guitar);
 /// The figure it plays each chord as in keys/band mode; short beat chords where left out.
 pub static STYLE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::STYLE,
-    accompaniment::MSG_STYLE_LABEL,
+    MSG_STYLE_LABEL,
     WordListKind::named(STYLE_NAMES),
 )
 .defaulting_to(AccompanimentStyle::ShortBeatChords.word());
 /// The order a strum runs across the strings; by the beat where left out.
 pub static DIRECTION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::DIRECTION,
-    accompaniment::MSG_DIRECTION_LABEL,
+    MSG_DIRECTION_LABEL,
     WordListKind::named(DIRECTION_NAMES),
 )
 .defaulting_to(StrumDirection::BY_THE_BEAT);
 /// Its guitar's bar of strokes, by name; written whenever set, the folk strum where left out.
 pub static BAR: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
     AccompanimentWords::BAR,
-    accompaniment::MSG_BAR_LABEL,
+    MSG_BAR_LABEL,
     CheckedDataKind::by(Check::GuitarBar),
 );
 /// Which of the bar's strokes are accented, one for each stroke; written whenever set. It and the cell are parts of the
 /// bar, edited in the bar's editor, so they take its label.
 pub static ACCENTS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
     AccompanimentWords::ACCENTS,
-    accompaniment::MSG_BAR_LABEL,
+    MSG_BAR_LABEL,
     CheckedDataKind::by(Check::GuitarAccents),
 );
 /// How long each stroke of the bar lasts, as written; an eighth where left out.
 pub static CELL: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDeclaration::new(
     AccompanimentWords::CELL,
-    accompaniment::MSG_BAR_LABEL,
+    MSG_BAR_LABEL,
     CheckedKind::by(Check::TimeLength),
 )
 .defaulting_to(eighth);
 /// The tuning its guitar's open strings are in; standard where left out.
 pub static TUNING: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::TUNING,
-    accompaniment::MSG_TUNING_LABEL,
+    MSG_TUNING_LABEL,
     WordListKind::named(TUNING_NAMES),
 )
 .defaulting_to(TuningWords::STANDARD);
 /// Whether its guitar lets its strokes ring; not where left out.
-pub static LET_RING: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    AccompanimentWords::LET_RING,
-    accompaniment::MSG_LET_RING_LABEL,
-    FlagKind,
-)
-.refused_with(errors::ERR_LET_RING_NOT_TRUE_OR_FALSE);
+pub static LET_RING: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
+        .refused_with(errors::ERR_LET_RING_NOT_TRUE_OR_FALSE);
 /// What its guitar plays for a single note written alone; the note left as it is where left out.
 pub static SINGLE_NOTES: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::SINGLE_NOTES,
-    accompaniment::MSG_SINGLE_NOTES_LABEL,
+    MSG_SINGLE_NOTES_LABEL,
     WordListKind::named(SINGLE_NOTE_NAMES),
 )
 .defaulting_to(SingleNotes::LEAVE);
 /// The fret its guitar's hand stands at; open where left out.
 pub static POSITION: SettingDeclaration<WholeKind> =
-    whole(AccompanimentWords::POSITION, accompaniment::MSG_POSITION_LABEL, (0, MAX_FRET), 0)
-        .shown_as(fret(accompaniment::MSG_OPEN_SHOWN));
+    whole(AccompanimentWords::POSITION, MSG_POSITION_LABEL, (0, MAX_FRET), 0)
+        .shown_as(fret(MSG_OPEN_SHOWN));
 /// The fret its guitar's capo stands at; none where left out.
 pub static CAPO: SettingDeclaration<WholeKind> =
-    whole(AccompanimentWords::CAPO, accompaniment::MSG_CAPO_LABEL, (0, MAX_FRET), 0)
-        .shown_as(fret(accompaniment::MSG_NONE_SHOWN));
+    whole(AccompanimentWords::CAPO, MSG_CAPO_LABEL, (0, MAX_FRET), 0)
+        .shown_as(fret(MSG_NONE_SHOWN));
 /// How many strings its guitar plays; all six where left out.
 pub static STRINGS: SettingDeclaration<WholeKind> = whole(
     AccompanimentWords::STRINGS,
-    accompaniment::MSG_STRINGS_LABEL,
+    MSG_STRINGS_LABEL,
     (MIN_GUITAR_STRINGS, MAX_GUITAR_STRINGS),
     GUITAR_STRINGS as i64,
 );
 /// Whether its guitar holds the chord's shape; yes where left out.
-pub static SHAPE: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    AccompanimentWords::SHAPE,
-    accompaniment::MSG_SHAPE_CHORDS_LABEL,
-    FlagKind,
-)
-.defaulting_to(true)
-.refused_with(errors::ERR_SHAPE_NOT_TRUE_OR_FALSE);
+pub static SHAPE: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(AccompanimentWords::SHAPE, MSG_SHAPE_CHORDS_LABEL, FlagKind)
+        .defaulting_to(true)
+        .refused_with(errors::ERR_SHAPE_NOT_TRUE_OR_FALSE);
 /// The color its guitar gives each chord; as written where left out.
 pub static COLOR: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::COLOR,
-    accompaniment::MSG_COLOR_LABEL,
+    MSG_COLOR_LABEL,
     WordListKind::named(COLOR_NAMES),
 )
 .defaulting_to(ChordColor::AS_WRITTEN);
 /// Whether its guitar strikes its bar of strokes; yes where left out.
-pub static STROKES: SettingDeclaration<FlagKind> = SettingDeclaration::new(
-    AccompanimentWords::STROKES,
-    accompaniment::MSG_PLAY_STROKES_LABEL,
-    FlagKind,
-)
-.defaulting_to(true)
-.refused_with(errors::ERR_STROKES_NOT_TRUE_OR_FALSE);
+pub static STROKES: SettingDeclaration<FlagKind> =
+    SettingDeclaration::new(AccompanimentWords::STROKES, MSG_PLAY_STROKES_LABEL, FlagKind)
+        .defaulting_to(true)
+        .refused_with(errors::ERR_STROKES_NOT_TRUE_OR_FALSE);
 /// How many milliseconds a strum or a stroke spreads over; 8 where left out.
 pub static SPREAD: SettingDeclaration<WholeKind> =
-    whole(AccompanimentWords::SPREAD, accompaniment::MSG_SPREAD_LABEL, (0, MAX_STRUM_SPREAD), 8)
-        .shown_as(Format::filled(accompaniment::MSG_NUMBER_MS_SHOWN, fill::NUMBER));
+    whole(AccompanimentWords::SPREAD, MSG_SPREAD_LABEL, (0, MAX_STRUM_SPREAD), 8)
+        .shown_as(Format::filled(MSG_NUMBER_MS_SHOWN, fill::NUMBER));
 /// The share each later string of a strum or a stroke fades by; 20 where left out.
 pub static FADE: SettingDeclaration<WholeKind> =
-    whole(AccompanimentWords::FADE, accompaniment::MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20);
+    whole(AccompanimentWords::FADE, MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20);
 /// How loose a strum's or a stroke's timing is; 10 where left out.
-pub static LOOSE_TIMING: SettingDeclaration<WholeKind> = whole(
-    AccompanimentWords::LOOSE_TIMING,
-    accompaniment::MSG_LOOSE_TIMING_LABEL,
-    (0, MAX_LOOSE_TIMING),
-    10,
-);
+pub static LOOSE_TIMING: SettingDeclaration<WholeKind> =
+    whole(AccompanimentWords::LOOSE_TIMING, MSG_LOOSE_TIMING_LABEL, (0, MAX_LOOSE_TIMING), 10);
 /// How many top strings an upstroke catches, every string at nothing; 4 where left out.
-pub static UPSTROKE: SettingDeclaration<WholeKind> = whole(
-    AccompanimentWords::UPSTROKE,
-    accompaniment::MSG_UPSTROKE_STRINGS_LABEL,
-    (0, MAX_GUITAR_STRINGS),
-    4,
-)
-.shown_as(Format::plain().with_zero(Some(accompaniment::MSG_EVERY_STRING_SHOWN)));
+pub static UPSTROKE: SettingDeclaration<WholeKind> =
+    whole(AccompanimentWords::UPSTROKE, MSG_UPSTROKE_STRINGS_LABEL, (0, MAX_GUITAR_STRINGS), 4)
+        .shown_as(Format::plain().with_zero(Some(MSG_EVERY_STRING_SHOWN)));
 /// How its guitar approaches each chord; not at all where left out.
 pub static APPROACH: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::APPROACH,
-    accompaniment::MSG_APPROACH_LABEL,
+    MSG_APPROACH_LABEL,
     WordListKind::named(APPROACH_NAMES),
 )
 .defaulting_to(Approach::OFF);
@@ -411,13 +461,13 @@ pub fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&RESTART).when(plays_strings),
     ])
     .tab(
-        accompaniment::MSG_TAB_LABEL,
+        MSG_TAB_LABEL,
         vec![
             (None, vec![MODE.id()]),
             (None, keys_band),
-            (Some(accompaniment::MSG_STRUM_HEADING), strum),
-            (Some(accompaniment::MSG_FINGERING_HEADING), fingering),
-            (Some(accompaniment::MSG_STROKES_HEADING), strokes),
+            (Some(MSG_STRUM_HEADING), strum),
+            (Some(MSG_FINGERING_HEADING), fingering),
+            (Some(MSG_STROKES_HEADING), strokes),
         ],
     )
 }

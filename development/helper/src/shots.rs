@@ -9,11 +9,11 @@ use llamatron_exporters::constants::export_kinds;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::{arp, chords, timing};
 use llamatron_screen_reader::reader::{
     can_go_down_to, can_go_down_to_button, can_go_right_to, can_go_to_cell, can_go_to_name,
     can_press_to_label, can_press_to_line, can_turn_to_tab, Screen,
 };
-use llamatron_strings::generator_texts::{arp, chords, timing};
 use llamatron_strings::text::{labels, messages, synths};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::effects;

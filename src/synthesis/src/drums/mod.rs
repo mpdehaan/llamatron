@@ -30,6 +30,7 @@ pub mod machines;
 mod rim;
 mod snare;
 mod synth_kick;
+pub(crate) mod text;
 mod triangle_tom;
 
 use std::f64::consts::{PI, TAU};
@@ -170,7 +171,7 @@ pub static REGISTRY: &[RegistryEntry<Build>] = &[
 
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
 #[cfg(test)]
-pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs"];
+pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs", "text.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
 pub struct DrumNote<'a> {

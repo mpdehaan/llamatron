@@ -8,12 +8,12 @@ use std::sync::OnceLock;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
+use super::text;
 use crate::constants::spec;
 use crate::registry::{self, RegisteredChoice};
 use crate::synth::oscillators::drum_voice::{
     CLAP_MODEL, KICK_MODEL, RIM_MODEL, SNARE_MODEL, TOM_MODEL,
 };
-use crate::synth::oscillators::text;
 
 /// A drum: its name, its models, its first the one it starts on, and the setting that chooses among them if it has
 /// several. A model is registered by its word and name, standing for the recipe it plays.

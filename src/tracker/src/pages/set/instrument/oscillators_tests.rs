@@ -131,7 +131,8 @@ fn basics_tab_shows_its_one_oscillator_alone() {
         .expect("the Oscillators tab");
     let headings: Vec<Option<String>> =
         oscillators.columns.iter().map(|column| column.heading.clone()).collect();
-    let first = named(oscillators::text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
+    let first =
+        named(oscillators::basic::text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, 1.into())]);
     assert_eq!(headings, [Some(first)]);
 }
 

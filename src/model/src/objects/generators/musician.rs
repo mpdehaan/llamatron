@@ -17,7 +17,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
-use llamatron_strings::generator_texts::musician;
 use llamatron_strings::utils::pairs::{lookup, put};
 
 use crate::file::constants::file_format::{
@@ -28,6 +27,26 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use crate::schema::tables::limits::{MAX_LOOSENESS, MAX_LOUDNESS};
 use crate::schema::tables::settings::Check;
+
+pub const MSG_LABEL: &str = "Musician";
+pub const MSG_CAPTION_WORD: &str = "musician";
+pub const MSG_CHANGED_WORD: &str = "Musician";
+pub const MSG_TAB_LABEL: &str = "Musician";
+pub const MSG_PLAYER_HEADING: &str = "Player";
+pub const MSG_INSTRUMENT_LABEL: &str = "Instrument";
+pub const MSG_TUNE_FROM_LABEL: &str = "Tune from";
+pub const MSG_ACTIVITY_LABEL: &str = "Activity";
+pub const MSG_TOUCH_HEADING: &str = "Touch";
+pub const MSG_LOUDNESS_LABEL: &str = "Loudness";
+pub const MSG_LOOSENESS_LABEL: &str = "Looseness";
+pub const MSG_GIVES_WAY_LABEL: &str = "Gives way";
+pub const MSG_INSTRUMENT_CHOICE: &str = "(instrument)";
+pub const MSG_ACCENTS_LABEL: &str = "Accents";
+pub const MSG_NOTES_LABEL: &str = "Notes";
+pub const MSG_RANGE_LABEL: &str = "Range";
+pub const MSG_SECTIONS_CAPTION: &str = "Sections";
+pub const MSG_PLAYS_LABEL: &str = "Plays";
+pub const MSG_PLAYED_LABEL: &str = "Played";
 
 /// The players a Musician may be, a rhythm guitarist where it names none.
 const PLAYERS: &[&str] = &[
@@ -80,67 +99,61 @@ const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 /// The player it is, as written; a rhythm guitarist where left out.
 pub static PLAYER: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     TrackWords::INSTRUMENT,
-    musician::MSG_INSTRUMENT_LABEL,
+    MSG_INSTRUMENT_LABEL,
     WordListKind::as_written(PLAYERS),
 )
 .defaulting_to(generators::RHYTHM_GUITARIST);
 /// The track whose tune it hears; left out, none.
-pub static TUNE_FROM: SettingDeclaration<TypedTextKind> = SettingDeclaration::optional(
-    generators::TUNE_FROM,
-    musician::MSG_TUNE_FROM_LABEL,
-    TypedTextKind,
-);
+pub static TUNE_FROM: SettingDeclaration<TypedTextKind> =
+    SettingDeclaration::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
 /// How busy it plays; as written where left out.
 pub static ACTIVITY: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     generators::ACTIVITY,
-    musician::MSG_ACTIVITY_LABEL,
+    MSG_ACTIVITY_LABEL,
     WordListKind::as_written(ACTIVITIES),
 )
 .defaulting_to(generators::AS_WRITTEN);
 /// How much louder or softer it plays; neither where left out.
 pub static LOUDNESS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::LOUDNESS,
-    musician::MSG_LOUDNESS_LABEL,
+    MSG_LOUDNESS_LABEL,
     WholeKind::between(-MAX_LOUDNESS, MAX_LOUDNESS),
 )
 .drawn(GAUGE);
 /// How loosely it plays against the beat; not at all where left out.
 pub static LOOSENESS: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::LOOSENESS,
-    musician::MSG_LOOSENESS_LABEL,
+    MSG_LOOSENESS_LABEL,
     WholeKind::between(0, MAX_LOOSENESS),
 )
 .drawn(GAUGE);
 /// How it gives way to the tune; left out, as its player does.
 pub static GIVES_WAY: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
     generators::GIVES_WAY,
-    musician::MSG_GIVES_WAY_LABEL,
+    MSG_GIVES_WAY_LABEL,
     WordListKind::as_written(WAYS_OF_GIVING_WAY),
 );
 /// The beats it accents; none where left out.
 pub static ACCENTS: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     AccompanimentWords::ACCENTS,
-    musician::MSG_ACCENTS_LABEL,
+    MSG_ACCENTS_LABEL,
     WordListKind::as_written(ACCENTED_BEATS),
 )
 .defaulting_to(generators::NONE);
 /// How it joins its notes; left out, as its player does.
 pub static NOTES: SettingDeclaration<WordListKind> = SettingDeclaration::optional(
     SetlistWords::NOTES,
-    musician::MSG_NOTES_LABEL,
+    MSG_NOTES_LABEL,
     WordListKind::as_written(NOTE_LENGTHS),
 );
 /// The range it plays in; as written where left out.
-pub static RANGE: SettingDeclaration<WordListKind> = SettingDeclaration::new(
-    generators::RANGE,
-    musician::MSG_RANGE_LABEL,
-    WordListKind::as_written(RANGES),
-)
-.defaulting_to(generators::AS_WRITTEN);
+pub static RANGE: SettingDeclaration<WordListKind> =
+    SettingDeclaration::new(generators::RANGE, MSG_RANGE_LABEL, WordListKind::as_written(RANGES))
+        .defaulting_to(generators::AS_WRITTEN);
 /// Whether and how it plays in each kind of section, by the section's kind; left out, whole in every one.
 pub static BY_SECTION: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
     generators::BY_SECTION,
-    musician::MSG_SECTIONS_CAPTION,
+    MSG_SECTIONS_CAPTION,
     CheckedDataKind::by(Check::MusicianBySection),
 );
 
@@ -313,10 +326,10 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&BY_SECTION),
     ])
     .tab(
-        musician::MSG_TAB_LABEL,
+        MSG_TAB_LABEL,
         vec![
-            (Some(musician::MSG_PLAYER_HEADING), player),
-            (Some(musician::MSG_TOUCH_HEADING), touch),
+            (Some(MSG_PLAYER_HEADING), player),
+            (Some(MSG_TOUCH_HEADING), touch),
             (None, vec![BY_SECTION.id()]),
         ],
     )

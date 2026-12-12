@@ -9,12 +9,12 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::synths;
 
+use super::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING, MSG_KIT_VOICE_NAMES};
 use super::{starting_voices, LEVEL, NAME, NOTE, PAN};
 use crate::constants::spec::KIT_VOICES;
 use crate::synth::oscillators::drum_voice::{self, CHOKE, OVERLAP};
-use crate::synth::oscillators::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct KitVoiceSettings {
@@ -80,7 +80,7 @@ impl Kit {
     pub fn voices(&self) -> ObjectList<KitVoiceSettings> {
         let listed = |(slot, data): (usize, &Data)| {
             let object = KitVoiceSettings::from_data(data);
-            let starting = labels::MSG_KIT_VOICE_NAMES.get(slot).copied().unwrap_or_default();
+            let starting = MSG_KIT_VOICE_NAMES.get(slot).copied().unwrap_or_default();
             let name = object.own(&NAME).unwrap_or_else(|| starting.to_string());
             NamedObject { name, object }
         };
@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn a_kit_with_no_voices_of_its_own_lists_every_starting_voice_by_its_starting_name() {
         let kit = Kit::of(&Data::Null);
-        assert_eq!(names(&kit), labels::MSG_KIT_VOICE_NAMES);
+        assert_eq!(names(&kit), MSG_KIT_VOICE_NAMES);
         assert_eq!(kit.voices().heading, Some(MSG_KIT_VOICES_HEADING));
     }
 
@@ -163,7 +163,7 @@ mod tests {
         kit.rename_voice(snare, Some(made_up_name.to_string()));
         assert_eq!(names(&kit)[snare - 1], made_up_name);
         kit.rename_voice(snare, None);
-        assert_eq!(names(&kit), labels::MSG_KIT_VOICE_NAMES);
+        assert_eq!(names(&kit), MSG_KIT_VOICE_NAMES);
     }
 
     #[test]

@@ -450,7 +450,6 @@ pub const MSG_KIT_KIND: &str = "Kit";
 pub const MSG_DRUM_KIND_COLUMN: &str = "drum";
 pub const MSG_KIT_KIND_COLUMN: &str = "kit";
 pub const MSG_KIT_PATTERN_CAPTION: &str = "EDITING KIT PATTERN: {name}   {count} voices";
-pub static MSG_KIT_VOICE_NAMES: &[&str] = &["Kick", "Kick 2", "Snare", "Karplus", "Low tom", "Mid tom", "High tom", "Closed hat", "Open hat", "Rim", "Clap", "Cowbell"];
 pub const MSG_CHANCE_LANE: &str = "Chance";
 pub const MSG_UNGROUPED: &str = "Ungrouped";
 pub const MSG_NEW_GROUP_TAB: &str = "+ New";

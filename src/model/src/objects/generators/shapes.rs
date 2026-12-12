@@ -12,7 +12,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::shown::LeftOutText;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::generator_texts::shapes;
 use llamatron_strings::{labels, marks};
 
 use crate::kinds::written_length::WrittenLengthKind;
@@ -22,6 +21,11 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
 use crate::objects::scene::{ARTICULATE, DENSITY};
 use crate::schema::tables::limits::{MAX_SWELL_ACCENT, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
+
+pub const MSG_LABEL: &str = "Shapes";
+pub const MSG_CAPTION_WORD: &str = "shapes";
+pub const MSG_CHANGED_WORD: &str = "Shapes";
+pub const MSG_SWELL_ACCENT_LABEL: &str = "Swell accent";
 
 /// The Swell: how loud the notes play, from its start to its end in percent of their velocity.
 pub static SWELL: ShapeSettings = ShapeSettings::of(
@@ -36,7 +40,7 @@ pub static SWELL: ShapeSettings = ShapeSettings::of(
 /// How much louder the Swell plays an accented step; none where left out, and none shown at zero.
 pub static SWELL_ACCENT: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::SWELL_ACCENT,
-    shapes::MSG_SWELL_ACCENT_LABEL,
+    MSG_SWELL_ACCENT_LABEL,
     WholeKind::between(0, MAX_SWELL_ACCENT),
 )
 .shown_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
@@ -83,5 +87,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     }
     columns.push((None, vec![RESTART.id()]));
     entries.extend([ObjectSetting::of(&SWELL_ACCENT), ObjectSetting::of(&RESTART)]);
-    ObjectLayout::filed(entries).tab(shapes::MSG_LABEL, columns)
+    ObjectLayout::filed(entries).tab(MSG_LABEL, columns)
 }

@@ -5,9 +5,9 @@
 
 pub(crate) mod part_config;
 mod settings;
+pub(crate) mod text;
 
 pub use self::settings::DrumOscillators;
-use super::text;
 use crate::constants::spec;
 use crate::Part;
 

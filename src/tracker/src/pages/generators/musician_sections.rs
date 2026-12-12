@@ -12,7 +12,6 @@ use llamatron_model::objects::generators::musician::{
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
-use llamatron_strings::generator_texts::musician as texts;
 
 use crate::fields::controls::table_row::{Caption, TableRowControl};
 use crate::fields::field::{ChoiceField, Edit, Field};
@@ -75,8 +74,8 @@ fn column_widths() -> Vec<usize> {
     let played_values: Vec<String> = SECTION_FORMS.iter().map(|form| form.to_string()).collect();
     let (toggle_picks, played_picks) = (false, true);
     widths(&[
-        TableColumn::fitting(texts::MSG_PLAYS_LABEL, &toggle_values, toggle_picks),
-        TableColumn::fitting(texts::MSG_PLAYED_LABEL, &played_values, played_picks),
+        TableColumn::fitting(musician::MSG_PLAYS_LABEL, &toggle_values, toggle_picks),
+        TableColumn::fitting(musician::MSG_PLAYED_LABEL, &played_values, played_picks),
     ])
 }
 
@@ -84,16 +83,16 @@ fn cells(settings: &GeneratorSettings, section: SectionSettings) -> Vec<Field> {
     let kind = section.kind;
     let on = own_plays_in_section(settings, kind).unwrap_or(PLAYS_LEFT_OUT);
     let switched = section.clone();
-    let toggle = Field::toggle(texts::MSG_PLAYS_LABEL, on)
+    let toggle = Field::toggle(musician::MSG_PLAYS_LABEL, on)
         .on_press(move |app| switched.write_plays(app, !on));
     if !on {
-        let sits_out = Field::fixed(texts::MSG_PLAYED_LABEL, marks::MSG_SITS_OUT_SHOWN);
+        let sits_out = Field::fixed(musician::MSG_PLAYED_LABEL, marks::MSG_SITS_OUT_SHOWN);
         return vec![toggle, sits_out];
     }
     let played = own_played_in_section(settings, kind);
     let current = played.unwrap_or(generators::WHOLE.to_string());
     let how_much = Field::choice(ChoiceField {
-        label: texts::MSG_PLAYED_LABEL,
+        label: musician::MSG_PLAYED_LABEL,
         choices: SECTION_FORMS.iter().map(|form| form.to_string()).collect(),
         current: &current,
         ..ChoiceField::default()
@@ -112,7 +111,8 @@ pub(crate) fn section_rows(app: &App, generator_ref: &GeneratorRef) -> Vec<Field
         return Vec::new();
     };
     let widths = column_widths();
-    let headings = vec![texts::MSG_PLAYS_LABEL.to_string(), texts::MSG_PLAYED_LABEL.to_string()];
+    let headings =
+        vec![musician::MSG_PLAYS_LABEL.to_string(), musician::MSG_PLAYED_LABEL.to_string()];
     let mut rows = Vec::new();
     for (place, kind) in kinds(app, &settings).into_iter().enumerate() {
         let caption = (place == 0)

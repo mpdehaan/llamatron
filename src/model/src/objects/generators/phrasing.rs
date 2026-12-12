@@ -10,11 +10,22 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::generator_texts::phrasing;
 
 use crate::file::constants::file_format::SetlistWords;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{GeneratorSettings, ENABLED};
+
+pub const MSG_LABEL: &str = "Phrasing";
+pub const MSG_CAPTION_WORD: &str = "phrasing";
+pub const MSG_CHANGED_WORD: &str = "Phrasing";
+pub const MSG_NOTES_LABEL: &str = "Notes";
+pub const MSG_TAB_LABEL: &str = "Phrasing";
+pub const MSG_LINE_LABEL: &str = "Line";
+pub const MSG_BREATH_LABEL: &str = "Breath";
+pub const MSG_RISE_AND_FALL_LABEL: &str = "Rise and fall";
+pub const MSG_N_1_BAR_NAME: &str = "1 bar";
+pub const MSG_N_2_BARS_NAME: &str = "2 bars";
+pub const MSG_N_4_BARS_NAME: &str = "4 bars";
 
 /// The bars a line may last, a two-bar line where the Phrasing names none.
 const TWO_BARS: i64 = 2;
@@ -66,9 +77,9 @@ impl ClosedSet for NoteJoin {
 /// The name a page shows a line's length by.
 fn line_shown(bars: i64) -> String {
     match bars {
-        1 => phrasing::MSG_N_1_BAR_NAME,
-        TWO_BARS => phrasing::MSG_N_2_BARS_NAME,
-        _ => phrasing::MSG_N_4_BARS_NAME,
+        1 => MSG_N_1_BAR_NAME,
+        TWO_BARS => MSG_N_2_BARS_NAME,
+        _ => MSG_N_4_BARS_NAME,
     }
     .to_string()
 }
@@ -76,24 +87,24 @@ fn line_shown(bars: i64) -> String {
 /// How many bars a line lasts: one, two or four; two where left out.
 pub static LINE_BARS: SettingDeclaration<ListedNumber> = SettingDeclaration::new(
     generators::LINE_BARS,
-    phrasing::MSG_LINE_LABEL,
+    MSG_LINE_LABEL,
     ListedNumber::shown_by(&LINE_LENGTHS, line_shown),
 )
 .defaulting_to(TWO_BARS);
 /// The breath after a line, each shown as the file writes it; a quick one where left out.
 pub static BREATH: SettingDeclaration<ChoiceKind<Breath>> =
-    SettingDeclaration::new(generators::BREATH, phrasing::MSG_BREATH_LABEL, ChoiceKind::named(&[]))
+    SettingDeclaration::new(generators::BREATH, MSG_BREATH_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(Breath::Quick);
 /// How far a line's loudness rises and falls; a little where left out.
 pub static RISE_AND_FALL: SettingDeclaration<ChoiceKind<RiseAndFall>> = SettingDeclaration::new(
     generators::RISE_AND_FALL,
-    phrasing::MSG_RISE_AND_FALL_LABEL,
+    MSG_RISE_AND_FALL_LABEL,
     ChoiceKind::named(&[]),
 )
 .defaulting_to(RiseAndFall::ALittle);
 /// Whether a line's notes run apart or together; as written where left out.
 pub static NOTES: SettingDeclaration<ChoiceKind<NoteJoin>> =
-    SettingDeclaration::new(SetlistWords::NOTES, phrasing::MSG_NOTES_LABEL, ChoiceKind::named(&[]))
+    SettingDeclaration::new(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::named(&[]))
         .defaulting_to(NoteJoin::AsWritten);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled.
@@ -107,5 +118,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let placed = shown.iter().map(ObjectSetting::id).collect();
     let mut entries = vec![ObjectSetting::of(&ENABLED)];
     entries.extend(shown);
-    ObjectLayout::filed(entries).tab(phrasing::MSG_TAB_LABEL, vec![(None, placed)])
+    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(None, placed)])
 }

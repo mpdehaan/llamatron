@@ -13,11 +13,11 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
     ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
 };
 use llamatron_model::schema::tables::limits::{MAX_GM_SOUND, MIN_GM_SOUND};
-use llamatron_strings::generator_texts::musician;
 use llamatron_strings::{labels, synths};
 
 use crate::band::{Job, MemberType};

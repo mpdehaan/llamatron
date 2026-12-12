@@ -13,10 +13,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
 use super::oscillator::{BasicOscillator, OscillatorWave};
-use super::{PLAYED, SHOWN_NUMBER, WAVEFORM};
+use super::{text, PLAYED, SHOWN_NUMBER, WAVEFORM};
 use crate::constants::spec;
 use crate::registry::part_heading;
-use crate::synth::oscillators::text;
 
 /// How the page edits one oscillator.
 const OSCILLATOR_EDITOR: SavedObjectAccess = SavedObjectAccess::of::<BasicOscillator>();

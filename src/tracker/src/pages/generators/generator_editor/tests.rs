@@ -9,18 +9,19 @@ use llamatron_model::file::constants::file_format::{AccompanimentStyle, SECTION_
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::accompaniment::{
-    self as accompaniment_settings, AccompanimentMode, MODE, POSITION, STYLE,
+    AccompanimentMode, MODE, POSITION, STYLE,
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
     own_played_in_section, own_plays_in_section, NOTES,
 };
-use llamatron_model::objects::generators::{drift, GeneratorSettings};
+use llamatron_model::objects::generators::{
+    accompaniment, chords, drift, musician, GeneratorSettings,
+};
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::schema::tables::limits::MAX_LOUDNESS;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
-use llamatron_strings::generator_texts::{accompaniment, chords, musician};
 use llamatron_strings::{shown, synths};
 
 use super::*;
@@ -214,7 +215,7 @@ fn lines_naming_a_mode(screen: &Screen) -> usize {
 
 /// The label of the first setting of the Accompaniment's column under a heading.
 fn first_label_under(heading: &str) -> &'static str {
-    let layout = accompaniment_settings::layout();
+    let layout = accompaniment::layout();
     let tab = layout.placed().into_iter().next().expect("the Accompaniment's tab");
     let (_, ids) =
         tab.columns.into_iter().find(|(each, _)| *each == Some(heading)).expect("the column");

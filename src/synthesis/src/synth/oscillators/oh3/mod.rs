@@ -5,6 +5,7 @@
 
 pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -13,7 +14,6 @@ use llamatron_strings::marks;
 
 use self::settings::AcidWave;
 pub(crate) use self::sound::*;
-use super::text;
 use crate::constants::spec;
 use crate::{declared, Part};
 

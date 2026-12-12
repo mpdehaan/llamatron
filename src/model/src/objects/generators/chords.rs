@@ -18,7 +18,6 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
-use llamatron_strings::generator_texts::chords;
 use llamatron_strings::{errors, labels};
 
 use crate::file::constants::file_format::{
@@ -31,6 +30,31 @@ use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED, EVERY,
 use crate::objects::track::settings::octave;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::schema::tables::settings::{Check, Plain};
+
+pub const MSG_LABEL: &str = "Chords";
+pub const MSG_CAPTION_WORD: &str = "chords";
+pub const MSG_CHANGED_WORD: &str = "Chords";
+pub const MSG_TAB_LABEL: &str = "Chords";
+pub const MSG_PROGRESSION_HEADING: &str = "Progression";
+pub const MSG_FOLLOW_HEADING: &str = "Follow";
+pub const MSG_CHORDS_FROM_LABEL: &str = "Chords from";
+pub const MSG_AUTOCHORD_HEADING: &str = "AutoChord";
+pub const MSG_CHORD_LABEL: &str = "Chord";
+pub const MSG_NOTE_ON_TOP_LABEL: &str = "Note on top";
+pub const MSG_VOICING_HEADING: &str = "Voicing";
+pub const MSG_VOICE_LEADING_LABEL: &str = "Voice leading";
+pub const MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL: &str = "Keep the root in the bass";
+pub const MSG_MODE_LABEL: &str = "Mode";
+pub const MSG_FROM_SCALE_NAME: &str = "From scale";
+pub const MSG_MAJOR_NAME: &str = "Major";
+pub const MSG_MINOR_NAME: &str = "Minor";
+pub const MSG_AUGMENTED_NAME: &str = "Augmented";
+pub const MSG_DIMINISHED_NAME: &str = "Diminished";
+pub const MSG_POWER_NAME: &str = "Power";
+pub const MSG_VOICING_NAME: &str = "Voicing";
+pub const MSG_PROGRESSION_NAME: &str = "Progression";
+pub const MSG_AUTOCHORD_NAME: &str = "AutoChord";
+pub const MSG_FOLLOW_PROGRESSION_NAME: &str = "Follow Progression";
 
 /// The degree a progression plays where it names no chord.
 const FIRST_DEGREE: i64 = 1;
@@ -64,10 +88,10 @@ impl ClosedSet for ChordsMode {
 
 /// Each mode's word and the name a page shows it by, in the order a page lists them, by name.
 static MODE_NAMES: &[(&str, &str)] = &[
-    (generators::AUTO_CHORD, chords::MSG_AUTOCHORD_NAME),
-    (generators::FOLLOW_PROGRESSION, chords::MSG_FOLLOW_PROGRESSION_NAME),
-    (generators::PROGRESSION, chords::MSG_PROGRESSION_NAME),
-    (generators::VOICING, chords::MSG_VOICING_NAME),
+    (generators::AUTO_CHORD, MSG_AUTOCHORD_NAME),
+    (generators::FOLLOW_PROGRESSION, MSG_FOLLOW_PROGRESSION_NAME),
+    (generators::PROGRESSION, MSG_PROGRESSION_NAME),
+    (generators::VOICING, MSG_VOICING_NAME),
 ];
 
 /// The chord an Auto chord builds on each note.
@@ -102,12 +126,12 @@ impl ClosedSet for AutoChordKind {
 
 /// Each Auto chord's word and the name a page shows it by.
 static AUTO_CHORD_NAMES: &[(&str, &str)] = &[
-    (generators::FROM_SCALE, chords::MSG_FROM_SCALE_NAME),
-    (ChordQualityWords::MAJOR, chords::MSG_MAJOR_NAME),
-    (NamedProgressionWords::MINOR, chords::MSG_MINOR_NAME),
-    (ChordQualityWords::AUGMENTED, chords::MSG_AUGMENTED_NAME),
-    (ChordQualityWords::DIMINISHED, chords::MSG_DIMINISHED_NAME),
-    (generators::POWER, chords::MSG_POWER_NAME),
+    (generators::FROM_SCALE, MSG_FROM_SCALE_NAME),
+    (ChordQualityWords::MAJOR, MSG_MAJOR_NAME),
+    (NamedProgressionWords::MINOR, MSG_MINOR_NAME),
+    (ChordQualityWords::AUGMENTED, MSG_AUGMENTED_NAME),
+    (ChordQualityWords::DIMINISHED, MSG_DIMINISHED_NAME),
+    (generators::POWER, MSG_POWER_NAME),
 ];
 
 /// The accidentals a chord of a progression may name.
@@ -199,16 +223,13 @@ static QUALITY_VALUES: &[Plain] = &[
 ];
 
 /// What it does to a clip's notes, each shown by its name; voicing where left out.
-pub static MODE: SettingDeclaration<ChoiceKind<ChordsMode>> = SettingDeclaration::new(
-    generators::MODE,
-    chords::MSG_MODE_LABEL,
-    ChoiceKind::only_named(MODE_NAMES),
-)
-.defaulting_to(ChordsMode::Voicing);
+pub static MODE: SettingDeclaration<ChoiceKind<ChordsMode>> =
+    SettingDeclaration::new(generators::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
+        .defaulting_to(ChordsMode::Voicing);
 /// Its progression's chords, by degree; left out, the first degree alone.
 pub static PROGRESSION: SettingDeclaration<CheckedDataKind> = SettingDeclaration::optional(
     generators::CHORDS,
-    chords::MSG_LABEL,
+    MSG_LABEL,
     CheckedDataKind::by(Check::ProgressionChords),
 );
 /// Each chord's accidental, blank for a chord with none; left out, none.
@@ -244,21 +265,18 @@ pub static TENSIONS: SettingDeclaration<CheckedDataKind> = SettingDeclaration::o
 /// The chord an Auto chord builds on each note, each shown by its name; from the scale where left out.
 pub static AUTO_CHORD: SettingDeclaration<ChoiceKind<AutoChordKind>> = SettingDeclaration::new(
     PatternRowWords::CHORD,
-    chords::MSG_CHORD_LABEL,
+    MSG_CHORD_LABEL,
     ChoiceKind::named(AUTO_CHORD_NAMES),
 );
 /// Whether an Auto chord keeps the note written on top; not where left out.
 pub static NOTE_ON_TOP: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(generators::NOTE_ON_TOP, chords::MSG_NOTE_ON_TOP_LABEL, FlagKind)
+    SettingDeclaration::new(generators::NOTE_ON_TOP, MSG_NOTE_ON_TOP_LABEL, FlagKind)
         .defaulting_to(false)
         .refused_with(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
 /// Whether it voices each chord nearest the one before; left out, in Voicing mode alone.
-pub(crate) static VOICE_LEADING: SettingDeclaration<FlagKind> = SettingDeclaration::optional(
-    generators::VOICE_LEADING,
-    chords::MSG_VOICE_LEADING_LABEL,
-    FlagKind,
-)
-.refused_with(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
+pub(crate) static VOICE_LEADING: SettingDeclaration<FlagKind> =
+    SettingDeclaration::optional(generators::VOICE_LEADING, MSG_VOICE_LEADING_LABEL, FlagKind)
+        .refused_with(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
 /// The lowest and the highest octave a voiced chord reaches.
 pub static LOWEST_OCTAVE: SettingDeclaration<WholeKind> =
     octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
@@ -267,7 +285,7 @@ pub static HIGHEST_OCTAVE: SettingDeclaration<WholeKind> =
 /// Whether a voiced chord keeps its root in the bass; not where left out.
 pub static ROOT_IN_BASS: SettingDeclaration<FlagKind> = SettingDeclaration::new(
     generators::ROOT_IN_BASS,
-    chords::MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
+    MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL,
     FlagKind,
 )
 .defaulting_to(false)
@@ -411,13 +429,13 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&RESTART),
     ])
     .tab(
-        chords::MSG_TAB_LABEL,
+        MSG_TAB_LABEL,
         vec![
             (None, vec![MODE.id()]),
-            (Some(chords::MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
-            (Some(chords::MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),
-            (Some(chords::MSG_AUTOCHORD_HEADING), vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
-            (Some(chords::MSG_VOICING_HEADING), voicing),
+            (Some(MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
+            (Some(MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),
+            (Some(MSG_AUTOCHORD_HEADING), vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
+            (Some(MSG_VOICING_HEADING), voicing),
         ],
     )
 }

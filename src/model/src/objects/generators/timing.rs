@@ -12,7 +12,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_math::Rational;
-use llamatron_strings::generator_texts::timing;
 
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
@@ -21,6 +20,39 @@ use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
 use crate::schema::tables::limits::{MAX_SHORTEN, MAX_TIMING_AMOUNT, MIN_SHORTEN};
 use crate::schema::tables::settings::Check;
 use crate::schema::validation::{number, time_length, BarsOrLength};
+
+pub const MSG_LABEL: &str = "Timing";
+pub const MSG_CAPTION_WORD: &str = "timing";
+pub const MSG_CHANGED_WORD: &str = "Timing";
+pub const MSG_TAB_LABEL: &str = "Timing";
+pub const MSG_RUSH_HEADING: &str = "Rush";
+pub const MSG_RUSH_STEP_LABEL: &str = "Rush step";
+pub const MSG_RUSH_AMOUNT_LABEL: &str = "Rush amount";
+pub const MSG_RUSH_STEPS_LABEL: &str = "Rush steps";
+pub const MSG_RUSH_ROW_NAME: &str = "Rush";
+pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_EARLY_NOTE: &str =
+    "a note starting on a step that is on plays early";
+pub const MSG_DRAG_HEADING: &str = "Drag";
+pub const MSG_DRAG_STEP_LABEL: &str = "Drag step";
+pub const MSG_DRAG_AMOUNT_LABEL: &str = "Drag amount";
+pub const MSG_DRAG_STEPS_LABEL: &str = "Drag steps";
+pub const MSG_DRAG_ROW_NAME: &str = "Drag";
+pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_LATE_NOTE: &str =
+    "a note starting on a step that is on plays late";
+pub const MSG_SHORTEN_HEADING: &str = "Shorten";
+pub const MSG_SHORTEN_STEP_LABEL: &str = "Shorten step";
+pub const MSG_SHORTEN_AMOUNT_LABEL: &str = "Shorten amount";
+pub const MSG_SHORTEN_STEPS_LABEL: &str = "Shorten steps";
+pub const MSG_SHORTEN_ROW_NAME: &str = "Shorten";
+pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_PLAYS_SHORT_NOTE: &str =
+    "a note starting on a step that is on plays short";
+pub const MSG_GLIDE_HEADING: &str = "Glide";
+pub const MSG_GLIDE_STEP_LABEL: &str = "Glide step";
+pub const MSG_GLIDE_AMOUNT_LABEL: &str = "Glide amount";
+pub const MSG_GLIDE_STEPS_LABEL: &str = "Glide steps";
+pub const MSG_GLIDE_ROW_NAME: &str = "Glide";
+pub const MSG_A_NOTE_STARTING_ON_A_STEP_THAT_IS_ON_GLIDES_INTO_THE_NEXT_NOTE_NOTE: &str =
+    "a note starting on a step that is on glides into the next note";
 
 /// How many percent of its step a lit Shorten, Rush or Drag step changes a note by where the Timing names none.
 const DEFAULT_SHORTEN_PERCENT: i64 = 70;
@@ -98,43 +130,43 @@ const fn amount_of(
 }
 
 pub static RUSH_STEPS: SettingDeclaration<CheckedDataKind> =
-    steps_of(generators::RUSH_STEPS, timing::MSG_RUSH_STEPS_LABEL);
+    steps_of(generators::RUSH_STEPS, MSG_RUSH_STEPS_LABEL);
 pub static RUSH_STEP: SettingDeclaration<CheckedKind<String>> =
-    step_of(generators::RUSH_STEP, timing::MSG_RUSH_STEP_LABEL);
+    step_of(generators::RUSH_STEP, MSG_RUSH_STEP_LABEL);
 pub(crate) static RUSH_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::RUSH_AMOUNT,
-    timing::MSG_RUSH_AMOUNT_LABEL,
+    MSG_RUSH_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
     DEFAULT_RUSH_PERCENT,
 );
 pub static DRAG_STEPS: SettingDeclaration<CheckedDataKind> =
-    steps_of(generators::DRAG_STEPS, timing::MSG_DRAG_STEPS_LABEL);
+    steps_of(generators::DRAG_STEPS, MSG_DRAG_STEPS_LABEL);
 pub static DRAG_STEP: SettingDeclaration<CheckedKind<String>> =
-    step_of(generators::DRAG_STEP, timing::MSG_DRAG_STEP_LABEL);
+    step_of(generators::DRAG_STEP, MSG_DRAG_STEP_LABEL);
 pub(crate) static DRAG_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::DRAG_AMOUNT,
-    timing::MSG_DRAG_AMOUNT_LABEL,
+    MSG_DRAG_AMOUNT_LABEL,
     (0, MAX_TIMING_AMOUNT),
     DEFAULT_DRAG_PERCENT,
 );
 pub static SHORTEN_STEPS: SettingDeclaration<CheckedDataKind> =
-    steps_of(generators::SHORTEN_STEPS, timing::MSG_SHORTEN_STEPS_LABEL);
+    steps_of(generators::SHORTEN_STEPS, MSG_SHORTEN_STEPS_LABEL);
 pub static SHORTEN_STEP: SettingDeclaration<CheckedKind<String>> =
-    step_of(generators::SHORTEN_STEP, timing::MSG_SHORTEN_STEP_LABEL);
+    step_of(generators::SHORTEN_STEP, MSG_SHORTEN_STEP_LABEL);
 pub(crate) static SHORTEN_AMOUNT: SettingDeclaration<WholeKind> = amount_of(
     generators::SHORTEN_AMOUNT,
-    timing::MSG_SHORTEN_AMOUNT_LABEL,
+    MSG_SHORTEN_AMOUNT_LABEL,
     (MIN_SHORTEN, MAX_SHORTEN),
     DEFAULT_SHORTEN_PERCENT,
 );
 pub static GLIDE_STEPS: SettingDeclaration<CheckedDataKind> =
-    steps_of(generators::GLIDE_STEPS, timing::MSG_GLIDE_STEPS_LABEL);
+    steps_of(generators::GLIDE_STEPS, MSG_GLIDE_STEPS_LABEL);
 pub static GLIDE_STEP: SettingDeclaration<CheckedKind<String>> =
-    step_of(generators::GLIDE_STEP, timing::MSG_GLIDE_STEP_LABEL);
+    step_of(generators::GLIDE_STEP, MSG_GLIDE_STEP_LABEL);
 /// How far a lit Glide step glides, a length of a whole note, such as 1/32; a hundred and twenty-eighth where left out.
 pub(crate) static GLIDE_AMOUNT: SettingDeclaration<CheckedKind<String>> = SettingDeclaration::new(
     generators::GLIDE_AMOUNT,
-    timing::MSG_GLIDE_AMOUNT_LABEL,
+    MSG_GLIDE_AMOUNT_LABEL,
     CheckedKind::by(Check::Glide),
 )
 .defaulting_to(default_glide_amount);
@@ -192,7 +224,7 @@ fn glide_choices(_: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let parts = [
         (
-            timing::MSG_RUSH_HEADING,
+            MSG_RUSH_HEADING,
             ObjectSetting::of(&RUSH_STEPS),
             ObjectSetting::of(&RUSH_STEP).offering(|timing: &GeneratorSettings, _: &()| {
                 step_choices(timing, TimingPart::Rush)
@@ -200,7 +232,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
             ObjectSetting::of(&RUSH_AMOUNT),
         ),
         (
-            timing::MSG_DRAG_HEADING,
+            MSG_DRAG_HEADING,
             ObjectSetting::of(&DRAG_STEPS),
             ObjectSetting::of(&DRAG_STEP).offering(|timing: &GeneratorSettings, _: &()| {
                 step_choices(timing, TimingPart::Drag)
@@ -208,7 +240,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
             ObjectSetting::of(&DRAG_AMOUNT),
         ),
         (
-            timing::MSG_SHORTEN_HEADING,
+            MSG_SHORTEN_HEADING,
             ObjectSetting::of(&SHORTEN_STEPS),
             ObjectSetting::of(&SHORTEN_STEP).offering(|timing: &GeneratorSettings, _: &()| {
                 step_choices(timing, TimingPart::Shorten)
@@ -216,7 +248,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
             ObjectSetting::of(&SHORTEN_AMOUNT),
         ),
         (
-            timing::MSG_GLIDE_HEADING,
+            MSG_GLIDE_HEADING,
             ObjectSetting::of(&GLIDE_STEPS),
             ObjectSetting::of(&GLIDE_STEP).offering(|timing: &GeneratorSettings, _: &()| {
                 step_choices(timing, TimingPart::Glide)
@@ -231,5 +263,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         entries.extend([steps, step, amount]);
     }
     entries.push(ObjectSetting::of(&RESTART));
-    ObjectLayout::filed(entries).tab(timing::MSG_TAB_LABEL, columns)
+    ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, columns)
 }

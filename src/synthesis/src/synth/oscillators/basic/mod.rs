@@ -7,6 +7,7 @@ pub(crate) mod oscillator;
 pub(crate) mod part_config;
 pub(crate) mod settings;
 mod sound;
+pub mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -14,7 +15,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use self::oscillator::OscillatorWave;
 pub(crate) use self::sound::*;
-use super::{detuning, offers, text};
+use super::{detuning, offers, text as shared};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
@@ -32,11 +33,11 @@ pub(crate) static WAVEFORM: SettingDeclaration<ChoiceKind<OscillatorWave>> =
         text::MSG_OSCILLATOR_HEADING,
         ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
     )
-    .short(text::MSG_SHORT_WAVE);
+    .short(shared::MSG_SHORT_WAVE);
 pub(crate) static DETUNE: SettingDeclaration<WholeKind> =
     detuning::detune(text::MSG_OSCILLATOR_DETUNE).short(text::MSG_SHORT_DETUNE);
 pub(crate) static FINE: SettingDeclaration<WholeKind> =
-    detuning::fine(text::MSG_OSCILLATOR_FINE).short(text::MSG_SHORT_FINE);
+    detuning::fine(text::MSG_OSCILLATOR_FINE).short(shared::MSG_SHORT_FINE);
 /// Each oscillator's Level in percent, full where it is left out.
 pub(crate) static LEVEL: SettingDeclaration<WholeKind> =
     declared::percent(spec::LEVEL, text::MSG_OSCILLATOR_LEVEL, FULL_PERCENT)

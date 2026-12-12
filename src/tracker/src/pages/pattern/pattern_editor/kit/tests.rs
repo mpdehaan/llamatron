@@ -9,6 +9,7 @@ use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::legends;
 use llamatron_synthesis::constants::spec::DRUMS;
+use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
@@ -51,7 +52,7 @@ fn shows_on_snare_row(tracker: &Tracker, text: &str) -> bool {
 #[test]
 fn a_kit_pattern_has_a_row_for_each_voice_and_each_other_sound_it_hits() {
     let mut tracker = beat();
-    for name in labels::MSG_KIT_VOICE_NAMES {
+    for name in MSG_KIT_VOICE_NAMES {
         go_to(&mut tracker, &[name]);
     }
     let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, SAMPLED);
@@ -80,7 +81,7 @@ fn the_voices_go_up_from_the_kick_at_the_bottom() {
     let screen = Screen::of(&tracker);
     assert!(screen.cursor_on(KICK));
     let line = |name: &str| screen.place_of(name).map(|(line, _)| line);
-    let shown = &labels::MSG_KIT_VOICE_NAMES[1..SHOWN_VOICES];
+    let shown = &MSG_KIT_VOICE_NAMES[1..SHOWN_VOICES];
     for pair in shown.windows(PAIR) {
         let (lower, upper) = (line(pair[0]), line(pair[1]));
         assert!(upper.is_some() && upper < lower, "{pair:?}");
@@ -132,7 +133,7 @@ fn eight_voices_show_on_the_smallest_screen() {
     let moves = [keys::RIGHT, keys::LEFT, keys::TAB, keys::DOWN, keys::DOWN];
     for key in moves {
         let screen = Screen::of(&tracker);
-        for name in &labels::MSG_KIT_VOICE_NAMES[..SHOWN_VOICES] {
+        for name in &MSG_KIT_VOICE_NAMES[..SHOWN_VOICES] {
             assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
         }
         tracker.press(key);

@@ -13,7 +13,6 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_midi::MAX_VELOCITY;
-use llamatron_strings::generator_texts::drift;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{ClipSlotWords, DriftDirection};
@@ -25,6 +24,12 @@ use crate::schema::tables::limits::{
     MAX_DRIFT_DEGREE, MAX_DRIFT_STEPS, MAX_PERCENT, MAX_PROBABILITY, MIN_PROBABILITY,
 };
 use crate::schema::tables::settings::Check;
+
+pub const MSG_LABEL: &str = "Drift";
+pub const MSG_CAPTION_WORD: &str = "drift";
+pub const MSG_CHANGED_WORD: &str = "drift";
+pub const MSG_STEPS_TO_B_LABEL: &str = "Steps to B";
+pub const MSG_DIRECTION_LABEL: &str = "Direction";
 
 /// How many triggers a drift takes from A to B where it names none.
 const DEFAULT_STEPS_TO_B: i64 = 16;
@@ -85,16 +90,13 @@ impl<K: ValueKind> DriftVersions<K> {
 /// How many triggers it takes from A to B.
 pub static STEPS_TO_B: SettingDeclaration<WholeKind> = SettingDeclaration::new(
     generators::STEPS_TO_B,
-    drift::MSG_STEPS_TO_B_LABEL,
+    MSG_STEPS_TO_B_LABEL,
     WholeKind::between(1, MAX_DRIFT_STEPS),
 )
 .defaulting_to(DEFAULT_STEPS_TO_B);
 /// The path it takes between A and B, each shown as the file writes it; forward where left out.
-pub static PATH: SettingDeclaration<ChoiceKind<DriftPath>> = SettingDeclaration::new(
-    ClipSlotWords::DIRECTION,
-    drift::MSG_DIRECTION_LABEL,
-    ChoiceKind::named(&[]),
-);
+pub static PATH: SettingDeclaration<ChoiceKind<DriftPath>> =
+    SettingDeclaration::new(ClipSlotWords::DIRECTION, MSG_DIRECTION_LABEL, ChoiceKind::named(&[]));
 pub static VELOCITY: DriftVersions<WholeKind> = DriftVersions::of(
     [generators::A_VELOCITY, generators::B_VELOCITY],
     labels::MSG_DRIFT_VELOCITY_LABEL,
@@ -179,5 +181,5 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     ];
     entries.extend(a.into_iter().chain(b));
     entries.push(ObjectSetting::of(&RESTART));
-    ObjectLayout::filed(entries).tab(drift::MSG_LABEL, vec![(None, shown)])
+    ObjectLayout::filed(entries).tab(MSG_LABEL, vec![(None, shown)])
 }

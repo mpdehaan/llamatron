@@ -10,6 +10,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
+use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::ACCENT;
@@ -17,7 +18,6 @@ use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
-use llamatron_strings::generator_texts::arp;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, legends, synths};
 
@@ -209,8 +209,8 @@ fn on_the_bass_track() -> Tracker {
 /// and a kit no arpeggiator; a melodic track offers them all.
 #[test]
 fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
+    use llamatron_model::objects::generators::{accompaniment, chords, phrasing};
     use llamatron_model::objects::track_type::TrackType;
-    use llamatron_strings::generator_texts::{accompaniment, chords, phrasing};
 
     use crate::pages::arrange::arrange_tabs::suits;
     let kit_track = "drums";

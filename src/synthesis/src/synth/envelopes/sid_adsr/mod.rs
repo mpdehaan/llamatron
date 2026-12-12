@@ -5,6 +5,7 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
@@ -12,7 +13,7 @@ use llamatron_strings::marks;
 
 pub(crate) use self::settings::SidAdsrEnvelope;
 pub(crate) use self::sound::*;
-use super::text;
+use super::text as shared;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
 
@@ -45,19 +46,19 @@ const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
 pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
-    declared::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
+    declared::rate_step(spec::ATTACK, shared::MSG_ATTACK, &ATTACK_MILLISECONDS);
 pub(crate) static DECAY: SettingDeclaration<WholeKind> =
-    declared::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS)
+    declared::rate_step(spec::DECAY, shared::MSG_DECAY, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
 pub(crate) static SUSTAIN: SettingDeclaration<WholeKind> = declared::bounded(
     spec::SUSTAIN,
-    text::MSG_SUSTAIN,
+    shared::MSG_SUSTAIN,
     (0, LOUDEST_SUSTAIN),
     marks::MSG_LEVEL_SHOWN,
 )
 .defaulting_to(STARTING_SUSTAIN);
 pub(crate) static RELEASE: SettingDeclaration<WholeKind> =
-    declared::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS)
+    declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
 
 pub(crate) static SID_ADSR: Part = Part {

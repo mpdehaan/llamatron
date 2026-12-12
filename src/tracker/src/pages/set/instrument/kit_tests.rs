@@ -10,7 +10,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use llamatron_synthesis::constants::spec::{self, DRUMS};
-use llamatron_synthesis::synth::oscillators::text::{MSG_LEVEL, MSG_NOTE};
+use llamatron_synthesis::synth::oscillators::kit::text::{MSG_LEVEL, MSG_NOTE};
 
 use crate::keybindings::{
     ChoiceDialog, ConfirmDialog, InstrumentEditor as Keys, KitGrid, PatternEditor, ValueField,

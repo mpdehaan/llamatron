@@ -5,6 +5,7 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -13,7 +14,6 @@ use llamatron_strings::shown;
 
 pub(crate) use self::settings::LadderFilter;
 pub(crate) use self::sound::*;
-use super::text;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
 

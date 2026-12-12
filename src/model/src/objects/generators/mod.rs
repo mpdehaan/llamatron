@@ -24,7 +24,6 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
 use llamatron_core::editing::settings::Settings;
-use llamatron_strings::generator_texts::chords as chords_texts;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
@@ -58,7 +57,7 @@ pub static EVERY: SettingDeclaration<CheckedKind<WrittenLengthKind>> = SettingDe
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: SettingDeclaration<TypedTextKind> = SettingDeclaration::optional(
     generators::CHORDS_FROM,
-    chords_texts::MSG_CHORDS_FROM_LABEL,
+    chords::MSG_CHORDS_FROM_LABEL,
     TypedTextKind,
 );
 

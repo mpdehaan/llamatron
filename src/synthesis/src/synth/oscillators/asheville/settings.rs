@@ -14,13 +14,11 @@ use llamatron_strings::synths;
 use super::oscillator::AshevilleSpeed;
 use super::sound::{Character, OSCILLATOR_COUNT};
 use super::{
-    CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
+    text, CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, MODEL, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
 };
 use crate::constants::spec;
 use crate::registry::part_heading;
-use crate::synth::oscillators::{
-    part_column_heading, text, CompiledOscillators, OscillatorSettings,
-};
+use crate::synth::oscillators::{part_column_heading, CompiledOscillators, OscillatorSettings};
 use crate::synth::speeds;
 
 /// Whether each oscillator switches among the panel's waves, or sweeps one Shape.

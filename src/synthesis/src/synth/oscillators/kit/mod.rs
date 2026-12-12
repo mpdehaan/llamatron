@@ -5,6 +5,7 @@
 
 pub(crate) mod part_config;
 mod settings;
+pub mod text;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
@@ -18,7 +19,6 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 pub use self::settings::{Kit, KitVoiceSettings};
-use super::text;
 use crate::constants::file_format::KitVoiceWords;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part, PartConfig};
@@ -194,19 +194,16 @@ pub(crate) static KIT: Part = Part {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_strings::labels;
-
     use super::*;
     use crate::constants::file_format::MECHADRUM_SOUNDS;
 
     #[test]
-    fn each_voice_has_a_name_and_starts_on_the_note_of_its_sound() {
+    fn each_voice_starts_on_the_note_of_its_sound() {
         let mut notes = Vec::new();
         for voice in STARTING_VOICES {
             let note = voice.get(KitVoiceWords::NOTE).and_then(PartConfig::whole);
             notes.extend(note);
         }
         assert_eq!(notes, MECHADRUM_SOUNDS);
-        assert_eq!(labels::MSG_KIT_VOICE_NAMES.len(), VOICE_COUNT);
     }
 }

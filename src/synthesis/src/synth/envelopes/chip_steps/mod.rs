@@ -5,6 +5,7 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::format::Format;
@@ -16,7 +17,6 @@ use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::{ChipStepDirection, ChipStepsEnvelope};
 pub(crate) use self::sound::*;
-use super::text;
 use crate::constants::spec;
 use crate::{declared, MatrixOffers, Part};
 

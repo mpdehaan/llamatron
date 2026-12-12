@@ -5,7 +5,6 @@
 //! fills a message's blanks by name; and `utils`, the few lookups no other crate owns.
 
 pub mod characters;
-pub mod generator_texts;
 pub mod shown;
 pub mod spoken;
 pub mod template;

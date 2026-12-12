@@ -78,9 +78,9 @@ pub(crate) fn kit_rows(
 #[cfg(test)]
 mod tests {
     use llamatron_midi::drums::GmDrum;
+    use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
 
     use super::*;
-    use crate::prelude::*;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::BEAT;
 
@@ -96,7 +96,7 @@ mod tests {
     fn a_built_in_kits_rows_are_its_voices_and_the_other_sounds_hit() {
         let shown = names(BEAT);
         let voices = MECHADRUM_SOUNDS.len();
-        assert_eq!(shown[..voices], *labels::MSG_KIT_VOICE_NAMES);
+        assert_eq!(shown[..voices], MSG_KIT_VOICE_NAMES);
         assert_eq!(shown[voices..], [gm_name(HIGHEST_GM_DRUM)]);
     }
 

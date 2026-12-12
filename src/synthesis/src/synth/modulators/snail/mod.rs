@@ -6,6 +6,7 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -14,7 +15,7 @@ use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::SnailModulator;
 pub use self::sound::*;
-use super::{constants, text};
+use super::{constants, text as shared};
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
@@ -31,7 +32,7 @@ const STARTING_SLOWEST_MINUTES: i64 = 30;
 const TENTHS: i64 = 10;
 
 pub(crate) static SLOW: SettingDeclaration<WholeKind> =
-    declared::signed_percent(spec::SLOW, text::MSG_SLOW).short(text::MSG_SHORT_SLOW);
+    declared::signed_percent(spec::SLOW, shared::MSG_SLOW).short(text::MSG_SHORT_SLOW);
 pub(crate) static SLOWER: SettingDeclaration<WholeKind> =
     declared::signed_percent(spec::SLOWER, text::MSG_SLOWER).short(text::MSG_SHORT_SLOWER);
 pub(crate) static SLOW_SPEED: SettingDeclaration<WholeKind> =

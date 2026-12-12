@@ -30,7 +30,7 @@ pub(crate) struct GeneratorEditor {
 }
 
 pub(crate) fn caption_word(kind: &str) -> &'static str {
-    use llamatron_strings::generator_texts::{
+    use llamatron_model::objects::generators::{
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {

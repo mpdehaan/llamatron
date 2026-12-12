@@ -7,6 +7,7 @@
 pub(crate) mod oscillator;
 pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -16,7 +17,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use self::oscillator::AshevilleOscillatorSettings;
 use self::settings::AshevilleModel;
 pub(crate) use self::sound::*;
-use super::text;
+use super::text as shared;
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
@@ -33,7 +34,7 @@ const STARTING_DRIFT: i64 = 30;
 
 pub(crate) static MODEL: SettingDeclaration<ChoiceKind<AshevilleModel>> = SettingDeclaration::new(
     spec::MODEL,
-    text::MSG_MODEL,
+    shared::MSG_MODEL,
     ChoiceKind::named(text::MSG_ASHEVILLE_MODEL_NAMES),
 )
 .defaulting_to(AshevilleModel::Classic);
@@ -113,7 +114,7 @@ pub static ASHEVILLE: Part = Part {
     // Each of the three oscillators, to read and to move, in place of one oscillator's.
     offers: MatrixOffers {
         sources: &[
-            SourceOffer::new(spec::OSC1, text::MSG_OSC1_OFFER, Source::Osc(0)),
+            SourceOffer::new(spec::OSC1, shared::MSG_OSC1_OFFER, Source::Osc(0)),
             SourceOffer::new(spec::OSC2, text::MSG_OSC2_OFFER, Source::Osc(1)),
             SourceOffer::new(spec::OSC3, text::MSG_OSC3_OFFER, Source::Osc(2)),
         ],

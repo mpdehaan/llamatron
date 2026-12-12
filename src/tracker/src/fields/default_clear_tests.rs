@@ -10,6 +10,7 @@ use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::DRUMS;
+use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
 
 use crate::document::Document;
 use crate::keybindings::{
@@ -77,7 +78,7 @@ fn kit_tab() -> Tracker {
     let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS);
     press(&mut tracker, &KitGrid::INSTRUMENT);
     tracker.process_requests();
-    let first_voice = labels::MSG_KIT_VOICE_NAMES[0];
+    let first_voice = MSG_KIT_VOICE_NAMES[0];
     go_down_to(&mut tracker, first_voice);
     tracker.press(keys::RIGHT);
     tracker

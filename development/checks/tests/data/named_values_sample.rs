@@ -19,6 +19,9 @@ const RETYPED_ROWS: [&str; 2] = [
 ];
 static RETYPED_STATIC: &[&str] = &["glide"]; // flagged
 const SHOWN: &str = "Osc 2 / Pitch";
+/// A text a person reads is named by its constant, even one word in lower case.
+pub const MSG_CAPTION_WORD: &str = "timing";
+static MSG_CAPTION_WORDS: &[&str] = &["drift"];
 impl Sample {
     const RETYPED_ASSOCIATED: &'static str = "cutoff"; // flagged
     const NAMED_ASSOCIATED: f64 = 0.25;

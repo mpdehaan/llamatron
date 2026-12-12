@@ -11,13 +11,13 @@ use llamatron_model::objects::choices::pattern_order::PatternOrder;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::{arp, chords};
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::limits::MAX_NAME_LENGTH;
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, go_to_cell, press, turn_to_tab, Screen,
 };
-use llamatron_strings::generator_texts::{arp, chords};
 use llamatron_strings::{errors, legends, shown};
 
 use super::*;

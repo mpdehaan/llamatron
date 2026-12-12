@@ -6,6 +6,7 @@
 //! Restart says.
 
 mod settings;
+pub(crate) mod text;
 
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -16,7 +17,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 use llamatron_strings::text::fill;
 
 pub(crate) use self::settings::LfoModulator;
-use super::{constants, text, LfoRestart};
+use super::{constants, text as shared, LfoRestart};
 use crate::constants::spec;
 use crate::synth::matrix::offered::{DestinationOffer, SourceOffer};
 use crate::synth::matrix::{Destination, Source};
@@ -28,32 +29,35 @@ const LONGEST_FADE_IN: i64 = 10_000;
 
 pub(crate) static SHAPE: SettingDeclaration<WordListKind> =
     SettingDeclaration::new(spec::SHAPE, text::MSG_SHAPE, WordListKind::built(super::shape_names))
-        .short(text::MSG_SHORT_SHAPE);
+        .short(shared::MSG_SHORT_SHAPE);
 pub(crate) static SYNC: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::SYNC, text::MSG_SYNC, FlagKind).short(text::MSG_SHORT_SYNC);
 pub(crate) static SPEED: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     spec::SPEED,
     text::MSG_SPEED,
-    WordListKind::named(text::MSG_SPEED_NAMES),
+    WordListKind::named(shared::MSG_SPEED_NAMES),
 )
 .defaulting_to(speed::DEFAULT_SPEED)
-.short(text::MSG_SHORT_SPEED);
+.short(shared::MSG_SHORT_SPEED);
 pub(crate) static DIVISION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     spec::DIVISION,
     text::MSG_DIVISION,
-    WordListKind::named(text::MSG_DIVISION_NAMES),
+    WordListKind::named(shared::MSG_DIVISION_NAMES),
 )
 .defaulting_to(speed::DEFAULT_DIVISION)
-.short(text::MSG_SHORT_RATE);
+.short(shared::MSG_SHORT_RATE);
 /// The Rate, in percent across its Speed's span, shown with the hertz it gives there.
 pub(crate) static RATE: SettingDeclaration<WholeKind> =
-    declared::lfo_rate(spec::RATE_PERCENT, text::MSG_RATE).short(text::MSG_SHORT_RATE);
-pub(crate) static RATIO: SettingDeclaration<WordListKind> =
-    SettingDeclaration::new(spec::RATIO, text::MSG_RATIO, WordListKind::as_written(speed::RATIOS))
-        .defaulting_to(speed::DEFAULT_RATIO)
-        .short(text::MSG_SHORT_RATE);
+    declared::lfo_rate(spec::RATE_PERCENT, shared::MSG_RATE).short(shared::MSG_SHORT_RATE);
+pub(crate) static RATIO: SettingDeclaration<WordListKind> = SettingDeclaration::new(
+    spec::RATIO,
+    shared::MSG_RATIO,
+    WordListKind::as_written(speed::RATIOS),
+)
+.defaulting_to(speed::DEFAULT_RATIO)
+.short(shared::MSG_SHORT_RATE);
 pub(crate) static KEY: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(spec::KEY, text::MSG_KEY, FlagKind).short(text::MSG_SHORT_KEY);
+    SettingDeclaration::new(spec::KEY, shared::MSG_KEY, FlagKind).short(text::MSG_SHORT_KEY);
 /// How long its depth takes to rise after a note, in milliseconds, none shown as off.
 pub(crate) static FADE_IN: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::FADE_IN, text::MSG_FADE_IN, (0, LONGEST_FADE_IN))

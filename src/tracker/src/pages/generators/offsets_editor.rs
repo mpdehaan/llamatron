@@ -4,8 +4,8 @@
 //! The page that edits an arpeggiator's offsets. A step without an offset is silent.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::{MOST_OFFSET, MOST_OFFSET_STEPS, OFFSETS};
-use llamatron_strings::generator_texts::arp;
 use llamatron_strings::messages;
 
 use crate::document::history::Renames;

@@ -6,6 +6,7 @@
 pub(crate) mod arpeggio;
 pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -15,7 +16,7 @@ use llamatron_strings::{marks, synths};
 
 use self::arpeggio::{ArpeggioKind, MOST_INTERVAL};
 pub(crate) use self::sound::*;
-use super::{offers, text, SidWave};
+use super::{offers, SidWave};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;

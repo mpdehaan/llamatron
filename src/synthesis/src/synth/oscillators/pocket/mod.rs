@@ -5,6 +5,7 @@
 
 pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -16,7 +17,7 @@ use llamatron_strings::{marks, synths};
 use self::settings::WaveShape;
 pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
-use super::{text, ChipChannel};
+use super::{text as shared, ChipChannel};
 use crate::constants::spec;
 use crate::{declared, Part};
 
@@ -49,7 +50,7 @@ pub(crate) static SWEEP_DIRECTION: SettingDeclaration<ChoiceKind<SweepDirection>
     SettingDeclaration::new(
         spec::SWEEP_DIRECTION,
         text::MSG_SWEEP_DIRECTION,
-        ChoiceKind::named(text::MSG_SWEEP_DIRECTION_NAMES),
+        ChoiceKind::named(shared::MSG_SWEEP_DIRECTION_NAMES),
     )
     .defaulting_to(SweepDirection::Down);
 pub(crate) static SWEEP_STEP: SettingDeclaration<WholeKind> = declared::bounded(

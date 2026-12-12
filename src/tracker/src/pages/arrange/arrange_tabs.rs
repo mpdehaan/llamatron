@@ -34,7 +34,7 @@ pub(crate) fn is_built_in_on(settings: Option<GeneratorSettings>) -> bool {
 }
 
 pub(crate) fn tab_label_of(kind: &str) -> String {
-    use llamatron_strings::generator_texts::{
+    use llamatron_model::objects::generators::{
         accompaniment, arp, chords, musician, phrasing, timing,
     };
     match kind {
