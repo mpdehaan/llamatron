@@ -53,14 +53,6 @@ fn filled_columns(part: Rational) -> usize {
     (columns as usize).clamp(1, CELL_WIDTH - 1)
 }
 
-pub(super) fn fraction(length: Rational) -> String {
-    if length.denominator() == 1 {
-        length.numerator().to_string()
-    } else {
-        format!("{}/{}", length.numerator(), length.denominator())
-    }
-}
-
 impl PatternEditor {
     pub(super) fn label_width(&self, app: &App, roll: &Roll<'_>) -> usize {
         let rows_width = self.rows(app).widest_label();

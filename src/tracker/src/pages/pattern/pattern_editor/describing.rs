@@ -20,7 +20,6 @@ use llamatron_strings::messages;
 use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::music::patterns::{self, scale_half_steps, scale_root, value};
-use crate::pages::pattern::pattern_editor::drawing::fraction;
 use crate::prelude::*;
 use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::widgets::geometry::Size;
@@ -92,7 +91,7 @@ impl PatternEditor {
             .and_then(Data::as_str)
             .and_then(StepDot::from_word)
             .map_or("", StepDot::shown_name);
-        let mut gate = format!("{}{dot}", fraction(gate_now));
+        let mut gate = format!("{}{dot}", gate_now);
         let tied_after = step + 1 < roll.pattern.step_count() as usize
             && matches!(
                 value(roll.pattern, PatternRowWords::TIE, step + 1),

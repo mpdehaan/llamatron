@@ -29,14 +29,6 @@ pub(super) fn cut_text(text: &str, width: usize) -> String {
     text.chars().take(width).collect()
 }
 
-fn length_text(length: Rational) -> String {
-    if length.denominator() == 1 {
-        length.numerator().to_string()
-    } else {
-        format!("{}/{}", length.numerator(), length.denominator())
-    }
-}
-
 impl SceneView {
     pub(super) fn sidebar_lines(&self, app: &App) -> Vec<Text> {
         let song = app.document.song();
@@ -92,7 +84,7 @@ impl SceneView {
                         (fill::TRACK, notes.names[note.track].as_str().into()),
                         (fill::NUMBER, (note.track + 1).into()),
                         (fill::NOTE, self.note_name(app, note.pitch).as_str().into()),
-                        (fill::LENGTH, length_text(note.end - note.start).as_str().into()),
+                        (fill::LENGTH, (note.end - note.start).to_string().as_str().into()),
                     ],
                 );
                 if note.marked {

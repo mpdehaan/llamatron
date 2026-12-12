@@ -20,7 +20,6 @@ use llamatron_strings::{messages, names, shown};
 use super::roll::Roll;
 use super::PatternEditor;
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
-use crate::pages::pattern::pattern_editor::drawing::fraction;
 use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
@@ -69,7 +68,7 @@ fn steps_cell(pattern: &Pattern) -> String {
 }
 
 fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
-    let size = fraction(step_size);
+    let size = step_size.to_string();
     let words = [
         (fill::SIZE, size.as_str().into()),
         (fill::WHOSE, whose(pattern.own(&STEP_SIZE).as_ref()).into()),
@@ -198,7 +197,7 @@ impl PatternEditor {
             named(
                 marks::MSG_ENTRY_SIZE_SHOWN,
                 &[
-                    (fill::SIZE, fraction(entry_size).as_str().into()),
+                    (fill::SIZE, entry_size.to_string().as_str().into()),
                     (fill::WHOSE, entry_whose.into()),
                 ],
             ),

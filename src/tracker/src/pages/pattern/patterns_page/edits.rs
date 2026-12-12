@@ -8,8 +8,6 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::objects::{setlist, song};
-use llamatron_model::schema::tables::defaults::NEW_PATTERN_STEPS;
 use llamatron_strings::{messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
@@ -18,6 +16,7 @@ use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
 use crate::document::patterns::BlankPattern;
 use crate::keybindings::PatternsPage as Keys;
+use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
 use crate::prelude::*;
@@ -32,16 +31,6 @@ fn choose_tab_of(app: &mut App, name: &str) {
 fn cursor_on_pattern(app: &mut App, name: &str) {
     choose_tab_of(app, name);
     app.cursor_to(name);
-}
-
-fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
-        / app.document.setlist().get(&setlist::STEP_SIZE);
-    if bar.denominator() == 1 {
-        bar.numerator() as i64
-    } else {
-        NEW_PATTERN_STEPS
-    }
 }
 
 impl PatternsPage {
