@@ -453,6 +453,36 @@
   margin-left: auto;
 }
 
+/* A scene's or a clip's cell: its play button at the left edge with its light under it, its words inset beside them
+   on the first line. A track's header: its light in the same place, its name inset as the words under it. */
+.arrange-grid > .playable {
+  display: grid;
+  grid-template-columns: var(--arrange-inset) minmax(0, 1fr);
+  grid-template-areas: 'play words' 'light .';
+  align-items: center;
+  justify-items: start;
+}
+
+.playable > .play-button {
+  grid-area: play;
+}
+
+.playable > .line {
+  grid-area: words;
+  width: 100%;
+}
+
+.playable > .light {
+  grid-area: light;
+}
+
+.arrange-grid > .track-header:not(.add, .gear) {
+  display: grid;
+  grid-template-columns: var(--arrange-inset) minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+}
+
 .corner,
 .track-header {
   position: sticky;
@@ -478,13 +508,17 @@
   background: var(--glass-backlight);
 }
 
-/* The corner's gear, in the middle of the corner. */
+/* The empty upper-left corner stays over both the headers and the Scenes column; the gear stands in the middle of its
+   cell at the right end of the headers. */
 .corner {
   z-index: 2;
+}
+
+.gear {
   justify-content: center;
 }
 
-.corner .icon {
+.gear .icon {
   width: var(--arrange-gear-size);
   height: var(--arrange-gear-size);
 }

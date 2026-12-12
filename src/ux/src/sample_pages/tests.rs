@@ -142,11 +142,22 @@ fn press_to_edge(reader: &mut DescriptionReader, key: &str) -> Option<CursorPlac
 #[test]
 fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let mut reader = DescriptionReader::new();
-    assert_eq!(press_to_edge(&mut reader, UP), Some(CursorPlace::Corner));
-    assert_eq!(press_to_edge(&mut reader, LEFT), Some(CursorPlace::Corner));
-    let last_track = "drums";
-    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::AddTrack { is_drums: true }));
+    press_to_edge(&mut reader, LEFT);
+    let (first_scene, first_track) = ("intro", "chords");
+    assert_eq!(
+        press_to_edge(&mut reader, UP),
+        Some(CursorPlace::SceneHeader(first_scene.to_string()))
+    );
+    reader.press(RIGHT);
+    let first_header = Some(CursorPlace::TrackHeader(first_track.to_string()));
+    assert_eq!(press_to_edge(&mut reader, UP), first_header);
+    assert_eq!(press_to_edge(&mut reader, LEFT), first_header);
+    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::Corner));
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::Corner));
+    reader.press(LEFT);
+    assert_eq!(reader.cursor(), Some(CursorPlace::AddTrack { is_drums: true }));
     assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::AddTrack { is_drums: true }));
+    let last_track = "drums";
     reader.press(LEFT);
     assert_eq!(reader.cursor(), Some(CursorPlace::TrackHeader(last_track.to_string())));
     let last_scene = "ending";
@@ -161,6 +172,8 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
 #[test]
 fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_not_built_yet() {
     let mut reader = DescriptionReader::new();
+    press_to_edge(&mut reader, LEFT);
+    reader.press(RIGHT);
     press_to_edge(&mut reader, UP);
     let mut pluses = Vec::new();
     loop {
@@ -175,6 +188,8 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_n
     let both_kinds =
         [CursorPlace::AddTrack { is_drums: false }, CursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
+    assert_eq!(reader.cursor(), Some(CursorPlace::Corner));
+    reader.press(LEFT);
     let said = |reader: &DescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
     let insert_track =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);

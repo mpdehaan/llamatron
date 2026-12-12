@@ -13,7 +13,8 @@ use crate::window::targets::TargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
-/// the grid scrolls. The corner draws the button that opens the song's settings, a gear.
+/// the grid scrolls. The corner, the cell at the right end of the headers' row, draws the button that opens the
+/// song's settings, a gear.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeDescription {
@@ -31,9 +32,9 @@ impl ArrangeDescription {
         self.track_groups.iter().flat_map(|group| &group.tracks)
     }
 
-    /// The grid of places the cursor moves over, in the grid's columns: the corner, the tracks' headers and each
-    /// group's `+` that adds a track; then each scene's header and cells, nothing under the `+` columns; then the `+`
-    /// that adds a scene.
+    /// The grid of places the cursor moves over, in the grid's columns: nothing over the Scenes column, the tracks'
+    /// headers and each group's `+` that adds a track, and last the gear; then each scene's header and cells, nothing
+    /// under the `+` columns and the gear; then the `+` that adds a scene.
     pub fn grid(&self) -> Vec<Vec<Option<(TargetId, CursorPlace)>>> {
         let corner = Some((self.corner.target, CursorPlace::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
@@ -46,7 +47,7 @@ impl ArrangeDescription {
                 CursorPlace::AddTrack { is_drums: group.is_drums },
             ))])
         });
-        let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
+        let mut grid = vec![std::iter::once(None).chain(headers).chain([corner]).collect()];
         for scene in &self.scenes {
             let name = &scene.header.name;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
@@ -58,7 +59,7 @@ impl ArrangeDescription {
                 row
             });
             let header = Some((scene.header.target, CursorPlace::SceneHeader(name.clone())));
-            grid.push(std::iter::once(header).chain(groups).collect());
+            grid.push(std::iter::once(header).chain(groups).chain([None]).collect());
         }
         grid.push(vec![Some((self.add_scene, CursorPlace::AddScene))]);
         grid
@@ -77,7 +78,7 @@ impl ArrangeDescription {
     }
 }
 
-/// The grid's corner, a place for the cursor; the top bar's Play plays the song.
+/// The grid's corner at the right end of the headers' row, a place for the cursor; the top bar's Play plays the song.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeCorner {

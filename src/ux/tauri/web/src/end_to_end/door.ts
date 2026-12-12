@@ -381,8 +381,10 @@ const shownAround = (at: string) => at.slice(0, at.lastIndexOf('|'));
 const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
 
 /** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
- * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step,
- * and Left to its start, the cursor brought back to that place; at last back to the start. A control counts as reached where the cursor stands
+ * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step
+ * (on the top row the row over it walked too, as Arrange's headers stand over its scenes' row but not over the Scenes
+ * column), and Left to its start, the cursor brought back to that place; at last back to the start. A control counts
+ * as reached where the cursor stands
  * on it or on what holds it (a gauge's field, a play button's cell), on the side and tab the page opened on, or on a
  * tab or a side itself. Answers the controls never reached, by their words, and the places not led back from. */
 async function reach(): Promise<object> {
@@ -419,15 +421,25 @@ async function reach(): Promise<object> {
     for (let count = 0; count < Math.abs(distance); count += 1) at = await step(distance > 0 ? DOWN : UP);
     return at;
   };
-  // Down from a place to the end and Up again until back there, so that a column met along a row is walked too.
-  const downAndBack = async (from: string): Promise<boolean> => {
-    let at = (await toEnd(DOWN, from)).pop() ?? from;
+  // Away from a place to the end and back again until there, so that a column met along a row is walked too.
+  const awayAndBack = async (from: string, away: string, back: string): Promise<boolean> => {
+    let at = (await toEnd(away, from)).pop() ?? from;
     for (let count = 0; at !== from && count < LONGEST_WALK; count += 1) {
-      const next = await step(UP);
+      const next = await step(back);
       if (next === at) break;
       at = next;
     }
     return at === from;
+  };
+  // Up from a place, the row met there walked Right to its end and back Left (not a row of tabs, along which the tab
+  // shown changes), and Down to the place again.
+  const rowOver = async (from: string): Promise<boolean> => {
+    const over = await step(UP);
+    if (over === from) return true;
+    const isTabs = shownGlass()?.querySelector('.cursor')?.classList.contains('tab') ?? false;
+    const along = isTabs ? [over] : await toEnd(RIGHT, over);
+    for (let count = 1; count < along.length; count += 1) await step(LEFT);
+    return (await step(DOWN)) === from;
   };
   const top = (await toEnd(UP, start)).pop() ?? start;
   const line = await toEnd(DOWN, top);
@@ -440,7 +452,8 @@ async function reach(): Promise<object> {
       const next = await step(RIGHT);
       if (next === rowEnd) break;
       rowEnd = next;
-      if (!(await downAndBack(rowEnd))) stuck.push(`the column under ${rowEnd}`);
+      if (!(await awayAndBack(rowEnd, DOWN, UP))) stuck.push(`the column under ${rowEnd}`);
+      if (index === 0 && !(await rowOver(rowEnd))) stuck.push(`the row over ${rowEnd}`);
     }
     at = (await toEnd(LEFT, rowEnd)).pop() ?? at;
     // A page opened on a tab after the first (a mixer's) comes back to its line by Right.

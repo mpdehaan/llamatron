@@ -2,10 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
-//! every row, the row that adds a scene among them, is drawn whole; each "+" stands in its cell's middle; the gear in
-//! its corner opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
+//! every row, the row that adds a scene among them, is drawn whole; each "+" stands in its cell's middle; the gear at
+//! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…".
 
+use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
 use llamatron_ux::window::page_address::PageAddress;
@@ -32,8 +33,6 @@ const ONE_PIXEL: f64 = 1.0;
 /// The class of a track's header, and the kinds of track (the drum tracks and the others), each with its "+".
 const TRACK_HEADER: &str = "track-header";
 const TRACK_KINDS: usize = 2;
-/// More presses of an arrow than Arrange's grid has rows or columns, so the cursor ends at the grid's edge.
-const PAST_EVERY_EDGE: usize = 30;
 
 /// Where the first track's header and the first scene's header stand.
 #[derive(Deserialize, Debug)]
@@ -138,9 +137,11 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
     );
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
-    // The gear's page is reached by keys too: ENTER on the grid's corner, the arrows stopping at its edges.
-    tour.press(&[["ArrowUp"; PAST_EVERY_EDGE], ["ArrowLeft"; PAST_EVERY_EDGE]].concat());
-    tour.press(&["Enter"]);
+    // The gear's page is reached by keys too: ENTER on the gear, past the last track's header and its "+".
+    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let last_track = arrange.tracks().last().expect("the samples hold a track");
+    tour.click(&last_track.name);
+    tour.press(&["ArrowRight", "ArrowRight", "Enter"]);
     let by_keys = tour.stop().shown.text;
     tour.expect(
         by_keys.contains(&song),

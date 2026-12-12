@@ -117,17 +117,21 @@
   --light-glow: 0 0 4px;
   --blink-time: 1s;
   --blue-solo: #5aa8ff;
-  /* Arrange's grid: its columns as the tracker's (a track's 17 characters, the Scenes column's 25, the `+` column's
-     5), its rows, the padding in a cell, and the faint rules between cells. */
-  --arrange-track-width: calc(17 * var(--glass-cell));
+  /* Arrange's grid: its columns (a track's 26 characters, half again the tracker's 17; the Scenes column's 25, the
+     `+` column's 5), its rows, the padding in a cell, and the faint rules between cells; and how far a cell's words
+     stand in from the play button and the light at its left edge (3 characters). */
+  --arrange-track-width: calc(26 * var(--glass-cell));
+  --arrange-inset: calc(3 * var(--glass-cell));
   --arrange-scene-width: calc(25 * var(--glass-cell));
   --arrange-add-width: calc(5 * var(--glass-cell));
   --arrange-cell-padding: 4px;
   --arrange-header-height: calc(var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-row-height: calc(2 * var(--glass-line) + 2 * var(--arrange-cell-padding));
   --arrange-rule: rgb(27 40 16 / 25%);
-  /* The gear in Arrange's corner, smaller than a line so that it stands clear of the corner's edges. */
+  /* The gear at the right end of Arrange's headers, smaller than a line so that it stands clear of its cell's edges,
+     and its column, as wide as a `+` column. */
   --arrange-gear-size: calc(var(--glass-line) * 0.75);
+  --arrange-gear-width: var(--arrange-add-width);
   /* The darker lines on Arrange: under the tracks' headers, right of the Scenes column, left of the drum tracks. */
   --arrange-divider: var(--glass-ink);
   --arrange-divider-width: 2px;
