@@ -9,7 +9,6 @@ use std::rc::Rc;
 use crate::fields::controls::FieldControl;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
-use crate::fields::settings_target::SettingsTarget;
 use crate::prelude::*;
 
 pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;
@@ -70,23 +69,6 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
         return field;
     };
     field.on_press(move |app| on_edit(app, &pressed))
-}
-
-impl Field {
-    pub(crate) fn store_in_setting<T: SettingsTarget>(
-        self,
-        target: &T,
-        setting: T::SettingId,
-    ) -> Field {
-        let control = self.control.cloned();
-        let target = target.clone();
-        let store: OnEdit = Rc::new(move |app, edit| {
-            if let Some(value) = control.value_to_store(edit) {
-                target.write(app, setting, value);
-            }
-        });
-        with_edit_handlers(self, store)
-    }
 }
 
 fn clear_selects_unset(control: &dyn FieldControl, edit: Edit) -> Edit {

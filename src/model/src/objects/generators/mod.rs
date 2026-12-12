@@ -16,7 +16,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -27,10 +27,13 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
-use crate::file::constants::file_format::{GeneratorRestart, GENERATOR_ENABLED, GENERATOR_RESTART};
+use crate::file::constants::file_format::{
+    GeneratorRestart, TimeLengthWords, GENERATOR_ENABLED, GENERATOR_RESTART,
+};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
+use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::rename::Rename;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
@@ -64,6 +67,28 @@ pub static CHORDS_FROM: SettingDeclaration<TypedTextKind> = SettingDeclaration::
 /// How long one step of the generator lasts; None where it takes a bar.
 pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {
     generator.own(&EVERY)?.length()
+}
+
+/// Where a generator stands: the set's own, or built into a track, a scene or a clip.
+pub struct GeneratorSettingsContext {
+    pub is_built_in: bool,
+}
+
+/// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one.
+pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
+    ObjectSetting::of(&ENABLED).defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
+}
+
+/// Its Every's entry, offering the plain lengths but the bar it takes where left out, and the length it holds.
+pub(crate) fn every_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
+    ObjectSetting::of(&EVERY).offering(|generator, _| {
+        let held = generator.own(&EVERY);
+        let mut choices = time_choices(held.as_ref().map(WrittenLengthKind::as_written));
+        choices.retain(|choice| {
+            choice.value.choice_text().as_deref() != Some(TimeLengthWords::ONE_BAR)
+        });
+        choices
+    })
 }
 
 /// A generator's settings, held in its store by its kind's declarations.
@@ -129,7 +154,7 @@ impl GeneratorSettings {
     }
 
     /// The layout of its kind; None for no kind of generator.
-    pub fn layout(&self) -> Option<ObjectLayout<GeneratorSettings>> {
+    pub fn layout(&self) -> Option<ObjectLayout<GeneratorSettings, GeneratorSettingsContext>> {
         Some((registry_entry(self.kind)?.layout)())
     }
 

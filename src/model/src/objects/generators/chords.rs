@@ -26,7 +26,10 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED, EVERY, RESTART};
+use crate::objects::generators::{
+    enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, EVERY,
+    RESTART,
+};
 use crate::objects::track::settings::octave;
 use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::schema::tables::settings::{Check, Plain};
@@ -389,19 +392,24 @@ fn builds_auto_chords(chords: &GeneratorSettings) -> bool {
 }
 
 /// The octaves its Lowest may take: up to its Highest, so that the two never cross.
-fn lowest_octaves(chords: &GeneratorSettings, _: &()) -> RangeInclusive<i64> {
+fn lowest_octaves(chords: &GeneratorSettings, _: &GeneratorSettingsContext) -> RangeInclusive<i64> {
     MIN_OCTAVE..=chords.get(&HIGHEST_OCTAVE)
 }
 
 /// The octaves its Highest may take: down to its Lowest, so that the two never cross.
-fn highest_octaves(chords: &GeneratorSettings, _: &()) -> RangeInclusive<i64> {
+fn highest_octaves(
+    chords: &GeneratorSettings,
+    _: &GeneratorSettingsContext,
+) -> RangeInclusive<i64> {
     chords.get(&LOWEST_OCTAVE)..=MAX_OCTAVE
 }
 
 /// A Chords' settings in its file's order; its page showing its Mode, then the columns of the modes, each shown only
 /// in its mode, and its voicing in every mode.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
-    let voices_left_out = |chords: &GeneratorSettings| PlainValue::Flag(voices_in_its_mode(chords));
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
+    let voices_left_out = |chords: &GeneratorSettings, _: &GeneratorSettingsContext| {
+        PlainValue::Flag(voices_in_its_mode(chords))
+    };
     let voicing = vec![
         VOICE_LEADING.id(),
         LOWEST_OCTAVE.id(),
@@ -410,7 +418,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         RESTART.id(),
     ];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&ENABLED),
+        enabled_entry(),
         ObjectSetting::of(&MODE),
         ObjectSetting::of(&PROGRESSION).when(plays_a_progression),
         ObjectSetting::of(&ACCIDENTALS),
@@ -418,7 +426,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&SCALES),
         ObjectSetting::of(&QUALITIES),
         ObjectSetting::of(&TENSIONS),
-        ObjectSetting::of(&EVERY).when(plays_a_progression),
+        every_entry().when(plays_a_progression),
         ObjectSetting::of(&CHORDS_FROM).when(follows_a_progression),
         ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),
         ObjectSetting::of(&NOTE_ON_TOP).when(builds_auto_chords),

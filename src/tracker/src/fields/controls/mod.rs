@@ -21,8 +21,6 @@ pub(crate) mod tree_node;
 
 use std::fmt::Debug;
 
-use llamatron_core::data::Data;
-
 use crate::fields::field::{Edit, EnterAction, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
@@ -149,12 +147,6 @@ pub(crate) trait FieldControl: Debug {
         None
     }
 
-    /// The outer None means that nothing is stored. The inner None means that the setting is
-    /// removed.
-    fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
-        plain_value_to_store(edit)
-    }
-
     fn remark(&self) -> Option<&str> {
         None
     }
@@ -242,15 +234,6 @@ pub(crate) fn cells_keys(cells: &[Field], context: &KeyContext) -> Vec<KeyItem> 
         keys.push(context.bind(less));
     }
     keys
-}
-
-pub(crate) fn plain_value_to_store(edit: &Edit) -> Option<Option<Data>> {
-    match edit {
-        Edit::Number(number) => Some(Some(Data::whole(*number))),
-        Edit::Toggle(on) => Some(Some(Data::Bool(*on))),
-        Edit::Clear => Some(None),
-        _ => None,
-    }
 }
 
 pub(crate) fn pad_right(text: &str, width: usize) -> String {

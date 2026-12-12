@@ -36,10 +36,11 @@ pub const ONE_BAR_WRITTEN: &str = "1 bar";
 
 pub const BARS_WRITTEN: &str = "{count} bars";
 
-/// The triplet and dotted lengths a time setting offers, as a file writes them.
+/// The triplet and dotted lengths a time setting offers, and a bar, as a file writes them.
 pub struct TimeLengthWords;
 
 impl TimeLengthWords {
+    pub(crate) const ONE_BAR: &'static str = "1 bar";
     pub(crate) const SIXTEENTH_TRIPLET: &'static str = "1/24";
     pub(crate) const DOTTED_SIXTEENTH: &'static str = "3/32";
     pub(crate) const EIGHTH_TRIPLET: &'static str = "1/12";
@@ -59,7 +60,7 @@ pub static TIME_CHOICES: &[&str] = &[
     "1/4",
     TimeLengthWords::QUARTER_TRIPLET,
     "1/2",
-    "1 bar",
+    TimeLengthWords::ONE_BAR,
     "2 bars",
     "4 bars",
     "8 bars",

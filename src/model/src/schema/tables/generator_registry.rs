@@ -7,7 +7,7 @@ use llamatron_core::editing::described::ObjectLayout;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
-    GeneratorSettings,
+    GeneratorSettings, GeneratorSettingsContext,
 };
 
 /// A generator kind as the model knows it: its name, its section of a set, where its built-in one runs, or None, and its
@@ -20,7 +20,7 @@ pub struct GeneratorEntry {
     /// The word an undo's message names one of the kind by.
     pub changed_word: &'static str,
     /// Its settings in its file's order and where its page places them.
-    pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings>,
+    pub(crate) layout: fn() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext>,
 }
 
 pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[

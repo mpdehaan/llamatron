@@ -15,7 +15,7 @@ use llamatron_core::editing::row::SettingRow;
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::clip::constants::morph_styles;
 use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
-use crate::objects::generators::GeneratorSettings;
+use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use crate::objects::instrument::Instrument;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::named_keyswitch::NamedKeyswitch;
@@ -265,6 +265,7 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
             GeneratorSettings::from_data(entry.name, data).expect("a generator it wrote reads")
         };
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
-        walk_every_setting(&new, Some(&()), &layout.rows(), &filing);
+        let of_the_set = GeneratorSettingsContext { is_built_in: false };
+        walk_every_setting(&new, Some(&of_the_set), &layout.rows(), &filing);
     }
 }

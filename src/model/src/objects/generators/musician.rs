@@ -24,7 +24,9 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+};
 use crate::schema::tables::limits::{MAX_LOOSENESS, MAX_LOUDNESS};
 use crate::schema::tables::settings::Check;
 
@@ -220,12 +222,12 @@ pub fn note_length(musician: &GeneratorSettings) -> &'static str {
 }
 
 /// How its player gives way, which it plays where it leaves that out.
-fn players_giving_way(musician: &GeneratorSettings, _: &()) -> PlainValue {
+fn players_giving_way(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
     PlainValue::Text(players_way_of_giving_way(musician.get(&PLAYER)).to_string())
 }
 
 /// How its player joins its notes, which it plays where it leaves that out.
-fn players_notes(musician: &GeneratorSettings, _: &()) -> PlainValue {
+fn players_notes(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
     PlainValue::Text(players_note_length(musician.get(&PLAYER)).to_string())
 }
 
@@ -305,12 +307,12 @@ pub fn set_played_in_section(
 
 /// A Musician's settings in its file's order; its page showing its player, then its touch, its tracks and range only
 /// where they apply, then its sections.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let player = vec![PLAYER.id(), CHORDS_FROM.id(), TUNE_FROM.id(), ACTIVITY.id()];
     let touch =
         vec![LOUDNESS.id(), LOOSENESS.id(), GIVES_WAY.id(), ACCENTS.id(), NOTES.id(), RANGE.id()];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&ENABLED),
+        enabled_entry(),
         ObjectSetting::of(&PLAYER),
         ObjectSetting::of(&CHORDS_FROM).when(plays_pitches),
         ObjectSetting::of(&TUNE_FROM),

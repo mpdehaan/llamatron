@@ -6,14 +6,11 @@
 //! length chosen from the plain lengths, a Drift's row of a value's two versions, a shape's length, and, by the
 //! generator's kind, the settings drawn at the top of its tab and those drawn as a table of rows of their own.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::{SettingDeclaration, SettingId};
-use llamatron_model::file::constants::file_format::TIME_CHOICES;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
-use llamatron_model::objects::choices::time_lengths::time_name;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
@@ -26,7 +23,7 @@ use llamatron_strings::messages;
 use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{GeneratorOwner, SettingsTarget};
+use crate::fields::settings_target::GeneratorOwner;
 use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
@@ -138,7 +135,7 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     built(timing::DRAG_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Drag)),
     built(timing::SHORTEN_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Shorten)),
     built(timing::GLIDE_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Glide)),
-    built(EVERY.id(), every_field),
+    SettingSpec { none_label: Some(marks::MSG_ONE_BAR_SHOWN), ..SettingSpec::hints(EVERY.id()) },
     built(drift::VELOCITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Velocity)),
     built(drift::PROBABILITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Probability)),
     built(drift::DEGREE.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Degree)),
@@ -157,37 +154,6 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     SettingSpec::whole_span(SWELL.over.id()),
     SettingSpec::whole_span(ARTICULATE.over.id()),
 ];
-
-/// A field that chooses a length from the plain lengths, showing the length written, else the first choice, which
-/// stands for none written.
-pub(crate) fn time_field(label: &str, written: Option<Data>, first: &str) -> Field {
-    let mut times: Vec<String> =
-        TIME_CHOICES.iter().filter(|time| **time != first).map(|time| time.to_string()).collect();
-    let current = written.map_or(first.to_string(), |value| value.as_written());
-    if current != first && !times.contains(&current) {
-        times.push(current.clone());
-    }
-    let mut choices = vec![first.to_string()];
-    choices.extend(times);
-    let name = |choice: &str| time_name(choice).unwrap_or(choice).to_string();
-    let names: Vec<String> = choices.iter().map(|choice| name(choice)).collect();
-    Field::choice(ChoiceField {
-        label,
-        choices,
-        names: Some(names),
-        current: &current,
-        shown: Some(name(&current)),
-        ..ChoiceField::default()
-    })
-    .with_clear(Clearing::Reset)
-}
-
-/// How long one step of the generator lasts, a bar where it names none.
-fn every_field(app: &App, generator_ref: &GeneratorRef) -> Field {
-    let every = generator_ref.stored_value(&app.document, EVERY.id());
-    time_field(EVERY.label(), every, marks::MSG_ONE_BAR_SHOWN)
-        .store_in_setting(generator_ref, EVERY.id())
-}
 
 fn offsets_text(offsets: &[Option<i64>]) -> String {
     let mut shown = Vec::new();

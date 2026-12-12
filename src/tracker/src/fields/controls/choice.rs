@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a fixed list of choices.
 
-use llamatron_core::data::Data;
-
-use crate::fields::controls::{plain_value_to_store, FieldControl};
+use crate::fields::controls::FieldControl;
 use crate::fields::field::{stepped, Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
@@ -66,14 +64,6 @@ impl FieldControl for ChoiceControl {
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
         KeyOutcome::OpenDialog(ChoiceControl::question(self, &row.label))
-    }
-
-    fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
-        let Edit::Choice(chosen) = edit else {
-            return plain_value_to_store(edit);
-        };
-        let is_first = self.choices.first() == Some(chosen);
-        Some((!is_first).then(|| Data::text(chosen)))
     }
 
     #[cfg(test)]

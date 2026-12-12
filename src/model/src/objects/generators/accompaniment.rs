@@ -29,7 +29,9 @@ use crate::file::constants::file_format::{
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED, RESTART};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, RESTART,
+};
 use crate::schema::tables::limits::{
     MAX_FRET, MAX_GUITAR_STRINGS, MAX_LOOSE_TIMING, MAX_STRUM_FADE, MAX_STRUM_SPREAD,
     MIN_GUITAR_STRINGS,
@@ -404,7 +406,7 @@ pub fn cell(accompaniment: &GeneratorSettings) -> Result<BarsOrLength, RefusalWi
 
 /// An Accompaniment's settings in its file's order; its page showing its Mode, then the column of its mode: keys/band's
 /// Style, a strum's settings, or a guitar's fingering beside its strokes.
-pub fn layout() -> ObjectLayout<GeneratorSettings> {
+pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let keys_band = vec![STYLE.id(), CHORDS_FROM.id()];
     let strum = vec![
         DIRECTION.id(),
@@ -436,7 +438,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings> {
         RESTART.id(),
     ];
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&ENABLED),
+        enabled_entry(),
         ObjectSetting::of(&MODE),
         ObjectSetting::of(&STYLE).when(plays_keys_band),
         ObjectSetting::of(&CHORDS_FROM).when(follows_chords),

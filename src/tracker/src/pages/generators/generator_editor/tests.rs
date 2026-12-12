@@ -16,7 +16,7 @@ use llamatron_model::objects::generators::musician::{
     own_played_in_section, own_plays_in_section, NOTES,
 };
 use llamatron_model::objects::generators::{
-    accompaniment, chords, drift, musician, GeneratorSettings,
+    accompaniment, chords, drift, musician, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -163,6 +163,28 @@ fn a_musicians_notes_open_on_its_players_way_and_step_through_it() {
 }
 
 #[test]
+fn a_generator_plays_where_it_stands_until_switched_and_bksp_gives_that_back() {
+    let tracker = Scenario::GENERATORS_WITH_CELLS.on_generators();
+    for kind in GENERATOR_REGISTRY.iter().map(|entry| entry.name) {
+        let holder = GeneratorOwner::Track(TrackRef { name: test_names::LEAD.to_string() });
+        let built_in = GeneratorRef::BuiltIn { holder, kind, opener_crumbs: Vec::new() };
+        let tab = built_in.declared_tab(&tracker.app).expect("the kind's tab");
+        assert_eq!(tab.on, Some(false), "{kind}: a built-in generator plays only when switched on");
+    }
+    let mut tracker = page_of(test_names::CLIMB);
+    go_to(&mut tracker, &[labels::MSG_ENABLED_LABEL]);
+    assert!(cursor_row_shows(&tracker, marks::MSG_TOGGLE_ON), "a generator of the set plays");
+    let written = |tracker: &Tracker| {
+        settings_of(tracker, test_names::CLIMB, generators::DRIFT).own(&ENABLED)
+    };
+    press(&mut tracker, &Keys::TOGGLE);
+    assert_eq!(written(&tracker), Some(false));
+    press(&mut tracker, &Keys::CLEAR);
+    assert_eq!(written(&tracker), None);
+    assert!(cursor_row_shows(&tracker, marks::MSG_TOGGLE_ON));
+}
+
+#[test]
 fn a_drifts_cells_step_and_empty() {
     let mut tracker = page_of(test_names::CLIMB);
     let velocity = DriftedValue::Velocity.shown_name();
@@ -287,7 +309,9 @@ fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
     accompaniment.set(&MODE, Some(mode)).expect("the mode");
     let rows = accompaniment.layout().expect("the layout").rows();
     rows.into_iter()
-        .filter(|row| row.shown.is_shown(&accompaniment, &()))
+        .filter(|row| {
+            row.shown.is_shown(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
+        })
         .map(|row| row.label)
         .collect()
 }

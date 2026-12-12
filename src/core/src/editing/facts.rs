@@ -78,7 +78,7 @@ impl ResolvedRow {
             choices,
             default: row.default_by.map_or_else(
                 || played_left_out(row, settings_only),
-                |default| Some(default(settings_only)),
+                |default| Some(default(settings_only, context)),
             ),
             resting: row.resting.clone(),
             played: row.value.played(object),

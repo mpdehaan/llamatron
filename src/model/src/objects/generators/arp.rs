@@ -17,7 +17,9 @@ use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+};
 use crate::schema::tables::limits::MAX_OCTAVE_RANGE;
 use crate::schema::tables::settings::Check;
 
@@ -109,12 +111,12 @@ pub static OFFSETS: SettingDeclaration<SlotListKind> = SettingDeclaration::optio
 );
 
 /// The lengths a step is chosen from, the one the Arp holds among them.
-fn step_choices(arp: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
+fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<ShownChoice> {
     time_choices(arp.own(&STEP).as_deref())
 }
 
 /// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let notes = vec![
         ObjectSetting::of(&STEP).offering(step_choices),
         ObjectSetting::of(&ORDER),
@@ -124,7 +126,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&RESTART),
     ];
     let placed = notes.iter().map(ObjectSetting::id).collect();
-    let mut entries = vec![ObjectSetting::of(&ENABLED)];
+    let mut entries = vec![enabled_entry()];
     entries.extend(notes);
     ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(Some(MSG_NOTES_HEADING), placed)])
 }

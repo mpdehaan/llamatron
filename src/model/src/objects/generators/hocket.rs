@@ -9,7 +9,9 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+};
 
 pub const MSG_LABEL: &str = "Hocket";
 pub const MSG_CAPTION_WORD: &str = "hocket";
@@ -21,8 +23,7 @@ pub static SOURCE: SettingDeclaration<TypedTextKind> =
     SettingDeclaration::optional(generators::SOURCE, MSG_SOURCE_TRACK_LABEL, TypedTextKind);
 
 /// A Hocket's settings in its file's order, its page showing all but Enabled.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
-    let entries =
-        vec![ObjectSetting::of(&ENABLED), ObjectSetting::of(&SOURCE), ObjectSetting::of(&RESTART)];
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
+    let entries = vec![enabled_entry(), ObjectSetting::of(&SOURCE), ObjectSetting::of(&RESTART)];
     ObjectLayout::filed(entries).tab(MSG_LABEL, vec![(None, vec![SOURCE.id(), RESTART.id()])])
 }

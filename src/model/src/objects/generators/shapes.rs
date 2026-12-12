@@ -18,7 +18,9 @@ use crate::kinds::written_length::WrittenLengthKind;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+};
 use crate::objects::scene::{ARTICULATE, DENSITY};
 use crate::schema::tables::limits::{MAX_SWELL_ACCENT, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
@@ -71,13 +73,13 @@ pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<Obje
 
 /// A Shapes generator's settings in its file's order, each shape's parts and then the Swell's accent; its page showing
 /// each shape under its heading, the accent after the Swell's parts, and its Restart after them all.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let shown = [
         (Shape::Density, shape_entries::<_, _, { Shape::Density as usize }>(), None),
         (Shape::Swell, shape_entries::<_, _, { Shape::Swell as usize }>(), Some(SWELL_ACCENT.id())),
         (Shape::Articulate, shape_entries::<_, _, { Shape::Articulate as usize }>(), None),
     ];
-    let mut entries = vec![ObjectSetting::of(&ENABLED)];
+    let mut entries = vec![enabled_entry()];
     let mut columns = Vec::new();
     for (shape, parts, accent) in shown {
         let ids: Vec<SettingId> = parts.iter().map(ObjectSetting::id).collect();

@@ -66,9 +66,9 @@ pub struct SettingRow<O, C> {
     pub(crate) can_clear: bool,
     /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
     pub(crate) above: Option<InheritedValue<O, C>>,
-    /// The value the object plays where it leaves the setting out, worked out from the object, such as a switch on in one
-    /// mode alone; None where that is the setting's own.
-    pub(crate) default_by: Option<fn(&O) -> PlainValue>,
+    /// The value the object plays where it leaves the setting out, worked out from the object where it stands, such as a
+    /// switch on in one mode alone; None where that is the setting's own.
+    pub(crate) default_by: Option<fn(&O, &C) -> PlainValue>,
     /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
     pub(crate) resting: Option<PlainValue>,
 }

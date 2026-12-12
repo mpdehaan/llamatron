@@ -4,13 +4,13 @@
 //! Finds and writes a generator's settings, whether it is the set's or is built into a track or a clip.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting_declaration::SettingId;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
+use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::history::Renames;
@@ -140,7 +140,7 @@ impl SettingsTarget for GeneratorRef {
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(document)?;
         let row = settings.layout()?.row(setting)?;
-        Some(ResolvedRow::of(&row, &settings, &(), &settings))
+        Some(ResolvedRow::of(&row, &settings, &self.context(), &settings))
     }
 
     /// A generator's gauges are small, drawn bare, a cell for each step.
@@ -151,18 +151,19 @@ impl SettingsTarget for GeneratorRef {
 }
 
 impl GeneratorRef {
-    /// Whether the generator plays: as it is written, else a built-in generator off and a generator of the set on.
-    pub(crate) fn is_enabled(&self, document: &Document) -> bool {
-        let written = self.settings(document).and_then(|settings| settings.own(&ENABLED));
-        written.unwrap_or(!self.is_built_in())
+    /// Where the generator stands.
+    fn context(&self) -> GeneratorSettingsContext {
+        GeneratorSettingsContext { is_built_in: self.is_built_in() }
     }
 
-    /// The field that switches the generator on and off.
-    pub(crate) fn enabled_field(&self, app: &App) -> Field {
-        let on = self.is_enabled(&app.document);
-        let generator_ref = self.clone();
-        Field::toggle(labels::MSG_ENABLED_LABEL, on)
-            .on_press(move |app| switch_enabled(app, &generator_ref, on))
+    /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.
+    fn is_enabled(&self, document: &Document) -> bool {
+        let Some(facts) = self.row_facts(document, ENABLED.id()) else { return false };
+        let in_effect = match facts.own {
+            PlainValue::Nothing => facts.default,
+            own => Some(own),
+        };
+        in_effect == Some(PlainValue::Flag(true))
     }
 
     /// The settings a generator's tab shows as the generator stands: those drawn at the tab's top, and the tab with its
@@ -172,8 +173,10 @@ impl GeneratorRef {
         let layout = settings.layout()?;
         let mut placed = layout.placed().into_iter().next()?;
         let kind = self.kind();
-        let is_shown =
-            |id: &SettingId| layout.row(*id).is_some_and(|row| row.shown.is_shown(settings, &()));
+        let context = self.context();
+        let is_shown = |id: &SettingId| {
+            layout.row(*id).is_some_and(|row| row.shown.is_shown(settings, &context))
+        };
         let columns_holding =
             |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
         let shows_its_own =
@@ -204,7 +207,7 @@ impl GeneratorRef {
             column.fields = self.with_tables(app, &ids, fields);
         }
         tab.columns.retain(|column| !column.fields.is_empty());
-        tab.top = vec![self.enabled_field(app)];
+        tab.top = vec![setting_field(ENABLED.id(), &context)];
         tab.top.extend(top.into_iter().map(|id| setting_field(id, &context)));
         tab.on = Some(self.is_enabled(&app.document));
         Some(tab)
@@ -296,14 +299,6 @@ impl GeneratorRef {
             GeneratorRef::BuiltIn { holder, .. } => holder.exists(document.song()),
         }
     }
-}
-
-/// Switches a generator off where it is on and on where it is off, written only where it differs from what its kind of
-/// holder plays: a built-in generator off, a generator of the set on.
-fn switch_enabled(app: &mut App, generator_ref: &GeneratorRef, on: bool) {
-    let plays_left_out = !generator_ref.is_built_in();
-    let written = (on == plays_left_out).then_some(!on);
-    generator_ref.change(app, |settings| settings.set(&ENABLED, written));
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {

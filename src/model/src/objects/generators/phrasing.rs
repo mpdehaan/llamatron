@@ -13,7 +13,7 @@ use llamatron_core::editing::word::ClosedSet;
 
 use crate::file::constants::file_format::SetlistWords;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED};
+use crate::objects::generators::{enabled_entry, GeneratorSettings, GeneratorSettingsContext};
 
 pub const MSG_LABEL: &str = "Phrasing";
 pub const MSG_CAPTION_WORD: &str = "phrasing";
@@ -108,7 +108,7 @@ pub static NOTES: SettingDeclaration<ChoiceKind<NoteJoin>> =
         .defaulting_to(NoteJoin::AsWritten);
 
 /// A Phrasing's settings in its file's order, its page showing all but Enabled.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let shown = vec![
         ObjectSetting::of(&LINE_BARS),
         ObjectSetting::of(&BREATH),
@@ -116,7 +116,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
         ObjectSetting::of(&NOTES),
     ];
     let placed = shown.iter().map(ObjectSetting::id).collect();
-    let mut entries = vec![ObjectSetting::of(&ENABLED)];
+    let mut entries = vec![enabled_entry()];
     entries.extend(shown);
     ObjectLayout::filed(entries).tab(MSG_TAB_LABEL, vec![(None, placed)])
 }

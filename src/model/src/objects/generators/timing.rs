@@ -16,7 +16,9 @@ use llamatron_math::Rational;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, RESTART};
+use crate::objects::generators::{
+    enabled_entry, GeneratorSettings, GeneratorSettingsContext, RESTART,
+};
 use crate::schema::tables::limits::{MAX_SHORTEN, MAX_TIMING_AMOUNT, MIN_SHORTEN};
 use crate::schema::tables::settings::Check;
 use crate::schema::validation::{number, time_length, BarsOrLength};
@@ -214,49 +216,45 @@ fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<ShownChoice
 }
 
 /// The lengths a Glide is chosen from.
-fn glide_choices(_: &GeneratorSettings, _: &()) -> Vec<ShownChoice> {
+fn glide_choices(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<ShownChoice> {
     let choice = |length: &&str| ShownChoice::word(length, length.to_string());
     GLIDE_AMOUNTS.iter().map(choice).collect()
 }
 
 /// A Timing's settings in its file's order, each part's row, step and amount; its page showing its Restart, then each
 /// part under its heading, its step and amount above its row.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let parts = [
         (
             MSG_RUSH_HEADING,
             ObjectSetting::of(&RUSH_STEPS),
-            ObjectSetting::of(&RUSH_STEP).offering(|timing: &GeneratorSettings, _: &()| {
-                step_choices(timing, TimingPart::Rush)
-            }),
+            ObjectSetting::of(&RUSH_STEP)
+                .offering(|timing, _| step_choices(timing, TimingPart::Rush)),
             ObjectSetting::of(&RUSH_AMOUNT),
         ),
         (
             MSG_DRAG_HEADING,
             ObjectSetting::of(&DRAG_STEPS),
-            ObjectSetting::of(&DRAG_STEP).offering(|timing: &GeneratorSettings, _: &()| {
-                step_choices(timing, TimingPart::Drag)
-            }),
+            ObjectSetting::of(&DRAG_STEP)
+                .offering(|timing, _| step_choices(timing, TimingPart::Drag)),
             ObjectSetting::of(&DRAG_AMOUNT),
         ),
         (
             MSG_SHORTEN_HEADING,
             ObjectSetting::of(&SHORTEN_STEPS),
-            ObjectSetting::of(&SHORTEN_STEP).offering(|timing: &GeneratorSettings, _: &()| {
-                step_choices(timing, TimingPart::Shorten)
-            }),
+            ObjectSetting::of(&SHORTEN_STEP)
+                .offering(|timing, _| step_choices(timing, TimingPart::Shorten)),
             ObjectSetting::of(&SHORTEN_AMOUNT),
         ),
         (
             MSG_GLIDE_HEADING,
             ObjectSetting::of(&GLIDE_STEPS),
-            ObjectSetting::of(&GLIDE_STEP).offering(|timing: &GeneratorSettings, _: &()| {
-                step_choices(timing, TimingPart::Glide)
-            }),
+            ObjectSetting::of(&GLIDE_STEP)
+                .offering(|timing, _| step_choices(timing, TimingPart::Glide)),
             ObjectSetting::of(&GLIDE_AMOUNT).offering(glide_choices),
         ),
     ];
-    let mut entries = vec![ObjectSetting::of(&ENABLED)];
+    let mut entries = vec![enabled_entry()];
     let mut columns = vec![(None, vec![RESTART.id()])];
     for (heading, steps, step, amount) in parts {
         columns.push((Some(heading), vec![step.id(), amount.id(), steps.id()]));

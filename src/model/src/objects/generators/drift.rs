@@ -19,7 +19,9 @@ use crate::file::constants::file_format::{ClipSlotWords, DriftDirection};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::drifted_value::DriftedValue;
 use crate::objects::generators::constants::generators;
-use crate::objects::generators::{GeneratorSettings, ENABLED, EVERY, RESTART};
+use crate::objects::generators::{
+    enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, EVERY, RESTART,
+};
 use crate::schema::tables::limits::{
     MAX_DRIFT_DEGREE, MAX_DRIFT_STEPS, MAX_PERCENT, MAX_PROBABILITY, MIN_PROBABILITY,
 };
@@ -159,7 +161,7 @@ pub fn drift_at_defaults() -> GeneratorSettings {
 
 /// A Drift's settings in its file's order, each value's A version and then each one's B; its page showing its Every,
 /// Steps to B, Direction and Restart, then a row of each value's two versions, standing at its A version.
-pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
+pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let versions = [
         VELOCITY.entries(),
         PROBABILITY.entries(),
@@ -174,8 +176,8 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings> {
     let mut shown = vec![EVERY.id(), STEPS_TO_B.id(), PATH.id(), RESTART.id()];
     shown.extend(a.iter().map(ObjectSetting::id));
     let mut entries = vec![
-        ObjectSetting::of(&ENABLED),
-        ObjectSetting::of(&EVERY),
+        enabled_entry(),
+        every_entry(),
         ObjectSetting::of(&STEPS_TO_B),
         ObjectSetting::of(&PATH),
     ];

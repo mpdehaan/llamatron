@@ -118,7 +118,7 @@ pub struct ObjectSetting<O, C = ()> {
     can_clear: bool,
     above: Option<InheritedValue<O, C>>,
     number: Option<usize>,
-    default_by: Option<fn(&O) -> PlainValue>,
+    default_by: Option<fn(&O, &C) -> PlainValue>,
     resting: Option<PlainValue>,
 }
 
@@ -292,9 +292,9 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { id: self.id.at(number), ..self.numbered(number) }
     }
 
-    /// The entry, playing a value the object works out where it leaves the setting out, such as a switch whose default
-    /// depends on the object's mode.
-    pub fn defaulting_by(self, default: fn(&O) -> PlainValue) -> ObjectSetting<O, C> {
+    /// The entry, playing a value the object works out where it stands when it leaves the setting out, such as a switch
+    /// whose default depends on the object's mode or on what holds it.
+    pub fn defaulting_by(self, default: fn(&O, &C) -> PlainValue) -> ObjectSetting<O, C> {
         ObjectSetting { default_by: Some(default), ..self }
     }
 
@@ -734,7 +734,7 @@ mod tests {
     #[test]
     fn a_row_defaulting_by_its_object_plays_what_the_object_works_out_until_it_is_set() {
         let depth = ObjectSetting::<LevelAndDepthPanel>::of(&DEPTH)
-            .defaulting_by(|panel| PlainValue::Whole(panel.get(&LEVEL)))
+            .defaulting_by(|panel, _| PlainValue::Whole(panel.get(&LEVEL)))
             .row();
         let mut panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         let default =
